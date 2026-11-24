@@ -1,4 +1,4 @@
-import { DownloadAppManager } from "@/components/companion-app-brand";
+import { DownloadAppManager, phoneEqIconSrc } from "@/components/companion-app-brand";
 import { shareMetadata } from "@/lib/share-metadata";
 import { TrailerPlayer } from "./trailer-player";
 import { CompanionGallery } from "./gallery";
@@ -49,7 +49,7 @@ export default async function AndroidPage({ searchParams }: { searchParams: Prom
 
       <section className="phone-eq" id="phone-eq" aria-labelledby="phone-eq-title">
         <div className="phone-eq-copy">
-          <h2 id="phone-eq-title"><img src="/android/phone-eq.png" width="48" height="48" alt=""/>YinYang Phone EQ</h2>
+          <h2 id="phone-eq-title"><img src={phoneEqIconSrc} width="48" height="48" alt=""/>YinYang Phone EQ</h2>
           <p>Apply system-wide parametric EQ to media and games on your Android phone without a Qudelix. Import a TXT file or open a fit from YYEQ5K. Save and search Main EQ, Channel Match, and paired presets in your on-device library.</p>
           <a className="companion-download companion-download-primary" href={repository + "/releases/latest/download/YinYang-Phone-EQ.apk"} aria-describedby="phone-eq-requirements">Download Phone EQ</a>
           <p id="phone-eq-requirements">Android 13 or newer. Also available in <a href="/android/download">App Manager</a>. Playback requires Shizuku.</p>

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "ada156881c618db761f189eb8fbe011694ae45f6",
+  "baseRevision": "8dd52f8d2c7515ed5128a8b2e8c038ec428f6580",
   "recordedLiveUpdate": 217,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
@@ -1897,12 +1897,12 @@
     },
     {
       "path": "public/android/manager.svg",
-      "sha256": "dfeab0dc9656e222c8ca37f47390242bde96f695a0820f419ea870b46e05fbf4",
+      "sha256": "ce32ec49ea818557aeda385721bbb8ad9c185b5889911607f2d4939f609c733e",
       "executable": false
     },
     {
       "path": "public/android/phone-eq.png",
-      "sha256": "ff853d3f66c89bbd1e9a84295bccd633826f431a6285317ac1c7822f3e55bda3",
+      "sha256": "ad55372e627511f09c80403f767673a21c528033560cf3a8714c71e566c94b30",
       "executable": false
     },
     {
@@ -4892,7 +4892,7 @@
     },
     {
       "path": "site/app/android/page.tsx",
-      "sha256": "52d1186a95ab4e70ecf8596ae1b72e286adedfb65202f3c20d859aef36f4e579",
+      "sha256": "3b368e6f2c883c2da2ebc096b78ba4e75716caa28d684d990b1e5532d5b915c8",
       "executable": false
     },
     {
@@ -5957,12 +5957,12 @@
     },
     {
       "path": "site/components/companion-app-brand.css",
-      "sha256": "8705b38243162ada6b3926fe5ca6b526243b18d90d0969ba68b4e5bc9284ec8a",
+      "sha256": "5c399256177169635b987862c6b728d334fef81f4f738c20095bbfb77eefbd3a",
       "executable": false
     },
     {
       "path": "site/components/companion-app-brand.tsx",
-      "sha256": "89b048b20f72445d5e82a146d53d2db6916821a00e519aedc6eb18f840b59ac6",
+      "sha256": "cdcc3a21860d1bf3f0e35f1a9f9f1e6676f49b6a841a40f6adf58888822a0bf3",
       "executable": false
     },
     {
@@ -8157,12 +8157,12 @@
     },
     {
       "path": "site/lib/release-history.ts",
-      "sha256": "39586d9b757165159f47b405881304b86b4082d12d135ad5d5eaa93b501ca9cb",
+      "sha256": "0e2072cc87fc0a93ab69becc614a1a3d45ef84a4af32cfc849b0e45e9800d61f",
       "executable": false
     },
     {
       "path": "site/lib/release-info.ts",
-      "sha256": "dc1f51a5add08f3292f01a3742b047ad430fa19332968ad7fedc9f9f47e5d927",
+      "sha256": "c65fd5d5ec4e298c4343c59f218b97bef1bf9aa2fea2a2a28821ed4a4f604634",
       "executable": false
     },
     {

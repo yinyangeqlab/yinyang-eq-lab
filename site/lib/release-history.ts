@@ -443,8 +443,12 @@ const update216Changes = [
   "Open verified public source links and historical deployment records from the Version page.",
 ] as const;
 
-export const candidateChanges = [
+const update217Changes = [
   "Search for a full update number, such as update1 or 1, to find that release. Partial keyword searches still work.",
+] as const;
+
+export const candidateChanges = [
+  "The homepage and Android page use the new Electric Ridge App Manager icon and Split Response Ball Phone EQ icon.",
 ] as const;
 
 const update215PublicationRevision = "4572fa8ead207e2cc3500626b335b67ac3690cb1";
@@ -455,7 +459,8 @@ export const archivedDeploymentReceipts = {
 };
 
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 217, date: "2026-11-23", title: "Exact update-number search", changes: candidateChanges, publicationTag: "update217" },
+  { update: 218, date: "2026-11-23", title: "Android app icons", changes: candidateChanges, publicationTag: "update218" },
+  { update: 217, date: "2026-11-23", title: "Exact update-number search", changes: update217Changes, github: { commit: "8dd52f8d2c7515ed5128a8b2e8c038ec428f6580", releaseTag: "update217", linkTaggedSource: true } },
   { update: 216, date: "2026-11-23", title: "Release history back to update1", changes: update216Changes, github: { commit: "a713724769b33151c25b6f28b0e9c690a849e0d2", releaseTag: "update216", linkTaggedSource: true } },
   { update: 215, date: "2026-11-22", title: "Sync ID and account recovery", changes: update215Changes, github: { commit: update215PublicationRevision, releaseTag: "update215", linkTaggedSource: true } },
   { update: 214, date: "2026-11-22", title: "Four consent actions in view", changes: update214Changes, github: { commit: "fea57f03dfd076ced6863b30508b9aa1e6a9560e", releaseTag: "update214", linkTaggedSource: true } },
