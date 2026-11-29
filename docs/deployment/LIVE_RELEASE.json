@@ -1,79 +1,75 @@
 {
-  "baselineCommit": "83f469a8615668415251da1c08e90d516bcb7339",
+  "baselineCommit": "002cde72a6486f6c4d6d0fb31539037334de0c0d",
   "cpuLimitMs": 5000,
-  "evidence": "docs/releases/update235-verification.json",
+  "documentationFiles": [
+    {
+      "path": "docs/releases/update237-verification.json",
+      "sha256": "bf2fae56c0d9e5372dfea2875100e2cc4802f918a7f709e8d2050ebac7c7f085"
+    }
+  ],
+  "evidence": "docs/releases/update238-verification.json",
   "gitSource": {
-    "implementationCommit": "0dba869a10a343fdf37d814f2f1b67755e1d99c5",
-    "branch": "release/android-reporting-privacy-235",
-    "githubLogin": "yinyangeqlab",
     "authorAndCommitterVerified": true,
-    "pushed": false,
+    "branch": "release/site-links-238",
+    "githubLogin": "yinyangeqlab",
+    "implementationCommit": "06b9928d6c594fd251276755fadb1ff714fd3315",
     "publicationAuthorized": false,
     "publicationSeparateFromDeployment": true,
+    "pushed": false,
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
     "activatedAt": "2026-10-19T04:58:44.142Z",
+    "active": false,
+    "automaticExpiry": true,
     "expiresAt": 1792389524011,
     "expiresISO": "2026-10-19T05:58:44.011Z",
     "expiresPacific": "Oct 18, 2026, 10:58 PM",
     "message": "Major updates are underway. Shootouts are unavailable for one hour. Listening Pool and Preference Tuning remain available. Your saved results are preserved.",
-    "active": false,
+    "originalExpiryPreserved": true,
     "pauseSubmissions": false,
     "researchRecordsChanged": false,
-    "verificationTime": "2026-10-20T02:35:34.085141+00:00",
     "scope": [
       "shootouts"
     ],
-    "automaticExpiry": true,
-    "originalExpiryPreserved": true
+    "verificationTime": "2026-10-20T02:35:34.085141+00:00"
   },
   "ownerOnlyMaintenance": {
-    "enabled": false,
-    "automaticExpiry": false,
-    "reopeningAuthorizedByOwner": true,
     "adminLogin": "https://yinyangeq.com/admin-login",
-    "futureClosureVerification": "A future owner-requested whole-site lock must report active=true, enabled=true, ownerOnly=true and expiresAt=null in the admin service-status endpoint."
+    "automaticExpiry": false,
+    "enabled": false,
+    "futureClosureVerification": "A future owner-requested whole-site lock must report active=true, enabled=true, ownerOnly=true and expiresAt=null in the admin service-status endpoint.",
+    "reopeningAuthorizedByOwner": true
   },
   "recoveryProcess": {
-    "previousSchemaUpdate": 232,
-    "sourceBaselineUpdate": 235,
-    "sourceBaselineVerifiedAt": "2026-11-28T09:08:22Z",
     "dailyWorkflowActive": true,
-    "schemaRecoveryDeferred": false,
-    "matchingCurrentReleaseBaseline": true,
-    "sourceOnlyHandoverPending": false,
-    "hostedValidationPending": false,
     "hostedValidationPassed": true,
-    "newDataExport": false,
-    "nextScheduledRunMayRefuseBaselineMismatch": false,
-    "update235SourceOnlyHandover": {
-      "registrationPending": false,
-      "metadataOnly": true,
-      "databaseExport": false,
-      "newDataSnapshots": 0,
-      "evidence": "docs/releases/update235-recovery-verification.json"
-    },
+    "hostedValidationPending": false,
+    "latestDataSnapshotUnchanged": true,
+    "latestHostedRunMode": "validate-only",
+    "matchingCurrentReleaseBaseline": true,
     "metadataOnlyHandoverVerified": true,
     "metadataValidationPassed": true,
-    "latestDataSnapshotUnchanged": true,
-    "latestHostedRunMode": "validate-only"
-  },
-  "scope": "The privacy notice explains optional Android bug reports, 90-day retention and early deletion. Companion shares the website EQ fitters, including All-Band Fit, through the same packaged worker.",
-  "site": "https://yinyangeq.com",
-  "sourceBranch": "release/android-reporting-privacy-235",
-  "sourceCommit": "0dba869a10a343fdf37d814f2f1b67755e1d99c5",
-  "update": 235,
-  "verifiedAt": "2026-11-28T08:28:59.957583Z",
-  "version": "0.2.0-beta.1",
-  "documentationFiles": [
-    {
-      "path": "docs/releases/update235-verification.json",
-      "sha256": "623801b4d13bb3ed098d10da7dae00aee04df336b81ec807be7ab77235b1fd93"
-    },
-    {
-      "path": "docs/releases/update235-recovery-verification.json",
-      "sha256": "fdb8f7904ad872d9b2b1c615088d15ae3ebaa6a27343be06fcae39f7cdcaccc6"
+    "newDataExport": false,
+    "nextScheduledRunMayRefuseBaselineMismatch": false,
+    "previousSchemaUpdate": 232,
+    "schemaRecoveryDeferred": false,
+    "sourceBaselineUpdate": 238,
+    "sourceBaselineVerifiedAt": "2026-11-28T13:17:51Z",
+    "sourceOnlyHandoverPending": false,
+    "update238SourceOnlyHandover": {
+      "databaseExport": false,
+      "evidence": "docs/releases/update238-recovery-verification.json",
+      "metadataOnly": true,
+      "newDataSnapshots": 0,
+      "registrationPending": false
     }
-  ]
+  },
+  "scope": "The Version page opens the published GitHub release and exact source commit for update235.",
+  "site": "https://yinyangeq.com",
+  "sourceBranch": "release/site-links-238",
+  "sourceCommit": "06b9928d6c594fd251276755fadb1ff714fd3315",
+  "update": 238,
+  "verifiedAt": "2026-11-28T11:23:59.180572Z",
+  "version": "0.2.0-beta.1"
 }

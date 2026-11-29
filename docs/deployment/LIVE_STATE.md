@@ -5,10 +5,10 @@ This view describes the recorded production release. It does not assert that thi
 
 | Field | Recorded value |
 | --- | --- |
-| Release | update235 |
-| Source | `0dba869a10a343fdf37d814f2f1b67755e1d99c5` |
-| Verified at | 2026-11-28T08:28:59.957583Z |
-| Deployment | Verified by the [deployment receipt](../releases/update235-verification.json) |
+| Release | update238 |
+| Source | `06b9928d6c594fd251276755fadb1ff714fd3315` |
+| Verified at | 2026-11-28T11:23:59.180572Z |
+| Deployment | Verified by the [deployment receipt](../releases/update238-verification.json) |
 | Maintenance | Feature freeze off; owner-only maintenance off |
 | Publication | Source not pushed; publication not authorized in this record |
 | Recovery | Matching source-only metadata handover recorded as verified |

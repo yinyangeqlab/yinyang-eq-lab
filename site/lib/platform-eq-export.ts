@@ -1,4 +1,4 @@
-import { peqCoefficients, type PeqFilter } from "./autoeq";
+import { peqCoefficients, response, type PeqFilter } from "./autoeq";
 import type { ChannelMatchPreset } from "./peq-preset";
 import { exportEasyEffects, exportPeq, type FinalizedVariant } from "./preference-finalize";
 
@@ -41,7 +41,8 @@ export type EqExportFile = {
 type RecordedEqFormat = "txt" | "equalizerapo" | "easyeffects";
 
 const RATES = [44100, 48000, 88200, 96000];
-const MARGIN_DB = 0.5;
+const MIN_MARGIN_DB = 0.5;
+const MAIN_EQ_MARGIN_DB = 2;
 const Q_SCALE = 1024;
 const isStereoTxt = (destination: ExportDestination) =>
   destination === "txt" || destination === "easyeffects" || destination === "soundsource";
@@ -135,12 +136,16 @@ function apoText(main?: Stage, ears?: Stereo) {
   return lines.join("\n") + "\n";
 }
 
-function easyEffectStage(left: Stage, right: Stage, split: boolean) {
+function easyEffectsSharedGain(left: Stage, right: Stage) {
+  return 20 * Math.log10((10 ** (left.preampDb / 20) + 10 ** (right.preampDb / 20)) / 2);
+}
+
+function easyEffectStage(left: Stage, right: Stage, split: boolean, makeupDb = 0) {
   const leftGain = 10 ** (left.preampDb / 20);
   const rightGain = 10 ** (right.preampDb / 20);
-  const sharedDb = split ? 20 * Math.log10((leftGain + rightGain) / 2) : left.preampDb;
+  const sharedDb = split ? easyEffectsSharedGain(left, right) : left.preampDb;
   const inputGain = Math.max(-36, Math.min(36, sharedDb));
-  const outputGain = sharedDb - inputGain;
+  const outputGain = sharedDb - inputGain + makeupDb;
   if (Math.abs(outputGain) > 36) throw Error("The required Easy Effects gain exceeds the supported range.");
   const count = Math.max(1, left.filters.length, right.filters.length);
   const bands = (filters: PeqFilter[]) => Object.fromEntries(Array.from({ length: count }, (_, index) => {
@@ -160,10 +165,10 @@ function easyEffectStage(left: Stage, right: Stage, split: boolean) {
   };
 }
 
-function easyEffectsJson(main?: Stage, ears?: Stereo) {
+function easyEffectsJson(main: Stage | undefined, ears: Stereo | undefined, makeupDb: number) {
   const effects = [];
-  if (main) effects.push(easyEffectStage(main, main, false));
-  if (ears) effects.push(easyEffectStage(ears[0], ears[1], true));
+  if (main) effects.push(easyEffectStage(main, main, false, ears ? 0 : makeupDb));
+  if (ears) effects.push(easyEffectStage(ears[0], ears[1], true, makeupDb));
   const order = effects.map((_, index) => "equalizer#" + index);
   const output = Object.fromEntries(effects.map((effect, index) => [order[index], effect]));
   return JSON.stringify({ output: { blocklist: [], plugins_order: order, ...output } }, null, 2) + "\n";
@@ -230,7 +235,7 @@ export function exportPeakDb(main?: Stage, ears?: Stereo) {
   })));
 }
 
-export function buildPlatformEq(selection: ExportSelection, basename: string): { files: EqExportFile[]; attenuationDb: number; mainPreampDb?: number } {
+export function buildPlatformEq(selection: ExportSelection, basename: string) {
   const issue = platformEqIssue(selection);
   if (issue) throw Error(issue);
   const { destination, contents, fit, match, model } = selection;
@@ -248,7 +253,15 @@ export function buildPlatformEq(selection: ExportSelection, basename: string): {
       filters: main.filters.map(filter => ({ ...filter, gain: Number(filter.gain.toFixed(6)), q: Number(filter.q.toFixed(6)) })),
     };
   }
-  const attenuationDb = Math.max(0, Math.ceil((exportPeakDb(main, ears) + MARGIN_DB - 1e-8) * 10) / 10);
+  const peakBefore = exportPeakDb(main, ears);
+  const targetReserve = main ? MAIN_EQ_MARGIN_DB : MIN_MARGIN_DB;
+  // Keep Qudelix exports that meet the minimum margin within their bank limits.
+  const availableAttenuation = hardware
+    ? (main ? main.preampDb + 24 : 0) + (ears ? Math.min(ears[0].preampDb, ears[1].preampDb) + 24 : 0)
+    : Infinity;
+  const reserve = Math.max(MIN_MARGIN_DB, Math.min(targetReserve, availableAttenuation - peakBefore));
+  const levelChange = Math.floor((-reserve - peakBefore + 1e-8) * 10) / 10;
+  const attenuationDb = Math.max(0, -levelChange);
   if (attenuationDb) {
     const fromMain = main ? Math.min(attenuationDb, hardware ? Math.max(0, main.preampDb + 24) : attenuationDb) : 0;
     if (main) main = { ...main, preampDb: main.preampDb - fromMain };
@@ -260,6 +273,32 @@ export function buildPlatformEq(selection: ExportSelection, basename: string): {
       ears = [{ ...ears[0], preampDb: ears[0].preampDb - fromMatch }, { ...ears[1], preampDb: ears[1].preampDb - fromMatch }];
     }
   }
+  let recoveredDb = 0;
+  if (main && levelChange > 0) {
+    if (destination === "easy-effects-json") {
+      const sharedGain = ears ? easyEffectsSharedGain(...ears) : main.preampDb;
+      const outputGain = sharedGain - Math.max(-36, Math.min(36, sharedGain));
+      recoveredDb = Math.min(levelChange, Math.max(0, 36 - outputGain));
+    } else {
+      // Formats with input gain only can recover attenuation without adding a positive preamp.
+      const fromMain = Math.min(levelChange, Math.max(0, -main.preampDb));
+      main = { ...main, preampDb: main.preampDb + fromMain };
+      const fromMatch = ears ? Math.max(0, -Math.max(ears[0].preampDb, ears[1].preampDb)) : 0;
+      const matchGain = Math.floor((Math.min(fromMatch, levelChange - fromMain) + 1e-8) * 10) / 10;
+      if (ears && matchGain) {
+        ears = [{ ...ears[0], preampDb: ears[0].preampDb + matchGain }, { ...ears[1], preampDb: ears[1].preampDb + matchGain }];
+      }
+      recoveredDb = fromMain + matchGain;
+    }
+  }
+  const outputMakeupDb = destination === "easy-effects-json" ? recoveredDb : 0;
+  const gainAt1kHz = ([0, 1] as const).map(index => {
+    const ear = ears?.[index];
+    return [...(main?.filters ?? []), ...(ear?.filters ?? [])].reduce(
+      (db, filter) => db + response(1000, filter),
+      (main?.preampDb ?? 0) + (ear?.preampDb ?? 0) + outputMakeupDb,
+    );
+  });
   const scope = contents === "main" ? "" : contents === "match" ? "-channel-match" : "-paired";
   const file = (suffix: string, text: string, mime: EqExportFile["mime"] = "text/plain", label?: string): EqExportFile =>
     ({ filename: basename + scope + suffix, text, mime, label });
@@ -283,7 +322,7 @@ export function buildPlatformEq(selection: ExportSelection, basename: string): {
       ].join("\n") + "\n")];
       break;
     case "easy-effects-json":
-      files = [file("-easyeffects.json", easyEffectsJson(main, ears), "application/json")];
+      files = [file("-easyeffects.json", easyEffectsJson(main, ears, outputMakeupDb), "application/json")];
       break;
     case "qudelix": {
       const modelSuffix = "-qudelix-" + model;
@@ -307,5 +346,8 @@ export function buildPlatformEq(selection: ExportSelection, basename: string): {
       break;
     }
   }
-  return { files, attenuationDb, mainPreampDb: main?.preampDb };
+  return {
+    files, attenuationDb, recoveredDb, mainPreampDb: main?.preampDb, gainAt1kHz,
+    headroomDb: -peakBefore + attenuationDb - recoveredDb,
+  };
 }

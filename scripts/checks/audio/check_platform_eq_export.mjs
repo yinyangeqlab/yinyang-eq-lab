@@ -77,8 +77,13 @@ for (const contents of ["main", "match", "both"]) {
   assert.equal(build("peace", contents).files[0].text, apo.files[0].text);
   const decoded = apoChannels(apo.files[0].text);
   assert.equal(apo.attenuationDb, 0);
-  assert.deepEqual(decoded, [reference(contents, 0), reference(contents, 1)]);
-  const effects = JSON.parse(build("easy-effects-json", contents).files[0].text).output;
+  for (const [index, stage] of decoded.entries()) {
+    const expected = reference(contents, index);
+    assert.deepEqual(stage.filters, expected.filters);
+    equal(stage.preampDb, expected.preampDb + apo.recoveredDb);
+  }
+  const easy = build("easy-effects-json", contents);
+  const effects = JSON.parse(easy.files[0].text).output;
   assert.equal(effects.plugins_order.length, contents === "both" ? 2 : 1);
   for (const [index, side] of ["left", "right"].entries()) {
     const actual = { filters: [], preampDb: 0 };
@@ -94,11 +99,11 @@ for (const contents of ["main", "match", "both"]) {
       })));
     }
     const expected = reference(contents, index);
-    equal(actual.preampDb, expected.preampDb);
+    equal(actual.preampDb, expected.preampDb + easy.recoveredDb - easy.attenuationDb);
     assert.deepEqual(actual.filters, expected.filters);
     for (const rate of [44100, 48000, 88200, 96000]) for (const hz of [30, 62, 510, 1400, 9700, 20000]) {
       const db = stage => stage.filters.reduce((sum, filter) => sum + response(hz, filter, rate), stage.preampDb);
-      equal(db(actual), db(expected));
+      equal(db(actual), db(expected) + easy.recoveredDb - easy.attenuationDb);
     }
   }
 }
@@ -128,8 +133,55 @@ const boost = { filters: [highShelf], preamp: -1 };
 const boosted = build("equalizerapo", "both", { fit: { ...fit, ...boost } });
 const protectedChannels = apoChannels(boosted.files[0].text);
 assert.ok(boosted.attenuationDb > 5);
-assert.ok(exportPeakDb(undefined, protectedChannels) <= -0.5 + 1e-8);
+assert.ok(exportPeakDb(undefined, protectedChannels) <= -2 + 1e-8);
 equal(protectedChannels[0].preampDb - protectedChannels[1].preampDb, match.channels[0].preampDb - match.channels[1].preampDb);
+
+const cutHeavy = {
+  ...fit, method: "joint", preamp: -0.5,
+  filters: [{ type: "LSC", hz: 16200, gain: -15, q: 0.6 }, { type: "HSC", hz: 75, gain: -12, q: 0.7 }],
+};
+const dbAt = (stage, hz, rate) => stage.filters.reduce((db, filter) => db + response(hz, filter, rate), stage.preampDb);
+for (const contents of ["main", "both"]) {
+  const selection = { ...settings, contents, destination: "easy-effects-json", fit: cutHeavy };
+  const normalized = buildPlatformEq(selection, "normalized");
+  assert.ok(normalized.recoveredDb > 5);
+  assert.equal(normalized.mainPreampDb, -0.5);
+  assert.ok(normalized.headroomDb >= 2 - 1e-8 && normalized.headroomDb < 2.1);
+  const after = JSON.parse(normalized.files[0].text).output;
+  equal(after[after.plugins_order.at(-1)]["output-gain"], normalized.recoveredDb);
+  for (const side of ["left", "right"]) assert.deepEqual(Object.values(after["equalizer#0"][side]).map(band => (
+    { type: { "Lo-shelf": "LSC", "Hi-shelf": "HSC" }[band.type], hz: band.frequency, q: band.q, gain: band.gain }
+  )), cutHeavy.filters);
+  if (contents === "both") {
+    const matchOnly = JSON.parse(build("easy-effects-json", "match").files[0].text).output["equalizer#0"];
+    assert.deepEqual({ ...after["equalizer#1"], "output-gain": 0 }, matchOnly, "post-EQ gain preserves Channel Match");
+  }
+  for (const index of [0, 1]) {
+    const ear = contents === "both" ? match.channels[index] : { preampDb: 0, filters: [] };
+    const stage = { preampDb: cutHeavy.preamp + ear.preampDb, filters: [...cutHeavy.filters, ...ear.filters] };
+    equal(normalized.gainAt1kHz[index], dbAt(stage, 1000, 48000) + normalized.recoveredDb);
+    for (const rate of [44100, 48000, 88200, 96000]) {
+      const frequencies = [0, rate / 2, ...Array.from({ length: 1801 }, (_, k) => 20 * (rate / 40) ** (k / 1800))];
+      assert.ok(frequencies.every(hz => dbAt(stage, hz, rate) + normalized.recoveredDb <= -2 + 1e-6));
+    }
+  }
+}
+const standaloneTxt = build("txt", "main", { fit: cutHeavy });
+assert.equal(standaloneTxt.recoveredDb, 0.5);
+assert.match(standaloneTxt.files[0].text, /Preamp: 0\.0 dB/);
+const pairedApo = build("equalizerapo", "both", { fit: cutHeavy });
+assert.ok(pairedApo.recoveredDb > standaloneTxt.recoveredDb);
+for (const [index, stage] of apoChannels(pairedApo.files[0].text).entries()) {
+  equal(pairedApo.gainAt1kHz[index], dbAt(stage, 1000, 48000));
+  equal(stage.preampDb, cutHeavy.preamp + match.channels[index].preampDb + pairedApo.recoveredDb);
+}
+const jointBoost = build("easy-effects-json", "both", { fit: { ...cutHeavy, ...boost } });
+assert.ok(jointBoost.attenuationDb > 0 && jointBoost.headroomDb >= 2 - 1e-8);
+assert.equal(jointBoost.recoveredDb, 0);
+for (const method of ["standard", "precise", "peqdb", "peqdb-smoothed"]) {
+  equal(build("easy-effects-json", "both", { fit: { ...cutHeavy, method } }).recoveredDb,
+    build("easy-effects-json", "both", { fit: cutHeavy }).recoveredDb);
+}
 
 const mainThirty = { ...fit, filters: Array.from({ length: 30 }, (_, i) => pk(80 + i * 60, -1, 0.9)), bands: 30 };
 const macThirty = build("soundsource", "main", { fit: mainThirty }).files[0].text;
@@ -150,9 +202,15 @@ assert.equal(build("qudelix", "main", { fit: mainThirty, model: "5k-plus" }).fil
 const layered = build("qudelix", "both", { fit: { ...mainThirty, filters: mainThirty.filters.slice(0, 12) }, model: "5k-plus" });
 assert.equal(layered.files[0].text.match(/Filter \d+: ON/g).length, 10);
 assert.equal(layered.files[1].text.match(/Filter \d+: ON/g).length, 7);
-assert.match(layered.files[1].text, /CH: 0\r\nPreamp: -2\.6 dB/);
-assert.match(layered.files[1].text, /CH: 1\r\nPreamp: -1\.6 dB/);
+const layeredPreamp = [...layered.files[1].text.matchAll(/CH: ([01])\r\nPreamp: ([-\d.]+) dB/g)].map(row => +row[2]);
+assert.equal(layeredPreamp.length, 2);
+equal(layeredPreamp[1] - layeredPreamp[0], 1);
 assert.equal(platformEqIssue({ ...settings, contents: "match", destination: "qudelix", mainLimit: 1 }), undefined);
+const qudelixLimit = { ...fit, preamp: -24, filters: [pk(1000, 11.5, 1), pk(1000, 11.8, 1)] };
+const withinLimit = build("qudelix", "main", { fit: qudelixLimit });
+equal(withinLimit.headroomDb, 0.7, 1e-6);
+assert.match(withinLimit.files[0].text, /Preamp: -24\.0 dB/);
+assert.throws(() => build("qudelix", "main", { fit: { ...qudelixLimit, filters: [pk(1000, 12, 1), pk(1000, 12, 1)] } }), /needs more headroom/);
 
 if (process.argv[2]) {
   mkdirSync(process.argv[2], { recursive: true });

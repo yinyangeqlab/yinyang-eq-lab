@@ -35,6 +35,11 @@ const formatHelp: Partial<Record<ExportDestination, string>> = {
   qudelix: "Import the USR file into Main EQ and the SPK file into Channel Match. Apply each file once. Values are rounded to device resolution. Device headroom adds to the exported preamp.",
 };
 
+function signedDb(db: number) {
+  const rounded = Number(db.toFixed(1));
+  return (rounded < 0 ? "−" : rounded > 0 ? "+" : "") + Math.abs(rounded).toFixed(1) + " dB";
+}
+
 export default function EqExportControls({ basename, fit, match, matchName, limits, onRecordedDownload, savesLocally }: Props) {
   const [contents, setContents] = useState<ExportContents>(fit ? "main" : "match");
   const [destination, setDestination] = useState<ExportDestination>(fit ? "txt" : "equalizerapo");
@@ -50,10 +55,19 @@ export default function EqExportControls({ basename, fit, match, matchName, limi
       return { error: error instanceof Error ? error.message : "Could not prepare Channel Match." };
     }
   }, [needMatch, match, limits.channelBands]);
-  const selection = { contents, destination, model, fit, match: matchResult.preset, mainLimit: limits.mainBands };
-  const issue = matchResult.error || (needMatch && match && !limits.channelBands
-    ? "Set a Channel Match filter limit above zero to export IIR settings."
-    : platformEqIssue(selection));
+  const selection = useMemo(() => ({ contents, destination, model, fit, match: matchResult.preset, mainLimit: limits.mainBands }),
+    [contents, destination, model, fit, matchResult.preset, limits.mainBands]);
+  const { exported, issue } = useMemo(() => {
+    const issue = matchResult.error || (needMatch && match && !limits.channelBands
+      ? "Set a Channel Match filter limit above zero to export IIR settings."
+      : platformEqIssue(selection));
+    if (issue) return { issue };
+    try {
+      return { exported: buildPlatformEq(selection, basename) };
+    } catch (error) {
+      return { issue: error instanceof Error ? error.message : "Could not prepare this EQ export." };
+    }
+  }, [basename, selection, matchResult.error, needMatch, match, limits.channelBands]);
   const recorded = fit && onRecordedDownload && recordedEqFormat(destination, contents);
   const help = formatHelp[destination];
   const responseKey = JSON.stringify([basename, selection]);
@@ -66,9 +80,9 @@ export default function EqExportControls({ basename, fit, match, matchName, limi
   }
 
   function download() {
-    if (issue) return;
+    if (!exported) return;
     try {
-      const { files, attenuationDb, mainPreampDb } = buildPlatformEq(selection, basename);
+      const { files, attenuationDb, mainPreampDb } = exported;
       const protection = attenuationDb ? " Added " + attenuationDb.toFixed(1) + " dB of headroom to both ears." : "";
       if (files.length > 1) {
         setResult({
@@ -111,6 +125,16 @@ export default function EqExportControls({ basename, fit, match, matchName, limi
     <div className="eq-export-details" id={helpId}>
       {usesMain(contents) && fit && <span>Main EQ · {fit.filters.length} filters</span>}
       {needMatch && match && <span>{[matchName, channelMatchSource(match), counts && "Left " + counts[0] + " · Right " + counts[1] + " filters"].filter(Boolean).join(" · ")}</span>}
+      {exported && <div className="eq-export-levels" role="group" aria-label="Gain of the selected export">
+        <dl>
+          {exported.mainPreampDb !== undefined && <div><dt>Main EQ preamp</dt><dd>{signedDb(exported.mainPreampDb)}</dd></div>}
+          <div><dt>{contents === "both" ? "Gain at 1 kHz with Channel Match" : "Gain at 1 kHz"}</dt>
+            <dd>{needMatch ? <>L {signedDb(exported.gainAt1kHz[0])} · R {signedDb(exported.gainAt1kHz[1])}</> : signedDb(exported.gainAt1kHz[0])}</dd></div>
+          <div><dt>Estimated peak headroom</dt><dd>{exported.headroomDb.toFixed(1)} dB</dd></div>
+        </dl>
+        <p>{exported.recoveredDb > 0 && <>Recovered {exported.recoveredDb.toFixed(1)} dB of level. </>}
+          Headroom is estimated from the filters at 44.1, 48, 88.2 and 96 kHz. Audio peaks can vary.</p>
+      </div>}
       {fit && !match && <span>Add paired measurements or an uploaded Channel Match to unlock the other export choices.</span>}
       {issue && <p role="status">{issue}</p>}
       {help && <p>{help}</p>}

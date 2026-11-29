@@ -36,6 +36,15 @@ check(pairPlot.raw.every(([hz,db])=>Math.abs(db-(at(detailed,hz)+offset-targetRe
 check(Math.abs(at(pairPlot.target,1000)-75)<1e-9,'Target reference is exactly 75 dB without a second independent curve normalization');
 const plot=tuningResponsePlot(raw,target,base,added,44100);
 check(plot.after.every(([hz,db],i)=>Math.abs(db-plot.raw[i][1]-[...base,...added].reduce((sum,f)=>sum+response(hz,f,44100),0))<1e-10),'Every displayed prediction equals the real digital-filter sum plus raw response');
+const unaligned=tuningResponsePlot(raw,target,base,added,44100,'shootout',true,75,{preampDb:-8});
+const aligned=tuningResponsePlot(raw,target,base,added,44100,'shootout',true,75,{preampDb:-8,alignPrediction:true});
+const shift=aligned.after[0][1]-unaligned.after[0][1];
+check(Math.abs(shift)>1 && aligned.after.every(([,db],i)=>Math.abs(db-unaligned.after[i][1]-shift)<1e-9),'Alignment changes only the overall level of the prediction');
+check(unaligned.after.every(([,db],i)=>Math.abs(db-plot.after[i][1]+8)<1e-9),'Unaligned mode includes the chosen playback gain');
+const alignedStart=aligned.after.map(([hz,db])=>[hz,db-response(hz,added[0],44100)]);
+check(Math.abs(autoEqReferenceOffset(alignedStart,aligned.target))<1e-9,'Alignment preserves added edits and matches the starting prediction to the target’s midrange');
+assert.deepEqual(aligned.raw,unaligned.raw);
+assert.deepEqual(aligned.target,unaligned.target);
 for(const rate of [44100,48000,96000]) {
   const nodes=[];
   const node=()=>({connect(){},disconnect(){}});

@@ -1,9 +1,14 @@
-# Current release — update227 AutoEq target names in Research Admin
+# Current release — update238 Update235 links on the Version page
 
 <!-- release-state:start -->
-Recorded deployment: **update235**, source `0dba869a10a343fdf37d814f2f1b67755e1d99c5`.
+Recorded deployment: **update238**, source `06b9928d6c594fd251276755fadb1ff714fd3315`.
 Current maintenance, publication and recovery status: [LIVE_STATE.md](LIVE_STATE.md).
 <!-- release-state:end -->
+
+Matching encrypted source recovery and hosted validation passed. [Deployment verification](../releases/update238-verification.json) [Recovery verification](../releases/update238-recovery-verification.json)
+
+## Previous release records
+# Current release — update227 AutoEq target names in Research Admin
 
 Research Admin shows AutoEq target names in listening results and submission review. Matching encrypted source recovery and hosted validation were pending when this source snapshot was captured.
 

@@ -27,8 +27,9 @@ const targetColor = graphColor("#c0c5cb", "#58656f");
 const rawColor = graphColor("#839ba9", "#466170");
 type Plot = { fit: FinalizedVariant; rows: NonNullable<ReturnType<typeof eqResponse>> };
 type CurveSelection = "selected" | "all" | Set<string>;
+type PlotAlignment = { enabled: boolean; onChange: (enabled: boolean) => void };
 
-function EqResultsPlot({ plots, active, levelMatched }: { plots: Plot[]; active: FinalizedVariant; levelMatched: boolean }) {
+function EqResultsPlot({ plots, active, levelMatched, alignment }: { plots: Plot[]; active: FinalizedVariant; levelMatched: boolean; alignment?: PlotAlignment }) {
   const [deviation, setDeviation] = useState(true);
   const [selection, setSelection] = useState<CurveSelection>("selected");
   const surface = useRef<HTMLDivElement>(null);
@@ -90,8 +91,12 @@ function EqResultsPlot({ plots, active, levelMatched }: { plots: Plot[]; active:
         <button type="button" onClick={() => setSelection("all")}>Show all EQs</button>
         <button type="button" onClick={() => setSelection("selected")}>Show selected EQ</button>
       </div>
+      {alignment && <label className="eq-plot-align">
+        <input type="checkbox" checked={alignment.enabled} onChange={event => alignment.onChange(event.target.checked)}/>
+        Align fits to target
+      </label>}
     </div>
-    <p className="eq-plot-caption">{levelMatched && "Each fit is aligned to the target’s overall level. "}{deviation
+    <p className="eq-plot-caption">{levelMatched ? "Each fit is aligned to the target’s overall level. " : alignment && "Each fit is shown at its Main EQ level. "}{deviation
       ? "The gray dotted line is the target at 0 dB. Above it means more level than the target. Below it means less."
       : "Compare the solid predictions with the gray dotted target and the muted raw headphone response."}</p>
     <div className="eq-plot-surface" ref={surface}>
@@ -167,9 +172,10 @@ type EqCandidateResultsProps = {
   channelMatch?: ChannelMatch;
   onCompare?: () => void;
   tuning?: boolean;
+  alignment?: PlotAlignment;
 };
 
-export default function EqCandidateResults({ variants: generatedVariants, raw, target, limits, onDownload, onSave, comparisonContext, channelMatch, availableMatch = channelMatch, exportBase, savesLocally, onCompare, tuning = false }: EqCandidateResultsProps) {
+export default function EqCandidateResults({ variants: generatedVariants, raw, target, limits, onDownload, onSave, comparisonContext, channelMatch, availableMatch = channelMatch, exportBase, savesLocally, onCompare, tuning = false, alignment }: EqCandidateResultsProps) {
  const scored = useMemo(() => {
    const offsets = new Map<FinalizedVariant, number>();
    const fits = tuning ? generatedVariants.map(variant => {
@@ -197,11 +203,12 @@ export default function EqCandidateResults({ variants: generatedVariants, raw, t
  const quickPair = deviceBest && lowerBoost ? [deviceBest, lowerBoost] : null;
  const candidates = useMemo(() => lowerBoost?.reducedBoost ? [...variants, lowerBoost] : variants, [lowerBoost, variants]);
  const active = candidates.find(fit => candidateKey(fit) === selected) ?? recommended ?? overall;
+ const levelMatched = tuning && (alignment?.enabled ?? true);
  const plots = useMemo(() => candidates.map(fit => {
    const rows = eqResponse(raw, target, fit.filters, [], 48000, "1khz") ?? [];
-   const offset = tuning ? scored.offsets.get(fit) ?? levelMatchedExportFit(raw, target, fit.filters).offset : 0;
-   return { fit, rows: offset ? rows.map(row => ({ ...row, after: row.after - offset })) : rows };
- }), [candidates, raw, target, tuning, scored]);
+   const displayGain = levelMatched ? -(scored.offsets.get(fit) ?? levelMatchedExportFit(raw, target, fit.filters).offset) : tuning ? fit.preamp : 0;
+   return { fit, rows: displayGain ? rows.map(row => ({ ...row, after: row.after + displayGain })) : rows };
+ }), [candidates, raw, target, tuning, scored, levelMatched]);
  if (!overall || !active || !plots[0]?.rows.length) return null;
 
  const canExport = active.filters.length <= limits.mainBands;
@@ -223,7 +230,7 @@ export default function EqCandidateResults({ variants: generatedVariants, raw, t
  function fitMetrics(fit: FinalizedVariant) {
    return <>
      <span><b>{fit.rms.toFixed(3)} dB RMS</b> fit error</span>
-     <span>{fit.filters.length} filters · {fit.preamp.toFixed(1)} dB preamp</span>
+     <span>{fit.filters.length} filters · {fit.preamp.toFixed(1)} dB Main EQ preamp</span>
    </>;
  }
  return <div className="eq-candidates">
@@ -266,7 +273,7 @@ export default function EqCandidateResults({ variants: generatedVariants, raw, t
    {!canExport && <p className="eq-results-caveat" role="status">Select a fit within your {limits.mainBands}-band Main EQ limit to save it.</p>}
    <EqExportControls basename={exportBase(active)} fit={active} match={availableMatch} matchName={comparisonContext.headphones}
      limits={limits} onRecordedDownload={onDownload} savesLocally={savesLocally}/>
-   <EqResultsPlot plots={plots} active={active} levelMatched={tuning}/>
+   <EqResultsPlot plots={plots} active={active} levelMatched={levelMatched} alignment={tuning ? alignment : undefined}/>
    <details className="eq-results-advanced">
      <summary>Compare all fits</summary>
      <div className="eq-results-audition">
@@ -318,6 +325,6 @@ export default function EqCandidateResults({ variants: generatedVariants, raw, t
    <p className="eq-results-caveat">PEQdB was unavailable for this generation. The fallback results cannot show the effect of smoothing.</p> :
    <p className="eq-results-caveat">Regenerate EQ settings to compare Smoothed and Unsmoothed PEQdB fits.</p>}
    </details>
-   <p className="eq-results-caveat">Preamp values nearer 0 dB need less attenuation. Fit error measures the match to this headphone measurement.</p>
+   <p className="eq-results-caveat">Fit error estimates how closely the response follows the target. The export controls show the full gain at 1 kHz.</p>
  </div>;
 }

@@ -267,3 +267,32 @@
   .eq-export-controls .eq-results-actions label { flex: 0 0 auto; }
   .eq-export-controls .eq-results-actions select { font-size: 16px; }
 }
+
+.eq-export-levels {
+  flex-basis: 100%;
+  min-width: 0;
+  margin-block: 3px;
+  padding-block: 10px;
+  border-block: 1px solid light-dark(var(--workbench-line), #36505d);
+}
+.eq-export-levels dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0 0 6px;
+}
+.eq-export-levels dd {
+  margin: 3px 0 0;
+  color: light-dark(var(--workbench-ink), #edf6fa);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.eq-plot-align {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  font-size: 12px;
+}
+.eq-plot-align input { accent-color: light-dark(var(--workbench-teal), #86d5cc); }

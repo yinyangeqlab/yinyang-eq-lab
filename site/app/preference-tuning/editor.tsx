@@ -97,8 +97,8 @@ const EXPANDED_GAIN_LIMIT = 20;
 const BASS_GAIN_LIMIT = 12;
 const MAX_VIEW_HZ = 22000;
 const TUNING_LOOP_BOUNDS = { minimum: LOOP_MIN_SECONDS, endPadding: 0 };
-type AxisView = { freqMin: number; freqMax: number; dbMin: number; dbMax: number; autoDb: boolean; width: number; height: number };
-const defaultAxis: AxisView = { freqMin: 20, freqMax: 20000, dbMin: 55, dbMax: 90, autoDb: true, width: 100, height: 0 };
+type AxisView = { freqMin: number; freqMax: number; dbMin: number; dbMax: number; autoDb: boolean; width: number; height: number; alignPrediction: boolean };
+const defaultAxis: AxisView = { freqMin: 20, freqMax: 20000, dbMin: 55, dbMax: 90, autoDb: true, width: 100, height: 0, alignPrediction: true };
 const formatHz = (hz: number) => hz >= 1000 ? `${hz / 1000}k` : String(hz);
 const formatHzWithUnit = (hz: number) => hz >= 1000 ? `${hz / 1000} kHz` : `${hz} Hz`;
 const formatGraphGain = (gain: number) => `${gain > 0 ? "+" : ""}${gain.toFixed(2)} dB`;
@@ -631,6 +631,7 @@ function sameEdit(a: EditSnapshot, b: EditSnapshot) {
     JSON.stringify(a.settings.focused) === JSON.stringify(b.settings.focused);
 }
 const TUNING_ROUTE = "/preference-tuning";
+const RESET_EQ_NOTICE = "EQ edits reset. Use Undo to bring them back.";
 /**
  * Tells the persistent editor that the site route or query changed. It renders nothing and sits in its own Suspense boundary,
  * so reading the query never suspends or hides the audio subtree.
@@ -649,7 +650,6 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
   const consent = useConsentPrompt("Tuning needs no agreement. Viewing or exporting your EQ keeps the file, curve and settings for private research, so we ask once, here.");
   const [targets, setTargets] = useState<Target[]>([fallback]);
   const [targetRanking, setTargetRanking] = useState<ReturnType<typeof tuningTargetRanking>>({ rows: [], earlier: false });
-  const curatedLeader = targetRanking.earlier ? null : targetRanking.rows[0] ?? null;
   const [selected, setSelected] = useState("flat");
   const [settings, setSettings] = useState<Settings>(defaults);
   const [expanded, setExpanded] = useState(false);
@@ -822,7 +822,14 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
     return () => { window.removeEventListener("library-eqs-changed", refresh); window.removeEventListener("storage", refresh); window.removeEventListener("yinyang-data-changed", refresh); };
   }, []);
   useEffect(() => { const current = graph.current; if (current) current.volumeGain.gain.setTargetAtTime(volume, current.context.currentTime, .01); }, [volume]);
-  const showEdit = useCallback((next: EditSnapshot) => { setAudition(LIVE_AUDITION); lastWheelEdit.current = null; editRef.current = next; setSettings(next.settings); setSelected(next.selected); setExpanded(next.expanded); }, []);
+  const showEdit = useCallback((next: EditSnapshot, listenToLive = true) => {
+    if (listenToLive) setAudition(LIVE_AUDITION);
+    lastWheelEdit.current = null;
+    editRef.current = next;
+    setSettings(next.settings);
+    setSelected(next.selected);
+    setExpanded(next.expanded);
+  }, []);
   const applyEdit = useCallback((next: EditSnapshot, groupWithLast = false) => {
     const previous = editRef.current;
     if (sameEdit(next, previous)) return;
@@ -863,7 +870,7 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
     try {
       const savedAxis = JSON.parse(localStorage.getItem("preference-tuning-axis-v1") || "{}");
       const restored = { ...defaultAxis, ...savedAxis } as AxisView;
-      if (restored.freqMin >= 20 && restored.freqMax <= MAX_VIEW_HZ && restored.freqMax > restored.freqMin * 1.2 && restored.dbMax > restored.dbMin + 5 && restored.width >= 65 && restored.width <= 100 && restored.height >= 0 && restored.height <= 520) setAxis(restored);
+      if (restored.freqMin >= 20 && restored.freqMax <= MAX_VIEW_HZ && restored.freqMax > restored.freqMin * 1.2 && restored.dbMax > restored.dbMin + 5 && restored.width >= 65 && restored.width <= 100 && restored.height >= 0 && restored.height <= 520) setAxis({ ...restored, alignPrediction: restored.alignPrediction !== false });
     } catch {}
     setAxisLoaded(true);
     try { setMeasurements(JSON.parse(localStorage.getItem("target-lab-measurements") || "[]")); } catch {}
@@ -988,8 +995,20 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
   const [fit, setFit] = useState<AutoEqFit | null>(null);
   const basePreamp = soundMode === "saved" ? savedEq?.preamp ?? 0 : fit?.preamp ?? 0;
   const responseRaw = useMemo(() => measurementResponsePoints(measurement), [measurement]);
+  const setAlignPrediction = (alignPrediction: boolean) => setAxis(current => ({ ...current, alignPrediction }));
   // The predicted response follows the filters that are actually audible; the editable curve stays on the live draft.
-  const responsePlot = useMemo(() => tuningResponsePlot(responseRaw, soundMode === "target" ? normalized : savedEq?.target?.points, soundMode === "saved" ? savedEq?.filters ?? [] : fit?.filters ?? [], audibleToneFilters(heardFilters, toneOn, previewRate), previewRate, soundMode === "saved" ? "1khz" : "shootout", eqOn, CURVE_VIEW.anchor, { referenceRaw: measurement?.points, channelMatch: matchEnabled ? activeMatch : undefined }), [responseRaw, measurement, normalized, savedEq, fit, heardFilters, previewRate, soundMode, eqOn, toneOn, matchEnabled, activeMatch]);
+  const responsePlot = useMemo(() => {
+    const added = audibleToneFilters(heardFilters, toneOn, previewRate);
+    return tuningResponsePlot(
+      responseRaw, soundMode === "target" ? normalized : savedEq?.target?.points,
+      soundMode === "saved" ? savedEq?.filters ?? [] : fit?.filters ?? [], added, previewRate,
+      soundMode === "saved" ? "1khz" : "shootout", eqOn, CURVE_VIEW.anchor, {
+        referenceRaw: measurement?.points,
+        channelMatch: matchEnabled ? activeMatch : undefined,
+        alignPrediction: axis.alignPrediction,
+        preampDb: basePreamp + 20 * Math.log10(previewGain(added, previewRate)),
+      });
+  }, [responseRaw, measurement, normalized, savedEq, fit, heardFilters, previewRate, soundMode, eqOn, toneOn, matchEnabled, activeMatch, axis.alignPrediction, basePreamp]);
   const responseReady = !preparingEq && (soundMode === "saved" ? !!savedEq : !!fit);
   const responseOverlays: CurveOverlay[] = [
     { key: "raw", label: "Raw headphones", points: responsePlot.raw, color: graphColor("#d6e0e7", "#425a6b") },
@@ -1548,15 +1567,29 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
     setPlayerOpen(open => !open);
   }
   const listenTo = (key: Audition["key"]) => setAudition(key === "live" ? LIVE_AUDITION : { key, scope: snapshotScope });
-  const undo = useCallback(() => { if (!past.length) return; const previous = past[past.length - 1]; setPast(past.slice(0, -1)); setFuture([editRef.current, ...future]); showEdit(previous); }, [past, future, showEdit]);
+  const undo = useCallback(() => {
+    if (!past.length) return;
+    const previous = past[past.length - 1];
+    setPast(past.slice(0, -1));
+    setFuture([editRef.current, ...future]);
+    showEdit(previous);
+    setMessage(current => current === RESET_EQ_NOTICE ? "" : current);
+  }, [past, future, showEdit]);
   const redo = useCallback(() => { if (!future.length) return; const next = future[0]; setPast([...past, editRef.current]); setFuture(future.slice(1)); showEdit(next); }, [past, future, showEdit]);
   function closeReset() { setResetOpen(false); resetButton.current?.focus(); }
   function confirmReset() {
     gestureRef.current = null;
-    setPast([]); setFuture([]);
-    showEdit({ settings: defaults, selected: curatedLeader?.id || "flat", expanded: false });
-    setAxis(defaultAxis); setActiveBand(3); setSelectedGraphBand(null); setSelectedFocusHz(null); setBypass(false); finalizeAbort.current?.abort(); clearResults();
-    setMessage("Tuning reset. Undo and redo history cleared.");
+    const previous = editRef.current;
+    const reset = { ...previous, settings: defaults };
+    if (!sameEdit(previous, reset)) {
+      setPast(rows => [...rows, previous]);
+      setFuture([]);
+      showEdit(reset, false);
+      setSelectedFocusHz(null);
+      finalizeAbort.current?.abort();
+      clearResults();
+      setMessage(RESET_EQ_NOTICE);
+    }
     closeReset();
   }
   // Tuning's page-wide shortcuts are off while another page is showing.
@@ -1795,7 +1828,7 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
     }
   }
   const selectedCuratedIndex = curatedMusic.findIndex(track => track.fileUrl === audioUrl);
-  const historyControls = (label: string) => <div className="pt-history" role="group" aria-label={label}><button type="button" disabled={!past.length} onClick={undo} title="Undo (Ctrl/⌘ Z)"><Undo2 size={16}/> Undo {past.length > 0 && <span>{past.length}</span>}</button><button type="button" disabled={!future.length} onClick={redo} title="Redo (Ctrl/⌘ Shift Z)"><Redo2 size={16}/> Redo {future.length > 0 && <span>{future.length}</span>}</button><button type="button" className="pt-reset" aria-haspopup="dialog" aria-expanded={resetOpen} onClick={event => { resetButton.current = event.currentTarget; setResetOpen(true); }}><RotateCcw size={16}/> Reset</button></div>;
+  const historyControls = (label: string) => <div className="pt-history" role="group" aria-label={label}><button type="button" disabled={!past.length} onClick={undo} title="Undo (Ctrl/⌘ Z)"><Undo2 size={16}/> Undo {past.length > 0 && <span>{past.length}</span>}</button><button type="button" disabled={!future.length} onClick={redo} title="Redo (Ctrl/⌘ Shift Z)"><Redo2 size={16}/> Redo {future.length > 0 && <span>{future.length}</span>}</button><button type="button" className="pt-reset" aria-haspopup="dialog" aria-expanded={resetOpen} onClick={event => { resetButton.current = event.currentTarget; setResetOpen(true); }}><RotateCcw size={16}/> Reset EQ</button></div>;
   function seekPlayback(seconds: number) {
     if (media.current) media.current.currentTime = seconds;
     setPosition(seconds);
@@ -1860,6 +1893,14 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
     <header className="pt-top"><Link href="/home" prefetch={false} className="pt-brand" aria-label="YinYang EQ home"><span className="pt-brand-mark" aria-hidden="true"/><span>YinYang <em>EQ</em></span></Link><nav aria-label="Main navigation"><Link href="/" prefetch={false}>Home</Link><Link href="/shootout" prefetch={false}>Listen</Link><Link href="/music-library" prefetch={false}>Music library</Link><span aria-current="page">Preference Tuning</span></nav></header>
     <div className="pt-content">
       <div className="pt-heading"><div><div className="pt-title-row"><h1>Personal EQ Tuning</h1></div></div><div className="pt-header-actions"><button ref={instructionsButton} type="button" className="pt-instructions-button" aria-haspopup="dialog" aria-expanded={instructionsOpen} title="A first pass, then a guide to every control on this page" onClick={event => openInstructions(null, event.currentTarget)}><BookOpen size={16} aria-hidden="true"/> Instructions</button></div></div>
+      <nav className="pt-section-nav" aria-label="Tuning sections">
+        <a href="#tuning-headphones">{soundMode === "target" ? "Headphones & target" : "Headphones & saved EQ"}</a>
+        <a href="#tuning-curve">Graph</a>
+        <a href="#tuning-listen">Listen</a>
+        <a href="#tuning-edit">Edit EQ</a>
+        <a href="#tuning-channel-match">Channel Match</a>
+        <a href={soundMode === "target" ? "#tuning-export" : "#tuning-saved"}>{soundMode === "target" ? "Save & export" : "Save EQ"}</a>
+      </nav>
       <div className="pt-workbench">
         <section className="pt-sound-setup" id="tuning-headphones" aria-label="Headphones and starting sound">
           <button ref={soundBar} type="button" className="pt-sound-bar" aria-expanded={setupOpen} aria-controls="pt-sound-body" onClick={() => setSetupOpen(open => !open)}>
@@ -1891,10 +1932,15 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
               <h2>Tune by ear</h2>
             </div>
             <div className="pt-chart-meta">
+              <label className="pt-align-toggle">
+                <input type="checkbox" checked={axis.alignPrediction} onChange={event => setAlignPrediction(event.target.checked)}
+                  disabled={!measurement || soundMode === "saved" && !savedEq?.target?.points.length}/>
+                Align prediction to target
+              </label>
               <button type="button" className="pt-axis-button" title="Graph display" aria-expanded={axisOpen} aria-controls="pt-axis-panel" onClick={() => setAxisOpen(open => !open)}><SlidersHorizontal size={13} aria-hidden="true"/><span>Graph display</span></button>
             </div>
           </div>
-                    {axisOpen && <div className="pt-axis-panel" id="pt-axis-panel" aria-label="Chart axis and size controls"><div className="pt-axis-fields"><label>Frequency start <span>Hz</span><input type="number" min="20" max="10000" step="10" value={axis.freqMin} onChange={e => setAxis(current => ({ ...current, freqMin: Math.min(current.freqMax / 1.25, Math.max(20, Number(e.target.value) || 20)) }))}/></label><label>Frequency end <span>Hz</span><input type="number" min="40" max={MAX_VIEW_HZ} step="10" value={axis.freqMax} onChange={e => setAxis(current => ({ ...current, freqMax: Math.max(current.freqMin * 1.25, Math.min(MAX_VIEW_HZ, Number(e.target.value) || defaultAxis.freqMax)) }))}/></label><label>Bottom <span>dB</span><input type="number" min="-20" max="110" step="1" value={axis.dbMin} disabled={axis.autoDb} onChange={e => setAxis(current => ({ ...current, dbMin: Math.min(current.dbMax - 5, Math.max(-20, Number(e.target.value) || 0)) }))}/></label><label>Top <span>dB</span><input type="number" min="-10" max="120" step="1" value={axis.dbMax} disabled={axis.autoDb} onChange={e => setAxis(current => ({ ...current, dbMax: Math.max(current.dbMin + 5, Math.min(120, Number(e.target.value) || 90)) }))}/></label><label>Width <span>%</span><input type="number" min="65" max="100" step="1" value={axis.width} onChange={e => setAxis(current => ({ ...current, width: Math.max(65, Math.min(100, Number(e.target.value) || 100)) }))}/></label><label>Height · 0 = auto <span>px</span><input type="number" min="0" max="520" step="10" value={axis.height} onChange={e => setAxis(current => ({ ...current, height: Math.max(0, Math.min(520, Number(e.target.value) || 0)) }))}/></label></div><div className="pt-axis-actions"><label><input type="checkbox" checked={axis.autoDb} onChange={e => setAxis(current => ({ ...current, autoDb: e.target.checked }))}/> Auto-fit dB to curve</label><label className="pt-range-toggle" title="Allow every gain to reach ±20 dB"><input type="checkbox" checked={expanded} disabled={editLocked} onChange={toggleExpanded}/> ±20 dB range</label><button type="button" onClick={() => setAxis(defaultAxis)}>Reset view</button></div></div>}
+                    {axisOpen && <div className="pt-axis-panel" id="pt-axis-panel" aria-label="Chart axis and size controls"><div className="pt-axis-fields"><label>Frequency start <span>Hz</span><input type="number" min="20" max="10000" step="10" value={axis.freqMin} onChange={e => setAxis(current => ({ ...current, freqMin: Math.min(current.freqMax / 1.25, Math.max(20, Number(e.target.value) || 20)) }))}/></label><label>Frequency end <span>Hz</span><input type="number" min="40" max={MAX_VIEW_HZ} step="10" value={axis.freqMax} onChange={e => setAxis(current => ({ ...current, freqMax: Math.max(current.freqMin * 1.25, Math.min(MAX_VIEW_HZ, Number(e.target.value) || defaultAxis.freqMax)) }))}/></label><label>Bottom <span>dB</span><input type="number" min="-20" max="110" step="1" value={axis.dbMin} disabled={axis.autoDb} onChange={e => setAxis(current => ({ ...current, dbMin: Math.min(current.dbMax - 5, Math.max(-20, Number(e.target.value) || 0)) }))}/></label><label>Top <span>dB</span><input type="number" min="-10" max="120" step="1" value={axis.dbMax} disabled={axis.autoDb} onChange={e => setAxis(current => ({ ...current, dbMax: Math.max(current.dbMin + 5, Math.min(120, Number(e.target.value) || 90)) }))}/></label><label>Width <span>%</span><input type="number" min="65" max="100" step="1" value={axis.width} onChange={e => setAxis(current => ({ ...current, width: Math.max(65, Math.min(100, Number(e.target.value) || 100)) }))}/></label><label>Height · 0 = auto <span>px</span><input type="number" min="0" max="520" step="10" value={axis.height} onChange={e => setAxis(current => ({ ...current, height: Math.max(0, Math.min(520, Number(e.target.value) || 0)) }))}/></label></div><div className="pt-axis-actions"><label><input type="checkbox" checked={axis.autoDb} onChange={e => setAxis(current => ({ ...current, autoDb: e.target.checked }))}/> Auto-fit dB to curve</label><button type="button" onClick={() => setAxis(current => ({ ...defaultAxis, alignPrediction: current.alignPrediction }))}>Reset view</button></div></div>}
           <div className="pt-workspace">
           <div className="pt-chart-column">
           <CurveChart mode={view} points={normalized} curveBase={soundMode === "saved" ? responsePlot.base : undefined} overlays={responseOverlays} saved={soundMode === "saved"} editable={(soundMode === "target" || !!savedEq) && !editLocked} idleNote={editLocked ? `Editing is paused while ${heardLabel} plays` : undefined} settings={settings} expanded={expanded} axis={axis} sampleRate={previewRate} fitterControls={<div className="pt-fitter-row"><p className="pt-fit-status" role="status" title={fitStatus}>{fitStatus}</p>{soundMode === "saved" ? <details className="fitter-controls"><summary>Advanced EQ settings</summary><div className="fitter-panel"><p>Stored base EQ · {savedEq?.fitter ? fitterLabel(savedEq.fitter) : "fitter unrecorded"} · {savedEq?.filters.length ?? 0} stored filters{tweaksChanged ? " + tuning adjustments" : ""}</p></div></details> : <FitterControls advanced value={fitter} defaultValue={defaultFitter} onChange={setFitter} onDefault={saveDefault} notice={fitterNotice}/>}</div>} analyser={analyser} playing={playing && visible} onBandSelect={setActiveBand} selectedGraphBand={selectedGraphBand} selectedFocusHz={selectedFocusHz} onFocusSelection={selectFocusedFilter} onGraphBandChange={setSelectedGraphBand} onWheelQ={adjustQFromWheel} onFocusedChange={changeFocusedFilter} onDragStart={beginGesture} onDrag={(key,value) => { set(key,value); const index = GAIN_CONTROLS.findIndex(control => control.key === key); if (index >= 0) setActiveBand(index); }} onDragEnd={endGesture}/>
@@ -1932,8 +1978,9 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
               <p><strong>Raw headphones</strong> shows the measurement before EQ.</p>
               <p><strong>Predicted EQ</strong> {preparingEq ? "will appear when the filters are ready." : "estimates the result on your headphones and follows the EQ switch."}</p>
               {matchEnabled && activeMatch && <p>The prediction includes channel matching. Paired measurements show the left and right average.</p>}
+              <p>Alignment shifts the prediction to the target’s midrange level on the graph. Turn it off to show the EQ gain relative to the raw headphones.</p>
             </>}
-            <p><strong>Your curve</strong> shows your tuning settings.{measurement && " The graph leaves out playback volume and headroom."}</p>
+            <p><strong>Your curve</strong> shows your tuning settings.{measurement && " The graph excludes playback volume and loudness matching."}</p>
             <p>The gray line is the starting sound. Your changes add to it, and <strong>Starting sound</strong> plays it without them.</p>
             {soundMode === "saved" && savedEq && !savedEq.target && <p>This saved EQ has no stored target curve.</p>}
           </div>
@@ -1941,7 +1988,8 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
           </div>
           <aside className="pt-panel" aria-label="Tuning controls">
             <div className="pt-panel-scroll">
-            <section className="pt-panel-block pt-panel-listen" aria-label="Listen and compare">
+            <section className="pt-panel-block pt-panel-listen" id="tuning-listen" aria-label="Listen and compare">
+              <h3 className="pt-control-heading">Listen &amp; compare</h3>
               {/* One Playback card: a thin strip that expands in place. The audio element is a fixed child of the card, outside the expanding part. */}
               <div className={`pt-listen pt-unified-player pt-playback-card${playing ? " is-playing" : ""}`} id="saved-eq-listening" role="group" aria-label="Playback" data-expanded={playerOpen}>
               <div className={`pt-strip${playing ? " is-playing" : ""}`}>
@@ -2004,6 +2052,11 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
               </>}
               <audio ref={media} crossOrigin="anonymous" preload="metadata" onLoadedMetadata={() => { const total = media.current?.duration || 0; setDuration(total); setLoop(current => current && total > 0 ? boundedLoop(current, total) : current); if (media.current) media.current.volume = 1; }} onTimeUpdate={() => { const now = media.current?.currentTime || 0; setPosition(visible ? now : Math.floor(now)); }} onPlay={handleMediaPlay} onPause={() => setPlaying(false)} onEnded={handleMediaEnded} onError={() => { setTrackError("This track could not be played in your browser. Choose another track, or try a different file format."); setMessage("This track could not be played in your browser. Try another format or file."); }}/>
               </div>
+              <div className="pt-listening-checks" role="group" aria-label="Listening options">
+                <label title="Turns the louder sounds down so they play at about the same level. Nothing is made louder, and your tuning and exports are not changed."><input type="checkbox" checked={matchLoudness} onChange={event => setMatchLoudness(event.target.checked)}/>Match loudness</label>
+                <label title="Off bypasses the starting EQ and your tuning. Channel match has its own switch."><input type="checkbox" aria-label="Enable EQ" checked={eqOn} disabled={!eqAvailable} onChange={event => setBypass(!event.target.checked)}/>EQ {eqOn ? "on" : "off"}</label>
+                <button type="button" className="pt-link-button pt-help-button" aria-haspopup="dialog" onClick={event => openInstructions("compare", event.currentTarget)}><BookOpen size={13} aria-hidden="true"/>Listening help</button>
+              </div>
               {snapshotScope ? <div className="pt-snapshot-card" ref={snapshotGroup} role="group" aria-label="Tuning snapshots">
               <div className="pt-snapshot-head">
                 <strong>Snapshots</strong>
@@ -2047,18 +2100,14 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
                 <button type="button" className="pt-link-button pt-help-button" aria-haspopup="dialog" onClick={event => openInstructions("snapshots", event.currentTarget)}><BookOpen size={13} aria-hidden="true"/>More about snapshots</button>
               </div>
               </div> : <p className="pt-listen-note">Choose a saved EQ to save and compare snapshots.</p>}
-              <div className="pt-listening-checks" role="group" aria-label="Listening options">
-                <label title="Turns the louder sounds down so they play at about the same level. Nothing is made louder, and your tuning and exports are not changed."><input type="checkbox" checked={matchLoudness} onChange={event => setMatchLoudness(event.target.checked)}/>Match loudness</label>
-                <label title="Off bypasses the starting EQ and your tuning. Channel match has its own switch."><input type="checkbox" aria-label="Enable EQ" checked={eqOn} disabled={!eqAvailable} onChange={event => setBypass(!event.target.checked)}/>EQ {eqOn ? "on" : "off"}</label>
-                <button type="button" className="pt-link-button pt-help-button" aria-haspopup="dialog" onClick={event => openInstructions("compare", event.currentTarget)}><BookOpen size={13} aria-hidden="true"/>Listening help</button>
-              </div>
               <p className="pt-listen-note">
                 <a href={blindEqHref(...(soundMode === "saved" && savedEq ? [savedEq.id] : []))}>Compare EQs</a>
                 {" · "}{soundMode === "saved" && savedEq ? "Start with this saved preset and pick a second." : "Choose two presets in Compare EQs."}
               </p>
             </section>
             {editLocked && <p className="pt-limit-note pt-lock-note" role="status">Editing is paused while {heardLabel} plays, so the snapshot and your tuning both stay as they are. <span className="pt-note-actions"><button type="button" className="pt-link-button" onClick={() => listenTo("live")}>Back to Your tuning</button><button type="button" className="pt-link-button" onClick={() => auditionSlot && applySnapshot(auditionSlot)}>Apply to tuning</button></span></p>}
-            <div className="pt-panel-block pt-edit-card">
+            <section className="pt-panel-block pt-edit-card" id="tuning-edit" aria-label="Edit EQ">
+              <h3 className="pt-control-heading">Edit EQ</h3>
               <div className="pt-editor-heading">
                 <div className="pt-view-switch" role="group" aria-label="Editing view">
                   <button type="button" aria-pressed={view === "tone"} aria-controls="pt-edit-controls" title="Broad gain changes by ear" onClick={() => setView("tone")}>Tone</button>
@@ -2066,6 +2115,7 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
                 </div>
                 <div className="pt-editor-actions">
                   {historyControls("Tuning history")}
+                  <label className="pt-range-toggle" title="Allow every gain to reach ±20 dB"><input type="checkbox" checked={expanded} disabled={editLocked} onChange={toggleExpanded}/> ±20 dB range</label>
                   {view === "tone" && <button type="button" className="pt-link-button" aria-expanded={allTones} aria-controls="pt-tone-bands" onClick={() => setAllTones(open => !open)}><SlidersHorizontal size={12} aria-hidden="true"/>{allTones ? "Show main 3" : "All 6 bands"}</button>}
                 </div>
               </div>
@@ -2184,9 +2234,9 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
               <p className="pt-fx-note">{focusedFull ? `All ${FOCUSED_FILTER_LIMIT} corrections are in use. Remove one to add another.` : "Negative gain cuts a peak. Higher Q makes it narrower. You can also drag down at the peak on the graph."}</p>
               <details className="pt-help-details"><summary>Shape and Q help</summary><p><strong>Peak</strong> adjusts around a center frequency. <strong>Low shelf</strong> adjusts below a transition and <strong>high shelf</strong> adjusts above it. Higher <strong>Q</strong> narrows a peak or makes a shelf transition steeper. Shelf Q tops out around 0.707 for a smooth transition. Bass, Mids &amp; ear gain and Treble can move in frequency here or with the B, EG and T markers on the graph.</p></details>
             </fieldset>}
+            </section>
             </div>
-            </div>
-            <div className="pt-panel-block pt-panel-foot">
+            <div className="pt-panel-block pt-panel-foot" id="tuning-saved">
               {soundMode === "saved" ? savedEq
                 ? <div className="pt-saved-edit-status"><span>{tweaksChanged ? "Edited · not saved" : "Playing the saved filters"}</span><button type="button" disabled={!tweaksChanged} onClick={saveEditedEq}>Save as new EQ</button></div>
                 : <p className="pt-save-line"><span>No saved EQ selected.</span><button type="button" className="pt-link-button" onClick={() => openSetup()}>Choose a saved EQ</button></p>
@@ -2197,7 +2247,7 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
         </section>
         {soundMode === "target" && <section className="pt-finalize" id="tuning-export" aria-label="Make EQ settings">
           <div className="pt-finalize-intro">
-            <div><span className="pt-step">EXPORT</span><h2>Make EQ settings for my headphones</h2><p>Create settings for this site’s music library or a compatible EQ app. The recommendation favors a close match with fewer filters within your device limit.</p></div>
+            <div><h2>Save &amp; export EQ</h2><p>Create settings for this site’s music library or a compatible EQ app. The recommendation favors a close match with fewer filters within your device limit.</p></div>
             <div className="pt-finalize-action">
               <button ref={finalizeButton} type="button" className="pt-finalize-button"
                 disabled={finalizing || !sourceCurves.ready} aria-describedby={!measurement?.points?.length ? "pt-finalize-requirement" : undefined}
@@ -2247,9 +2297,10 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
             {visible && <EqCandidateResults tuning key={deviceLimits.mainBands} limits={deviceLimits} comparisonContext={{headphones:measurement?.device || measurement?.name || "Selected headphones",target:target.name}} channelMatch={matchEnabled?activeMatch:undefined} availableMatch={activeMatch} onCompare={stop}
               variants={finalized.variants} raw={measurement!.points} target={preferenceCurve}
               exportBase={variant=>`preference-${variant.bands}band-${variant.method}${variant.reducedBoost ? "-reduced-boost" : ""}`}
+              alignment={{ enabled: axis.alignPrediction, onChange: setAlignPrediction }}
               onDownload={(file,variant)=>void downloadText(file.filename,file.text,file.mime,variant)} savesLocally={localAutoEq} onSave={variant=>{try { saveLibraryEq({id:crypto.randomUUID(),name:`${measurement?.device || measurement?.name} → ${target.name}`,fitter:{method:variant.method,bands:variant.bands},source:`Tuning · ${variant.bands} bands · ${variant.method}${variant.reducedBoost ? " · reduced boost" : ""}`,engine:variant.engine,engineVersion:variant.engineVersion,filters:variant.filters,preamp:variant.preamp,measurementId:measurement?.id,headphone:measurement?.device || measurement?.name,channelMatch:measurementChannelMatch(measurement),target:localAutoEq?undefined:{id:target.id,name:target.name,points:preferenceCurve}});setMessage(`EQ saved to ${PERSONAL_AREA_TITLE}, Tuning and Music library.`);} catch(error){setMessage(error instanceof Error?error.message:"Could not save this EQ.");}}}/>}
 
-            <details className="pt-finalize-note"><summary>How the volume adjustment is calculated</summary><p>Preamp is rounded down from the highest calculated EQ boost over 20 Hz–20 kHz at 44.1, 48, and 96 kHz, plus 0.5 dB headroom. Keep additional player or device headroom for intersample peaks and other processing. This does not measure the sound level at your ears.</p></details>
+            <details className="pt-finalize-note"><summary>How export gain is calculated</summary><p>The download checks both channels across the full digital frequency range at 44.1, 48, 88.2 and 96 kHz. It includes Channel Match when selected and aims for 2 dB of estimated peak headroom within the format’s gain limits. A recording’s peaks and any other effects can change the actual output level.</p></details>
           </section>}
 
         </section>}
@@ -2258,8 +2309,8 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
     </div>
     {resetOpen && <div className="pt-reset-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closeReset(); }}>
       <section className="pt-reset-dialog" role="dialog" aria-modal="true" aria-labelledby="pt-reset-title" aria-describedby="pt-reset-description" onKeyDown={event => { if (event.key === "Tab") { event.preventDefault(); (document.activeElement === resetNoButton.current ? resetYesButton.current : resetNoButton.current)?.focus(); } }}>
-        <span className="pt-reset-kicker">RESET TUNING</span><h2 id="pt-reset-title">Reset all changes?</h2><p id="pt-reset-description">This restores the starting target, sliders, frequency placements, and chart view. It clears every Undo and Redo state and removes generated EQ results. Your headphone selection and loaded music stay in place. This cannot be undone.</p>
-        <div className="pt-reset-actions"><button ref={resetNoButton} type="button" onClick={closeReset}>Keep my changes</button><button ref={resetYesButton} type="button" className="pt-reset-confirm" onClick={confirmReset}>Reset tuning</button></div>
+        <h2 id="pt-reset-title">Reset EQ edits?</h2><p id="pt-reset-description">Restore the default sliders and filter settings, and clear narrow corrections. You can undo this reset.</p>
+        <div className="pt-reset-actions"><button ref={resetNoButton} type="button" onClick={closeReset}>Keep my changes</button><button ref={resetYesButton} type="button" className="pt-reset-confirm" onClick={confirmReset}>Reset EQ edits</button></div>
       </section>
     </div>}
     {instructionsOpen && <div className="pt-instructions-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closeInstructions(); }}>

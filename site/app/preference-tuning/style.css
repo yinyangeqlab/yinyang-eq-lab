@@ -1255,3 +1255,53 @@
   .pt-target-sort-button, .pt-target-option, .pt-option-menu [role^="menuitem"] { min-height: 44px; }
   .pt-shell .pt-export-downloads .pt-download-button { flex: 1 0 100%; min-height: 44px; }
 }
+
+.pt-section-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--pt-hair);
+}
+.pt-section-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding-inline: 6px;
+  color: var(--pt-ink-2);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.pt-section-nav a:hover, .pt-section-nav a:focus-visible {
+  color: var(--pt-ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.pt-workbench [id^="tuning-"] { scroll-margin-block-start: calc(var(--site-header-block-size, var(--site-topbar-height, 48px)) + 12px); }
+.pt-card-heading .pt-chart-meta { flex-wrap: wrap; justify-content: flex-end; }
+.pt-align-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  color: var(--pt-ink-2);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.pt-align-toggle input { accent-color: var(--workbench-teal); }
+.pt-align-toggle:has(input:disabled) { color: var(--pt-dim); }
+.pt-control-heading {
+  margin: 0 0 8px;
+  color: var(--pt-ink);
+  font-size: 14px;
+  font-weight: 720;
+}
+.pt-edit-card .pt-editor-actions { flex-wrap: wrap; }
+
+@media (max-width: 520px) {
+  .pt-section-nav { column-gap: 6px; }
+  .pt-section-nav a { min-height: 44px; padding-inline: 5px; }
+  .pt-card-heading .pt-chart-meta { width: 100%; justify-content: flex-start; }
+  .pt-align-toggle { min-height: 44px; white-space: normal; }
+}

@@ -4,6 +4,7 @@ import { peqCoefficients, autoEqReferenceOffset, type PeqFilter } from "./autoeq
 import { at, channelBalance, type ChannelMatch } from "./channel-balance";
 
 type ResponseOptions = { referenceRaw?: Point[]; channelMatch?: ChannelMatch };
+type TuningResponseOptions = ResponseOptions & { alignPrediction?: boolean; preampDb?: number };
 
 // Keep every saved measurement knot. The legacy paired `points` average has only
 // 121 samples; the retained channel attachments carry the original detail.
@@ -115,13 +116,24 @@ export function eqResponse(raw: Point[], target: Point[] | undefined, base: PeqF
   });
 }
 
-// Put comparison curves on the original Tuning chart's common target reference.
-// Uniform volume/headroom are omitted; the raw-to-predicted difference preserves
-// the active filters and channel correction's frequency-dependent response.
-export function tuningResponsePlot(raw: Point[] | undefined, target: Point[] | undefined, base: PeqFilter[], added: PeqFilter[], sampleRate = 48000, reference: "shootout" | "1khz" = "shootout", enabled = true, anchor = 75, options: ResponseOptions = {}) {
+// Put comparison curves on Tuning's common target reference. Optional level
+// alignment moves the prediction as a whole, preserving the draft's EQ edits.
+export function tuningResponsePlot(raw: Point[] | undefined, target: Point[] | undefined, base: PeqFilter[], added: PeqFilter[], sampleRate = 48000, reference: "shootout" | "1khz" = "shootout", enabled = true, anchor = 75, options: TuningResponseOptions = {}) {
   const rows = raw ? eqResponse(raw, target, base, added, sampleRate, reference, enabled, options) : null;
   const gain = filterResponse(base, sampleRate);
   if (!rows) return { raw: undefined, after: undefined, target: target?.map(([hz, db]): Point => [hz, db - at(target, 1000) + anchor]), base: responseFrequencies([], target, base, sampleRate).map((hz): Point => [hz, anchor + gain(hz)]) };
-  const offset = anchor - (target ? at(rows.map(row => [row.hz, row.target!] as Point), 1000) : 0);
-  return { raw: rows.map((row): Point => [row.hz, row.raw + offset]), after: rows.map((row): Point => [row.hz, row.after + offset]), target: target ? rows.map((row): Point => [row.hz, row.target! + offset]) : undefined, base: rows.map((row): Point => [row.hz, row.raw + offset + gain(row.hz)]) };
+  const targetRows = target?.length ? rows.map((row): Point => [row.hz, row.target!]) : undefined;
+  const offset = anchor - (targetRows ? at(targetRows, 1000) : 0);
+  let predictionGain = enabled ? options.preampDb ?? 0 : 0;
+  if (enabled && options.alignPrediction && targetRows) {
+    const edits = filterResponse(added, sampleRate);
+    const predictedStart = rows.map((row): Point => [row.hz, row.after - edits(row.hz)]);
+    predictionGain = autoEqReferenceOffset(predictedStart, targetRows);
+  }
+  return {
+    raw: rows.map((row): Point => [row.hz, row.raw + offset]),
+    after: rows.map((row): Point => [row.hz, row.after + offset + predictionGain]),
+    target: targetRows?.map(([hz, db]): Point => [hz, db + offset]),
+    base: rows.map((row): Point => [row.hz, row.raw + offset + gain(row.hz)]),
+  };
 }

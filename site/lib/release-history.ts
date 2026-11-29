@@ -544,15 +544,34 @@ const update235Changes = [
   "The Companion app can refresh its fitter from the website, including All-Band Fit at 10, 15, 20 and 30 bands.",
 ] as const;
 
-export const candidateChanges = [
+const update236Changes = [
   "Search the EQ Fitter Benchmark by headphone or IEM, measurement source, and rig.",
   "Compare fit error and peak boost for five Tuning fitters at 10, 15, 20, and 30 bands across 7,604 public catalog measurements.",
   "Personal EQ Tuning aligns each fit to the target's overall level before reporting RMS. Previously generated fits are rescored when opened."
 ] as const;
 
+const update237Changes = [
+  "Sync & Devices brings this browser’s status, Sync now, device linking, and account recovery into one view.",
+  "Compare conflicting saved copies side by side. Choosing a copy resolves only that section.",
+  "Automatic sync keeps edits made during an upload and skips saved-data downloads when the account copy is unchanged.",
+] as const;
+
+const update238Changes = [
+  "The Version page links to the published GitHub release and exact source commit for update235.",
+] as const;
+
+export const candidateChanges = [
+  "EQ downloads recover available level within the format’s gain limits. The export panel shows the Main EQ preamp, full gain at 1 kHz including selected Channel Match, and estimated peak headroom.",
+  "Tuning links directly to setup, graph, listening, EQ edits, Channel Match, and export controls.",
+  "Reset EQ clears only the EQ edits and supports Undo. The graph can align predicted EQ to the target or display the level offset.",
+] as const;
+
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 236, date: "2026-11-28", title: "Headphone benchmark and Tuning fit scores", changes: candidateChanges, publicationTag: "update236" },
-  { update: 235, date: "2026-11-27", title: "Android report privacy and shared EQ fitters", changes: update235Changes },
+  { update: 239, date: "2026-11-28", title: "EQ export gain and Tuning controls", changes: candidateChanges },
+  { update: 238, date: "2026-11-28", title: "Update235 links on the Version page", changes: update238Changes },
+  { update: 237, date: "2026-11-28", title: "Clearer Sync and device controls", changes: update237Changes },
+  { update: 236, date: "2026-11-28", title: "Headphone benchmark and Tuning fit scores", changes: update236Changes, github: { commit: "f938081782d519e9fd079e4ab4aaa34dbdacaef8", releaseTag: "update236" } },
+  { update: 235, date: "2026-11-27", title: "Android report privacy and shared EQ fitters", changes: update235Changes, github: { commit: "4ee0bbab9313eb62da66296524173cb57649e7ea", releaseTag: "update235" } },
   { update: 234, date: "2026-11-27", title: "Faster privacy session cleanup", changes: update234Changes, github: { commit: "f7134a83b7b691c0f6fba0f5af0f62a53fd18291", releaseTag: "update234" } },
   { update: 233, date: "2026-11-27", title: "EQ fit guide and Android in-range scores", changes: update233Changes, github: { commit: "aef236702b24b9c60e57c6cb1a6539c42acf41b4", releaseTag: "update233" } },
   { update: 232, date: "2026-11-27", title: "All-Band Fit at every benchmark limit", changes: update232Changes, github: { commit: "557cb626914178e97050ada3f0512e5a43e2e5c7", releaseTag: "update232" } },
