@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "002cde72a6486f6c4d6d0fb31539037334de0c0d",
+  "baselineCommit": "06b9928d6c594fd251276755fadb1ff714fd3315",
   "cpuLimitMs": 5000,
   "documentationFiles": [
     {
@@ -7,15 +7,19 @@
       "sha256": "bf2fae56c0d9e5372dfea2875100e2cc4802f918a7f709e8d2050ebac7c7f085"
     }
   ],
-  "evidence": "docs/releases/update238-verification.json",
+  "evidence": "docs/releases/update239-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "release/site-links-238",
+    "branch": "release/tuning-gain-239",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "06b9928d6c594fd251276755fadb1ff714fd3315",
-    "publicationAuthorized": false,
+    "implementationCommit": "80c47efe6857264ad0e351fa6662345b5ae8d299",
+    "publicationAuthorized": true,
+    "publicationEvidence": "docs/releases/update239-publication.json",
     "publicationSeparateFromDeployment": true,
-    "pushed": false,
+    "publishedSourceCommit": "1e8cae219b298bcf15723f996da694793f0d746d",
+    "pushed": true,
+    "releaseTag": "update239",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update239",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -54,22 +58,22 @@
     "nextScheduledRunMayRefuseBaselineMismatch": false,
     "previousSchemaUpdate": 232,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 238,
-    "sourceBaselineVerifiedAt": "2026-11-28T13:17:51Z",
+    "sourceBaselineUpdate": 239,
+    "sourceBaselineVerifiedAt": "2026-11-29T06:06:50Z",
     "sourceOnlyHandoverPending": false,
-    "update238SourceOnlyHandover": {
+    "update239SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update238-recovery-verification.json",
+      "evidence": "docs/releases/update239-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "The Version page opens the published GitHub release and exact source commit for update235.",
+  "scope": "EQ downloads show full-chain gain and recover level where the format allows it. Tuning adds control links, graph alignment, and an EQ-only reset.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "release/site-links-238",
-  "sourceCommit": "06b9928d6c594fd251276755fadb1ff714fd3315",
-  "update": 238,
-  "verifiedAt": "2026-11-28T11:23:59.180572Z",
+  "sourceBranch": "release/tuning-gain-239",
+  "sourceCommit": "80c47efe6857264ad0e351fa6662345b5ae8d299",
+  "update": 239,
+  "verifiedAt": "2026-11-29T05:24:04.991786Z",
   "version": "0.2.0-beta.1"
 }

@@ -1,13 +1,14 @@
 # Current release — update238 Update235 links on the Version page
 
 <!-- release-state:start -->
-Recorded deployment: **update238**, source `06b9928d6c594fd251276755fadb1ff714fd3315`.
+Recorded deployment: **update239**, source `80c47efe6857264ad0e351fa6662345b5ae8d299`.
 Current maintenance, publication and recovery status: [LIVE_STATE.md](deployment/LIVE_STATE.md).
 <!-- release-state:end -->
 
-Matching encrypted source recovery and hosted validation passed. [Deployment verification](releases/update238-verification.json) [Recovery verification](releases/update238-recovery-verification.json)
+The Version page links to the published update235 source. Matching encrypted source recovery and hosted validation passed. [Deployment verification](releases/update238-verification.json) [Recovery verification](releases/update238-recovery-verification.json)
 
 ## Previous release records
+
 # Current release — update227 AutoEq target names in Research Admin
 
 Research Admin shows AutoEq target names in listening results and submission review. Matching encrypted source recovery and hosted validation were pending when this source snapshot was captured.
@@ -20,13 +21,6 @@ A chain link passes through the padlock shackle on locked shootout votes. Matchi
 
 ## Previous release records
 
-# Published source snapshot — update221
-
-Update221 lists the Android app versions and expands the EQ Fitter Benchmark with rankings at 10, 15, 20 and 30 bands and two CSV downloads. This source snapshot also includes the Listening and EQ Methodology guide and All Target Rankings. The release passed independent reconstruction and hosted validation with the existing database recovery point.
-
-[Deployment verification](releases/update221-verification.json) · [Recovery verification](releases/update221-recovery-verification.json)
-
-## Previous release records
 # Current release — update217 Exact update-number search
 
 Entering a full update number on the Version page shows the matching release. Independent source reconstruction and hosted validation passed for this release. [Deployment verification](releases/update217-verification.json) [Recovery verification](releases/update217-recovery-verification.json)

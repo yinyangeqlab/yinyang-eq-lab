@@ -560,14 +560,20 @@ const update238Changes = [
   "The Version page links to the published GitHub release and exact source commit for update235.",
 ] as const;
 
-export const candidateChanges = [
+const update239Changes = [
   "EQ downloads recover available level within the format’s gain limits. The export panel shows the Main EQ preamp, full gain at 1 kHz including selected Channel Match, and estimated peak headroom.",
   "Tuning links directly to setup, graph, listening, EQ edits, Channel Match, and export controls.",
   "Reset EQ clears only the EQ edits and supports Undo. The graph can align predicted EQ to the target or display the level offset.",
 ] as const;
 
+export const candidateChanges = [
+  "All-Band Fit generates the same filters faster by sharing work across band limits.",
+  "The EQ Fitter Benchmark summarizes results across the headphone catalog and includes an adaptive low-boost experiment.",
+] as const;
+
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 239, date: "2026-11-28", title: "EQ export gain and Tuning controls", changes: candidateChanges },
+  { update: 240, date: "2026-11-29", title: "Faster All-Band Fit", changes: candidateChanges },
+  { update: 239, date: "2026-11-28", title: "EQ export gain and Tuning controls", changes: update239Changes, github: { commit: "1e8cae219b298bcf15723f996da694793f0d746d", releaseTag: "update239" } },
   { update: 238, date: "2026-11-28", title: "Update235 links on the Version page", changes: update238Changes },
   { update: 237, date: "2026-11-28", title: "Clearer Sync and device controls", changes: update237Changes },
   { update: 236, date: "2026-11-28", title: "Headphone benchmark and Tuning fit scores", changes: update236Changes, github: { commit: "f938081782d519e9fd079e4ab4aaa34dbdacaef8", releaseTag: "update236" } },
