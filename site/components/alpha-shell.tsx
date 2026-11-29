@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { BookA, ChartSpline, ChevronDown, ClipboardCheck, ListChecks, PanelLeftIcon, PanelTopIcon, Ruler } from "lucide-react";
+import { BookA, ChartSpline, ChevronDown, ClipboardCheck, ListChecks, Menu, PanelTopIcon, Ruler, X } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode, Ref } from "react";
 import { BLIND_EQ_COMPARE_PATH } from "@/lib/blind-eq";
-import { buildLabel } from "@/lib/release-info";
 import { isPersonalAreaSection, PERSONAL_AREA_TITLE } from "@/lib/personal-area";
 import AccountAutoSync from "@/components/account-auto-sync";
+import { HeaderDisclosure } from "@/components/welcome-data-menu";
 import SiteTopbar from "@/components/site-topbar";
 import { applyMotionPreference, readDisplayPreferences, subscribeDisplayPreferences } from "@/lib/display-preferences";
 
@@ -37,16 +37,12 @@ function subscribePhoneViewport(onChange: () => void) {
   viewport.addEventListener("change", onChange);
   return () => viewport.removeEventListener("change", onChange);
 }
-const destinations: { id: Destination; label: string; href: string }[] = [
+const destinations: { id: Destination; label: string; compactLabel?: string; href: string }[] = [
   { id: "home", label: "Home", href: "/" },
-  { id: "listen", label: "Listen", href: "/listen" },
-  { id: "compare", label: "Compare EQs", href: BLIND_EQ_COMPARE_PATH },
-  { id: "tune", label: "Personal EQ Tuning", href: "/preference-tuning" },
-  { id: "ear", label: "Peak & Dip Finder", href: "/ear-tuning" },
-  { id: "space", label: PERSONAL_AREA_TITLE, href: "/shootout?tab=profile" },
-  { id: "rankings", label: "Research", href: "/shootout?tab=rankings" },
-  { id: "library", label: "Music Library", href: "/music-library" },
-  { id: "terms", label: "Glossary & Guides", href: "/glossary" },
+  { id: "compare", label: "Compare EQs", compactLabel: "Compare", href: BLIND_EQ_COMPARE_PATH },
+  { id: "tune", label: "Personal EQ Tuning", compactLabel: "Tuning", href: "/preference-tuning" },
+  { id: "ear", label: "Peak & Dip Finder", compactLabel: "Finder", href: "/ear-tuning" },
+  { id: "space", label: PERSONAL_AREA_TITLE, compactLabel: "Collection", href: "/shootout?tab=profile" },
 ];
 
 const guides = [
@@ -56,41 +52,36 @@ const guides = [
   { label: "Audio Fact Checks", href: "/glossary/audio-facts", icon: ClipboardCheck },
   { label: "EQ Fitter Benchmark", href: "/glossary/eq-fitting", icon: ChartSpline },
 ];
+const libraryLinks = [
+  { id: "rankings", label: "Research", href: "/shootout?tab=rankings" },
+  { id: "library", label: "Music Library", href: "/music-library" },
+  { id: "listen", label: "Listen", href: "/listen" },
+] as const;
 
 function guideFor(path: string) {
   return guides.find(guide => path === guide.href || (guide.href !== "/glossary" && path.startsWith(guide.href + "/")));
 }
 
-function GuideNavigation({ path, layout, expandRail, follow, documentNavigation }: {
-  path: string; layout: Layout; expandRail: () => void; documentNavigation: boolean; follow: () => void;
+function GuideNavigation({ path, active, follow, documentNavigation }: {
+  path: string; active: Destination | null; documentNavigation: boolean; follow: () => void;
 }) {
   const GuideLink = documentNavigation ? "a" : Link;
+  const options = documentNavigation ? {} : { prefetch: false as const };
   const current = guideFor(path);
-  const [open, setOpen] = useState(Boolean(current));
-  const expanded = open && layout === "full";
-  const toggle = useRef<HTMLButtonElement>(null);
-  function close(event: KeyboardEvent) {
-    if (event.key === "Escape" && expanded) {
-      event.preventDefault();
-      event.stopPropagation();
-      setOpen(false);
-      toggle.current?.focus();
-    }
-  }
-  return <div className="alpha-guide-group" onKeyDown={close}>
-    <button type="button" ref={toggle} className="alpha-destination alpha-guide-toggle" data-destination="terms"
-      title="Glossary & Guides" aria-label="Glossary & Guides" aria-expanded={expanded} aria-controls="alpha-guide-links"
-      onClick={() => { if (layout === "icons") expandRail(); setOpen(!expanded); }}>
-      <DestinationIcon kind="terms"/><span>Glossary &amp; Guides</span><ChevronDown className="alpha-guide-chevron" aria-hidden="true"/>
-    </button>
-    <ul id="alpha-guide-links" hidden={!expanded}>
-      {guides.map(({ label, href, icon: Icon }) => <li key={href}>
-        <GuideLink className={`alpha-destination alpha-guide-link${current?.href === href ? " is-current" : ""}`}
-          href={href} {...(!documentNavigation && {prefetch: false})} aria-current={current?.href === href ? path === href ? "page" : "location" : undefined}
-          onClick={follow}><Icon className="alpha-destination-icon" aria-hidden="true"/><span>{label}</span></GuideLink>
-      </li>)}
-    </ul>
-  </div>;
+  return <HeaderDisclosure className={active && ["terms", "rankings", "library", "listen"].includes(active)
+    ? "site-guides-menu is-current" : "site-guides-menu"} label="Guides & Library" panelId="alpha-guide-links"
+    trigger={<><DestinationIcon kind="terms"/><span className="site-nav-label">Guides &amp; Library</span>
+      <span className="site-nav-short" aria-hidden="true">Guides</span><ChevronDown className="site-disclosure-chevron" aria-hidden="true"/></>}>
+    {guides.map(({ label, href, icon: Icon }) => <li key={href}>
+      <GuideLink className="site-header-link" href={href} {...options} aria-current={current?.href === href ? path === href ? "page" : "location" : undefined}
+        onClick={follow}><Icon aria-hidden="true"/>{label}</GuideLink>
+    </li>)}
+    {libraryLinks.map(({ id, label, href }) => <li key={href}>
+      <GuideLink className="site-header-link" href={href} {...options} aria-current={active === id ? "page" : undefined} onClick={follow}>
+        <DestinationIcon kind={id}/>{label}
+      </GuideLink>
+    </li>)}
+  </HeaderDisclosure>;
 }
 
 function destinationFor(path: string, tab: string | null): Destination | null {
@@ -150,54 +141,12 @@ function DestinationIcon({ kind, tuneAnimation }: { kind: Destination; tuneAnima
   </svg>;
 }
 
-function UtilityIcon({ kind }: { kind: "sync" | "keyboard" | "privacy" }) {
-  return <svg className="alpha-utility-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-    {kind === "sync" ? <>
-      <path className="alpha-sync-arrow alpha-sync-out" d="M5 11h21m-5-5 5 5-5 5"/>
-      <path className="alpha-sync-arrow alpha-sync-in" d="M27 21H6m5 5-5-5 5-5"/>
-    </> : kind === "keyboard" ? <>
-      <rect x="2.5" y="7" width="27" height="18" rx="2.5"/>
-      <g fill="currentColor" stroke="none">
-        {[6, 10, 14, 18, 22, 26, 8, 12, 16, 20, 24].map((x, i) =>
-          <rect key={i} className="alpha-key" x={x - 1.25} y={i < 6 ? 11 : 15} width="2.5" height="2.5" rx=".45"
-            style={{ animationDelay: `${i * .19}s` }}/>)}
-        <rect className="alpha-key" x="10" y="19" width="12" height="2.5" rx=".5" style={{ animationDelay: "2.1s" }}/>
-      </g>
-    </> : <g className="alpha-privacy-scroll">
-      <path d="M9 5h14a3 3 0 0 1 3 3v14M9 5a3 3 0 0 0-3 3v2h6V8a3 3 0 0 0-3-3Zm3 5v12a4 4 0 0 0 4 4h9a3 3 0 0 0 3-3v-1H16v1a3 3 0 0 1-1.5 2.6"/>
-      <path className="alpha-scroll-writing" pathLength="1" d="M16 11h6m-6 3.5h6M16 18h4"/>
-    </g>}
-  </svg>;
-}
-
-const pageTitles: Record<string, string> = {
-  "/about": "About Us",
-  "/android": "Android apps",
-  "/account-sync": "Devices & Sync",
-  "/community-preferences": "Community Preferences",
-  "/curve-credits": "Curve Credits",
-  "/listeners/yinyangeq": "Listening Journal",
-  "/my-data": "My Data & Sharing",
-  "/my-profile": "My Profile",
-  "/owner-research": "Research Administration",
-  "/participation": "Data Choices",
-  "/privacy": "Privacy Notice",
-  "/profile-access": "Profile Access",
-  "/shootout/personal": "Personal Tournament",
-  "/shortcuts": "Help & Hotkeys",
-  "/software-licenses": "Software Licenses",
-  "/terms": "Terms Of Use",
-  "/test-history": "Private Test History",
-  "/version": "About This Version",
-};
-
-type RouteQuery = { path: string; tab: string | null; mode: string | null };
+type RouteQuery = { path: string; tab: string | null };
 
 function QueryDestination({ path, onChange }: { path: string; onChange: (query: RouteQuery) => void }) {
   const params = useSearchParams();
   const tab = params.get("tab");
-  const mode = params.get("mode");
-  useEffect(() => onChange({ path, tab, mode }), [path, tab, mode, onChange]);
+  useEffect(() => onChange({ path, tab }), [path, tab, onChange]);
   return null;
 }
 
@@ -232,9 +181,6 @@ export default function AlphaShell({ children, helpControl, helpPanel, privateCo
     update();
     return () => observer.disconnect();
   }, []);
-  const listeningMode = pathname === "/shootout" && active === "listen" ? currentQuery?.mode : null;
-  const modeTitle = listeningMode === "blind" ? "Blind Research" : listeningMode === "open" ? "Open Comparison" : null;
-  const title = modeTitle ?? guideFor(pathname)?.label ?? pageTitles[pathname] ?? destinations.find(d => d.id === active)?.label ?? "YinYang EQ";
 
   useEffect(() => {
     const compact = window.matchMedia("(max-width: 800px)").matches && !window.matchMedia(PHONE_VIEWPORT).matches;
@@ -276,8 +222,21 @@ export default function AlphaShell({ children, helpControl, helpPanel, privateCo
     observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "open", "class", "style"] });
     return () => observer.disconnect();
   }, []);
+  useEffect(() => {
+    if (!phone || !phoneMenuOpen) return;
+    function closeOutside(event: Event) {
+      if (!(event.target as Element).closest("#alpha-navigation, .site-phone-menu")) setPhoneMenuOpen(false);
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+    };
+  }, [phone, phoneMenuOpen]);
+
   function closeExpandedNavigation(event: KeyboardEvent) {
-    if (event.key !== "Escape" || layout !== "full") return;
+    if (event.key !== "Escape" || layout !== "full" || (!phone && !event.currentTarget.querySelector("#alpha-navigation")?.contains(event.target as Node))) return;
     event.preventDefault();
     if (phone) {
       setPhoneMenuOpen(false);
@@ -290,7 +249,7 @@ export default function AlphaShell({ children, helpControl, helpPanel, privateCo
 
   const layoutNames = { full: "Full navigation", icons: "Icons only", hidden: "Navigation hidden" };
   const nextLayout = layout === "full" ? "icons" : layout === "icons" ? "hidden" : "full";
-  const nextAction = layout === "full" ? "Show navigation icons only" : layout === "icons" ? "Hide navigation" : "Show sidebar";
+  const nextAction = layout === "full" ? "Show navigation icons only" : layout === "icons" ? "Hide navigation" : "Show full navigation";
   function followNavigation() {
     if (phone) setPhoneMenuOpen(false);
     window.scrollTo(0, 0);
@@ -305,58 +264,43 @@ export default function AlphaShell({ children, helpControl, helpPanel, privateCo
     tuneAnimation.current?.endElement?.();
   }
   // The private player owns its audio context for the lifetime of this document.
-  const ShellLink = privateComparison ? "a" : Link;
-  const shellLinkOptions = privateComparison ? {} : { prefetch: false as const };
 
   return <div className="alpha-app" data-alpha-layout={layout} data-phone-menu-open={phone && phoneMenuOpen || undefined} data-alpha-layout-ready={layoutLoaded || undefined} data-alpha-destination={active || "utility"}>
     <Suspense fallback={null}><QueryDestination path={pathname} onChange={setQuery}/></Suspense>
     <a className="alpha-skip" href="#alpha-content">Skip navigation</a>
     <div className="alpha-workspace" ref={workspace}>
-      <div className="alpha-nav-header">
-        <SiteTopbar title={title} inert={modalOpen} helpControl={helpControl} navigationControl={phone ? (
-          <button
-            ref={phoneToggle}
-            className="alpha-sidebar-reopen"
-            type="button"
-            onClick={() => setPhoneMenuOpen(open => !open)}
-            onKeyDown={closeExpandedNavigation}
-            aria-controls="alpha-navigation"
-            aria-expanded={phoneMenuOpen}
-          >
-            <PanelTopIcon aria-hidden="true" />
-            <span>{phoneMenuOpen ? "Close menu" : "Open menu"}</span>
+      <div className="alpha-nav-header" onKeyDown={closeExpandedNavigation}>
+        <SiteTopbar inert={modalOpen} helpControl={helpControl} documentNavigation={privateComparison} menuControl={phone ? (
+          <button ref={phoneToggle} className="site-header-icon site-phone-menu" type="button"
+            onClick={() => setPhoneMenuOpen(open => !open)} aria-controls="alpha-navigation" aria-expanded={phoneMenuOpen}
+            aria-label={phoneMenuOpen ? "Close navigation menu" : "Open navigation menu"}>
+            {phoneMenuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
           </button>
-        ) : (
-          <button type="button" className="alpha-sidebar-reopen" ref={menu}
-            title={nextAction} aria-label={nextAction} aria-controls="alpha-navigation"
-            aria-expanded={layout !== "hidden"} aria-describedby="alpha-navigation-state"
+        ) : undefined} layoutControl={!phone ? (
+          <button type="button" className="site-header-icon" ref={menu} title={nextAction} aria-label={nextAction}
+            aria-controls="alpha-navigation" aria-expanded={layout !== "hidden"} aria-describedby="alpha-navigation-state"
             onClick={() => setLayout(nextLayout)}>
-            <PanelLeftIcon aria-hidden="true" />
+            <PanelTopIcon aria-hidden="true" />
           </button>
-        )} />
-        <div className="alpha-navigation-frame" inert={modalOpen} onKeyDown={closeExpandedNavigation}>
-        <aside id="alpha-navigation" className="alpha-navigation" aria-label="Main navigation" inert={layout === "hidden"} aria-hidden={layout === "hidden"}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- This small fixed local brand asset uses the existing static asset pipeline; preserve its CSS sizing. */}
-          <ShellLink className="alpha-brand" href="/" {...shellLinkOptions} onClick={followNavigation}><img src={`/brand-mark.svg?v=${buildLabel}`} alt=""/><span>YinYang EQ<small>Find your sound.</small></span></ShellLink>
-
-          <nav aria-label="Main destinations">{destinations.map(d => {
-            if (d.id === "terms") return <GuideNavigation key={pathname} path={pathname} layout={layout} expandRail={() => setLayout("full")} follow={followNavigation} documentNavigation={privateComparison}/>;
-            // Enter Finder with a document navigation so Back can warn about an unfinished ranked challenge.
-            const documentNavigation = privateComparison || d.id === "ear" || d.id === "compare";
-            const DestinationLink = documentNavigation ? "a" : Link;
-            return <DestinationLink key={d.id} href={d.href} {...(!documentNavigation && { prefetch: false })} className={`alpha-destination${active === d.id ? " is-current" : ""}`} data-destination={d.id} aria-current={active === d.id ? "page" : undefined} title={d.label} onClick={followNavigation}
-              onPointerEnter={d.id === "tune" ? startTuningIcon : undefined} onPointerLeave={d.id === "tune" ? stopTuningIcon : undefined}>
-              <DestinationIcon kind={d.id} tuneAnimation={d.id === "tune" ? tuneAnimation : undefined}/><span>{d.label}</span>
-            </DestinationLink>;
-          })}</nav>
-          <nav className="alpha-secondary-navigation" aria-label="Data and help">
-            <ShellLink href="/account-sync" aria-current={pathname === "/account-sync" ? "page" : undefined} {...shellLinkOptions} title="Devices and Sync" onClick={followNavigation}><UtilityIcon kind="sync"/><span>Devices &amp; Sync</span></ShellLink>
-            <ShellLink href="/shortcuts" aria-current={pathname === "/shortcuts" ? "page" : undefined} {...shellLinkOptions} title="Help and playback hotkeys" onClick={followNavigation}><UtilityIcon kind="keyboard"/><span>Help &amp; Hotkeys</span></ShellLink>
-            <ShellLink href="/privacy" aria-current={pathname === "/privacy" ? "page" : undefined} {...shellLinkOptions} title="Privacy notice" onClick={followNavigation}><UtilityIcon kind="privacy"/><span>Privacy &amp; Data</span></ShellLink>
+        ) : undefined} navigation={
+          <nav id="alpha-navigation" className="alpha-navigation" aria-label="Main navigation" hidden={layout === "hidden"}>
+            {destinations.map(({ id, href, label, compactLabel }) => {
+              // Finder and Compare need a document navigation for their unfinished-session prompts.
+              const documentNavigation = privateComparison || id === "ear" || id === "compare";
+              const DestinationLink = documentNavigation ? "a" : Link;
+              return <DestinationLink key={id} href={href} {...(!documentNavigation && { prefetch: false })}
+                className={`alpha-destination${compactLabel ? " has-short-label" : ""}`} data-destination={id}
+                aria-current={active === id ? "page" : undefined} aria-label={label} title={label} onClick={followNavigation}
+                onPointerEnter={id === "tune" ? startTuningIcon : undefined} onPointerLeave={id === "tune" ? stopTuningIcon : undefined}>
+                <DestinationIcon kind={id} tuneAnimation={id === "tune" ? tuneAnimation : undefined}/>
+                <span className="site-nav-label">{label}</span>
+                {compactLabel && <span className="site-nav-short" aria-hidden="true">{compactLabel}</span>}
+              </DestinationLink>;
+            })}
+            <GuideNavigation path={pathname} active={active} follow={followNavigation} documentNavigation={privateComparison}/>
           </nav>
-        </aside>
+        } />
         <span id="alpha-navigation-state" hidden>{layoutNames[layout]}. Activate to cycle through full navigation, icons only and hidden navigation.</span>
-        </div>
       </div>
       {!privateComparison && <div className="alpha-sync-region" inert={modalOpen}><AccountAutoSync /></div>}
       <div id="alpha-content" className="alpha-route-content" tabIndex={-1}>{helpPanel}{children}</div>

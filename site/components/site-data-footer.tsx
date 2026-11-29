@@ -1,22 +1,16 @@
-import AdminAccountLink from "@/components/admin-account-link";
-import SiteBetaNotice from "@/components/site-beta-notice";
-import { bugReportUrl, buildLabel, repositoryUrl } from "@/lib/release-info";
+import { bugReportUrl, repositoryUrl, versionLabel } from "@/lib/release-info";
 
 const repository = `${repositoryUrl}/blob/main`;
 
-export default function SiteDataFooter({ home }: { home: boolean }) {
+export default function SiteDataFooter() {
   return <footer className="site-data-footer" aria-label="Site footer">
     <div className="site-footer-inner">
-      <SiteBetaNotice />
       <nav className="site-footer-links" aria-label="Footer links">
         <div>
           <strong>Project</strong>
           <a href="/about">About Us</a>
           <a href="/android">Android apps</a>
-          <a className="site-footer-version" href="/version">
-            Version &amp; Release Notes
-            <small>{buildLabel}</small>
-          </a>
+          <a href="/version">Version &amp; Release Notes ({versionLabel})</a>
           <a href={repositoryUrl} target="_blank" rel="noopener noreferrer">Source code on GitHub</a>
         </div>
         <div>
@@ -41,11 +35,8 @@ export default function SiteDataFooter({ home }: { home: boolean }) {
         </div>
       </nav>
       <div className="site-footer-meta">
-        <div>
-          <p className="site-footer-license">© 2026 Yin Yang EQ Lab. Original software code is reusable under <a href={`${repository}/LICENSE`}>Apache 2.0</a>, including commercially, subject to its terms and notices. Original branding, artwork, site copy and visual design are reserved unless separately licensed. Music, target curves, measurements and third-party materials have their own rights and notices; the code license does not grant permission to reuse them.</p>
-          <p className="site-footer-license">AutoEQ engine: © 2026 PEQdB Inc. · LGPL-3.0-or-later.</p>
-        </div>
-        {home && <AdminAccountLink placement="welcome" />}
+        <p className="site-footer-license">© 2026 Yin Yang EQ Lab. Original software code is reusable under <a href={`${repository}/LICENSE`}>Apache 2.0</a>, including commercially, subject to its terms and notices. Original branding, artwork, site copy and visual design are reserved unless separately licensed. Music, target curves, measurements and third-party materials have their own rights and notices; the code license does not grant permission to reuse them.</p>
+        <p className="site-footer-license">AutoEQ engine: © 2026 PEQdB Inc. · LGPL-3.0-or-later.</p>
       </div>
     </div>
   </footer>;

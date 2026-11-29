@@ -1,0 +1,58 @@
+{
+  "update": 241,
+  "sourceCommit": "cf83f4cbebcb579911369e8bfb10bc1ad13dcd49",
+  "deploymentVerification": {
+    "at": "2026-11-29T13:26:34.013796Z",
+    "update": 241,
+    "revision": "cf83f4cbebcb579911369e8bfb10bc1ad13dcd49",
+    "deploymentVerified": true,
+    "migrations": [],
+    "cpuMs": 5000,
+    "abuseBindings": 6,
+    "publicWorkerUrls": false,
+    "guardedRollout": true,
+    "maintenanceDisabled": true,
+    "ownerOnlyMaintenance": false,
+    "previousSourceVerified": "d57c1f71802a07b1090d00f73cf7856b029a4de3",
+    "nonAppResourcesUnchanged": true,
+    "infrastructureDrift": false,
+    "productionAdminSessionUsed": false,
+    "newDataExport": false,
+    "matchingWorkerModules": 430,
+    "matchingTuningAndSharedClientAssets": 106,
+    "versionHistoryEntries": 241,
+    "protectedRecordingAccessRetained": true,
+    "adminAccessProtectionVerified": true,
+    "affectedPagesVerified": true,
+    "syncEntryPointsVerified": true,
+    "unauthenticatedSyncAccessRefused": true
+  },
+  "browserVerification": {
+    "productionAdminSessionUsed": false,
+    "authenticatedProductionChecks": [],
+    "localPackagedPagesVerified": true,
+    "revision": "cf83f4cbebcb579911369e8bfb10bc1ad13dcd49",
+    "tuningLayoutVerified": true,
+    "versionLinksVerified": true,
+    "noContributions": true,
+    "viewports": [
+      1366,
+      1536,
+      820,
+      390,
+      320
+    ],
+    "uninterruptedABVerified": true,
+    "graphDisplayDidNotShiftPlot": true,
+    "phoneMode": "Chromium touch emulation",
+    "nativeMenuPixelsVerified": false
+  },
+  "candidateVerification": {
+    "sourceRevision": "cf83f4cbebcb579911369e8bfb10bc1ad13dcd49",
+    "regressionSuitesPassed": 129,
+    "regressionSuitesFailed": 0,
+    "publicOnlyPackage": false,
+    "protectedRecordings": 224
+  },
+  "recoveryRegistrationPending": true
+}

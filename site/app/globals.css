@@ -2163,49 +2163,32 @@ button:disabled { opacity:.46; cursor:not-allowed; box-shadow:none; }
 }
 
 footer.site-data-footer {
- display:block;padding:clamp(24px,3vw,40px) 24px;border-top:1px solid #253747;background:#050c10;
- color:#9dbcc5;font-size:14px;
+ display:block;
+ padding:clamp(28px,4vw,56px) 24px;
+ border-top:1px solid #253747;
+ background:#050c10;
+ color:#9dbcc5;
+ font-size:14px;
 }
-.site-footer-inner { max-width:1000px;margin-inline:auto;container:site-footer / inline-size; }
-.site-data-footer .site-beta-notice { margin:0 0 16px; }
+.site-footer-inner { max-width:1280px; margin-inline:auto; container:site-footer / inline-size; }
 .site-footer-links {
- display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;
- margin-bottom:18px;padding:1px;
+ display:grid;
+ grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:24px clamp(16px,3vw,44px);
+ margin-bottom:28px;
 }
-.site-footer-links>div {
- display:grid;justify-items:start;align-content:start;row-gap:2px;
- min-width:0;padding:clamp(10px,1.5vw,16px);
-}
-@container site-footer (520px <= width < 700px) {
- .site-footer-links { grid-template-columns:repeat(3,minmax(0,1fr)); }
- .site-footer-links>div:last-child { grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px; }
- .site-footer-links>div:last-child strong { grid-column:1/-1; }
-}
-@container site-footer (width < 520px) {
- .site-footer-links { grid-template-columns:repeat(2,minmax(0,1fr)); }
-}
-@container site-footer (width < 300px) {
- .site-footer-links { grid-template-columns:minmax(0,1fr); }
-}
-.site-footer-links strong { margin-bottom:5px;color:#e1eff2;font-weight:600; }
-.site-footer-links a { display:inline-flex;align-items:center;min-height:34px;text-decoration:none; }
-.site-footer-links a.site-footer-version { display:grid;align-content:center;gap:2px;padding-block:4px; }
-.site-footer-links small { color:#8daab2;font-size:12px;line-height:1.45;overflow-wrap:anywhere; }
-
-.site-data-footer :where(a) { color:#9dbcc5;text-underline-offset:3px;overflow-wrap:anywhere; }
-.site-data-footer :where(a:hover) { color:#d1edf4;text-decoration:underline; }
-.site-data-footer a:focus-visible { outline:2px solid #9bd8ff;outline-offset:4px;border-radius:2px; }
-.site-footer-meta {
- display:flex;align-items:flex-end;flex-wrap:wrap;gap:18px 26px;padding-top:18px;
- border-top:1px solid #21363e;
-}
-.site-footer-meta>div { flex:1 1 420px;min-width:0; }
-.site-data-footer .site-footer-license { margin:0;color:#9dbcc5;font-size:12px;line-height:1.65;overflow-wrap:anywhere; }
-.site-footer-license+.site-footer-license { margin-top:6px; }
-@media(pointer:coarse) {
- .site-footer-links a { min-height:44px; }
- .site-data-footer .welcome-admin-link { min-height:44px; }
-}
+.site-footer-links > div { display:grid; justify-items:start; align-content:start; min-width:0; }
+.site-footer-links strong { margin-bottom:6px; color:#e1eff2; font-size:15px; font-weight:600; }
+.site-footer-links a { display:block; align-content:center; min-height:36px; padding-block:5px; text-decoration:none; }
+.site-footer-links small { margin-top:2px; color:#9dbcc5; font-size:12px; line-height:1.45; }
+@container site-footer (width < 760px) { .site-footer-links { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@container site-footer (width < 250px) { .site-footer-links { grid-template-columns:minmax(0,1fr); } }
+.site-data-footer a { color:#b2cbd2; text-underline-offset:3px; overflow-wrap:anywhere; }
+.site-data-footer a:hover { color:#d9f2f6; text-decoration:underline; }
+.site-data-footer a:focus-visible { outline:2px solid #9bd8ff; outline-offset:3px; border-radius:2px; }
+.site-footer-meta { display:grid; gap:8px; padding-top:19px; border-top:1px solid #253747; }
+.site-data-footer .site-footer-license { max-width:92ch; margin:0; color:#9dbcc5; font-size:12px; line-height:1.65; }
+@media(pointer:coarse) { .site-footer-links a { min-height:44px; } }
 
 /* The dock is a playback surface; song voting and source setup stay in the full player. */
 .music-panel-host.persistent .music-panel > :not(.playback-topbar):not(.player-row):not([role="alert"]),

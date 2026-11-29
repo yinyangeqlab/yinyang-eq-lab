@@ -52,56 +52,13 @@
   color: var(--site-light-ink);
 }
 
-[data-site-theme="light"] :is(.site-topbar, .alpha-navigation) {
-  background: var(--site-light-surface);
-  color: var(--site-light-ink);
-  border-color: var(--site-light-line);
-}
-
-[data-site-theme="light"] :is(.site-topbar-brand, .alpha-brand) {
-  color: var(--site-light-ink);
-}
-
-[data-site-theme="light"] :is(.site-topbar-title, .site-topbar-version, .alpha-brand small) {
-  color: var(--site-light-muted);
-  border-color: var(--site-light-line);
-}
-
-[data-site-theme="light"] :is(.site-topbar-brand em, .site-topbar-version-badge) {
-  color: var(--site-light-accent);
-  border-color: var(--site-light-line);
-}
-
-[data-site-theme="light"] :is(.alpha-destination, .alpha-secondary-navigation a) {
-  --alpha-marker: var(--site-light-accent);
-  color: var(--site-light-muted);
-}
-
-[data-site-theme="light"] .welcome-settings-panel {
-  color: var(--site-light-ink);
-  background: var(--site-light-surface);
-  border-color: var(--site-light-line);
-  box-shadow: 0 16px 40px #23494033;
-}
-
-[data-site-theme="light"] :is(.welcome-settings summary, .welcome-settings-panel a, .site-theme-options label) {
-  color: var(--site-light-ink);
-}
-[data-site-theme="light"] :is(.welcome-settings summary:hover, .welcome-settings[open] summary) {
-  color: var(--site-light-accent);
-}
-[data-site-theme="light"] :is(.welcome-settings-heading, .welcome-settings-link-copy > span, .welcome-settings-link-arrow, .site-theme-picker legend) {
-  color: var(--site-light-muted);
-}
-[data-site-theme="light"] .welcome-settings-panel a:is(:hover, :focus-visible),
-[data-site-theme="light"] .site-theme-options label:has(:checked) {
-  background: var(--site-light-hover);
-}
-[data-site-theme="light"] :is(.site-theme-picker, .site-theme-options label) {
-  border-color: var(--site-light-line);
-}
-[data-site-theme="light"] .site-theme-options input {
-  accent-color: var(--site-light-accent);
+[data-site-theme="light"] .site-topbar {
+  --header-surface: var(--site-light-surface);
+  --header-ink: var(--site-light-ink);
+  --header-muted: var(--site-light-muted);
+  --header-line: var(--site-light-line);
+  --header-accent: var(--site-light-accent);
+  --header-hover: var(--site-light-hover);
 }
 
 [data-site-theme="light"] footer.site-data-footer {
@@ -121,15 +78,6 @@
 [data-site-theme="light"] .site-footer-meta {
   border-color: var(--site-light-line);
 }
-[data-site-theme="light"] .site-beta-notice {
-  background: #fff4d9;
-  border-color: #d8be87;
-  color: #684b28;
-}
-[data-site-theme="light"] .site-beta-notice > strong {
-  color: #65481c;
-}
-
 /* Keep the landscape art and use light surfaces for the copy and controls. */
 [data-site-theme="light"] .welcome-shell {
   --welcome-surface: var(--site-light-page);

@@ -566,13 +566,27 @@ const update239Changes = [
   "Reset EQ clears only the EQ edits and supports Undo. The graph can align predicted EQ to the target or display the level offset.",
 ] as const;
 
-export const candidateChanges = [
+const update240Changes = [
   "All-Band Fit generates the same filters faster by sharing work across band limits.",
   "The EQ Fitter Benchmark summarizes results across the headphone catalog and includes an adaptive low-boost experiment.",
 ] as const;
 
+const update241Changes = [
+  "Personal EQ Tuning puts playback and sound comparison below the graph, with tone controls alongside on laptop layouts.",
+  "Play and Starting sound stay visible while adjusting EQ on narrow screens.",
+  "Graph display opens over the workspace without moving the plot.",
+] as const;
+
+export const candidateChanges = [
+  "The homepage puts the 12-second A/B preview first, with landscape controls in the corner and four listening workflows below.",
+  "The header groups guides and reference pages in Guides & Library. Settings holds device, browser, privacy, and hotkey links.",
+  "The footer uses a readable release link and keeps licensing details below the project links.",
+] as const;
+
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 240, date: "2026-11-29", title: "Faster All-Band Fit", changes: candidateChanges },
+  { update: 242, date: "2026-11-29", title: "Homepage and navigation", changes: candidateChanges },
+  { update: 241, date: "2026-11-29", title: "Personal EQ Tuning layout", changes: update241Changes },
+  { update: 240, date: "2026-11-29", title: "Faster All-Band Fit", changes: update240Changes, github: { commit: "902e514be71f8fe6a31bc5865ce271a809693076", releaseTag: "update240" } },
   { update: 239, date: "2026-11-28", title: "EQ export gain and Tuning controls", changes: update239Changes, github: { commit: "1e8cae219b298bcf15723f996da694793f0d746d", releaseTag: "update239" } },
   { update: 238, date: "2026-11-28", title: "Update235 links on the Version page", changes: update238Changes },
   { update: 237, date: "2026-11-28", title: "Clearer Sync and device controls", changes: update237Changes },
