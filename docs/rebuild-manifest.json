@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "15ad2dd4d798ccd7b1004357ae592788b3c5bfc2",
+  "baseRevision": "1d2cca510516ab236466e6da9ddecb65d7aa15d0",
   "recordedLiveUpdate": 241,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
@@ -5502,7 +5502,7 @@
     },
     {
       "path": "scripts/checks/application/check_main_workflows.mjs",
-      "sha256": "b59087238d5f7062d687caa697f0b32de1c6400f8cb123ae497f4dd18aa6205d",
+      "sha256": "b9af1d54ede42697fd61ad512f70eb5f1592ecb145bb6fc5c7f667131326a7c4",
       "executable": false
     },
     {
@@ -7037,7 +7037,7 @@
     },
     {
       "path": "site/app/preference-tuning/editor.tsx",
-      "sha256": "6a7b93688074aa3dadc9007898fc31a4aa8bd131523b963c94867b09b2a4c0df",
+      "sha256": "f6840e411919e5e3fa48be7263ae5971c3a1700c076bdf68c0e06347c3c523f8",
       "executable": false
     },
     {
@@ -7062,7 +7062,7 @@
     },
     {
       "path": "site/app/preference-tuning/style.css",
-      "sha256": "fa9163c8d5d7110f33567a17beb0a67f9c3f8af100340ecd04a77bfae1c44c10",
+      "sha256": "d42791dd9730624cca36a445a41d332413dbee962d1da3f28effaee100eaca94",
       "executable": false
     },
     {

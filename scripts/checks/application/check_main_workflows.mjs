@@ -59,7 +59,7 @@ function mount(path,{globals={},imports={},audio,props={},queueFunctional=false}
  const Component=load(path).default;
  const h={render(){while(updates.length)updates.shift()();index=0;tree=Component(props);while(effects.length)effects.shift()();return tree;},find(fn){const nodes=all(tree,fn);assert.equal(nodes.length,1,'One rendered element expected');return nodes[0];},button(label){return this.find(n=>n.type==='button'&&text(n).trim()===label);},get tree(){return tree;},events,timers,storage,get late(){return late;},unmount(){live=false;for(const hook of hooks)hook?.cleanup?.();},load};h.render();return h;
 }
-class PlaybackTarget { constructor(inside=false){this.inside=inside;} closest(selector){return selector===".pt-listen"&&this.inside?{}:null;} }
+class PlaybackTarget { constructor(region=null){this.region=region;} closest(selector){return selector.split(",").some(part=>part.trim()===this.region)?{}:null;} }
 function tuning({blocked=false,queueFunctional=false}={}){
  const jobs=[],requests=[],play=deferred(),actions=[];const node=()=>({connect(){},disconnect(){},frequency:{value:0},gain:{value:0,cancelScheduledValues(){},setValueAtTime(){},linearRampToValueAtTime(){},setTargetAtTime(){}},Q:{value:0}});
  const audio={src:'',currentSrc:'',paused:true,duration:45,currentTime:0,load(){actions.push('load');},pause(){this.paused=true;},play(){this.paused=false;return play.promise;}};
@@ -319,7 +319,7 @@ console.log('PASS actual measurement picker compact search, saved-row actions an
 
 {
  const h=tuning();await flush();h.render();h.choose('scope.wav');h.jobs[0].resolve({id:'scope'});await flush();h.render();
- let handled=0;const inside=new PlaybackTarget(true);
+ let handled=0;const inside=new PlaybackTarget(".pt-transport");
  const press=()=>{const event={code:'Space',key:' ',target:inside,repeat:false,isComposing:false,altKey:false,ctrlKey:false,metaKey:false,shiftKey:false,preventDefault(){handled++;},stopPropagation(){}};for(const fn of [...h.events.get('keydown')])fn(event);};
  h.storage.set('yinyang-display-preferences',JSON.stringify({shortcutScope:'off'}));press();await flush();h.render();check(handled===0&&h.audio.paused,'Tuning Off disables playback keys in the actual page handler');
  h.storage.set('yinyang-display-preferences',JSON.stringify({shortcutScope:'player'}));press();await flush();check(handled===0,'Tuning player scope waits until the playback region is used');
