@@ -1,0 +1,74 @@
+{
+  "update": 236,
+  "sourceCommit": "9a54c4ec637c449bb5ad3e5274a31278b64cb3ba",
+  "deploymentVerification": {
+    "at": "2026-11-28T09:29:30.694610Z",
+    "update": 236,
+    "revision": "9a54c4ec637c449bb5ad3e5274a31278b64cb3ba",
+    "deploymentVerified": true,
+    "migrations": [],
+    "cpuMs": 5000,
+    "abuseBindings": 6,
+    "publicWorkerUrls": false,
+    "guardedRollout": true,
+    "maintenanceDisabled": true,
+    "ownerOnlyMaintenance": false,
+    "previousSourceVerified": "0dba869a10a343fdf37d814f2f1b67755e1d99c5",
+    "nonAppResourcesUnchanged": true,
+    "infrastructureDrift": false,
+    "productionAdminSessionUsed": false,
+    "newDataExport": false,
+    "matchingWorkerModules": 428,
+    "matchingVersionClientAssets": 39,
+    "versionHistoryEntries": 236,
+    "protectedRecordingAccessRetained": true,
+    "adminAccessProtectionVerified": true,
+    "affectedPagesVerified": true,
+    "catalogCases": 7605,
+    "catalogAssets": 257,
+    "catalogAssetsMatch": true,
+    "tuningAssetMatches": true,
+    "originalBenchmarkStillServed": true
+  },
+  "browserVerification": {
+    "productionAdminSessionUsed": false,
+    "authenticatedProductionChecks": [],
+    "localPackagedPagesVerified": true,
+    "revision": "9a54c4ec637c449bb5ad3e5274a31278b64cb3ba",
+    "catalogSearchPassed": true,
+    "viewportsCssPx": [
+      1280,
+      320
+    ],
+    "allBandLimitsVerified": true,
+    "fallbacksVerified": true,
+    "emptySearchVerified": true,
+    "allCasesPresented": 7605,
+    "tuningBrowserReplayPassed": true,
+    "k52FixedReferenceRms": 5.949,
+    "k52LevelMatchedRms": 0.363,
+    "oldCachedScoreRescored": true,
+    "versionLinksVerified": true,
+    "noContributions": true
+  },
+  "candidateVerification": {
+    "sourceRevision": "9a54c4ec637c449bb5ad3e5274a31278b64cb3ba",
+    "regressionSuitesPassed": 129,
+    "regressionSuitesFailed": 0,
+    "publicOnlyPackage": false,
+    "protectedRecordings": 224
+  },
+  "catalogVerification": {
+    "totalCases": 7605,
+    "coverage": {
+      "complete": 7492,
+      "partial": 113
+    },
+    "fitResults": 152100,
+    "replayCases": 23,
+    "replayFits": 460,
+    "replayMatched": true,
+    "usedProposedTuningScore": true
+  },
+  "recoveryRegistrationPending": true
+}

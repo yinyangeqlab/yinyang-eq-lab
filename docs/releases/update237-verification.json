@@ -1,0 +1,54 @@
+{
+  "update": 237,
+  "sourceCommit": "002cde72a6486f6c4d6d0fb31539037334de0c0d",
+  "deploymentVerification": {
+    "at": "2026-11-28T10:37:05.042385Z",
+    "update": 237,
+    "revision": "002cde72a6486f6c4d6d0fb31539037334de0c0d",
+    "deploymentVerified": true,
+    "migrations": [],
+    "cpuMs": 5000,
+    "abuseBindings": 6,
+    "publicWorkerUrls": false,
+    "guardedRollout": true,
+    "maintenanceDisabled": true,
+    "ownerOnlyMaintenance": false,
+    "previousSourceVerified": "9a54c4ec637c449bb5ad3e5274a31278b64cb3ba",
+    "nonAppResourcesUnchanged": true,
+    "infrastructureDrift": false,
+    "productionAdminSessionUsed": false,
+    "newDataExport": false,
+    "matchingWorkerModules": 430,
+    "matchingSyncAndVersionClientAssets": 53,
+    "versionHistoryEntries": 237,
+    "protectedRecordingAccessRetained": true,
+    "adminAccessProtectionVerified": true,
+    "affectedPagesVerified": true,
+    "syncEntryPointsVerified": true,
+    "unauthenticatedSyncAccessRefused": true
+  },
+  "browserVerification": {
+    "productionAdminSessionUsed": false,
+    "authenticatedProductionChecks": [],
+    "localPackagedPagesVerified": true,
+    "revision": "002cde72a6486f6c4d6d0fb31539037334de0c0d",
+    "syncPagesVerified": true,
+    "viewportsCssPx": [
+      1280,
+      390,
+      320
+    ],
+    "conflictReviewVerified": true,
+    "recoveryAndCompanionApprovalLayoutsVerified": true,
+    "versionLinksVerified": true,
+    "noContributions": true
+  },
+  "candidateVerification": {
+    "sourceRevision": "002cde72a6486f6c4d6d0fb31539037334de0c0d",
+    "regressionSuitesPassed": 129,
+    "regressionSuitesFailed": 0,
+    "publicOnlyPackage": false,
+    "protectedRecordings": 224
+  },
+  "recoveryRegistrationPending": true
+}

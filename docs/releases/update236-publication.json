@@ -1,0 +1,18 @@
+{
+  "update": 236,
+  "deployedSourceCommit": "9a54c4ec637c449bb5ad3e5274a31278b64cb3ba",
+  "publishedSourceCommit": "f938081782d519e9fd079e4ab4aaa34dbdacaef8",
+  "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update236",
+  "sourceUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/commit/f938081782d519e9fd079e4ab4aaa34dbdacaef8",
+  "tag": "update236",
+  "verifiedAt": "2026-11-28T10:20:48.414032Z",
+  "labAuthorAndCommitterVerified": true,
+  "verifiedFreshPublicClone": true,
+  "sourceOnlyCheckPassed": true,
+  "previewBuildPassed": true,
+  "publicOnlyPackage": true,
+  "versionReleaseLinkVerified": true,
+  "versionCommitLinkVerified": true,
+  "update234SourceLinkVerified": true,
+  "scope": "The EQ Fitter Benchmark can be searched by headphone or IEM. Personal EQ Tuning uses level-matched RMS to report how closely the fitted curve follows the target. Applied to scrubbed public main. The complete production build is covered by encrypted off-device recovery."
+}

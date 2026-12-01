@@ -1,0 +1,54 @@
+{
+  "update": 234,
+  "sourceCommit": "83f469a8615668415251da1c08e90d516bcb7339",
+  "deploymentVerification": {
+    "at": "2026-11-28T06:38:35.728120Z",
+    "update": 234,
+    "revision": "83f469a8615668415251da1c08e90d516bcb7339",
+    "deploymentVerified": true,
+    "migrations": [
+      "0051_privacy_session_expiry_index.sql"
+    ],
+    "cleanupUsesExpiryIndex": true,
+    "cpuMs": 5000,
+    "abuseBindings": 6,
+    "publicWorkerUrls": false,
+    "guardedRollout": true,
+    "maintenanceDisabled": true,
+    "ownerOnlyMaintenance": false,
+    "previousSourceVerified": "1f649414ff956692e91e2f004165d81aed47dfd3",
+    "nonAppResourcesUnchanged": true,
+    "infrastructureDrift": false,
+    "productionAdminSessionUsed": false,
+    "newDataExport": true,
+    "exportedBeforeProductionMigration": true,
+    "matchingWorkerModules": 427,
+    "matchingVersionClientAssets": 39,
+    "versionHistoryEntries": 234,
+    "protectedRecordingAccessRetained": true,
+    "adminAccessProtectionVerified": true,
+    "affectedPagesVerified": true,
+    "benchmarkCsvMatches": true,
+    "benchmarkSharePreviewVerified": true,
+    "rootlessJamesDspVisible": true,
+    "jointFitCasesVerified": 28,
+    "androidRangeRows": 4,
+    "update232SourceLinkVerified": true
+  },
+  "browserVerification": {
+    "productionAdminSessionUsed": false,
+    "authenticatedProductionChecks": [],
+    "anonymousLiveVersionVerified": true,
+    "revision": "83f469a8615668415251da1c08e90d516bcb7339",
+    "publicPagesVerified": true,
+    "protectedPathsRetained": true
+  },
+  "candidateVerification": {
+    "sourceRevision": "83f469a8615668415251da1c08e90d516bcb7339",
+    "regressionSuitesPassed": 129,
+    "regressionSuitesFailed": 0,
+    "publicOnlyPackage": false,
+    "protectedRecordings": 224
+  },
+  "recoveryRegistrationPending": true
+}
