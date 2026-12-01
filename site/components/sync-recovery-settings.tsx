@@ -13,6 +13,7 @@ export default function SyncRecoverySettings() {
   const [error, setError] = useState('');
   const [code, setCode] = useState('');
   const [label, setLabel] = useState('');
+  const [confirmKey, setConfirmKey] = useState<string>();
   const [confirmCode, setConfirmCode] = useState(false);
 
   useEffect(() => {
@@ -41,6 +42,7 @@ export default function SyncRecoverySettings() {
         setLabel('');
       } else {
         setSettings(await syncRecoveryRequest<Settings>(endpoint, { action, id }));
+        setConfirmKey(undefined);
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not update Sync recovery.');
@@ -49,12 +51,12 @@ export default function SyncRecoverySettings() {
     }
   }
 
-  return <section className="profile-review sync-recovery-panel" id="sync-recovery" aria-labelledby="sync-recovery-title">
-    <h2 id="sync-recovery-title">Sync ID &amp; recovery</h2>
-    <p>Set up a passkey or save a recovery code to use this Sync account when you can’t access an approved browser.</p>
-    <a href="/sync-recovery">Recover an existing Sync account</a>
+  return <section className="sync-recovery-panel" id="sync-recovery" aria-labelledby="sync-recovery-title">
+    <h2 id="sync-recovery-title">Account recovery</h2>
+    <p>Use your Sync ID with a passkey or recovery code if you lose access to your browsers.</p>
+    <a href="/sync-recovery">Recover an account</a>
     {!settings && !error && <p role="status">Checking recovery settings…</p>}
-    {settings && !settings.available && <p>{settings.reservedAccount ? 'The reserved YinYangEQ account uses private recovery approvals.' : 'Turn on account Sync and resume this browser to set up recovery.'}</p>}
+    {settings && !settings.available && <p>{settings.reservedAccount ? 'The reserved YinYangEQ account uses private recovery approvals.' : 'Enable Sync in Data choices and use an approved browser to set up recovery.'}</p>}
     {settings?.available && !settings.syncId && <button type="button" disabled={busy} onClick={() => void update('enable')}>Set up recovery</button>}
     {settings?.syncId && <>
       <h3>Your Sync ID</h3>
@@ -77,12 +79,18 @@ export default function SyncRecoverySettings() {
       <h3>Passkeys</h3>
       {settings.passkeys.length > 0 && <ul className="sync-recovery-passkeys">{settings.passkeys.map(key => <li key={key.id}>
         <span>{key.label} <small>Added {new Date(key.createdAt).toLocaleDateString()}</small></span>
-        <button type="button" aria-label={`Remove ${key.label}, added ${new Date(key.createdAt).toLocaleDateString()}`}
-          disabled={busy} onClick={() => void update('remove-passkey', key.id)}>Remove</button>
+        {confirmKey === key.id ? <div className="sync-recovery-actions">
+          <button type="button" disabled={busy} onClick={() => void update('remove-passkey', key.id)}>Remove passkey</button>
+          <button type="button" disabled={busy} onClick={() => setConfirmKey(undefined)}>Cancel</button>
+        </div> : <button type="button" aria-label={`Remove ${key.label}, added ${new Date(key.createdAt).toLocaleDateString()}`}
+          disabled={busy} onClick={() => setConfirmKey(key.id)}>Remove</button>}
       </li>)}</ul>}
-      <label htmlFor="sync-passkey-name">Passkey name (optional)</label>
-      <input id="sync-passkey-name" maxLength={60} autoComplete="off" disabled={busy} value={label} onChange={event => setLabel(event.target.value)} />
-      <button type="button" disabled={busy} onClick={() => void update('add-passkey')}>Add passkey</button>
+      <details>
+        <summary>Add a passkey</summary>
+        <label htmlFor="sync-passkey-name">Passkey name (optional)</label>
+        <input id="sync-passkey-name" maxLength={60} autoComplete="off" disabled={busy} value={label} onChange={event => setLabel(event.target.value)} />
+        <button type="button" disabled={busy} onClick={() => void update('add-passkey')}>Create passkey</button>
+      </details>
     </>}
     {busy && <p role="status">Updating recovery settings…</p>}
     {error && <p role="alert">{error}</p>}

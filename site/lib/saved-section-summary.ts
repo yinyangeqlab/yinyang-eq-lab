@@ -1,4 +1,21 @@
-export function savedSectionName(key: string): string { return key.replace(/^target-lab-/, "").replaceAll("-", " "); }
+const sectionNames: Record<string, string> = {
+  'target-lab-trials': 'Listening results',
+  'target-lab-measurements': 'Measurements',
+  'target-lab-private-targets': 'Private targets',
+  'target-lab-library-eqs-v1': 'Saved EQs',
+  'target-lab-music-shortlist-v1': 'Music shortlist',
+  'target-lab-browser-reviews': 'Listening reviews',
+  'target-lab-show-curves': 'Curve display',
+  'target-lab-synced-preferences-v1': 'Site preferences',
+  'target-lab-personal-shootouts-v1': 'Personal tournaments',
+  'target-lab-personal-playback-v1': 'Personal playback settings',
+  'target-lab-personal-music-tokens-v1': 'Saved music details',
+  'personal-tuning-v1': 'Personal EQ Tuning',
+  'preference-tuning-axis-v1': 'Preference Tuning',
+};
+export function savedSectionName(key: string): string {
+  return sectionNames[key] ?? key.replace(/^target-lab-/, '').replace(/-v\d+$/, '').replaceAll('-', ' ');
+}
 export function savedSectionSummary(raw: string | undefined): { description: string; entries: string[] } {
   if (raw === undefined) return {description:"No copy in this location.",entries:[]};
   try { const value: unknown=JSON.parse(raw); const rows=Array.isArray(value)?value:value&&typeof value==="object"?Object.values(value):[value];

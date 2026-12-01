@@ -76,8 +76,16 @@ export async function assembleValues(manifest, parts) {
     return validateAccountValues(values);
 }
 export async function readAccountState(endpoint = '/api/my-profile/sync', fetcher = fetch, progress = (_message) => { }, known = null) { const separator = endpoint.includes('?') ? '&' : '?'; const read = async (extra) => { const response = await fetcher(endpoint + separator + 'protocol=3' + extra, { cache: 'no-store' }), state = await response.json(); if (!response.ok)
-    throw Object.assign(Error(state.error || 'Sync unavailable.'), { status: response.status }); return state; }; let state = await read(''); if (!state.segmented)
-    return state;
+    throw Object.assign(Error(state.error || 'Sync unavailable.'), { status: response.status }); return state; };
+    const hint = known?.accountKey && known.revision >= 0
+        ? '&knownEpoch=' + encodeURIComponent(known.epoch) + '&knownRevision=' + known.revision
+        : '';
+    let state = await read(hint);
+    // A metadata-only reply is useful only for the same acknowledged account.
+    if (state.unchanged && (!known || state.accountKey !== known.accountKey || state.epoch !== known.epoch || state.revision !== known.revision))
+        state = await read('');
+    if (!state.segmented)
+        return state;
     // A check that finds the account exactly where this browser last acknowledged it needs no further pages: the saved copy is still exact.
     if (known && state.initialized && state.epoch === known.epoch && state.revision === known.revision && (known.accountKey === undefined || state.accountKey === known.accountKey)) {
         const { parts: firstParts, nextPart: firstNext, ...unchangedMetadata } = state;

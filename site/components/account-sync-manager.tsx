@@ -1,27 +1,201 @@
 "use client";
-import {readAccountState,writeAccountState} from '@/lib/account-sync-transfer.mjs';
-import {setAccountSyncActivity} from '@/lib/account-sync-activity';
-import {writeSyncBase} from '@/lib/account-sync-cache.mjs';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
 import AccountDeviceStatus from '@/components/account-device-status';
-import {savedSectionName,savedSectionSummary} from "@/lib/saved-section-summary";
-import {useCallback,useEffect,useRef,useState} from 'react';
-import {captureAccountValues,applyAccountValues} from '@/lib/account-sync.mjs';
-type State={enabled?:boolean;devicePaused?:boolean;protectedAccount?:boolean;epoch:string;revision:number;initialized:boolean;values:Record<string,string>;activity:{id:string;created_at:number;route:string;event_type:string}[];next:{before:number;beforeId:string}|null};
-function SavedCopy({value}:{value:string|undefined}) {const summary=savedSectionSummary(value);return <div><p>{summary.description}</p>{summary.entries.length>0&&<ul className="readable-copy-list">{summary.entries.map((label,index)=><li key={index}>{label}</li>)}</ul>}<details><summary>Technical details · full saved section</summary><pre>{value??"No saved copy"}</pre></details></div>;}
-export default function AccountSyncManager({admin=false}:{admin?:boolean}){
- const [data,setData]=useState<State|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[local,setLocal]=useState<Record<string,string>>({});
- const requestVersion=useRef(0),alive=useRef(true);
- const endpoint=admin?'/api/owner-research/yinyangeq/sync':'/api/my-profile/sync?inspect=1';
- const load=useCallback(async(cursor?:State['next'])=>{if(!alive.current)return;const version=++requestVersion.current;setError('');if(!admin)setAccountSyncActivity('checking','Reloading saved account data…','review');try{const url=endpoint+(cursor?(endpoint.includes('?')?'&':'?')+new URLSearchParams({before:String(cursor.before),beforeId:cursor.beforeId}):'');let result:State;if(admin){const response=await fetch(url,{cache:'no-store'});result=await response.json();if(!response.ok)throw Error((result as State&{error?:string}).error);}else result=await readAccountState(url,fetch,message=>{if(version===requestVersion.current)setAccountSyncActivity(message.startsWith('Downloading')?'downloading':'verifying',message,'review');}) as State;if(version!==requestVersion.current)return;setData({...result,values:result.values||{},activity:result.activity||[]});if(!admin)setLocal(captureAccountValues(localStorage));}catch(cause){if(version===requestVersion.current)setError((cause as Error).message.startsWith('Private test only:') ? 'Private Test Mode cannot link or Sync devices. Your local listening data stays in this browser.' : (cause as Error).message);}finally{if(!admin&&version===requestVersion.current)setAccountSyncActivity('idle','','review');}},[admin,endpoint]);
- useEffect(()=>{const requests=requestVersion;alive.current=true;void load();const refresh=()=>void load();window.addEventListener('yinyang-data-changed',refresh);window.addEventListener('focus',refresh);return()=>{alive.current=false;requests.current++;setAccountSyncActivity('idle','','review');setAccountSyncActivity('idle','','resolution');window.removeEventListener('yinyang-data-changed',refresh);window.removeEventListener('focus',refresh);};},[load]);
- async function resolveSection(key:string,account:boolean){if(!data)return;if(account&&!(key in data.values)&&!window.confirm("Remove this browser-only section from this browser? The account has no copy of this section. Review the browser copy first; this does not delete the whole account or server submissions."))return;setBusy(true);setError('');setAccountSyncActivity('uploading','Saving your chosen account copy…','resolution');try{await navigator.locks.request('yinyang-account-auto-sync',async()=>{
-  // Resolve one displayed key only. CAS rejects changes made since this preview.
-  const before=captureAccountValues(localStorage);if(before[key]!==local[key])throw Error("This browser section changed. Reload and review it before choosing.");const values={...data.values};if(!account){const current=captureAccountValues(localStorage);if(current[key]!==local[key])throw Error('Browser data changed. Reload this preview before choosing.');if(local[key]===undefined)delete values[key];else values[key]=local[key];}
-  const saved=await writeAccountState(data,values,fetch,message=>{if(alive.current)setAccountSyncActivity(message.startsWith('Verifying')?'verifying':'uploading',message,'resolution');}) as State;
-  const current=captureAccountValues(localStorage);if(JSON.stringify(current)!==JSON.stringify(before)){await writeSyncBase(localStorage,saved);throw Error('New local edits arrived during resolution. They were kept; reload this preview.');}if(account){if(values[key]===undefined)delete current[key];else current[key]=values[key];applyAccountValues(localStorage,current);}
-  // Preserve other unresolved local edits against the displayed remote base.
-  await writeSyncBase(localStorage,saved);
- });await load();}catch(cause){setError((cause as Error).message);}finally{if(alive.current){setAccountSyncActivity('idle','','resolution');setBusy(false);}}}
- // eslint-disable-next-line react-hooks/refs -- Conflict resolution reads request refs only inside explicit click handlers, not during render.
- return <details className="profile-sync-manager"><summary>{admin?'Private synced account data & activity':'Saved data & conflict review'}</summary><p>{admin||data?.protectedAccount?"Retained indefinitely for YinYangEQ.":"Saved account data is kept until you delete it."} {(admin||data?.protectedAccount)&&" Routine monitoring cleanup and permanent research archives exclude this account. Only an explicit account-specific deletion can erase it."} Activity is recorded only while monitoring is opted in. Consent choices are shared server account settings. Audio bytes, credentials, active playback and admin tests are excluded from saved-data sync. Select music files again on each browser.</p>{error&&<p role="alert">{error}</p>}{admin&&<AccountDeviceStatus admin/>}<button disabled={busy} onClick={()=>void load()}>Reload account data</button>{data?.enabled===false?<p>Account sync is off or paused on this device. Use the device controls and shared data choices above to resume; existing copies are retained.</p>:data&&<><p>{data.initialized?`Sync revision ${data.revision}`:'Waiting for the first approved browser to link its data.'}</p>{!admin&&<p>Automatic sync normally merges compatible changes. This view refreshes when account changes arrive. If differences remain, reload first, then review both copies. Each button below resolves the entire displayed section; it does not keep two versions of the same item.</p>}{Object.entries(data.values).map(([key,value])=><details key={key}><summary>{savedSectionName(key)}</summary><SavedCopy value={value}/>{!admin&&local[key]!==value&&<><p>These copies differ. Choosing below replaces the entire named section; it does not keep both versions. Leave it unresolved if you are unsure.</p><details><summary>This browser’s copy</summary><SavedCopy value={local[key]}/></details><button disabled={busy} onClick={()=>void resolveSection(key,true)}>Keep account’s entire {savedSectionName(key)} section</button><button disabled={busy} onClick={()=>void resolveSection(key,false)}>Keep this browser’s entire {savedSectionName(key)} section</button></>}</details>)}{!admin&&Object.keys(local).filter(key=>!(key in data.values)).map(key=><div key={key}><p>{savedSectionName(key)}: saved on this browser; no account copy is currently shown.</p><details><summary>Review browser-only copy</summary><SavedCopy value={local[key]}/></details><p>Keep it by adding this browser’s copy to the account. Remove it only if you do not want this browser-only section.</p><button disabled={busy} onClick={()=>void resolveSection(key,true)}>Remove this browser-only section</button><button disabled={busy} onClick={()=>void resolveSection(key,false)}>Add this browser’s copy to account</button></div>)}<h3>Private activity history</h3>{data.activity.map(row=><p key={row.id}>{new Date(row.created_at).toLocaleString()} · {row.route} · {row.event_type}</p>)}{data.next&&<button onClick={()=>void load(data.next)}>Older activity</button>}</>}</details>;
+import { setAccountSyncActivity } from '@/lib/account-sync-activity';
+import { readSyncBase, writeSyncBase } from '@/lib/account-sync-cache.mjs';
+import { readAccountState, writeAccountState } from '@/lib/account-sync-transfer.mjs';
+import { applyAccountValues, captureAccountValues } from '@/lib/account-sync.mjs';
+import { savedSectionName, savedSectionSummary } from '@/lib/saved-section-summary';
+
+type Cursor = { before: number; beforeId: string };
+type Activity = { id: string; created_at: number; route: string; event_type: string };
+type State = {
+  enabled?: boolean; devicePaused?: boolean; protectedAccount?: boolean; accountKey?: string;
+  epoch: string; revision: number; initialized: boolean; values: Record<string, string>;
+  activity?: Activity[]; next?: Cursor | null;
+};
+
+function SavedCopy({ value }: { value?: string }) {
+  const summary = savedSectionSummary(value);
+  return <div>
+    <p>{summary.description}</p>
+    {summary.entries.length > 0 && <ul className="readable-copy-list">
+      {summary.entries.map((label, index) => <li key={index}>{label}</li>)}
+    </ul>}
+    {value !== undefined && <details><summary>Raw saved data</summary><pre>{value}</pre></details>}
+  </div>;
+}
+
+export default function AccountSyncManager({ admin = false }: { admin?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [data, setData] = useState<State | null>(null);
+  const [local, setLocal] = useState<Record<string, string>>({});
+  const [error, setError] = useState('');
+  const [feedback, setFeedback] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const reading = useRef<AbortController | null>(null);
+  const endpoint = admin ? '/api/owner-research/yinyangeq/sync' : '/api/my-profile/sync?inspect=1';
+
+  const load = useCallback(async (cursor?: Cursor) => {
+    if (cursor && reading.current) return;
+    reading.current?.abort();
+    const controller = new AbortController();
+    reading.current = controller;
+    setLoading(true);
+    setError('');
+    if (!admin) setAccountSyncActivity('checking', 'Checking saved data…', 'review');
+    const get: typeof fetch = (input, init) => fetch(input, { ...init, signal: controller.signal });
+    try {
+      const url = cursor
+        ? (admin ? endpoint + '?' : '/api/my-profile/sync?activity=1&') +
+          new URLSearchParams({ before: String(cursor.before), beforeId: cursor.beforeId })
+        : endpoint;
+      let result: State;
+      if (admin || cursor) {
+        const response = await get(url, { cache: 'no-store' });
+        result = await response.json();
+        if (!response.ok) throw Error((result as State & { error?: string }).error || 'Could not load saved data.');
+      } else {
+        result = await readAccountState(url, get, message => {
+          if (!controller.signal.aborted) setAccountSyncActivity(message.startsWith('Downloading') ? 'downloading' : 'verifying', message, 'review');
+        }) as State;
+      }
+      if (controller.signal.aborted) return;
+      if (cursor) {
+        setData(previous => previous && ({
+          ...previous,
+          activity: [...new Map([...(previous.activity || []), ...(result.activity || [])].map(row => [row.id, row])).values()],
+          next: result.next,
+        }));
+      } else {
+        if (!admin) setLocal(captureAccountValues(localStorage));
+        setData({ ...result, values: result.values || {} });
+      }
+    } catch (cause) {
+      if (!controller.signal.aborted) {
+        const message = (cause as Error).message;
+        setError(message.startsWith('Private test only:') ? 'Sync is unavailable in Private Test Mode. Your data stays in this browser.' : message);
+      }
+    } finally {
+      if (reading.current === controller) {
+        reading.current = null;
+        setLoading(false);
+        if (!admin) setAccountSyncActivity('idle', '', 'review');
+      }
+    }
+  }, [admin, endpoint]);
+
+  useEffect(() => {
+    if (!open) return;
+    let timer = setTimeout(() => void load(), 0);
+    const refresh = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => void load(), 750);
+    };
+    window.addEventListener('yinyang-data-changed', refresh);
+    return () => {
+      clearTimeout(timer);
+      reading.current?.abort();
+      reading.current = null;
+      if (!admin) setAccountSyncActivity('idle', '', 'review');
+      window.removeEventListener('yinyang-data-changed', refresh);
+    };
+  }, [admin, load, open]);
+
+  async function resolveSection(key: string, useAccount: boolean) {
+    if (!data || busy || loading) return;
+    if ((useAccount ? data.values[key] : local[key]) === undefined && !window.confirm(useAccount
+      ? 'Remove this section from this browser? There is no saved copy in your account.'
+      : 'Remove this section from the account and its synced browsers? This browser has no saved copy.',
+    )) return;
+    setBusy(true);
+    setError('');
+    setFeedback('');
+    setAccountSyncActivity('uploading', 'Saving your choice…', 'resolution');
+    try {
+      await navigator.locks.request('yinyang-account-auto-sync', async () => {
+        if (captureAccountValues(localStorage)[key] !== local[key]) {
+          throw Error('This browser’s copy changed. Reload the comparison before choosing.');
+        }
+        const prior = await readSyncBase(localStorage) as State | null;
+        const values = { ...data.values };
+        const chosen = useAccount ? data.values[key] : local[key];
+        if (chosen === undefined) delete values[key];
+        else values[key] = chosen;
+        const saved = await writeAccountState(data, values, fetch, message => {
+          setAccountSyncActivity(message.startsWith('Verifying') ? 'verifying' : 'uploading', message, 'resolution');
+        }) as State;
+        const current = captureAccountValues(localStorage);
+        if (current[key] !== local[key]) {
+          throw Error('The browser copy changed while saving. Your new edits are still on this browser. Reload to review both copies.');
+        }
+        if (useAccount) {
+          if (chosen === undefined) delete current[key];
+          else current[key] = chosen;
+          applyAccountValues(localStorage, current);
+        }
+        // A decision acknowledges one section only. The other sections still need their original merge base.
+        const base = prior?.epoch === saved.epoch && prior.accountKey === saved.accountKey ? { ...prior.values } : {};
+        if (chosen === undefined) delete base[key];
+        else base[key] = chosen;
+        await writeSyncBase(localStorage, { ...saved, revision: -1, values: base });
+      });
+      setFeedback(`${savedSectionName(key)} updated.`);
+      window.dispatchEvent(new Event('yinyang-data-changed'));
+    } catch (cause) {
+      setError((cause as Error).message);
+    } finally {
+      setAccountSyncActivity('idle', '', 'resolution');
+      setBusy(false);
+    }
+  }
+
+  const sections = data ? [...new Set([...Object.keys(data.values), ...Object.keys(local)])]
+    .sort((first, second) => Number(data.values[second] !== local[second]) - Number(data.values[first] !== local[first])) : [];
+
+  return <details className="profile-sync-manager" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>{admin ? 'Private synced account data & activity' : 'Saved data and conflicts'}</summary>
+    {open && <>
+      <p>{admin || data?.protectedAccount ? 'Protected account data is retained until explicitly deleted.' :
+        'Compare this browser’s saved data with the account copy. Each choice applies to one whole section.'}</p>
+      {admin && <AccountDeviceStatus admin />}
+      <button type="button" disabled={busy || loading} onClick={() => void load()}>{loading ? 'Loading…' : 'Reload saved copies'}</button>
+      {error && <p role="alert">{error}</p>}
+      {feedback && <p role="status">{feedback}</p>}
+      {data?.enabled === false ? <p>{data.devicePaused ? 'Resume this browser to inspect saved copies.' : 'Turn on account sync in Data choices to inspect saved copies.'}</p> : data && <>
+        {!data.initialized && <p>Your account is waiting for its first sync.</p>}
+        {data.initialized && !sections.length && <p>There’s no saved data to compare yet.</p>}
+        {sections.map(key => {
+          const name = savedSectionName(key);
+          const differs = !admin && local[key] !== data.values[key];
+          return <details key={key} className="sync-saved-section">
+            <summary>{name}{differs && <small className="sync-difference">Copies differ</small>}</summary>
+            {differs ? <div className="sync-copies">
+              <div><h3>Account copy</h3><SavedCopy value={data.values[key]} />
+                <button disabled={busy || loading} onClick={() => void resolveSection(key, true)}>
+                  {data.values[key] === undefined ? 'Remove this browser-only section' : 'Keep account copy'}
+                </button>
+              </div>
+              <div><h3>This browser’s copy</h3><SavedCopy value={local[key]} />
+                <button disabled={busy || loading} onClick={() => void resolveSection(key, false)}>
+                  {data.values[key] === undefined ? 'Add this browser’s copy to account' :
+                    local[key] === undefined ? 'Remove account section' : 'Keep browser copy'}
+                </button>
+              </div>
+            </div> : <SavedCopy value={data.values[key]} />}
+          </details>;
+        })}
+        <details className="sync-activity-history">
+          <summary>Private activity history</summary>
+          <p>Activity is recorded while monitoring is enabled in Data choices.</p>
+          {data.activity?.length ? <ul>{data.activity.map(row =>
+            <li key={row.id}><time dateTime={new Date(row.created_at).toISOString()}>{new Date(row.created_at).toLocaleString()}</time> {row.route} {row.event_type}</li>,
+          )}</ul> : <p>No activity recorded.</p>}
+          {data.next && <button type="button" disabled={loading || busy} onClick={() => void load(data.next!)}>Load older activity</button>}
+        </details>
+      </>}
+    </>}
+  </details>;
 }

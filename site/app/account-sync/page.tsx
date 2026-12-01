@@ -1,7 +1,38 @@
-"use client";
-import ListeningAccountSignIn from "@/components/listening-account-signin";
+import AccountAutoSync from '@/components/account-auto-sync';
 import AccountDeviceStatus from '@/components/account-device-status';
 import AccountSyncManager from '@/components/account-sync-manager';
+import ListeningAccountSignIn from '@/components/listening-account-signin';
 import SyncRecoverySettings from '@/components/sync-recovery-settings';
-import AccountPageHeading, {AccountSectionLinks} from '@/components/account-page-heading';
-export default function Page(){return <main className="profile-page alpha-account"><AccountPageHeading eyebrow="Private account" title="Sync & Devices" actions={<a href="/participation?review=1&return_to=/account-sync">Review sync consent</a>}><p>Keep saved site data consistent across browsers you approve. Check devices, review differences and choose the copy to keep.</p></AccountPageHeading><ListeningAccountSignIn/><AccountSectionLinks links={[{href:"/companion-link",label:"Android companion access"},{href:"#sync-recovery",label:"Sync ID & recovery"},{href:"#approved-devices",label:"Approved devices"},{href:"#saved-sync-data",label:"Saved data & conflicts"}]}/><SyncRecoverySettings/><p className="account-policy-note">Device status reports the latest confirmed data match. An unconfirmed browser may be closed, disconnected or using an older page; it is not proof that the device is offline. No live online-presence tracking is added.</p><div id="approved-devices"><AccountDeviceStatus promptCurrent/></div><div id="saved-sync-data"><AccountSyncManager/></div></main>;}
+import '@/components/account-presentation.css';
+import './sync.css';
+
+export default function Page() {
+  return <main className="profile-page alpha-account sync-page">
+    <header className="sync-heading">
+      <a href="/my-data">My data</a>
+      <h1>Sync &amp; Devices</h1>
+      <p>Sync saved listening data, measurements, EQs and settings across approved browsers.</p>
+    </header>
+    <ListeningAccountSignIn />
+    <AccountAutoSync inline />
+    <div className="sync-workspace">
+      <nav className="sync-connect" aria-labelledby="sync-connect-title">
+        <h2 id="sync-connect-title">Connect a device</h2>
+        <a href="/sync">Link another browser</a>
+        <a href="/companion-link">Android Companion</a>
+      </nav>
+      <div className="sync-browser-panel">
+        <div id="approved-devices"><AccountDeviceStatus settingsPage promptCurrent /></div>
+        <div id="saved-sync-data"><AccountSyncManager /></div>
+      </div>
+      <aside className="sync-options" aria-label="Recovery and data choices">
+        <SyncRecoverySettings />
+        <details className="sync-policy">
+          <summary>What syncs</summary>
+          <p>Saved music details and fingerprints sync across browsers. Select your audio files again on each browser. Active playback and credentials stay on the current device.</p>
+          <a href="/participation?review=1&return_to=/account-sync">Review data choices</a>
+        </details>
+      </aside>
+    </div>
+  </main>;
+}

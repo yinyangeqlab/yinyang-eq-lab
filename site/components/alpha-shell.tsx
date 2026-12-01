@@ -302,7 +302,7 @@ export default function AlphaShell({ children, helpControl, helpPanel, privateCo
         } />
         <span id="alpha-navigation-state" hidden>{layoutNames[layout]}. Activate to cycle through full navigation, icons only and hidden navigation.</span>
       </div>
-      {!privateComparison && <div className="alpha-sync-region" inert={modalOpen}><AccountAutoSync /></div>}
+      {!privateComparison && pathname !== "/account-sync" && <div className="alpha-sync-region" inert={modalOpen}><AccountAutoSync /></div>}
       <div id="alpha-content" className="alpha-route-content" tabIndex={-1}>{helpPanel}{children}</div>
     </div>
   </div>;

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "0741911d46f495be98537f7cafec74b5a944a8ce",
+  "baseRevision": "15ad2dd4d798ccd7b1004357ae592788b3c5bfc2",
   "recordedLiveUpdate": 241,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
@@ -5312,7 +5312,7 @@
     },
     {
       "path": "scripts/checks/access-and-data/check_account_auto_sync.mjs",
-      "sha256": "d6ee65b45a3c3c1fbdfb909bb1701e990ef4a4aa05231d1f00fdfd4f2132fd21",
+      "sha256": "35c682f55059e4f85a112ca037e41d27339e7bf711715463a590a569a9010d2f",
       "executable": false
     },
     {
@@ -5327,12 +5327,12 @@
     },
     {
       "path": "scripts/checks/access-and-data/check_account_sync_manager.mjs",
-      "sha256": "1766759db124aa596e456036e84fd777f0b62a0a74dbba7f2594e36297c6e194",
+      "sha256": "6fe36c3cbf405f8645b2a3bad4eafa5cecbc89a1ef332d500b687d15cefe1a64",
       "executable": false
     },
     {
       "path": "scripts/checks/access-and-data/check_account_sync_unchanged_read.mjs",
-      "sha256": "3e9caac83a5166901f7cac9eb205c996472a8180ec80d010a603dee24fa84f9f",
+      "sha256": "399fe1f2a0de7a4f70073bd4f57b08f971f22e3c9da582e1a9ff2bfb00424371",
       "executable": false
     },
     {
@@ -6307,7 +6307,12 @@
     },
     {
       "path": "site/app/account-sync/page.tsx",
-      "sha256": "1aaa06975fd87e63c1a90bbd37c92ee76aa0e2b669a4f8c2d4eeca0fbc844d10",
+      "sha256": "63d438a5e3b33e73e071f57ad1b8bfd5d54a218941a2f44dc02afc6cacb6ce6c",
+      "executable": false
+    },
+    {
+      "path": "site/app/account-sync/sync.css",
+      "sha256": "1bc6ee37523c983017a361be8998d883b97b376af39145cb18330fb36ec514bc",
       "executable": false
     },
     {
@@ -6502,7 +6507,7 @@
     },
     {
       "path": "site/app/api/my-profile/sync/route.ts",
-      "sha256": "bdb832928806505b3edd07c3cf2e7a27b411967c09ffd748a00be26c8e1b2e63",
+      "sha256": "9e31ac90ebae9d40ff65e8041cc180b641f13a37bdd2eb35f05f8b5b98a992e1",
       "executable": false
     },
     {
@@ -6687,7 +6692,7 @@
     },
     {
       "path": "site/app/companion-link/page.tsx",
-      "sha256": "283b18327800186f82e2dbd42bcb32c00f1ee6e19e4a354a02ecf25be774ca44",
+      "sha256": "f2c79102075e72c73169ff65eb2b9c93e28978385b7bd5e6c896fa47ecd78ead",
       "executable": false
     },
     {
@@ -7242,17 +7247,17 @@
     },
     {
       "path": "site/components/account-auto-sync.tsx",
-      "sha256": "055ab5fcee6ba208d1fae2b3bab547b67fda551f72efa1acec8b2b72e3480f87",
+      "sha256": "12b8b32c093e82a9d1bd83b9e01302f320a1c29bdf6fe0759d37a2240f976557",
       "executable": false
     },
     {
       "path": "site/components/account-device-status.css",
-      "sha256": "b2107ef32f6402868f0a9a535f8e0be7c3497419e31fdbee9a877b81350249aa",
+      "sha256": "74d5078008fc49bdb7566c819c627154733d1d942fdf3a0d1553cb8d126b92fb",
       "executable": false
     },
     {
       "path": "site/components/account-device-status.tsx",
-      "sha256": "4b56c8ff442dea7a457e64953da388647f17c48bc73067f85a23896ceec8ee81",
+      "sha256": "43fc39fadce40313fb6a311ead77c244f0768494867f2ca801c4d9e76da0de1d",
       "executable": false
     },
     {
@@ -7277,7 +7282,7 @@
     },
     {
       "path": "site/components/account-sync-manager.tsx",
-      "sha256": "c2643987da642a369c79ed6df28bab50c136fddfddae44bbd9399635ac1cf4e9",
+      "sha256": "3ed62f68e66a2961019d54797646d06be090e43cd5a0e7a5b9adcba969dc0353",
       "executable": false
     },
     {
@@ -7332,7 +7337,7 @@
     },
     {
       "path": "site/components/alpha-shell.tsx",
-      "sha256": "ab1f71a81505fba037346f86cfee2e76e9e63321553128ee1281d2d0dc2d0699",
+      "sha256": "c1d1524ac1ed203ca93ba63b9b3640fc692405becf31ecc9e5b3d006fa60cd38",
       "executable": false
     },
     {
@@ -7997,7 +8002,7 @@
     },
     {
       "path": "site/components/sync-recovery-settings.tsx",
-      "sha256": "bc0e71487685594f3e0847d2897f4ca41448f2758ca043fde8c7f303f499329d",
+      "sha256": "802d4ecd1e7c2e2d019b0ddbd565a27b23d01a81bc31dc86b081617504e8e19d",
       "executable": false
     },
     {
@@ -9017,7 +9022,7 @@
     },
     {
       "path": "site/lib/account-sync-transfer.mjs",
-      "sha256": "b953b9731914da5f90b118a88707c287ad243e478bac59fe281e5e83bf049ec1",
+      "sha256": "a5a557b46ee086179482938c724094d65e9a4eacc19a87da848705eb61e0eb15",
       "executable": false
     },
     {
@@ -9137,7 +9142,7 @@
     },
     {
       "path": "site/lib/browser-pairing.mjs",
-      "sha256": "b7f99148c159217a48b0b5edb59ea28e17102f40d30afc5ba9ef56828cb785d7",
+      "sha256": "f3f141a3d5a8e3233c3ae6725184650fdc03ac8e655a359f80a0db6587051175",
       "executable": false
     },
     {
@@ -9687,7 +9692,7 @@
     },
     {
       "path": "site/lib/saved-section-summary.ts",
-      "sha256": "7ce6611555a8ae532f347a4da7d92544a4077f029bb21c7817afcdd77c7e27fd",
+      "sha256": "48d6150ad5a9ecfc28cff69723f0131ecbfc2b12727ba6e62ce776e1822b172b",
       "executable": false
     },
     {

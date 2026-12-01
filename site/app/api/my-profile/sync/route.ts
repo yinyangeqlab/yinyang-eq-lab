@@ -7,18 +7,28 @@ import {profileOrigin,profileHash,currentAccountSnapshot} from '@/lib/yinyangeq-
 import {validateAccountValues} from '@/lib/account-sync.mjs';
 import {readJsonObject,RequestInputError} from '@/lib/request-json';
 import {profileHeaders,profileFailure} from '@/lib/profile-api';
+async function inspectActivity(url:URL,subject:string,protectedAccount:boolean){
+ const before=Number(url.searchParams.get('before')||Number.MAX_SAFE_INTEGER),beforeId=url.searchParams.get('beforeId')||'~';if(!Number.isSafeInteger(before)||before<0||beforeId.length>100)throw new RequestInputError('Invalid activity cursor.',400);
+ const result=await env.DB!.prepare('SELECT id,event_type,route,created_at FROM activity_events WHERE subject_id=? AND (created_at>=? OR ?=1) AND (created_at<? OR (created_at=? AND id<?)) ORDER BY created_at DESC,id DESC LIMIT 201').bind(subject,Date.now()-30*86400000,protectedAccount?1:0,before,before,beforeId).all<{id:string;created_at:number}>(),activity=result.results.slice(0,200),last=activity.at(-1);
+ return {activity,next:result.results.length>200&&last?{before:last.created_at,beforeId:last.id}:null};
+}
 export async function GET(request:Request){try{
  const account=await accountSyncIdentity(request),consent=await accountConsent(env.DB!,account.subject_id);
  if(!consent.syncEnabled||!account.deviceSyncEnabled)return Response.json({enabled:false,devicePaused:!account.deviceSyncEnabled,consent,protectedAccount:account.protectedAccount},{headers:profileHeaders});
+ const url=new URL(request.url);
+ if(url.searchParams.has('activity'))return Response.json(await inspectActivity(url,account.subject_id,account.protectedAccount),{headers:profileHeaders});
  const row=(await readAccountSync(env.DB!,account,true))!;
- const url=new URL(request.url),segmented=segmentedHead(row.payload);if(segmented&&url.searchParams.get('protocol')!=='3')throw new RequestInputError('Refresh this browser to load larger-history sync. Its saved local data is unchanged.',426);
+ const segmented=segmentedHead(row.payload);if(segmented&&url.searchParams.get('protocol')!=='3')throw new RequestInputError('Refresh this browser to load larger-history sync. Its saved local data is unchanged.',426);
  if(url.searchParams.has('cursor')&&(url.searchParams.get('epoch')!==row.epoch||Number(url.searchParams.get('revision'))!==row.revision))throw new RequestInputError('Account changed while downloading. Retry with its current version.',409);
+ const metadata={accountKey:await profileHash("account:"+account.subject_id),enabled:true,epoch:row.epoch,revision:row.revision,initialized:!!row.initialized,consent,protectedAccount:account.protectedAccount};
+ if(segmented?.digest&&metadata.initialized&&!url.searchParams.has('inspect')&&!url.searchParams.has('cursor')
+  &&url.searchParams.get('knownEpoch')===row.epoch&&url.searchParams.get('knownRevision')===String(row.revision))
+  return Response.json({...metadata,segmented:true,unchanged:true,dataDigest:segmented.digest},{headers:profileHeaders});
  const page=segmented?await syncPartPage(env.DB!,account,row,url.searchParams.get('cursor')||''):null;
- const basic={accountKey:await profileHash("account:"+account.subject_id),enabled:true,epoch:row.epoch,revision:row.revision,initialized:!!row.initialized,...(page||{values:validateAccountValues(JSON.parse(row.payload))}),consent,protectedAccount:account.protectedAccount};
+ const basic={...metadata,...(page||{values:validateAccountValues(JSON.parse(row.payload))})};
  if(!url.searchParams.has('inspect')||url.searchParams.has('cursor'))return Response.json(basic,{headers:profileHeaders});
- const before=Number(url.searchParams.get('before')||Number.MAX_SAFE_INTEGER),beforeId=url.searchParams.get('beforeId')||'~';if(!Number.isSafeInteger(before)||before<0||beforeId.length>100)throw new RequestInputError('Invalid activity cursor.',400);
- const result=await env.DB!.prepare('SELECT id,event_type,route,created_at FROM activity_events WHERE subject_id=? AND (created_at>=? OR ?=1) AND (created_at<? OR (created_at=? AND id<?)) ORDER BY created_at DESC,id DESC LIMIT 201').bind(account.subject_id,Date.now()-30*86400000,account.protectedAccount?1:0,before,before,beforeId).all<{id:string;created_at:number}>(),activity=result.results.slice(0,200),last=activity.at(-1);
- return Response.json({...basic,activity,next:result.results.length>200&&last?{before:last.created_at,beforeId:last.id}:null,retention:account.protectedAccount?'indefinite':'until account data is deleted'},{headers:profileHeaders});
+ return Response.json({...basic,...await inspectActivity(url,account.subject_id,account.protectedAccount),
+  retention:account.protectedAccount?'indefinite':'until account data is deleted'},{headers:profileHeaders});
 }catch(error){return profileFailure(error);}}
 export async function POST(request:Request){try{
  profileOrigin(request);const account=await accountSyncIdentity(request),consent=await accountConsent(env.DB!,account.subject_id);if(!consent.syncEnabled||!account.deviceSyncEnabled)throw new RequestInputError('Account sync is off or paused on this device. Review Sync settings and data consent.',403);

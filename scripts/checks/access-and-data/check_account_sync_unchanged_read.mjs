@@ -29,6 +29,25 @@ assert.equal(result.state.revision, 7);
 assert.equal(result.state.parts, undefined);
 assert.equal(result.state.nextPart, undefined);
 
+// The current server can return only metadata for an acknowledged account revision.
+const requests = [];
+const metadata = { segmented: true, initialized: true, unchanged: true, epoch: known.epoch,
+  revision: known.revision, accountKey: known.accountKey };
+const metadataFetcher = async url => {
+  requests.push(String(url));
+  return { ok: true, json: async () => String(url).includes('knownEpoch=')
+    ? metadata : { segmented: false, values: {} } };
+};
+let compact = await readAccountState('/api/my-profile/sync', metadataFetcher, undefined, known);
+assert.equal(compact.values, known.values);
+assert.equal(requests.length, 1);
+assert.match(requests[0], /knownEpoch=epoch-1&knownRevision=7/);
+requests.length = 0;
+compact = await readAccountState('/api/my-profile/sync', metadataFetcher, undefined, {...known, accountKey:'previous'});
+assert.deepEqual(compact.values, {});
+assert.equal(requests.length, 2, 'A different account identity falls back to a complete read');
+assert.doesNotMatch(requests[1], /knownEpoch=/);
+
 // Anything that could make the stored copy stale downloads every page, exactly as before.
 for (const [name, first, knownState] of [
   ['no acknowledged copy', {}, null],

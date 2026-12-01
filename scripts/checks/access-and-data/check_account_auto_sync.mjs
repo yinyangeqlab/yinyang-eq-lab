@@ -61,8 +61,23 @@ console.log('PASS automatic account sync: independent edits/deletions, explicit 
  const context=vm.createContext(state);const transformed=ts.transpileModule('const run='+effect+';run();',{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;const cleanup=vm.runInContext(transformed,context);const flush=async()=>{for(let i=0;i<100;i++)await new Promise(resolve=>setTimeout(resolve,1));};await new Promise(resolve=>setTimeout(resolve,10));assert.equal(getAccountSyncActivity().phase,'checking','A pending real network check spins');releaseFirstRead();await flush();let cloud=await(await get()).json();assert.deepEqual(JSON.parse(cloud.values[key]),[{id:'first',x:0}],'first browser automatically links');assert.equal(getAccountSyncActivity().phase,'idle');for(const phase of ['checking','uploading','verifying','confirming'])assert.ok(phases.includes(phase),phase);const beforeIdle=phases.length;timer();await flush();assert.equal(phases.slice(beforeIdle).some(phase=>phase!=='idle'),false,'Idle polling does not spin without a network check');clock+=31000;state.document.visibilityState='hidden';const beforeHidden=phases.length;timer();await flush();assert.equal(phases.length,beforeHidden,'Hidden pages do not show a checking spinner');state.document.visibilityState='visible';
  await transfer.writeAccountState(cloud,val([{id:'first',x:0},{id:'second'}]),apiFetch);clock+=31000;timer();await flush();assert.deepEqual(JSON.parse(values.get(key)).map(row=>row.id),['first','second'],'receiving browser automatically applies remote changes');assert.ok(phases.includes('applying'));assert.equal(getAccountSyncActivity().phase,'idle');
  offline=true;values.set(key,JSON.stringify([{id:'first',x:0},{id:'second'},{id:'offline'}]));clock+=31000;timer();await flush();assert.match(status,/saved locally/);assert.equal(getAccountSyncActivity().phase,'idle','Network failure stops spinning during retry backoff');assert.ok(values.get(key).includes('offline'));offline=false;clock+=61000;timer();await flush();cloud=await(await get()).json();assert.ok(cloud.values[key].includes('offline'),'offline edit is uploaded after reconnect');
+ // An edit during a merged upload must not turn the incoming row into a deletion.
+ await transfer.writeAccountState(cloud,val([{id:'first',x:0},{id:'second'},{id:'offline'},{id:'late-remote'}]),apiFetch);
+ values.set(key,JSON.stringify([{id:'first',x:0},{id:'second'},{id:'offline'},{id:'local-pending'}]));
+ const writeBeforeRace=state.writeAccountState;let raced=false;
+ state.writeAccountState=async(...args)=>{
+  if(!raced){raced=true;values.set(key,JSON.stringify([...JSON.parse(values.get(key)),{id:'local-race'}]));}
+  return writeBeforeRace(...args);
+ };
+ clock+=31000;timer();await flush();state.writeAccountState=writeBeforeRace;
+ assert.ok(raced,'The upload races a local edit');
+ assert.ok(values.get(key).includes('late-remote'),'Incoming item was applied before the saved revision was acknowledged');
+ assert.ok(values.get(key).includes('local-race'),'A newer local edit survived incoming delivery');
+ clock+=31000;timer();await flush();cloud=await(await get()).json();
+ assert.ok(cloud.values[key].includes('late-remote')&&cloud.values[key].includes('local-race'),'Next upload retains both contributions');
+
  // Simultaneous changes to one item retain both copies and pause.
- values.set(key,JSON.stringify([{id:'first',x:1},{id:'second'},{id:'offline'}]));await transfer.writeAccountState(cloud,val([{id:'first',x:2},{id:'second'},{id:'offline'}]),apiFetch);clock+=31000;timer();await flush();assert.match(status,/same data changed/);assert.equal(JSON.parse(values.get(key))[0].x,1);cloud=await(await get()).json();assert.equal(JSON.parse(cloud.values[key])[0].x,2);
+ const later=JSON.parse(cloud.values[key]).filter(row=>row.id!=='first');values.set(key,JSON.stringify([{id:'first',x:1},...later]));await transfer.writeAccountState(cloud,val([{id:'first',x:2},...later]),apiFetch);clock+=31000;timer();await flush();assert.match(status,/same data changed/);assert.equal(JSON.parse(values.get(key))[0].x,1);cloud=await(await get()).json();assert.equal(JSON.parse(cloud.values[key])[0].x,2);
  // A deliberate privacy erasure wins over both stale offline and conflicting values.
  sqlite.prepare("UPDATE owner_account_sync SET epoch='after-erasure',revision=revision+1,payload='{}',initialized=1 WHERE profile_slug=?").run(profile.slug);clock+=31000;timer();await flush();assert.equal(values.has(key),false);values.set('yinyang-account-sync-paused','true');values.set(key,JSON.stringify([{id:'paused-local'}]));const pausedRevision=(await(await get()).json()).revision;clock+=31000;timer();await flush();assert.match(status,/paused on this browser/);assert.equal((await(await get()).json()).revision,pausedRevision,'paused local clear/recovery does not change account copy');cleanup();
  // A freshly linked browser with no acknowledged base merges its existing history.

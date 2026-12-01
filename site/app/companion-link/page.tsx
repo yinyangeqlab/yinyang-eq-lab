@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {bugReportUrl} from '@/lib/release-info';
+import { navigateFresh } from '@/lib/browser-navigation';
 import SyncRecoveryForm, { groupSyncValue, syncRecoveryRequest } from '@/components/sync-recovery-form';
 import './link.css';
 
@@ -12,7 +13,7 @@ const titles:Record<Outcome,string>={
   approve:'Companion connected',cancel:'Request cancelled',expired:'This code expired',used:'This request has ended'
 };
 const descriptions:Record<Outcome,string>={
-  approve:'Return to Sync on your phone to see your saved library.',
+  approve:'Return to Sync in the Companion app to see your saved library.',
   cancel:'To try again, choose Get new code in the phone’s Sync tab, then Open in browser.',
   expired:'Open Sync on your phone and get a new code.',
   used:'Return to Sync on your phone to check its status or start a new request.'
@@ -58,6 +59,7 @@ export default function CompanionLink(){
   },[link,recovering,recoveredId]);
   async function submit(action:Decision|'disconnect'){
     if(inFlight.current || (!link && action!=='disconnect'))return;
+    if(link && Date.now()>=link.issued+ttl){remember({outcome:'expired'});setLink(undefined);setOutcome('expired');return;}
     inFlight.current=true;setBusy(true);setError('');
     try {
       const res=await fetch('/api/companion/grants',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...link,action,syncId:recoveredId ?? browserId,access:link?.ranks?'edit-library-ranks-v2':'edit-library-v1'})});
@@ -71,20 +73,22 @@ export default function CompanionLink(){
   const code=link?.challenge.slice(0,8).toUpperCase();
   return <main className="companion-approval">
     <a href="/account-sync">Sync &amp; Devices</a>
-    <h1>{!ready?'Companion Sync':link?'Connect your companion?':outcome?titles[outcome]:'Companion access'}</h1>
+    <h1>{!ready?'Companion Sync':link?'Approve Android Companion':outcome?titles[outcome]:'Companion access'}</h1>
     {link && code && <>
       <p>Compare this code with the one in the app’s Sync tab. If the codes differ, cancel this request.</p>
       <div className="approval-code">{code.slice(0,4)} {code.slice(4)}</div>
       <p className="approval-expiry">Expires at {new Date(link.issued+ttl).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</p>
-      <p>This companion can read your library and save the EQs, measurements and channel matches you choose. Your live filter edits stay on the phone. Manage saved items and backup history in My Collection. The link lasts until you disconnect or revoke access.</p>
-      {link.ranks && <p>The companion can also read the target ranks from your synced Personal Tournaments. Your individual choices stay in Sync.</p>}
+      <details><summary>What the app can access</summary>
+        <p>Read your library and save EQs, measurements and channel matches you choose. Live filter edits stay on the phone.</p>
+        {link.ranks && <p>Read target ranks from synced Personal Tournaments.</p>}
+      </details>
       {recovering ? <SyncRecoveryForm
         onCancel={()=>setRecovering(false)}
-        onRecovered={syncId=>{setRecoveredId(syncId.trim().replace(/[ -]/g,''));setRecovering(false);setError('');}}
+        onRecovered={syncId=>{if(Date.now()>=link.issued+ttl){navigateFresh('/account-sync?setup=1');return;}setRecoveredId(syncId.trim().replace(/[ -]/g,''));setRecovering(false);setError('');}}
       /> : <>
         {(recoveredId ?? browserId) && <p>Sync ID <strong>{groupSyncValue((recoveredId ?? browserId)!)}</strong></p>}
         <div className="approval-actions">
-          <button className="approval-primary" disabled={busy} onClick={()=>submit('approve')}>Approve companion</button>
+          <button className="approval-primary" disabled={busy} onClick={()=>submit('approve')}>Approve connection</button>
           <button disabled={busy} onClick={()=>setRecovering(true)}>Use Sync ID</button>
           <button disabled={busy} onClick={()=>submit('cancel')}>Cancel request</button>
         </div>
