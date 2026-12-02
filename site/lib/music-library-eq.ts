@@ -89,7 +89,7 @@ export function readLibraryEqs(): LibraryEq[] {
 export function saveLibraryEq(eq: LibraryEq, { refuseIfFull = false } = {}) {
   const safe = safeLibraryEq(eq), rows = readLibraryEqs(), existing = rows.find(item => item.id === safe.id);
   if (refuseIfFull && !existing && rows.length >= 30) {
-    throw new Error("You have 30 saved EQs. Remove one in My Collection before importing another.");
+    throw new Error("You have 30 saved EQs. Remove one in My collection before importing another.");
   }
   const now = Date.now();
   const next = [{ ...safe, createdAt: existing ? existing.createdAt : safe.createdAt ?? now, updatedAt: now }, ...rows.filter(item => item.id !== safe.id)].slice(0, 30);

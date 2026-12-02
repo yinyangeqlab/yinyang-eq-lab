@@ -10,7 +10,7 @@ export default function Page() {
   return <main className="profile-page alpha-account sync-page">
     <header className="sync-heading">
       <a href="/my-data">My data</a>
-      <h1>Sync &amp; Devices</h1>
+      <h1>Sync &amp; devices</h1>
       <p>Sync saved listening data, measurements, EQs and settings across approved browsers.</p>
     </header>
     <ListeningAccountSignIn />

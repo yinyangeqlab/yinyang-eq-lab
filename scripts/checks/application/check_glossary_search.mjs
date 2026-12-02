@@ -60,4 +60,4 @@ for (const fact of audioFacts) {
   assert.equal(metadata.alternates.canonical, path);
   assert.equal(metadata.robots, undefined);
 }
-console.log("PASS: Audio Fact Checks natural-language queries, topic filters, citations, canonical previews and complete single-message Discord text.");
+console.log("PASS: Audio fact checks natural-language queries, topic filters, citations, canonical previews and complete single-message Discord text.");

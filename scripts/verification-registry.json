@@ -544,7 +544,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Glossary and Audio Fact Checks search, citation integrity, canonical previews and complete Discord text"
+      "scope": "Glossary and Audio fact checks search, citation integrity, canonical previews and complete Discord text"
     },
     {
       "id": "isolated-consent-access",

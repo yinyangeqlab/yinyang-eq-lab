@@ -1,4 +1,4 @@
-export const PERSONAL_AREA_TITLE = "My Collection";
+export const PERSONAL_AREA_TITLE = "My collection";
 export const PERSONAL_AREA_TABS = [
   { section: "profile", label: "Results" },
   { section: "measurements", label: "Headphones" },

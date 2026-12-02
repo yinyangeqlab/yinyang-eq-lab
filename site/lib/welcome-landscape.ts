@@ -149,7 +149,10 @@ vec3 equinoxAurora(vec2 uv,float phase){
 }
 float ridgeSkyHeight(float x){
  // The two normalized channels hold the high and low bytes of the traced silhouette.
- return dot(texture2D(skyline,vec2(x,.5)).ra,vec2(65280.,255.))/65535.;
+ // texture2D returns the sampler's lowp precision; on half-float GPUs 65535 overflows,
+ // the sky height reads as zero and the aurora disappears. Do the arithmetic in highp.
+ highp vec2 bytes=texture2D(skyline,vec2(x,.5)).ra;
+ return dot(bytes,vec2(65280.,255.))/65535.;
 }
 float waterArrival(vec2 point,float horizon){
  // Invert the same widening crest that deforms the ocean below.

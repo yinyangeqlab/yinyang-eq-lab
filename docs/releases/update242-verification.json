@@ -1,0 +1,77 @@
+{
+  "update": 242,
+  "sourceCommit": "f66cada72efa784dc47afa0b8c5ee5f0e91c084d",
+  "deploymentVerification": {
+    "at": "2026-11-29T14:39:39.152918Z",
+    "update": 242,
+    "revision": "f66cada72efa784dc47afa0b8c5ee5f0e91c084d",
+    "deploymentVerified": true,
+    "migrations": [],
+    "cpuMs": 5000,
+    "abuseBindings": 6,
+    "publicWorkerUrls": false,
+    "guardedRollout": true,
+    "maintenanceDisabled": true,
+    "ownerOnlyMaintenance": false,
+    "previousSourceVerified": "cf83f4cbebcb579911369e8bfb10bc1ad13dcd49",
+    "nonAppResourcesUnchanged": true,
+    "infrastructureDrift": false,
+    "productionAdminSessionUsed": false,
+    "newDataExport": false,
+    "matchingWorkerModules": 428,
+    "matchingHomepageAndSharedClientAssets": 108,
+    "versionHistoryEntries": 242,
+    "protectedRecordingAccessRetained": true,
+    "adminAccessProtectionVerified": true,
+    "affectedPagesVerified": true,
+    "previewAudioAssetsVerified": true,
+    "syncEntryPointsVerified": true,
+    "unauthenticatedSyncAccessRefused": true
+  },
+  "browserVerification": {
+    "productionAdminSessionUsed": false,
+    "authenticatedProductionChecks": [
+      "A/B playback and position",
+      "Flying carpet movement and motion pause",
+      "Phone navigation and focus"
+    ],
+    "liveHomepageBrowserVerificationPending": false,
+    "localPackagedPagesVerified": true,
+    "revision": "f66cada72efa784dc47afa0b8c5ee5f0e91c084d",
+    "homepageVerified": true,
+    "versionLinksVerified": true,
+    "noContributions": true,
+    "viewportsCssPx": [
+      1440,
+      390,
+      320
+    ],
+    "nativePopupPixelsVerified": false,
+    "physicalAudioVerified": false,
+    "liveHomepage": {
+      "productionAdminSessionUsed": false,
+      "layoutTestOnly": true,
+      "viewportsCssPx": [
+        1440,
+        390,
+        320
+      ],
+      "abPlaybackAndPositionVerified": true,
+      "bothCarpetsAdvancedVerified": true,
+      "pauseMotionKeptAudioPlaying": true,
+      "mobileNavigationAndFocusVerified": true,
+      "protectedFixtureRetired": true,
+      "noContributions": true,
+      "physicalAudioVerified": false,
+      "nativePopupPixelsVerified": false
+    }
+  },
+  "candidateVerification": {
+    "sourceRevision": "f66cada72efa784dc47afa0b8c5ee5f0e91c084d",
+    "regressionSuitesPassed": 129,
+    "regressionSuitesFailed": 0,
+    "publicOnlyPackage": false,
+    "protectedRecordings": 224
+  },
+  "recoveryRegistrationPending": true
+}

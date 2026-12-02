@@ -72,7 +72,7 @@ export default function CompanionLink(){
   }
   const code=link?.challenge.slice(0,8).toUpperCase();
   return <main className="companion-approval">
-    <a href="/account-sync">Sync &amp; Devices</a>
+    <a href="/account-sync">Sync &amp; devices</a>
     <h1>{!ready?'Companion Sync':link?'Approve Android Companion':outcome?titles[outcome]:'Companion access'}</h1>
     {link && code && <>
       <p>Compare this code with the one in the app’s Sync tab. If the codes differ, cancel this request.</p>

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import ReleaseAvailability from "@/components/release-availability";
 import { createPublishedBuildLookup } from "@/lib/github-release";
-import { bugReportUrl, buildLabel, currentPublishedSourceCommit, releaseInfo, repositoryUrl, updateLabel } from "@/lib/release-info";
+import { bugReportUrl, buildLabel, releaseInfo, repositoryUrl, updateLabel } from "@/lib/release-info";
 import { candidateChanges, releaseHistory } from "@/lib/release-history";
 import { shareMetadata } from "@/lib/share-metadata";
 import ReleaseHistory from "./release-history";
@@ -18,10 +18,9 @@ async function PublishedBuildLink() {
   if (!tag) return null;
   const previous = releaseHistory.find(entry => entry.update < releaseInfo.build.update && entry.github)?.github;
   const ref = encodeURIComponent(tag);
-  const source = currentPublishedSourceCommit ? `commit/${currentPublishedSourceCommit}` : `tree/${ref}`;
   return <>
     <a href={`${repositoryUrl}/releases/tag/${ref}`}>GitHub release</a>
-    <a href={`${repositoryUrl}/${source}`}>GitHub source</a>
+    <a href={`${repositoryUrl}/tree/${ref}`}>GitHub source</a>
     {previous && <a href={`${repositoryUrl}/compare/${previous.commit}..${ref}`}>Compare published updates</a>}
   </>;
 }
@@ -35,7 +34,7 @@ export default function VersionPage() {
 
   return (
     <main className="alpha-help-page alpha-version-page">
-      <h1>About This Version</h1>
+      <h1>About this version</h1>
       <div className="alpha-release-summary">
         <strong>{buildLabel}</strong>
         {!build.preview && <span>{releaseInfo.channel}</span>}

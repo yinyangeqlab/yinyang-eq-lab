@@ -70,7 +70,7 @@ function TargetSharingPermission({ id }: { id: string }) {
     Submit only a curve you have permission to share. By submitting, you let YinYang EQ review it and, if approved,
     make the curve and its credit available for shared comparisons and rankings.{" "}
     <Link href="/terms#sharing" target="_blank" rel="noopener" prefetch={false}>
-      Terms of Use<span className="sr-only"> (opens in a new tab)</span>
+      Terms of use<span className="sr-only"> (opens in a new tab)</span>
     </Link>
   </p>;
 }

@@ -167,12 +167,12 @@ export const helpTopics: readonly HelpTopic[] = [
   {
     id: "saved-measurements", title: "See saved headphone measurements", href: "/shootout?tab=measurements", targets: ["#saved-measurements", ".alpha-collection-heading h1"],
     terms: "show my measurements; see saved measurements; where can i find my measurements; view personal headphones; what headphone did i save; my headphone collection",
-    steps: ["My Collection → Headphones lists your saved headphone measurements. Choose one to use it, or open its editor to review or change it.", "For contributed measurement records, check Your submitted data in My data."],
+    steps: ["My collection → Headphones lists your saved headphone measurements. Choose one to use it, or open its editor to review or change it.", "For contributed measurement records, check Your submitted data in My data."],
   },
   {
     id: "saved-eqs", title: "Find and use saved EQs", href: "/shootout?tab=eqs", targets: [".saved-eq-collection", ".alpha-collection-heading h1"],
     terms: "where is my saved eq; view saved eqs; show my presets; import preset; my collection eqs; manage saved eqs; get stored eq; saved eq missing",
-    steps: ["Go to My Collection → Saved EQs and choose Upload your EQ (.txt). Use an Equalizer APO / Peace parametric TXT with Preamp and Filter settings. No target or headphone measurement is needed.", "Choose Saved EQ in Tuning or Music library to play the saved filters. You can also upload directly beside that selector.", "If it was saved on another device, check that you are using the original browser or that private Sync was enabled and both devices were approved."],
+    steps: ["Go to My collection → Saved EQs and choose Upload your EQ (.txt). Use an Equalizer APO / Peace parametric TXT with Preamp and Filter settings. No target or headphone measurement is needed.", "Choose Saved EQ in Tuning or Music library to play the saved filters. You can also upload directly beside that selector.", "If it was saved on another device, check that you are using the original browser or that private Sync was enabled and both devices were approved."],
   },
   {
     id: "sharing", title: "See or change data and sharing choices", href: data, targets: ["#data-sharing", "a[href='/participation?review=1&return_to=/my-data']"],
@@ -227,7 +227,7 @@ export const helpTopics: readonly HelpTopic[] = [
   {
     id: "collection", title: "See saved results, dates and measurements", href: "/shootout?tab=profile", targets: [".alpha-collection-heading h1"],
     terms: "my collection; find my results; how can i see my saved trials; view dated trials; show old trials; see old trials; see past trials; review history; see all dates; view headphone measurements; filter my history; where did my results go; show past results; personal tournament history",
-    steps: ["Open My Collection → My results. Filter dated trials by headphone measurement. Personal Tournament history is in its own view, and the ranking summarizes all dates.", "For submitted research records and browser deletion controls, use My data."],
+    steps: ["Open My collection → My results. Filter dated trials by headphone measurement. Personal Tournament history is in its own view, and the ranking summarizes all dates.", "For submitted research records and browser deletion controls, use My data."],
   },
   {
     id: "library-loudness", title: "Reduce volume differences between recordings", href: "/music-library", targets: [".library-loudness input"],
@@ -272,6 +272,6 @@ export const helpTopics: readonly HelpTopic[] = [
   {
     id: "glossary", title: "Look up EQ and listening terms", href: "/glossary",
     terms: "glossary; definitions; what does parametric mean; what is a target curve; what is lufs; what is frequency response; what is a measurement; what do these terms mean; what is a preamp; how does eq fitting work",
-    steps: ["Open Glossary & Guides for terms such as target curves, measurements, EQ filters, LUFS and preamp. It also links to the guide and benchmark for EQ fitting."],
+    steps: ["Open Glossary & guides for terms such as target curves, measurements, EQ filters, LUFS and preamp. It also links to the guide and benchmark for EQ fitting."],
   },
 ];

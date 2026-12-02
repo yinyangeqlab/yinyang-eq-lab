@@ -81,12 +81,19 @@
   scroll-margin-block-start: calc(var(--site-topbar-height, 48px) + 12px);
 }
 
+/* Help opens over the page below the header, so the page underneath stays where it was. */
 .site-help-panel {
+  --help-panel-top: calc(var(--site-header-block-size, var(--site-topbar-height, 56px)) + 8px);
+  position: fixed;
+  inset-block-start: var(--help-panel-top);
+  inset-inline-end: max(12px, env(safe-area-inset-right));
+  z-index: 41;
   display: flex;
   flex-direction: column;
-  width: min(390px, 100%);
-  max-height: 570px;
-  margin: 8px 0 12px auto;
+  width: min(390px, calc(100vw - 24px));
+  max-height: min(570px, calc(100dvh - var(--help-panel-top) - 12px));
+  margin: 0;
+  box-shadow: 0 16px 36px #0008;
   padding: 15px;
   border: 1px solid var(--help-edge);
   border-radius: 16px;

@@ -1,21 +1,24 @@
 {
-  "baselineCommit": "d57c1f71802a07b1090d00f73cf7856b029a4de3",
+  "baselineCommit": "cf83f4cbebcb579911369e8bfb10bc1ad13dcd49",
   "cpuLimitMs": 5000,
   "documentationFiles": [
     {
-      "path": "docs/releases/update241-verification.json",
-      "sha256": "240dc23af8db18a1a96f6db4c66739bbbeeae8f8803a8d1ca22be93abc1e9e76"
+      "path": "docs/releases/update237-verification.json",
+      "sha256": "bf2fae56c0d9e5372dfea2875100e2cc4802f918a7f709e8d2050ebac7c7f085"
     }
   ],
-  "evidence": "docs/releases/update241-verification.json",
+  "evidence": "docs/releases/update242-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "release/preference-eq-layout-241",
+    "branch": "release/homepage-navigation-242",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "cf83f4cbebcb579911369e8bfb10bc1ad13dcd49",
-    "publicationAuthorized": false,
+    "implementationCommit": "f66cada72efa784dc47afa0b8c5ee5f0e91c084d",
+    "publicationAuthorized": true,
     "publicationSeparateFromDeployment": true,
-    "pushed": false,
+    "publishedSourceCommit": "0741911d46f495be98537f7cafec74b5a944a8ce",
+    "pushed": true,
+    "releaseTag": "update242",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update242",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -43,29 +46,33 @@
   },
   "recoveryProcess": {
     "dailyWorkflowActive": true,
-    "hostedValidationPassed": false,
-    "hostedValidationPending": true,
-    "matchingCurrentReleaseBaseline": false,
+    "hostedValidationPassed": true,
+    "hostedValidationPending": false,
+    "latestDataSnapshotUnchanged": true,
+    "latestHostedRunMode": "validate-only",
+    "matchingCurrentReleaseBaseline": true,
+    "metadataOnlyHandoverVerified": true,
+    "metadataValidationPassed": true,
     "newDataExport": false,
-    "nextScheduledRunMayRefuseBaselineMismatch": true,
+    "nextScheduledRunMayRefuseBaselineMismatch": false,
     "previousSchemaUpdate": 232,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 240,
-    "sourceBaselineVerifiedAt": "2026-11-29T13:18:32Z",
-    "sourceOnlyHandoverPending": true,
-    "update241SourceOnlyHandover": {
+    "sourceBaselineUpdate": 242,
+    "sourceBaselineVerifiedAt": "2026-11-29T15:23:56Z",
+    "sourceOnlyHandoverPending": false,
+    "update242SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update241-recovery-verification.json",
+      "evidence": "docs/releases/update242-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
-      "registrationPending": true
+      "registrationPending": false
     }
   },
-  "scope": "Personal EQ Tuning puts Play and A/B below the graph on laptop and keeps them visible while adjusting EQ on phone. Graph display opens without moving the plot.",
+  "scope": "The homepage brings the 12-second A/B preview forward, with the landscape controls in the corner. The header groups guides and utilities, and the footer has clearer release and license links.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "release/preference-eq-layout-241",
-  "sourceCommit": "cf83f4cbebcb579911369e8bfb10bc1ad13dcd49",
-  "update": 241,
-  "verifiedAt": "2026-11-29T13:26:34.013796Z",
+  "sourceBranch": "release/homepage-navigation-242",
+  "sourceCommit": "f66cada72efa784dc47afa0b8c5ee5f0e91c084d",
+  "update": 242,
+  "verifiedAt": "2026-11-29T14:39:39.152918Z",
   "version": "0.2.0-beta.1"
 }

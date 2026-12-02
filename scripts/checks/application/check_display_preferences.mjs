@@ -18,14 +18,15 @@ globalThis.document = { documentElement: { dataset: {} } };
 
 const prefs = await import('../../../site/lib/display-preferences.ts');
 const KEY = 'yinyang-display-preferences';
-const defaults = { motion: 'auto', welcomeFlights: false, singleKeyShortcuts: true, shortcutScope: 'everywhere' };
+const defaults = { motion: 'auto', welcomeFlights: false, singleKeyShortcuts: true, shortcutScope: 'everywhere', navigation: 'sidebar' };
 
 assert.deepEqual(prefs.readDisplayPreferences(), defaults, 'motion and shortcuts start on; flying artwork starts off');
 store.set(KEY, '{not json');
 assert.deepEqual(prefs.readDisplayPreferences(), defaults, 'corrupt storage falls back to defaults');
-store.set(KEY, JSON.stringify({ motion: 'sideways', singleKeyShortcuts: 'no', welcomeFlights: 'true' }));
+store.set(KEY, JSON.stringify({ motion: 'sideways', singleKeyShortcuts: 'no', welcomeFlights: 'true', navigation: 'bottom' }));
 assert.deepEqual(prefs.readDisplayPreferences(), defaults, 'unrecognized values fall back to the defaults');
 store.set(KEY, JSON.stringify({ shortcutScope: 'player' }));assert.equal(prefs.readDisplayPreferences().shortcutScope, 'player');store.set(KEY, JSON.stringify({ shortcutScope: 'off' }));assert.equal(prefs.readDisplayPreferences().shortcutScope, 'off');store.set(KEY, JSON.stringify({ shortcutScope: 'bogus' }));assert.equal(prefs.readDisplayPreferences().shortcutScope, 'everywhere');store.delete(KEY);
+store.set(KEY, JSON.stringify({ navigation: 'topbar' }));assert.equal(prefs.readDisplayPreferences().navigation, 'topbar', 'the top bar layout is a saved choice');
 store.delete(KEY);
 
 let notified = 0;

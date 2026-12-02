@@ -21,7 +21,7 @@ export default function IemMeasurementGuidePage() {
     <main className="terms-page iem-measurement-guide">
       <article>
         <header>
-          <h1>Your First IEM Measurement With A 711 Coupler</h1>
+          <h1>Your first IEM measurement with a 711 coupler</h1>
           <p className="iem-guide-deck">{"Ever wonder why changing ear tips can make the bass sound stronger or the highs sound clearer? Why one side sounds louder than the other? Or what an equalizer setting actually changes? Welcome. We made this guide to help you measure those differences and decide what to try next."}</p>
           <p className="iem-guide-byline">Yin Yang EQ Lab</p>
           <nav className="iem-guide-start" aria-label="Choose where to start">

@@ -133,7 +133,7 @@ const dependencies = {
 };
 const dynamicRoutes = [
   ["site/app/s/[id]/page.tsx", `/s/${id}`, sharedTitle, share.sharedShootoutCard],
-  ["site/app/embed/[id]/page.tsx", `/embed/${id}`, "Blind Shootout", share.sharedShootoutCard],
+  ["site/app/embed/[id]/page.tsx", `/embed/${id}`, "Blind shootout", share.sharedShootoutCard],
   ["site/app/s/[id]/results/page.tsx", `/s/${id}/results`, "Private Page", share.privateShareCard],
 ];
 for (const [file, path, title, card] of dynamicRoutes) {

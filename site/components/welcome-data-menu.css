@@ -1,36 +1,34 @@
-.site-header-disclosure { position:relative; }
-.site-header-disclosure > summary { list-style:none; }
-.site-header-disclosure > summary::-webkit-details-marker { display:none; }
-.site-header-popup {
- position:absolute;
- inset-block-start:calc(100% + 5px);
- z-index:1;
- width:min(18rem, calc(100vw - 24px));
- max-height:calc(100dvh - var(--site-topbar-height) - 12px);
- margin:0;
- padding:6px;
- overflow:auto;
- overscroll-behavior:contain;
- list-style:none;
- border:1px solid var(--header-line);
- border-radius:10px;
- background:var(--header-surface);
- box-shadow:0 12px 28px #0004;
+/* Settings button in the site header: Sync, data and help links in three short groups. */
+.site-settings-menu { position:relative; min-width:0; }
+.site-settings-menu > summary {
+ display:grid;place-items:center;width:44px;height:44px;border-radius:8px;
+ color:#d5e6e9;cursor:pointer;list-style:none;
 }
-.site-guides-menu .site-header-popup { inset-inline-end:0; }
-.site-utility-menu .site-header-popup { inset-inline-end:0; }
-.site-header-popup a {
- display:flex;
- align-items:center;
- gap:10px;
- min-height:44px;
- padding:7px 10px;
- border-radius:5px;
- color:var(--header-ink);
- font-size:15px;
- line-height:1.3;
- text-decoration:none;
+.site-settings-menu > summary::-webkit-details-marker { display:none; }
+.site-settings-menu > summary svg { width:20px;height:20px;stroke-width:1.8; }
+.site-settings-menu > summary:is(:hover,:focus-visible),.site-settings-menu[open] > summary { background:#122d36;color:#a8eee1; }
+.site-settings-menu > summary:focus-visible { outline-offset:-2px; }
+.site-settings-panel {
+ position:absolute;top:calc(100% + 4px);right:0;z-index:20;width:min(17rem,calc(100vw - 24px));
+ max-height:calc(100dvh - var(--site-topbar-height) - 12px);overflow:auto;padding:6px;
+ border:1px solid #385861;border-radius:12px;background:#0a1820;box-shadow:0 16px 40px #000a;
 }
-.site-header-popup a:is(:hover,[aria-current]) { background:var(--header-hover); color:var(--header-accent); }
-.site-header-popup a svg { color:var(--header-muted); }
-.site-guides-menu li:nth-last-child(3) { margin-top:5px; padding-top:5px; border-top:1px solid var(--header-line); }
+.site-settings-menu[open] .site-settings-panel { animation:welcome-settings-enter .16s ease-out; }
+.site-settings-panel section + section { margin-top:4px;padding-top:4px;border-top:1px solid #22363e; }
+.site-settings-group { margin:4px 8px 2px;color:#abc5cc;font-size:11px;font-weight:650; }
+.site-settings-panel ul { margin:0;padding:0;list-style:none; }
+.site-settings-panel a {
+ display:flex;align-items:center;gap:10px;min-height:44px;padding:5px 8px;border-radius:8px;
+ color:#e7fff8;font-size:14px;font-weight:600;line-height:1.25;text-decoration:none;
+}
+.site-settings-panel a:is(:hover,:focus-visible,[aria-current=page]) { background:#122d36; }
+.welcome-settings-link-icon {
+ flex:none;width:30px;height:30px;padding:6px;border-radius:8px;background:#142d34;color:#9ee5d9;stroke-width:1.65;
+}
+.welcome-settings-link-icon[data-color=blue] { background:#152b3e;color:#a2d2fa; }
+.welcome-settings-link-icon[data-color=violet] { background:#29243b;color:#d2baf4; }
+.welcome-settings-link-icon[data-color=green] { background:#192e2b;color:#b0ddbd; }
+.welcome-settings-link-icon[data-color=amber] { background:#33291a;color:#f2d29a; }
+@keyframes welcome-settings-enter { from { opacity:0; } }
+@media (prefers-reduced-motion:reduce) { .site-settings-menu[open] .site-settings-panel { animation:none; } }
+:root[data-motion=reduced] .site-settings-menu[open] .site-settings-panel { animation:none; }

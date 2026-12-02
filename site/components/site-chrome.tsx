@@ -21,9 +21,9 @@ export default function SiteChrome({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const comparison = pathname === BLIND_EQ_COMPARE_PATH;
   if (isStandalonePath(pathname) && pathname) {
-    const title = pathname === "/share-shootout" ? "Create A Shareable Shootout"
-      : /\/results\/?$/.test(pathname) ? "Private Shootout Results"
-      : "Blind Shootout";
+    const title = pathname === "/share-shootout" ? "Create a shareable shootout"
+      : /\/results\/?$/.test(pathname) ? "Private shootout results"
+      : "Blind shootout";
     if (pathname.startsWith("/embed/")) return <>{children}</>;
     return <SiteHelp>{(helpControl, helpPanel) => <>
       <SiteTopbar title={title} helpControl={helpControl} />

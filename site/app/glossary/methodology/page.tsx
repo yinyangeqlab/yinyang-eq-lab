@@ -13,11 +13,11 @@ const sections = [
   ["shareable-shootouts", "Shareable Shootouts"],
   ["research-rankings", "Research Rankings"],
   ["community-preferences", "Community Preferences"],
-  ["personal-tuning", "Personal EQ Tuning"],
-  ["peak-dip-finder", "Peak & Dip Finder"],
+  ["personal-tuning", "Personal EQ tuning"],
+  ["peak-dip-finder", "Peak & dip finder"],
   ["fitting-and-measurements", "EQ fitting and measurements"],
   ["channel-matching", "Channel matching"],
-  ["listening-pool", "Listening Pool and Music Library"],
+  ["listening-pool", "Listening pool and music library"],
 ] as const;
 
 export default function ListeningMethodologyPage() {
@@ -25,7 +25,7 @@ export default function ListeningMethodologyPage() {
     <main className="terms-page listening-methodology">
       <article>
         <header>
-          <h1>Listening and EQ Methodology</h1>
+          <h1>Listening and EQ methodology</h1>
           <p>How YinYang EQ compares sounds, builds personal shortlists, and turns listening choices into results you can interpret.</p>
         </header>
 
@@ -82,20 +82,20 @@ export default function ListeningMethodologyPage() {
         </section>
 
         <section>
-          <h2 id="personal-tuning">Personal EQ Tuning</h2>
-          <p>In <a href="/preference-tuning">Personal EQ Tuning</a>, choose a starting target or saved EQ, change the curve by hand, and audition the changes on music. Broad bass and treble controls help you get the overall balance. Individual filters give control over frequency, gain and width. The graph shows what you changed, and you can switch back to the starting sound to hear what the adjustment did.</p>
+          <h2 id="personal-tuning">Personal EQ tuning</h2>
+          <p>In <a href="/preference-tuning">Personal EQ tuning</a>, choose a starting target or saved EQ, change the curve by hand, and audition the changes on music. Broad bass and treble controls help you get the overall balance. Individual filters give control over frequency, gain and width. The graph shows what you changed, and you can switch back to the starting sound to hear what the adjustment did.</p>
           <p>This is a method-of-adjustment workflow for your own preference. Change one region at a time and compare on a familiar passage. Studies have used listener-adjusted bass and treble shelves and compared the speed and ease of different adjustment procedures. The settings and interface in this tool are YinYang EQ's own. <a href="https://aes.org/publications/elibrary/elibrary-page/?id=20620">Welti et al., headphone personalization methods</a> · <a href="https://aes.org/publications/elibrary/elibrary-page/?id=22928">Olive, in-ear target adjustment study</a></p>
         </section>
 
         <section>
-          <h2 id="peak-dip-finder">Peak &amp; Dip Finder</h2>
-          <p>Use the <a href="/ear-tuning">Peak &amp; Dip Finder</a> to locate a narrow region you hear as too prominent or recessed. Start quietly. A sweep locates a candidate frequency, pink noise helps check nearby frequencies, and familiar music helps you decide whether a small adjustment improves the sound. Reseat the headphones and repeat. A small cut is a practical first trial for a repeatable peak. Treat a dip cautiously, especially if its position changes.</p>
+          <h2 id="peak-dip-finder">Peak &amp; dip finder</h2>
+          <p>Use the <a href="/ear-tuning">Peak &amp; dip finder</a> to locate a narrow region you hear as too prominent or recessed. Start quietly. A sweep locates a candidate frequency, pink noise helps check nearby frequencies, and familiar music helps you decide whether a small adjustment improves the sound. Reseat the headphones and repeat. A small cut is a practical first trial for a repeatable peak. Treat a dip cautiously, especially if its position changes.</p>
           <p>Pure tones at the same level can sound louder or quieter at different pitches. A sweep alone has limited value for deciding what to correct on music. Practice trials add a known peak or dip to one of two signals and give feedback on your answer. The manual finder uses your listening and can start from a fitted target or saved EQ. The results describe those trials on your playback setup. <a href="https://pubmed.ncbi.nlm.nih.gov/15376658/">Suzuki and Takeshima, equal loudness for pure tones</a> · <a href="https://aes.org/publications/elibrary/elibrary-page/?id=17242">Völk, headphone response and positioning</a></p>
         </section>
 
         <section>
           <h2 id="fitting-and-measurements">EQ fitting and measurements</h2>
-          <p>The fitter computes filters from the difference between the selected measurement and the target. Fixed-band, movable-band and PEQdB methods place or adjust filters under different constraints. A smaller curve error means a closer fit on the supplied measurement. To judge which preset you prefer, compare the presets by ear on your setup. Match the measurement and target reference where practical, and check repeatability before fitting narrow features. <a href="/glossary/eq-fitting">EQ Fitter Benchmark</a> · <a href="/glossary/iem-measurement">IEM Measurement Guide</a> · <a href="/curve-credits">Target sources and credits</a></p>
+          <p>The fitter computes filters from the difference between the selected measurement and the target. Fixed-band, movable-band and PEQdB methods place or adjust filters under different constraints. A smaller curve error means a closer fit on the supplied measurement. To judge which preset you prefer, compare the presets by ear on your setup. Match the measurement and target reference where practical, and check repeatability before fitting narrow features. <a href="/glossary/eq-fitting">EQ fitter benchmark</a> · <a href="/glossary/iem-measurement">IEM measurement guide</a> · <a href="/curve-credits">Target sources and credits</a></p>
         </section>
 
         <section>
@@ -104,8 +104,8 @@ export default function ListeningMethodologyPage() {
         </section>
 
         <section>
-          <h2 id="listening-pool">Listening Pool and Music Library</h2>
-          <p>The <a href="/music-library">Music Library</a> lists the recordings used by listening tools and can audition a saved EQ. Alternate mixes or masters can differ in balance, so use the same recording and passage when comparing two presets. Try other songs to see if your choice carries across music. Where a tool supports your own files, the audio plays from your device. <a href="https://www.itu.int/rec/R-REC-BS.1284">ITU-R BS.1284-2, programme material</a> · <a href="/privacy">Audio and optional music details</a></p>
+          <h2 id="listening-pool">Listening pool and music library</h2>
+          <p>The <a href="/music-library">Music library</a> lists the recordings used by listening tools and can audition a saved EQ. Alternate mixes or masters can differ in balance, so use the same recording and passage when comparing two presets. Try other songs to see if your choice carries across music. Where a tool supports your own files, the audio plays from your device. <a href="https://www.itu.int/rec/R-REC-BS.1284">ITU-R BS.1284-2, programme material</a> · <a href="/privacy">Audio and optional music details</a></p>
         </section>
       </article>
     </main>

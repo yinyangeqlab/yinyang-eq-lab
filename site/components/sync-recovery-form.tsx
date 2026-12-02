@@ -97,8 +97,8 @@ export default function SyncRecoveryForm({ onRecovered, onCancel }: { onRecovere
 
   if (recovered) return <div className="sync-recovery-panel">
     <h2 ref={resultTitle} tabIndex={-1}>Sync account recovered</h2>
-    <p>{recovered.paused ? 'Automatic browser sync is paused. Review this browser’s saved data in Sync & Devices before resuming.' : 'This browser can now restore the account’s synced data.'}</p>
-    {disconnectOthers && <p>Previously linked devices were disconnected. Review your passkeys in Sync &amp; Devices and remove any you no longer trust.</p>}
+    <p>{recovered.paused ? 'Automatic browser sync is paused. Review this browser’s saved data in Sync & devices before resuming.' : 'This browser can now restore the account’s synced data.'}</p>
+    {disconnectOthers && <p>Previously linked devices were disconnected. Review your passkeys in Sync &amp; devices and remove any you no longer trust.</p>}
     {recovered.replacementCode && <>
       <p>Save this new recovery code with your Sync ID. Your previous code has been used.</p>
       <CopySyncValue value={recovered.replacementCode} label="new recovery code" />

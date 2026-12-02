@@ -53,7 +53,7 @@ function renderPage(content, status = 200, refresh = false, invites = true) {
   @media(min-width:2400px){html{--display-scale:1.15;zoom:var(--display-scale)}body{min-height:calc(100vh / var(--display-scale))}}
   @media(min-width:3200px){html{--display-scale:1.25}}
   @media(min-width:4800px){html{--display-scale:1.5}}
-</style></head><body><main><nav aria-label="Sync navigation"><a href="/account-sync">Sync &amp; Devices</a><a href="/sync-recovery">Recover an account</a>${invites ? '<a href="/access">Invitation sign in</a>' : ""}</nav>${content}<p id="sync-error" role="alert" hidden></p><script nonce="${nonce}">${browserSyncScript()}</script></main></body></html>`, {status, headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Referrer-Policy":"strict-origin","X-Content-Type-Options":"nosniff","Content-Security-Policy":`default-src 'none'; script-src 'nonce-${nonce}'; connect-src 'self'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`}});
+</style></head><body><main><nav aria-label="Sync navigation"><a href="/account-sync">Sync &amp; devices</a><a href="/sync-recovery">Recover an account</a>${invites ? '<a href="/access">Invitation sign in</a>' : ""}</nav>${content}<p id="sync-error" role="alert" hidden></p><script nonce="${nonce}">${browserSyncScript()}</script></main></body></html>`, {status, headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Referrer-Policy":"strict-origin","X-Content-Type-Options":"nosniff","Content-Security-Policy":`default-src 'none'; script-src 'nonce-${nonce}'; connect-src 'self'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`}});
 }
 const redirect = () => new Response(null, {status:303,headers:{Location:"/sync","Cache-Control":"no-store"}});
 async function limited(db, key, maximum) {
@@ -68,7 +68,7 @@ export async function linkedTester(request, db) {
 }
 export async function browserPairing(request, env, tester, isOwner=false, invites=true) {
   const page = (content, status = 200, refresh = false) => renderPage(content.replace("Access still ends with the invitation.", invites ? "Access still ends with the invitation." : "Access uses a secure browser credential."), status, refresh, invites);
-  if(isOwner)return page('<h1>Use A Participant Browser For Syncing</h1><p>Admin access cannot be shared through browser sync. Open another browser profile with your listening account.</p>',403);
+  if(isOwner)return page('<h1>Use a participant browser for syncing</h1><p>Admin access cannot be shared through browser sync. Open another browser profile with your listening account.</p>',403);
   if(tester && await env.DB.prepare("SELECT 1 FROM owner_public_profiles WHERE invite_id=?").bind(tester.id).first()){
     const approved=await env.DB.prepare("SELECT 1 FROM private_tester_devices d JOIN owner_profile_devices p ON p.session_hash=d.session_hash WHERE d.invite_id=? AND d.session_hash=? AND d.expires_at>? AND p.revoked_at IS NULL").bind(tester.id,await pairingHash(cookie(request,testerCookie)),nowSeconds()).first();
     if(!approved)return page('<h1>Sign In On An Approved Listening Device</h1><p>Use a browser already signed into YinYangEQ, or a fresh private recovery approval. Admin sessions cannot be linked.</p>',403);
@@ -81,7 +81,7 @@ export async function browserPairing(request, env, tester, isOwner=false, invite
   if (request.method === 'POST') {
     if (request.headers.get('Origin') !== new URL(request.url).origin) return page("<h1>Invalid Origin</h1>",403);
     const contentType=request.headers.get('Content-Type') || '';
-    if (!contentType.startsWith('application/x-www-form-urlencoded') && !contentType.startsWith('application/json')) return page("<h1>Use The Browser Sync Form</h1>",400);
+    if (!contentType.startsWith('application/x-www-form-urlencoded') && !contentType.startsWith('application/json')) return page("<h1>Use the browser sync form</h1>",400);
     // Bound the stream as well as Content-Length; never parse an unbounded body.
     const reader = request.body?.getReader(); let body = '', size = 0; const decoder=new TextDecoder(); const maxBody=tester ? SYNC_MAX_BYTES*6 : 2048;
     if (reader) { while (true) {const {done,value} = await reader.read(); if (done) break; size += value.byteLength; if(size > maxBody) {await reader.cancel(); return page('<h1>Request Too Large</h1>',413);} body += decoder.decode(value,{stream:true}); } }
@@ -108,7 +108,7 @@ export async function browserPairing(request, env, tester, isOwner=false, invite
         const code = Array.from(bytes, n => alphabet[n & 31]).join('');
         const codeHash = await pairingHash(code);
         const subject=testerSubject(tester.id),permission=await db.prepare('SELECT enabled,notice_version FROM account_sync_permissions WHERE subject_id=?').bind(subject).first();
-        if(!permission||permission.enabled!==1||permission.notice_version!==ACCOUNT_SYNC_NOTICE_VERSION)return page('<h1>Review Private Account Sync First</h1><p>Ongoing sync is optional and off until you save that choice in the shared data form.</p><p><a href="/participation?review=1&return_to=/account-sync">Review all data choices</a></p>',403);
+        if(!permission||permission.enabled!==1||permission.notice_version!==ACCOUNT_SYNC_NOTICE_VERSION)return page('<h1>Review private account sync first</h1><p>Ongoing sync is optional and off until you save that choice in the shared data form.</p><p><a href="/participation?review=1&return_to=/account-sync">Review all data choices</a></p>',403);
         const transferPayload=null,payloadHash=null;
         await db.batch([
           db.prepare('DELETE FROM browser_pairings WHERE expires_at<=? OR source_hash=?').bind(now,sourceHash),
@@ -174,7 +174,7 @@ export async function browserPairing(request, env, tester, isOwner=false, invite
   if(row.sync_mode==='automatic'){
     const permission=await db.prepare('SELECT enabled,notice_version FROM account_sync_permissions WHERE subject_id=?').bind(testerSubject(row.invite_id)).first();if(permission?.enabled!==1||permission.notice_version!==ACCOUNT_SYNC_NOTICE_VERSION||row.approval_version!==ACCOUNT_SYNC_NOTICE_VERSION)return json({error:'Ongoing account sync is off or its consent needs review. Your local data is unchanged.'},403);
     if(action==='download')return json({error:'Automatic linking keeps local data and does not replace it.'},400);
-    if(action!=='complete')return page(`<h1>Ready To Sync</h1><p>Your approved browser confirmed this connection. Existing local data stays on this device. Compatible saved data merges with the account; differences requiring a choice pause for review.</p><button id="finish-auto-sync" type="button">Finish setup and open Sync settings</button>`);
+    if(action!=='complete')return page(`<h1>Ready to sync</h1><p>Your approved browser confirmed this connection. Existing local data stays on this device. Compatible saved data merges with the account; differences requiring a choice pause for review.</p><button id="finish-auto-sync" type="button">Finish setup and open Sync settings</button>`);
   }
   if (row.payload_hash) {
     if (row.replacement_accepted!==1) return json({error:'Accept the replacement warning before syncing.'},403);
@@ -182,7 +182,7 @@ export async function browserPairing(request, env, tester, isOwner=false, invite
       if(!row.transfer_payload)return json({error:'This transfer was already used. Return to the tab where you started syncing and choose Finish sync.'},409);
       return json({payload:JSON.parse(row.transfer_payload)});
     }
-    if(action!=='complete') return page(`<h1>Ready To Sync</h1><p>The original browser approved this connection request.</p><article class="sync-warning"><h2>Replace this browser’s saved site data?</h2><p>Your saved results, measurements, private targets, EQ settings and browser identity will be replaced with the original browser’s data. This cannot be merged with your current local data. Close other YinYang EQ tabs here first.</p><p>Both browsers will use the same account identity going forward. This copies saved data once; subsequent local changes are not automatically mirrored.</p></article><input id="sync-payload-hash" type="hidden" value="${row.payload_hash}"><button id="apply-sync" type="button">Replace saved data and finish sync</button>`);
+    if(action!=='complete') return page(`<h1>Ready to sync</h1><p>The original browser approved this connection request.</p><article class="sync-warning"><h2>Replace this browser’s saved site data?</h2><p>Your saved results, measurements, private targets, EQ settings and browser identity will be replaced with the original browser’s data. This cannot be merged with your current local data. Close other YinYang EQ tabs here first.</p><p>Both browsers will use the same account identity going forward. This copies saved data once; subsequent local changes are not automatically mirrored.</p></article><input id="sync-payload-hash" type="hidden" value="${row.payload_hash}"><button id="apply-sync" type="button">Replace saved data and finish sync</button>`);
     if(fields.get('payloadHash')!==row.payload_hash || fields.get('replacementApplied')!==true) return json({error:'Copy the approved browser data before finishing the browser connection.'},400);
   } else if(row.sync_mode!=='automatic'&&['download','complete'].includes(action)) return json({error:'Create a new sync code on the original browser.'},409);
   const dataToken = b64(await digest(`pair-data:${claimToken}`)), dataHash = await pairingHash(dataToken);

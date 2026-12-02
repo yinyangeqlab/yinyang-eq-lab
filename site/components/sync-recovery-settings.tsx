@@ -35,7 +35,7 @@ export default function SyncRecoverySettings() {
         setSettings(current => current && { ...current, hasCode: true });
         setConfirmCode(false);
       } else if (action === 'add-passkey') {
-        if (!browserSupportsWebAuthn()) throw new Error('Open Sync & Devices in a browser that supports passkeys.');
+        if (!browserSupportsWebAuthn()) throw new Error('Open Sync & devices in a browser that supports passkeys.');
         const { options } = await syncRecoveryRequest<{ options: PublicKeyCredentialCreationOptionsJSON }>(endpoint, { action: 'start-passkey' });
         const credential = await startRegistration({ optionsJSON: options });
         setSettings(await syncRecoveryRequest<Settings>(endpoint, { action: 'finish-passkey', challenge: options.challenge, credential, label }));

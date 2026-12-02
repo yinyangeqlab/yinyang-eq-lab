@@ -246,7 +246,7 @@ const libraryChanges=[],libraryStore=new Map([['target-lab-measurements',JSON.st
 const linkedLibrary=mount('site/components/library-eq-panel.tsx',{props:{onChange:eq=>libraryChanges.push(eq)},globals:{localStorage:{getItem:key=>libraryStore.get(key)??null,setItem:(key,value)=>libraryStore.set(key,value)},fetch:async()=>({ok:true,json:async()=>[]})}});
 const librarySetup=()=>linkedLibrary.find(n=>n.type==='@/components/sound-setup');
 linkedLibrary.render();linkedLibrary.find(n=>n.type==='@/components/headphone-picker').props.onSelect(measurementB.id);linkedLibrary.render();librarySetup().props.onMode('saved');linkedLibrary.render();librarySetup().props.onPreset('saved');linkedLibrary.render();linkedLibrary.find(n=>n.props?.['aria-label']==='Enable EQ').props.onChange({target:{checked:true}});linkedLibrary.render();
-check(libraryChanges.at(-1).measurementId===measurementA.id && JSON.stringify(libraryChanges.at(-1).filters)===JSON.stringify(linkedStored.filters),'Music Library uses the selected EQ’s saved headphone and exact stored filters');
+check(libraryChanges.at(-1).measurementId===measurementA.id && JSON.stringify(libraryChanges.at(-1).filters)===JSON.stringify(linkedStored.filters),'Music library uses the selected EQ’s saved headphone and exact stored filters');
 libraryStore.set('target-lab-measurements',JSON.stringify([measurementB]));linkedLibrary.events.get('storage').forEach(fn=>fn());linkedLibrary.render();linkedLibrary.render();
 check(libraryChanges.at(-1).measurementId===measurementA.id && JSON.stringify(libraryChanges.at(-1).filters)===JSON.stringify(linkedStored.filters),'Missing linked headphone does not replace or refit Library playback');linkedLibrary.unmount();
 

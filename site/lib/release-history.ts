@@ -577,14 +577,26 @@ const update241Changes = [
   "Graph display opens over the workspace without moving the plot.",
 ] as const;
 
-export const candidateChanges = [
+const update242Changes = [
   "The homepage puts the 12-second A/B preview first, with landscape controls in the corner and four listening workflows below.",
   "The header groups guides and reference pages in Guides & Library. Settings holds device, browser, privacy, and hotkey links.",
   "The footer uses a readable release link and keeps licensing details below the project links.",
 ] as const;
 
+export const candidateChanges = [
+  "The sidebar is back, with Listen, Research and Music library as main destinations and the silver edge arrow that shrinks it to icons or hides it.",
+  "A switch beside the logo shows the sidebar or a top bar. The top bar fits on one row, groups Compare EQs, Personal EQ tuning and Peak & dip finder under EQ tools, and keeps Sync, Help and Privacy at its right end. The same choice is in Help & hotkeys.",
+  "The header has a compact version label and a Settings button that groups Sync, your data and help, each with an icon.",
+  "Each listening tool on the homepage names its action, such as Start tuning, under a Listening tools heading.",
+  "The homepage landscape shows the aurora behind the yin-yang again on devices that draw it at reduced precision.",
+  "Site help opens over the page instead of pushing it down.",
+  "The selected Sound A or Sound B button has a light border, so you can see which sound is playing.",
+  "Headings, menus, and footer links use sentence case, and each page goes by one name, such as Compare EQs, Privacy notice, My data, and Sync & devices.",
+] as const;
+
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 242, date: "2026-11-29", title: "Homepage and navigation", changes: candidateChanges },
+  { update: 243, date: "2026-11-30", title: "Sidebar, top bar option and homepage aurora", changes: candidateChanges },
+  { update: 242, date: "2026-11-29", title: "Homepage and navigation", changes: update242Changes, github: { commit: "0741911d46f495be98537f7cafec74b5a944a8ce", releaseTag: "update242" } },
   { update: 241, date: "2026-11-29", title: "Personal EQ Tuning layout", changes: update241Changes },
   { update: 240, date: "2026-11-29", title: "Faster All-Band Fit", changes: update240Changes, github: { commit: "902e514be71f8fe6a31bc5865ce271a809693076", releaseTag: "update240" } },
   { update: 239, date: "2026-11-28", title: "EQ export gain and Tuning controls", changes: update239Changes, github: { commit: "1e8cae219b298bcf15723f996da694793f0d746d", releaseTag: "update239" } },

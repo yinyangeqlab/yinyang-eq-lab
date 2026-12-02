@@ -37,7 +37,7 @@ export default function EmbedCreate() {
       const response = await fetch("/api/embed-shootouts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, targetIds: picked }) });
       const body = await response.json().catch(() => ({})) as Created & { error?: string };
       if (!response.ok) { setError(body.error || "The shootout could not be created."); return; }
-      setKeySaved(saveShootout({ id: body.id, key: body.manageKey, title: title.trim() || "Blind Shootout", created: Date.now() }));
+      setKeySaved(saveShootout({ id: body.id, key: body.manageKey, title: title.trim() || "Blind shootout", created: Date.now() }));
       setSaved(readSaved()); setCreated(body);
     } catch { setError("The shootout could not be created. Check your connection."); }
     finally { setBusy(false); }
@@ -51,7 +51,7 @@ export default function EmbedCreate() {
     <main className="em-wrap">{copied === "failed" && <p role="status">Couldn’t copy automatically. Select the link text and copy it yourself.</p>}
       {!created && <>
         <section className="em-card em-hero">
-          <h1>Create A Blind Shootout</h1>
+          <h1>Create a blind shootout</h1>
           <p className="es-lead">Pick two to four headphone targets and get one link. Anyone can open it, listen through loudness-matched A/B comparisons and vote. You see the combined results privately, and you decide whether the lab owner sees them too.</p>
           <ul className="em-points"><li><b>Works in Discord.</b> Paste the link and a preview card appears. It opens the interactive shootout in the browser.</li><li><b>Embeddable.</b> You also get an iframe snippet for sites that allow it.</li><li><b>Anonymous.</b> No accounts, cookies or tracking IDs. Listeners send their choices and the run details explained below.</li></ul>
         </section>

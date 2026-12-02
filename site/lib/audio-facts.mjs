@@ -1,6 +1,6 @@
 // Public editorial content shared by the app and the link-preview worker.
 export const AUDIO_FACTS_PATH = "/glossary/audio-facts";
-export const AUDIO_FACTS_TITLE = "Audio Fact Checks";
+export const AUDIO_FACTS_TITLE = "Audio fact checks";
 export const AUDIO_FACTS_DESCRIPTION = "Research-backed answers to common audio claims about headphones, EQ, measurements, digital formats and listening tests.";
 export const audioFactTopics = ["Headphones & targets", "Measurements & EQ", "Digital audio", "Loudness & listening tests"];
 

@@ -13,7 +13,7 @@ const sections = [
 export default function ResearchHeader({ section }: { section: ResearchSection }) {
   const current = sections.find(item => item.id === section)!;
   return <header className="research-area-heading">
-    <div className="research-area-title"><div><h1>{current.title}</h1><p>{current.description}</p></div><div className="research-reference-links"><a href={FITTER_GUIDE_PATH}>EQ Fitter Benchmark</a><a href="/glossary">Glossary</a></div></div>
+    <div className="research-area-title"><div><h1>{current.title}</h1><p>{current.description}</p></div><div className="research-reference-links"><a href={FITTER_GUIDE_PATH}>EQ fitter benchmark</a><a href="/glossary">Glossary</a></div></div>
     {section === "rankings" && <p className="research-history-link"><a href="/listeners/yinyangeq">YinYangEQ’s published listening history</a></p>}
     <nav aria-label="Research sections">{sections.map(({ id, href, label, Icon }) => <a key={id} href={href} aria-current={section === id ? "page" : undefined}><Icon size={17} aria-hidden="true"/><span>{label}</span></a>)}</nav>
   </header>;

@@ -10,14 +10,14 @@ export default function TermsPage() {
     <main className="my-data">
 
       <header>
-        <h1>Terms Of Use</h1>
+        <h1>Terms of use</h1>
         <p>Effective <time dateTime="2026-11-11">November 11, 2026</time>.</p>
         <p>YinYang EQ is an open source listening project operated by Yin Yang EQ Lab.</p>
       </header>
     <nav aria-label="Related pages">
         <Link href="/privacy">Privacy notice</Link>
         <Link href="/my-data">My data</Link>
-        <Link href="/version">Version &amp; Release Notes</Link>
+        <Link href="/version">Version &amp; release notes</Link>
       </nav>
 
       <section id="your-work">

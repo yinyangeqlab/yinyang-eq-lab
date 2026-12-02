@@ -394,10 +394,10 @@ export default function EarTuningPage() {
         downloadLocalFile("tune-by-ear.txt", `Preamp: ${libraryEqPreamp(filters, preamp).toFixed(1)} dB\n${lines}\n`, "text/plain");
         setSaveMessage("EQ settings downloaded.");
       } else {
-        const presetName = (name.trim() || (referenceName ? `${referenceName} · peak and dip adjustments` : "Peak & Dip Finder · manual adjustments")).slice(0, 100);
+        const presetName = (name.trim() || (referenceName ? `${referenceName} · peak and dip adjustments` : "Peak & dip finder · manual adjustments")).slice(0, 100);
         saveLibraryEq({
           id: crypto.randomUUID(), name: presetName, filters, preamp,
-          source: savedReference ? "Peak & Dip Finder · saved EQ and manual adjustments" : currentBase ? "Peak & Dip Finder · target and manual adjustments" : "Peak & Dip Finder · manual adjustments",
+          source: savedReference ? "Peak & dip finder · saved EQ and manual adjustments" : currentBase ? "Peak & dip finder · target and manual adjustments" : "Peak & dip finder · manual adjustments",
           measurementId: referenceName ? measurement?.id : undefined,
           headphone: referenceName && measurement ? measurement.device || measurement.name : undefined,
           ...(currentBase ? { target: isSourceAutoEqTarget(target.id) ? undefined : target, fitter: DEFAULT_FITTER,
@@ -410,9 +410,9 @@ export default function EarTuningPage() {
 
   return <><main className="ear-tool">
     <header className="ear-intro">
-      <h1>Peak &amp; Dip Finder</h1>
+      <h1>Peak &amp; dip finder</h1>
       <p>Find peaks that sound too strong and dips that sound too quiet. Try an adjustment and check it with music you know.</p>
-      <p><a href="/glossary/methodology#peak-dip-finder">Peak &amp; Dip Finder methodology</a></p>
+      <p><a href="/glossary/methodology#peak-dip-finder">Peak &amp; dip finder methodology</a></p>
       <div className="ear-safety">
         <p><strong>Start low and listen briefly.</strong> Consider skipping the sound tests if you have tinnitus, sound sensitivity, or an elevated risk of hearing damage.</p>
         <button type="button" onClick={() => { stop(); stopPracticeRef.current?.(); stopRankedRef.current?.(); setWarningOpen(true); }}>Before you listen</button>

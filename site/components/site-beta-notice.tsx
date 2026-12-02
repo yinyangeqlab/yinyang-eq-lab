@@ -1,5 +1,8 @@
-import { releaseInfo, versionLabel } from "@/lib/release-info";
-
-export default function SiteVersionBadge() {
-  return <span className="site-version-pill">{versionLabel} {releaseInfo.build.preview ? "Preview" : releaseInfo.channel}</span>;
+export default function SiteBetaNotice() {
+  return (
+    <div className="site-beta-notice">
+      <strong>Beta testing</strong>
+      <p>We’re still refining the experience. Bugs and unfinished features may appear.</p>
+    </div>
+  );
 }

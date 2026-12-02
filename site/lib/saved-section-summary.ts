@@ -10,7 +10,7 @@ const sectionNames: Record<string, string> = {
   'target-lab-personal-shootouts-v1': 'Personal tournaments',
   'target-lab-personal-playback-v1': 'Personal playback settings',
   'target-lab-personal-music-tokens-v1': 'Saved music details',
-  'personal-tuning-v1': 'Personal EQ Tuning',
+  'personal-tuning-v1': 'Personal EQ tuning',
   'preference-tuning-axis-v1': 'Preference Tuning',
 };
 export function savedSectionName(key: string): string {

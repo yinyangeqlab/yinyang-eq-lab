@@ -34,7 +34,7 @@ export async function saveLibraryEntry(db:D1Database,account:Account,challenge:s
   const current=await syncSections(db,account,row);
   if(!current){
     const values=JSON.parse(row.payload||'{}'),list=JSON.parse(values[key]||'[]');
-    if(!measurement && list.length>=30)throw new RequestInputError('Organize your 30 saved EQs in My Collection before adding another.',409);
+    if(!measurement && list.length>=30)throw new RequestInputError('Organize your 30 saved EQs in My collection before adding another.',409);
     list.push(item);values[key]=JSON.stringify(list);
     const at=syncLocation(account);
     const saved=await db.prepare(`UPDATE ${at.table} SET payload=?,initialized=1,revision=revision+1,updated_at=? WHERE ${at.column}=? AND epoch=? AND revision=? AND ${guard.sql}`)
@@ -44,7 +44,7 @@ export async function saveLibraryEntry(db:D1Database,account:Account,challenge:s
   }
   // Reuse untouched sections; copy the existing entries of the edited section in D1.
   const id=crypto.randomUUID(),old=current.sections[key],index=old?.count??0;
-  if(!measurement && index>=30)throw new RequestInputError('Organize your saved EQs in My Collection first.',409);
+  if(!measurement && index>=30)throw new RequestInputError('Organize your saved EQs in My collection first.',409);
   const hashes=old?(await db.prepare('SELECT content_hash FROM account_sync_entries WHERE version_id=? AND storage_key=? ORDER BY entry_index').bind(old.version,key).all<{content_hash:string}>()).results.map(x=>x.content_hash):[];
   if(hashes.length!==index)throw new RequestInputError('Library changed. Refresh before saving.',409);
   const section={kind:'array' as const,count:index+1,digest:await digest({kind:'array',entries:[...hashes,await digest(item)]})};

@@ -6,7 +6,7 @@ import {profileOrigin} from '@/lib/yinyangeq-account';
 import {RequestInputError,readJsonObject} from '@/lib/request-json';
 
 async function browser(request:Request){
-  if(request.headers.has('Authorization'))throw new RequestInputError('Open My Collection in your signed-in browser.',403);
+  if(request.headers.has('Authorization'))throw new RequestInputError('Open My collection in your signed-in browser.',403);
   return accountSyncIdentity(request);
 }
 export async function GET(request:Request){try{
