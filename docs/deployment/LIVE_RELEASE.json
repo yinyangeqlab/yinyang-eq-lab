@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "cf83f4cbebcb579911369e8bfb10bc1ad13dcd49",
+  "baselineCommit": "f66cada72efa784dc47afa0b8c5ee5f0e91c084d",
   "cpuLimitMs": 5000,
   "documentationFiles": [
     {
@@ -7,18 +7,18 @@
       "sha256": "bf2fae56c0d9e5372dfea2875100e2cc4802f918a7f709e8d2050ebac7c7f085"
     }
   ],
-  "evidence": "docs/releases/update242-verification.json",
+  "evidence": "docs/releases/update243-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "release/homepage-navigation-242",
+    "branch": "release/navigation-restore-243",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "f66cada72efa784dc47afa0b8c5ee5f0e91c084d",
+    "implementationCommit": "c767950f91297ef8ac2f6646fa57646767491f17",
     "publicationAuthorized": true,
     "publicationSeparateFromDeployment": true,
-    "publishedSourceCommit": "0741911d46f495be98537f7cafec74b5a944a8ce",
+    "publishedSourceCommit": "14679f22552e1a1ec933238aa04ab26376e70f02",
     "pushed": true,
-    "releaseTag": "update242",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update242",
+    "releaseTag": "update243",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update243",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -57,22 +57,22 @@
     "nextScheduledRunMayRefuseBaselineMismatch": false,
     "previousSchemaUpdate": 232,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 242,
-    "sourceBaselineVerifiedAt": "2026-11-29T15:23:56Z",
+    "sourceBaselineUpdate": 243,
+    "sourceBaselineVerifiedAt": "2026-12-01T12:19:06Z",
     "sourceOnlyHandoverPending": false,
-    "update242SourceOnlyHandover": {
+    "update243SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update242-recovery-verification.json",
+      "evidence": "docs/releases/update243-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "The homepage brings the 12-second A/B preview forward, with the landscape controls in the corner. The header groups guides and utilities, and the footer has clearer release and license links.",
+  "scope": "The sidebar returns with its edge arrow, and a switch shows a one-row top bar instead. The header has a version pill and a grouped Settings menu. Homepage tool cards name their actions, site help opens over the page, and the landscape aurora shows again.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "release/homepage-navigation-242",
-  "sourceCommit": "f66cada72efa784dc47afa0b8c5ee5f0e91c084d",
-  "update": 242,
-  "verifiedAt": "2026-11-29T14:39:39.152918Z",
+  "sourceBranch": "release/navigation-restore-243",
+  "sourceCommit": "c767950f91297ef8ac2f6646fa57646767491f17",
+  "update": 243,
+  "verifiedAt": "2026-12-01T08:07:40.683388Z",
   "version": "0.2.0-beta.1"
 }

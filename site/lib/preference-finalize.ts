@@ -43,7 +43,7 @@ function smooth(values: number[], sigma: number) {
   });
 }
 
-const weightAt = (hz: number) => hz < 40 ? .8 : hz > 10000 ? .65 : 1;
+export const weightAt = (hz: number) => hz < 40 ? .8 : hz > 10000 ? .65 : 1;
 function loss(target: number[], filters: PeqFilter[]) {
   return fitGrid.reduce((sum, hz, index) => {
     const actual = filters.reduce((value, filter) => value + response(hz, filter), 0);

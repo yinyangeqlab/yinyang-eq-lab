@@ -583,7 +583,7 @@ const update242Changes = [
   "The footer uses a readable release link and keeps licensing details below the project links.",
 ] as const;
 
-export const candidateChanges = [
+const update243Changes = [
   "The sidebar is back, with Listen, Research and Music library as main destinations and the silver edge arrow that shrinks it to icons or hides it.",
   "A switch beside the logo shows the sidebar or a top bar. The top bar fits on one row, groups Compare EQs, Personal EQ tuning and Peak & dip finder under EQ tools, and keeps Sync, Help and Privacy at its right end. The same choice is in Help & hotkeys.",
   "The header has a compact version label and a Settings button that groups Sync, your data and help, each with an icon.",
@@ -594,8 +594,13 @@ export const candidateChanges = [
   "Headings, menus, and footer links use sentence case, and each page goes by one name, such as Compare EQs, Privacy notice, My data, and Sync & devices.",
 ] as const;
 
+export const candidateChanges = [
+  "Auto EQ in YYEQ5K and YinYang Phone EQ scores each generated fit the way Personal EQ Tuning does, after aligning the overall level. A fit that only differs in volume is no longer marked as less accurate, so All-Band Fit is recommended when it follows your target most closely.",
+] as const;
+
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 243, date: "2026-11-30", title: "Sidebar, top bar option and homepage aurora", changes: candidateChanges },
+  { update: 244, date: "2026-12-02", title: "Level-aligned Auto EQ fit scores", changes: candidateChanges },
+  { update: 243, date: "2026-11-30", title: "Sidebar, top bar option and homepage aurora", changes: update243Changes, github: { commit: "14679f22552e1a1ec933238aa04ab26376e70f02", releaseTag: "update243" } },
   { update: 242, date: "2026-11-29", title: "Homepage and navigation", changes: update242Changes, github: { commit: "0741911d46f495be98537f7cafec74b5a944a8ce", releaseTag: "update242" } },
   { update: 241, date: "2026-11-29", title: "Personal EQ Tuning layout", changes: update241Changes },
   { update: 240, date: "2026-11-29", title: "Faster All-Band Fit", changes: update240Changes, github: { commit: "902e514be71f8fe6a31bc5865ce271a809693076", releaseTag: "update240" } },
