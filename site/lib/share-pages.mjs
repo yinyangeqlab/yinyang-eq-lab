@@ -40,7 +40,7 @@ const factsArtwork = {
 };
 
 export const sharePages = [
-  { path: "/listen", slug: "listen", kind: "modes", kicker: "LISTENING MODES", title: "Headphone EQ Listening Tests | YinYang EQ", ogTitle: "Listen", description: "Compare headphone EQ by ear. Build a personal ranking, try blind research, or choose two settings for an open comparison.", tagline: "Three ways to compare headphone targets." },
+  { path: "/listen", slug: "listen", kind: "modes", kicker: "LISTENING MODES", title: "Headphone EQ Listening Tests | YinYang EQ", ogTitle: "Listen", description: "Compare headphone EQ by ear. Build a personal ranking, try a blind test, or choose two settings for an open comparison.", tagline: "Three ways to compare headphone targets." },
   { path: "/software-licenses", slug: "software-licenses", kind: "version", kicker: "OPEN SOURCE", title: "Software Licenses | YinYang EQ", description: "Open-source software credits, licenses and corresponding source for YinYang EQ.", tagline: "Licenses, credits and source code." },
   { path: "/eq-compare", noIndex: true, slug: "eq-compare", kind: "blind", kicker: "A/B LISTENING", title: "Compare EQs | YinYang EQ", description: "Switch between two EQ presets on one song with your headphones. Hide the names to listen blind.", tagline: "Hear two EQ presets on the same song." },
   { path: "/", slug: "welcome", title: "Compare and Tune Headphone EQ | YinYang EQ", ogTitle: SITE_NAME, description: "Hear two headphone EQ settings on the same song, compare presets in blind listening tests, and tune bass, mids, and treble to find the sound you prefer.", image: WELCOME_IMAGE },
@@ -69,6 +69,7 @@ export const sharePages = [
     title: `${fact.title} | YinYang EQ`, description: fact.answer,
   })),
   { path: FITTER_GUIDE_PATH, slug: "eq-fitter-benchmark", title: "EQ fitter benchmark | YinYang EQ", description: "Rank Auto EQ fitters at 10, 15, 20 and 30 bands by curve-fit error and peak boost.", image: EQ_FITTER_CHART },
+  { path: "/miscellaneous", slug: "miscellaneous", image: WELCOME_IMAGE, artworkSlug: "welcome", title: "Miscellaneous | YinYang EQ", description: "YinYang EQ apps for Android and free background art wallpapers for your phone or desktop." },
   { path: "/shortcuts", slug: "shortcuts", kind: "keys", kicker: "PLAYBACK CONTROLS", title: "Help & hotkeys | YinYang EQ", description: "Playback hotkeys and display preferences for comparisons.", tagline: "Playback hotkeys for every comparison." },
   companionTrailers.landscape,
   companionTrailers.portrait,

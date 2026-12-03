@@ -164,7 +164,7 @@ const tours: Partial<Record<string, readonly HelpStep[]>> = {
   ],
   "personal-privacy": [
     { text: "In My data, review the Personal research sharing choice. Personal Tournament progress is saved in this browser.", target: "#data-sharing > h2", ifMissing: reviewChoices },
-    { text: "Use Review data choices to manage future research sharing. Personal choices are separate from Blind Research rankings.", target: reviewChoices },
+    { text: "Use Review data choices to manage future research sharing. Personal choices are separate from blind test rankings.", target: reviewChoices },
   ],
   "browser-id": [
     { text: "Open the Browser ID section in the browser you originally used to submit.", target: "#data-browser-id > h2", ifMissing: "#data-browser-id" },

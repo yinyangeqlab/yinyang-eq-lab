@@ -18,12 +18,12 @@ globalThis.document = { documentElement: { dataset: {} } };
 
 const prefs = await import('../../../site/lib/display-preferences.ts');
 const KEY = 'yinyang-display-preferences';
-const defaults = { motion: 'auto', welcomeFlights: false, singleKeyShortcuts: true, shortcutScope: 'everywhere', navigation: 'sidebar' };
+const defaults = { motion: 'auto', welcomeFlights: false, singleKeyShortcuts: true, shortcutScope: 'everywhere', navigation: 'sidebar', siteTheme: 'dark' };
 
 assert.deepEqual(prefs.readDisplayPreferences(), defaults, 'motion and shortcuts start on; flying artwork starts off');
 store.set(KEY, '{not json');
 assert.deepEqual(prefs.readDisplayPreferences(), defaults, 'corrupt storage falls back to defaults');
-store.set(KEY, JSON.stringify({ motion: 'sideways', singleKeyShortcuts: 'no', welcomeFlights: 'true', navigation: 'bottom' }));
+store.set(KEY, JSON.stringify({ motion: 'sideways', singleKeyShortcuts: 'no', welcomeFlights: 'true', navigation: 'bottom', siteTheme: 'sepia' }));
 assert.deepEqual(prefs.readDisplayPreferences(), defaults, 'unrecognized values fall back to the defaults');
 store.set(KEY, JSON.stringify({ shortcutScope: 'player' }));assert.equal(prefs.readDisplayPreferences().shortcutScope, 'player');store.set(KEY, JSON.stringify({ shortcutScope: 'off' }));assert.equal(prefs.readDisplayPreferences().shortcutScope, 'off');store.set(KEY, JSON.stringify({ shortcutScope: 'bogus' }));assert.equal(prefs.readDisplayPreferences().shortcutScope, 'everywhere');store.delete(KEY);
 store.set(KEY, JSON.stringify({ navigation: 'topbar' }));assert.equal(prefs.readDisplayPreferences().navigation, 'topbar', 'the top bar layout is a saved choice');
@@ -57,8 +57,15 @@ assert.equal(document.documentElement.dataset.motion, 'reduced', 'the current pa
 storageBroken = false;
 
 const legacy = prefs.parseDisplayPreferences(JSON.stringify({ theme: 'light', motion: 'reduced', shortcutScope: 'player' }));
-assert.deepEqual(legacy, { ...defaults, motion: 'reduced', shortcutScope: 'player' }, 'saved light choices are ignored while motion and shortcuts are retained');
-assert.equal('siteTheme' in document.documentElement.dataset, false);
+assert.deepEqual(legacy, { ...defaults, motion: 'reduced', shortcutScope: 'player' }, 'light choices saved under the retired key are ignored while motion and shortcuts are retained');
+assert.equal('siteTheme' in document.documentElement.dataset, false, 'the dark default leaves the root element unmarked');
+prefs.writeDisplayPreferences({ siteTheme: 'light' });
+assert.equal(document.documentElement.dataset.siteTheme, 'light', 'choosing the light theme marks the root element');
+assert.equal(prefs.readDisplayPreferences().siteTheme, 'light', 'the light theme is a saved choice');
+prefs.writeDisplayPreferences({ siteTheme: 'dark' });
+assert.equal('siteTheme' in document.documentElement.dataset, false, 'choosing dark removes the root marker');
+const init = readFileSync(new URL('../../../public/theme-init.js', import.meta.url), 'utf8');
+assert.ok(init.includes("'yinyang-display-preferences'".replaceAll("'", '"')) && init.includes('.siteTheme === "light"'), 'the early theme script reads the same saved choice');
 
 // Display preferences are per-browser: they must not enter account Sync.
 const { ACCOUNT_SYNC_KEYS } = await import('../../../site/lib/account-sync.mjs');

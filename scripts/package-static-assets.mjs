@@ -63,16 +63,22 @@ for (const [name, hash] of Object.entries(fonts)) {
 const panels = ['ranking','tuning','comparison','contribute'];
 if (panels.some(name => !existsSync(join(previewRoot, 'destinations', name + '-print.webp'))))
   execFileSync('python3', ['scripts/build/first-listen-art.py', join(previewRoot, 'destinations')], {stdio:'inherit'});
-if (['a','b'].some(name => !existsSync(join(previewRoot, name + '.flac'))))
-  execFileSync('python3', ['scripts/build/first-listen-audio.py', previewRoot], {stdio:'inherit'});
-// Only the reviewed synthetic previews may be served from these public URLs.
+// Only the reviewed homepage preview may be served from these public URLs: an owner-approved excerpt
+// (December 3, 2026) of "EDM Detection Mode" by Kevin MacLeod, CC BY 4.0, rendered by
+// scripts/build/first-listen-excerpt.py. Digests are of the decoded audio. Missing or other files,
+// such as the earlier synthetic preview, are replaced by a fresh render and then checked.
 const sampleDigests = {
-  a: '42006475494f63f0c19e02018b5cde567d9482ca4e551e369159bcb9d7e26083',
-  b: '3766bb78cc9a4cc899ee6452c6ae8a42cb87fd3c88afb3b09bf3cd34656eead7',
+  a: 'b9ae6b67e8dc211b74a573904a8849ff18f4679fef1446fe3b1ceefd99e0bcd8',
+  b: '2075e67186ec1cefbffbc31758c1fabef23ce0c92931341adbf5814db2eed2dc',
 };
+const sampleDigest = side => {
+  const file = join(previewRoot, side + '.flac');
+  return existsSync(file) ? execFileSync('ffmpeg', ['-v','error','-i',file,'-map','0:a:0','-f','hash','-'], {encoding:'utf8'}).trim() : '';
+};
+if (Object.entries(sampleDigests).some(([side, expected]) => sampleDigest(side) !== 'SHA256=' + expected))
+  execFileSync('python3', ['-I', 'scripts/build/first-listen-excerpt.py', previewRoot], {stdio:'inherit'});
 for (const [side, expected] of Object.entries(sampleDigests)) {
-  const actual = execFileSync('ffmpeg', ['-v','error','-i',join(previewRoot, side + '.flac'),'-map','0:a:0','-f','hash','-'], {encoding:'utf8'}).trim();
-  if (actual !== 'SHA256=' + expected) throw Error('Incorrect homepage preview audio: ' + side);
+  if (sampleDigest(side) !== 'SHA256=' + expected) throw Error('Incorrect homepage preview audio: ' + side);
 }
 verifyGuideAssets(source, { allowMissing: publicOnly });
 for (const { presets } of approvedEqModels) {

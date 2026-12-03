@@ -16,6 +16,7 @@ export const searchSitemapPaths = [
   "/android/trailer",
   "/about",
   "/shortcuts",
+  "/miscellaneous",
   "/curve-credits",
   "/version",
 ];

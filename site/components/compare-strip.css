@@ -1,6 +1,6 @@
 /* Compare strip: the five-second comparison as one compact section at the top of the playback card, right under the curves.
    Row 1 actions (Play both targets is primary), row 2 the A/B listening meters with the Switch button between them,
-   row 3 status + requirement switch + help. Used by Personal, Blind Research and Open Comparison. */
+   row 3 status + requirement switch + help. Used by Personal, Blind tests and Open Comparison. */
 .compare-strip{display:grid;gap:10px;margin:0 0 10px;padding:12px 14px;border:1px solid light-dark(var(--workbench-line), #223a43);border-radius:12px;background:linear-gradient(180deg,light-dark(color-mix(in srgb, var(--workbench-surface) 70%, transparent), rgba(15,33,40,.7)),light-dark(color-mix(in srgb, var(--workbench-surface) 35%, transparent), rgba(9,19,25,.35)));transition:background .16s ease,border-color .16s ease}
 .compare-strip.is-ready{border-color:light-dark(var(--workbench-teal-edge), #3f8d79);background:linear-gradient(180deg,light-dark(color-mix(in srgb, var(--workbench-soft) 70%, transparent), rgba(18,52,46,.7)),light-dark(color-mix(in srgb, var(--workbench-surface) 40%, transparent), rgba(9,26,24,.4)))}
 

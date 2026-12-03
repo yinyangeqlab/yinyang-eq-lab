@@ -33,6 +33,8 @@ const explicitPages = [
   [/\b(?:blind eq comparison|blind eq|eq comparison)\b/i, "/eq-compare"],
   [/\b(?:listening pool|music library)\b/i, "/music-library"],
   [/\bopen comparison\b/i, "/shootout?mode=open"],
+  [/\bblind tests?\b/i, "/shootout?mode=blind"],
+  // The former name stays searchable.
   [/\bblind research\b/i, "/shootout?mode=blind"],
 ] as const;
 

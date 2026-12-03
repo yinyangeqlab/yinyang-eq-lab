@@ -152,14 +152,24 @@ function shellRequire(id) {
 vm.runInNewContext(shellCode, { module: shellModule, exports: shellModule.exports, require: shellRequire });
 const shellMarkup = () => renderToStaticMarkup(element(shellModule.exports.default, null, element('main', null, 'Private tool')));
 const privateMarkup = shellMarkup();
-check(privateMarkup === '<aside data-site-effect="@/components/alpha-shell" data-private-comparison="true"><header><button aria-label="Ask for help">?</button></header><section id="site-help-panel" hidden=""></section><main>Private tool</main></aside>', 'Private EQ places one Help control in the header and its panel before the player, without tuning, privacy, service or footer effects');
+// Site help can be switched off in site-chrome.tsx (owner decision, December 2, 2026); check whichever state ships.
+const helpVisible = /SITE_HELP_VISIBLE = true;/.test(shellSource);
+if (helpVisible) {
+  check(privateMarkup === '<aside data-site-effect="@/components/alpha-shell" data-private-comparison="true"><header><button aria-label="Ask for help">?</button></header><section id="site-help-panel" hidden=""></section><main>Private tool</main></aside>', 'Private EQ places one Help control in the header and its panel before the player, without tuning, privacy, service or footer effects');
+} else {
+  check(privateMarkup === '<aside data-site-effect="@/components/alpha-shell" data-private-comparison="true"><main>Private tool</main></aside>', 'Private EQ mounts no site help while it is switched off, and no tuning, privacy, service or footer effects');
+}
 shellPath = '/home'; check(shellMarkup().includes('data-site-effect'), 'Ordinary site routes retain the existing shell and privacy controls');
 for (const route of ['/home', '/share-shootout']) {
   shellPath = route;
   const html = shellMarkup();
-  check(html.split('Ask for help').length === 2, `There is one Help launcher on ${route}`);
-  check(html.indexOf('</header>') < html.indexOf('id="site-help-panel"') &&
-    html.indexOf('id="site-help-panel"') < html.indexOf('<main>'), `Help expands between the header and page content on ${route}`);
+  if (helpVisible) {
+    check(html.split('Ask for help').length === 2, `There is one Help launcher on ${route}`);
+    check(html.indexOf('</header>') < html.indexOf('id="site-help-panel"') &&
+      html.indexOf('id="site-help-panel"') < html.indexOf('<main>'), `Help expands between the header and page content on ${route}`);
+  } else {
+    check(!html.includes('Ask for help') && !html.includes('site-help-panel'), `Site help is hidden on ${route}`);
+  }
 }
 shellPath = '/embed/abc123';
 check(shellMarkup() === '<main>Private tool</main>', 'Embeds omit the site header and Help');

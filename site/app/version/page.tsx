@@ -26,7 +26,7 @@ async function PublishedBuildLink() {
 }
 
 export default function VersionPage() {
-  const { build, version } = releaseInfo;
+  const { build } = releaseInfo;
   const currentEntry = releaseHistory.find(entry => entry.update === build.update);
   const currentReleaseLink = !build.preview && currentEntry && !currentEntry.github?.releaseTag && !currentEntry.publicationTag
     ? <Suspense fallback={null}><PublishedBuildLink /></Suspense>
@@ -39,10 +39,9 @@ export default function VersionPage() {
         <strong>{buildLabel}</strong>
         {!build.preview && <span>{releaseInfo.channel}</span>}
       </div>
-      <p className="version-build-meta">
-        <span>{version} · <time dateTime={build.date}>{build.date}</time></span>
-        {build.preview > 0 && <span>Based on <a href={`#update${build.basedOn}`}>update{build.basedOn}</a></span>}
-      </p>
+      {build.preview > 0 && <p className="version-build-meta">
+        <span>Based on <a href={`#update${build.basedOn}`}>update{build.basedOn}</a></span>
+      </p>}
       <ReleaseAvailability />
       <nav className="alpha-version-links version-jump-links" aria-label="About this version">
         <a href="#version-beta">Report a bug</a>

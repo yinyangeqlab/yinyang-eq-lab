@@ -29,6 +29,24 @@
 .welcome-settings-link-icon[data-color=violet] { background:#29243b;color:#d2baf4; }
 .welcome-settings-link-icon[data-color=green] { background:#192e2b;color:#b0ddbd; }
 .welcome-settings-link-icon[data-color=amber] { background:#33291a;color:#f2d29a; }
+/* In top bar mode the navigation row (z-index 40) sits above the header (35); lift the header
+   while the menu is open so the panel is not covered. */
+.site-topbar:has(.site-settings-menu[open]) { z-index:41; }
+/* Theme choice: two equal options; the checked one is filled. */
+.site-theme-picker { margin:2px 4px 6px;padding:0;border:0; }
+.site-theme-options { display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;border:1px solid #2f4952;border-radius:9px; }
+.site-theme-options label {
+ position:relative;display:flex;align-items:center;justify-content:center;gap:7px;min-height:38px;border-radius:6px;
+ color:#c8dde1;font-size:14px;font-weight:600;cursor:pointer;
+}
+.site-theme-options input { position:absolute;inset:0;margin:0;opacity:0;cursor:pointer; }
+.site-theme-options svg { width:16px;height:16px;stroke-width:1.8; }
+.site-theme-options label:hover { background:#122d36; }
+.site-theme-options label:has(:checked) { background:#1c3f47;color:#f2fffb;box-shadow:inset 0 0 0 1px #6fb9ad; }
+.site-theme-options label:has(:focus-visible) { outline:3px solid #ffe2a6;outline-offset:1px; }
 @keyframes welcome-settings-enter { from { opacity:0; } }
 @media (prefers-reduced-motion:reduce) { .site-settings-menu[open] .site-settings-panel { animation:none; } }
 :root[data-motion=reduced] .site-settings-menu[open] .site-settings-panel { animation:none; }
+
+/* Phones always use the menu button, so the navigation choice applies to wider screens only. */
+@media (max-width:600px) { .site-navigation-setting { display:none; } }

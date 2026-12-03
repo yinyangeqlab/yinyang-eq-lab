@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { ArrowLeftRight, Database, Keyboard, Laptop, Settings, ShieldCheck } from "lucide-react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { ArrowLeftRight, Database, Keyboard, Laptop, Moon, PanelLeft, PanelTop, Settings, ShieldCheck, Sun } from "lucide-react";
+import { displayPreferencesSnapshot, parseDisplayPreferences, subscribeDisplayPreferences, writeDisplayPreferences } from "@/lib/display-preferences";
 import "./welcome-data-menu.css";
 
 // The update242 settings button, grouped, with the coloured icon tiles of the earlier data menu.
@@ -19,8 +20,21 @@ const groups = [
   ] },
 ] as const;
 
+const themes = [
+  { value: "dark", label: "Dark", Icon: Moon },
+  { value: "light", label: "Light", Icon: Sun },
+] as const;
+
+const navigationStyles = [
+  { value: "sidebar", label: "Sidebar", Icon: PanelLeft },
+  { value: "topbar", label: "Top bar", Icon: PanelTop },
+] as const;
+
 export default function SiteDataMenu({ pathname }: { pathname: string }) {
   const menu = useRef<HTMLDetailsElement>(null);
+  const preferences = parseDisplayPreferences(useSyncExternalStore(subscribeDisplayPreferences, displayPreferencesSnapshot, () => "{}"));
+  const theme = preferences.siteTheme;
+  const navigation = preferences.navigation === "topbar" ? "topbar" : "sidebar";
 
   useEffect(() => {
     const details = menu.current;
@@ -47,6 +61,34 @@ export default function SiteDataMenu({ pathname }: { pathname: string }) {
   return <details ref={menu} className="site-settings-menu">
     <summary aria-label="Settings" title="Settings" aria-controls="site-settings-panel"><Settings aria-hidden="true" /></summary>
     <div id="site-settings-panel" className="site-settings-panel">
+      {/* Per-browser, like the other display preferences; not part of account Sync. */}
+      <section aria-label="Theme">
+        <p className="site-settings-group" aria-hidden="true">Theme</p>
+        <fieldset className="site-theme-picker">
+          <legend className="sr-only">Theme</legend>
+          <div className="site-theme-options">
+            {themes.map(({ value, label, Icon }) => <label key={value}>
+              <input type="radio" name="site-theme" value={value} checked={theme === value}
+                onChange={() => writeDisplayPreferences({ siteTheme: value })} />
+              <Icon aria-hidden="true" />{label}
+            </label>)}
+          </div>
+        </fieldset>
+      </section>
+      {/* Where the destinations sit on wider screens; phones always use the menu button. */}
+      <section aria-label="Navigation" className="site-navigation-setting">
+        <p className="site-settings-group" aria-hidden="true">Navigation</p>
+        <fieldset className="site-theme-picker">
+          <legend className="sr-only">Navigation</legend>
+          <div className="site-theme-options">
+            {navigationStyles.map(({ value, label, Icon }) => <label key={value}>
+              <input type="radio" name="site-navigation" value={value} checked={navigation === value}
+                onChange={() => writeDisplayPreferences({ navigation: value })} />
+              <Icon aria-hidden="true" />{label}
+            </label>)}
+          </div>
+        </fieldset>
+      </section>
       {groups.map(({ heading, links }) => <section key={heading} aria-label={heading}>
         <p className="site-settings-group" aria-hidden="true">{heading}</p>
         <ul>

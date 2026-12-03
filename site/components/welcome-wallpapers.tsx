@@ -180,7 +180,7 @@ export default function WelcomeWallpapers() {
         <strong>Background art wallpapers</strong>
         <span>Thought this would make a good wallpaper? We’re way ahead of you. Grab a free copy for your phone or desktop and flaunt a little YinYang EQ spirit.</span>
       </span>
-      <ChevronDown size={20} aria-hidden="true"/>
+      <span className="wallpaper-toggle-action" aria-hidden="true"><span>{open ? "Hide wallpapers" : "Show wallpapers"}</span><ChevronDown size={20}/></span>
     </summary>
     {open && <WallpaperGallery/>}
   </details>;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { createLandscapeRenderer } from "@/lib/welcome-landscape";
+import { createLandscapeRenderer, type LandscapeAudio } from "@/lib/welcome-landscape";
 import { createWelcomeFlight } from "@/lib/welcome-flight-path";
 import { buildLabel } from "@/lib/release-info";
 import { FlightModel } from "./welcome-flight-model";
@@ -215,8 +215,10 @@ export function WelcomeFlights({ running, artwork = defaultFlightArtwork }: { ru
   </div>;
 }
 
-export default function WelcomeLandscape({ running, showFlights, artwork = defaultArtwork, preserveStillSky = false, panorama = false }: {
+export default function WelcomeLandscape({ running, showFlights, artwork = defaultArtwork, preserveStillSky = false, panorama = false, audio }: {
   running: boolean; showFlights: boolean; artwork?: typeof defaultArtwork; preserveStillSky?: boolean; panorama?: boolean;
+  /** Live levels from the homepage A/B preview; the ridge lines light up with the music. */
+  audio?: LandscapeAudio;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -235,6 +237,7 @@ export default function WelcomeLandscape({ running, showFlights, artwork = defau
     const engine = createLandscapeRenderer(surface, picture, ready, {
       stillSky,
       panorama,
+      audio,
       getArtworkAnchor: () => {
         const percent = Number.parseFloat(getComputedStyle(container).getPropertyValue("--welcome-art-anchor"));
         return Number.isFinite(percent) ? percent / 100 : .25;
@@ -265,7 +268,7 @@ export default function WelcomeLandscape({ running, showFlights, artwork = defau
     }
     load();
     return () => { observer.disconnect(); visibility.disconnect(); syncMotion.current = () => {}; picture.removeEventListener("load", load); stillSky?.removeEventListener("load", load); surface.removeEventListener("webglcontextlost", lost); surface.removeEventListener("webglcontextrestored", restored); reduced.removeEventListener("change", preference); document.removeEventListener("visibilitychange", preference); engine?.dispose(); container.dataset.animating = "false"; setArtMoving(false); };
-  }, [revision, artwork.texture, artwork.still, preserveStillSky, panorama]);
+  }, [revision, artwork.texture, artwork.still, preserveStillSky, panorama, audio]);
   useEffect(() => { active.current = running; syncMotion.current(); }, [running]);
   return <div ref={host} className="welcome-art" data-animating="false" data-panorama={panorama || undefined} aria-hidden="true">
     {/* eslint-disable-next-line @next/next/no-img-element -- The decorative fallback follows the static artwork pipeline. */}

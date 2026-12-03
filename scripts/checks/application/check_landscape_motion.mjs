@@ -3,16 +3,16 @@ import vm from 'node:vm';
 import {buildSync} from 'esbuild';
 import panoramaRidgeline from '../../../site/lib/landscape-panorama-ridgeline.json' with {type:'json'};
 const source=buildSync({entryPoints:['site/lib/welcome-landscape.ts'],bundle:true,format:'cjs',write:false,target:'es2022'}).outputFiles[0].text;
-function fixture({available=true,compile=true,buffer=true,getArtworkAnchor,stillSky,panorama}={}){
- const jobs=new Map(),calls=[],ready=[],uniforms={},textures=[];let id=0;
+function fixture({available=true,compile=true,buffer=true,getArtworkAnchor,stillSky,panorama,audio}={}){
+ const jobs=new Map(),calls=[],ready=[],uniforms={},textures=[],spectra=[];let id=0;
  const gl={VERTEX_SHADER:1,FRAGMENT_SHADER:2,COMPILE_STATUS:3,LINK_STATUS:4,ARRAY_BUFFER:5,STATIC_DRAW:6,FLOAT:7,TEXTURE_2D:8,TEXTURE_WRAP_S:9,TEXTURE_WRAP_T:10,CLAMP_TO_EDGE:11,TEXTURE_MIN_FILTER:12,TEXTURE_MAG_FILTER:13,LINEAR:14,RGB:15,UNSIGNED_BYTE:16,TRIANGLES:17,
-  createShader:()=>({}),shaderSource(){},compileShader(){},getShaderParameter:()=>compile,createProgram:()=>({}),attachShader(){},linkProgram(){},getProgramParameter:()=>true,useProgram(){},createBuffer:()=>buffer?{}:null,bindBuffer(){},bufferData(){},getAttribLocation:()=>0,enableVertexAttribArray(){},vertexAttribPointer(){},createTexture:()=>({}),bindTexture(){},activeTexture(){},uniform1i:(n,v)=>uniforms[n]=v,texParameteri(){},getUniformLocation:(_,n)=>n,uniform2f:(n,...v)=>uniforms[n]=v,uniform4fv:(n,v)=>uniforms[n]=Array.from(v),uniform1f:(n,v)=>uniforms[n]=v,viewport(){},texImage2D:(...args)=>{calls.push('texture');textures.push(args)},drawArrays:()=>calls.push('draw'),isContextLost:()=>false,deleteBuffer:()=>calls.push('free-buffer'),deleteTexture:()=>calls.push('free-texture'),deleteProgram:()=>calls.push('free-program'),deleteShader:()=>calls.push('free-shader')};
+  createShader:()=>({}),shaderSource(){},compileShader(){},getShaderParameter:()=>compile,createProgram:()=>({}),attachShader(){},linkProgram(){},getProgramParameter:()=>true,useProgram(){},createBuffer:()=>buffer?{}:null,bindBuffer(){},bufferData(){},getAttribLocation:()=>0,enableVertexAttribArray(){},vertexAttribPointer(){},createTexture:()=>({}),bindTexture(){},activeTexture(){},uniform1i:(n,v)=>uniforms[n]=v,texParameteri(){},getUniformLocation:(_,n)=>n,uniform2f:(n,...v)=>uniforms[n]=v,uniform4fv:(n,v)=>uniforms[n]=Array.from(v),uniform1f:(n,v)=>uniforms[n]=v,viewport(){},LUMINANCE:18,texImage2D:(...args)=>{calls.push('texture');textures.push(args)},texSubImage2D:(...args)=>spectra.push(Array.from(args.at(-1))),drawArrays:()=>calls.push('draw'),isContextLost:()=>false,deleteBuffer:()=>calls.push('free-buffer'),deleteTexture:()=>calls.push('free-texture'),deleteProgram:()=>calls.push('free-program'),deleteShader:()=>calls.push('free-shader')};
  const canvas={width:0,height:0,getContext:()=>available?gl:null,getBoundingClientRect:()=>({width:2000,height:1200})},image={complete:true,naturalWidth:1400,naturalHeight:758};
  const fixtureModule={exports:{}},document={hidden:false};
- vm.runInNewContext(source,{module:fixtureModule,exports:fixtureModule.exports,Float32Array,window:{devicePixelRatio:3},document,requestAnimationFrame:fn=>{jobs.set(++id,fn);return id},cancelAnimationFrame:i=>jobs.delete(i)});
- const engine=fixtureModule.exports.createLandscapeRenderer(canvas,image,value=>ready.push(value),{getArtworkAnchor,stillSky,panorama});
+ vm.runInNewContext(source,{module:fixtureModule,exports:fixtureModule.exports,Float32Array,Uint8Array,window:{devicePixelRatio:3},document,requestAnimationFrame:fn=>{jobs.set(++id,fn);return id},cancelAnimationFrame:i=>jobs.delete(i)});
+ const engine=fixtureModule.exports.createLandscapeRenderer(canvas,image,value=>ready.push(value),{getArtworkAnchor,stillSky,panorama,audio});
  const step=now=>{const pending=[...jobs.values()];jobs.clear();for(const fn of pending)fn(now)};
- return {engine,canvas,image,document,jobs,calls,ready,uniforms,textures,step};
+ return {engine,canvas,image,document,jobs,calls,ready,uniforms,textures,spectra,step};
 }
 assert.equal(fixture({available:false}).engine,null,'unavailable WebGL retains original picture');
 let f=fixture({compile:false});assert.equal(f.engine,null);assert.ok(f.calls.includes('free-program'));assert.ok(f.calls.includes('free-shader'));
@@ -73,4 +73,26 @@ assert.equal(f.textures.length,2,'the panorama uses one landscape image and its 
 const panoramaSkyline=f.textures[0].at(-1);
 assert.deepEqual(panoramaRidgeline.map((_,x)=>panoramaSkyline[x*2]*256+panoramaSkyline[x*2+1]),panoramaRidgeline);
 f.engine.dispose();
-console.log('PASS decorative renderer fallback, resource cleanup, image readiness, bounded resolution, frame cap, pause/resume, hidden-tab stop, shared landscape texture, automatic rhythm changes and disposal.');
+// The homepage passes the A/B preview's levels: the ridge lines follow the side playing.
+const audio={left:0,right:0,kick:0,spectrum:new Uint8Array(64)};
+f=fixture({audio});f.engine.load();f.engine.setRunning(true);
+assert.equal(f.textures.length,3,'the preview levels add one 64-band spectrum strip');
+assert.ok(f.textures.some(args=>args[2]===18&&args[3]===64&&args[4]===1),'the spectrum strip holds 64 bands in one row');
+assert.equal(f.uniforms.audioSpectrum,3,'the spectrum uses its own texture unit');
+f.step(100);f.step(120);
+assert.deepEqual(f.uniforms.audioSides,[0,0],'the art rests while nothing plays');
+assert.equal(f.spectra.length,0,'no spectrum uploads while nothing plays');
+audio.left=1;audio.kick=.8;audio.spectrum.fill(200);audio.spectrum[0]=255;
+const beforeListening=f.calls.filter(x=>x==='draw').length;
+f.step(140);f.step(160);
+assert.equal(f.calls.filter(x=>x==='draw').length,beforeListening+2,'the art follows music at the display rate');
+assert.deepEqual(f.uniforms.audioSides,[1,0],'Sound A lights the left side');
+assert.equal(f.uniforms.audioKick,.8);
+assert.equal(f.spectra.at(-1)[0],255,'the live spectrum reaches the art');
+audio.left=0;audio.kick=0;
+const afterListening=f.calls.filter(x=>x==='draw').length;
+f.step(180);f.step(210);
+assert.equal(f.calls.filter(x=>x==='draw').length,afterListening+1,'the frame cap returns once the music stops');
+f.engine.dispose();
+assert.equal(f.calls.filter(call=>call==='free-texture').length,3,'the spectrum texture is released');
+console.log('PASS decorative renderer fallback, resource cleanup, image readiness, bounded resolution, frame cap, pause/resume, hidden-tab stop, shared landscape texture, automatic rhythm changes, preview levels and disposal.');

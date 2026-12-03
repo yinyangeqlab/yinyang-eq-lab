@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from "react";
 
-const accountAccess = "Feature access depends on your account permissions.";
-
+// Shown only while something is limited: private testing or paused features. Otherwise it stays empty.
 export default function ReleaseAvailability() {
-  const [label, setLabel] = useState(accountAccess);
+  const [label, setLabel] = useState("");
   useEffect(() => {
     const lifetime = new AbortController();
     let checking = false;
@@ -28,10 +27,10 @@ export default function ReleaseAvailability() {
         } else if (status.active && "pauseSubmissions" in status && status.pauseSubmissions === true) {
           setLabel("Some features are temporarily paused for maintenance.");
         } else {
-          setLabel(status.active ? accountAccess : `No active maintenance. ${accountAccess}`);
+          setLabel("");
         }
       } catch {
-        if (!lifetime.signal.aborted) setLabel(`Maintenance status is unavailable. ${accountAccess}`);
+        if (!lifetime.signal.aborted) setLabel("");
       } finally {
         checking = false;
       }
@@ -46,5 +45,5 @@ export default function ReleaseAvailability() {
       document.removeEventListener("visibilitychange", check);
     };
   }, []);
-  return <p role="status">{label}</p>;
+  return label ? <p role="status">{label}</p> : null;
 }

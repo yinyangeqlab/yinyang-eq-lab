@@ -1,7 +1,10 @@
 import ridgeline from "./landscape-ridgeline.json" with { type: "json" };
 import panoramaRidgeline from "./landscape-panorama-ridgeline.json" with { type: "json" };
 
-/** Decorative image-space motion. It never reads audio or changes playback. */
+/**
+ * Decorative image-space motion. On the homepage it also reads the levels the A/B preview
+ * publishes (see LandscapeAudio) to light the ridge lines; it never changes playback.
+ */
 const pulseSeconds = 8.5;
 const pulseDelaySeconds = 3.5;
 export const LANDSCAPE_CYCLE_SECONDS = pulseSeconds + pulseDelaySeconds;
@@ -40,6 +43,11 @@ uniform float artworkAnchorY;
 uniform float time;
 uniform vec4 rhythmStrengths[4];
 uniform float rhythmLength;
+// Levels from the homepage A/B preview: which half is listening (left = Sound A, right = Sound B),
+// its kick drum, and a 64-band excitement strip with bass first.
+uniform vec2 audioSides;
+uniform float audioKick;
+uniform sampler2D audioSpectrum;
 varying vec2 screenUv;
 const float PERIOD=${pulseSeconds};
 const float PULSE_GAP=${pulseDelaySeconds};
@@ -203,8 +211,10 @@ void main(){
  /* Keep the strongest thump on the wave launch, with softer taps between waves. */
  float beat=(cycle-PULSE_GAP)*4.;
  float slot=floor(beat), age=fract(beat)*.25;
- float currentTap=tapStrength(slot), previousTap=tapStrength(slot-1.);
- float stroke=currentTap*coneTap(age)+previousTap*coneTap(age+.25);
+ // While the preview plays, the orb answers the song's kick instead of the decorative rhythm.
+ float listeningAny=max(audioSides.x,audioSides.y);
+ float currentTap=tapStrength(slot)*(1.-listeningAny), previousTap=tapStrength(slot-1.)*(1.-listeningAny);
+ float stroke=currentTap*coneTap(age)+previousTap*coneTap(age+.25)+.2*audioKick;
  vec2 imageLocal=(uv-moon)*vec2(aspect,1.)/radius;
  float imageDistance=length(imageLocal);
  vec2 local=imageLocal/(${LANDSCAPE_ORB_DRAWN_SCALE}*(1.+.15*stroke*(1.-orbPress)-.014*orbPress));
@@ -331,9 +341,27 @@ void main(){
    col+=max(vec3(0.),1.-col)*haloTint*(.34*halo*skyMask*outside);
   }
  }
- /* Keep the original face proportions with the two dots on a horizontal axis. */
+ /* The A/B preview lights the ridge traces on the side playing: red for Sound A on the left,
+    blue for Sound B on the right. Bass lights the tall outer peaks and treble the hills by the
+    valley. The light is read from the still artwork, so the image itself never moves or stretches. */
+ float listening=mix(audioSides.x,audioSides.y,step(.5,uv.x))*smoothstep(.10,.17,mountainSide)*outside;
+ if(!panorama&&listening>.002&&uv.y<ridgeFoot){
+  float level=texture2D(audioSpectrum,vec2(.5/64.+(63./64.)*clamp((.5-mountainSide)/.39,0.,1.),.5)).r;
+  // A glow rises above each trace, taller as its band gets louder.
+  float reach=.003+.020*level, aura=0.;
+  for(int k=1;k<=4;k++){
+   vec2 below=uv+vec2(0.,reach*.25*float(k));
+   vec3 source=texture2D(artwork,below).rgb;
+   float line=sat(source)*smoothstep(.40,.76,max(source.r,max(source.g,source.b)))
+     *smoothstep(horizon-.29,horizon-.15,below.y)*(1.-smoothstep(ridgeFoot-.035,ridgeFoot,below.y));
+   aura=max(aura,line*(1.-.2*float(k)));
+  }
+  float light=trace*(.10+1.15*level*level)+aura*(.12+.85*level)*(1.-trace);
+  col+=max(vec3(0.),1.-col)*crestTint*listening*light;
+ }
+ /* Red on the left and blue on the right, with the two dots on a vertical axis, like the A and B sides. */
  if(disc>0.){
-  vec2 face=vec2(-local.y,local.x);
+  vec2 face=local;
   float leftDot=length(face-vec2(0.,-.5)), rightDot=length(face-vec2(0.,.5));
   float colorEdge=max(min(face.x,leftDot-.5),.5-rightDot);
   const float seamWidth=.008;
@@ -380,6 +408,9 @@ void main(){
 }
 `;
 
+/** Levels the homepage A/B preview publishes; spectrum holds 64 bands, 0 to 255, bass first. */
+export type LandscapeAudio = { left: number; right: number; kick: number; spectrum: Uint8Array };
+
 export type LandscapeRenderer = {
   setRunning: (value: boolean) => void;
   resize: () => void;
@@ -392,7 +423,8 @@ export function createLandscapeRenderer(
   canvas: HTMLCanvasElement,
   image: HTMLImageElement,
   ready: (value: boolean) => void,
-  { maxWidth = 1280, maxHeight = 800, getArtworkAnchor = () => .25, stillSky, panorama = false }: {
+  { maxWidth = 1280, maxHeight = 800, getArtworkAnchor = () => .25, stillSky, panorama = false, audio }: {
+    audio?: LandscapeAudio;
     maxWidth?: number;
     maxHeight?: number;
     getArtworkAnchor?: () => number;
@@ -406,7 +438,8 @@ export function createLandscapeRenderer(
   let program: WebGLProgram | null = null, buffer: WebGLBuffer | null = null, texture: WebGLTexture | null = null;
   let crest: WebGLTexture | null = null;
   let skyTexture: WebGLTexture | null = null;
-  const release = () => { if (skyTexture) gl.deleteTexture(skyTexture); if (crest) gl.deleteTexture(crest); if (buffer) gl.deleteBuffer(buffer); if (texture) gl.deleteTexture(texture); if (program) gl.deleteProgram(program); for (const shader of shaders) gl.deleteShader(shader); };
+  let spectrumTexture: WebGLTexture | null = null;
+  const release = () => { if (spectrumTexture) gl.deleteTexture(spectrumTexture); if (skyTexture) gl.deleteTexture(skyTexture); if (crest) gl.deleteTexture(crest); if (buffer) gl.deleteBuffer(buffer); if (texture) gl.deleteTexture(texture); if (program) gl.deleteProgram(program); for (const shader of shaders) gl.deleteShader(shader); };
   try {
     const compile = (kind: number, source: string) => {
       const shader = gl.createShader(kind); if (!shader) throw new Error("Decorative shader unavailable");
@@ -452,8 +485,21 @@ export function createLandscapeRenderer(
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.uniform1i(gl.getUniformLocation(program, "stillSky"), 2);
     }
-    gl.activeTexture(gl.TEXTURE0);
-    const uniforms = Object.fromEntries(["imageSize","viewSize","artworkAnchorY","time","rhythmLength","rhythmStrengths[0]"].map(name => [name, gl.getUniformLocation(program!, name)]));
+    if (audio) {
+      // Only the homepage passes the preview's levels; other renderers keep their original textures.
+      spectrumTexture = gl.createTexture();
+      if (!spectrumTexture) throw new Error("Decorative spectrum unavailable");
+      gl.activeTexture(gl.TEXTURE3);
+      gl.bindTexture(gl.TEXTURE_2D, spectrumTexture);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 64, 1, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, new Uint8Array(64));
+      gl.uniform1i(gl.getUniformLocation(program, "audioSpectrum"), 3);
+      gl.activeTexture(gl.TEXTURE0);
+    }
+    const uniforms = Object.fromEntries(["imageSize","viewSize","artworkAnchorY","time","rhythmLength","rhythmStrengths[0]","audioSides","audioKick"].map(name => [name, gl.getUniformLocation(program!, name)]));
     let rhythm = rhythmPatterns.length - 1; // Open with the double-tap groove.
     let nextRhythmChange = rhythmChangeSeconds + pulseDelaySeconds;
     const strengths = new Float32Array(16);
@@ -466,7 +512,18 @@ export function createLandscapeRenderer(
     };
     sendRhythm();
     let running = false, disposed = false, loaded = false, frame = 0, last = 0, elapsed = 0;
-    const draw = () => { if (!loaded || disposed || gl.isContextLost()) return; gl.uniform1f(uniforms.time, elapsed); gl.drawArrays(gl.TRIANGLES, 0, 6); };
+    // The preview's levels only matter while one of its sides is lit.
+    const listening = () => !!audio && audio.left + audio.right > .002;
+    const sendAudio = () => {
+      if (!audio) return;
+      gl.uniform2f(uniforms.audioSides, audio.left, audio.right);
+      gl.uniform1f(uniforms.audioKick, audio.kick);
+      if (!listening()) return;
+      gl.activeTexture(gl.TEXTURE3);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 64, 1, gl.LUMINANCE, gl.UNSIGNED_BYTE, audio.spectrum.subarray(0, 64));
+      gl.activeTexture(gl.TEXTURE0);
+    };
+    const draw = () => { if (!loaded || disposed || gl.isContextLost()) return; sendAudio(); gl.uniform1f(uniforms.time, elapsed); gl.drawArrays(gl.TRIANGLES, 0, 6); };
     const resize = () => {
       if (disposed) return;
       const rect = canvas.getBoundingClientRect();
@@ -479,7 +536,8 @@ export function createLandscapeRenderer(
     const tick = (now: number) => {
       frame = 0; if (!running || disposed || !loaded || document.hidden || gl.isContextLost()) return;
       if (!last) last = now;
-      if (now - last >= 1000 / 24) {
+      // 24 frames a second at rest; the display rate (up to 60) while the ridge lines follow music.
+      if (now - last >= (listening() ? 1000 / 60 - 1 : 1000 / 24)) {
         elapsed += Math.min(now - last, 100) / 1000;
         last = now;
         if (elapsed >= nextRhythmChange) {

@@ -85,7 +85,7 @@ function entriesFor(trials: Trial[], runs: PersonalRun[], measurements: Measurem
   return [...trialEntries, ...personalEntries].sort((a, b) => b.at - a.at);
 }
 
-const modeLabel = (trial: Trial) => trial.mode === "blind" ? "Blind Research · Listening Pool" : trial.mode === "bring" ? "Blind Research · Own music" : "Open Shootout";
+const modeLabel = (trial: Trial) => trial.mode === "blind" ? "Blind tests · Listening Pool" : trial.mode === "bring" ? "Blind tests · Own music" : "Open Shootout";
 const dayKey = (time: number) => new Date(time).toLocaleDateString();
 const isDistinct = (entry: Entry) => entry.pair[0] !== entry.pair[1] && !(entry.kind === "trial" && entry.trial.catchTrial);
 const isAnswered = (entry: Entry) => !!entry.result && entry.result !== "skip";
@@ -289,13 +289,13 @@ export default function ResultsProfile({ trials, measurements, onDeleteBrowser }
     </div>
     <section className="private-list collection-results-panel" aria-label={mode === "personal" ? "Personal Tournament history" : "Trials and results"}>
       <h2>{mode === "personal" ? "Personal Tournament history" : "Trials and results"}</h2>
-      <p className="footnote">{mode === "personal" ? "Individual choices from your saved tournament setups. " : "Your saved Blind Research and Open Shootout choices. "}
+      <p className="footnote">{mode === "personal" ? "Individual choices from your saved tournament setups. " : "Your saved blind test and Open Shootout choices. "}
         <a href={mode === "personal" ? "/shootout/personal" : "/my-data"}>{mode === "personal" ? "Open Personal Tournament" : "Manage submitted data"}</a>
       </p>
       {mode === "personal" && personal.error && <p role="alert">Saved tournament progress could not be read.</p>}
       <div className="collection-result-filters">
         {mode === "trials" && <label>Shootout<select value={test} onChange={event => { setTest(event.currentTarget.value); setMeasurement(""); setDate(""); setTarget(""); setLimit(PAGE_SIZE); }}>
-          <option value="">All Blind &amp; Open trials</option><option value="blind">Blind Research · Listening Pool</option><option value="bring">Blind Research · Own music</option><option value="open">Open Shootout</option>
+          <option value="">All Blind &amp; Open trials</option><option value="blind">Blind tests · Listening Pool</option><option value="bring">Blind tests · Own music</option><option value="open">Open Shootout</option>
         </select></label>}
         <label>Headphone measurement<select value={activeMeasurement} onChange={event => { setMeasurement(event.currentTarget.value); setDate(""); setTarget(""); setLimit(PAGE_SIZE); }}>
           <option value="">All measurements</option>

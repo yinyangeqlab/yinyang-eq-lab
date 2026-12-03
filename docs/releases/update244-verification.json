@@ -1,0 +1,59 @@
+{
+  "update": 244,
+  "sourceCommit": "9633bc2acbc54f27cd5a45a8043157e19c695623",
+  "deploymentVerification": {
+    "at": "2026-12-02T10:15:20.395526Z",
+    "update": 244,
+    "revision": "9633bc2acbc54f27cd5a45a8043157e19c695623",
+    "deploymentVerified": true,
+    "migrations": [],
+    "cpuMs": 5000,
+    "abuseBindings": 6,
+    "publicWorkerUrls": false,
+    "guardedRollout": true,
+    "maintenanceDisabled": true,
+    "ownerOnlyMaintenance": false,
+    "previousSourceVerified": "c767950f91297ef8ac2f6646fa57646767491f17",
+    "nonAppResourcesUnchanged": true,
+    "infrastructureDrift": false,
+    "productionAdminSessionUsed": false,
+    "newDataExport": false,
+    "matchingWorkerModules": 428,
+    "matchingHomepageAndSharedClientAssets": 108,
+    "versionHistoryEntries": 244,
+    "protectedRecordingAccessRetained": true,
+    "adminAccessProtectionVerified": true,
+    "affectedPagesVerified": true,
+    "previewAudioAssetsVerified": true,
+    "syncEntryPointsVerified": true,
+    "unauthenticatedSyncAccessRefused": true,
+    "publishedFitterSha256": "c7789fff5163b04b3756143e5012e187377a81bf1ab9717546005e33e5e71649",
+    "publishedFitterFilesVerified": 3,
+    "update243VersionLinksVerified": true
+  },
+  "browserVerification": {
+    "productionAdminSessionUsed": false,
+    "authenticatedProductionChecks": [],
+    "liveHomepageBrowserVerificationPending": true,
+    "localPackagedPagesVerified": true,
+    "revision": "9633bc2acbc54f27cd5a45a8043157e19c695623",
+    "homepageVerified": true,
+    "versionLinksVerified": true,
+    "noContributions": true,
+    "viewportsCssPx": [
+      1024,
+      375
+    ],
+    "nativePopupPixelsVerified": false,
+    "physicalAudioVerified": false,
+    "notes": "Local packaged pages, empty local database, built-in browser on 127.0.0.1 only; no production session. Version page: update244 current; update243 entry shows GitHub release, commit 14679f2 and compare links, no horizontal overflow. Homepage shows v244 Beta without the admin sign-in link."
+  },
+  "candidateVerification": {
+    "sourceRevision": "9633bc2acbc54f27cd5a45a8043157e19c695623",
+    "regressionSuitesPassed": 129,
+    "regressionSuitesFailed": 0,
+    "publicOnlyPackage": false,
+    "protectedRecordings": 224
+  },
+  "recoveryRegistrationPending": true
+}

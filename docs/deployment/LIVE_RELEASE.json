@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "f66cada72efa784dc47afa0b8c5ee5f0e91c084d",
+  "baselineCommit": "c767950f91297ef8ac2f6646fa57646767491f17",
   "cpuLimitMs": 5000,
   "documentationFiles": [
     {
@@ -7,18 +7,18 @@
       "sha256": "bf2fae56c0d9e5372dfea2875100e2cc4802f918a7f709e8d2050ebac7c7f085"
     }
   ],
-  "evidence": "docs/releases/update243-verification.json",
+  "evidence": "docs/releases/update244-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "release/navigation-restore-243",
+    "branch": "release/fitter-ranking-244",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "c767950f91297ef8ac2f6646fa57646767491f17",
+    "implementationCommit": "9633bc2acbc54f27cd5a45a8043157e19c695623",
     "publicationAuthorized": true,
     "publicationSeparateFromDeployment": true,
-    "publishedSourceCommit": "14679f22552e1a1ec933238aa04ab26376e70f02",
+    "publishedSourceCommit": "ccc2b110554bf39c304fc331cf9d6e866b24350e",
     "pushed": true,
-    "releaseTag": "update243",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update243",
+    "releaseTag": "update244",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update244",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -57,22 +57,22 @@
     "nextScheduledRunMayRefuseBaselineMismatch": false,
     "previousSchemaUpdate": 232,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 243,
-    "sourceBaselineVerifiedAt": "2026-12-01T12:19:06Z",
+    "sourceBaselineUpdate": 244,
+    "sourceBaselineVerifiedAt": "2026-12-02T13:22:16Z",
     "sourceOnlyHandoverPending": false,
-    "update243SourceOnlyHandover": {
+    "update244SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update243-recovery-verification.json",
+      "evidence": "docs/releases/update244-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "The sidebar returns with its edge arrow, and a switch shows a one-row top bar instead. The header has a version pill and a grouped Settings menu. Homepage tool cards name their actions, site help opens over the page, and the landscape aurora shows again.",
+  "scope": "Auto EQ in YYEQ5K and YinYang Phone EQ scores each generated fit the way Personal EQ Tuning does, after aligning the overall level. A fit that only differs in volume is no longer marked as less accurate, so All-Band Fit is recommended when it follows your target most closely.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "release/navigation-restore-243",
-  "sourceCommit": "c767950f91297ef8ac2f6646fa57646767491f17",
-  "update": 243,
-  "verifiedAt": "2026-12-01T08:07:40.683388Z",
+  "sourceBranch": "release/fitter-ranking-244",
+  "sourceCommit": "9633bc2acbc54f27cd5a45a8043157e19c695623",
+  "update": 244,
+  "verifiedAt": "2026-12-02T10:15:20.395526Z",
   "version": "0.2.0-beta.1"
 }

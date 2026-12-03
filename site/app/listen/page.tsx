@@ -12,7 +12,7 @@ const modeGroups = [
         data: "Starting asks you to review participation choices. Picks stay in this browser unless you enable optional sharing or Sync.",
       },
       {
-        id: "blind", title: "Blind Research", href: "/shootout?mode=blind", action: "Contribute a blind comparison",
+        id: "blind", title: "Blind tests", href: "/shootout?mode=blind", action: "Contribute a blind comparison",
         description: "Compare sound settings without seeing their names.",
         data: "Agreement is required to submit. Eligible choices count in Research Rankings. Personal audio files stay on your device.",
       },
@@ -60,11 +60,11 @@ export default function ListenPage() {
       </div>
       <details className="welcome-ranking-guide" id="ranking-guide"><summary>How results and sharing work</summary><dl>
         <div><dt>Your Personal results</dt><dd>Your ranking is based on the sounds and music you have tried. Your favorites can change as you listen more. You can separately opt into private owner research or the Community Preferences pilot.</dd></div>
-        <div><dt>Research Rankings</dt><dd>Shared preferences from eligible Blind Research comparisons. They describe participating listeners’ choices; the top setting may not be your favorite. Library songs and your own music contribute to the combined rankings, with separate source filters.</dd></div>
+        <div><dt>Research Rankings</dt><dd>Shared preferences from eligible blind test comparisons. They describe participating listeners’ choices; the top setting may not be your favorite. Library songs and your own music contribute to the combined rankings, with separate source filters.</dd></div>
         <div><dt>Community Preferences</dt><dd>An optional research pilot with its own sharing permission. Public numerical results are withheld until independent listener validation and privacy review; earlier private-only contributions stay private.</dd></div>
         <div><dt>Open Comparison and your data</dt><dd>No public ranking votes. Choices involving approved settings can enter private owner research under the existing agreement; comparisons involving private settings stay local. Sharing song details from your own files is optional.</dd></div>
       </dl><p><a href="/my-data">Review your sharing choices</a> · <a href="/privacy">Read the privacy notice</a> · <a href="/community-preferences">About the research pilot</a></p></details>
-      <details className="welcome-ranking-guide"><summary>More help with your first comparison</summary><p>Both sounds use the same headphones and song. Personal and Blind Research keep setting names hidden while you choose. Volume can still differ between settings, so use a comfortable listening level.</p><p><a href="/shortcuts">Open the step-by-step listening guide</a> · <a href="/glossary/methodology">Listening and EQ methodology</a></p></details>
+      <details className="welcome-ranking-guide"><summary>More help with your first comparison</summary><p>Both sounds use the same headphones and song. Personal tournaments and blind tests keep setting names hidden while you choose. Volume can still differ between settings, so use a comfortable listening level.</p><p><a href="/shortcuts">Open the step-by-step listening guide</a> · <a href="/glossary/methodology">Listening and EQ methodology</a></p></details>
     </section>
 
 </main>;}

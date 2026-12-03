@@ -355,7 +355,6 @@
   #first-listen-home .wallpaper-summary-copy { display:contents; }
   #first-listen-home .wallpaper-summary-copy strong { grid-column:2; grid-row:1; }
   #first-listen-home .wallpaper-summary-copy span { grid-column:1/-1; grid-row:2; line-height:1.45; }
-  #first-listen-home .welcome-wallpaper-toggle > svg { grid-column:3; grid-row:1; }
   #first-listen-home .wallpaper-swatch { aspect-ratio:1.6; }
 }
 
@@ -400,3 +399,296 @@
   .alpha-app[data-alpha-nav=topbar] #first-listen-home .landscape .welcome-art { --welcome-art-anchor: 53%; }
   .alpha-app[data-alpha-nav=topbar] #first-listen-home .landscape .welcome-landscape-flights { transform: translate(-50%, -15%); }
 }
+
+/* Homepage ideas (preview): the A/B preview ends with a reveal and a next step. */
+#first-listen-home .sample-reveal-toggle {
+  margin-top: 12px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid #536972;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  font-size: 16px;
+  font-weight: 600;
+}
+#first-listen-home .sample-reveal-toggle:hover { background: #20343c; }
+#first-listen-home .sample-reveal { margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+#first-listen-home .sample-reveal dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+#first-listen-home .sample-reveal dl > div { padding-left: 11px; border-left: 3px solid var(--sound-a); }
+#first-listen-home .sample-reveal dl > div[data-sound="B"] { border-left-color: var(--sound-b); }
+#first-listen-home .sample-reveal dt { font-size: 16px; font-weight: 600; }
+#first-listen-home .sample-reveal dd { margin: 2px 0 0; color: var(--soft); font-size: 15px; line-height: 1.35; }
+#first-listen-home .sample-reveal p { margin-top: 12px; max-width: 54ch; color: var(--soft); font-size: 15px; line-height: 1.45; }
+#first-listen-home .sample-next {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: .55em 1em;
+  border-radius: 6px;
+  background: var(--mint);
+  color: #0a2529;
+  font-weight: 600;
+}
+#first-listen-home .sample-next:hover { background: #cefff4; }
+@container first-listen (max-width: 380px) {
+  #first-listen-home .sample-reveal dl { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* All four tool cards keep the same size. The two personal tools lead through filled buttons;
+   Compare EQs and Contribute keep the outlined action. */
+#first-listen-home .destination-panel[data-lead] .destination-action {
+  border-color: var(--mint);
+  background: var(--mint);
+  color: #0a2529;
+}
+#first-listen-home .destination-panel[data-lead]:is(:hover, :focus-visible) .destination-action { border-color: #cefff4; background: #cefff4; }
+
+/* The Android download is an outline button so the listening tools lead. */
+#first-listen-home .home-manager-download {
+  border: 1px solid #6fbfb4;
+  background: transparent;
+  color: var(--mint);
+}
+#first-listen-home .home-manager-download:hover { background: #12302e; color: #cefff4; }
+
+/* The wallpaper row names its action beside the chevron. */
+#first-listen-home .wallpaper-toggle-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mint);
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#first-listen-home .welcome-wallpaper-toggle:hover .wallpaper-toggle-action span { text-decoration: underline; text-underline-offset: .22em; }
+@container first-listen (max-width: 620px) {
+  #first-listen-home .welcome-wallpaper-toggle { grid-template-columns: 62px minmax(0, 1fr); }
+  #first-listen-home .welcome-wallpaper-toggle > .wallpaper-toggle-action { grid-column: 1 / -1; grid-row: 3; justify-self: start; }
+}
+
+/* Light theme: the landscape art stays as it is; everything below it uses light surfaces. */
+[data-site-theme="light"] #first-listen-home {
+  color-scheme: light;
+  --base: var(--site-light-page);
+  --surface: var(--site-light-surface);
+  --rule: var(--site-light-line);
+  --fg: var(--site-light-ink);
+  --soft: var(--site-light-muted);
+  --mint: var(--site-light-accent);
+}
+[data-site-theme="light"] #first-listen-home .lead { color: var(--site-light-ink); }
+[data-site-theme="light"] #first-listen-home #transport { border-color: #7d969c; }
+[data-site-theme="light"] #first-listen-home :is(#transport, .sample-reveal-toggle):hover { background: var(--site-light-hover); }
+[data-site-theme="light"] #first-listen-home .sample-reveal-toggle { border-color: #7d969c; }
+/* Selection: a dark 3px inner border on the unchanged fill (3.3:1 on blue, 3.7:1 on red, 15:1 on the page). */
+[data-site-theme="light"] #first-listen-home .channels button[aria-pressed="true"],
+[data-site-theme="light"] #first-listen-home .channels button:active {
+  background: var(--channel-fill);
+  border-color: #0a1418;
+}
+/* The unchanged red keeps its dark label (4.9:1); white would be 4.0:1. */
+[data-site-theme="light"] #first-listen-home .channels [data-side="A"]:is([aria-pressed="true"], :active) { color: #14080c; }
+[data-site-theme="light"] #first-listen-home #sample-status:not(.sr-only) { color: #9a3d12; }
+[data-site-theme="light"] #first-listen-home :is(:focus-visible, .rail:focus-within) { outline-color: #8a5a00; }
+[data-site-theme="light"] #first-listen-home .scene-controls button { color: var(--site-light-muted); }
+[data-site-theme="light"] #first-listen-home .scene-controls button:hover:enabled .scene-control-face,
+[data-site-theme="light"] #first-listen-home .scene-controls button:focus-visible .scene-control-face { color: var(--site-light-ink); }
+[data-site-theme="light"] #first-listen-home .destination-grid { border-color: var(--site-light-line); background: var(--site-light-line); }
+[data-site-theme="light"] #first-listen-home .destination-panel { background: var(--site-light-surface); color: var(--site-light-ink); }
+[data-site-theme="light"] #first-listen-home .destination-panel:is(:hover, :focus-visible) { background: var(--site-light-soft); }
+[data-site-theme="light"] #first-listen-home .destination-action { border-color: #7d969c; background: var(--site-light-surface); color: var(--site-light-accent); }
+[data-site-theme="light"] #first-listen-home .destination-panel:is(:hover, :focus-visible) .destination-action { border-color: var(--site-light-accent); background: var(--site-light-hover); }
+[data-site-theme="light"] #first-listen-home .destination-panel[data-lead] .destination-action,
+[data-site-theme="light"] #first-listen-home .sample-next { border-color: var(--site-light-accent); background: var(--site-light-accent); color: #fff; }
+[data-site-theme="light"] #first-listen-home .destination-panel[data-lead]:is(:hover, :focus-visible) .destination-action,
+[data-site-theme="light"] #first-listen-home .sample-next:hover { border-color: #084a44; background: #084a44; }
+[data-site-theme="light"] #first-listen-home .home-manager-download { border-color: var(--site-light-accent); }
+[data-site-theme="light"] #first-listen-home .home-manager-download:hover { background: var(--site-light-hover); color: #084a44; }
+[data-site-theme="light"] #first-listen-home .welcome-wallpapers :is(select, option, optgroup) { color-scheme: light; background: var(--site-light-surface); color: var(--site-light-ink); }
+
+
+/* Artwork controls: two small icons in the artwork's corner (flying carpets, pause), faint until you
+   point at the art or tab to them. Touch screens, with no hover, keep them a little more visible. */
+#first-listen-home .scene-corner {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  display: flex;
+  gap: 6px;
+  opacity: .4;
+  transition: opacity .2s ease;
+}
+#first-listen-home .stage-art:hover .scene-corner,
+#first-listen-home .scene-corner:focus-within { opacity: 1; }
+#first-listen-home .scene-corner button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(4 10 14 / .5);
+  color: #f3fbfa;
+}
+#first-listen-home .scene-corner button svg { width: 14px; height: 14px; }
+#first-listen-home .scene-corner button:is(:hover, :focus-visible):enabled { background: rgb(4 10 14 / .8); }
+#first-listen-home .scene-corner button[aria-pressed="true"] { color: #ffe2a6; }
+#first-listen-home .scene-corner button:disabled { opacity: .45; cursor: default; }
+@media (hover: none) { #first-listen-home .scene-corner { opacity: .75; } }
+@media (prefers-reduced-motion: reduce) { #first-listen-home .scene-corner { transition: none; } }
+
+/* Miscellaneous page: the Android apps and wallpapers, on the homepage's styles. */
+#first-listen-home.misc-page { padding-block: clamp(20px, 3cqw, 40px) 28px; }
+#first-listen-home .misc-title { margin-bottom: clamp(14px, 2cqw, 24px); font-size: clamp(30px, 3.4cqw, 44px); font-weight: 600; letter-spacing: -.03em; line-height: 1.1; }
+
+/* The A/B stage: the headline sits above; the stage below holds the whole artwork (uncropped) and
+   the player on a black strip beneath. The stage keeps its night palette in both themes. */
+#first-listen-home .first { grid-template-columns: minmax(0, 1fr); gap: clamp(14px, 1.8cqw, 22px); }
+#first-listen-home .intro h1 { max-width: none; }
+#first-listen-home .player.stage {
+  --fg: #edf7f5; --soft: #b2c4c9; --rule: #2c3d45; --mint: #9ee9df; --base: #03070a;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--base);
+  color: var(--fg);
+  color-scheme: dark;
+}
+#first-listen-home .stage-art { position: relative; aspect-ratio: 1400 / 758; }
+#first-listen-home .stage-art .landscape {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+}
+#first-listen-home .stage-art .landscape .welcome-art { --welcome-art-anchor: 0%; }
+#first-listen-home .stage .desk { padding: clamp(12px, 1.6cqw, 20px) clamp(14px, 1.8cqw, 24px) clamp(16px, 1.8cqw, 24px); }
+#first-listen-home .stage .scene-corner { z-index: 3; }
+@container first-listen (max-width: 700px) {
+  #first-listen-home .player.stage { width: 100%; border-radius: 10px; }
+  #first-listen-home .stage .desk { padding: 12px; }
+}
+/* Light theme: the page turns light, the stage stays night. */
+[data-site-theme="light"] #first-listen-home .player.stage {
+  --fg: #edf7f5; --soft: #b2c4c9; --rule: #2c3d45; --mint: #9ee9df; --base: #03070a;
+  color-scheme: dark;
+}
+[data-site-theme="light"] #first-listen-home .stage :is(#transport, .sample-reveal-toggle) { border-color: #536972; }
+[data-site-theme="light"] #first-listen-home .stage :is(#transport, .sample-reveal-toggle):hover { background: #20343c; }
+[data-site-theme="light"] #first-listen-home .stage .channels button[aria-pressed="true"],
+[data-site-theme="light"] #first-listen-home .stage .channels button:active {
+  background: color-mix(in srgb, var(--channel-fill) 76%, #111921);
+  border-color: var(--fg);
+  color: #fff;
+}
+[data-site-theme="light"] #first-listen-home .stage #sample-status:not(.sr-only) { color: #ffcdaf; }
+[data-site-theme="light"] #first-listen-home .stage :is(:focus-visible, .rail:focus-within) { outline-color: #ffe2a6; }
+[data-site-theme="light"] #first-listen-home .stage .sample-next { border-color: var(--mint); background: var(--mint); color: #0a2529; }
+[data-site-theme="light"] #first-listen-home .stage .sample-next:hover { border-color: #cefff4; background: #cefff4; }
+
+#first-listen-home .first > .sample-reveal-toggle { justify-self: start; margin-top: 0; }
+#first-listen-home .first > .sample-reveal { max-width: 760px; margin-top: 0; }
+
+/* The side that is playing lights up and the other side of the landscape dims: red mountains for A
+   on the left, blue for B on the right. Paused, the art returns to normal. */
+#first-listen-home .stage-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .45s ease;
+}
+#first-listen-home .stage-glow[data-glow="A"] { background: linear-gradient(to right, rgb(255 110 130 / .16), transparent 42%, rgb(2 5 8 / .5) 68%, rgb(2 5 8 / .62)); }
+#first-listen-home .stage-glow[data-glow="B"] { background: linear-gradient(to left, rgb(90 170 255 / .16), transparent 42%, rgb(2 5 8 / .5) 68%, rgb(2 5 8 / .62)); }
+#first-listen-home .stage:has(#transport[data-playing]):has([data-side="A"][aria-pressed="true"]) .stage-glow[data-glow="A"],
+#first-listen-home .stage:has(#transport[data-playing]):has([data-side="B"][aria-pressed="true"]) .stage-glow[data-glow="B"] { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { #first-listen-home .stage-glow { transition: none; } }
+:root[data-motion=reduced] #first-listen-home .stage-glow { transition: none; }
+
+/* The ridge lines on the side playing light up with the music (welcome-landscape.ts): red A on the
+   left, blue B on the right. Reduced motion (system setting or the artwork's pause) keeps the art
+   still; the lit side still shows which sound plays. */
+
+/* The playback bar is the listening pages' stereo waveform: left channel in the top lane, right in
+   the bottom. audio.js draws it on the same dark ground as components/track-waveform.tsx. */
+/* Sound A/B sit right under the art; playback (play, waveform, time) is the row below. */
+#first-listen-home .stage .timeline { grid-template-columns: 44px minmax(0, 1fr) auto; margin-block: clamp(10px, 1.2cqw, 14px) 0; }
+#first-listen-home .stage .rail { height: clamp(48px, 5cqw, 64px); border-radius: 6px; }
+#first-listen-home .stage .rail canvas { border-radius: 6px; }
+
+/* Licence credit for a library song excerpt. */
+#first-listen-home .sample-credit { margin: 10px 0 0; color: var(--soft); font-size: 13px; line-height: 1.4; }
+#first-listen-home .sample-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+#first-listen-home .sample-credit a:hover { color: var(--fg); }
+
+/* Stage size: the headline, the whole artwork and the player share one width, as large as the
+   window allows in both directions, centred in the page. home-content.tsx measures
+   --stage-reserve, the height of everything on the first screen except the art. */
+#first-listen-home .first {
+  width: min(100%, max(min(100%, 440px), calc((100svh - var(--stage-reserve, 380px)) * 1400 / 758)));
+  margin-inline: auto;
+  container-type: inline-size;
+}
+/* The headline scales with the stage, not the page, so it stays on one line and leaves the
+   height to the art. Phones keep their own size above. */
+@container first-listen (min-width: 701px) {
+  #first-listen-home .intro h1 { max-width: none; font-size: clamp(32px, 5.2cqi, 64px); }
+}
+
+/* Listening tools as an explainer: each tool is a row with its card on one side and a full
+   description on the other, alternating sides down the page. Phones stack card, then text. */
+#first-listen-home .home-tools { padding-block: clamp(28px, 4cqw, 56px) 0; }
+#first-listen-home .tools-intro { max-width: 64ch; margin-bottom: clamp(24px, 3.4cqw, 48px); }
+#first-listen-home .tools-intro > h2 { font-size: clamp(28px, 3cqw, 40px); font-weight: 600; line-height: 1.1; letter-spacing: -.025em; }
+#first-listen-home .tools-intro p { margin: 12px 0 0; color: var(--soft); font-size: clamp(16px, 1.35cqw, 19px); line-height: 1.55; }
+#first-listen-home .tool-rows { display: grid; gap: clamp(36px, 5.5cqw, 88px); margin-bottom: clamp(40px, 5cqw, 72px); }
+#first-listen-home .tool-row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: clamp(24px, 4.5cqw, 72px); }
+#first-listen-home .tool-row:nth-child(even) { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+#first-listen-home .tool-row:nth-child(even) > .destination-panel { order: 2; }
+#first-listen-home .tool-row .destination-panel {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(14px, 1.6cqw, 22px);
+  padding: clamp(18px, 2cqw, 28px);
+  border: 1px solid #38454a;
+  border-radius: 12px;
+}
+#first-listen-home .tool-row .destination-art { width: 100%; border-radius: 8px; background: #0b1519; }
+#first-listen-home .tool-row .destination-copy p { max-width: none; }
+#first-listen-home .tool-details { max-width: 62ch; }
+#first-listen-home .tool-details > p { margin: 0; font-size: clamp(16px, 1.3cqw, 18px); line-height: 1.6; }
+#first-listen-home .tool-details > p + p { margin-top: .8em; }
+#first-listen-home .tool-details .tool-idea { margin-top: 1em; color: var(--soft); }
+#first-listen-home .tool-details .tool-idea strong { color: var(--fg); font-weight: 600; }
+#first-listen-home .tool-points { margin: 1em 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+#first-listen-home .tool-points li { position: relative; padding-left: 18px; color: var(--soft); font-size: clamp(15px, 1.2cqw, 17px); line-height: 1.5; }
+#first-listen-home .tool-points li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 6px; height: 6px; border-radius: 50%; background: var(--mint); }
+@container first-listen (max-width: 760px) {
+  #first-listen-home .tool-row, #first-listen-home .tool-row:nth-child(even) { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  #first-listen-home .tool-row:nth-child(even) > .destination-panel { order: 0; }
+  #first-listen-home .tool-row .destination-art { width: 100%; }
+}
+[data-site-theme="light"] #first-listen-home .tool-row .destination-panel { border-color: var(--site-light-line); }
+[data-site-theme="light"] #first-listen-home .tool-row .destination-art { background: #13252b; }
+
+/* Everything else on the site, one line each. */
+#first-listen-home .home-more { padding-block: 0 clamp(32px, 4cqw, 56px); }
+#first-listen-home .home-more > h2 { margin-bottom: clamp(14px, 1.6cqw, 20px); font-size: clamp(24px, 2.4cqw, 32px); font-weight: 600; line-height: 1.1; letter-spacing: -.02em; }
+#first-listen-home .more-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 1px; margin: 0; padding: 0; list-style: none; border: 1px solid #38454a; border-radius: 12px; overflow: hidden; background: #38454a; }
+#first-listen-home .more-grid a { display: grid; gap: 4px; height: 100%; padding: 16px 18px; background: #101b20; color: var(--fg); text-decoration: none; }
+#first-listen-home .more-grid a:is(:hover, :focus-visible) { background: #1b2a30; }
+#first-listen-home .more-grid a:focus-visible { outline-offset: -3px; }
+#first-listen-home .more-grid strong { font-size: 17px; font-weight: 600; }
+#first-listen-home .more-grid span { color: var(--soft); font-size: 15px; line-height: 1.45; }
+[data-site-theme="light"] #first-listen-home .more-grid { border-color: var(--site-light-line); background: var(--site-light-line); }
+[data-site-theme="light"] #first-listen-home .more-grid a { background: var(--site-light-surface); }
+[data-site-theme="light"] #first-listen-home .more-grid a:is(:hover, :focus-visible) { background: var(--site-light-soft); }

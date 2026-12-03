@@ -182,7 +182,7 @@ export const helpTopics: readonly HelpTopic[] = [
   {
     id: "personal-privacy", title: "Where do Personal Tournament choices go?", href: data, targets: ["#data-sharing", "a[href='/participation?review=1&return_to=/my-data']"],
     terms: "does personal tournament count for rankings; are my personal votes shared; do personal results go public; is my tournament private; does my song upload to research; can people see what I chose in my private bracket; what is community preferences; share personal tournament choices",
-    steps: ["Personal Tournament saves progress in your browser. Optional Personal research sharing covers future eligible choices for private research and reviewed Community group results. Personal choices are separate from the Blind Research rankings.", "Review the saved Personal research sharing choice in My data. Local audio bytes are not sent through Personal research sharing."],
+    steps: ["Personal Tournament saves progress in your browser. Optional Personal research sharing covers future eligible choices for private research and reviewed Community group results. Personal choices are separate from the blind test rankings.", "Review the saved Personal research sharing choice in My data. Local audio bytes are not sent through Personal research sharing."],
   },
   {
     id: "submissions", title: "Find or delete a submitted record", href: data, targets: ["#data-submissions input", "#data-submissions", "a[href='#data-submissions']"],
@@ -237,12 +237,12 @@ export const helpTopics: readonly HelpTopic[] = [
   {
     id: "open-loudness", title: "Set track normalization in Open Comparison", href: "/shootout?mode=open", targets: [".shootout-view[data-mode='open'] select[aria-label='Track loudness target']", ".shootout-view[data-mode='open'] .shootout-setup-toggle"],
     terms: "normalization in open comparison; open comparison loudness; normalization; normalisation; loudness normalization; normalize open comparison track; adjust lufs in open; how do i make the volumes even",
-    steps: ["In Open Comparison, use Track loudness target in the listening setup. Choose −14, −16, or −18 LUFS, or Normalization off.", "Blind Research uses a fixed −16 LUFS source target. Preference Tuning has a separate option to match levels between EQ versions."],
+    steps: ["In Open Comparison, use Track loudness target in the listening setup. Choose −14, −16, or −18 LUFS, or Normalization off.", "Blind tests use a fixed −16 LUFS source target. Preference Tuning has a separate option to match levels between EQ versions."],
   },
   {
-    id: "research-loudness", title: "Understand locked loudness in Blind Research", href: "/shootout?mode=blind", targets: [".shootout-view:not([data-mode='open']) .loudness-locked-value", ".shootout-view:not([data-mode='open']) .shootout-setup-toggle"],
-    terms: "normalization in blind research; blind research loudness; normalization; normalisation; loudness normalization; loudness locked; why cant i change lufs; fixed loudness; volume adjustment stuck at one number; ranked loudness settings",
-    steps: ["Blind Research uses a fixed −16 LUFS source loudness target. It shows Locked in the listening setup so research comparisons use the same source target.", "If you want to choose a different source level, use Open Comparison or Personal Tournament."],
+    id: "research-loudness", title: "Understand locked loudness in blind tests", href: "/shootout?mode=blind", targets: [".shootout-view:not([data-mode='open']) .loudness-locked-value", ".shootout-view:not([data-mode='open']) .shootout-setup-toggle"],
+    terms: "normalization in blind tests; blind test loudness; normalization in blind research; blind research loudness; normalization; normalisation; loudness normalization; loudness locked; why cant i change lufs; fixed loudness; volume adjustment stuck at one number; ranked loudness settings",
+    steps: ["Blind tests use a fixed −16 LUFS source loudness target. It shows Locked in the listening setup so research comparisons use the same source target.", "If you want to choose a different source level, use Open Comparison or Personal Tournament."],
   },
   {
     id: "blind-eq-loudness", title: "Match levels in Compare EQs", href: "/eq-compare", targets: ["#eq-match-levels"],
@@ -256,8 +256,8 @@ export const helpTopics: readonly HelpTopic[] = [
   },
   {
     id: "rankings", title: "See research rankings and what counts", href: "/shootout?tab=rankings", targets: [".rankings-views"],
-    terms: "where can i see global rankings; best target rankings; public leaderboard; what votes count; blind research results; standard cohort; rankings missing; read rank table; target leaderboard; see ranks",
-    steps: ["Open Rankings in the Shootout. Check the cohort and headphone category to see what is counted. Blind Research rankings and your personal ranking answer different questions."],
+    terms: "where can i see global rankings; best target rankings; public leaderboard; what votes count; blind test results; blind research results; standard cohort; rankings missing; read rank table; target leaderboard; see ranks",
+    steps: ["Open Rankings in the Shootout. Check the cohort and headphone category to see what is counted. Blind test rankings and your personal ranking answer different questions."],
   },
   {
     id: "library", title: "Find music in the Listening Pool", href: "/music-library", targets: [".library-browse-controls"],

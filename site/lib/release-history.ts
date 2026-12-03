@@ -594,12 +594,24 @@ const update243Changes = [
   "Headings, menus, and footer links use sentence case, and each page goes by one name, such as Compare EQs, Privacy notice, My data, and Sync & devices.",
 ] as const;
 
-export const candidateChanges = [
+const update244Changes = [
   "Auto EQ in YYEQ5K and YinYang Phone EQ scores each generated fit the way Personal EQ Tuning does, after aligning the overall level. A fit that only differs in volume is no longer marked as less accurate, so All-Band Fit is recommended when it follows your target most closely.",
 ] as const;
 
+export const candidateChanges = [
+  "The homepage explains each listening tool beside its card: personal ranking, Personal EQ tuning, Compare EQs and blind tests, with one line for every other page.",
+  "The homepage preview plays a seamless 7.5-second loop of EDM Detection Mode by Kevin MacLeod. The ridge lines on the side playing light up with the music, red for Sound A and blue for Sound B, and the yin-yang pulses with the kick drum.",
+  "The artwork fills the window without cropping, with Sound A and Sound B below it and the song's waveform in the playback bar.",
+  "The yin-yang stands upright, red on the left and blue on the right, in the artwork, the logo and the browser tab icon.",
+  "The sidebar and top bar group pages into Shootouts, EQ tools, My collection and Research. Settings holds the sidebar or top bar choice and a Light or Dark theme for this browser.",
+  "Blind Research is now called Blind tests.",
+  "Miscellaneous collects the Android EQ apps and free wallpapers, and opens without signing in.",
+  "The free-text site help is hidden for now. Help & hotkeys is still in Settings.",
+] as const;
+
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 244, date: "2026-12-02", title: "Level-aligned Auto EQ fit scores", changes: candidateChanges },
+  { update: 245, date: "2026-12-03", title: "Homepage tool guide, grouped menus and themes", changes: candidateChanges },
+  { update: 244, date: "2026-12-02", title: "Level-aligned Auto EQ fit scores", changes: update244Changes, github: { commit: "ccc2b110554bf39c304fc331cf9d6e866b24350e", releaseTag: "update244" } },
   { update: 243, date: "2026-11-30", title: "Sidebar, top bar option and homepage aurora", changes: update243Changes, github: { commit: "14679f22552e1a1ec933238aa04ab26376e70f02", releaseTag: "update243" } },
   { update: 242, date: "2026-11-29", title: "Homepage and navigation", changes: update242Changes, github: { commit: "0741911d46f495be98537f7cafec74b5a944a8ce", releaseTag: "update242" } },
   { update: 241, date: "2026-11-29", title: "Personal EQ Tuning layout", changes: update241Changes },

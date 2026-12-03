@@ -122,9 +122,7 @@
   border-color: var(--site-light-line);
 }
 [data-site-theme="light"] .site-beta-notice {
-  background: #fff4d9;
-  border-color: #d8be87;
-  color: #684b28;
+  color: #5f4a2e;
 }
 [data-site-theme="light"] .site-beta-notice > strong {
   color: #65481c;
@@ -260,14 +258,14 @@
   background: #084f49;
 }
 
-/* Account and attribution tools have their own presentation. */
+/* Account and attribution pages use light surfaces too (update245); see site-light-pages.css. */
 [data-site-theme="light"] :is(.shell:not(.alpha-listening),
   .alpha-route-content:has(> :is(.curve-credits, .alpha-account))) {
-  color: #e8f0f3;
-  color-scheme: dark;
+  color: var(--site-light-ink);
+  color-scheme: light;
 }
 [data-site-theme="light"] .alpha-route-content:has(> :is(.curve-credits, .alpha-account)) {
-  background: #081418;
+  background: var(--site-light-page);
 }
 
 [data-site-theme="light"] :is(.alpha-listening, .alpha-tuning, .ear-tool, .library-page, .eq-compare, .es-root, .em-root, .generated-eq-dialog) {
@@ -385,7 +383,7 @@
 }
 
 /* The top bar's guides dropdown uses the light surface like the bar itself. */
-[data-site-theme="light"] .alpha-app[data-alpha-nav=topbar] :is(#alpha-guide-links, #alpha-tool-links) {
+[data-site-theme="light"] .alpha-app[data-alpha-nav=topbar] :is(#alpha-guide-links,#alpha-misc-links,#alpha-shootout-links,#alpha-eq-links,#alpha-collection-links,#alpha-research-links) {
   background: var(--site-light-surface);
   border-color: var(--site-light-line);
   box-shadow: 0 14px 30px #0002;
@@ -421,9 +419,88 @@
   background: var(--site-light-hover);
 }
 [data-site-theme="light"] .site-settings-panel section + section { border-color: var(--site-light-line); }
+[data-site-theme="light"] .site-theme-options { border-color: var(--site-light-line); }
+[data-site-theme="light"] .welcome-settings-link-icon { background: var(--workbench-teal-wash); color: var(--workbench-teal); }
+[data-site-theme="light"] .welcome-settings-link-icon[data-color=blue] { background: var(--workbench-blue-wash); color: var(--workbench-blue); }
+[data-site-theme="light"] .welcome-settings-link-icon[data-color=violet] { background: var(--workbench-violet-wash); color: var(--workbench-violet); }
+[data-site-theme="light"] .welcome-settings-link-icon[data-color=green] { background: var(--workbench-green-wash); color: var(--workbench-green); }
+[data-site-theme="light"] .welcome-settings-link-icon[data-color=amber] { background: var(--workbench-amber-wash); color: var(--workbench-amber); }
+[data-site-theme="light"] .site-theme-options label { color: var(--site-light-muted); }
+[data-site-theme="light"] .site-theme-options label:hover { background: var(--site-light-hover); }
+[data-site-theme="light"] .site-theme-options label:has(:checked) { background: var(--site-light-hover); color: var(--site-light-accent); box-shadow: inset 0 0 0 1px var(--site-light-accent); }
+[data-site-theme="light"] .site-theme-options label:has(:focus-visible) { outline-color: #8a5a00; }
 [data-site-theme="light"] .site-settings-group { color: var(--site-light-muted); }
 [data-site-theme="light"] .site-version-pill { color: var(--site-light-muted); border-color: var(--site-light-line); }
 [data-site-theme="light"] .site-topbar-version:is(:hover, [aria-current]) .site-version-pill { color: var(--site-light-accent); border-color: var(--site-light-accent); }
-[data-site-theme="light"] .alpha-navigation-switch { border-color: var(--site-light-line); }
-[data-site-theme="light"] .alpha-navigation-switch button { color: var(--site-light-muted); }
-[data-site-theme="light"] .alpha-navigation-switch button[aria-pressed=true] { background: var(--site-light-hover); color: var(--site-light-accent); }
+
+/* update245: light versions of areas that kept dark-theme text colors (found by a route-by-route
+   contrast audit). Values reuse the light palette above. */
+
+/* Personal tournament setup */
+[data-site-theme="light"] :is(main[data-personal-entry], .personal-entry-loading) {
+  --entry-bg: var(--site-light-page);
+  --entry-ink: var(--site-light-ink);
+  --entry-muted: var(--site-light-muted);
+  --entry-rule: var(--site-light-line);
+  --entry-mint: var(--site-light-accent);
+  color-scheme: light;
+}
+[data-site-theme="light"] #tournament-entry :is(.personal-music-fields, .entry-budget) select { border-color: #7d969c; background: var(--site-light-surface); }
+[data-site-theme="light"] #tournament-entry :is(select, option, optgroup) { color-scheme: light; background-color: var(--site-light-surface); color: var(--site-light-ink); }
+[data-site-theme="light"] #tournament-entry option:checked { background-color: var(--site-light-hover); color: var(--site-light-ink); }
+[data-site-theme="light"] #tournament-entry option:disabled { color: #66797e; }
+[data-site-theme="light"] #tournament-entry .starter-start-button:disabled { color: #4f6268; background: #e1e9e7; border-color: #a9bcb8; }
+[data-site-theme="light"] #tournament-entry .entry-reason { color: #8a4b00; }
+[data-site-theme="light"] .theme-picker legend { color: var(--site-light-muted); }
+
+/* Research and My collection headers */
+[data-site-theme="light"] .research-area-heading { color: var(--site-light-ink); }
+[data-site-theme="light"] :is(.research-area-title p, .alpha-collection-heading p) { color: var(--site-light-muted); }
+[data-site-theme="light"] :is(.research-area-heading .research-reference-links a, .research-history-link a, .alpha-collection-links a, .alpha-collection-heading > a, .alpha-legacy-library-link) { color: var(--site-light-accent); }
+[data-site-theme="light"] :is(.research-area-heading nav a, .alpha-collection-heading nav button) { border-color: var(--site-light-line); background: var(--site-light-surface); color: var(--site-light-muted); }
+[data-site-theme="light"] .research-area-heading nav a[aria-current=page] { border-color: #6a5aa8; background: #ece8f8; color: #3f3274; }
+[data-site-theme="light"] .research-area-heading nav a:hover { border-color: #8d82be; background: #f3f0fb; }
+[data-site-theme="light"] .research-area-heading a:focus-visible { outline-color: #5b4aa0; }
+[data-site-theme="light"] .alpha-collection-heading nav button[aria-pressed=true] { border-color: var(--site-light-accent); background: var(--site-light-hover); color: var(--site-light-accent); }
+[data-site-theme="light"] .alpha-collection-heading nav button:focus-visible { outline-color: var(--site-light-accent); }
+
+/* Rankings filters, notes and the listening-page footer */
+[data-site-theme="light"] .rank-tabs button { border-color: var(--site-light-line); background: var(--site-light-surface); color: var(--site-light-muted); }
+[data-site-theme="light"] .rank-tabs button.active { border-color: var(--site-light-accent); background: var(--site-light-hover); color: var(--site-light-accent); }
+[data-site-theme="light"] .count-pill { border-color: var(--site-light-line); color: var(--site-light-accent); }
+[data-site-theme="light"] .empty { border-color: var(--site-light-line); background: var(--site-light-surface); }
+[data-site-theme="light"] .empty.compact { color: var(--site-light-muted); }
+[data-site-theme="light"] .footnote { color: var(--site-light-muted); }
+[data-site-theme="light"] :is(.eyebrow, .mini-label) { color: var(--site-light-accent); }
+[data-site-theme="light"] .site-contents > footer:not(.site-data-footer) { border-color: var(--site-light-line); color: var(--site-light-muted); }
+[data-site-theme="light"] .site-contents > footer:not(.site-data-footer) span:first-child { color: var(--site-light-ink); }
+
+/* EQ fitter benchmark */
+[data-site-theme="light"] .eq-fitting-guide ul { color: var(--site-light-ink); }
+[data-site-theme="light"] :is(.fitter-ranking-controls legend, .fitter-score-table td strong) { color: var(--site-light-ink); }
+[data-site-theme="light"] :is(.fitter-ranking-options button, .catalog-search input, .catalog-result-list button) { border-color: #7d969c; background: var(--site-light-surface); color: var(--site-light-ink); }
+[data-site-theme="light"] :is(.fitter-ranking-options button, .catalog-result-list button):hover { border-color: var(--site-light-accent); }
+[data-site-theme="light"] :is(.fitter-ranking-options button[aria-pressed="true"], .catalog-result-list button[aria-pressed="true"]) { border-color: var(--site-light-accent); background: var(--site-light-hover); color: var(--site-light-accent); }
+[data-site-theme="light"] :is(.fitter-score-table caption, .fitter-score-table tfoot, .catalog-result-list button small) { color: var(--site-light-muted); }
+[data-site-theme="light"] .fitter-score-table :is(th, td) { border-color: var(--site-light-line); }
+[data-site-theme="light"] .fitter-score-table thead { background: var(--site-light-soft); color: var(--site-light-ink); }
+[data-site-theme="light"] .fitter-coverage summary { color: var(--site-light-accent); }
+
+/* Help & hotkeys */
+[data-site-theme="light"] .alpha-help-page :is(h1, h2) { color: var(--site-light-ink); }
+[data-site-theme="light"] .alpha-help-page p { color: var(--site-light-muted); }
+[data-site-theme="light"] .alpha-help-page a { color: var(--site-light-accent); }
+[data-site-theme="light"] .alpha-help-table { color: var(--site-light-ink); }
+[data-site-theme="light"] .alpha-help-table :is(th, td) { border-color: var(--site-light-line); }
+[data-site-theme="light"] .alpha-help-table th { color: var(--site-light-accent); }
+[data-site-theme="light"] .alpha-help-page kbd { border-color: #94acb0; background: var(--site-light-soft); color: var(--site-light-ink); }
+[data-site-theme="light"] .alpha-help-card { border-color: var(--site-light-line); background: var(--site-light-surface); }
+[data-site-theme="light"] .alpha-display-preferences :is(label, .alpha-navigation-style) { border-color: var(--site-light-line); }
+[data-site-theme="light"] .alpha-display-preferences :is(label strong, .alpha-navigation-style legend) { color: var(--site-light-ink); }
+[data-site-theme="light"] .alpha-display-preferences label span { color: var(--site-light-muted); }
+[data-site-theme="light"] .alpha-display-preferences input { accent-color: var(--site-light-accent); }
+[data-site-theme="light"] .alpha-shortcut-scope-choice select { color-scheme: light; border-color: #7d969c; background: var(--site-light-surface); color: var(--site-light-ink); }
+[data-site-theme="light"] .alpha-shortcut-scope-choice select option { background: var(--site-light-surface); color: var(--site-light-ink); }
+
+/* Homepage app captions */
+[data-site-theme="light"] .companion-app-icons figcaption { color: var(--site-light-ink); }

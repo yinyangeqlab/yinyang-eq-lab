@@ -5,6 +5,7 @@ import { InviteModeProvider } from "@/components/invite-mode";
 import type { Metadata } from "next";
 import "./globals.css";
 import "./site-light.css";
+import "./site-light-pages.css";
 import "@/components/action-hover.css";
 import "@/components/first-listen/site-layout.css";
 import SiteChrome from "@/components/site-chrome";
@@ -35,6 +36,11 @@ export default async function RootLayout({
   const enabled = env.DB ? await invitesEnabled(env.DB) : false;
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* A tiny same-origin script that must run before paint, so a saved light theme never flashes dark. */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts -- deferring it would show the dark theme first. */}
+        <script src={`/theme-init.js?v=${buildLabel}`} />
+      </head>
       <body className="antialiased"><InviteModeProvider enabled={enabled}><SiteHelpActionsProvider><SiteChrome>{children}</SiteChrome></SiteHelpActionsProvider></InviteModeProvider></body>
     </html>
   );
