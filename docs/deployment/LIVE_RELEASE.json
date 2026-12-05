@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "c767950f91297ef8ac2f6646fa57646767491f17",
+  "baselineCommit": "9633bc2acbc54f27cd5a45a8043157e19c695623",
   "cpuLimitMs": 5000,
   "documentationFiles": [
     {
@@ -7,18 +7,15 @@
       "sha256": "bf2fae56c0d9e5372dfea2875100e2cc4802f918a7f709e8d2050ebac7c7f085"
     }
   ],
-  "evidence": "docs/releases/update244-verification.json",
+  "evidence": "docs/releases/update245-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "release/fitter-ranking-244",
+    "branch": "release/homepage-245",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "9633bc2acbc54f27cd5a45a8043157e19c695623",
-    "publicationAuthorized": true,
+    "implementationCommit": "d5b7ef8cba00c8649ba707deab5d821664782837",
+    "publicationAuthorized": false,
     "publicationSeparateFromDeployment": true,
-    "publishedSourceCommit": "ccc2b110554bf39c304fc331cf9d6e866b24350e",
-    "pushed": true,
-    "releaseTag": "update244",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update244",
+    "pushed": false,
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -57,22 +54,22 @@
     "nextScheduledRunMayRefuseBaselineMismatch": false,
     "previousSchemaUpdate": 232,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 244,
-    "sourceBaselineVerifiedAt": "2026-12-02T13:22:16Z",
+    "sourceBaselineUpdate": 245,
+    "sourceBaselineVerifiedAt": "2026-12-03T11:53:15Z",
     "sourceOnlyHandoverPending": false,
-    "update244SourceOnlyHandover": {
+    "update245SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update244-recovery-verification.json",
+      "evidence": "docs/releases/update245-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "Auto EQ in YYEQ5K and YinYang Phone EQ scores each generated fit the way Personal EQ Tuning does, after aligning the overall level. A fit that only differs in volume is no longer marked as less accurate, so All-Band Fit is recommended when it follows your target most closely.",
+  "scope": "The homepage explains each listening tool and plays a seamless loop of EDM Detection Mode by Kevin MacLeod, while the artwork's ridge lines light up with the music under an upright yin-yang. Menus group pages into Shootouts, EQ tools, My collection and Research, and Settings adds a Light or Dark theme. Blind tests replaces Blind Research, and Miscellaneous opens without signing in.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "release/fitter-ranking-244",
-  "sourceCommit": "9633bc2acbc54f27cd5a45a8043157e19c695623",
-  "update": 244,
-  "verifiedAt": "2026-12-02T10:15:20.395526Z",
+  "sourceBranch": "release/homepage-245",
+  "sourceCommit": "d5b7ef8cba00c8649ba707deab5d821664782837",
+  "update": 245,
+  "verifiedAt": "2026-12-03T11:02:51.417768Z",
   "version": "0.2.0-beta.1"
 }

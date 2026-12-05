@@ -174,7 +174,10 @@ assert.equal((await mode(true,ownerJar,'https://attacker.test')).status,403,'Tog
 assert.equal((await mode('yes')).status,400,'Toggle requires a boolean');
 assert.equal((await gated('/access')).headers.get('Location'),'/shootout');
 assert.equal((await gated('/__private/admin/invites',ownerJar)).status,404,'Invite functions unavailable while off');
-const open=await gated('/shootout','',{'oai-authenticated-user-id':'owner'});
+// A browser's own page visit starts the open identity; requests without page
+// navigation metadata never do (scripts/checks/access-and-data/check_open_access_identity.mjs).
+assert.equal((await gated('/shootout','',{'oai-authenticated-user-id':'owner'})).headers.getSetCookie().length,0,'Clients that do not open a page get no identity');
+const open=await gated('/shootout','',{'oai-authenticated-user-id':'owner','Sec-Fetch-Mode':'navigate','Sec-Fetch-Dest':'document','Sec-Fetch-Site':'none'});
 assert.equal(open.status,200,'No invite needed to open Shootout');
 const openIdentity=await open.json(),openJar=cookies(open);
 assert.match(openIdentity.subject,/^browser:/,'Open browsers cannot impersonate verified invitation accounts');

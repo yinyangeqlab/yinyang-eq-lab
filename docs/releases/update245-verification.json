@@ -1,0 +1,62 @@
+{
+  "update": 245,
+  "sourceCommit": "d5b7ef8cba00c8649ba707deab5d821664782837",
+  "deploymentVerification": {
+    "at": "2026-12-03T11:02:51.417768Z",
+    "update": 245,
+    "revision": "d5b7ef8cba00c8649ba707deab5d821664782837",
+    "deploymentVerified": true,
+    "migrations": [],
+    "cpuMs": 5000,
+    "abuseBindings": 6,
+    "publicWorkerUrls": false,
+    "guardedRollout": true,
+    "maintenanceDisabled": true,
+    "ownerOnlyMaintenance": false,
+    "previousSourceVerified": "9633bc2acbc54f27cd5a45a8043157e19c695623",
+    "nonAppResourcesUnchanged": true,
+    "infrastructureDrift": false,
+    "productionAdminSessionUsed": false,
+    "newDataExport": false,
+    "matchingWorkerModules": 429,
+    "matchingHomepageAndSharedClientAssets": 111,
+    "versionHistoryEntries": 245,
+    "protectedRecordingAccessRetained": true,
+    "adminAccessProtectionVerified": true,
+    "affectedPagesVerified": true,
+    "previewAudioAssetsVerified": true,
+    "syncEntryPointsVerified": true,
+    "unauthenticatedSyncAccessRefused": true,
+    "publishedFitterSha256": "c7789fff5163b04b3756143e5012e187377a81bf1ab9717546005e33e5e71649",
+    "publishedFitterFilesVerified": 3,
+    "update244VersionLinksVerified": true,
+    "miscellaneousPublicVerified": true,
+    "homepagePreviewExcerptVerified": true,
+    "brandAssetsVerified": true
+  },
+  "browserVerification": {
+    "productionAdminSessionUsed": false,
+    "authenticatedProductionChecks": [],
+    "liveHomepageBrowserVerificationPending": true,
+    "localPackagedPagesVerified": true,
+    "revision": "d5b7ef8cba00c8649ba707deab5d821664782837",
+    "homepageVerified": true,
+    "versionLinksVerified": true,
+    "noContributions": true,
+    "viewportsCssPx": [
+      800,
+      375
+    ],
+    "nativePopupPixelsVerified": false,
+    "physicalAudioVerified": false,
+    "notes": "Local packaged pages from the committed tree aa59e75 (checked immediately before the commit; the package was not rebuilt), empty local database, built-in browser on 127.0.0.1 only; no production session, no account, no playback. Version page: update245 current; update244 entry shows GitHub release, commit ccc2b11 and compare links, each returning 200 on GitHub. Homepage shows v245 Beta, the EDM Detection Mode credit, the upright mark and four tool rows, without the admin sign-in link; /miscellaneous renders; no horizontal overflow at 375 px. The gate's public /miscellaneous route is checked on the live site after deployment."
+  },
+  "candidateVerification": {
+    "sourceRevision": "d5b7ef8cba00c8649ba707deab5d821664782837",
+    "regressionSuitesPassed": 129,
+    "regressionSuitesFailed": 0,
+    "publicOnlyPackage": false,
+    "protectedRecordings": 224
+  },
+  "recoveryRegistrationPending": true
+}

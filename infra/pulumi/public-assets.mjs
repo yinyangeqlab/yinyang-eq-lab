@@ -25,13 +25,27 @@ export const publicAssetPaths = [
   "/welcome-headphone-carpet.webp", "/welcome-iem-carpet.webp",
   "/vendor/site-help/potion-2m-int4-v1.bin", "/vendor/site-help/LICENSE.txt",
 ];
+// Files that public pages load themselves: the theme script that runs before
+// first paint, and the Android page's heading font and product photos. The
+// Worker serves them without a visitor identity. They stay out of the static
+// bypass list, so the Worker's asset routing configuration does not change.
+const publicPageFiles = [
+  "/theme-init.js", "/fonts/public-sans/bold-latin-dace7416.woff2", "/fonts/public-sans/OFL.txt",
+  "/android/qudelix-5k-cutout.webp", "/android/qudelix-5k-plus-cutout.webp",
+];
+// The Android page's theme gallery (site/app/android/gallery.tsx).
+const themeTourPattern = /^\/android\/screens\/theme-tour\/(?:yinyangeq|blue|amoled|light|green)\/[a-z0-9-]+\.png$/;
+// Wallpaper downloads follow normal site access: they are not public assets,
+// but while the site is open to everyone they need no visitor identity.
+const wallpaperPattern = /^\/wallpapers\/(?:files\.json|usage\.txt|[a-z0-9-]+\.(?:jpg|png|mp4|webm|zip))$/;
+export function isOpenSiteDownload(path) { return wallpaperPattern.test(path); }
 // Link-preview cards (scripts/generate-share-cards.mjs): static JPEGs and their animated companions.
 const shareCardPattern = /^\/share\/[a-z0-9-]+(?:\.jpg|-motion\.(?:webp|avif|gif))$/;
 export const publicAssetBypassPatterns = ["!/_next/static/*", "!/share/*",...publicAssetPaths.filter(path => !isCompanionTrailer(path)).map(path => `!${path}`)];
 export function isPublicAsset(path) {
   // Cached gallery pages can still request the previous screens through the Worker.
   return path.startsWith("/_next/static/") || shareCardPattern.test(path)
-    || publicAssetPaths.includes(path) || previousCompanionScreens.includes(path);
+    || publicAssetPaths.includes(path) || publicPageFiles.includes(path) || themeTourPattern.test(path) || previousCompanionScreens.includes(path);
 }
 
 export function isCompanionTrailer(path) {

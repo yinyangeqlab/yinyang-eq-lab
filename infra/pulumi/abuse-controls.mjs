@@ -59,6 +59,15 @@ export async function preDatabaseGuard(request,env,owner) {
   }
   return null;
 }
+// New open-access browser identities share the existing per-IP write limiter
+// (60 a minute) under their own key, so a room of new visitors on one network
+// gets in together, a submission budget is never used up, and headers a script
+// can forge cannot mint identities at the general admission rate. No new binding.
+export async function allowNewBrowser(request,env) {
+  const ip=request.headers.get('CF-Connecting-IP');
+  if(!ip)throw Error('The trusted deployment edge is required.');
+  return allow(env,'WRITE_IP_LIMIT','new-browser:'+ip);
+}
 export async function listenerGuard(request,env,subject) {
   const path=new URL(request.url).pathname;
   // Privacy controls and erasure remain reachable during listener throttling.

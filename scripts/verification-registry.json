@@ -826,6 +826,19 @@
       "scope": "Existing open music source regression assertions; synthetic/source scope in the script"
     },
     {
+      "id": "open-access-identity",
+      "path": "scripts/checks/access-and-data/check_open_access_identity.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "Real private gate on synthetic SQLite: open-access identities only from page visits or the continue form; no rows for crawlers, scanners, subresources, in-app fetches, API or media; public page files; cross-site arrivals; per-network limit; admin and invitation mode unchanged"
+    },
+    {
       "id": "owner-only-maintenance",
       "path": "scripts/checks/application/check_owner_only_maintenance.mjs",
       "runtime": "node",

@@ -4,8 +4,8 @@ import { withMediaLength } from "./media-response.mjs";
 import app from "./index.js";
 import {readServiceStatus} from "./service-status.mjs";
 import {featureMaintenanceResponse,ownerOnlyMaintenanceResponse} from "./maintenance-options.mjs";
-import { preDatabaseGuard, listenerGuard, boundedBody } from "./abuse-controls.mjs";
-import { isPublicAsset, isCompanionTrailer, serveCompanionTrailer } from "./public-assets.mjs";
+import { preDatabaseGuard, listenerGuard, boundedBody, allowNewBrowser } from "./abuse-controls.mjs";
+import { isPublicAsset, isOpenSiteDownload, isCompanionTrailer, serveCompanionTrailer } from "./public-assets.mjs";
 import { invitesEnabled, testerSubject } from "./invite-settings.mjs";
 import { browserPairing, linkedTester } from "./browser-pairing.mjs";
 import { sharePageFor, shareHtml, isUnfurlCrawler, isPublicAudioFactRoute } from "./share-pages.mjs";
@@ -15,6 +15,8 @@ const peqdbAssetPaths = new Set(["autoeq-wasm.mjs", "autoeq-wasm.wasm", "LICENSE
 const encoder = new TextEncoder();
 const ownerCookie = "__Host-yinyangeq_owner";
 const testerCookie = "__Host-yinyangeq_tester";
+// Not an identity: a 30-second marker that the same-site re-entry below already happened.
+const entryCookie = "__Host-yinyangeq_entry";
 const ownerSeconds = 12 * 60 * 60;
 const testerSeconds = 48 * 60 * 60;
 const denied = "Admin access denied.";
@@ -117,6 +119,38 @@ function privateResponse(status = 403, detail = denied, form = false, returnTo =
 }
 function json(value, status = 200) { return Response.json(value, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } }); }
 function sameOrigin(request) { return request.headers.get("Origin") === new URL(request.url).origin; }
+// Open access gives a browser its own identity only when that browser opens a
+// page. Fetch Metadata tells a page navigation apart from images, scripts,
+// in-app fetches and clients that send no metadata (crawlers, scanners, scripts,
+// very old browsers), which never create database rows on their own.
+function browserEntry(request) {
+  const mode = request.headers.get("Sec-Fetch-Mode"), dest = request.headers.get("Sec-Fetch-Dest"), site = request.headers.get("Sec-Fetch-Site");
+  if (mode === null && dest === null && site === null) return "no-metadata";
+  if (mode !== "navigate" || dest !== "document") return "subresource";
+  // Browsers withhold SameSite=Strict cookies when another site starts the
+  // navigation, so an existing identity would look absent and be replaced.
+  // The bounce marker (SameSite=Lax, so it is sent) means the re-entry already
+  // happened: proceed rather than bounce again, so a page can never loop.
+  return site === "cross-site" && cookie(request, entryCookie) !== "1" ? "cross-site" : "page";
+}
+// Re-enter from this origin once; the browser then sends any identity it has.
+function sameSiteBounce() {
+  return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="0"><title>YinYang EQ</title></head><body><p>Opening YinYang EQ…</p></body></html>', { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "Set-Cookie": `${entryCookie}=1; Max-Age=30; Path=/; Secure; HttpOnly; SameSite=Lax` } });
+}
+// Browsers without Fetch Metadata start a session only by choosing to continue.
+function startSessionPage(returnTo) {
+  return htmlResponse(`<h1>Continue to YinYang EQ</h1><p>This browser doesn’t have a YinYang EQ session yet. Continue to start one. It keeps your listening tools and data choices together in this browser.</p><form method="post" action="/access?return_to=${encodeURIComponent(returnTo)}"><button type="submit">Continue</button></form>`);
+}
+function tooManyNewBrowsers() {
+  const response = htmlResponse("<h1>Please wait a minute</h1><p>Too many new browser sessions started from this network just now. Wait a minute, then reload this page.</p>", 429);
+  response.headers.set("Retry-After", "60");
+  return response;
+}
+async function startOpenSession(env) {
+  const id = `open-${crypto.randomUUID()}`, session = randomToken(), now = Math.floor(Date.now()/1000);
+  await env.DB.prepare("INSERT INTO private_tester_invites(id,label,code_hash,created_at,code_expires_at,redeemed_at,session_hash,session_expires_at) VALUES(?,?,?,?,?,?,?,?)").bind(id,"Listener",await hash(randomToken()),now,now,now,await hash(session),now+dataSeconds).run();
+  return { tester: { id, label: "Listener" }, session, accessCookie: `${testerCookie}=${session}; Max-Age=${dataSeconds}; Path=/; Secure; HttpOnly; SameSite=Strict` };
+}
 async function redeem(request, db, layoutOnly = false) {
   // The one-time code is the only authority for this endpoint. Some private
   // browsers omit Origin on a normal form POST, so do not require that header.
@@ -291,7 +325,19 @@ const privateGate = {
         if(request.method!=="GET")return json({error:"Method not allowed."},405);
         return htmlResponse('<h1>Isolated Consent Test Sign In</h1><p>Private test account only. No research, rankings, votes, monitoring or Sync contributions. Enter the short-lived one-use fixture code.</p><form method="post" action="/access?test=consent"><label for="test-code">One-use test code</label><input id="test-code" name="code" type="password" autocomplete="off" required maxlength="43"><button type="submit">Use isolated consent test account</button></form>');
       }
-      if (path === "/access" && !enabled) return new Response(null, {status: 303, headers: {Location: "/shootout", "Cache-Control": "no-store"}});
+      if (path === "/access" && !enabled) {
+        if (request.method !== "POST") return new Response(null, {status: 303, headers: {Location: "/shootout", "Cache-Control": "no-store"}});
+        // The continue form for browsers without Fetch Metadata. Another site
+        // cannot start a session here, which would replace this browser's identity.
+        const site = request.headers.get("Sec-Fetch-Site"), origin = request.headers.get("Origin");
+        if ((site !== null && site !== "same-origin") || (origin !== null && origin !== url.origin)) return json({ error: "Invalid origin." }, 403);
+        const returnTo = safeReturnTo(url.searchParams.get("return_to"));
+        const done = new Response(null, { status: 303, headers: { Location: returnTo, "Cache-Control": "no-store" } });
+        if (owner || await validTester(request, env.DB, enabled)) return done;
+        if (!await allowNewBrowser(request, env)) return tooManyNewBrowsers();
+        done.headers.append("Set-Cookie", (await startOpenSession(env)).accessCookie);
+        return done;
+      }
       if (path === "/access") {
         if (request.method === "POST") return await redeem(request, env.DB);
         return request.method === "GET" ? privateResponse(200, "Enter your approved invitation code to submit votes and other contributions. Your browser stays signed in for 48 hours.", true, safeReturnTo(url.searchParams.get("return_to"))) : privateResponse(405);
@@ -340,13 +386,17 @@ const privateGate = {
       const companionLibrary = path === "/api/companion/library" && ["GET","POST","DELETE"].includes(request.method)
         && /^Bearer [a-f0-9]{64}$/.test(request.headers.get("Authorization") || "") && !request.headers.has("Cookie");
       const managementOnly = dataRoute && cookie(request, dataCookie);
-      if (!enabled && !owner && !tester && request.method === "GET" && !path.startsWith("/api/") && !path.startsWith("/music/") && !path.startsWith("/devices") && !adminPath && !syncReceive && !managementOnly) {
-        const id = `open-${crypto.randomUUID()}`, session = randomToken(), now = Math.floor(Date.now()/1000);
-        await env.DB.prepare("INSERT INTO private_tester_invites(id,label,code_hash,created_at,code_expires_at,redeemed_at,session_hash,session_expires_at) VALUES(?,?,?,?,?,?,?,?)").bind(id,"Listener",await hash(randomToken()),now,now,now,await hash(session),now+dataSeconds).run();
-        tester = {id, label: "Listener"};
-        accessCookie = `${testerCookie}=${session}; Max-Age=${dataSeconds}; Path=/; Secure; HttpOnly; SameSite=Strict`;
+      // Wallpaper downloads follow site access: while the site is open they need no identity.
+      if (!enabled && !owner && !tester && (request.method === "GET" || request.method === "HEAD") && isOpenSiteDownload(path)) return env.ASSETS.fetch(request);
+      const openEntry = !enabled && !owner && !tester && request.method === "GET" && !path.startsWith("/api/") && !path.startsWith("/music/") && !path.startsWith("/devices") && !adminPath && !syncReceive && !managementOnly ? browserEntry(request) : null;
+      if (openEntry === "cross-site") return sameSiteBounce();
+      if (openEntry === "page") {
+        if (!await allowNewBrowser(request, env)) return tooManyNewBrowsers();
+        const started = await startOpenSession(env);
+        tester = started.tester;
+        accessCookie = started.accessCookie;
         const headers = new Headers(request.headers);
-        headers.set("Cookie", [...(request.headers.get("Cookie") || "").split(";").filter(part => !part.trim().startsWith(testerCookie + "=")), `${testerCookie}=${session}`].filter(Boolean).join("; "));
+        headers.set("Cookie", [...(request.headers.get("Cookie") || "").split(";").filter(part => !part.trim().startsWith(testerCookie + "=")), `${testerCookie}=${started.session}`].filter(Boolean).join("; "));
         request = new Request(request, {headers});
       }
       // Carry a newly issued access cookie through every response, including
@@ -378,6 +428,10 @@ const privateGate = {
       if (!owner && path.startsWith("/api/owner-research")) return json({ error: "Admin access denied." }, 403);
       if (!owner && !tester && !companionLibrary && !((path === "/my-data" && request.method === "GET") || dataRoute && data)) {
         if (path.startsWith("/api/") || path.startsWith("/music/") || request.method !== "GET" && request.method !== "HEAD") return blockedSubmission("sign_in_required", json({ error: enabled ? "Sign in with an approved invitation to use this site." : "Open Shootout to start this browser session." }, 401));
+        // Open access, no page navigation: answer without creating an identity.
+        // An in-app page fetch that receives this falls back to a full page load.
+        if (openEntry === "no-metadata") return startSessionPage(`${url.pathname}${url.search}`);
+        if (openEntry === "subresource") return json({ error: "Open a YinYang EQ page in this browser first." }, 401);
         const signIn = new URL(enabled ? "/access" : "/shootout", request.url);
         signIn.searchParams.set("return_to", `${url.pathname}${url.search}`);
         return new Response(null, { status: 303, headers: { Location: signIn.toString(), "Cache-Control": "no-store" } });
