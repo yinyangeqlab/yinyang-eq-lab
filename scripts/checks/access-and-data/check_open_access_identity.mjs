@@ -79,7 +79,7 @@ for (const path of ['/shootout', '/shootout/personal', '/music-library', '/prefe
 }
 for (const [label, path, headers] of [
   ['in-app page fetch', '/music-library?_rsc=fixture', inAppFetch], ['image', '/eq-presets/fixture.png', image], ['worklet script', '/dynamic-range-worklet.js', script],
-  ['engine file', '/vendor/peqdb-autoeq/autoeq-wasm.wasm', inAppFetch], ['unlisted guide', '/guides/iem-measurement/unlisted.pdf', inAppFetch], ['iframe', '/shootout', { ...page, 'Sec-Fetch-Dest': 'iframe' }],
+  ['unlisted engine file', '/vendor/peqdb-autoeq/other.js', inAppFetch], ['unlisted guide', '/guides/iem-measurement/unlisted.pdf', inAppFetch], ['iframe', '/shootout', { ...page, 'Sec-Fetch-Dest': 'iframe' }],
 ]) {
   const response = await unchanged(label, () => send(path, headers));
   assert.equal(response.status, 401, label + ' gets no identity and no private content');
@@ -117,6 +117,25 @@ for (const path of ['/wallpapers/files.json', '/wallpapers/usage.txt', '/wallpap
 for (const path of ['/wallpapers', '/wallpapers/', '/wallpapers/nested/file.jpg', '/wallpapers/files.json.bak', '/wallpapers/Upper.JPG', '/wallpapers/x.exe']) {
   assert.equal(isOpenSiteDownload(path), false, path + ' is not a wallpaper download');
 }
+// The PEQdB engine, its licences and its source archive follow the same rule,
+// so a script or download manager can fetch the source without an identity.
+// They are exactly the files the gate routes as static assets.
+const enginePaths = ['autoeq-wasm.mjs', 'autoeq-wasm.wasm', 'LICENSE', 'COPYING', 'RUNTIME-NOTICES.txt', 'source.tar.gz'].map(name => '/vendor/peqdb-autoeq/' + name);
+const gateEngineList = readFileSync(new URL('../../../infra/pulumi/private-gate.mjs', import.meta.url), 'utf8').match(/const peqdbAssetPaths = new Set\((\[[^\]]*\])\.map\(name => "\/vendor\/peqdb-autoeq\/" \+ name\)\);/);
+assert.ok(gateEngineList, 'the gate still names its static engine files');
+assert.deepEqual(JSON.parse(gateEngineList[1]).map(name => '/vendor/peqdb-autoeq/' + name).sort(), [...enginePaths].sort(), 'open-site engine downloads match the gate\'s static engine files');
+for (const path of enginePaths) {
+  assert.equal(isPublicAsset(path), false, path + ' is not a public asset'); assert.ok(isOpenSiteDownload(path), path + ' is an open-site download');
+  for (const [headers, init] of [[{}, {}], [crawler, {}], [script, {}], [inAppFetch, {}], [page, {}], [crossSite, {}], [{}, { method: 'HEAD' }]]) {
+    assetPaths.length = 0;
+    const response = await unchanged('open-site engine download ' + path, () => send(path, headers, '', init));
+    assert.equal(response.status, 200, path); assert.deepEqual(assetPaths, [path]);
+  }
+}
+for (const path of ['/vendor/peqdb-autoeq/', '/vendor/peqdb-autoeq/other.js', '/vendor/peqdb-autoeq/COPYING/extra', '/vendor/peqdb-autoeq/source.tar.gz.bak', '/vendor/peqdb-autoeq/license', '/vendor/peqdb-autoeq/companion-v1.json', '/vendor/peqdb-autoeq/../peqdb-autoeq/LICENSE', '/vendor/LICENSE']) {
+  assert.equal(isOpenSiteDownload(path), false, path + ' is not an engine download');
+}
+assert.equal((await unchanged('engine POST', () => send('/vendor/peqdb-autoeq/LICENSE', inAppFetch, '', { method: 'POST' }))).status, 401, 'only GET and HEAD are served');
 for (const path of ['/wallpapers/nested/file.jpg', '/music/shantae/fixture.flac', '/vendor/peqdb-autoeq/autoeq-wasm.wasm', '/fonts/public-sans/other.woff2', '/dynamic-range-worklet.js', '/eq-presets/fixture.json']) {
   assert.equal(isPublicAsset(path), false, path + ' stays private');
 }
@@ -214,6 +233,8 @@ assert.equal((await unchanged('invitation form without a code', () => start('/sh
 assetPaths.length = 0;
 assert.equal((await unchanged('wallpaper while invitations are on', () => send('/wallpapers/files.json', inAppFetch))).status, 303);
 assert.deepEqual(assetPaths, []);
+for (const path of enginePaths) assert.equal((await unchanged('engine file while invitations are on', () => send(path, {}))).status, 303, path);
+assert.deepEqual(assetPaths, []);
 assert.equal((await unchanged('open identity while invitations are on', () => send('/api/trials', inAppFetch, jar))).status, 401);
 sql.close();
-console.log('PASS open-access identities: only a browser page visit (or the explicit continue form) creates one; crawlers, scanners, subresources, in-app fetches, HEAD, API and media create none; public page files need no identity; cross-site arrivals keep existing identities; per-network limit of 60 a minute on the existing write limiter; admin and invitation mode unchanged. Synthetic SQLite only.');
+console.log('PASS open-access identities: only a browser page visit (or the explicit continue form) creates one; crawlers, scanners, subresources, in-app fetches, HEAD, API and media create none; public page files need no identity; wallpapers and the PEQdB engine, licences and source download without one while the site is open; cross-site arrivals keep existing identities; per-network limit of 60 a minute on the existing write limiter; admin and invitation mode unchanged. Synthetic SQLite only.');

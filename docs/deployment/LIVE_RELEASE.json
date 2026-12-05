@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "9633bc2acbc54f27cd5a45a8043157e19c695623",
+  "baselineCommit": "d5b7ef8cba00c8649ba707deab5d821664782837",
   "cpuLimitMs": 5000,
   "documentationFiles": [
     {
@@ -7,12 +7,12 @@
       "sha256": "bf2fae56c0d9e5372dfea2875100e2cc4802f918a7f709e8d2050ebac7c7f085"
     }
   ],
-  "evidence": "docs/releases/update245-verification.json",
+  "evidence": "docs/releases/update246-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "release/homepage-245",
+    "branch": "fix/edge-gate-unused-identities",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "d5b7ef8cba00c8649ba707deab5d821664782837",
+    "implementationCommit": "129a8e9b57b9949d6bcb70898e8f0a6713f22334",
     "publicationAuthorized": false,
     "publicationSeparateFromDeployment": true,
     "pushed": false,
@@ -54,22 +54,22 @@
     "nextScheduledRunMayRefuseBaselineMismatch": false,
     "previousSchemaUpdate": 232,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 245,
-    "sourceBaselineVerifiedAt": "2026-12-03T11:53:15Z",
+    "sourceBaselineUpdate": 246,
+    "sourceBaselineVerifiedAt": "2026-12-03T14:29:11Z",
     "sourceOnlyHandoverPending": false,
-    "update245SourceOnlyHandover": {
+    "update246SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update245-recovery-verification.json",
+      "evidence": "docs/releases/update246-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "The homepage explains each listening tool and plays a seamless loop of EDM Detection Mode by Kevin MacLeod, while the artwork's ridge lines light up with the music under an upright yin-yang. Menus group pages into Shootouts, EQ tools, My collection and Research, and Settings adds a Light or Dark theme. Blind tests replaces Blind Research, and Miscellaneous opens without signing in.",
+  "scope": "While the site is open to everyone, a browser record is created only when a browser opens a tool page. Search engines, link checkers, scanners and the files public pages load no longer create one, arrivals from other sites keep their existing record, and up to 60 new browsers a minute can start from one network.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "release/homepage-245",
-  "sourceCommit": "d5b7ef8cba00c8649ba707deab5d821664782837",
-  "update": 245,
-  "verifiedAt": "2026-12-03T11:02:51.417768Z",
+  "sourceBranch": "fix/edge-gate-unused-identities",
+  "sourceCommit": "129a8e9b57b9949d6bcb70898e8f0a6713f22334",
+  "update": 246,
+  "verifiedAt": "2026-12-03T13:38:07.621574Z",
   "version": "0.2.0-beta.1"
 }

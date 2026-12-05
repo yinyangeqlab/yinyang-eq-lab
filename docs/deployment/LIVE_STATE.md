@@ -5,10 +5,10 @@ This view describes the recorded production release. It does not assert that thi
 
 | Field | Recorded value |
 | --- | --- |
-| Release | update245 |
-| Source | `d5b7ef8cba00c8649ba707deab5d821664782837` |
-| Verified at | 2026-12-03T11:02:51.417768Z |
-| Deployment | Verified by the [deployment receipt](../releases/update245-verification.json) |
+| Release | update246 |
+| Source | `129a8e9b57b9949d6bcb70898e8f0a6713f22334` |
+| Verified at | 2026-12-03T13:38:07.621574Z |
+| Deployment | Verified by the [deployment receipt](../releases/update246-verification.json) |
 | Maintenance | Feature freeze off; owner-only maintenance off |
 | Publication | Source not pushed; publication not authorized in this record |
 | Recovery | Matching source-only metadata handover recorded as verified |
@@ -17,6 +17,6 @@ Source/build metadata registration is separate from a fresh data export. Existin
 
 The immutable source/build and infrastructure paths remain in [LIVE_RELEASE.json](LIVE_RELEASE.json). Owner snapshot checks use the owner's release record. Private inputs are intentionally absent from public clones. Candidate source hashes live separately in [docs/rebuild-manifest.json](../rebuild-manifest.json).
 
-The deployment receipt records 129 regression suites passed and 0 failed for its source; these are historical deployment results, not results for this working tree. Physical audio is not certified; native expanded-menu pixels are not certified. Read the receipt and review record for browser/device limits.
+The deployment receipt records 130 regression suites passed and 0 failed for its source; these are historical deployment results, not results for this working tree. Physical audio is not certified; native expanded-menu pixels are not certified. Read the receipt and review record for browser/device limits.
 
 Start new work at [docs/HANDOFF.md](../HANDOFF.md) and [docs/ENGINEERING.md](../ENGINEERING.md). The [historical source inventory](../history/foundation-20261031/README.md) records earlier source inputs.

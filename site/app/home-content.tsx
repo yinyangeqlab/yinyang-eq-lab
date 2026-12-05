@@ -146,7 +146,9 @@ export default function FirstListenHome() {
       page.style.setProperty('--stage-reserve', next + 'px');
     };
     const observer = new ResizeObserver(measure);
-    observer.observe(intro); observer.observe(desk);
+    // A notice above the page, such as the Sync reminder, can appear after the first measurement and push
+    // the intro down without resizing it. The page body grows when that happens, so measure again then.
+    observer.observe(intro); observer.observe(desk); observer.observe(document.body);
     window.addEventListener('resize', measure);
     measure();
     return () => { observer.disconnect(); window.removeEventListener('resize', measure); };

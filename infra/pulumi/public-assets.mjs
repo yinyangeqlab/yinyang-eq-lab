@@ -38,7 +38,13 @@ const themeTourPattern = /^\/android\/screens\/theme-tour\/(?:yinyangeq|blue|amo
 // Wallpaper downloads follow normal site access: they are not public assets,
 // but while the site is open to everyone they need no visitor identity.
 const wallpaperPattern = /^\/wallpapers\/(?:files\.json|usage\.txt|[a-z0-9-]+\.(?:jpg|png|mp4|webm|zip))$/;
-export function isOpenSiteDownload(path) { return wallpaperPattern.test(path); }
+// The PEQdB engine, its licences and its corresponding source archive (linked
+// from /software-licenses) follow the same rule, so anyone who can run the
+// engine can also fetch its source without starting a visitor identity. These
+// are exactly the files the gate routes as static (peqdbAssetPaths).
+const engineDownloadPaths = new Set(["autoeq-wasm.mjs", "autoeq-wasm.wasm", "LICENSE", "COPYING", "RUNTIME-NOTICES.txt", "source.tar.gz"]
+  .map(name => "/vendor/peqdb-autoeq/" + name));
+export function isOpenSiteDownload(path) { return wallpaperPattern.test(path) || engineDownloadPaths.has(path); }
 // Link-preview cards (scripts/generate-share-cards.mjs): static JPEGs and their animated companions.
 const shareCardPattern = /^\/share\/[a-z0-9-]+(?:\.jpg|-motion\.(?:webp|avif|gif))$/;
 export const publicAssetBypassPatterns = ["!/_next/static/*", "!/share/*",...publicAssetPaths.filter(path => !isCompanionTrailer(path)).map(path => `!${path}`)];
