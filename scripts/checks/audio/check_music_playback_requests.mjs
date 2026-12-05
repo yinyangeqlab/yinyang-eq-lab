@@ -7,7 +7,7 @@ import ts from 'typescript';
 // that a local, instantly buffered audio fixture cannot reliably reproduce.
 const source = fs.readFileSync('site/components/music-panel.tsx', 'utf8');
 const ast = ts.createSourceFile('music-panel.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-const names = ['playContinuous', 'cancelPassage', 'markPlaybackStopped', 'startPlayback', 'listenToSide', 'toggleMusicPlayback', 'clearMusicSource', 'processFileData', 'fitMetadata', 'playPassageSide', 'playPassage'];
+const names = ['playContinuous', 'cancelPassage', 'markPlaybackStopped', 'startPlayback', 'listenToSide', 'toggleMusicPlayback', 'clearMusicSource', 'processFileData', 'fitMetadata', 'playPassageSide', 'playPassage', 'clearQueuedPlay', 'queuePlayback', 'startQueuedPlayback'];
 const bodies = new Map();
 function visit(node) {
   if (ts.isFunctionDeclaration(node) && names.includes(node.name?.text)) bodies.set(node.name.text, node.getText(ast));
@@ -26,6 +26,7 @@ function fixture() {
   const errors = [], calls = [], plays = [], resumes = [];
   const audio = { paused: true, play() { calls.push('play'); this.paused = false; const p = deferred(); plays.push(p); return p.promise; }, pause() { this.paused = true; }, removeAttribute() {}, load() {} };
   const state = {levelMatchPassage:false,fitter:{method:"standard",bands:10},fitInputs:null,
+    queuedPlayRef: { current: null }, playQueued: false, setPlayQueued: value => { state.playQueued = value; }, fitStatus: null, levelMatchError: '', matchingEvidence: undefined,
     audioRef: { current: audio }, playbackRequestRef: { current: 0 }, sourceSerialRef: { current: 1 }, folderSerialRef: { current: 0 }, passageRunRef: { current: null },
     beforePlayback: undefined, file: { name: 'synthetic.wav' }, setupEngine() {}, applyFit() {}, preparePlaybackFit() { return true; }, selectSide() {},
     setPassageRun() {}, setSourceError: value => errors.push(value), mediaRecovery: { current: { retry: () => false } },
@@ -93,7 +94,70 @@ let checks = 0;
 {
   const f = fixture(); let side;
   f.state.preparePlaybackFit = () => false; f.state.selectSide = next => { side = next; };
-  assert.equal(await f.state.listenToSide(1, true), false); assert.equal(side, 1, 'A pending fit must still retain the selected side'); checks++;
+  assert.equal(await f.state.listenToSide(1, true), false); assert.equal(side, 1, 'A pending fit must still retain the selected side'); assert.deepEqual(f.calls, [], 'Without two targets nothing is queued or unlocked'); assert.equal(f.state.queuedPlayRef.current, null); checks++;
+}
+// A press held back by preparation is remembered: the element and context are
+// unlocked inside the press (Safari), and playback starts once preparation ends.
+const readyFit = state => { const current = state.engine.current; current.fitReady = true; current.fitKey = JSON.stringify([state.fitInputs, current.context.sampleRate]); };
+const queued = handler => {
+  const f = fixture();
+  Object.assign(f.state, { preparePlaybackFit: () => false, fitInputs: 'pair' });
+  f.state.engine.current.context.sampleRate = 48000; f.state.engine.current.fitReady = false;
+  f.state[handler](...(handler === 'listenToSide' ? [0, true] : []));
+  return f;
+};
+for (const handler of ['startPlayback', 'listenToSide', 'toggleMusicPlayback']) {
+  const f = queued(handler);
+  assert.deepEqual(f.calls, ['resume', 'play'], `${handler}: a held-back press unlocks the context and element inside the gesture`);
+  assert.equal(f.audio.paused, true, `${handler}: the unlock does not leave audio playing before preparation ends`);
+  assert.equal(f.state.queuedPlayRef.current?.source, 1); assert.equal(f.state.playQueued, true);
+  f.state.startQueuedPlayback();
+  assert.deepEqual(f.calls, ['resume', 'play'], `${handler}: nothing starts while the fit is still preparing`);
+  readyFit(f.state); f.state.startQueuedPlayback();
+  assert.deepEqual(f.calls, ['resume', 'play', 'resume', 'play'], `${handler}: the queued press starts playback once the fit is ready`);
+  assert.equal(f.state.queuedPlayRef.current, null); assert.equal(f.state.playQueued, false);
+  f.resumes[1].resolve(); f.plays[1].resolve(); await settle();
+  assert.deepEqual(f.errors, [''], `${handler}: the queued start reports success like a direct press`);
+  checks++;
+}
+{
+  const f = queued('toggleMusicPlayback');
+  f.state.levelMatchPassage = true; readyFit(f.state); f.state.startQueuedPlayback();
+  assert.deepEqual(f.calls, ['resume', 'play'], 'Ranked Blind waits for the passage level match');
+  f.state.matchingEvidence = { method: 'synthetic' }; f.state.startQueuedPlayback();
+  assert.deepEqual(f.calls.slice(2), ['resume', 'play'], 'The level match completing starts the queued press'); checks++;
+}
+{
+  const f = queued('toggleMusicPlayback');
+  f.state.toggleMusicPlayback();
+  assert.equal(f.state.queuedPlayRef.current, null, 'A second press cancels the queued start'); assert.equal(f.state.playQueued, false);
+  readyFit(f.state); f.state.startQueuedPlayback();
+  assert.deepEqual(f.calls, ['resume', 'play'], 'A cancelled queue never starts playback'); checks++;
+}
+for (const change of ['new-source', 'fit-error', 'level-match-error', 'targets-removed', 'stop']) {
+  const f = queued('toggleMusicPlayback');
+  if (change === 'new-source') f.state.sourceSerialRef.current++;
+  if (change === 'fit-error') f.state.fitStatus = 'error';
+  if (change === 'level-match-error') f.state.levelMatchError = 'This passage could not be level-matched.';
+  if (change === 'targets-removed') f.state.fitInputs = null;
+  if (change === 'stop') f.state.clearQueuedPlay();
+  readyFit(f.state); f.state.startQueuedPlayback();
+  assert.deepEqual(f.calls, ['resume', 'play'], `${change}: a stale queued press never starts playback`);
+  assert.equal(f.state.queuedPlayRef.current, null); assert.equal(f.state.playQueued, false); checks++;
+}
+{
+  const f = fixture();
+  Object.assign(f.state, { fitInputs: 'pair' }); f.state.engine.current.context.sampleRate = 48000;
+  assert.equal(f.state.queuePlayback(false), true);
+  assert.deepEqual(f.calls, [], 'A play already started in the press is queued without a second unlock');
+  readyFit(f.state); f.state.startQueuedPlayback();
+  assert.deepEqual(f.calls, ['resume', 'play'], 'The held-back started play resumes once preparation ends'); checks++;
+}
+{
+  const f = queued('toggleMusicPlayback');
+  f.audio.paused = false; readyFit(f.state); f.state.startQueuedPlayback();
+  assert.deepEqual(f.calls, ['resume', 'play'], 'Playback that already started is not restarted by the queue');
+  assert.equal(f.state.queuedPlayRef.current, null); checks++;
 }
 for (const handler of ['startPlayback', 'listenToSide', 'toggleMusicPlayback']) {
   for (const mutation of ['replace', 'pause', 'unmount', 'new-request']) {
@@ -153,4 +217,4 @@ for (const completion of ['success', 'failure', 'abort', 'stale-success']) {
   assert.equal(chooser, true, 'an explicit source reset still opens the chooser');
   checks++;
 }
-console.log(`PASS ${checks} actual music playback request checks: parallel user gesture, current failures, deliberate aborts, stale failure/success, pause/source/remount/supersession, explicit stopped state.`);
+console.log(`PASS ${checks} actual music playback request checks: parallel user gesture, current failures, deliberate aborts, stale failure/success, pause/source/remount/supersession, explicit stopped state, queued presses during preparation.`);

@@ -263,6 +263,10 @@ const MusicPanel = forwardRef<MusicPanelHandle, { fixedReferenceProtocol?: boole
   const [sampleStatus, setSampleStatus] = useState(`${curatedMusic.length} recordings · random Listening Pool`);
   const [sourceError, setSourceError] = useState("");
   const [fitNotice, setFitNotice] = useState("");
+  // A Play press made while the headphone EQ or the passage level match is still
+  // preparing. Playback starts by itself when preparation finishes.
+  const queuedPlayRef = useRef<{ source: number } | null>(null);
+  const [playQueued, setPlayQueued] = useState(false);
   const [fitPreparation, setFitPreparation] = useState<{ key: string; status: "ready" | "error" } | null>(null);
   const [audioReady, setAudioReady] = useState(false);
   const [loudnessStatus, setLoudnessStatus] = useState("Choose a track to measure loudness.");
@@ -513,7 +517,7 @@ const MusicPanel = forwardRef<MusicPanelHandle, { fixedReferenceProtocol?: boole
     const other=intervalsRef.current.find(row=>row.side!==sideRef.current);
     const start=levelMatchPassage && passage ? passage.start : other?.start ?? intervalsRef.current[0]?.start ?? activeRef.current?.start ?? 0;
     closeInterval();audio.currentTime=start;
-    try{setupEngine(); if (!preparePlaybackFit()) return false; await audio.play();return true;}catch{return false;}
+    try{setupEngine(); if (!preparePlaybackFit()) { queuePlayback(); return false; } await audio.play();return true;}catch{return false;}
   }
   function resetHeard() { cancelPassage(); setPassageDone(false); closeInterval(); intervalsRef.current = []; heardRef.current = [0, 0]; onHeardRef.current([0, 0]); startInterval(); }
   async function listenToSide(next: 0 | 1, reminderChecked = false) {
@@ -526,7 +530,7 @@ const MusicPanel = forwardRef<MusicPanelHandle, { fixedReferenceProtocol?: boole
       return chooseRandomSample("random", true);
     }
     selectSide(next);
-    try { setupEngine(); if (!preparePlaybackFit()) return false; } catch { setSourceError("Could not initialize audio playback."); return false; }
+    try { setupEngine(); if (!preparePlaybackFit()) { queuePlayback(); return false; } } catch { setSourceError("Could not initialize audio playback."); return false; }
     const audio = audioRef.current;
     return playContinuous(() => engine.current!.context.resume(), () => audio.play());
 
@@ -538,8 +542,8 @@ const MusicPanel = forwardRef<MusicPanelHandle, { fixedReferenceProtocol?: boole
     if (current.fitKey !== key) return [];
     return current.fits?.map(fit => ({ method: fit.method, bands: fit.bands ?? fit.filters.length, filterCount: fit.filters.length, rms: fit.rms, preamp: fit.preamp, engine: fit.engine, engineVersion: fit.engineVersion, sampleRate: fit.sampleRate })) ?? [];
   }
-  useImperativeHandle(ref, () => ({ replay: replayPassage, isHashing: () => hashing, heard: heardNow, reset: resetHeard, stop: () => { cancelPassage(); audioRef.current?.pause(); }, pause: () => { cancelPassage(); audioRef.current?.pause(); }, playPassage, isPlaying: () => !!audioRef.current && !audioRef.current.paused, randomSong: async () => { setSampleChoice("random"); return chooseRandomSample("random", true); }, listen: async next => {if(beforePlayback&&!beforePlayback())return false; return listenToSide(next, true);}, snapshot: () => ({ ...meta, eqFits: fitMetadata(), passageLevelMatch: matchingEvidence, normalizationStatus:levelMatchPassage ? (matchingEvidence ? "per-side-passage-lufs" : "pending") : loudnessStatus,loudnessTarget:requestedLoudness,intervals: snapshotIntervals(freeListening), ...intervalStats(snapshotIntervals(freeListening)), consent: sourceKindRef.current === "curated" || consent }), finish: () => {
-    cancelPassage();
+  useImperativeHandle(ref, () => ({ replay: replayPassage, isHashing: () => hashing, heard: heardNow, reset: resetHeard, stop: () => { clearQueuedPlay(); cancelPassage(); audioRef.current?.pause(); }, pause: () => { clearQueuedPlay(); cancelPassage(); audioRef.current?.pause(); }, playPassage, isPlaying: () => !!audioRef.current && !audioRef.current.paused, randomSong: async () => { setSampleChoice("random"); return chooseRandomSample("random", true); }, listen: async next => {if(beforePlayback&&!beforePlayback())return false; return listenToSide(next, true);}, snapshot: () => ({ ...meta, eqFits: fitMetadata(), passageLevelMatch: matchingEvidence, normalizationStatus:levelMatchPassage ? (matchingEvidence ? "per-side-passage-lufs" : "pending") : loudnessStatus,loudnessTarget:requestedLoudness,intervals: snapshotIntervals(freeListening), ...intervalStats(snapshotIntervals(freeListening)), consent: sourceKindRef.current === "curated" || consent }), finish: () => {
+    clearQueuedPlay(); cancelPassage();
     closeInterval(); audioRef.current?.pause();
     const intervals = snapshotIntervals(freeListening);
     const stats = intervalStats(intervals);
@@ -574,6 +578,35 @@ const MusicPanel = forwardRef<MusicPanelHandle, { fixedReferenceProtocol?: boole
     void applyFit();
     return false;
   }
+  function clearQueuedPlay() { queuedPlayRef.current = null; setPlayQueued(false); }
+  // Runs inside a Play press that preparePlaybackFit held back. Safari lets media
+  // with sound start only during the press, so start and pause the element and
+  // resume the context now; startQueuedPlayback can then play it later.
+  function queuePlayback(unlock = true) {
+    const audio = audioRef.current, current = engine.current;
+    if (!audio || !current || !fitInputs || fitStatus === "error" || levelMatchError) return false;
+    queuedPlayRef.current = { source: sourceSerialRef.current };
+    setPlayQueued(true);
+    if (!unlock) return true;
+    void current.context.resume().catch(() => {});
+    if (audio.paused) { const unlock = audio.play(); audio.pause(); void unlock?.catch(() => {}); }
+    return true;
+  }
+  function startQueuedPlayback() {
+    const queued = queuedPlayRef.current, audio = audioRef.current, current = engine.current;
+    if (!queued) return;
+    if (!audio || !current || !audio.paused || queued.source !== sourceSerialRef.current || !fitInputs || fitStatus === "error" || levelMatchError) { clearQueuedPlay(); return; }
+    const key = JSON.stringify([fitInputs, current.context.sampleRate]);
+    if (!current.fitReady || current.fitKey !== key || current.fitAbort?.signal.aborted || levelMatchPassage && !matchingEvidence) return;
+    clearQueuedPlay();
+    const gain = current.transitionGain.gain;
+    gain.cancelScheduledValues(current.context.currentTime);
+    gain.setValueAtTime(0, current.context.currentTime);
+    gain.linearRampToValueAtTime(1, current.context.currentTime + .18);
+    void playContinuous(() => current.context.resume(), () => audio.play());
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- Start a queued press once preparation settles; helper identity must not restart playback.
+  useEffect(() => { startQueuedPlayback(); }, [playQueued, file, fitInputs, fitPreparation, matchingEvidence, levelMatchError]);
   async function applyFit() {
     const current = engine.current;
     if (!current || !fitInputs || !pairTargets?.[0] || !pairTargets[1]) return false;
@@ -846,7 +879,7 @@ const MusicPanel = forwardRef<MusicPanelHandle, { fixedReferenceProtocol?: boole
     if (!audio) return;
     try {
       setupEngine();
-      if (!preparePlaybackFit()) return false;
+      if (!preparePlaybackFit()) { queuePlayback(); return false; }
       const current = engine.current!;
       const gain = current.transitionGain.gain;
       gain.cancelScheduledValues(current.context.currentTime);
@@ -856,6 +889,8 @@ const MusicPanel = forwardRef<MusicPanelHandle, { fixedReferenceProtocol?: boole
     } catch { setSourceError("Could not initialize audio playback."); }
   }
   function toggleMusicPlayback() {
+    // A second press while a queued start waits for preparation cancels it.
+    if (queuedPlayRef.current) { clearQueuedPlay(); return; }
     cancelPassage();
     const audio = audioRef.current;
     if (!audio) return;
@@ -867,7 +902,7 @@ const MusicPanel = forwardRef<MusicPanelHandle, { fixedReferenceProtocol?: boole
     }
     if (audio.paused) {
       try {
-        setupEngine(); if (!preparePlaybackFit()) return false;
+        setupEngine(); if (!preparePlaybackFit()) { queuePlayback(); return false; }
         void playContinuous(() => engine.current!.context.resume(), () => audio.play());
       } catch { setSourceError("Could not initialize audio playback."); }
     } else audio.pause();
@@ -1126,8 +1161,9 @@ const MusicPanel = forwardRef<MusicPanelHandle, { fixedReferenceProtocol?: boole
       <button type="button" className={strip ? "strip-btn strip-shuffle" : "passage-new"} aria-label="Shuffle passage" title={`Explore new sections before repeating; favor active audio. History lasts for this page visit. ${shuffleStatus}`} disabled={!passage || duration <= 5.1 || !!passageRun || comparisonComplete} onClick={shufflePassage}><Shuffle size={14} aria-hidden="true"/><span>Shuffle passage</span></button>
     <span className={strip ? "strip-note" : "passage-shuffle-status"} role="status">{shuffleStatus}</span>
     <button type="button" className={strip ? "strip-btn strip-play" : "passage-play"} title="Plays the selected passage once on each target, in random order, then stops." disabled={comparisonComplete || !passageRun && (!passage || !measurement || !passageReady)} aria-busy={preparingPassage} onClick={() => { if (passageRun) { cancelPassage(); audioRef.current?.pause(); } else onPassagePlay(); }}>{passageRun ? <Square size={15} fill="currentColor" aria-hidden="true"/> : <Play size={15} fill="currentColor" aria-hidden="true"/>}{passagePlayLabel}</button></div>;
+  const queuedPlayLabel = `Preparing: ${levelMatchPassage && fitStatus === "ready" ? file?.size ? "matching levels" : "loading the song" : "headphone EQ"}. Music starts when ready.`;
   const volumeSlider = <label className="playback-volume-row" hidden={!volumeOpen} onKeyDown={event=>{if(event.key==="Escape"&&volumeOpen){event.preventDefault();event.stopPropagation();setVolumeOpen(false);volumeButton.current?.focus();}}}><span>Volume</span><input className="deck-volume" type="range" min={0} max={1} step={0.01} value={volume} aria-label="Volume" onChange={e => {const value=Number(e.target.value);setVolume(value);}} /><output aria-hidden="true">{Math.round(volume * 100)}%</output></label>;
-  const transport = <div className={`playback-transport ${isPlaying ? "is-playing" : ""}`} role="group" aria-label="Music playback controls">{testMode === "open" && <div className="playback-dynamics"><button type="button" className="deck-dynamics-toggle" aria-label="Toggle Dynamic Range Compression/Expansion slider" aria-pressed={dynamicSliderEnabled} title="Toggle Dynamic Range Compression/Expansion slider. Hover over center line of playback waveform." disabled={!duration || dynamicRangeUnavailable} onClick={() => setDynamicSliderEnabled(value => !value)}><MoveVertical size={19} strokeWidth={2.4} aria-hidden="true" /><span className="deck-dynamics-label">Dynamics</span></button><button type="button" className="deck-dynamics-reset" aria-label="Reset track dynamics" title="Reset track dynamics" disabled={dynamicRangeUnavailable || Math.abs(dynamicRange) < .0001} onClick={() => updateDynamicRange(0)}><RotateCcw size={19} strokeWidth={2.4} aria-hidden="true" /></button></div>}<button type="button" className="deck-play" aria-keyshortcuts="Space" aria-label={isPlaying ? "Pause music" : "Play music"} onClick={toggleMusicPlayback}><span className="deck-play-label">{isPlaying ? "Pause music" : "Play music"}</span></button><div className="playback-end"><div className="playback-secondary"><div className="waveform-zoom" role="group" aria-label="Waveform zoom"><button type="button" aria-label="Zoom waveform out" disabled={waveformZoom === 1 || !(curatedPreview ?? analysis)} onClick={() => setWaveformZoom(value => Math.max(1, value / 2))}>−</button><span>{waveformZoom}×</span><button type="button" aria-label="Zoom waveform in" disabled={waveformZoom === (personalOnly?256:8) || !(curatedPreview ?? analysis)} onClick={() => setWaveformZoom(value => Math.min(personalOnly?256:8, value * 2))}>+</button></div><>{personalOnly&&passage&&<button type="button" className="passage-focus" title="Zoom around the selected passage without moving playback" aria-label="Focus Passage" onClick={()=>{setWaveformFocus((passage.start+passage.end)/2);setWaveformZoom(Math.min(256,Math.max(1,2**Math.ceil(Math.log2(duration/Math.max(10,(passage.end-passage.start)*3))))));}}>Focus</button>}</><div className={`volume-control ${volumeOpen ? "open" : ""}`} onKeyDown={event=>{if(event.key==="Escape"&&volumeOpen){event.preventDefault();event.stopPropagation();setVolumeOpen(false);volumeButton.current?.focus();}}}><button type="button" className="deck-volume-toggle" ref={volumeButton} aria-label={volume === 0 ? "Volume, muted" : "Volume"} aria-expanded={volumeOpen} onClick={() => setVolumeOpen(value => !value)}>{volume === 0 ? <VolumeX size={20} aria-hidden="true" /> : <Volume2 size={20} aria-hidden="true" />}</button>{volumeSlider}</div></div></div></div>;
+  const transport = <div className={`playback-transport ${isPlaying ? "is-playing" : ""}`} role="group" aria-label="Music playback controls">{testMode === "open" && <div className="playback-dynamics"><button type="button" className="deck-dynamics-toggle" aria-label="Toggle Dynamic Range Compression/Expansion slider" aria-pressed={dynamicSliderEnabled} title="Toggle Dynamic Range Compression/Expansion slider. Hover over center line of playback waveform." disabled={!duration || dynamicRangeUnavailable} onClick={() => setDynamicSliderEnabled(value => !value)}><MoveVertical size={19} strokeWidth={2.4} aria-hidden="true" /><span className="deck-dynamics-label">Dynamics</span></button><button type="button" className="deck-dynamics-reset" aria-label="Reset track dynamics" title="Reset track dynamics" disabled={dynamicRangeUnavailable || Math.abs(dynamicRange) < .0001} onClick={() => updateDynamicRange(0)}><RotateCcw size={19} strokeWidth={2.4} aria-hidden="true" /></button></div>}<button type="button" className="deck-play" aria-keyshortcuts="Space" aria-label={isPlaying ? "Pause music" : playQueued ? queuedPlayLabel : "Play music"} aria-busy={playQueued && !isPlaying} title={playQueued && !isPlaying ? `${queuedPlayLabel} Press again to cancel.` : undefined} onClick={toggleMusicPlayback}><span className="deck-play-label">{isPlaying ? "Pause music" : playQueued ? "Preparing…" : "Play music"}</span></button><div className="playback-end"><div className="playback-secondary"><div className="waveform-zoom" role="group" aria-label="Waveform zoom"><button type="button" aria-label="Zoom waveform out" disabled={waveformZoom === 1 || !(curatedPreview ?? analysis)} onClick={() => setWaveformZoom(value => Math.max(1, value / 2))}>−</button><span>{waveformZoom}×</span><button type="button" aria-label="Zoom waveform in" disabled={waveformZoom === (personalOnly?256:8) || !(curatedPreview ?? analysis)} onClick={() => setWaveformZoom(value => Math.min(personalOnly?256:8, value * 2))}>+</button></div><>{personalOnly&&passage&&<button type="button" className="passage-focus" title="Zoom around the selected passage without moving playback" aria-label="Focus Passage" onClick={()=>{setWaveformFocus((passage.start+passage.end)/2);setWaveformZoom(Math.min(256,Math.max(1,2**Math.ceil(Math.log2(duration/Math.max(10,(passage.end-passage.start)*3))))));}}>Focus</button>}</><div className={`volume-control ${volumeOpen ? "open" : ""}`} onKeyDown={event=>{if(event.key==="Escape"&&volumeOpen){event.preventDefault();event.stopPropagation();setVolumeOpen(false);volumeButton.current?.focus();}}}><button type="button" className="deck-volume-toggle" ref={volumeButton} aria-label={volume === 0 ? "Volume, muted" : "Volume"} aria-expanded={volumeOpen} onClick={() => setVolumeOpen(value => !value)}>{volume === 0 ? <VolumeX size={20} aria-hidden="true" /> : <Volume2 size={20} aria-hidden="true" />}</button>{volumeSlider}</div></div></div></div>;
   const recordingVote = <div className="shootout-music-vote" role="group" aria-label="Music selection preference">
       {personalOnly&&candidateUrl&&<span className="pool-community-rank">Listening Pool · {poolRankText}</span>}{adminTestOnly&&<span className="admin-test-inline">Private test ratings · local only</span>}<span className="music-vote-question" title={candidateUrl ? `${meta.songTitle} · Rate the music selection for future tournaments, separately from target preference.` : "Listening pool votes apply to known candidate recordings."}>Rate this recording (optional)</span>
       {file && sourceKindRef.current === "uploaded" && <select aria-label="Match uploaded recording to a Listening pool candidate" title="Only select an entry if your file is the same recording. This connects its Upvote/Downvote vote to the library." value={candidateUrl ?? ""} onChange={event => { setCandidateUrl(event.target.value || null); setMusicVoteMessage(""); }}><option value="">Match library recording…</option>{musicCandidates.map(track => <option key={track.url} value={track.url}>{track.artist} · {track.title}{track.versionLabel ? ` · ${track.versionLabel}` : ""}</option>)}</select>}
@@ -1143,7 +1179,7 @@ const MusicPanel = forwardRef<MusicPanelHandle, { fixedReferenceProtocol?: boole
     {passageControlsHostId ? (passageHost ? createPortal(passageControls, passageHost) : null) : !comparisonComplete && passageControls}
     {transport}
 
-<div className="playback-audio-surface"><div className={`player-row ${isPlaying ? "is-playing" : ""}`}><TrackWaveform playing={isPlaying} getPlaybackPosition={()=>audioRef.current?.currentTime??position} resizablePassage={personalOnly} viewCenter={personalOnly?waveformFocus:null} maxZoom={personalOnly?256:8} compact hideZoom zoom={waveformZoom} onZoom={setWaveformZoom} analysis={analysis ?? curatedPreview} sourceUrl={curatedMusic.find(track=>track.url===candidateUrl)?.fileUrl} placeholder={file ? (loudnessStatus.startsWith("Audio analysis unavailable") ? "Waveform unavailable" : "Analyzing source waveform…") : "Choose a stereo track to view its waveform"} position={position} duration={duration} passage={pair ? passage : null} passageActive={!!passageRun} onPassageChange={comparisonComplete ? undefined : changeSelectedPassage} onSeek={seconds => { if (levelMatchPassage && passage) seconds = Math.max(passage.start, Math.min(passage.end, seconds)); cancelPassage(); if (loopSection && passage && (seconds < passage.start || seconds >= passage.end)) setLoopSection(false); closeInterval(); if (audioRef.current) audioRef.current.currentTime = seconds; setPosition(seconds);if(personalOnly)setWaveformFocus(seconds); }} dynamicRange={dynamicRange} onDynamicRangeChange={updateDynamicRange} dynamicSliderEnabled={testMode === "open" && dynamicSliderEnabled} dynamicRangeDisabled={dynamicRangeUnavailable} /><audio ref={audioRef} crossOrigin="anonymous" preload="auto" onCanPlay={() => setAudioReady(true)} onEmptied={() => setAudioReady(false)} onPlay={() => {setupEngine();if (!preparePlaybackFit()) { audioRef.current?.pause(); return; } const audio = audioRef.current; if (levelMatchPassage && passage && audio && (audio.currentTime < passage.start || audio.currentTime >= passage.end)) audio.currentTime = passage.start; void engine.current?.context.resume();onPlaybackChange?.(true);}} onPlaying={() => {startInterval();setIsPlaying(true);onPlaybackChange?.(true);}} onPause={() => {if(passageRunRef.current && !passageRunRef.current.transitioning && audioRef.current?.paused) cancelPassage(); closeInterval();setIsPlaying(false);onPlaybackChange?.(false);}} onWaiting={() => {closeInterval();setIsPlaying(false);onPlaybackChange?.(false);}} onTimeUpdate={() => {
+<div className="playback-audio-surface"><div className={`player-row ${isPlaying ? "is-playing" : ""}`}><TrackWaveform playing={isPlaying} getPlaybackPosition={()=>audioRef.current?.currentTime??position} resizablePassage={personalOnly} viewCenter={personalOnly?waveformFocus:null} maxZoom={personalOnly?256:8} compact hideZoom zoom={waveformZoom} onZoom={setWaveformZoom} analysis={analysis ?? curatedPreview} sourceUrl={curatedMusic.find(track=>track.url===candidateUrl)?.fileUrl} placeholder={file ? (loudnessStatus.startsWith("Audio analysis unavailable") ? "Waveform unavailable" : "Analyzing source waveform…") : "Choose a stereo track to view its waveform"} position={position} duration={duration} passage={pair ? passage : null} passageActive={!!passageRun} onPassageChange={comparisonComplete ? undefined : changeSelectedPassage} onSeek={seconds => { if (levelMatchPassage && passage) seconds = Math.max(passage.start, Math.min(passage.end, seconds)); cancelPassage(); if (loopSection && passage && (seconds < passage.start || seconds >= passage.end)) setLoopSection(false); closeInterval(); if (audioRef.current) audioRef.current.currentTime = seconds; setPosition(seconds);if(personalOnly)setWaveformFocus(seconds); }} dynamicRange={dynamicRange} onDynamicRangeChange={updateDynamicRange} dynamicSliderEnabled={testMode === "open" && dynamicSliderEnabled} dynamicRangeDisabled={dynamicRangeUnavailable} /><audio ref={audioRef} crossOrigin="anonymous" preload="auto" onCanPlay={() => setAudioReady(true)} onEmptied={() => setAudioReady(false)} onPlay={() => {setupEngine();if (!preparePlaybackFit()) { const held = audioRef.current; if (held && !held.paused && !queuedPlayRef.current) queuePlayback(false); held?.pause(); return; } const audio = audioRef.current; if (levelMatchPassage && passage && audio && (audio.currentTime < passage.start || audio.currentTime >= passage.end)) audio.currentTime = passage.start; void engine.current?.context.resume();onPlaybackChange?.(true);}} onPlaying={() => {startInterval();setIsPlaying(true);onPlaybackChange?.(true);}} onPause={() => {if(passageRunRef.current && !passageRunRef.current.transitioning && audioRef.current?.paused) cancelPassage(); closeInterval();setIsPlaying(false);onPlaybackChange?.(false);}} onWaiting={() => {closeInterval();setIsPlaying(false);onPlaybackChange?.(false);}} onTimeUpdate={() => {
       const audio = audioRef.current;
       if (!audio) return;
       if (!audio.paused && !loopAtSectionEnd(audio) && (freeListening || levelMatchPassage) && isPlaying) startInterval();
