@@ -616,14 +616,20 @@ const update246Changes = [
   "Up to 60 new browsers a minute can start from one network, so a class or workshop can join together. Anyone beyond that sees a one-minute wait.",
 ] as const;
 
-export const candidateChanges = [
+const update247Changes = [
   "The homepage artwork resizes when a notice, such as the Sync reminder, appears above the page after it loads, so the Sound A and Sound B player stays in view.",
   "The PEQdB AutoEQ engine, its licences and its source package on Software Licenses download directly again, including from scripts and download managers, without creating a browser record.",
 ] as const;
 
+export const candidateChanges = [
+  "In shootouts, pressing Play music, Play A, Play B or replay while the headphone EQ or level matching is still getting ready now starts the music as soon as it is ready. Before, that first press did nothing.",
+  "While it gets ready, the Play button says Preparing…. Press it again to cancel.",
+] as const;
+
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 247, date: "2026-12-03", title: "Homepage player stays in view and engine source downloads", changes: candidateChanges },
-  { update: 246, date: "2026-12-03", title: "Browser records only for real visits", changes: update246Changes },
+  { update: 248, date: "2026-12-04", title: "Shootout Play starts on the first press", changes: candidateChanges },
+  { update: 247, date: "2026-12-03", title: "Homepage player stays in view and engine source downloads", changes: update247Changes, github: { commit: "ec12654038df6b0c1a306c5f85e7712634e0a0b5", releaseTag: "update247" } },
+  { update: 246, date: "2026-12-03", title: "Browser records only for real visits", changes: update246Changes, github: { commit: "ad0e7772c1d9a64f29958abf6eb251e3fe2217c8", releaseTag: "update246" } },
   { update: 245, date: "2026-12-03", title: "Homepage tool guide, grouped menus and themes", changes: update245Changes, github: { commit: "38df6ddbf1a056e4bd65cfb1c0b34b3d682e6d00", releaseTag: "update245" } },
   { update: 244, date: "2026-12-02", title: "Level-aligned Auto EQ fit scores", changes: update244Changes, github: { commit: "ccc2b110554bf39c304fc331cf9d6e866b24350e", releaseTag: "update244" } },
   { update: 243, date: "2026-11-30", title: "Sidebar, top bar option and homepage aurora", changes: update243Changes, github: { commit: "14679f22552e1a1ec933238aa04ab26376e70f02", releaseTag: "update243" } },

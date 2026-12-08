@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "d5b7ef8cba00c8649ba707deab5d821664782837",
+  "baselineCommit": "129a8e9b57b9949d6bcb70898e8f0a6713f22334",
   "cpuLimitMs": 5000,
   "documentationFiles": [
     {
@@ -7,15 +7,19 @@
       "sha256": "bf2fae56c0d9e5372dfea2875100e2cc4802f918a7f709e8d2050ebac7c7f085"
     }
   ],
-  "evidence": "docs/releases/update246-verification.json",
+  "evidence": "docs/releases/update247-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "fix/edge-gate-unused-identities",
+    "branch": "fix/open-site-engine-files",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "129a8e9b57b9949d6bcb70898e8f0a6713f22334",
-    "publicationAuthorized": false,
+    "implementationCommit": "3c62731a8616022aa10be0255d0c9f652e2ad890",
+    "publicationAuthorized": true,
+    "publicationEvidence": "docs/releases/update247-publication.json",
     "publicationSeparateFromDeployment": true,
-    "pushed": false,
+    "publishedSourceCommit": "ec12654038df6b0c1a306c5f85e7712634e0a0b5",
+    "pushed": true,
+    "releaseTag": "update247",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update247",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -54,22 +58,22 @@
     "nextScheduledRunMayRefuseBaselineMismatch": false,
     "previousSchemaUpdate": 232,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 246,
-    "sourceBaselineVerifiedAt": "2026-12-03T14:29:11Z",
+    "sourceBaselineUpdate": 247,
+    "sourceBaselineVerifiedAt": "2026-12-04T14:15:36Z",
     "sourceOnlyHandoverPending": false,
-    "update246SourceOnlyHandover": {
+    "update247SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update246-recovery-verification.json",
+      "evidence": "docs/releases/update247-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "While the site is open to everyone, a browser record is created only when a browser opens a tool page. Search engines, link checkers, scanners and the files public pages load no longer create one, arrivals from other sites keep their existing record, and up to 60 new browsers a minute can start from one network.",
+  "scope": "The homepage artwork resizes when a notice appears above the page after it loads, so the Sound A and Sound B player stays in view. While the site is open to everyone, the PEQdB AutoEQ engine, its licences and its source package download directly without creating a browser record.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "fix/edge-gate-unused-identities",
-  "sourceCommit": "129a8e9b57b9949d6bcb70898e8f0a6713f22334",
-  "update": 246,
-  "verifiedAt": "2026-12-03T13:38:07.621574Z",
+  "sourceBranch": "fix/open-site-engine-files",
+  "sourceCommit": "3c62731a8616022aa10be0255d0c9f652e2ad890",
+  "update": 247,
+  "verifiedAt": "2026-12-04T13:24:27.175102Z",
   "version": "0.2.0-beta.1"
 }
