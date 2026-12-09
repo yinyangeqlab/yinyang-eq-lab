@@ -151,6 +151,19 @@
       "scope": "Existing account sync frequency regression assertions; synthetic/source scope in the script"
     },
     {
+      "id": "account-sync-signed-out",
+      "path": "scripts/checks/access-and-data/check_account_sync_signed_out.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "Automatic sync sends no account check from ordinary pages without a Sync account; Sync pages and explicit actions still check; synthetic/source scope in the script"
+    },
+    {
       "id": "account-sync-manager",
       "path": "scripts/checks/access-and-data/check_account_sync_manager.mjs",
       "runtime": "node",
@@ -309,7 +322,9 @@
       "args": [],
       "profile": "public",
       "timeoutMs": 60000,
-      "requires": ["node_modules/typescript/package.json"],
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
       "owner": "access-and-data",
       "scope": "Actual verification routes with synthetic sessions, ownership evidence and single-use codes in migrated SQLite"
     },
@@ -1195,7 +1210,9 @@
       "args": [],
       "profile": "public",
       "timeoutMs": 60000,
-      "requires": ["node_modules/typescript/package.json"],
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
       "owner": "research",
       "scope": "Synthetic approved preset, disposable SQLite, route validation, account erasure and ranking independence"
     },

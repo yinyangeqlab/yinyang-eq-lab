@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "52f3ad3374a5e28a3f7abd03ec7825cf6ab13d00",
-  "recordedLiveUpdate": 247,
+  "baseRevision": "2e620b0e40b4d94a9859e6c8e8acf4c8be3f7cdc",
+  "recordedLiveUpdate": 248,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
     "node": "26.12.0",
@@ -72,7 +72,7 @@
     },
     {
       "path": "docs/HANDOFF.md",
-      "sha256": "268ba97a6d7737d8226771971e179d4e441ae7e270112adbb33caab31f54ba58",
+      "sha256": "4b79b09dcf73359a8b1a5ec7470603730787837529b44e7f3c78aebe272767d3",
       "executable": false
     },
     {
@@ -97,12 +97,12 @@
     },
     {
       "path": "docs/REBUILD.md",
-      "sha256": "c0f312ef30b31df19eeaf05bd03202ca4cc799dc7b11077689f70cfce5c697aa",
+      "sha256": "5fcc78a9f6e991af43750944569a16369c3f953fadf79b8a74eb7298d71a2e83",
       "executable": false
     },
     {
       "path": "docs/RECOVERY.md",
-      "sha256": "4c6c8e750b4886c70f6a24dcf58a527f562f0dcaba3dae64027865209b34584b",
+      "sha256": "05454107393d61f11491ba9d841c919d924ed54ecf3dcc87cf6b976d47250e53",
       "executable": false
     },
     {
@@ -112,17 +112,17 @@
     },
     {
       "path": "docs/deployment/HOSTING_HANDOFF.md",
-      "sha256": "b6dd805d3ce1847829e905e56aa26f7d079d1ea5816902c094474f27fe88c341",
+      "sha256": "a1ab06522144ed3772875c86a5ea2a85194760db990b3ff2df8bc40c895c0c79",
       "executable": false
     },
     {
       "path": "docs/deployment/LIVE_RELEASE.json",
-      "sha256": "c0588cfd18a681d3147d752d598fdb53c81e50b4e658b87be19a1703b2dcb4b1",
+      "sha256": "5e61a54dad8822398f75394c0f4f53818d17a69e870dbad5604cf9057436fcfd",
       "executable": false
     },
     {
       "path": "docs/deployment/LIVE_STATE.md",
-      "sha256": "9b7f8d432ccb458427905f6e9163f9b3fc1c64ef64ef426b4b81d79f74409f1e",
+      "sha256": "c3f9dbde2d056ae0405f5eb825249b3c758a7e1af65b16eab6b443c1f2bf0fba",
       "executable": false
     },
     {
@@ -1683,6 +1683,11 @@
     {
       "path": "docs/releases/update247-verification.json",
       "sha256": "e910c0739a8f1483acc25ec0bc7eac9e03a7311569fda591b8033e1e9a390d80",
+      "executable": false
+    },
+    {
+      "path": "docs/releases/update248-verification.json",
+      "sha256": "7693ea4b8ef7e455eb54bd8f14dc8337fe39e79b8cd13ff63451bac5ab595fe5",
       "executable": false
     },
     {
@@ -5431,6 +5436,11 @@
       "executable": false
     },
     {
+      "path": "scripts/checks/access-and-data/check_account_sync_signed_out.mjs",
+      "sha256": "550b6cc0612deab26d17ac4fc20b05315e551c093e0e75c2a04110089767b4c2",
+      "executable": false
+    },
+    {
       "path": "scripts/checks/access-and-data/check_account_sync_unchanged_read.mjs",
       "sha256": "399fe1f2a0de7a4f70073bd4f57b08f971f22e3c9da582e1a9ff2bfb00424371",
       "executable": false
@@ -6292,7 +6302,7 @@
     },
     {
       "path": "scripts/verification-registry.json",
-      "sha256": "079a5551e34a0aadef2ae69107bcf4d22deabcd679d54a63754edef488eadd55",
+      "sha256": "7e60fa329939e20a798d03e5ef01c2a510055dfafe6e7e951c8a239686468598",
       "executable": false
     },
     {
@@ -7362,7 +7372,7 @@
     },
     {
       "path": "site/components/account-auto-sync.tsx",
-      "sha256": "12b8b32c093e82a9d1bd83b9e01302f320a1c29bdf6fe0759d37a2240f976557",
+      "sha256": "4f116d0cac469b3dd261dee4d24f4981ac33bd7046d56284b20014fb627c646e",
       "executable": false
     },
     {
@@ -9797,12 +9807,12 @@
     },
     {
       "path": "site/lib/release-history.ts",
-      "sha256": "76c272f19f36ad2b8f2245641a8a3f78da997c3b4e32aed3f5047ce96a93e7f3",
+      "sha256": "4b14876675096f89a9543d9edb69bbe5153ee376c0189ddd81e8d55e5669ed36",
       "executable": false
     },
     {
       "path": "site/lib/release-info.ts",
-      "sha256": "624dcb158cddac82328552da717ed8bfe0fcdfd95eb823dcaf13cee7ce4d5a61",
+      "sha256": "b66822ef4bf804f1c01c24abcecb63f0d341fb55e10ad604acf05ba586d9d3cd",
       "executable": false
     },
     {
