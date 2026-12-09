@@ -1,0 +1,4 @@
+.yy-you { display: grid; gap: var(--yy-space-6); width: 100%; max-width: 40rem; margin-inline: auto; padding: var(--yy-space-6) var(--yy-space-4) var(--yy-space-8); color: var(--yy-text); font-family: var(--yy-font); }
+.yy-you h1 { margin: 0; font: 700 var(--yy-text-xl) / 1.1 var(--yy-font); letter-spacing: 0; }
+.yy-you section { display: grid; gap: var(--yy-space-2); }
+.yy-you h2 { margin: 0; padding: 0; border: 0; color: var(--yy-text-dim); font: 600 var(--yy-text-sm) / 1 var(--yy-font); letter-spacing: 0; }

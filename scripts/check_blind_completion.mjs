@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { webcrypto } from "node:crypto";
 import ts from "typescript";
+import { pageSource } from './checks/page-source.mjs';
 
 // Execute the shipped handlers with controlled API responses, without writing votes
 // to production or depending on a browser's audio hardware.
-const source = readFileSync(new URL("../site/app/shootout/page.tsx", import.meta.url), "utf8");
+const source = pageSource(new URL("../site/app/shootout/page.tsx", import.meta.url));
 const ast = ts.createSourceFile("page.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const handlers = new Map();
 let finishVisibility;

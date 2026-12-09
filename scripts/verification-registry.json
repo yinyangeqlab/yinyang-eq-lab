@@ -388,6 +388,47 @@
       "scope": "Existing community reference regression assertions; synthetic/source scope in the script"
     },
     {
+      "id": "community-participation",
+      "path": "scripts/checks/research/check_community_participation.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json",
+        "node_modules/react-dom/package.json"
+      ],
+      "owner": "research",
+      "scope": "Community page participation: rig names, sharing switch, return link, picks only for finished blocks, Listen invite; synthetic/source scope in the script"
+    },
+    {
+      "id": "listen-review-fixes",
+      "path": "scripts/checks/access-and-data/check_listen_review_fixes.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json",
+        "node_modules/react/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "Codex Listen review Findings 3 and 5: listening-session check and retry, guarded sheet; synthetic scope in the script"
+    },
+    {
+      "id": "listen-test-fixes",
+      "path": "scripts/checks/access-and-data/check_listen_test_fixes.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "Fixes from the local real-session Listen test: passage start counting, Personal question after a saved form, headphone type switch, top bar; synthetic/source scope in the script"
+    },
+    {
       "id": "comparison-passage",
       "path": "scripts/checks/audio/check_comparison_passage.mjs",
       "runtime": "node",
@@ -1300,6 +1341,19 @@
       ],
       "owner": "research",
       "scope": "Existing research source focus regression assertions; synthetic/source scope in the script"
+    },
+    {
+      "id": "guided-tuning",
+      "path": "scripts/checks/audio/check_guided_tuning.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "audio",
+      "scope": "Guided tuning prototype: pilot filters, fixed headroom, second-pass rules, local draft and exact-result assertions; synthetic scope in the script"
     },
     {
       "id": "saved-eq",

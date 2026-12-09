@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 import {resolve,dirname} from 'node:path';
+import { pageSource } from '../page-source.mjs';
 const modules=new Map();
 const savedSettings = new Map();
 const storage = { getItem: key => savedSettings.get(key) ?? null };
@@ -102,6 +103,6 @@ assert.throws(() => exportQudelixGuide(fits[3]), /20 filters/);
 assert.match(exportQudelixGuide(short), /at least 12 bands/);
 console.log('PASS recommendation balance, independent headroom/error awards, empty results and 30-band hardware-export refusal.');
 
-const referencePage=fs.readFileSync("site/app/community-preferences/page.tsx","utf8"),playerSource=fs.readFileSync("site/components/music-panel.tsx","utf8");
+const referencePage=fs.readFileSync("site/app/community-preferences/page.tsx","utf8"),playerSource=pageSource('site/components/music-panel.tsx');
 check(referencePage.includes("<MusicPanel fixedReferenceProtocol"),"Independent community reference study explicitly keeps its original fixed fitter protocol");
 check(playerSource.includes("...(fixedReferenceProtocol ? {bands:10 as const} : fitter)"),"Reference requests omit the new method setting, preserving original engine and fallback semantics");

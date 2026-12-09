@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-const SKIP="target-lab-sound-check-skip", ACK="target-lab-personal-sound-check-acknowledged";
+const SKIP="target-lab-sound-check-skip", ACK="target-lab-sound-check-acknowledged";
 export function useListeningReminder(){
   const [open,setOpen]=useState(false),[skip,setSkip]=useState(false);
   const acknowledged=useRef(false),never=useRef(false);

@@ -5,10 +5,11 @@ import ts from 'typescript';
 import {createRequire} from 'node:module';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {intervalStats, selectedPassageIntervals, selectedPassageProgress} from '../../../site/lib/listening.ts';
+import { pageSource } from '../page-source.mjs';
 
 // Execute the player's real timing handlers with controlled media time. No wall
 // clock or checkbox state is needed to measure selected source coverage.
-const source=readFileSync('site/components/music-panel.tsx','utf8');
+const source=pageSource('site/components/music-panel.tsx');
 const ast=ts.createSourceFile('panel.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX),handlers=new Map();
 function visit(node){if(ts.isFunctionDeclaration(node)&&node.name)handlers.set(node.name.text,node.getText(ast));ts.forEachChild(node,visit);}visit(ast);
 const names=['closeInterval','startInterval','snapshotIntervals','heardNow','resetHeard'];

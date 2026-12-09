@@ -1,11 +1,11 @@
-import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import ts from 'typescript';
+import { pageSource } from '../page-source.mjs';
 
-function functions(path,names){const ast=ts.createSourceFile(path,fs.readFileSync(path,'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX),bodies=[];function visit(n){if(ts.isFunctionDeclaration(n)&&names.includes(n.name?.text))bodies.push(n.getText(ast));ts.forEachChild(n,visit);}visit(ast);assert.equal(bodies.length,names.length);return ts.transpileModule(bodies.join('\n'),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;}
+function functions(path,names){const ast=ts.createSourceFile(path,pageSource(path),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX),bodies=[];function visit(n){if(ts.isFunctionDeclaration(n)&&names.includes(n.name?.text))bodies.push(n.getText(ast));ts.forEachChild(n,visit);}visit(ast);assert.equal(bodies.length,names.length);return ts.transpileModule(bodies.join('\n'),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;}
 const parent=functions('site/app/shootout/page.tsx',['listenToSide','listenToPassage']);
-const picker=functions('site/components/music-panel.tsx',['chooseFolder','chooseFile']);
+const picker=functions('site/components/use-music-engine.tsx',['chooseFolder','chooseFile']);
 const deferred=()=>{let resolve;const promise=new Promise(r=>{resolve=r});return{promise,resolve}};
 let checks=0;
 for(const method of ['listenToSide','listenToPassage'])for(const outcome of [true,false,undefined]){
@@ -24,7 +24,7 @@ for(const method of ['listenToSide','listenToPassage'])for(const reason of ['mea
  state.chooseFile({name:'single.wav'});assert.match(state.SampleStatus,/Checking stereo/);assert.equal(state.File.name,'single.wav');assert.equal(audio.src,'blob:single-file');assert.equal(state.AudioReady,false);
  scan.resolve(true);await pending;assert.match(state.SampleStatus,/current song stays loaded/);assert.equal(state.samplesRef.current.length,1);assert.equal(state.File.name,'single.wav');checks++;
 }
-function effect(path, marker){const ast=ts.createSourceFile(path,fs.readFileSync(path,'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);let body;function visit(n){if(ts.isCallExpression(n)&&n.expression.getText(ast)==='useEffect'&&n.arguments[0].getText(ast).includes(marker))body=n.arguments[0].getText(ast);ts.forEachChild(n,visit);}visit(ast);assert.ok(body);return ts.transpileModule('const runEffect='+body+';runEffect();',{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;}
+function effect(path, marker){const ast=ts.createSourceFile(path,pageSource(path),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);let body;function visit(n){if(ts.isCallExpression(n)&&n.expression.getText(ast)==='useEffect'&&n.arguments[0].getText(ast).includes(marker))body=n.arguments[0].getText(ast);ts.forEachChild(n,visit);}visit(ast);assert.ok(body);return ts.transpileModule('const runEffect='+body+';runEffect();',{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;}
 const openFocus=effect('site/app/shootout/page.tsx','!nextComparisonFocusPending.current||revealed||!pair');
 for(const scenario of ['ready','other-focus','other-tab','waiting-pair','not-pending','revealed']){
  let focuses=0;const body={},state={pair:scenario==='waiting-pair'?null:['a','b'],revealed:scenario==='revealed',tab:scenario==='other-tab'?'profile':'shootout',nextComparisonFocusPending:{current:scenario!=='not-pending'},document:{body,activeElement:scenario==='other-focus'?{}:body},focusComparisonPlayback:()=>focuses++};vm.createContext(state);vm.runInContext(openFocus,state);

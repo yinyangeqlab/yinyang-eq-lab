@@ -1,0 +1,149 @@
+/*
+  The glass kit: the only shapes the rebuilt screens use. Every rule reads the --yy- variables and is scoped
+  to a .yy- class, so loading this file changes nothing on pages that do not use the kit.
+*/
+.yy-surface {
+  background: var(--yy-glass);
+  border: 1px solid var(--yy-line);
+  border-radius: var(--yy-radius-lg);
+  backdrop-filter: blur(var(--yy-blur)) saturate(1.2);
+  -webkit-backdrop-filter: blur(var(--yy-blur)) saturate(1.2);
+  box-shadow: var(--yy-shadow);
+  color: var(--yy-text);
+  font-family: var(--yy-font);
+}
+.yy-surface[data-flat="true"] { box-shadow: none; border-radius: var(--yy-radius-md); }
+
+/* Button: one height, three weights */
+.yy-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--yy-space-2);
+  min-height: var(--yy-control); padding: 0 var(--yy-space-4);
+  border: 1px solid var(--yy-line); border-radius: var(--yy-radius-pill);
+  background: var(--yy-glass-strong); color: var(--yy-text);
+  font: 600 var(--yy-text-md) / 1 var(--yy-font); white-space: nowrap; cursor: pointer;
+  transition: background var(--yy-fast) var(--yy-ease), border-color var(--yy-fast) var(--yy-ease), transform var(--yy-fast) var(--yy-ease);
+}
+.yy-button:hover { border-color: var(--yy-line-strong); }
+.yy-button:active { transform: scale(0.97); }
+.yy-button:focus-visible, .yy-segmented button:focus-visible, .yy-switch:focus-visible, .yy-select:focus-visible, .yy-tile:focus-visible, .yy-row:focus-visible { outline: none; box-shadow: var(--yy-focus); }
+.yy-button[data-weight="primary"] { background: var(--yy-accent); border-color: transparent; color: var(--yy-accent-ink); }
+.yy-button[data-weight="quiet"] { background: transparent; border-color: transparent; color: var(--yy-text-dim); }
+.yy-button[data-tone="a"] { background: var(--yy-a-soft); border-color: var(--yy-a); color: var(--yy-a-text); }
+.yy-button[data-tone="b"] { background: var(--yy-b-soft); border-color: var(--yy-b); color: var(--yy-b-text); }
+.yy-button[data-wide="true"] { width: 100%; }
+.yy-button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+a.yy-button { text-decoration: none; }
+.yy-button[aria-pressed="true"]:not([data-tone]) { border-color: var(--yy-accent); color: var(--yy-accent); }
+/* A file input dressed as a button: the input stays in the label so it keeps its keyboard and screen-reader behaviour. */
+.yy-file { position: relative; overflow: hidden; }
+.yy-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.yy-file:focus-within { box-shadow: var(--yy-focus); }
+
+/* Segmented: the mode switch (Personal / Blind / Open) and any two-to-four way choice */
+.yy-segmented {
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px;
+  border: 1px solid var(--yy-line); border-radius: var(--yy-radius-pill); background: var(--yy-glass);
+}
+.yy-segmented button {
+  min-height: calc(var(--yy-control) - 8px); padding: 0 var(--yy-space-4);
+  border: 0; border-radius: var(--yy-radius-pill); background: transparent; color: var(--yy-text-dim);
+  font: 600 var(--yy-text-sm) / 1 var(--yy-font); cursor: pointer;
+  transition: background var(--yy-fast) var(--yy-ease), color var(--yy-fast) var(--yy-ease);
+}
+.yy-segmented a {
+  display: grid; place-items: center; min-height: calc(var(--yy-control) - 8px); padding: 0 var(--yy-space-4);
+  border-radius: var(--yy-radius-pill); color: var(--yy-text-dim); text-decoration: none;
+  font: 600 var(--yy-text-sm) / 1 var(--yy-font);
+}
+.yy-segmented a:focus-visible { outline: none; box-shadow: var(--yy-focus); }
+.yy-segmented a[aria-current="page"], .yy-segmented button[aria-pressed="true"] { background: var(--yy-glass-strong); color: var(--yy-text); box-shadow: inset 0 0 0 1px var(--yy-line-strong); }
+
+/* Switch: replaces every checkbox that means on or off */
+.yy-switch {
+  position: relative; flex: none; width: 46px; height: 28px; padding: 0;
+  border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-pill); background: var(--yy-glass); cursor: pointer;
+  transition: background var(--yy-fast) var(--yy-ease);
+}
+.yy-switch::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--yy-text-dim); transition: transform var(--yy-fast) var(--yy-ease), background var(--yy-fast) var(--yy-ease);
+}
+.yy-switch[aria-checked="true"] { background: var(--yy-accent); border-color: transparent; }
+.yy-switch[aria-checked="true"]::after { transform: translateX(18px); background: var(--yy-accent-ink); }
+.yy-switch:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Row: one setting or one destination per line; label left, control or value right */
+.yy-row {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--yy-space-4);
+  min-height: 56px; padding: var(--yy-space-2) var(--yy-space-4); color: var(--yy-text); text-decoration: none;
+  font: 500 var(--yy-text-md) / 1.3 var(--yy-font);
+}
+.yy-row + .yy-row { border-top: 1px solid var(--yy-line); }
+.yy-row small { display: block; margin-top: 2px; color: var(--yy-text-dim); font-size: var(--yy-text-sm); font-weight: 400; }
+.yy-row-end { display: flex; align-items: center; gap: var(--yy-space-2); color: var(--yy-text-dim); flex: none; }
+
+/* Select: the native control, so the phone's own picker opens. Popup colours are set explicitly. */
+.yy-select {
+  min-height: var(--yy-control); max-width: 100%; padding: 0 2.25rem 0 var(--yy-space-4);
+  border: 1px solid var(--yy-line); border-radius: var(--yy-radius-pill); color: var(--yy-text);
+  background: var(--yy-glass-strong) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23a8afbd' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M1 1.5 6 6.5l5-5'/%3E%3C/svg%3E") no-repeat right 0.9rem center;
+  font: 500 var(--yy-text-md) / 1 var(--yy-font); appearance: none; cursor: pointer; color-scheme: inherit;
+}
+.yy-select option, .yy-select optgroup { background: var(--yy-menu); color: var(--yy-text); }
+.yy-select option:disabled { color: var(--yy-text-faint); }
+.yy-select:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Tile: the Sound A and Sound B pads */
+.yy-tile {
+  display: grid; place-items: center; gap: var(--yy-space-1); min-height: 112px; padding: var(--yy-space-4);
+  border: 1px solid var(--yy-line); border-radius: var(--yy-radius-lg); background: var(--yy-glass); color: var(--yy-text);
+  font: 700 var(--yy-text-xl) / 1 var(--yy-font); cursor: pointer;
+  transition: background var(--yy-fast) var(--yy-ease), border-color var(--yy-fast) var(--yy-ease), transform var(--yy-fast) var(--yy-ease);
+}
+.yy-tile small { color: var(--yy-text-dim); font-size: var(--yy-text-sm); font-weight: 500; }
+.yy-tile:active { transform: scale(0.98); }
+.yy-tile[data-tone="a"][aria-pressed="true"] { background: var(--yy-a-soft); border-color: var(--yy-a); color: var(--yy-a-text); }
+.yy-tile[data-tone="b"][aria-pressed="true"] { background: var(--yy-b-soft); border-color: var(--yy-b); color: var(--yy-b-text); }
+.yy-tile:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+/* Chip: a small fact, never a control */
+.yy-chip {
+  display: inline-flex; align-items: center; gap: var(--yy-space-1); min-height: 24px; padding: 0 var(--yy-space-2);
+  border: 1px solid var(--yy-line); border-radius: var(--yy-radius-pill); color: var(--yy-text-dim);
+  font: 500 var(--yy-text-xs) / 1 var(--yy-font);
+}
+
+/* Sheet: slides up on phones, centres on wider screens. Uses the native dialog element. */
+.yy-sheet {
+  width: min(100%, 30rem); max-height: min(86dvh, 40rem); margin: auto auto 0; padding: var(--yy-space-6);
+  border: 1px solid var(--yy-line); border-radius: var(--yy-radius-lg) var(--yy-radius-lg) 0 0; overflow: auto;
+  background: var(--yy-menu); color: var(--yy-text); font-family: var(--yy-font); box-shadow: var(--yy-shadow);
+}
+.yy-sheet::backdrop { background: rgb(0 0 0 / 0.55); backdrop-filter: blur(4px); }
+.yy-sheet:not([open]) { display: none; }
+.yy-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--yy-space-4); margin-bottom: var(--yy-space-2); }
+.yy-sheet h2 { margin: 0; font: 700 var(--yy-text-lg) / 1.2 var(--yy-font); color: var(--yy-text); }
+.yy-sheet-close { width: var(--yy-control); height: var(--yy-control); border: 0; border-radius: 50%; background: transparent; color: var(--yy-text-dim); font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.yy-sheet-close:focus-visible { outline: none; box-shadow: var(--yy-focus); }
+.yy-sheet-actions { position: sticky; bottom: calc(-1 * var(--yy-space-6)); margin-top: var(--yy-space-4); padding: var(--yy-space-3) 0; background: var(--yy-menu); }
+.yy-sheet p { margin: 0 0 var(--yy-space-4); color: var(--yy-text-dim); }
+.yy-sheet-actions { display: grid; gap: var(--yy-space-2); }
+@media (min-width: 640px) {
+  .yy-sheet { margin: auto; border-radius: var(--yy-radius-lg); }
+  .yy-sheet-actions { grid-auto-flow: column; grid-auto-columns: 1fr; }
+}
+
+/* Toast: one line that confirms and leaves */
+.yy-toast {
+  position: fixed; left: 50%; bottom: calc(var(--yy-space-6) + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  max-width: calc(100% - 2rem); padding: var(--yy-space-3) var(--yy-space-4);
+  border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-pill); background: var(--yy-menu); color: var(--yy-text);
+  font: 500 var(--yy-text-sm) / 1.3 var(--yy-font); box-shadow: var(--yy-shadow); z-index: 60;
+}
+
+/* Text links and form errors inside sheets and notes. */
+.yy-link { color: var(--yy-accent); font-size: var(--yy-text-sm); text-underline-offset: 0.2em; border-radius: 4px; background: none; border: 0; padding: 0; cursor: pointer; }
+.yy-link:focus-visible { outline: none; box-shadow: var(--yy-focus); }
+.yy-consent-error { color: var(--yy-danger); }
+.yy-consent-uses { display: grid; gap: var(--yy-space-2); margin: 0 0 var(--yy-space-4); padding-left: var(--yy-space-6); color: var(--yy-text-dim); }
+.yy-consent-uses strong { color: var(--yy-text); font-weight: 600; }

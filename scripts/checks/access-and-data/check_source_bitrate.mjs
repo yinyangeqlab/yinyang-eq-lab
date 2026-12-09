@@ -3,8 +3,9 @@ import {scanMp3Source,sourceBitrateAt} from '../../../site/lib/source-encoding.t
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
-const panel=readFileSync('site/components/music-panel.tsx','utf8');
-const source=panel.slice(panel.indexOf('type SourceRate'),panel.indexOf('\nconst MusicPanel'));
+import { pageSource } from '../page-source.mjs';
+const panel=pageSource('site/components/music-panel.tsx');
+const source=panel.slice(panel.indexOf('type SourceRate'),panel.indexOf('\nexport type MusicPanelProps'));
 const {sourceDetails:parse,sourceBitrateLabel:label}=vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText+';({sourceDetails,sourceBitrateLabel})',{Uint8Array,DataView,sourceBitrateAt});
 function fixture(tag='Xing',method=3){const b=new Uint8Array(417),v=new DataView(b.buffer);b.set([255,251,144,0]);b.set(new TextEncoder().encode(tag),36);v.setUint32(40,3);v.setUint32(44,1000);v.setUint32(48,500000);b.set(new TextEncoder().encode('LAME3.100'),52);b[61]=method;return b;}
 for(const [tag,method,mode] of [['Xing',3,'VBR'],['Xing',2,'ABR'],['Info',1,'CBR']]){const d=parse(fixture(tag,method).buffer,'MP3');assert.equal(d.mode,mode);assert.equal(d.basis,'average');assert.equal(d.bitrate,153125);assert.match(label(d,null,null,0,true),new RegExp('153 kb/s average.*'+mode));}

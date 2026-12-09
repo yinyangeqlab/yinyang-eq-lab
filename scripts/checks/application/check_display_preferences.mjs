@@ -72,7 +72,7 @@ const { ACCOUNT_SYNC_KEYS } = await import('../../../site/lib/account-sync.mjs')
 assert.equal(ACCOUNT_SYNC_KEYS.includes(KEY), false, 'display preferences are excluded from account Sync');
 
 // The playback handler only suppresses letter/number shortcuts; Space and arrows are handled before the check.
-const panel = readFileSync(new URL('../../../site/components/music-panel.tsx', import.meta.url), 'utf8');
+const panel = readFileSync(new URL('../../../site/components/use-music-engine.tsx', import.meta.url), 'utf8');
 const handler = panel.slice(panel.indexOf('const handlePlaybackShortcut'), panel.indexOf('event.preventDefault(); event.stopPropagation();', panel.indexOf('const handlePlaybackShortcut')));
 assert.match(handler, /singleKey: preferences\.singleKeyShortcuts/, 'letter/number shortcuts honor the preference');assert.match(handler, /scope: preferences\.shortcutScope/, 'the scope preference reaches the decision');
 assert.ok(handler.includes('toggleWithSpace(event); return;'), 'Space playback is handled before letter shortcuts');

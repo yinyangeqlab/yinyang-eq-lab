@@ -6,9 +6,11 @@ import { communityPermission } from "@/lib/community-server";
 import { COMMUNITY_NOTICE_VERSION } from "@/lib/community-notice";
 import { listeningPool } from "@/lib/music-catalog";
 import { parseIntervals, intervalStats } from "@/lib/listening";
+import { referenceRig } from "@/lib/reference-rig";
 export const COMMUNITY_METHOD = "uniform-reference-fixed10-v2";
 export const REFERENCE_ROUNDS = 10;
-export function referenceSystem(value:unknown){if(typeof value!=="string"||!value.trim()||value.length>120||/[\x00-\x1f\x7f]/.test(value)||/^(unknown|unspecified|none)$/i.test(value.trim()))throw new RequestInputError("Reference checks need a declared rig/reference-system label. Unknown remains available for Personal exploration.",400);return value.trim().replace(/\s+/g," ").toLowerCase();}
+// Labels that name no rig share the "unknown" catalog; spellings of one rig share its name (site/lib/reference-rig.ts).
+export function referenceSystem(value:unknown){const rig=referenceRig(value);if(rig===null)throw new RequestInputError("This headphone setup's rig label can't be used. Edit it in your measurements and try again.",400);return rig;}
 function referencePeriod(rig:unknown){return new Date().toISOString().slice(0,7)+" · "+referenceSystem(rig)+" · unrestricted-targets-v2";}
 
 export function randomIndex(length: number) { if (!Number.isSafeInteger(length) || length < 1 || length > 0x100000000)
@@ -66,8 +68,16 @@ export async function nextReference(db: D1Database, subject: string, participati
         result: string | null;
     }>();
     const next = assignments.results.find(r => r.result === null);
-    if (!next)
-        return { block: block.id, complete: true, answered: assignments.results.length, rounds: REFERENCE_ROUNDS };
+    if (!next) {
+        // Every pair has an answer, and answers can't change (community_reference_once), so the listener
+        // may now see what they compared. Names come from approved targets only; the frozen catalog keeps none.
+        const named = await db.prepare("SELECT id,name FROM targets WHERE status='approved' AND id IN (SELECT target_a_id FROM community_reference_assignments WHERE block_id=? UNION SELECT target_b_id FROM community_reference_assignments WHERE block_id=?)").bind(block.id, block.id).all<{
+            id: string;
+            name: string;
+        }>();
+        const names = new Map(named.results.map(t => [t.id, t.name]));
+        return { block: block.id, complete: true, answered: assignments.results.length, rounds: REFERENCE_ROUNDS, picks: assignments.results.map(r => ({ ordinal: r.ordinal, a: names.get(r.target_a_id) ?? null, b: names.get(r.target_b_id) ?? null, result: r.result })) };
+    }
     if (next.recording_version && (listeningPool.find(t => t.url === next.recording_id)?.sha256 ?? null) !== next.recording_version)
         throw new RequestInputError('The assigned recording changed. This block cannot continue.', 409);
     const frozen = JSON.parse(catalog.catalog_json) as CatalogTarget[];

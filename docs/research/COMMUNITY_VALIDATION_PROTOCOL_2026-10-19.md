@@ -1,5 +1,7 @@
 # Prospective Community Preferences pilot — version 1
 
+> Version 2 (`uniform-reference-fixed10-v2`) no longer restricts reference catalogs by rig label or excludes Unknown targets. Its changes and analysis plan are in [COMMUNITY_VALIDATION_PROTOCOL_V2_2026-12-04.md](COMMUNITY_VALIDATION_PROTOCOL_V2_2026-12-04.md). The version 1 text below is unchanged.
+
 Registered locally before any production collection. No production collection or numerical release is authorized by this document. Implementation: `uniform-reference-fixed10-v1`; purpose notice: `community-preferences-2026-10-19-v1`. No historical private-only contributions are reused.
 
 ## Estimand and design

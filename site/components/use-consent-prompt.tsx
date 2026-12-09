@@ -1,24 +1,33 @@
 "use client";
 
 import { useCallback, useRef, useState, type ReactNode } from "react";
-import DataChoicesEditor from "@/components/data-choices-editor";
+import ConsentSheet, { PersonalShareAsk, shouldAskPersonal, type SavedChoices } from "@/components/consent-sheet";
 import { VOTE_DATA_NOTICE_VERSION } from "@/lib/vote-data-notice";
 
-type Privacy = { submissionsEnabled?: boolean; agreementVersion?: string | null; sharedAdmin?: boolean; testOnly?: boolean; consentTestOnly?: boolean };
+type Privacy = SavedChoices;
 export const consentAccepted = (data: Privacy) => data.sharedAdmin === true || (data.testOnly === true && data.consentTestOnly !== true) || (data.submissionsEnabled === true && data.agreementVersion === VOTE_DATA_NOTICE_VERSION);
 
-export function useConsentPrompt(context: string) {
-  const [open, setOpen] = useState(false);
+/** `personal`: this action starts a Personal test, so earlier participants are asked once about Personal results. */
+export function useConsentPrompt(context: string, options: { personal?: boolean } = {}) {
+  const personal = options.personal === true;
+  const [open, setOpen] = useState<null | "agree" | "personal">(null);
   const after = useRef<null | (() => void)>(null);
   const ask = useCallback(async (then: () => void) => {
     try {
       const response = await fetch("/api/my-data", { cache: "no-store" });
-      if (response.ok && consentAccepted(await response.json() as Privacy)) { then(); return; }
+      if (response.ok) {
+        const data = await response.json() as Privacy;
+        if (consentAccepted(data)) {
+          if (personal && shouldAskPersonal(data)) { after.current = then; setOpen("personal"); return; }
+          then(); return;
+        }
+      }
     } catch { /* Fall through to the box; saving there reports a real error if the service is unreachable. */ }
-    after.current = then; setOpen(true);
-  }, []);
-  const close = useCallback(() => { after.current = null; setOpen(false); }, []);
-  const saved = useCallback(() => { setOpen(false); const next = after.current; after.current = null; next?.(); }, []);
-  const dialog: ReactNode = open ? <DataChoicesEditor forceReview context={context} onClose={close} onSaved={saved} /> : null;
+    after.current = then; setOpen("agree");
+  }, [personal]);
+  const close = useCallback(() => { after.current = null; setOpen(null); }, []);
+  const saved = useCallback(() => { setOpen(null); const next = after.current; after.current = null; next?.(); }, []);
+  const dialog: ReactNode = open === "agree" ? <ConsentSheet context={context} onClose={close} onSaved={saved} />
+    : open === "personal" ? <PersonalShareAsk onDone={saved} /> : null;
   return { ask, dialog };
 }

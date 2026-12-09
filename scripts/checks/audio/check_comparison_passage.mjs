@@ -3,6 +3,7 @@ import {intervalStats,selectedPassageIntervals,selectedPassageProgress} from '..
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
+import { pageSource } from '../page-source.mjs';
 const fixtureModule={exports:{}};
 vm.runInNewContext(ts.transpileModule(readFileSync('site/lib/comparison-passage.ts','utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{module:fixtureModule,exports:fixtureModule.exports});
 const {chooseComparisonPassage,comparisonOrder}=fixtureModule.exports;
@@ -12,7 +13,7 @@ const original=chooseComparisonPassage(120,undefined,()=>.5);const replacement=c
 assert.deepEqual([...comparisonOrder(()=>0)],[0,1]);assert.deepEqual([...comparisonOrder(()=>.9)],[1,0]);
 const wave={minL:[],maxL:[],minR:[],maxR:[]};for(let i=0;i<1000;i++){const a=i>500?.5:0;wave.minL.push(-a);wave.maxL.push(a);wave.minR.push(-a);wave.maxR.push(a);}let active=0,quiet=0;for(let i=0;i<1000;i++){const p=chooseComparisonPassage(100,wave,()=>(i+.5)/1000);if(p.start>40)active++;else quiet++;}assert.ok(active>800,'Active sections should be favored');assert.ok(quiet>0,'Quiet sections must remain eligible rather than be permanently excluded');
 console.log('PASS passage boundaries, short/nonfinite tracks, both random orders, and active-audio weighting without excluding quiet sections');
-const source=readFileSync('site/components/music-panel.tsx','utf8'),ast=ts.createSourceFile('panel.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX),handlers=new Map();
+const source=pageSource('site/components/music-panel.tsx'),ast=ts.createSourceFile('panel.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX),handlers=new Map();
 function visit(n){if(ts.isFunctionDeclaration(n)&&n.name)handlers.set(n.name.text,n.getText(ast));ts.forEachChild(n,visit);}visit(ast);
 const names=['cancelPassage','playPassage','playPassageSide','completePassageSide','checkPassageEnd'];
 const code=ts.transpileModule(names.map(n=>handlers.get(n)).join('\n'),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;

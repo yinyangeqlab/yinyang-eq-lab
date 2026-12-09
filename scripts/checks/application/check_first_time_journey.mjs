@@ -4,8 +4,9 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { X } from 'lucide-react';
 import ts from 'typescript';
+import { pageSource } from '../page-source.mjs';
 
-const source = path => ts.createSourceFile(path, fs.readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const source = path => ts.createSourceFile(path, pageSource(path), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const compile = text => ts.transpileModule(text, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
 function declarations(path, names) {
   const ast = source(path), found = [];

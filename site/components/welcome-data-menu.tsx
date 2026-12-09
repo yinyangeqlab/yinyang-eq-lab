@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { ArrowLeftRight, Database, Keyboard, Laptop, Moon, PanelLeft, PanelTop, Settings, ShieldCheck, Sun } from "lucide-react";
+import { ArrowLeftRight, Database, Keyboard, Laptop, Moon, Settings, ShieldCheck, Sun } from "lucide-react";
 import { displayPreferencesSnapshot, parseDisplayPreferences, subscribeDisplayPreferences, writeDisplayPreferences } from "@/lib/display-preferences";
 import "./welcome-data-menu.css";
 
@@ -25,16 +25,10 @@ const themes = [
   { value: "light", label: "Light", Icon: Sun },
 ] as const;
 
-const navigationStyles = [
-  { value: "sidebar", label: "Sidebar", Icon: PanelLeft },
-  { value: "topbar", label: "Top bar", Icon: PanelTop },
-] as const;
-
 export default function SiteDataMenu({ pathname }: { pathname: string }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const preferences = parseDisplayPreferences(useSyncExternalStore(subscribeDisplayPreferences, displayPreferencesSnapshot, () => "{}"));
   const theme = preferences.siteTheme;
-  const navigation = preferences.navigation === "topbar" ? "topbar" : "sidebar";
 
   useEffect(() => {
     const details = menu.current;
@@ -70,20 +64,6 @@ export default function SiteDataMenu({ pathname }: { pathname: string }) {
             {themes.map(({ value, label, Icon }) => <label key={value}>
               <input type="radio" name="site-theme" value={value} checked={theme === value}
                 onChange={() => writeDisplayPreferences({ siteTheme: value })} />
-              <Icon aria-hidden="true" />{label}
-            </label>)}
-          </div>
-        </fieldset>
-      </section>
-      {/* Where the destinations sit on wider screens; phones always use the menu button. */}
-      <section aria-label="Navigation" className="site-navigation-setting">
-        <p className="site-settings-group" aria-hidden="true">Navigation</p>
-        <fieldset className="site-theme-picker">
-          <legend className="sr-only">Navigation</legend>
-          <div className="site-theme-options">
-            {navigationStyles.map(({ value, label, Icon }) => <label key={value}>
-              <input type="radio" name="site-navigation" value={value} checked={navigation === value}
-                onChange={() => writeDisplayPreferences({ navigation: value })} />
               <Icon aria-hidden="true" />{label}
             </label>)}
           </div>

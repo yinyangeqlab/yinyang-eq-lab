@@ -1,0 +1,94 @@
+/* Guided tuning prototype. Built on the kit's variables (theme.css); every class starts with gt-. */
+.gt { display: grid; gap: var(--yy-space-4); width: 100%; max-width: 46rem; margin-inline: auto; padding: var(--yy-space-6) var(--yy-space-4) var(--yy-space-8); color: var(--yy-text); font-family: var(--yy-font); min-width: 0; }
+.gt-head { display: grid; gap: var(--yy-space-2); }
+.gt-head h1 { margin: 0; font: 700 var(--yy-text-xl) / 1.1 var(--yy-font); letter-spacing: 0; outline: none; }
+.gt-head p { margin: 0; color: var(--yy-text-dim); font-size: var(--yy-text-md); line-height: 1.45; }
+.gt .gt-kicker { color: var(--yy-text-faint); font-size: var(--yy-text-sm); }
+.gt h2 { margin: 0; padding: 0; border: 0; font: 600 var(--yy-text-md) / 1.2 var(--yy-font); letter-spacing: 0; }
+.gt-quiet { margin: 0; color: var(--yy-text-dim); font-size: var(--yy-text-sm); line-height: 1.45; }
+.gt-quiet a { color: var(--yy-accent); }
+.gt-error { margin: 0; color: var(--yy-danger); font-size: var(--yy-text-sm); }
+/* Grouping is done with headings, spacing and a hairline. The one card left is the prompt to continue an earlier run. */
+.gt-card { display: grid; gap: var(--yy-space-3); padding: var(--yy-space-4); min-width: 0; }
+.gt-section { display: grid; gap: var(--yy-space-3); min-width: 0; }
+.gt-card p, .gt-section p { margin: 0; }
+.gt-ruled { border-top: 1px solid var(--yy-line); padding-top: var(--yy-space-4); }
+.gt-field { display: grid; gap: var(--yy-space-1); font-size: var(--yy-text-sm); color: var(--yy-text-dim); min-width: 0; }
+.gt-field .yy-select { width: 100%; min-width: 0; }
+.gt-pair { display: flex; gap: var(--yy-space-2); flex-wrap: wrap; }
+.gt-pair .yy-button { flex: 1 1 8rem; }
+.gt-file { color: var(--yy-text); font: inherit; max-width: 100%; }
+.gt-actions { display: flex; flex-wrap: wrap; gap: var(--yy-space-2); }
+.gt-actions .yy-button { flex: 1 1 9rem; }
+.gt-actions .yy-button[data-weight="quiet"] { flex-basis: 100%; }
+
+/* Graph */
+.gt-graph { margin: 0; min-width: 0; }
+.gt-graph svg { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
+.gt-grid { stroke: var(--yy-line); stroke-width: 1; }
+.gt-grid-zero { stroke: var(--yy-line-strong); }
+.gt-tick { fill: var(--yy-text-dim); font: 11px var(--yy-font); }
+.gt-marker { stroke: var(--yy-text-faint); stroke-width: 1; stroke-dasharray: 2 4; }
+.gt-marker-label { fill: var(--yy-text); font: 600 12px var(--yy-font); }
+.gt-line-start { fill: none; stroke: var(--yy-text-dim); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.gt-line-tuned { fill: none; stroke: var(--yy-accent); stroke-width: 2.5; stroke-linejoin: round; }
+html[data-site-theme="light"] .gt-line-tuned { stroke: #0f766e; }
+.gt-graph figcaption { display: flex; flex-wrap: wrap; gap: var(--yy-space-1) var(--yy-space-4); margin-top: var(--yy-space-2); color: var(--yy-text-dim); font-size: var(--yy-text-xs); }
+.gt-graph figcaption span { display: inline-flex; align-items: center; gap: var(--yy-space-2); }
+/* A region's handle rides on the tuned line. The wide invisible circle is its reach for a finger. */
+.gt-dot { fill: var(--yy-accent); stroke: var(--yy-bg, #0d0f12); stroke-width: 2; transform-box: fill-box; transform-origin: center; }
+.gt-dot-quiet { stroke-width: 1; opacity: .7; }
+.gt-track { stroke: var(--yy-text-faint); stroke-width: 3; stroke-linecap: round; }
+.gt-handle { cursor: ns-resize; touch-action: none; }
+/* The site's focus outline would box the whole reach circle. The ring around the dot is the focus mark here. */
+.gt .gt-handle:focus, .gt .gt-handle:focus-visible { outline: none; }
+.gt-handle-reach { fill: transparent; }
+.gt-handle-ring { fill: none; stroke: var(--yy-accent); stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.gt-handle:hover .gt-handle-ring { opacity: .45; }
+.gt-handle:focus-visible .gt-handle-ring, .gt-handle:active .gt-handle-ring { opacity: 1; stroke-width: 3; }
+html[data-site-theme="light"] .gt-dot { fill: #0f766e; stroke: #fff; }
+html[data-site-theme="light"] .gt-handle-ring { stroke: #0f766e; }
+.gt-key { display: inline-block; width: 22px; height: 0; border-top: 2.5px solid var(--yy-accent); }
+html[data-site-theme="light"] .gt-key-tuned { border-color: #0f766e; }
+.gt-key-start { border-top: 1.5px dashed var(--yy-text-dim); }
+.gt-graph-note { margin-left: auto; }
+
+/* One region: the graph is the control. Under it, the number between a minus and a plus for half-dB steps. */
+.gt-work { display: grid; gap: var(--yy-space-3); min-width: 0; }
+.gt-nudge { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--yy-space-2) var(--yy-space-3); text-align: center; }
+.gt-nudge .yy-button { width: var(--yy-control); padding-inline: 0; font-size: var(--yy-text-lg); }
+.gt-nudge p { flex-basis: 100%; margin: 0; }
+.gt-nudge .yy-button[data-weight="quiet"] { width: auto; padding-inline: var(--yy-space-3); font-size: var(--yy-text-sm); }
+.gt-value { font: 700 var(--yy-text-lg) / 1 var(--yy-font); font-variant-numeric: tabular-nums; }
+/* The level reads as a number first. A dashed underline says it can be typed in. */
+.gt-entry { display: inline-flex; align-items: baseline; gap: var(--yy-space-1); color: var(--yy-text); font: 700 var(--yy-text-lg) / 1 var(--yy-font); }
+.gt-entry input { width: 4.2ch; box-sizing: content-box; padding: var(--yy-space-2) var(--yy-space-1); border: 0; border-bottom: 1px dashed var(--yy-line-strong); border-radius: 0; background: none; color: inherit; text-align: right; }
+.gt-entry input:focus-visible { outline: none; border-bottom: 1px solid var(--yy-accent); box-shadow: 0 1px 0 var(--yy-accent); }
+.gt input[type="range"]:focus-visible { outline: none; box-shadow: var(--yy-focus); border-radius: var(--yy-radius-sm); }
+.gt-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: var(--yy-space-2); }
+/* The label sits over its value, so three options fit side by side on a phone. */
+.gt .gt-option { display: grid; justify-items: center; gap: 2px; height: auto; min-height: var(--yy-control); padding: var(--yy-space-2); white-space: normal; }
+.gt-option small { color: var(--yy-text-dim); font-size: var(--yy-text-sm); font-variant-numeric: tabular-nums; }
+
+/* Play, starting sound, volume */
+.gt-transport { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-2) var(--yy-space-3); }
+.gt-transport .gt-quiet { flex-basis: 100%; }
+.gt-volume { display: flex; align-items: center; gap: var(--yy-space-2); flex: 1 1 10rem; min-width: 0; color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
+.gt-volume input { flex: 1; min-width: 0; height: var(--yy-control); accent-color: var(--yy-accent); }
+
+.gt-table { width: 100%; border-collapse: collapse; font-size: var(--yy-text-sm); font-variant-numeric: tabular-nums; }
+.gt-table caption { text-align: left; color: var(--yy-text-dim); padding-bottom: var(--yy-space-2); }
+.gt-table th, .gt-table td { text-align: left; padding: var(--yy-space-2) var(--yy-space-2) var(--yy-space-2) 0; border-top: 1px solid var(--yy-line); font-weight: 400; }
+.gt-table thead th { color: var(--yy-text-dim); border-top: 0; }
+.gt-table tbody th { font-weight: 600; }
+
+@media (max-width: 560px) {
+  .gt-graph-note { margin-left: 0; }
+  .gt-dot:not(.gt-dot-quiet), .gt-handle-ring { transform: scale(1.7); }
+  .gt-track { stroke-width: 5; }
+  .gt-keys { display: none; }
+  /* The drawing is scaled to about half size on a phone, so labels are larger and every other one is dropped. */
+  .gt-tick { font-size: 19px; }
+  .gt-minor { display: none; }
+  .gt-marker-label { font-size: 20px; }
+}

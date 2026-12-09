@@ -1,0 +1,71 @@
+"use client";
+// The parts the three listening tests share: the frame with the test switch, the two sound tiles and the ballot.
+import type { ReactNode, Ref } from "react";
+import { Check, Lock } from "lucide-react";
+import Curve from "@/components/target-curve";
+import { graphColor } from "@/lib/graph-theme";
+import type { Point } from "@/lib/curves";
+import { Button, Surface } from "@/components/kit";
+import { listenHref, LISTEN_MODES, type ListenMode } from "@/lib/site-nav";
+
+export function ListenFrame({ mode, summary, panel, children, rootRef, inert }: { mode: ListenMode; summary?: ReactNode; panel?: ReactNode; children: ReactNode; rootRef?: Ref<HTMLElement>; inert?: boolean }) {
+  return <main className="yy-listen" data-mode={mode} data-player-region ref={rootRef} inert={inert}>
+    <h1 className="sr-only">Listen</h1>
+    <div className="yy-listen-head">
+      {/* Each test keeps its own saved progress, so switching loads the page fresh, as the old menu did. */}
+      <nav className="yy-segmented" aria-label="Listening test">
+        {LISTEN_MODES.map(item => <a key={item.id} href={listenHref(item.id)} title={item.hint} aria-current={item.id === mode ? "page" : undefined}>{item.label}</a>)}
+      </nav>
+      <div className="yy-listen-summary">{summary}</div>
+    </div>
+    <div className="yy-listen-body" data-has-panel={!!panel || undefined}>
+      <div className="yy-stage">{children}</div>
+      {panel && <Surface className="yy-panel">{panel}</Surface>}
+    </div>
+  </main>;
+}
+
+/** A short message with one thing to do, shown in place of the player when a test cannot run yet. */
+/** Shown with finished results: points to the ten blind Community checks. */
+export function CommunityInvite() {
+  return <p className="yy-note"><a className="yy-link" href="/community-preferences">Try ten blind checks on your own headphones →</a></p>;
+}
+
+export function StageNote({ title, children, actions }: { title: string; children?: ReactNode; actions?: ReactNode }) {
+  return <Surface className="yy-stage-note"><h2>{title}</h2>{children}{actions && <div className="yy-actions">{actions}</div>}</Surface>;
+}
+
+type TileInfo = { name: string; caption?: string; points?: Point[] };
+
+/** The Sound A and Sound B pads. The player engine paints the live spectrum and the level meter inside each one. */
+export function SoundTiles({ tiles, active, playing, disabled, onListen }: { tiles: [TileInfo, TileInfo]; active: 0 | 1; playing: boolean; disabled?: boolean; onListen: (side: 0 | 1) => void }) {
+  return <div className="yy-tiles">
+    {tiles.map((tile, index) => {
+      const letter = index ? "B" : "A";
+      return <div className="yy-sound" key={index} data-tone={index ? "b" : "a"} data-live={playing && active === index || undefined}>
+        <button type="button" className="yy-tile" data-tone={index ? "b" : "a"} aria-pressed={active === index} aria-label={`Play ${tile.name === letter ? `Sound ${letter}` : `${letter}: ${tile.name}`}`} aria-keyshortcuts={index ? "2 B" : "1 A"} disabled={disabled} onClick={() => onListen(index as 0 | 1)}>
+          <canvas className="yy-tile-wave" data-waveform={index} data-full-width="" width={560} height={210} aria-hidden="true"/>
+          {tile.points && tile.points.length > 1 && <span className="yy-tile-curve" aria-hidden="true"><Curve points={tile.points} color={index ? graphColor("#8db4f0", "#145f9d") : graphColor("#f56d78", "#a42f4c")}/></span>}
+          <span className="yy-tile-letter">{letter}</span>
+          {tile.name !== letter && <span className="yy-tile-name">{tile.name}</span>}
+          {tile.caption && <small>{tile.caption}</small>}
+        </button>
+        <div className="yy-meter" data-meter={index} role="meter" aria-label={`Clipping meter for Sound ${letter}`} aria-valuemin={-60} aria-valuemax={0} aria-valuenow={-60} aria-valuetext="Idle"><i data-level-fill/><span data-clip hidden>CLIP</span></div>
+      </div>;
+    })}
+  </div>;
+}
+
+/** Prefer A, tie, Prefer B. While locked, the reason is shown under the buttons and read with them. */
+export function Ballot({ locked, reason, disabled, selected, onVote, after }: { locked: boolean; reason?: string; disabled?: boolean; selected?: "a" | "tie" | "b" | null; onVote: (choice: "a" | "tie" | "b") => void; after?: ReactNode }) {
+  const off = locked || disabled;
+  const mark = (choice: "a" | "tie" | "b") => selected === choice && <Check size={16} aria-hidden="true"/>;
+  return <div className="yy-ballot-area">
+    <div className="yy-ballot" data-ballot role="group" aria-label="Which do you prefer?" aria-describedby={locked ? "yy-ballot-reason" : undefined}>
+      <Button tone="a" disabled={off} aria-pressed={selected ? selected === "a" : undefined} onClick={() => onVote("a")}>{mark("a")}Prefer A</Button>
+      <Button className="yy-ballot-tie" disabled={off} aria-pressed={selected ? selected === "tie" : undefined} onClick={() => onVote("tie")}>{mark("tie")}Tie</Button>
+      <Button tone="b" disabled={off} aria-pressed={selected ? selected === "b" : undefined} onClick={() => onVote("b")}>{mark("b")}Prefer B</Button>
+    </div>
+    {locked ? <p id="yy-ballot-reason" className="yy-ballot-reason"><Lock size={13} aria-hidden="true"/>{reason ?? "Listen to both first"}</p> : after}
+  </div>;
+}

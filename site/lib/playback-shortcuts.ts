@@ -20,7 +20,7 @@ const SPACE_USERS = "summary, input[type=radio], [role='radio'], [role='tab'], [
 /** Controls that Space or Enter activates. */
 const ACTIVATABLE = "button, a[href], summary, [role='button'], input[type=checkbox], input[type=button], input[type=submit], input[type=file]";
 /** Parts of the page the "player area only" scope treats as the playback region. */
-export const SHORTCUT_REGION = ".music-panel, .compare-group, .personal-duel, .shootout-compare";
+export const SHORTCUT_REGION = ".music-panel, .compare-group, .personal-duel, .shootout-compare, [data-player-region]";
 
 export function shortcutDecision(target: ShortcutTarget, press: ShortcutKey, context: ShortcutContext): ShortcutDecision {
   if (context.scope === "off" || context.modalOpen) return { run: false };

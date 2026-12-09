@@ -626,13 +626,25 @@ const update248Changes = [
   "While it gets ready, the Play button says Preparing…. Press it again to cancel.",
 ] as const;
 
-export const candidateChanges = [
+const update249Changes = [
   "Pages no longer ask the server for Sync in a browser that has never signed in to a Sync account, so signed-out visitors don't see a refused request in the browser console. Sync & devices and the sign-in pages still check, and browsers that already sync carry on as before.",
 ] as const;
 
+export const candidateChanges = [
+  "Personal, Blind and Open tests share one Listen page: a switch between the three, one player and one ballot. Links to the old shootout test pages open it.",
+  "A top bar with Listen, Tune, Library and You replaces the sidebar, with tabs along the bottom on phones. The Sidebar or Top bar choice in Settings is gone.",
+  "The You page gathers saved items, Sync, privacy and help.",
+  "Agreeing to share your results takes one short sheet instead of the long form. It says what you share: Blind and Open results, and Personal results for private research and, after validation and privacy review, public group summaries. Site activity is never preselected, Not now saves nothing, and the full form is one link away.",
+  "If you agreed earlier and don't share Personal results, you're asked once when you next start a Personal test. Your other choices stay as saved.",
+  "Community preferences shows your picks when you finish all ten reference checks, lets you turn on Community sharing on the page, accepts measurements whose rig isn't known, and shows how far you've got. Listen suggests it after a test.",
+  "If Listen can't check that you're signed in, for example when you're offline, it says so and offers Try again instead of opening the test. Sheets stay open while they save.",
+  "A first prototype of guided tuning is at /preference-tuning/guided. It walks through five parts of the sound on the graph, then offers a blind comparison with where you started. It isn't in the menu yet and sends nothing.",
+] as const;
+
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 249, date: "2026-12-07", title: "Quieter Sync check for signed-out visitors", changes: candidateChanges },
-  { update: 248, date: "2026-12-04", title: "Shootout Play starts on the first press", changes: update248Changes },
+  { update: 250, date: "2026-12-09", title: "One Listen page and a short data agreement", changes: candidateChanges },
+  { update: 249, date: "2026-12-07", title: "Quieter Sync check for signed-out visitors", changes: update249Changes, github: { commit: "aea374583cfd4ee8218cc0d3cd779e781af9a853", releaseTag: "update249" } },
+  { update: 248, date: "2026-12-04", title: "Shootout Play starts on the first press", changes: update248Changes, github: { commit: "2e620b0e40b4d94a9859e6c8e8acf4c8be3f7cdc", releaseTag: "update248" } },
   { update: 247, date: "2026-12-03", title: "Homepage player stays in view and engine source downloads", changes: update247Changes, github: { commit: "ec12654038df6b0c1a306c5f85e7712634e0a0b5", releaseTag: "update247" } },
   { update: 246, date: "2026-12-03", title: "Browser records only for real visits", changes: update246Changes, github: { commit: "ad0e7772c1d9a64f29958abf6eb251e3fe2217c8", releaseTag: "update246" } },
   { update: 245, date: "2026-12-03", title: "Homepage tool guide, grouped menus and themes", changes: update245Changes, github: { commit: "38df6ddbf1a056e4bd65cfb1c0b34b3d682e6d00", releaseTag: "update245" } },

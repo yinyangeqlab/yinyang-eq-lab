@@ -1,0 +1,50 @@
+/*
+  The site shell: one bar, four sections. From 720 px the sections sit in the bar; below that they are
+  bottom tabs a thumb can reach. Colours and sizes come from kit/theme.css.
+*/
+.yy-shell { --yy-tabbar: 0px; min-height: 100dvh; background: var(--yy-bg); }
+.yy-shell .alpha-workspace { margin-left: 0; }
+
+.yy-bar {
+  position: sticky; top: 0; z-index: 40;
+  border-bottom: 1px solid var(--yy-line);
+  /* Solid: a see-through bar left the page text scrolling underneath readable behind the logo and tabs. */
+  background: var(--yy-bg);
+  color: var(--yy-text); font-family: var(--yy-font);
+}
+.yy-bar-row { display: flex; align-items: center; gap: var(--yy-space-4); min-height: 56px; padding: 0 clamp(var(--yy-space-3), 3vw, var(--yy-space-8)); }
+.yy-brand { display: flex; align-items: center; gap: var(--yy-space-2); color: var(--yy-text); text-decoration: none; font: 700 var(--yy-text-md) / 1 var(--yy-font); white-space: nowrap; border-radius: var(--yy-radius-sm); }
+.yy-bar-end { display: flex; align-items: center; gap: var(--yy-space-2); margin-left: auto; }
+
+.yy-tabs { display: none; gap: var(--yy-space-1); margin-inline: auto; }
+.yy-tabs a, .yy-tabbar a { display: flex; align-items: center; justify-content: center; gap: var(--yy-space-2); color: var(--yy-text-dim); text-decoration: none; font: 600 var(--yy-text-sm) / 1 var(--yy-font); }
+.yy-tabs a { min-height: var(--yy-control); padding: 0 var(--yy-space-4); border-radius: var(--yy-radius-pill); }
+.yy-tabs a:hover { color: var(--yy-text); }
+.yy-tabs a[aria-current="page"] { background: var(--yy-glass-strong); color: var(--yy-text); box-shadow: inset 0 0 0 1px var(--yy-line-strong); }
+.yy-brand:focus-visible, .yy-tabs a:focus-visible, .yy-tabbar a:focus-visible, .yy-subnav a:focus-visible { outline: none; box-shadow: var(--yy-focus); }
+
+.yy-subnav { display: flex; gap: var(--yy-space-1); padding: 0 clamp(var(--yy-space-2), 3vw, var(--yy-space-8)) var(--yy-space-2); overflow-x: auto; scrollbar-width: none; }
+.yy-subnav a { flex: none; display: flex; align-items: center; min-height: 36px; padding: 0 var(--yy-space-3); border-radius: var(--yy-radius-pill); color: var(--yy-text-dim); text-decoration: none; font: 500 var(--yy-text-sm) / 1 var(--yy-font); }
+.yy-subnav a[aria-current="page"] { color: var(--yy-text); background: var(--yy-glass); }
+
+.yy-tabbar {
+  position: fixed; inset: auto 0 0 0; z-index: 40; display: grid; grid-template-columns: repeat(4, 1fr);
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--yy-line);
+  background: color-mix(in srgb, var(--yy-bg) 86%, transparent);
+  backdrop-filter: blur(var(--yy-blur)); -webkit-backdrop-filter: blur(var(--yy-blur));
+  font-family: var(--yy-font);
+}
+.yy-tabbar a { flex-direction: column; gap: 3px; min-height: 56px; font-size: var(--yy-text-xs); }
+.yy-tabbar a[aria-current="page"] { color: var(--yy-accent); }
+
+@media (max-width: 719px) {
+  .yy-shell { --yy-tabbar: calc(56px + env(safe-area-inset-bottom)); }
+  .yy-shell .alpha-route-content { padding-bottom: var(--yy-tabbar); }
+  .yy-bar-row { min-height: 48px; }
+}
+@media (min-width: 720px) {
+  .yy-tabs { display: flex; }
+  .yy-tabbar { display: none; }
+}
+@media print { .yy-bar, .yy-tabbar { display: none !important; } }

@@ -7,11 +7,12 @@ import {createRequire} from 'node:module';
 import vm from 'node:vm';
 import ts from 'typescript';
 import {renderToStaticMarkup} from 'react-dom/server';
+import { pageSource } from '../page-source.mjs';
 
 const require=createRequire(import.meta.url);
 function load(path, dependencies={}) {
  const exports={};
- const code=ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
+ const code=ts.transpileModule(pageSource(path),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
  vm.runInNewContext(code,{exports,require:id=>dependencies[id]??require(id)});
  return exports;
 }
@@ -29,7 +30,7 @@ const models=[
 
 // Render the actual page fragment against deliberately different protocol and
 // headphone cohorts. No database or participant records are used.
-const page=readFileSync(new URL('../../../site/app/shootout/page.tsx',import.meta.url),'utf8');
+const page=pageSource(new URL('../../../site/app/shootout/page.tsx',import.meta.url));
 const pageAst=ts.createSourceFile('page.tsx',page,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
 const rankingBranches=[];
 function findRanking(node) {

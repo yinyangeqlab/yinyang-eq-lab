@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
+import { pageSource } from '../page-source.mjs';
 // toggleWithSpace only plays/pauses; whether Space may reach it is decided by shortcutDecision (lib/playback-shortcuts.ts).
-const ast=ts.createSourceFile('panel.tsx',readFileSync('site/components/music-panel.tsx','utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);let handler;
+const ast=ts.createSourceFile('panel.tsx',pageSource('site/components/music-panel.tsx'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);let handler;
 function visit(n){if(ts.isVariableDeclaration(n)&&n.name?.getText(ast)==='toggleWithSpace')handler='const '+n.getText(ast)+';';ts.forEachChild(n,visit);}visit(ast);assert.ok(handler);
 let clicks=0,prevented=0;
 const state={audioRef:{current:{closest:()=>({querySelector:()=>({click(){clicks++;}})})}}};vm.createContext(state);vm.runInContext(ts.transpileModule(handler,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,state);

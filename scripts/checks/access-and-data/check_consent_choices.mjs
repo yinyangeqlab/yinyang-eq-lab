@@ -17,7 +17,9 @@ const button=(root,label)=>nodes(root).find(({node})=>node.type==='button'&&text
 props.studies=[{id:'study-open',sealed:0,opted_in:0},{id:'study-sealed',sealed:1,opted_in:0}];props.historical={};props.onHistoricalChange=(id,value)=>{props.historical[id]=value;};
 let root=render();
 assert.ok(nodes(root).some(({node,ancestors})=>node.type==='label'&&text(node).includes('Also share my song information')&&!ancestors.some(a=>a.type==='details')),'Music opt-in must be outside disclosures');
-assert.equal(nodes(root).filter(({node})=>(node.type==='h3'||node.type==='legend')&&nodes(node).some(({node:n})=>n.type==='span'&&/^[1-5]$/.test(text(n)))).length,5,'Five ongoing choices including private sync render initially');
+assert.equal(nodes(root).filter(({node})=>(node.type==='h3'||node.type==='legend')&&nodes(node).some(({node:n})=>n.type==='span'&&/^[1-5]$/.test(text(n)))).length,4,'A first agreement shows four numbered choices: Personal results are part of the agreement itself');
+// People who already agreed keep a separate Personal sharing choice, so they see five.
+props.returning=true;assert.equal(nodes(render()).filter(({node})=>(node.type==='h3'||node.type==='legend')&&nodes(node).some(({node:n})=>n.type==='span'&&/^[1-5]$/.test(text(n)))).length,5,'Five ongoing choices including private sync render for returning participants');props.returning=false;
 const footer=nodes(root).find(({node})=>node.props.className==='agreement-footer');
 assert.ok(footer && !footer.ancestors.some(node=>node.props.className==='agreement-copy'));
 assert.deepEqual(nodes(footer.node).filter(({node})=>node.type==='button').map(({node})=>text(node)),['Accept all','Required only','Cancel','Save']);

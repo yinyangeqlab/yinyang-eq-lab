@@ -1,0 +1,139 @@
+/*
+  The Listen screen. One column on phones, stage plus a side panel from 960 px.
+  Everything a listener presses during a comparison (the test switch, A, B, Play, the ballot) fits one screen;
+  setup and details live in sheets.
+*/
+.yy-listen {
+  --listen-gap: var(--yy-space-3);
+  display: flex; flex-direction: column; gap: var(--listen-gap);
+  min-height: calc(100dvh - var(--site-header-block-size, 56px) - var(--yy-tabbar, 0px));
+  padding: var(--yy-space-3) clamp(var(--yy-space-3), 3vw, var(--yy-space-8)) var(--yy-space-4);
+  color: var(--yy-text); font: 400 var(--yy-text-md) / 1.4 var(--yy-font);
+  background:
+    radial-gradient(60rem 30rem at 0% 30%, var(--yy-a-soft), transparent 70%),
+    radial-gradient(60rem 30rem at 100% 30%, var(--yy-b-soft), transparent 70%),
+    var(--yy-bg);
+}
+.yy-listen :where(h2, p, ol) { margin: 0; }
+.yy-listen h2, .yy-sheet h2 { font: 700 var(--yy-text-lg) / 1.2 var(--yy-font); letter-spacing: 0; color: var(--yy-text); }
+.yy-listen [hidden] { display: none !important; }
+
+.yy-listen-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--yy-space-2) var(--yy-space-4); }
+.yy-listen-summary { display: flex; align-items: center; gap: var(--yy-space-2); min-width: 0; }
+.yy-listen-summary .yy-button { max-width: min(60vw, 22rem); }
+.yy-listen-summary .yy-button svg { flex: none; }
+.yy-listen-summary .yy-button { justify-content: flex-start; }
+.yy-listen-summary .yy-button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.yy-listen-body { display: grid; gap: var(--listen-gap); flex: 1; align-content: start; width: 100%; max-width: 76rem; margin-inline: auto; }
+.yy-stage, .yy-play-area { display: flex; flex-direction: column; gap: var(--listen-gap); min-width: 0; }
+.yy-panel { display: flex; flex-direction: column; gap: var(--yy-space-3); padding: var(--yy-space-4); align-self: start; }
+.yy-panel h2 { font-size: var(--yy-text-md); }
+@media (min-width: 960px) {
+  .yy-listen-body[data-has-panel] { grid-template-columns: minmax(0, 1fr) 19rem; }
+}
+
+/* Sound A and Sound B */
+.yy-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--listen-gap); }
+.yy-sound { position: relative; display: grid; }
+.yy-sound .yy-tile { position: relative; overflow: hidden; width: 100%; min-height: clamp(96px, 26dvh, 280px); align-content: center; padding-bottom: var(--yy-space-6); }
+.yy-tile-wave, .yy-tile-curve { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.yy-tile-curve { opacity: 0.55; }
+.yy-tile-curve svg { width: 100%; height: 100%; }
+.yy-tile-letter { position: relative; font-size: clamp(2rem, 6dvh, 3.25rem); font-weight: 700; line-height: 1; }
+.yy-sound[data-tone="a"] .yy-tile-letter { color: var(--yy-a-text); }
+.yy-sound[data-tone="b"] .yy-tile-letter { color: var(--yy-b-text); }
+.yy-tile-name { position: relative; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--yy-text-md); font-weight: 600; }
+.yy-sound .yy-tile small { position: relative; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yy-sound[data-live] .yy-tile { box-shadow: 0 0 0 1px currentColor inset; }
+.yy-meter { position: absolute; left: var(--yy-space-4); right: var(--yy-space-4); bottom: 8px; height: 3px; border-radius: 2px; background: var(--yy-line); overflow: hidden; pointer-events: none; }
+.yy-meter i { display: block; height: 100%; width: var(--level, 0%); background: var(--yy-text-dim); }
+.yy-meter[data-level="near"] i { background: #e9b466; }
+.yy-meter[data-level="clip"] i { background: var(--yy-danger); }
+.yy-meter [data-clip] { position: absolute; right: 0; top: -1.4rem; color: var(--yy-danger); font: 700 var(--yy-text-xs) / 1 var(--yy-font); }
+
+/* Player */
+.yy-deck { display: flex; flex-direction: column; gap: var(--yy-space-2); min-width: 0; }
+.yy-deck-main { display: flex; align-items: center; gap: var(--yy-space-3); }
+.yy-play {
+  flex: none; display: grid; place-items: center; width: 64px; height: 64px; border: 0; border-radius: 50%;
+  background: var(--yy-accent); color: var(--yy-accent-ink); cursor: pointer;
+  transition: transform var(--yy-fast) var(--yy-ease);
+}
+.yy-play:active { transform: scale(0.96); }
+.yy-play:focus-visible, .yy-song:focus-visible, .yy-link:focus-visible, .yy-volume input:focus-visible, .yy-picklist button:focus-visible, .yy-more summary:focus-visible { outline: none; box-shadow: var(--yy-focus); }
+.yy-play[aria-busy="true"] { opacity: 0.6; }
+.yy-wave { flex: 1; min-width: 0; height: 64px; border: 1px solid var(--yy-line); border-radius: var(--yy-radius-md); background: var(--yy-glass); overflow: hidden; }
+.yy-wave .track-waveform { width: 100% !important; height: 100% !important; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.yy-wave .track-waveform .waveform-canvas-area { width: 100%; height: 100% !important; }
+.yy-deck-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-1) var(--yy-space-3); min-height: var(--yy-control); }
+.yy-song { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: 16rem; padding: 2px var(--yy-space-2); border: 0; border-radius: var(--yy-radius-sm); background: transparent; color: var(--yy-text); font: inherit; text-align: left; cursor: pointer; }
+.yy-song strong, .yy-song span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yy-song strong { font-size: var(--yy-text-sm); font-weight: 600; }
+.yy-song span { color: var(--yy-text-dim); font-size: var(--yy-text-xs); }
+.yy-deck-fact { color: var(--yy-text-dim); font-size: var(--yy-text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.yy-deck-passage { display: flex; align-items: center; gap: var(--yy-space-2); flex: 1 0 100%; justify-content: flex-end; }
+.yy-deck-time { margin-left: auto; }
+.yy-volume { display: none; align-items: center; }
+.yy-volume input { width: 6rem; accent-color: var(--yy-accent); }
+@media (min-width: 720px) { .yy-volume { display: flex; } }
+.yy-deck-status, .yy-message, .yy-note, .yy-ballot-reason { color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
+.yy-deck-status { min-height: 1.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-tone="danger"].yy-deck-status, [data-tone="danger"].yy-message { color: var(--yy-danger); white-space: normal; }
+
+/* Ballot */
+.yy-ballot-area { display: flex; flex-direction: column; align-items: center; gap: var(--yy-space-2); }
+.yy-ballot { display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--yy-space-2); width: 100%; }
+.yy-ballot .yy-button { min-height: 56px; font-size: var(--yy-text-md); }
+.yy-ballot .yy-ballot-tie { min-width: 5.5rem; }
+.yy-ballot-reason { display: inline-flex; align-items: center; gap: var(--yy-space-1); }
+
+/* Notes, panels, small parts */
+.yy-stage-note { display: flex; flex-direction: column; gap: var(--yy-space-3); width: 100%; max-width: 34rem; margin: clamp(0px, 6dvh, 4rem) auto 0; padding: var(--yy-space-6); }
+.yy-stage-note p { color: var(--yy-text-dim); }
+.yy-stage-note .yy-row-end { flex: 0 1 auto; min-width: 0; }
+.yy-stage-note .yy-row-end > .yy-button, .yy-sheet .yy-row-end > .yy-button { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yy-actions { display: flex; flex-wrap: wrap; gap: var(--yy-space-2); }
+.yy-stat strong { font-size: var(--yy-text-xl); font-weight: 700; margin-right: var(--yy-space-1); }
+.yy-field { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); align-items: center; gap: var(--yy-space-2); font-weight: 700; }
+.yy-field .yy-select { width: 100%; }
+.yy-link { color: var(--yy-accent); font-size: var(--yy-text-sm); text-underline-offset: 0.2em; border-radius: 4px; }
+.yy-progress { width: 100%; height: 6px; accent-color: var(--yy-accent); }
+.yy-results { display: grid; gap: var(--yy-space-2); padding: 0; list-style: none; }
+.yy-results li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--yy-space-1) var(--yy-space-3); padding: var(--yy-space-2) 0; border-top: 1px solid var(--yy-line); }
+.yy-results span { color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
+.yy-results-stage { display: flex; flex-direction: column; gap: var(--yy-space-3); outline: none; }
+.yy-review { display: grid; grid-template-columns: 1fr 1fr; gap: var(--yy-space-4); }
+.yy-more { border-top: 1px solid var(--yy-line); }
+.yy-more summary { min-height: var(--yy-control); display: flex; align-items: center; color: var(--yy-text-dim); font-size: var(--yy-text-sm); cursor: pointer; border-radius: 4px; }
+.yy-more p { margin: 0 0 var(--yy-space-2); color: var(--yy-text-dim); font-size: var(--yy-text-sm); overflow-wrap: anywhere; }
+.yy-picklist { display: grid; gap: 2px; max-height: 14rem; overflow: auto; border: 1px solid var(--yy-line); border-radius: var(--yy-radius-md); padding: var(--yy-space-1); }
+.yy-picklist button { display: flex; justify-content: space-between; gap: var(--yy-space-3); min-height: var(--yy-control); align-items: center; padding: 0 var(--yy-space-3); border: 0; border-radius: var(--yy-radius-sm); background: transparent; color: var(--yy-text); font: 500 var(--yy-text-sm) / 1.2 var(--yy-font); text-align: left; cursor: pointer; }
+.yy-picklist button small { color: var(--yy-text-dim); }
+.yy-picklist button[aria-pressed="true"] { background: var(--yy-glass-strong); box-shadow: inset 3px 0 0 var(--yy-accent); }
+.yy-sheet .yy-row { padding-inline: 0; }
+.yy-sheet .yy-row-end { flex: 0 1 auto; min-width: 0; }
+.yy-sheet .yy-select { max-width: min(60vw, 16rem); }
+/* Older parts shown inside a sheet until they are rebuilt keep their own look, on a plain background. */
+.yy-legacy.shell { min-height: 0; padding: 0; background: none; }
+/* The old page drew the chosen headphone type with an SVG shape laid over the switch. Here nothing positions that shape,
+   so it showed as a stray pill above the buttons. Mark the chosen type on its button instead. */
+.yy-legacy .headphone-type-active-shape { display: none; }
+.yy-legacy .headphone-type-switch { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--yy-line); border-radius: var(--yy-radius-pill); background: var(--yy-glass); }
+.yy-legacy .headphone-type-switch button { display: inline-flex; align-items: center; gap: 0; min-height: calc(var(--yy-control) - 8px); padding: 0 var(--yy-space-4); border: 0; border-radius: var(--yy-radius-pill); background: transparent; box-shadow: none; color: var(--yy-text-dim); font: 600 var(--yy-text-sm) / 1 var(--yy-font); white-space: nowrap; cursor: pointer; }
+.yy-legacy .headphone-type-switch button[aria-pressed="true"] { background: var(--yy-glass-strong); color: var(--yy-text); box-shadow: inset 0 0 0 1px var(--yy-line-strong); }
+.yy-legacy .headphone-type-switch button:focus-visible { outline: none; box-shadow: var(--yy-focus); }
+
+/* Phones: keep A, B, Play and the ballot on one screen, including short ones. */
+@media (max-width: 600px) {
+  .yy-listen { --listen-gap: var(--yy-space-2); padding-top: var(--yy-space-2); }
+  .yy-listen-summary .yy-button { padding-inline: var(--yy-space-2); max-width: 44vw; font-size: var(--yy-text-sm); }
+  .yy-segmented a { padding-inline: var(--yy-space-3); }
+  .yy-play, .yy-wave { height: 52px; }
+  .yy-play { width: 52px; }
+  .yy-deck-passage { flex: 1 1 auto; }
+}
+@media (max-height: 700px) {
+  .yy-sound .yy-tile { min-height: 80px; }
+  .yy-ballot .yy-button { min-height: 48px; }
+}

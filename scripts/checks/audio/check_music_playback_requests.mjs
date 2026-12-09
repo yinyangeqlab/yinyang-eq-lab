@@ -1,11 +1,11 @@
-import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import ts from 'typescript';
+import { pageSource } from '../page-source.mjs';
 
 // Execute the real handlers with deferred media promises, including failures
 // that a local, instantly buffered audio fixture cannot reliably reproduce.
-const source = fs.readFileSync('site/components/music-panel.tsx', 'utf8');
+const source = pageSource('site/components/music-panel.tsx');
 const ast = ts.createSourceFile('music-panel.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const names = ['playContinuous', 'cancelPassage', 'markPlaybackStopped', 'startPlayback', 'listenToSide', 'toggleMusicPlayback', 'clearMusicSource', 'processFileData', 'fitMetadata', 'playPassageSide', 'playPassage', 'clearQueuedPlay', 'queuePlayback', 'startQueuedPlayback'];
 const bodies = new Map();

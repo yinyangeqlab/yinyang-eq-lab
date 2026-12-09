@@ -1,5 +1,6 @@
 import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';import ts from 'typescript';
-const source=fs.readFileSync('site/app/shootout/personal/page.tsx','utf8'),ast=ts.createSourceFile('personal.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);let handler;
+import { pageSource } from '../page-source.mjs';
+const source=pageSource('site/app/shootout/personal/page.tsx'),ast=ts.createSourceFile('personal.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);let handler;
 function visit(n){if(ts.isFunctionDeclaration(n)&&n.name?.text==='advance')handler=n.getText(ast);ts.forEachChild(n,visit)}visit(ast);assert.ok(handler);const code=ts.transpileModule(handler,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
 for(const required of [false,true])for(const seconds of [0,.4,6])for(const blocked of [null,"permission","token","test","admin","practice","skip","local"]){
  const state={reviewing:null,PERSONAL_TOURNAMENT_SCHEDULER:"personal-v3",nextComparisonFocusPending:{current:false},passageRequired:required,localOnly:false,run:{choices:[],pending:['a','b'],phase:'explore',checkpoint:20},pair:['a','b'],saving:{current:false},practice:false,music:{mode:'pool'},sharing:{enabled:true,token:'fixture-token'},measurement:{type:'oe'},emptyPair:[0,0],writes:[],network:[]};

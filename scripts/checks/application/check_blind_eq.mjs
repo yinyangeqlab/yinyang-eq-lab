@@ -155,9 +155,9 @@ const privateMarkup = shellMarkup();
 // Site help can be switched off in site-chrome.tsx (owner decision, December 2, 2026); check whichever state ships.
 const helpVisible = /SITE_HELP_VISIBLE = true;/.test(shellSource);
 if (helpVisible) {
-  check(privateMarkup === '<aside data-site-effect="@/components/alpha-shell" data-private-comparison="true"><header><button aria-label="Ask for help">?</button></header><section id="site-help-panel" hidden=""></section><main>Private tool</main></aside>', 'Private EQ places one Help control in the header and its panel before the player, without tuning, privacy, service or footer effects');
+  check(privateMarkup === '<aside data-site-effect="@/components/app-shell" data-private-comparison="true"><header><button aria-label="Ask for help">?</button></header><section id="site-help-panel" hidden=""></section><main>Private tool</main></aside>', 'Private EQ places one Help control in the header and its panel before the player, without tuning, privacy, service or footer effects');
 } else {
-  check(privateMarkup === '<aside data-site-effect="@/components/alpha-shell" data-private-comparison="true"><main>Private tool</main></aside>', 'Private EQ mounts no site help while it is switched off, and no tuning, privacy, service or footer effects');
+  check(privateMarkup === '<aside data-site-effect="@/components/app-shell" data-private-comparison="true"><main>Private tool</main></aside>', 'Private EQ mounts no site help while it is switched off, and no tuning, privacy, service or footer effects');
 }
 shellPath = '/home'; check(shellMarkup().includes('data-site-effect'), 'Ordinary site routes retain the existing shell and privacy controls');
 for (const route of ['/home', '/share-shootout']) {

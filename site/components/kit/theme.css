@@ -1,0 +1,91 @@
+/*
+  Design variables for the unified Listen rebuild (named theme.css because the repository ignores any file with "token" in its name). One place for colour, type, spacing, radius, blur and motion.
+  Every name starts with --yy- so nothing here collides with the existing page styles.
+  Dark is the default; the light values apply under the site's existing data-site-theme="light" switch.
+  Not loaded by any live page yet: the new shell imports it in Phase 1.
+*/
+:root {
+  color-scheme: dark;
+
+  /* Surfaces, back to front */
+  --yy-bg: #090b10;
+  --yy-glass: rgb(255 255 255 / 0.055);
+  --yy-glass-strong: rgb(255 255 255 / 0.09);
+  --yy-line: rgb(255 255 255 / 0.11);
+  --yy-line-strong: rgb(255 255 255 / 0.2);
+  --yy-menu: #141821; /* solid: native select popups cannot be translucent */
+
+  /* Text */
+  --yy-text: #f1f3f7;
+  --yy-text-dim: #a8afbd;
+  --yy-text-faint: #7a8291;
+
+  /* Sound A (red), Sound B (blue), and the single accent */
+  --yy-a: #da4f60;
+  --yy-a-text: #f56d78;
+  --yy-a-soft: rgb(218 79 96 / 0.16);
+  --yy-b: #2b69b6;
+  --yy-b-text: #8db4f0;
+  --yy-b-soft: rgb(43 105 182 / 0.2);
+  --yy-accent: #8ee6d4;
+  --yy-accent-ink: #06231d;
+  --yy-danger: #ff8a8a;
+
+  /* Type */
+  --yy-font: "Barlow", system-ui, sans-serif;
+  --yy-text-xs: 0.75rem;
+  --yy-text-sm: 0.875rem;
+  --yy-text-md: 1rem;
+  --yy-text-lg: 1.25rem;
+  --yy-text-xl: 1.75rem;
+
+  /* Space (4 px steps), radius, blur, shadow */
+  --yy-space-1: 0.25rem;
+  --yy-space-2: 0.5rem;
+  --yy-space-3: 0.75rem;
+  --yy-space-4: 1rem;
+  --yy-space-6: 1.5rem;
+  --yy-space-8: 2rem;
+  --yy-radius-sm: 10px;
+  --yy-radius-md: 16px;
+  --yy-radius-lg: 24px;
+  --yy-radius-pill: 999px;
+  --yy-blur: 22px;
+  --yy-shadow: 0 18px 50px rgb(0 0 0 / 0.38);
+
+  /* Controls: one height for everything a finger presses */
+  --yy-control: 44px;
+  --yy-focus: 0 0 0 2px var(--yy-bg), 0 0 0 4px var(--yy-accent);
+
+  /* Motion */
+  --yy-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --yy-fast: 120ms;
+  --yy-slow: 240ms;
+}
+
+html[data-site-theme="light"] {
+  color-scheme: light;
+  --yy-bg: #f3f5f8;
+  --yy-glass: rgb(255 255 255 / 0.62);
+  --yy-glass-strong: rgb(255 255 255 / 0.86);
+  --yy-line: rgb(16 24 40 / 0.12);
+  --yy-line-strong: rgb(16 24 40 / 0.24);
+  --yy-menu: #ffffff;
+  --yy-text: #131722;
+  --yy-text-dim: #4a5262;
+  --yy-text-faint: #667085;
+  --yy-a: #c23a4c;
+  --yy-a-text: #a42f4c;
+  --yy-a-soft: rgb(194 58 76 / 0.12);
+  --yy-b: #2b69b6;
+  --yy-b-text: #145f9d;
+  --yy-b-soft: rgb(43 105 182 / 0.12);
+  --yy-accent: #0f7a66;
+  --yy-accent-ink: #ffffff;
+  --yy-danger: #b42318;
+  --yy-shadow: 0 14px 40px rgb(16 24 40 / 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --yy-fast: 0ms; --yy-slow: 0ms; }
+}

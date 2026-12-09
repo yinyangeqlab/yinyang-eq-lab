@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "3c62731a8616022aa10be0255d0c9f652e2ad890",
+  "baselineCommit": "92e6ef2d0dc052693e589ea70416a0659a48c5b3",
   "cpuLimitMs": 5000,
   "documentationFiles": [
     {
@@ -7,15 +7,19 @@
       "sha256": "bf2fae56c0d9e5372dfea2875100e2cc4802f918a7f709e8d2050ebac7c7f085"
     }
   ],
-  "evidence": "docs/releases/update248-verification.json",
+  "evidence": "docs/releases/update249-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "release/first-play-248",
+    "branch": "release/sync-quiet-249",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "92e6ef2d0dc052693e589ea70416a0659a48c5b3",
-    "publicationAuthorized": false,
+    "implementationCommit": "ff997dccdfbe613c8aba219f49da562a9c756989",
+    "publicationAuthorized": true,
+    "publicationEvidence": "docs/releases/update249-publication.json",
     "publicationSeparateFromDeployment": true,
-    "pushed": false,
+    "publishedSourceCommit": "aea374583cfd4ee8218cc0d3cd779e781af9a853",
+    "pushed": true,
+    "releaseTag": "update249",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update249",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -54,22 +58,22 @@
     "nextScheduledRunMayRefuseBaselineMismatch": false,
     "previousSchemaUpdate": 232,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 248,
-    "sourceBaselineVerifiedAt": "2026-12-07T11:06:32Z",
+    "sourceBaselineUpdate": 249,
+    "sourceBaselineVerifiedAt": "2026-12-08T08:13:35Z",
     "sourceOnlyHandoverPending": false,
-    "update248SourceOnlyHandover": {
+    "update249SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update248-recovery-verification.json",
+      "evidence": "docs/releases/update249-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "In shootouts, a press of Play music, Play A, Play B or replay made while the headphone EQ or the passage level match is still preparing now starts playback when preparation ends instead of being dropped. While it waits, the Play button says Preparing\u2026 and a second press cancels.",
+  "scope": "Ordinary pages no longer send the automatic Sync check from a browser that has never reached a Sync account, so signed-out visitors no longer get a refused request (401) in the browser console on every page. A device-local hint records whether the last check succeeded. Sync & devices, the sign-in and recovery pages, Sync now and permission changes still check, browsers that already sync carry on as before, and the server's refusal is unchanged.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "release/first-play-248",
-  "sourceCommit": "92e6ef2d0dc052693e589ea70416a0659a48c5b3",
-  "update": 248,
-  "verifiedAt": "2026-12-05T10:54:04.504823Z",
+  "sourceBranch": "release/sync-quiet-249",
+  "sourceCommit": "ff997dccdfbe613c8aba219f49da562a9c756989",
+  "update": 249,
+  "verifiedAt": "2026-12-08T07:20:51.017692Z",
   "version": "0.2.0-beta.1"
 }

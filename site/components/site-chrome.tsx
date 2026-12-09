@@ -2,7 +2,7 @@
 import { BLIND_EQ_COMPARE_PATH } from "@/lib/blind-eq";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import AlphaShell from "@/components/alpha-shell";
+import AppShell from "@/components/app-shell";
 import PrivacyEvents from "@/components/privacy-events";
 import ServiceWarningPopup from "@/components/service-warning";
 import SiteDataFooter from "@/components/site-data-footer";
@@ -42,10 +42,10 @@ export default function SiteChrome({ children }: { children: ReactNode }) {
   }
   return <WithSiteHelp>{(helpControl, helpPanel) => <>
     {!comparison && <PrivacyEvents />}
-    <AlphaShell privateComparison={comparison} helpControl={helpControl} helpPanel={helpPanel}>
+    <AppShell privateComparison={comparison} helpControl={helpControl} helpPanel={helpPanel}>
       {!comparison && <><ServiceWarningPopup /><TuningSession pathname={pathname} /></>}
       {children}
       {!comparison && <SiteDataFooter />}
-    </AlphaShell>
+    </AppShell>
   </>}</WithSiteHelp>;
 }

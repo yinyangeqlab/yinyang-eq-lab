@@ -6,6 +6,7 @@ import ts from 'typescript';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {savedSectionSummary} from '../../../site/lib/saved-section-summary.ts';
+import { pageSource } from '../page-source.mjs';
 const require=createRequire(import.meta.url);
 const flush=async()=>{for(let i=0;i<40;i++)await Promise.resolve();};
 let checks=0;const check=(value,message)=>{assert.ok(value,message);checks++;};
@@ -37,7 +38,7 @@ function mount(path,{globals={},imports={},audio,props={},queueFunctional=false}
   if(id.startsWith('@/lib/')){const name='site/'+id.slice(2);if(fs.existsSync(name+'.ts'))return load(name+'.ts');return require('../../../'+name);}
   if(id.startsWith('.')){const base=fileURLToPath(new URL(id,new URL('../../../'+file,import.meta.url)));if(fs.existsSync(base+'.ts'))return load((base+'.ts').replace(fileURLToPath(new URL('../../../',import.meta.url)),''));return require(base);}
   return require(id);
- };vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{...env,require:req,module:mod,exports:mod.exports});cache.set(file,mod.exports);return mod.exports;}
+ };vm.runInNewContext(ts.transpileModule(pageSource(file),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{...env,require:req,module:mod,exports:mod.exports});cache.set(file,mod.exports);return mod.exports;}
  const Component=load(path).default;
  const h={render(){while(updates.length)updates.shift()();index=0;tree=Component(props);while(effects.length)effects.shift()();return tree;},find(fn){const nodes=all(tree,fn);assert.equal(nodes.length,1,'One rendered element expected');return nodes[0];},button(label){return this.find(n=>n.type==='button'&&text(n).trim()===label);},get tree(){return tree;},events,timers,storage,get late(){return late;},unmount(){live=false;for(const hook of hooks)hook?.cleanup?.();},load};h.render();return h;
 }
@@ -60,7 +61,7 @@ function mount(path,{globals={},imports={},audio,props={},queueFunctional=false}
  h.unmount();
 }
 {
- const ast=ts.createSourceFile('page.tsx',fs.readFileSync('site/app/shootout/page.tsx','utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);let found=0;
+ const ast=ts.createSourceFile('page.tsx',pageSource('site/app/shootout/page.tsx'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);let found=0;
  function walk(node,ancestors=[]){if(ts.isJsxElement(node)&&node.openingElement.attributes.getText(ast).includes('comparison-outcome')){found++;check(!ancestors.some(a=>ts.isJsxElement(a)&&a.openingElement.attributes.getText(ast).includes('shootout-setup-panel')),'Save feedback is outside auto-collapsed setup');}ts.forEachChild(node,n=>walk(n,[...ancestors,node]));}walk(ast);check(found===1,'There is one durable comparison outcome region');
  const value=savedSectionSummary('[{"name":"One"},{"title":"Two"}]');check(value.description.startsWith('2 entries')&&value.entries.join(',')==='One,Two','Conflict summaries describe the full stored section');check(savedSectionSummary(undefined).entries.length===0,'Missing account copies are described without guessing deletion');check(savedSectionSummary('{bad').description.includes('could not be summarized'),'Unrecognized saved data remains reviewable rather than crashing');
 }

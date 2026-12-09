@@ -17,6 +17,27 @@ import { dataTables, eraseData } from "@/lib/privacy-erasure";
 import { readJsonObject, RequestInputError, requestInputResponse } from "@/lib/request-json";
 const headers = { "Cache-Control": "private, no-store", "Vary": "Cookie" };
 function origin(request: Request) { if (request.headers.get("Origin") !== new URL(request.url).origin) throw new RequestInputError("Invalid origin.", 403); }
+// Turns one Personal permission on for its current notice. The decision is made when the row is written, not when
+// the request started: a row that is already on for that notice (even if another request turned it on a moment ago)
+// keeps its consent token and time, so a client holding that token is not cut off. The tables' participation guards
+// still run on the insert.
+function enablePersonalPermission(table: "personal_research_permissions" | "community_personal_permissions", subject: string, noticeVersion: string) {
+  return env.DB!.prepare(`INSERT INTO ${table}(subject_id,enabled,notice_version,consent_token,updated_at) VALUES(?,1,?,?,?) ON CONFLICT(subject_id) DO UPDATE SET enabled=1,notice_version=excluded.notice_version,consent_token=excluded.consent_token,updated_at=excluded.updated_at WHERE NOT (${table}.enabled=1 AND ${table}.notice_version=excluded.notice_version)`)
+    .bind(subject, noticeVersion, crypto.randomUUID(), Date.now());
+}
+// The data choices editor sends the comparison acknowledgement with every save while participation is on, so a tab
+// opened before a withdrawal would rejoin on its next ordinary save. When the editor loaded while participating, its
+// save carries the agreement time it loaded, and the save goes through only if the account is still participating
+// under the current notice with that agreement time. This guard runs first in the save's own transaction, so it also
+// catches a withdrawal that commits after this request read the account. SQL can't raise an error outside a trigger,
+// so a stale save makes the guard insert a second row for the account, which fails on the primary key and rolls the
+// whole batch back.
+const STALE_SAVE = /UNIQUE constraint failed: privacy_accounts\.subject_id/;
+function staleSaveGuard(subject: string, loadedAgreedAt: number | null) {
+  return env.DB!.prepare("INSERT INTO privacy_accounts(subject_id) SELECT subject_id FROM privacy_accounts WHERE subject_id=? AND NOT (submissions_enabled IS 1 AND agreement_version IS ? AND agreed_at IS ?)")
+    .bind(subject, VOTE_DATA_NOTICE_VERSION, loadedAgreedAt);
+}
+function staleSave() { return Response.json({ error: "Your choices changed in another tab or window, so nothing was saved. Check your current choices, then save again." }, { status: 409, headers }); }
 function failed(error: unknown) { const response = requestInputResponse(error); if (response) { for (const [key,value] of Object.entries(headers)) response.headers.set(key,value); return response; } return Response.json({ error: "Your data could not be managed. Please try again or contact the site admin." }, { status: 503, headers }); }
 export async function GET() {
   try {
@@ -59,7 +80,23 @@ export async function PATCH(request: Request) {
       else await env.DB!.prepare("DELETE FROM listener_nicknames WHERE subject_id=?").bind(identity.subjectId).run();
       return Response.json({ok:true,nickname}, {headers});
     }
+    if (body.action === "share-personal") {
+      // The one-time Personal question: private Personal research and Community use turn on together, in one
+      // transaction, or not at all. Nothing else changes.
+      requireParticipantSubject(identity.subjectId);
+      if (!identity.submissionsEnabled) throw new RequestInputError("Agree to share your listening results first.", 403);
+      if (body.personalResearchAcknowledged !== true || body.personalResearchNoticeVersion !== PERSONAL_RESEARCH_NOTICE_VERSION || body.communityAcknowledged !== true || body.communityNoticeVersion !== COMMUNITY_NOTICE_VERSION) throw new RequestInputError("Review and explicitly enable Personal research sharing, including Community use.", 400);
+      await env.DB!.batch([
+        enablePersonalPermission("personal_research_permissions", identity.subjectId, PERSONAL_RESEARCH_NOTICE_VERSION),
+        enablePersonalPermission("community_personal_permissions", identity.subjectId, COMMUNITY_NOTICE_VERSION),
+      ]);
+      return Response.json({ ok: true, personalResearchEnabled: true, communityEnabled: true }, { headers });
+    }
     if (typeof body.submissionsEnabled !== "boolean" || typeof body.shareMusic !== "boolean") throw new RequestInputError("Choose your sharing settings.", 400);
+    if (body.expectedAgreedAt !== undefined && body.expectedAgreedAt !== null && !Number.isSafeInteger(body.expectedAgreedAt)) throw new RequestInputError("Reload your choices and try again.", 400);
+    // A withdrawal always goes through. Any other save from an editor that loaded while participating is checked.
+    const loadedAgreedAt = body.submissionsEnabled && body.expectedAgreedAt !== undefined ? body.expectedAgreedAt as number | null : undefined;
+    if (loadedAgreedAt !== undefined && (!identity.submissionsEnabled || identity.agreedAt !== loadedAgreedAt)) return staleSave();
     if (body.activityMonitoringEnabled !== undefined && typeof body.activityMonitoringEnabled !== "boolean") throw new RequestInputError("Choose whether to share testing activity.", 400);
     if (body.personalResearchEnabled !== undefined && typeof body.personalResearchEnabled !== "boolean") throw new RequestInputError("Choose whether to contribute personal comparisons.",400);
     if (body.personalResearchEnabled === true && (body.personalResearchAcknowledged !== true || body.personalResearchNoticeVersion !== PERSONAL_RESEARCH_NOTICE_VERSION)) throw new RequestInputError("Review and explicitly enable the personal research notice.",400);
@@ -68,7 +105,7 @@ export async function PATCH(request: Request) {
     const nicknameProvided = body.nickname !== undefined;
     const nickname = nicknameProvided ? normalizeListenerNickname(body.nickname) : undefined;
     if (nicknameProvided && (identity.subjectId === "owner" || nickname === null)) throw new RequestInputError(identity.subjectId === "owner" ? "The shared admin account does not use a listener nickname." : listenerNicknameError(body.nickname)!,400);
-    const statements: D1PreparedStatement[] = [];
+    const statements: D1PreparedStatement[] = loadedAgreedAt === undefined ? [] : [staleSaveGuard(identity.subjectId, loadedAgreedAt)];
     if(body.syncEnabled!==undefined){if(typeof body.syncEnabled!=='boolean')throw new RequestInputError('Choose whether to sync saved account data.',400);if(body.syncEnabled){requireParticipantSubject(identity.subjectId);if(body.syncAcknowledged!==true||body.syncNoticeVersion!==ACCOUNT_SYNC_NOTICE_VERSION)throw new RequestInputError('Review and explicitly opt in to private account sync.',400);}statements.push(accountSyncPermissionStatement(env.DB!,identity.subjectId,body.syncEnabled));}
     const monitor = body.activityMonitoringEnabled === undefined ? identity.activityMonitoringEnabled : body.activityMonitoringEnabled;
     if (monitor && !identity.activityMonitoringEnabled && (body.activityMonitoringAcknowledged !== true || body.activityMonitoringNoticeVersion !== ACTIVITY_MONITORING_NOTICE_VERSION)) throw new RequestInputError("Read and explicitly opt in to the current activity-monitoring notice.",400);
@@ -97,7 +134,7 @@ export async function PATCH(request: Request) {
     statements.push(...await consentStudyStatements(env.DB!,identity.subjectId,body.retrospectiveChoices,body.retrospectiveAcknowledged,body.retrospectiveNoticeVersion,body.submissionsEnabled));
     await env.DB!.batch(statements);
     return Response.json({ ok:true, ...(nicknameProvided ? {nickname} : {}), activityMonitoringEnabled:body.submissionsEnabled && monitor }, { headers });
-  } catch (error) { return failed(error); }
+  } catch (error) { if (STALE_SAVE.test(String(error) + String((error as { cause?: unknown })?.cause))) return staleSave(); return failed(error); }
 }
 export async function DELETE(request: Request) {
   try {
