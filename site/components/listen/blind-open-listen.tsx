@@ -10,6 +10,7 @@ import ConsentSheet from "@/components/consent-sheet";
 import EqRunExports from "@/components/eq-run-exports";
 import FeedbackPanel from "@/components/feedback-panel";
 import HeadphonePicker from "@/components/headphone-picker";
+import { BLIND_EQ_COMPARE_PATH } from "@/lib/blind-eq";
 import { navigateFresh } from "@/lib/browser-navigation";
 import { TargetCurveDownloads } from "@/components/target-curve-downloads";
 import { useBlindOpenSession } from "@/components/use-blind-open-session";
@@ -88,6 +89,8 @@ export default function BlindOpenListen() {
     </label>)}
     <Button wide disabled={openTargets.length < 3} onClick={randomizeAndCompare}><Shuffle size={16} aria-hidden="true"/>Shuffle both</Button>
     {revealed && <Button wide weight="quiet" onClick={() => setAfterOpen(true)}>EQ, downloads, notes</Button>}
+    {/* Open compares targets. Saved EQs, such as a guided tuning result, are compared on the Compare EQs page. */}
+    <a className="yy-link" href={BLIND_EQ_COMPARE_PATH}>Compare saved EQs</a>
   </> : <>
     <h2>This session</h2>
     <p className="yy-stat"><strong>{sessionTrials.length}</strong> {sessionTrials.length === 1 ? "vote" : "votes"}</p>

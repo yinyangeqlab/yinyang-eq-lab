@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "92e6ef2d0dc052693e589ea70416a0659a48c5b3",
+  "baselineCommit": "ff997dccdfbe613c8aba219f49da562a9c756989",
   "cpuLimitMs": 5000,
   "documentationFiles": [
     {
@@ -7,19 +7,19 @@
       "sha256": "bf2fae56c0d9e5372dfea2875100e2cc4802f918a7f709e8d2050ebac7c7f085"
     }
   ],
-  "evidence": "docs/releases/update249-verification.json",
+  "evidence": "docs/releases/update250-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "release/sync-quiet-249",
+    "branch": "release/listen-250",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "ff997dccdfbe613c8aba219f49da562a9c756989",
+    "implementationCommit": "de0189bd6ef99c66db583ef6d3960eaf771f2bee",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update249-publication.json",
+    "publicationEvidence": "docs/releases/update250-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publishedSourceCommit": "aea374583cfd4ee8218cc0d3cd779e781af9a853",
+    "publishedSourceCommit": "91dee803a1a97fd0fa9158a8b4ab0852c7806959",
     "pushed": true,
-    "releaseTag": "update249",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update249",
+    "releaseTag": "update250",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update250",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -58,22 +58,22 @@
     "nextScheduledRunMayRefuseBaselineMismatch": false,
     "previousSchemaUpdate": 232,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 249,
-    "sourceBaselineVerifiedAt": "2026-12-08T08:13:35Z",
+    "sourceBaselineUpdate": 250,
+    "sourceBaselineVerifiedAt": "2026-12-09T12:50:58Z",
     "sourceOnlyHandoverPending": false,
-    "update249SourceOnlyHandover": {
+    "update250SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update249-recovery-verification.json",
+      "evidence": "docs/releases/update250-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "Ordinary pages no longer send the automatic Sync check from a browser that has never reached a Sync account, so signed-out visitors no longer get a refused request (401) in the browser console on every page. A device-local hint records whether the last check succeeded. Sync & devices, the sign-in and recovery pages, Sync now and permission changes still check, browsers that already sync carry on as before, and the server's refusal is unchanged.",
+  "scope": "Personal, Blind and Open tests share one Listen page with one player and one ballot, and the old shootout test links open it. A top bar with Listen, Tune, Library and You replaces the sidebar, with tabs along the bottom on phones, and the You page gathers saved items, Sync, privacy and help. Agreeing to share results takes one short sheet that says what is shared; listeners who agreed earlier without Personal sharing are asked once. Community preferences shows a listener's picks after all ten reference checks. A first prototype of guided tuning is at /preference-tuning/guided; it is not in the menu and sends nothing. No schema, migration, recovery-code or infrastructure change.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "release/sync-quiet-249",
-  "sourceCommit": "ff997dccdfbe613c8aba219f49da562a9c756989",
-  "update": 249,
-  "verifiedAt": "2026-12-08T07:20:51.017692Z",
+  "sourceBranch": "release/listen-250",
+  "sourceCommit": "de0189bd6ef99c66db583ef6d3960eaf771f2bee",
+  "update": 250,
+  "verifiedAt": "2026-12-09T12:04:02.671888Z",
   "version": "0.2.0-beta.1"
 }

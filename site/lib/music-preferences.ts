@@ -17,8 +17,32 @@ export function musicCommunityRank<T extends Candidate>(tracks: readonly T[], co
   return index < 0 ? null : { position: index + 1, total: ranked.length, ...counts[url] };
 }
 
+/** The recordings one listener downvoted. */
+export function ownDownvotes(choices: Readonly<Record<string, MusicChoice | undefined>>): Set<string> {
+  return new Set(Object.keys(choices).filter(url => choices[url] === "pass"));
+}
+
+/**
+ * The recordings one listener can be given: everything except their own downvotes, unless that would leave
+ * nothing. Votes are tallied for everyone, but only the listener's own downvotes change what they hear;
+ * community tallies and other listeners' votes never do.
+ */
+export function withoutOwnDownvotes<T extends Candidate>(tracks: readonly T[], choices: Readonly<Record<string, MusicChoice | undefined>>): T[] {
+  const own = ownDownvotes(choices), kept = tracks.filter(track => !own.has(track.url));
+  return kept.length ? kept : [...tracks];
+}
+
+/** The listener's votes as the Library page last cached them in this browser, for use before the server answers. Read only. */
+export function rememberedMusicChoices(): Record<string, MusicChoice> {
+  try {
+    const saved = JSON.parse(localStorage.getItem("target-lab-music-shortlist-v1") || "{}") as Record<string, unknown>;
+    return Object.fromEntries(Object.entries(saved).filter(([, value]) => value === "keep" || value === "pass")) as Record<string, MusicChoice>;
+  } catch { return {}; }
+}
+
 // Each cycle visits every song family once, choosing a version uniformly.
-// Ratings and review flags never change eligibility or selection probability.
+// Community ratings and review flags never change eligibility or selection probability. A listener's own
+// downvotes are taken out before this runs (withoutOwnDownvotes), for that listener only.
 export function musicRotation<T extends Candidate>(tracks: readonly T[], _counts: MusicCounts = {}, random = Math.random): T[] {
   const families = new Map<string, T[]>();
   for (const track of tracks) {

@@ -167,4 +167,8 @@ assert.match(regionScreen, /aria-label=\{`Less \$\{region\.name\.toLowerCase\(\)
 assert.equal(screens.match(/<Surface/g).length, 1, 'one card in the whole flow');
 assert.match(screens, /<Surface className="gt-card"><h2>Continue your last run\?<\/h2>/);
 
+// The Tune menu lists the guided page right after Personal EQ tuning, and the page has its own share entry.
+const nav = fs.readFileSync('site/lib/site-nav.ts', 'utf8');
+assert.match(nav, /\{ label: "Personal EQ tuning", href: "\/preference-tuning" \},\s*\{ label: "Guided tuning", href: "\/preference-tuning\/guided" \},/, 'the Tune menu links to guided tuning');
+assert.match(fs.readFileSync('site/lib/share-pages.mjs', 'utf8'), /path: "\/preference-tuning\/guided", slug: "private"/, 'the guided page keeps its neutral share card');
 console.log('guided tuning: pilot filters, headroom, second pass, draft and exact-result checks passed');

@@ -630,7 +630,7 @@ const update249Changes = [
   "Pages no longer ask the server for Sync in a browser that has never signed in to a Sync account, so signed-out visitors don't see a refused request in the browser console. Sync & devices and the sign-in pages still check, and browsers that already sync carry on as before.",
 ] as const;
 
-export const candidateChanges = [
+const update250Changes = [
   "Personal, Blind and Open tests share one Listen page: a switch between the three, one player and one ballot. Links to the old shootout test pages open it.",
   "A top bar with Listen, Tune, Library and You replaces the sidebar, with tabs along the bottom on phones. The Sidebar or Top bar choice in Settings is gone.",
   "The You page gathers saved items, Sync, privacy and help.",
@@ -641,8 +641,16 @@ export const candidateChanges = [
   "A first prototype of guided tuning is at /preference-tuning/guided. It walks through five parts of the sound on the graph, then offers a blind comparison with where you started. It isn't in the menu yet and sends nothing.",
 ] as const;
 
+export const candidateChanges = [
+  "Guided tuning is in the Tune menu, after Personal EQ tuning. It is still a prototype and sends nothing.",
+  "Thumbs up and thumbs down are back on the Listen player, next to the song name. Votes are still counted for everyone.",
+  "A song you downvote no longer comes up for you in Listen. Everyone else still gets it, and other people's votes never change what you hear.",
+  "Open comparison links to Compare EQs, where you can compare saved EQs such as a guided tuning result.",
+] as const;
+
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 250, date: "2026-12-09", title: "One Listen page and a short data agreement", changes: candidateChanges },
+  { update: 251, date: "2026-12-09", title: "Song votes on the player and guided tuning in the menu", changes: candidateChanges },
+  { update: 250, date: "2026-12-09", title: "One Listen page and a short data agreement", changes: update250Changes, github: { commit: "91dee803a1a97fd0fa9158a8b4ab0852c7806959", releaseTag: "update250" } },
   { update: 249, date: "2026-12-07", title: "Quieter Sync check for signed-out visitors", changes: update249Changes, github: { commit: "aea374583cfd4ee8218cc0d3cd779e781af9a853", releaseTag: "update249" } },
   { update: 248, date: "2026-12-04", title: "Shootout Play starts on the first press", changes: update248Changes, github: { commit: "2e620b0e40b4d94a9859e6c8e8acf4c8be3f7cdc", releaseTag: "update248" } },
   { update: 247, date: "2026-12-03", title: "Homepage player stays in view and engine source downloads", changes: update247Changes, github: { commit: "ec12654038df6b0c1a306c5f85e7712634e0a0b5", releaseTag: "update247" } },

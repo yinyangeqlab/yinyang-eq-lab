@@ -133,6 +133,8 @@
 .library-page .library-match-status{margin:5px 0 0;color:light-dark(var(--workbench-muted), #9db4bf);font-size:10px;line-height:1.5}
 .library-page .library-recording-rating{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 0 0;border-top:1px solid light-dark(var(--workbench-line), #29414a);width:100%}
 .library-page .library-decision{display:flex;flex:0 0 auto;gap:6px;width:auto;margin:0}
+.library-page .library-decision button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.library-page .library-decision button svg{flex:none}
 .library-page .library-decision button{min-width:72px;min-height:36px;padding:7px 10px;border-radius:7px;font-size:12px;background:light-dark(var(--workbench-soft), #132a32);color:light-dark(var(--workbench-blue), #dceaf0);border-color:light-dark(var(--workbench-line), #45626c)}
 .library-page .library-decision button:hover:not(:disabled){background:light-dark(var(--workbench-soft), #24434a);border-color:light-dark(var(--workbench-line), #8db5b5)}
 .library-page .library-music-rank{flex:1 1 150px;margin:0;font-size:11px;line-height:1.5;color:light-dark(var(--workbench-muted), #a3bac5)}

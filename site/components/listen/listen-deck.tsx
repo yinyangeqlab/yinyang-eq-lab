@@ -3,7 +3,7 @@
 // It draws the same engine as the old player (useMusicEngine) and takes the same props, so a session hook can
 // drive either one through the same handle.
 import { forwardRef, useState, type ReactNode } from "react";
-import { Pause, Play, Shuffle, SlidersHorizontal, Square } from "lucide-react";
+import { Pause, Play, Shuffle, SlidersHorizontal, Square, ThumbsDown, ThumbsUp } from "lucide-react";
 import TrackWaveform from "@/components/track-waveform";
 import PassageTimeEditor from "@/components/passage-time-editor";
 import ShortcutScopeSelect from "@/components/shortcut-scope-select";
@@ -31,6 +31,10 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(function Listen
   const songTitle = file ? musicDisplayTitle(meta.songTitle || selectedPoolTrack?.title || file.name) : testMode === "bring" || testMode === "open" && openMusicSource === "own" ? "Choose a song" : "Library song";
   const songArtist = meta.songArtist || selectedPoolTrack?.artist || "";
   const canRate = !!candidateUrl && musicVotesReady && musicSignedIn && !musicSaving;
+  const myVote = candidateUrl ? musicChoices[candidateUrl] : undefined;
+  // Pressing the pressed thumb again takes the vote back, as on the Library page.
+  const rate = (choice: "keep" | "pass") => void voteForMusic(myVote === choice ? null : choice);
+  const rateHint = !candidateUrl ? "Song votes are for library songs" : musicSaving ? "Saving…" : !musicVotesReady ? "Song votes are unavailable" : !musicSignedIn ? "Sign in to vote on songs" : undefined;
   const fileFacts = file ? `${displayedLoudness} · ${hashing ? "hashing locally…" : meta.sha256 ? `SHA-256 ${meta.sha256.slice(0, 12)}…` : "hash unavailable"} · ${meta.audioFormat} · ${meta.sampleRate ? `${Math.round(meta.sampleRate / 100) / 10} kHz` : "rate not read"} · ${sourceBitrateLabel(bitrateDetails, meta.bitrate, file, duration, sourceKindRef.current === "curated", position)}` : "No song loaded.";
 
   const passageLine = freeListening
@@ -93,6 +97,10 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(function Listen
       <button type="button" className="yy-song" ref={chooserButton} aria-haspopup="dialog" aria-expanded={chooserOpen} onClick={() => setChooserOpen(true)}>
         <strong>{songTitle}</strong>{songArtist && <span>{songArtist}</span>}
       </button>
+      {candidateUrl && <span className="yy-song-vote" role="group" aria-label="Vote on this song">
+        <Button weight="quiet" aria-label="Upvote this song" title={rateHint ?? "Upvote this song"} aria-pressed={myVote === "keep"} disabled={!canRate} onClick={() => rate("keep")}><ThumbsUp size={16} aria-hidden="true"/></Button>
+        <Button weight="quiet" aria-label="Downvote this song" title={rateHint ?? "Downvote: you won't get this song again"} aria-pressed={myVote === "pass"} disabled={!canRate} onClick={() => rate("pass")}><ThumbsDown size={16} aria-hidden="true"/></Button>
+      </span>}
       <span className="yy-deck-fact yy-deck-time">{clock(position)} / {clock(duration)}</span>
       <label className="yy-volume"><span className="sr-only">Volume</span><input type="range" min={0} max={1} step={0.01} value={volume} onChange={event => setVolume(Number(event.target.value))}/></label>
       <Button weight="quiet" aria-haspopup="dialog" onClick={() => setOptionsOpen(true)}><SlidersHorizontal size={16} aria-hidden="true"/>Options</Button>
@@ -124,8 +132,8 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(function Listen
       </Row>}
       {!personalOnly && testMode !== "bring" && sampleStatus && <p className="yy-note" role="status">{sampleStatus}</p>}
       <Row label="Rate this recording" hint={!candidateUrl ? (file ? "Match it to a library recording first" : "Library recordings only") : musicVoteMessage || (musicSaving ? "Saving…" : !musicVotesReady ? "Ratings unavailable" : !musicSignedIn ? "Sign in to rate" : musicChoices[candidateUrl] ? `Saved${adminTestOnly ? " · private test" : ""}` : candidateUrl && personalOnly ? poolRankText : "Optional")}>
-        <Button aria-label="Upvote" aria-pressed={!!candidateUrl && musicChoices[candidateUrl] === "keep"} disabled={!canRate} onClick={() => void voteForMusic("keep")}>▲</Button>
-        <Button aria-label="Downvote" aria-pressed={!!candidateUrl && musicChoices[candidateUrl] === "pass"} disabled={!canRate} onClick={() => void voteForMusic("pass")}>▼</Button>
+        <Button aria-label="Upvote" aria-pressed={myVote === "keep"} disabled={!canRate} onClick={() => void voteForMusic("keep")}><ThumbsUp size={16} aria-hidden="true"/></Button>
+        <Button aria-label="Downvote" aria-pressed={myVote === "pass"} disabled={!canRate} onClick={() => void voteForMusic("pass")}><ThumbsDown size={16} aria-hidden="true"/></Button>
         {candidateUrl && musicChoices[candidateUrl] && <Button weight="quiet" disabled={musicSaving} onClick={() => void voteForMusic(null)}>Undo</Button>}
       </Row>
       {file && sourceKindRef.current === "uploaded" && <Row label="Same as a library recording?">

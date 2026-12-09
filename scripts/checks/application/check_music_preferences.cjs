@@ -10,7 +10,7 @@ function load(file, imports = {}, nodeEnv = "development") {
   vm.runInNewContext(code, { module: fixtureModule, exports: fixtureModule.exports, require: id => { if (id in imports) return imports[id]; throw Error(`Unexpected import: ${id}`); }, Response, Set, Date, process: {env:{NODE_ENV:nodeEnv}} });
   return fixtureModule.exports;
 }
-const { rankMusic, musicCommunityRank, musicRotation, musicReview, playbackGain, playbackTarget } = load('site/lib/music-preferences.ts');
+const { rankMusic, musicCommunityRank, musicRotation, musicReview, playbackGain, playbackTarget, ownDownvotes, withoutOwnDownvotes, rememberedMusicChoices } = load('site/lib/music-preferences.ts');
 const json = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
 const catalogImports = Object.fromEntries(['permission-music','listening-pool-original-audio','music-candidates','shantae-cc-tracks','shantae-audio','listening-pool-local','listening-pool-measurements'].map(name=>['@/data/'+name+'.json',json('site/data/'+name+'.json')]));
 const catalog = load('site/lib/music-catalog.ts',catalogImports);
@@ -60,6 +60,34 @@ assert(Math.abs(20*Math.log10(playbackGain(-14.7)) + 1.3) < 1e-10);
 assert(Math.abs(20*Math.log10(playbackGain(-11)) + 5) < 1e-10);
 assert.equal(playbackTarget([{integrated_lufs:-25,true_peak_dbtp:-3}]),-23);
 assert.equal(playbackGain(undefined),1);
+// A listener's own downvotes take songs out of their own rotation only. Upvotes, undone votes and community
+// tallies change nothing, and a listener who downvoted everything still gets music.
+{
+  const four = [{url:'a1',songFamily:'a'}, {url:'a2',songFamily:'a'}, {url:'b'}, {url:'c'}];
+  assert.deepEqual([...ownDownvotes({a1:'pass', b:'keep', c:undefined})], ['a1']);
+  assert.deepEqual([...withoutOwnDownvotes(four, {})].map(t => t.url), ['a1','a2','b','c']);
+  assert.deepEqual([...withoutOwnDownvotes(four, {b:'keep'})].map(t => t.url), ['a1','a2','b','c']);
+  assert.deepEqual([...withoutOwnDownvotes(four, {a1:'pass', c:'pass'})].map(t => t.url), ['a2','b']);
+  assert.deepEqual([...withoutOwnDownvotes(four, {a1:'pass', a2:'pass', b:'pass', c:'pass'})].map(t => t.url), ['a1','a2','b','c']);
+  assert.deepEqual([...withoutOwnDownvotes(four, {'not-in-the-pool':'pass'})].map(t => t.url), ['a1','a2','b','c']);
+  const mine = { [tracks[0].url]: 'pass', [tracks[5].url]: 'pass', [tracks[9].url]: 'keep' };
+  const left = withoutOwnDownvotes(tracks, mine);
+  assert.equal(left.length, 222);
+  for (let seed = 1; seed <= 50; seed++) {
+    const cycle = musicRotation(left, counts, (s => () => { s = (1664525 * s + 1013904223) >>> 0; return s / 4294967296; })(seed)).map(t => t.url);
+    assert(!cycle.includes(tracks[0].url) && !cycle.includes(tracks[5].url));
+  }
+  // No browser storage here: the cached votes read as none instead of throwing.
+  assert.deepEqual({ ...rememberedMusicChoices() }, {});
+  const engine = fs.readFileSync(path.join(root, 'site/components/use-music-engine.tsx'), 'utf8');
+  assert.match(engine, /if \(!fixedReferenceProtocol\) \{\s+const usable = curatedMusic\.filter\(track => !excluded\.has\(track\.url\) && \(!included \|\| included\.has\(track\.url\)\)\);\s+const kept = new Set\(withoutOwnDownvotes\(usable, musicVotesReadyRef\.current \? musicChoicesRef\.current : rememberedMusicChoices\(\)\)\);/, 'the player takes only the listener\'s own downvotes out of their rotation, and never in the fixed reference protocol');
+  assert.doesNotMatch(engine, /musicRotation\([^)]*musicCounts/, 'community tallies never reach the sampler');
+  const deck = fs.readFileSync(path.join(root, 'site/components/listen/listen-deck.tsx'), 'utf8');
+  assert.match(deck, /className="yy-song-vote" role="group" aria-label="Vote on this song"/);
+  assert.match(deck, /aria-label="Upvote this song"[^\n]*aria-pressed=\{myVote === "keep"\}[^\n]*<ThumbsUp /);
+  assert.match(deck, /aria-label="Downvote this song"[^\n]*aria-pressed=\{myVote === "pass"\}[^\n]*<ThumbsDown /);
+  assert.doesNotMatch(deck, /[▲▼]/);
+}
 // Compare entire shuffled sequences, rather than only observed frequencies.
 const seeded = seed => () => { seed = (1664525 * seed + 1013904223) >>> 0; return seed / 4294967296; };
 const scenarios=[{},Object.fromEntries(tracks.map(t=>[t.url,{keep:1000,pass:0}])),Object.fromEntries(tracks.map(t=>[t.url,{keep:0,pass:1000}]))];

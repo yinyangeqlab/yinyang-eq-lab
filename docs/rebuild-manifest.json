@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "aea374583cfd4ee8218cc0d3cd779e781af9a853",
-  "recordedLiveUpdate": 249,
+  "baseRevision": "91dee803a1a97fd0fa9158a8b4ab0852c7806959",
+  "recordedLiveUpdate": 250,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
     "node": "26.12.0",
@@ -72,7 +72,7 @@
     },
     {
       "path": "docs/HANDOFF.md",
-      "sha256": "2f47b2fd57e4a9e5fb4bf1396988e00981c47a09a966e95792d35c358fc07779",
+      "sha256": "47697ef6d791c65556fa8abc111da419812e37ef5194522070482d6cf620c013",
       "executable": false
     },
     {
@@ -97,12 +97,12 @@
     },
     {
       "path": "docs/REBUILD.md",
-      "sha256": "f05aeec01665477a94f4e4ace0d95887a2ddbbde39372db7982bf4bf1cb86b53",
+      "sha256": "5d9058cea64f9bda3d853617cfbae2fc83a174b332462fbb17d51983c287d836",
       "executable": false
     },
     {
       "path": "docs/RECOVERY.md",
-      "sha256": "71bc41caa05aa1976fca73fb8b4e26dcd2a3763a83d8d8597b677860465a3cb3",
+      "sha256": "9c4e8b9523dcd1ee6bfa5640ee4219ecc4aebbe800a473ab1dddbf8a0cea3898",
       "executable": false
     },
     {
@@ -112,17 +112,17 @@
     },
     {
       "path": "docs/deployment/HOSTING_HANDOFF.md",
-      "sha256": "3c747ba273b27ab9f5679ef3a1ec081c9ccce02b015b1922f45a0a3bfa62fd83",
+      "sha256": "3d138d9baf70f5e2e8eb01705a657d34cfe2ed1c40d846349b62cbbd7b190600",
       "executable": false
     },
     {
       "path": "docs/deployment/LIVE_RELEASE.json",
-      "sha256": "ae593eb48f7afc8dd4d8ad76576935bc3dd5a93d720364630191d41c777dbd56",
+      "sha256": "7ba41618eba68af1d9a4047c6750a9d28f3857e1261f62f57cbec7e2f9893e05",
       "executable": false
     },
     {
       "path": "docs/deployment/LIVE_STATE.md",
-      "sha256": "73026c531b3cd10b264c250cd214dc445223f9588f8ce9fbaeaa614a2fa09d38",
+      "sha256": "f587219f06ed412dcad47b6c7489df1712e9122cd5e1b838e8aba898d77e7c20",
       "executable": false
     },
     {
@@ -1693,6 +1693,11 @@
     {
       "path": "docs/releases/update249-verification.json",
       "sha256": "cee9ac9c698baf6ab7d32455cfbd8a8ed15e9497aab0d7d3e50f86c0cc14ae42",
+      "executable": false
+    },
+    {
+      "path": "docs/releases/update250-verification.json",
+      "sha256": "873c602ad15a3e3d42bbed857d544d384f886b96907dc8e0b9b16023211e338e",
       "executable": false
     },
     {
@@ -5657,7 +5662,7 @@
     },
     {
       "path": "scripts/checks/application/check_music_preferences.cjs",
-      "sha256": "9df3cd2fb043430446b0d359458a459a23eb211c0d05a34ce1e84e8e716f107e",
+      "sha256": "6fcb948727aa85415ab9e57f894c0f390dca732e768ce7ca1240bb72636adb1e",
       "executable": false
     },
     {
@@ -5677,7 +5682,7 @@
     },
     {
       "path": "scripts/checks/application/check_open_music_source.mjs",
-      "sha256": "e9bfeef559a8e5de51e711b0cb003c6f5e76518da668a3fe82f22160d7c15dbb",
+      "sha256": "003a7391238755a73071e0694166f1ad23e6a8297876e61bae61412fcc466bc2",
       "executable": false
     },
     {
@@ -5812,7 +5817,7 @@
     },
     {
       "path": "scripts/checks/audio/check_guided_tuning.mjs",
-      "sha256": "1f85cb41c55f86902bf117f58c67a536d5ec4301447e630fd21b44342fc47827",
+      "sha256": "c9008b4aeac8978f070bc70669da2a1631a370f2119f07d1244c25eacb2fe56a",
       "executable": false
     },
     {
@@ -7117,12 +7122,12 @@
     },
     {
       "path": "site/app/music-library/page.tsx",
-      "sha256": "3d8f0546c9e99d9a9a0dd20a3c82117b871487e81b7a2a2466d4967f79fde2ad",
+      "sha256": "ffa437a859efe948d67b9ecb6626966dbc97c4fa652fbe39542f00c75bd3de13",
       "executable": false
     },
     {
       "path": "site/app/music-library/style.css",
-      "sha256": "9d1ade6d8fc546c1c90b3467836b431c9fc1ea6115c12accda3705c0a5fc8969",
+      "sha256": "663457912f65e228f52d513ac864a664af8863ad548495c7e2c0127d6a5d842c",
       "executable": false
     },
     {
@@ -7892,17 +7897,17 @@
     },
     {
       "path": "site/components/listen/blind-open-listen.tsx",
-      "sha256": "9ab53e18bb2f24fff27cc8f8e79218950be7f05c95c79a75a370ffd1c7f9739b",
+      "sha256": "3e1090748d560aecf73d3139dd4735c009d1818a2729f1cea85d4e0663843fcf",
       "executable": false
     },
     {
       "path": "site/components/listen/listen-deck.tsx",
-      "sha256": "49f4582f4fc6170b9e8d2ceaf9599bdbe9ff8851ebd0e310d4cba0b9fa80d4d7",
+      "sha256": "73cc71a6fb5e27b5add9a2ce4a66175dc24ac6aaa3f7cbacfd7fc70bf1cfee5d",
       "executable": false
     },
     {
       "path": "site/components/listen/listen-parts.tsx",
-      "sha256": "28ca9bb31e912865eb9c1948c59747d95d7fd49ed03605a2541fbfb42722c112",
+      "sha256": "75474a7e0cade5091ec2cf1d1c31be7add6bfb4584440161b1430f6e49e16ed1",
       "executable": false
     },
     {
@@ -7912,7 +7917,7 @@
     },
     {
       "path": "site/components/listen/listen.css",
-      "sha256": "2f6d5c32f0c1d2c448c464150dbd035037bedf2de4e0419a8516e5d7e6b50b7a",
+      "sha256": "846aaba5809aac86b91a7262c255bdda4e9627a40cc6a4c4a7ae70357c4fac39",
       "executable": false
     },
     {
@@ -7967,7 +7972,7 @@
     },
     {
       "path": "site/components/music-panel.tsx",
-      "sha256": "79c426d7a5e73f6afdadc890b249f93cc56a5a0ee5ec142fdbb6c206986f38e1",
+      "sha256": "d464fbeb86c062ee189003a4a36ea7c442941441dce5195a8d9982ecc8871ae9",
       "executable": false
     },
     {
@@ -8672,7 +8677,7 @@
     },
     {
       "path": "site/components/use-music-engine.tsx",
-      "sha256": "6fe5e82223f39fed24a0a2e55a1a4dcf8eaea6af58a58af7a27b6493b7549c77",
+      "sha256": "92e80952a7a0bd29005b2b09c3e30b3a92bf6c1aa9dd2d9cf38ab9da26158e01",
       "executable": false
     },
     {
@@ -9817,7 +9822,7 @@
     },
     {
       "path": "site/lib/music-preferences.ts",
-      "sha256": "26ba077e54e3bb9696d82aac13c1ace074fac129da21e37e738dc834e01c6122",
+      "sha256": "0f5f6ee73e2a4b2238bba23ed2451c4888233468b3e9354330086b1f9d2358cb",
       "executable": false
     },
     {
@@ -9977,12 +9982,12 @@
     },
     {
       "path": "site/lib/release-history.ts",
-      "sha256": "a127c4b27603a3e2d43fe3954a4498b2b7e4650e0a4f799c367084de1d772bdc",
+      "sha256": "18e516ecd08c33cf9e23dacc8a5cd126e6927afc59746d1e021d2af452901e3d",
       "executable": false
     },
     {
       "path": "site/lib/release-info.ts",
-      "sha256": "ca267efd406833bd61a7cd02a45eb6b878ea5f2e59e0c2ce4d593b8602a83268",
+      "sha256": "a34d7134c7ab7bcf29560cba74f0d0ded7996e99c77b928433f5a1c454049f12",
       "executable": false
     },
     {
@@ -10077,7 +10082,7 @@
     },
     {
       "path": "site/lib/site-nav.ts",
-      "sha256": "757cc9e97508113636de7de81d516a7b496be2fb6418148167b681350f0fc51b",
+      "sha256": "71a4ed79ef2d62ba23cb1f646ad48268f1441ef3340a9226fbe09aad49988e15",
       "executable": false
     },
     {

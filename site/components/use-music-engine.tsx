@@ -30,7 +30,7 @@ import { curatedWaveform } from "@/lib/curated-waveforms";
 import { estimateWaveformSpread, previewDynamics } from "@/lib/dynamics-preview";
 import { matchSongSuggestion, type SongSuggestion } from "@/lib/song-match";
 import { musicCandidates } from "@/lib/music-catalog";
-import { musicRotation, musicCommunityRank, playbackTarget, type MusicChoice, type MusicCounts } from "@/lib/music-preferences";
+import { musicRotation, musicCommunityRank, playbackTarget, rememberedMusicChoices, withoutOwnDownvotes, type MusicChoice, type MusicCounts } from "@/lib/music-preferences";
 import { listeningPool as curatedMusic } from "@/lib/music-catalog";
 import { readDisplayPreferences } from "@/lib/display-preferences";
 
@@ -195,6 +195,12 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
   onFileChosenRef.current = onFileChosen;
   const candidateUrlRef = useRef(candidateUrl);
   candidateUrlRef.current = candidateUrl;
+  // The listener's own song votes, for their own rotation only (see ownDownvotes below).
+  // Private test ratings stay out of it: they never change what plays.
+  const musicChoicesRef = useRef(musicChoices);
+  musicChoicesRef.current = adminTestOnly ? {} : musicChoices;
+  const musicVotesReadyRef = useRef(musicVotesReady);
+  musicVotesReadyRef.current = musicVotesReady;
   const musicVoteRequest = useRef(0);
   async function refreshMusicVotes() {
     const request = ++musicVoteRequest.current;
@@ -210,7 +216,8 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
     setMusicVoteMessage("");
   }
   useEffect(() => {
-    // Read community standings in every mode; never feed ratings into the sampler.
+    // Read community standings in every mode. Community tallies never reach the sampler; only the listener's own
+    // downvotes take songs out of their own rotation.
     const refresh = () => { void refreshMusicVotes().catch(() => { setMusicVotesReady(false); setMusicVoteMessage("Music votes unavailable."); }); };
     const refreshVisible = () => { if (document.visibilityState === "visible") refresh(); };
     refresh();
@@ -244,7 +251,8 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
       setMusicCounts(result.byTrack ?? {});
       setMusicVotesReady(true);
       setMusicChoices(result.mine ?? {});
-      // Ratings never alter the current random cycle or future selection odds.
+      // A vote never changes the song that is playing or anyone else's rotation. The listener's own downvote
+      // takes the song out of their own later picks.
 
       if (candidateUrlRef.current === votingUrl) setMusicVoteMessage(choice ? "Music choice saved." : "Music choice cleared.");
     } catch (error) { if (candidateUrlRef.current === votingUrl) setMusicVoteMessage(error instanceof Error ? error.message : "Could not save music choice. Try again."); }
@@ -985,9 +993,16 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
         if (track.duration < 5 || track.duration > MAX_MATCHED_POOL_TRACK_SECONDS) excluded.add(track.url);
       }
       const included = includedRecordingIdsRef.current === undefined ? null : new Set(includedRecordingIdsRef.current);
+      // Songs this listener downvoted leave their own rotation, unless nothing else would be left. The fixed
+      // reference protocol keeps every song.
+      if (!fixedReferenceProtocol) {
+        const usable = curatedMusic.filter(track => !excluded.has(track.url) && (!included || included.has(track.url)));
+        const kept = new Set(withoutOwnDownvotes(usable, musicVotesReadyRef.current ? musicChoicesRef.current : rememberedMusicChoices()));
+        for (const track of usable) if (!kept.has(track)) excluded.add(track.url);
+      }
       curatedQueueRef.current = curatedQueueRef.current.filter(index => !excluded.has(curatedMusic[index].url) && (!included || included.has(curatedMusic[index].url)));
       if (!curatedQueueRef.current.length) {
-        // The sampler receives no ratings and never waits on the voting service.
+        // The sampler receives no community ratings and never waits on the voting service.
         const eligible = curatedMusic.filter(track => !excluded.has(track.url) && (!included || included.has(track.url)));
         if (!eligible.length) { setChooserOpen(true); setSourceError("None of the selected recordings can be used for this step. Choose different music or change the music source. Select another song or a playlist with eligible recordings."); return false; }
         const queue = musicRotation(eligible).map(track => curatedMusic.indexOf(track));

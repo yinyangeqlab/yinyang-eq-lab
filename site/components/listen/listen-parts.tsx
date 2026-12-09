@@ -45,7 +45,7 @@ export function SoundTiles({ tiles, active, playing, disabled, onListen }: { til
       return <div className="yy-sound" key={index} data-tone={index ? "b" : "a"} data-live={playing && active === index || undefined}>
         <button type="button" className="yy-tile" data-tone={index ? "b" : "a"} aria-pressed={active === index} aria-label={`Play ${tile.name === letter ? `Sound ${letter}` : `${letter}: ${tile.name}`}`} aria-keyshortcuts={index ? "2 B" : "1 A"} disabled={disabled} onClick={() => onListen(index as 0 | 1)}>
           <canvas className="yy-tile-wave" data-waveform={index} data-full-width="" width={560} height={210} aria-hidden="true"/>
-          {tile.points && tile.points.length > 1 && <span className="yy-tile-curve" aria-hidden="true"><Curve points={tile.points} color={index ? graphColor("#8db4f0", "#145f9d") : graphColor("#f56d78", "#a42f4c")}/></span>}
+          {tile.points && tile.points.length > 1 && <span className="yy-tile-curve" aria-hidden="true"><Curve points={tile.points} color={index ? graphColor("#d3e3fc", "#0c4a80") : graphColor("#ffd0d4", "#7d1731")}/></span>}
           <span className="yy-tile-letter">{letter}</span>
           {tile.name !== letter && <span className="yy-tile-name">{tile.name}</span>}
           {tile.caption && <small>{tile.caption}</small>}
