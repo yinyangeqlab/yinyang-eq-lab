@@ -83,3 +83,19 @@ After release-record/view changes, review the changes, refresh the source manife
 An owner `--snapshot` result is strict: exit **0** means all selected groups match; exit **2** means only working documentation differs; exit **1** means application/infra/build/configuration or other verification errors (possibly also documentation drift). Exit 2 is not a full snapshot pass. Documentation is intentionally checked at the working root, while application/infra use sealed paths. Foundation adoption therefore creates expected documentation differences; compare them with the preserved owner update131 evidence. The source manifest will continue to change with intentional candidate edits. Never change deployment hashes or redeploy merely to get exit 0. The previously recorded 3,421-file success applies to the unchanged canonical owner root, not to this candidate or a future merged root.
 
 The recovery view recognizes the recorded pending/current source-only form, the completed update127 form, `dataExport`/`databaseExport` aliases in completed source-only records, and an explicitly revision-bound `releaseMetadataHandover` that includes a data export. Conflicting aliases, stale baselines and unrecognized shapes fail. Completed source-only metadata and hosted validation must both be recorded for the same update; exported-data coverage and capture time remain distinct. The owner handover writer produces private receipts, not these public status fields. Adapt the public record only from verified evidence; do not reshape historical records to appease the view.
+
+## Screenshot history
+
+When a release visibly changes a website page or a screen shown in the Android gallery, capture that state with the same theme, viewport, scroll position and sample data as before. Check the old and new views side by side. Ignore the clock, animation frames and fixture differences when deciding whether to replace the published image. A version bump or an internal change alone can reuse the existing asset and URL. Include shared navigation or theme changes when they affect a pictured screen. Use sample content suitable for sharing.
+
+Record a selected change in an owner-local directory with Python 3 and ImageMagick 7. Keep the page, state, viewport and theme labels consistent. The source can identify a production capture, local preview or a device build with sample data. For example, from this worktree:
+
+```sh
+python3 scripts/record-ui-snapshot.py homepage.png \
+  --archive "/path/to/owner-local/website-snapshot-history" \
+  --page "Homepage" --state "Landing" --viewport "Desktop" --theme "Dark" \
+  --date 2026-11-29 --release update242 --source "Live website" \
+  --note "The audio preview and its Sound A and Sound B controls appear together."
+```
+
+Open the archive’s `index.html` in a browser and choose the two captures for a screen. The recorder stores one lossless image per unique set of pixels and skips repeat entries, including files with different compression or metadata. For a website gallery release, keep the existing asset bytes when the visible UI matches. Recording is local and manual. To share a curated archive, include its `index.html` and `images/` folder together.

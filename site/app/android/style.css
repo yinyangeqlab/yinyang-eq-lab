@@ -91,7 +91,15 @@
 .phone-eq li { padding-inline-start: .25rem; }
 .phone-eq li + li { margin-top: 10px; }
 .phone-eq li::marker, .phone-eq strong { color: var(--page-ink); }
-@media (max-width: 710px) { .phone-eq { grid-template-columns: minmax(0, 1fr); } }
+.phone-eq-setup { grid-column: 1; }
+.phone-eq-screens { grid-area: 1 / 2 / 3 / 3; align-self: start; }
+.phone-eq-shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(10px, 2vw, 20px); max-width: 28rem; }
+.phone-eq-shots a { display: grid; gap: 8px; justify-items: center; font-size: .875rem; }
+.phone-eq-shots img { display: block; width: 100%; height: auto; border: 1px solid var(--page-line); border-radius: 8px; }
+@media (max-width: 710px) {
+  .phone-eq { grid-template-columns: minmax(0, 1fr); }
+  .phone-eq-screens { grid-area: auto; }
+}
 .companion-gallery, .companion-support { margin-top: clamp(36px,6vw,76px); border-top: 1px solid var(--page-line); padding-top: clamp(24px,4vw,48px); scroll-margin-top: 1rem; }
 .companion-gallery > h2, .companion-support h2 { margin: 0 0 16px; font-size: clamp(1.85rem,3.25vw,3rem); line-height: 1.06; letter-spacing: -.033em; }
 .companion-page .tour-intro { color: var(--page-muted); line-height: 1.5; margin: -4px 0 20px; }

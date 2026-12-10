@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import ts from 'typescript';
 import { abuseBindings } from '../../../infra/pulumi/abuse-controls.mjs';
 import { isPublicAsset, isOpenSiteDownload, publicAssetBypassPatterns } from '../../../infra/pulumi/public-assets.mjs';
@@ -93,11 +93,29 @@ assert.deepEqual(await (await unchanged('my-data without navigation', () => send
 
 // 2. Files that public pages load need no identity at all. They are served by
 // the Worker, so the static asset routing (bypass list) is unchanged.
-const themeTour = readdirSync('public/android/screens/theme-tour').flatMap(theme => readdirSync(`public/android/screens/theme-tour/${theme}`).map(file => `/android/screens/theme-tour/${theme}/${file}`));
-assert.ok(themeTour.length >= 100, 'the Android theme gallery is present');
-for (const path of themeTour) assert.ok(isPublicAsset(path), path + ' (Android page gallery) is public');
-for (const path of ['/android/screens/theme-tour/other/main-eq.png', '/android/screens/theme-tour/blue/main-eq.jpg', '/android/screens/theme-tour/blue/../../private.png', '/android/screens/feature-tour/blue/main-eq.png']) assert.equal(isPublicAsset(path), false, path);
-for (const path of ['/theme-init.js', '/fonts/public-sans/bold-latin-dace7416.woff2', '/fonts/public-sans/OFL.txt', '/android/qudelix-5k-cutout.webp', '/android/qudelix-5k-plus-cutout.webp', themeTour[0]]) {
+const tourRoot = 'public/android/screens/theme-tour';
+const baselineScreens = readdirSync(tourRoot + '/yinyangeq').filter(file => file.endsWith('.webp')).sort();
+assert.equal(baselineScreens.length, 25, 'all 25 Companion panels are available');
+for (const theme of ['yinyangeq', 'blue', 'amoled', 'light', 'green']) {
+  const files = readdirSync(tourRoot + '/' + theme);
+  assert.deepEqual(files.filter(file => file.endsWith('.webp')).sort(), baselineScreens, theme + ' has every panel');
+  for (const file of files) assert.ok(isPublicAsset(`/android/screens/theme-tour/${theme}/${file}`), theme + '/' + file);
+}
+const rejectedScreens = [
+  '/android/screens/theme-tour/other/main-eq.webp', '/android/screens/theme-tour/blue/unlisted.webp',
+  '/android/screens/theme-tour/blue/nested/main-eq.webp', '/android/screens/theme-tour/other/main-eq.png',
+  '/android/screens/theme-tour/blue/main-eq.jpg', '/android/screens/theme-tour/blue/../../private.png',
+  '/android/screens/feature-tour/blue/main-eq.png', '/android/screens/phone-eq/unlisted.webp',
+];
+for (const path of rejectedScreens) assert.equal(isPublicAsset(path), false, path);
+const phoneScreens = ['/android/screens/phone-eq/home.webp', '/android/screens/phone-eq/create-eq.webp'];
+for (const path of phoneScreens) assert.ok(existsSync('public' + path), path + ' exists');
+const pageFiles = [
+  ...phoneScreens, '/android/screens/theme-tour/blue/main-eq.png', '/android/screens/theme-tour/blue/main-eq.webp',
+  '/theme-init.js', '/fonts/public-sans/bold-latin-dace7416.woff2', '/fonts/public-sans/OFL.txt',
+  '/android/qudelix-5k-cutout.webp', '/android/qudelix-5k-plus-cutout.webp',
+];
+for (const path of pageFiles) {
   assert.ok(isPublicAsset(path), path + ' is public');
   assert.ok(!publicAssetBypassPatterns.some(pattern => pattern === '!' + path), path + ' stays Worker-routed');
   assetPaths.length = 0;

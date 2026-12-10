@@ -32,9 +32,18 @@ export const publicAssetPaths = [
 const publicPageFiles = [
   "/theme-init.js", "/fonts/public-sans/bold-latin-dace7416.woff2", "/fonts/public-sans/OFL.txt",
   "/android/qudelix-5k-cutout.webp", "/android/qudelix-5k-plus-cutout.webp",
+  "/android/screens/phone-eq/home.webp", "/android/screens/phone-eq/create-eq.webp",
 ];
 // The Android page's theme gallery (site/app/android/gallery.tsx).
 const themeTourPattern = /^\/android\/screens\/theme-tour\/(?:yinyangeq|blue|amoled|light|green)\/[a-z0-9-]+\.png$/;
+const companionTourScreenIds = [
+  "main-eq", "main-grid", "channel-match", "channel-50", "main-30", "presets", "blind-compare",
+  "auto-eq", "fit-input", "fit-results", "fit-rankings", "fit-detail", "audio", "audio-output",
+  "audio-meters", "original-usb", "original-mic", "channel-swap", "device", "sync", "sync-library",
+  "sync-backup", "sync-history", "debug", "themes",
+];
+const companionTourWebpPaths = new Set(["yinyangeq", ...companionThemes].flatMap(theme =>
+  companionTourScreenIds.map(screen => `/android/screens/theme-tour/${theme}/${screen}.webp`)));
 // Wallpaper downloads follow normal site access: they are not public assets,
 // but while the site is open to everyone they need no visitor identity.
 const wallpaperPattern = /^\/wallpapers\/(?:files\.json|usage\.txt|[a-z0-9-]+\.(?:jpg|png|mp4|webm|zip))$/;
@@ -51,7 +60,8 @@ export const publicAssetBypassPatterns = ["!/_next/static/*", "!/share/*",...pub
 export function isPublicAsset(path) {
   // Cached gallery pages can still request the previous screens through the Worker.
   return path.startsWith("/_next/static/") || shareCardPattern.test(path)
-    || publicAssetPaths.includes(path) || publicPageFiles.includes(path) || themeTourPattern.test(path) || previousCompanionScreens.includes(path);
+    || publicAssetPaths.includes(path) || publicPageFiles.includes(path) || themeTourPattern.test(path)
+    || companionTourWebpPaths.has(path) || previousCompanionScreens.includes(path);
 }
 
 export function isCompanionTrailer(path) {

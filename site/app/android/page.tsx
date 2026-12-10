@@ -7,7 +7,7 @@ import "./style.css";
 
 export const metadata = shareMetadata("/android");
 const repository = "https://github.com/yinyangeqlab/yinyang-android";
-const releaseTag = "android-20261125-0169";
+const releaseTag = "android-20261205-phone-eq-043";
 
 export default async function AndroidPage({ searchParams }: { searchParams: Promise<{ download?: string }> }) {
   const { download } = await searchParams;
@@ -26,9 +26,9 @@ export default async function AndroidPage({ searchParams }: { searchParams: Prom
             <DownloadAppManager className="companion-download companion-download-primary" describedBy="manager-download-note"/>
             <p id="manager-download-note">App Manager requires Android 9 or newer. Use it to install and update YYEQ 5K and YYEQ PhoneEQ.</p>
             <dl className="companion-app-versions" aria-label="Android app versions">
-              <div><dt>YYEQ App Manager</dt><dd>1.6.8 (Build 30)</dd></div>
-              <div><dt>YYEQ 5K</dt><dd>0.16.9 (Build 70)</dd></div>
-              <div><dt>YYEQ PhoneEQ</dt><dd>0.3.5 (Build 10)</dd></div>
+              <div><dt>YYEQ App Manager</dt><dd>1.6.11 (Build 33)</dd></div>
+              <div><dt>YYEQ 5K</dt><dd>0.18.0 (Build 85)</dd></div>
+              <div><dt>YYEQ PhoneEQ</dt><dd>0.4.3 (Build 21)</dd></div>
             </dl>
             <a className="companion-release-link" href={repository + "/releases/tag/" + releaseTag}>View this Android release on GitHub</a>
             {(download === "testing" || download === "unavailable") &&
@@ -57,7 +57,7 @@ export default async function AndroidPage({ searchParams }: { searchParams: Prom
       <section className="phone-eq" id="phone-eq" aria-labelledby="phone-eq-title">
         <div className="phone-eq-copy">
           <h2 id="phone-eq-title"><img src={phoneEqIconSrc} width="48" height="48" alt=""/>YYEQ PhoneEQ</h2>
-          <p>Apply system-wide parametric EQ to media and games on your Android phone without a Qudelix. Import a TXT file or open a fit from YYEQ 5K. Save and search Main EQ, Channel Match, and paired presets in your on-device library.</p>
+          <p>Apply system-wide parametric EQ to media and games on your Android phone without a Qudelix. Create an EQ from a headphone or IEM measurement and a target, import a TXT file, or open a fit from YYEQ 5K. Save and search Main EQ, Channel Match, and paired presets in your on-device library.</p>
           <a className="companion-download companion-download-primary" href={repository + "/releases/latest/download/YinYang-Phone-EQ.apk"} aria-describedby="phone-eq-requirements">Download Phone EQ</a>
           <p id="phone-eq-requirements">Android 13 or newer. Also available in <a href="/android/download">App Manager</a>. Playback requires Shizuku.</p>
           <p className="phone-eq-credits">The audio engine is adapted from <a href="https://github.com/nanbeimerco/Quve/releases/tag/v1.0.2">Quve by nanbeimerco</a>. <a href={repository + "/tree/" + releaseTag + "/android-playback"}>Phone EQ source and license</a></p>
@@ -69,6 +69,20 @@ export default async function AndroidPage({ searchParams }: { searchParams: Prom
             <li>Start Shizuku using wireless debugging. <a href="https://shizuku.rikka.app/guide/setup/">Shizuku setup guide</a></li>
             <li>Open Phone EQ and allow Shizuku access. Select a preset and tap <strong>Start phone EQ</strong>.</li>
           </ol>
+        </div>
+        <div className="phone-eq-screens">
+          <h3>Phone EQ 0.4.4 preview</h3>
+          <div className="phone-eq-shots">
+            {[
+              { src: "/android/screens/phone-eq/home.webp", name: "Home", alt: "Phone EQ Home with Create EQ, preset import, and Shizuku setup" },
+              { src: "/android/screens/phone-eq/create-eq.webp", name: "Create EQ", alt: "Create EQ showing the IEM measurement catalog and search field" },
+            ].map(screen => (
+              <a href={screen.src} key={screen.src} aria-label={`View ${screen.name} screenshot full size`}>
+                <img src={screen.src} alt={screen.alt} width="720" height="1311" loading="lazy"/>
+                <span>{screen.name}</span>
+              </a>
+            ))}
+          </div>
         </div>
       </section>
 

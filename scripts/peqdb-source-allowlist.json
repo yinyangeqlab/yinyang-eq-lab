@@ -12,6 +12,7 @@
   "site/app/terms/page.tsx",
   "site/app/version/style.css",
   "scripts/build/peqdb-local-assets.mjs",
+  "scripts/record-ui-snapshot.py",
   "site/components/admin-table.tsx",
   "site/components/browser-ownership-proof.css",
   "site/components/browser-ownership-proof.tsx",

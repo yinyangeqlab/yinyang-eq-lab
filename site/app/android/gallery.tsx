@@ -3,13 +3,13 @@
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-const defaultTheme = { id: "yinyangeq", name: "YinYangEQ theme", color: "#56d6c4" } as const;
+const defaultTheme = { id: "yinyangeq", name: "YinYangEQ theme", color: "#58d8c9" } as const;
 const themes = [
   defaultTheme,
-  { id: "blue", name: "Blue", color: "#9ab7ff" },
+  { id: "blue", name: "Rain Garden", color: "#9fdfc5" },
   { id: "amoled", name: "AMOLED black", color: "#000" },
   { id: "light", name: "Light", color: "#f3f4f6" },
-  { id: "green", name: "Green", color: "#76e3ba" },
+  { id: "green", name: "Forest", color: "#efd189" },
 ] as const;
 
 const tour = [
@@ -22,7 +22,7 @@ const tour = [
   { group: "EQ", id: "channel-50", name: "50 settings · Plus", title: "Tune 50 filter settings across the stereo pair",
     detail: "Here the Plus reserves ten shared Main EQ bands and all twenty independent Channel Match bands on each side. Each ear hears ten shared filters and its own twenty corrections.", alt: "5K Plus Channel Match screen showing Left 20 of 20, Right 20 of 20 and Main EQ capacity 10" },
   { group: "EQ", id: "main-30", name: "30-band · Plus", title: "Use all 30 bands for one listening EQ",
-    detail: "When you don’t need a separate earpiece correction, the Plus can devote all 30 bands to Main EQ. This example fills the dedicated 30-band bank with a single response for both ears.", alt: "5K Plus Main only editor showing the Full-range reference preset with 30 of 30 bands used" },
+    detail: "When you don’t need a separate earpiece correction, the Plus can devote all 30 bands to Main EQ. This example fills the dedicated 30-band bank with a single response for both ears.", alt: "5K Plus Main EQ response graph and band count showing 30 of 30 bands used" },
   { group: "EQ", id: "presets", name: "Presets", title: "Recall your tuning and channel correction together",
     detail: "Keep Main EQ and Channel Match as a named pair. You can also load either stage on its own when you want a new listening EQ with the same earpiece correction.", alt: "Preset controls in the EQ editor" },
   { group: "EQ", id: "blind-compare", name: "Blind A/B · 5K", title: "Pick a preset by ear on the original 5K",
@@ -32,13 +32,13 @@ const tour = [
     tip: "For Bluetooth listening, measure your headphones with the codec you normally use. Auto EQ can compensate for repeatable changes in frequency response. EQ can’t recover detail lost to lossy codecs such as LC3.",
     alt: "The Auto EQ measurement and target workflow" },
   { group: "Auto EQ", id: "fit-input", name: "Generate PEQ", title: "Generate Main EQ and a separate channel correction",
-    detail: "Check your measurement against the selected target. Generate Main PEQ for both ears or add optional Channel Match when you have left and right measurements.", alt: "Measurement and target response with Generate Main PEQ and Generate Optional Channel Match controls" },
-  { group: "Auto EQ", id: "fit-results", name: "EQ results", title: "Compare recommendations and peak boost",
-    detail: "See how closely each recommendation follows the target and how much peak boost it needs. Review 10-, 15-, 20- and 30-band results, then load a preset your model supports. The last comparison stays on your phone.", alt: "A completed Auto EQ comparison with recommendations" },
+    detail: "Check the measurement and target curves, then choose Generate EQ. With separate left and right measurements, the app generates Main PEQ and Channel Match together.", alt: "Measurement and target curves for a stereo fit that generates Main PEQ and Channel Match together" },
+  { group: "Auto EQ", id: "fit-results", name: "EQ results", title: "Compare EQ recommendations",
+    detail: "See how closely each fit follows the target. Compare the best fit with a lower-boost option, then choose a preset your model supports. The last comparison stays on your phone.", alt: "A completed Auto EQ comparison with recommendations" },
   { group: "Auto EQ", id: "fit-rankings", name: "Band limits", title: "See what extra EQ bands change",
     detail: "Compare the best result at each band limit, ranked by stereo RMS error. Use the remaining error to judge how much accuracy you gain with extra filters.", alt: "Best fit at 10, 15, 20 and 30 bands ranked by measured response fit" },
   { group: "Auto EQ", id: "fit-detail", name: "Inspect an EQ", title: "Preview the response before you load an EQ",
-    detail: "Open a recommendation to inspect its predicted response, RMS error, peak boost and preamp. Review the whole preset in Filters or take just its channel correction.", alt: "Expanded Best fit recommendation with a response chart, RMS error, peak boost, preamp and filter review actions" },
+    detail: "Open a recommendation to inspect its predicted response, RMS error, estimated peak headroom and preamp. Review the whole preset in Filters or take just its channel correction.", alt: "Expanded Best fit recommendation with a predicted response chart, stereo RMS error, preamp and estimated peak headroom" },
   { group: "Audio", id: "audio", name: "Audio levels", title: "See what the phone and amp are doing",
     detail: "Adjust hardware and phone media volume separately. Read input RMS when available and enter headphone sensitivity and impedance to estimate listening level.", alt: "Audio showing hardware and phone volume along with the estimated SPL and input level meters" },
   { group: "Audio", id: "audio-output", name: "Inputs & output", title: "Set up your Plus for a phone, PC or console",
@@ -50,9 +50,9 @@ const tour = [
   { group: "Audio", id: "original-mic", name: "Original 5K mic", title: "Choose the microphone on the original 5K",
     detail: "Choose a microphone source and adjust its gain. The same screen groups the original 5K’s voice and music pass-through controls.", alt: "Original 5K microphone source, gain, and pass-through settings" },
   { group: "Audio", id: "channel-swap", name: "Original 5K channels", title: "Swap the outputs and their channel corrections",
-    detail: "On the original 5K, swapping left and right also exchanges the CH0 and CH1 preamps and all ten Channel Match filters per ear. Main EQ stays in place.", alt: "Original 5K channel routing panel explaining the connection requirement" },
+    detail: "On the original 5K, swapping left and right also exchanges the CH0 and CH1 preamps and all ten Channel Match filters per ear. Main EQ stays in place.", alt: "Original 5K Channel routing dialog with the swap action unavailable" },
   { group: "Device", id: "device", name: "Device", title: "Connect the Qudelix you’re tuning",
-    detail: "On the 5K Plus, Lock automatic pairing closes the DAC’s current Bluetooth pairing window and turns off automatic entry into pairing mode. Previously paired devices can reconnect. To add a new device later, start pairing manually on the DAC.", alt: "Device status and connection controls for the linked Qudelix" },
+    detail: "On the 5K Plus, turning off automatic pairing closes the DAC’s current Bluetooth pairing window. Previously paired devices can reconnect. To add a new device later, start pairing manually on the DAC.", alt: "Device status and connection controls for the linked Qudelix" },
   { group: "Sync", id: "sync", name: "Link account", title: "Bring your saved EQs and measurements to your phone",
     detail: "Approve the matching code in your browser to link My collection. With upload permission, save measurements and preset history, including paired Main EQ and Channel Match. Edits stay local until you choose to save them to your collection.", alt: "The companion Sync page for connecting to My collection" },
   { group: "Sync", id: "sync-library", name: "My library", title: "Open a saved EQ or its matched pair",
@@ -75,12 +75,12 @@ export function CompanionGallery() {
   const screen = tour[index];
   const siblings = tour.filter(item => item.group === screen.group);
   const step = (offset: number) => setIndex(i => (i + offset + tour.length) % tour.length);
-  const src = `/android/screens/theme-tour/${theme.id}/${screen.id}.png`;
+  const src = `/android/screens/theme-tour/${theme.id}/${screen.id}.webp`;
 
   return (
     <section id="companion-gallery" className="companion-gallery" aria-labelledby="companion-gallery-title">
       <h2 id="companion-gallery-title">Tour the companion</h2>
-      <p className="tour-intro">The tour uses sample measurements, presets and library history. The Audio and Device screens show simulated playback and device readings.</p>
+      <p className="tour-intro">These screenshots show YYEQ 5K Companion 0.18.0 (build 85) with sample measurements, presets and library history. Playback and device readings are simulated.</p>
       <fieldset id="themes" className="gallery-themes">
         <legend>Screenshot theme</legend>
         {themes.map(option => <button key={option.id} type="button" aria-pressed={option.id === theme.id} onClick={() => setTheme(option)}>
@@ -118,7 +118,7 @@ export function CompanionGallery() {
             onKeyDown={e => {
               if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); step(e.key === "ArrowLeft" ? -1 : 1); }
             }}>
-            <img src={src} alt={`${screen.alt} in ${theme.name}`} width="720" height="1440" loading="lazy"/>
+            <img src={src} alt={`${screen.alt} in ${theme.name}`} width="720" height="1311" loading="lazy"/>
           </a>
           <figcaption>{screen.name} · <a href={src} target="_blank" rel="noreferrer">View full size<span className="sr-only"> in a new tab</span></a></figcaption>
         </figure>
