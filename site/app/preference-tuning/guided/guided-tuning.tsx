@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Button, Select, Surface, Tile } from "@/components/kit";
+import PlayButton from "@/components/play-button";
 import type { Point } from "@/lib/curves";
 import type { HeadphoneMeasurement } from "@/lib/measurement";
 import type { PeqFilter } from "@/lib/autoeq";
@@ -268,7 +269,7 @@ export default function GuidedTuning() {
   </main>;
 
   const transport = <div className="gt-transport gt-ruled">
-    <Button weight="primary" onClick={() => void togglePlay()}>{playing ? "Pause" : "Play"}</Button>
+    <PlayButton playing={playing} onClick={() => void togglePlay()}/>
     <Button aria-pressed={heard === "start"} onClick={() => hear(heard === "start" ? "tuned" : "start")}>Starting sound</Button>
     <label className="gt-volume"><span>Volume</span><input type="range" min={0} max={1} step={.01} value={volume} onChange={event => changeVolume(Number(event.target.value))}/></label>
     <p className="gt-quiet" role="status">{heard === "start" ? `Playing ${startName}.` : "Playing your tuning."}</p>
@@ -430,7 +431,7 @@ function Compare({ engine, fit, gains, volume, onVolume, startName, heading, onB
           <Tile tone="b" active={side === 1} title="B" caption={heardSides[1] ? "Heard" : "Not heard yet"} onClick={() => choose(1)}/>
         </div>
         <div className="gt-transport">
-          <Button weight="primary" onClick={() => void toggle()}>{playing ? "Pause" : "Play"}</Button>
+          <PlayButton playing={playing} onClick={() => void toggle()}/>
           <label className="gt-volume"><span>Volume</span><input type="range" min={0} max={1} step={.01} value={volume} onChange={event => { const value = Number(event.target.value); onVolume(value); player.current?.setVolume(value); }}/></label>
         </div>
       </>

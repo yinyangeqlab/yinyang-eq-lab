@@ -3,8 +3,9 @@
 // It draws the same engine as the old player (useMusicEngine) and takes the same props, so a session hook can
 // drive either one through the same handle.
 import { forwardRef, useState, type ReactNode } from "react";
-import { Pause, Play, Shuffle, SlidersHorizontal, Square, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Minus, Play, Plus, Shuffle, SlidersHorizontal, Square, ThumbsDown, ThumbsUp } from "lucide-react";
 import TrackWaveform from "@/components/track-waveform";
+import PlayButton from "@/components/play-button";
 import PassageTimeEditor from "@/components/passage-time-editor";
 import ShortcutScopeSelect from "@/components/shortcut-scope-select";
 import { musicDisplayTitle } from "@/lib/music-display";
@@ -26,6 +27,7 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(function Listen
   const [optionsOpen, setOptionsOpen] = useState(false);
 
   const maxZoom = personalOnly ? 256 : 8;
+  const zoomReady = !!(curatedPreview ?? analysis);
   const preparingPassage = !!file && !passageReady && fitStatus !== "error" && !sourceError && !levelMatchError;
   const preparing = playQueued && !isPlaying;
   const songTitle = file ? musicDisplayTitle(meta.songTitle || selectedPoolTrack?.title || file.name) : testMode === "bring" || testMode === "open" && openMusicSource === "own" ? "Choose a song" : "Library song";
@@ -61,11 +63,16 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(function Listen
     || (levelMatchPassage ? "A and B are level-matched on this passage." : fixedReferenceProtocol ? "Reference protocol · fixed 10-band EQ." : fitterLabel(fitter));
 
   return <section className="yy-deck" data-player data-mode={testMode} aria-label="Player" aria-keyshortcuts="Space 1 2 S A B ArrowLeft ArrowRight Shift+ArrowLeft Shift+ArrowRight">
+    {/* Personal tests set the passage by hand, so zoom sits above the middle of the waveform, as in the older player.
+        Blind and Open keep it in Options. */}
+    {personalOnly && <div className="yy-wave-zoom" role="group" aria-label="Waveform zoom">
+      <button type="button" aria-label="Zoom waveform out" disabled={waveformZoom === 1 || !zoomReady} onClick={() => setWaveformZoom(value => Math.max(1, value / 2))}><Minus size={14} aria-hidden="true"/></button>
+      <output aria-live="polite" aria-label="Zoom level">{waveformZoom}×</output>
+      <button type="button" aria-label="Zoom waveform in" disabled={waveformZoom === maxZoom || !zoomReady} onClick={() => setWaveformZoom(value => Math.min(maxZoom, value * 2))}><Plus size={14} aria-hidden="true"/></button>
+    </div>}
     <div className="yy-deck-main">
-      <button type="button" className="yy-play" data-player-toggle data-playing={isPlaying || undefined} aria-keyshortcuts="Space"
-        aria-label={isPlaying ? "Pause" : preparing ? "Preparing. Music starts when ready. Press again to cancel." : "Play"} aria-busy={preparing} onClick={toggleMusicPlayback}>
-        {isPlaying ? <Pause size={22} fill="currentColor" aria-hidden="true"/> : <Play size={22} fill="currentColor" aria-hidden="true"/>}
-      </button>
+      <PlayButton size="lg" className="yy-play" data-player-toggle playing={isPlaying} aria-keyshortcuts="Space"
+        playLabel={preparing ? "Preparing. Music starts when ready. Press again to cancel." : "Play"} aria-busy={preparing} onClick={toggleMusicPlayback}/>
       <div className="yy-wave">
         <TrackWaveform playing={isPlaying} getPlaybackPosition={() => audioRef.current?.currentTime ?? position} resizablePassage={personalOnly} viewCenter={personalOnly ? waveformFocus : null} maxZoom={maxZoom} compact hideZoom hideHeading zoom={waveformZoom} onZoom={setWaveformZoom} analysis={analysis ?? curatedPreview} sourceUrl={curatedMusic.find(track => track.url === candidateUrl)?.fileUrl}
           placeholder={file ? (loudnessStatus.startsWith("Audio analysis unavailable") ? "Waveform unavailable" : "Reading the song…") : "Press Play"}
@@ -151,11 +158,11 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(function Listen
 
     <Sheet open={optionsOpen} onClose={() => setOptionsOpen(false)} title="Options" actions={<Button weight="primary" onClick={() => setOptionsOpen(false)}>Done</Button>}>
       {options}
-      <Row label="Waveform zoom">
-        <Button aria-label="Zoom out" disabled={waveformZoom === 1 || !(curatedPreview ?? analysis)} onClick={() => setWaveformZoom(value => Math.max(1, value / 2))}>−</Button>
+      {!personalOnly && <Row label="Waveform zoom">
+        <Button aria-label="Zoom out" disabled={waveformZoom === 1 || !zoomReady} onClick={() => setWaveformZoom(value => Math.max(1, value / 2))}>−</Button>
         <span>{waveformZoom}×</span>
-        <Button aria-label="Zoom in" disabled={waveformZoom === maxZoom || !(curatedPreview ?? analysis)} onClick={() => setWaveformZoom(value => Math.min(maxZoom, value * 2))}>+</Button>
-      </Row>
+        <Button aria-label="Zoom in" disabled={waveformZoom === maxZoom || !zoomReady} onClick={() => setWaveformZoom(value => Math.min(maxZoom, value * 2))}>+</Button>
+      </Row>}
       {testMode === "open" && <Row label="Dynamics slider" hint="Compress or expand on the waveform">
         {Math.abs(dynamicRange) >= .0001 && <Button weight="quiet" onClick={() => updateDynamicRange(0)}>Reset</Button>}
         <Switch label="Dynamics slider" checked={dynamicSliderEnabled} disabled={!duration || dynamicRangeUnavailable} onChange={setDynamicSliderEnabled}/>

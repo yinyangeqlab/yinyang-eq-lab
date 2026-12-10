@@ -1,0 +1,25 @@
+/* The one Play button (owner's choice A, 2026-12-09): a filled mint circle with a play or pause icon, the
+   Listen player's button, used by every music player on the site. Sizes: lg 64 px (52 px on phones), md 44 px,
+   sm 32 px. The class is doubled so page-wide button rules (for example `.ear-tool button`) cannot restyle it. Colours fall back to the kit's values where a page does not load the kit theme. */
+.yy-playbtn.yy-playbtn {
+  --play-size: 44px;
+  flex: none; display: inline-grid; place-items: center; box-sizing: border-box;
+  width: var(--play-size); height: var(--play-size); min-width: 0; min-height: 0; margin: 0; padding: 0;
+  border: 0; border-radius: 50%;
+  background: var(--yy-accent, #8ee6d4); color: var(--yy-accent-ink, #06231d);
+  cursor: pointer; transition: transform var(--yy-fast, 120ms) var(--yy-ease, ease), filter var(--yy-fast, 120ms) var(--yy-ease, ease);
+}
+.yy-playbtn.yy-playbtn[data-size="lg"] { --play-size: 64px; }
+.yy-playbtn.yy-playbtn[data-size="sm"] { --play-size: 32px; }
+.yy-playbtn.yy-playbtn:hover:not(:disabled) { filter: brightness(1.06); }
+.yy-playbtn.yy-playbtn:active:not(:disabled) { transform: scale(0.96); }
+.yy-playbtn.yy-playbtn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--yy-bg, #090b10), 0 0 0 4px var(--yy-accent, #8ee6d4); }
+.yy-playbtn.yy-playbtn:disabled { opacity: 0.45; cursor: not-allowed; }
+.yy-playbtn.yy-playbtn[aria-busy="true"] { opacity: 0.6; }
+.yy-playbtn.yy-playbtn svg { display: block; flex: none; width: calc(var(--play-size) * 0.4); height: calc(var(--play-size) * 0.4); min-width: 0; max-width: none; }
+/* Optical centre: a play triangle looks left-heavy, so nudge it right. */
+.yy-playbtn.yy-playbtn:not([data-playing]) svg { transform: translateX(6%); }
+html[data-site-theme="light"] .yy-playbtn.yy-playbtn { background: var(--yy-accent, #0f7a66); color: var(--yy-accent-ink, #ffffff); }
+html[data-site-theme="light"] .yy-playbtn.yy-playbtn:focus-visible { box-shadow: 0 0 0 2px var(--yy-bg, #f3f5f8), 0 0 0 4px var(--yy-accent, #0f7a66); }
+@media (max-width: 600px) { .yy-playbtn.yy-playbtn[data-size="lg"] { --play-size: 52px; } }
+@media (prefers-reduced-motion: reduce) { .yy-playbtn.yy-playbtn { transition: none; } .yy-playbtn.yy-playbtn:active:not(:disabled) { transform: none; } }

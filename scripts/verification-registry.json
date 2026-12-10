@@ -1356,6 +1356,17 @@
       "scope": "Guided tuning prototype: pilot filters, fixed headroom, second-pass rules, local draft and exact-result assertions; synthetic scope in the script"
     },
     {
+      "id": "play-button",
+      "path": "scripts/checks/application/check_play_button.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "application",
+      "scope": "One mint circle Play button across the site: shared component, sizes, focus, and each player that uses it; source-level"
+    },
+    {
       "id": "saved-eq",
       "path": "scripts/checks/application/check_saved_eq.mjs",
       "runtime": "node",

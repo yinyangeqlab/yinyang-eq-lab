@@ -3,8 +3,9 @@
 import { PERSONAL_AREA_TITLE } from "@/lib/personal-area";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AudioLines, Pause, Play, Save, SlidersHorizontal, Trash2 } from "lucide-react";
+import { AudioLines, Save, SlidersHorizontal, Trash2 } from "lucide-react";
 import BeforeYouListen from "@/components/before-you-listen";
+import PlayButton from "@/components/play-button";
 import MusicTrackPicker from "@/components/music-track-picker";
 import type { PeqFilter } from "@/lib/autoeq";
 import { fitAutoEqAsync } from "@/lib/autoeq-client";
@@ -494,10 +495,7 @@ export default function EarTuningPage() {
         }
       }}/>
       <div className="ear-transport">
-        <button type="button" className="ear-primary" disabled={!canPlay && !playing && !starting} onClick={togglePlayback}>
-          {playing || starting ? <Pause size={16} aria-hidden="true"/> : <Play size={16} aria-hidden="true"/>}
-          {starting ? "Cancel playback" : playing ? "Stop" : "Play sound"}
-        </button>
+        <PlayButton playing={playing || starting} playLabel="Play sound" pauseLabel={starting ? "Cancel playback" : "Stop"} disabled={!canPlay && !playing && !starting} onClick={togglePlayback}/>
         {sweepAvailable && <>
           <label>Sweep region<select value={rangeIndex} disabled={sweeping} onChange={event => setRangeIndex(Number(event.target.value))}>
             {sweepRanges.map((range, index) => <option key={range.name} value={index}>{range.name}</option>)}

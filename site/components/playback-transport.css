@@ -4,12 +4,10 @@
 .unified-tools{grid-column:1;grid-row:1;flex-wrap:wrap}
 .unified-tools:empty{display:none}
 .unified-end{grid-column:3;grid-row:1;justify-content:flex-end}
-.unified-transport button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:36px;min-height:40px;padding:6px;border:1px solid transparent;border-radius:7px;background:transparent;color:light-dark(var(--workbench-blue), #c0d7e0);cursor:pointer}
-.unified-transport button:disabled{color:light-dark(var(--workbench-muted), #637d88);cursor:default}
-.unified-transport .unified-play{grid-column:2;grid-row:1;min-width:104px;gap:8px;min-height:44px;padding:10px 18px;border:1px solid light-dark(var(--workbench-line), #658f85);background:light-dark(var(--workbench-soft), #173c35);color:light-dark(var(--workbench-teal), #edfff8);font-size:15px;font-weight:700}
-.unified-transport .unified-play:hover{background:light-dark(var(--workbench-selected), #28564a);border-color:light-dark(var(--workbench-teal-edge), #a4cbb9)}
-.unified-transport .unified-play:disabled{background:light-dark(var(--workbench-soft), #17282c);color:light-dark(var(--workbench-muted), #899da4);border-color:light-dark(var(--workbench-line), #3b525b)}
-.unified-transport .unified-play:active{background:light-dark(var(--workbench-soft), #102b26)}
+.unified-transport button:not(.yy-playbtn){display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:36px;min-height:40px;padding:6px;border:1px solid transparent;border-radius:7px;background:transparent;color:light-dark(var(--workbench-blue), #c0d7e0);cursor:pointer}
+.unified-transport button:not(.yy-playbtn):disabled{color:light-dark(var(--workbench-muted), #637d88);cursor:default}
+/* Play is the shared PlayButton (play-button.css): only its place in the grid is set here. */
+.unified-transport .unified-play{grid-column:2;grid-row:1;justify-self:center}
 .unified-transport-shell :focus-visible{outline:2px solid light-dark(var(--workbench-teal), #99d8c9);outline-offset:3px}
 .unified-zoom{display:flex;gap:3px;align-items:center;font-size:11px;font-variant-numeric:tabular-nums}
 .unified-zoom button{font-size:20px;min-width:26px}
@@ -31,7 +29,6 @@
  .unified-zoom{grid-column:1;grid-row:1;justify-self:start;gap:0}
  .unified-zoom button{min-width:22px;padding:3px}
  .unified-volume-button{grid-column:3;grid-row:1;justify-self:end}
- .unified-transport .unified-play{min-width:86px;padding:9px 12px}
  .unified-now-playing strong{font-size:14px}
  .unified-volume-control{gap:7px;padding:7px 9px}
 }

@@ -58,19 +58,20 @@
 /* Player */
 .yy-deck { display: flex; flex-direction: column; gap: var(--yy-space-2); min-width: 0; }
 .yy-deck-main { display: flex; align-items: center; gap: var(--yy-space-3); }
-.yy-play {
-  flex: none; display: grid; place-items: center; width: 64px; height: 64px; border: 0; border-radius: 50%;
-  background: var(--yy-accent); color: var(--yy-accent-ink); cursor: pointer;
-  transition: transform var(--yy-fast) var(--yy-ease);
-}
-.yy-play:active { transform: scale(0.96); }
-.yy-play:focus-visible, .yy-song:focus-visible, .yy-link:focus-visible, .yy-volume input:focus-visible, .yy-picklist button:focus-visible, .yy-more summary:focus-visible { outline: none; box-shadow: var(--yy-focus); }
-.yy-play[aria-busy="true"] { opacity: 0.6; }
+/* Play is the shared PlayButton (components/play-button.css), large size. */
+.yy-song:focus-visible, .yy-link:focus-visible, .yy-volume input:focus-visible, .yy-picklist button:focus-visible, .yy-more summary:focus-visible { outline: none; box-shadow: var(--yy-focus); }
 .yy-wave { flex: 1; min-width: 0; height: 64px; border: 1px solid var(--yy-line); border-radius: var(--yy-radius-md); background: var(--yy-glass); overflow: hidden; }
 .yy-wave .track-waveform { width: 100% !important; height: 100% !important; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
 .yy-wave .track-waveform .waveform-canvas-area { width: 100%; height: 100% !important; }
 /* The canvas fills the box. Without this the drawing keeps its own height and the lower channel is cut off. */
 .yy-wave .track-waveform .waveform-canvas-area canvas { display: block; width: 100%; height: 100% !important; }
+/* Personal: zoom above the middle of the waveform (the play button's width plus the gap pushes it over the waveform). */
+.yy-wave-zoom { --play-size: 64px; display: flex; align-items: center; justify-content: center; gap: var(--yy-space-1); margin-inline-start: calc(var(--play-size) + var(--yy-space-3)); margin-bottom: calc(var(--yy-space-1) * -1); }
+.yy-wave-zoom button { display: grid; place-items: center; width: 32px; height: 28px; padding: 0; border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-pill); background: transparent; color: var(--yy-text-dim); cursor: pointer; }
+.yy-wave-zoom button:hover:not(:disabled) { border-color: var(--yy-line-strong); color: var(--yy-text); }
+.yy-wave-zoom button:focus-visible { outline: none; box-shadow: var(--yy-focus); }
+.yy-wave-zoom button:disabled { opacity: 0.4; cursor: not-allowed; }
+.yy-wave-zoom output { min-width: 3.25rem; color: var(--yy-text-dim); font: 600 var(--yy-text-xs) / 1 var(--yy-font); font-variant-numeric: tabular-nums; text-align: center; }
 .yy-deck-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-1) var(--yy-space-3); min-height: var(--yy-control); }
 .yy-song { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: 16rem; padding: 2px var(--yy-space-2); border: 0; border-radius: var(--yy-radius-sm); background: transparent; color: var(--yy-text); font: inherit; text-align: left; cursor: pointer; }
 .yy-song strong, .yy-song span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -136,8 +137,8 @@
   .yy-listen { --listen-gap: var(--yy-space-2); padding-top: var(--yy-space-2); }
   .yy-listen-summary .yy-button { padding-inline: var(--yy-space-2); max-width: 44vw; font-size: var(--yy-text-sm); }
   .yy-segmented a { padding-inline: var(--yy-space-3); }
-  .yy-play, .yy-wave { height: 52px; }
-  .yy-play { width: 52px; }
+  .yy-wave { height: 52px; }
+  .yy-wave-zoom { --play-size: 52px; }
   .yy-deck-passage { flex: 1 1 auto; }
 }
 @media (max-height: 700px) {

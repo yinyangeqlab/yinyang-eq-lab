@@ -21,8 +21,7 @@
 #first-listen-home .track{gap:12px}#first-listen-home .track h2{font-weight:600;font-size:clamp(23px,1.9cqw,30px);line-height:1.12;letter-spacing:-.02em}
 #first-listen-home .time{gap:5px;color:var(--soft);white-space:nowrap;font-size:13px;font-variant-numeric:tabular-nums;letter-spacing:.025em}#first-listen-home .time span{color:var(--fg)}
 #first-listen-home .timeline{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;margin-block:13px}
-#first-listen-home #transport{width:44px;height:44px;border:1px solid #536972;background:transparent;color:var(--fg);border-radius:50%;display:grid;place-content:center}
-#first-listen-home #transport:hover{background:#20343c}
+/* #transport is the shared mint PlayButton circle (components/play-button.css); only its CSS-drawn icon is set here. */
 #first-listen-home .play-icon{display:inline-block;width:0;height:0;border-top:6px solid transparent;border-bottom:6px solid transparent;border-left:9px solid currentColor;transform:translateX(1px)}
 #first-listen-home #transport[data-playing] .play-icon{width:10px;height:13px;border:0;border-inline:3px solid currentColor;transform:none}
 #first-listen-home .rail{position:relative;height:44px;border-radius:3px}
@@ -480,8 +479,7 @@
   --mint: var(--site-light-accent);
 }
 [data-site-theme="light"] #first-listen-home .lead { color: var(--site-light-ink); }
-[data-site-theme="light"] #first-listen-home #transport { border-color: #7d969c; }
-[data-site-theme="light"] #first-listen-home :is(#transport, .sample-reveal-toggle):hover { background: var(--site-light-hover); }
+[data-site-theme="light"] #first-listen-home .sample-reveal-toggle:hover { background: var(--site-light-hover); }
 [data-site-theme="light"] #first-listen-home .sample-reveal-toggle { border-color: #7d969c; }
 /* Selection: a dark 3px inner border on the unchanged fill (3.3:1 on blue, 3.7:1 on red, 15:1 on the page). */
 [data-site-theme="light"] #first-listen-home .channels button[aria-pressed="true"],
@@ -581,8 +579,8 @@
   --fg: #edf7f5; --soft: #b2c4c9; --rule: #2c3d45; --mint: #9ee9df; --base: #03070a;
   color-scheme: dark;
 }
-[data-site-theme="light"] #first-listen-home .stage :is(#transport, .sample-reveal-toggle) { border-color: #536972; }
-[data-site-theme="light"] #first-listen-home .stage :is(#transport, .sample-reveal-toggle):hover { background: #20343c; }
+[data-site-theme="light"] #first-listen-home .stage .sample-reveal-toggle { border-color: #536972; }
+[data-site-theme="light"] #first-listen-home .stage .sample-reveal-toggle:hover { background: #20343c; }
 [data-site-theme="light"] #first-listen-home .stage .channels button[aria-pressed="true"],
 [data-site-theme="light"] #first-listen-home .stage .channels button:active {
   background: color-mix(in srgb, var(--channel-fill) 76%, #111921);

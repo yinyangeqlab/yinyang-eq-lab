@@ -5,6 +5,7 @@ import { mountSample } from '@/components/first-listen/audio';
 import { liveLevels } from '@/components/first-listen/live-levels';
 import { sampleCredit, sampleWaveform } from '@/components/first-listen/sample-waveform';
 import ToolIllustration from '@/components/first-listen/tool-illustration';
+import '@/components/play-button.css';
 import '@/components/first-listen/home.css';
 import '@/components/first-listen/tool-motion.css';
 import { Pause, Play, Sparkles } from 'lucide-react';
@@ -177,7 +178,7 @@ export default function FirstListenHome() {
           <button type="button" data-side="B" aria-pressed="false">Sound B</button>
         </div>
         <div className="timeline">
-          <button id="transport" aria-label="Play sample" title="Play sample"><span className="play-icon" aria-hidden="true"></span></button>
+          <button id="transport" className="yy-playbtn" data-size="md" aria-label="Play sample" title="Play sample"><span className="play-icon" aria-hidden="true"></span></button>
           <div className="rail"><canvas aria-hidden="true"></canvas><input id="seek" type="range" aria-label="Sample position" aria-valuetext="0 seconds" min="0" max={(sampleWaveform.duration - .01).toFixed(2)} step="0.01" defaultValue="0" /></div>
           <span className="time"><span id="clock">0:00</span> / {sampleLength}</span>
         </div>

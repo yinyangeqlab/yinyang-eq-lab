@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "ff997dccdfbe613c8aba219f49da562a9c756989",
+  "baselineCommit": "de0189bd6ef99c66db583ef6d3960eaf771f2bee",
   "cpuLimitMs": 5000,
   "documentationFiles": [
     {
@@ -7,19 +7,19 @@
       "sha256": "bf2fae56c0d9e5372dfea2875100e2cc4802f918a7f709e8d2050ebac7c7f085"
     }
   ],
-  "evidence": "docs/releases/update250-verification.json",
+  "evidence": "docs/releases/update251-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "release/listen-250",
+    "branch": "release/guided-menu-251",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "de0189bd6ef99c66db583ef6d3960eaf771f2bee",
+    "implementationCommit": "5a8bd25a9cd631708c1b3a579ae070b25cc330ed",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update250-publication.json",
+    "publicationEvidence": "docs/releases/update251-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publishedSourceCommit": "91dee803a1a97fd0fa9158a8b4ab0852c7806959",
+    "publishedSourceCommit": "3bbf6c118c63d11eb29fb3a3f55ba4695867ca97",
     "pushed": true,
-    "releaseTag": "update250",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update250",
+    "releaseTag": "update251",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update251",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -58,22 +58,22 @@
     "nextScheduledRunMayRefuseBaselineMismatch": false,
     "previousSchemaUpdate": 232,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 250,
-    "sourceBaselineVerifiedAt": "2026-12-09T12:50:58Z",
+    "sourceBaselineUpdate": 251,
+    "sourceBaselineVerifiedAt": "2026-12-09T22:54:50Z",
     "sourceOnlyHandoverPending": false,
-    "update250SourceOnlyHandover": {
+    "update251SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update250-recovery-verification.json",
+      "evidence": "docs/releases/update251-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "Personal, Blind and Open tests share one Listen page with one player and one ballot, and the old shootout test links open it. A top bar with Listen, Tune, Library and You replaces the sidebar, with tabs along the bottom on phones, and the You page gathers saved items, Sync, privacy and help. Agreeing to share results takes one short sheet that says what is shared; listeners who agreed earlier without Personal sharing are asked once. Community preferences shows a listener's picks after all ten reference checks. A first prototype of guided tuning is at /preference-tuning/guided; it is not in the menu and sends nothing. No schema, migration, recovery-code or infrastructure change.",
+  "scope": "Guided tuning is in the Tune menu after Personal EQ tuning. The Listen player has thumbs up and thumbs down beside the song name; votes still count for everyone, and a song a listener downvotes leaves their own rotation (the fixed reference protocol and private test ratings are exempt; community tallies still never reach the sampler). Open comparison links to Compare saved EQs. The waveform no longer cuts off the lower channel, and the A and B tiles show the letter and name in the top left corner with the curve in its own plot. No schema, migration, recovery-code or infrastructure change.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "release/listen-250",
-  "sourceCommit": "de0189bd6ef99c66db583ef6d3960eaf771f2bee",
-  "update": 250,
-  "verifiedAt": "2026-12-09T12:04:02.671888Z",
+  "sourceBranch": "release/guided-menu-251",
+  "sourceCommit": "5a8bd25a9cd631708c1b3a579ae070b25cc330ed",
+  "update": 251,
+  "verifiedAt": "2026-12-09T22:06:24.697741Z",
   "version": "0.2.0-beta.1"
 }

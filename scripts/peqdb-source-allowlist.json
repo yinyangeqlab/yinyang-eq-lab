@@ -128,5 +128,8 @@
   "site/app/preference-tuning/guided/guided.css",
   "site/app/preference-tuning/guided/page.tsx",
   "site/lib/guided-tuning-audio.ts",
-  "site/lib/guided-tuning.ts"
+  "site/lib/guided-tuning.ts",
+  "scripts/checks/application/check_play_button.mjs",
+  "site/components/play-button.css",
+  "site/components/play-button.tsx"
 ]
