@@ -11,7 +11,7 @@ const groups = [
   { title: "Saved", items: saved },
   { title: "Sync", items: [{ label: "Sync & devices", href: "/account-sync" }, { label: "Recovery code", href: "/sync-recovery" }] },
   { title: "Privacy", items: [{ label: "My data", href: "/my-data" }, { label: "All data choices", href: "/participation?review=1" }, { label: "Privacy notice", href: "/privacy" }] },
-  { title: "Help", items: [{ label: "Help & hotkeys", href: "/shortcuts" }, { label: "About this version", href: "/version" }, { label: "Android apps", href: "/miscellaneous#android" }] },
+  { title: "Help", items: [{ label: "Help & hotkeys", href: "/shortcuts" }, { label: "About this version", href: "/version" }, { label: "Glossary & guides", href: "/glossary" }, { label: "Android apps", href: "/android" }, { label: "Wallpapers", href: "/miscellaneous#wallpapers" }] },
 ];
 
 // One place for everything that is yours. Each row opens the current page for it; the sharing row shows the data agreement.

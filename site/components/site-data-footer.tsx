@@ -30,7 +30,7 @@ export default function SiteDataFooter() {
           <a href="/terms">Terms of use</a>
           <a href="/privacy">Privacy notice</a>
           <a href="/my-data">My data</a>
-          <a href="/sync">Browser sync</a>
+          <a href="/account-sync">Sync &amp; devices</a>
         </div>
         <div>
           <strong>Credits &amp; licensing</strong>

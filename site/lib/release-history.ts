@@ -653,13 +653,21 @@ const update252Changes = [
   "Play buttons look the same across the site: a mint circle that shows Pause while playing. This covers the homepage sample, Listen, guided tuning, the Peak & dip finder, the Library player and embedded tests.",
 ] as const;
 
-export const candidateChanges = [
+const update253Changes = [
   "Compare EQs and the Community check player use the same mint Play circle as the rest of the site.",
   "The Play circle shows one clear focus ring when you reach it with the keyboard.",
 ] as const;
 
+export const candidateChanges = [
+  "The Glossary lists the guides at the top: listening and EQ methodology, IEM measurement, audio fact checks and the EQ fitter benchmark.",
+  "Android apps and Wallpapers are back in the settings menu and on the You page.",
+  "The settings menu and the footer have one Sync link, Sync & devices, where you can also link another browser.",
+  "The Glossary explains 38 more words, from preamp, Q and headroom to the 711 coupler, Ranked and Rapid tests, and Sync.",
+] as const;
+
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 253, date: "2026-12-09", title: "One Play button on Compare EQs and Community", changes: candidateChanges },
+  { update: 254, date: "2026-12-09", title: "Guide links, one Sync link and a bigger glossary", changes: candidateChanges },
+  { update: 253, date: "2026-12-09", title: "One Play button on Compare EQs and Community", changes: update253Changes, github: { commit: "ed470d4d8d51c603656cd2177328c0053fc5d94d", releaseTag: "update253" } },
   { update: 252, date: "2026-12-09", title: "Waveform zoom in Personal tests and one Play button", changes: update252Changes, github: { commit: "9beb737dcc4164ca16cd490c159fbf0da8bdbeef", releaseTag: "update252" } },
   { update: 251, date: "2026-12-09", title: "Song votes on the player and guided tuning in the menu", changes: update251Changes, github: { commit: "3bbf6c118c63d11eb29fb3a3f55ba4695867ca97", releaseTag: "update251" } },
   { update: 250, date: "2026-12-09", title: "One Listen page and a short data agreement", changes: update250Changes, github: { commit: "91dee803a1a97fd0fa9158a8b4ab0852c7806959", releaseTag: "update250" } },

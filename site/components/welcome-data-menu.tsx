@@ -1,15 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { ArrowLeftRight, Database, Keyboard, Laptop, Moon, Settings, ShieldCheck, Sun } from "lucide-react";
+import { Database, Image as ImageIcon, Keyboard, Laptop, Moon, Settings, ShieldCheck, Smartphone, Sun } from "lucide-react";
 import { displayPreferencesSnapshot, parseDisplayPreferences, subscribeDisplayPreferences, writeDisplayPreferences } from "@/lib/display-preferences";
 import "./welcome-data-menu.css";
 
 // The update242 settings button, grouped, with the coloured icon tiles of the earlier data menu.
+// One Sync entry: linking another browser (/sync) is a step inside Sync & devices.
 const groups = [
   { heading: "Sync", links: [
     { href: "/account-sync", label: "Sync & devices", Icon: Laptop, color: "mint" },
-    { href: "/sync", label: "Browser sync", Icon: ArrowLeftRight, color: "blue" },
   ] },
   { heading: "Your data", links: [
     { href: "/my-data", label: "My data", Icon: Database, color: "violet" },
@@ -17,6 +17,10 @@ const groups = [
   ] },
   { heading: "Help", links: [
     { href: "/shortcuts", label: "Help & hotkeys", Icon: Keyboard, color: "amber" },
+  ] },
+  { heading: "More", links: [
+    { href: "/android", label: "Android apps", Icon: Smartphone, color: "blue" },
+    { href: "/miscellaneous#wallpapers", label: "Wallpapers", Icon: ImageIcon, color: "violet" },
   ] },
 ] as const;
 

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "9beb737dcc4164ca16cd490c159fbf0da8bdbeef",
-  "recordedLiveUpdate": 252,
+  "baseRevision": "ed470d4d8d51c603656cd2177328c0053fc5d94d",
+  "recordedLiveUpdate": 253,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
     "node": "26.12.0",
@@ -72,7 +72,7 @@
     },
     {
       "path": "docs/HANDOFF.md",
-      "sha256": "e5edca7c89a9389951ffc96d9e6468f0c2d62b8a4f0da2bc9c6d9108890e20a5",
+      "sha256": "41e51986cb18b91036c841f44e131833aa3feaffa16d46af5b14dd467ad8d35f",
       "executable": false
     },
     {
@@ -97,12 +97,12 @@
     },
     {
       "path": "docs/REBUILD.md",
-      "sha256": "f79636f952577b3d7cc179152942d1e88c69a581cbefc6605eb17eee94b10906",
+      "sha256": "94da3b44a3049e3077102c75676d4a0facb5a0d5f74caa72aa10ecbe7b3629ec",
       "executable": false
     },
     {
       "path": "docs/RECOVERY.md",
-      "sha256": "fccae79346cd11a52b273d3857db5748b6783e2130f45d2b4d7c66058512f95b",
+      "sha256": "6f2126e110bfa54053e6e603cb932282b546f48c0357978769ca00cb99f897e1",
       "executable": false
     },
     {
@@ -112,17 +112,17 @@
     },
     {
       "path": "docs/deployment/HOSTING_HANDOFF.md",
-      "sha256": "4e1d42833461afe806f7ae8c9d1764ae15f678deb078a3780a711c1ccf2baa97",
+      "sha256": "597bafa27ea3f26fa9cb2dd095f76d4c403ba7d2e972740599726a12ee8d36ed",
       "executable": false
     },
     {
       "path": "docs/deployment/LIVE_RELEASE.json",
-      "sha256": "e185822079aacbab86be52ca5df15c689c298666351938af2b6dfbd1fcd8b2b1",
+      "sha256": "299a24cc7c8e686a2b5836fb6f547f457f15988e1df19adf70d65b373da5ed2f",
       "executable": false
     },
     {
       "path": "docs/deployment/LIVE_STATE.md",
-      "sha256": "80ecc6428889fa1323a64b90ed3457d53bb3074e494a98ceddc1abec2a7b96e7",
+      "sha256": "fcc8f26a15cec6183e67eeeea5db72d564615a662265d8edd0b052221009a1a9",
       "executable": false
     },
     {
@@ -1708,6 +1708,11 @@
     {
       "path": "docs/releases/update252-verification.json",
       "sha256": "64e181fd69815ecf72547e6f7a6ec6993411282eb45ac4591915ce6763f16e1a",
+      "executable": false
+    },
+    {
+      "path": "docs/releases/update253-verification.json",
+      "sha256": "3c9ed5cc2e6372a8123ff87ed6ffb2bb4bde44a09d4edd262d1ecb3632995bfc",
       "executable": false
     },
     {
@@ -5637,7 +5642,7 @@
     },
     {
       "path": "scripts/checks/application/check_glossary_search.mjs",
-      "sha256": "c3460dc2d9e99f297fc714600883202d236ecabba4041181126a13dfdcc63476",
+      "sha256": "7e7e051b29849d32fd21cad1190477136bf1aa505495a525d4c71438d29bef61",
       "executable": false
     },
     {
@@ -5738,6 +5743,11 @@
     {
       "path": "scripts/checks/application/check_player_picker_review.mjs",
       "sha256": "811922292518e6f2706b73ec5668ffdcdb0f2753d08f2995d0095582e29a0683",
+      "executable": false
+    },
+    {
+      "path": "scripts/checks/application/check_restored_links.mjs",
+      "sha256": "560f5e2652863380cc29079d82f6af5cfa99b6c58a56a485cee37472a012f42e",
       "executable": false
     },
     {
@@ -6217,7 +6227,7 @@
     },
     {
       "path": "scripts/peqdb-source-allowlist.json",
-      "sha256": "e5c6254b008a0f36ff82da6fd887b28a0ce996307501a117e6a69d2c4f4144f4",
+      "sha256": "7e77aaa4f85f0db223e1d69e4a725596175d478c24ae4a86ac281eeacd4c2e0f",
       "executable": false
     },
     {
@@ -6357,7 +6367,7 @@
     },
     {
       "path": "scripts/verification-registry.json",
-      "sha256": "bb2ba0fce10ce4017fcf9245c9bcce32d98f1d48bbd8cc79c7ab412aef60f6fb",
+      "sha256": "a213bb5293c3624e5d739833e3c022004363dc215054e435c514947289c53753",
       "executable": false
     },
     {
@@ -7082,12 +7092,12 @@
     },
     {
       "path": "site/app/glossary/page.tsx",
-      "sha256": "d9720dfde7b8d29989c2d88f654a4da7bb9c4673f34a9a4b28d3e87afe2d1021",
+      "sha256": "09ba490163837e296700aad448cc621788a4ef94d9f967d817ed5692aa31d4f5",
       "executable": false
     },
     {
       "path": "site/app/glossary/style.css",
-      "sha256": "0deba0565340da8bc256634730c10228cfc20d053e8e18808755cf12acd2816b",
+      "sha256": "cf47964296164b8074105a82e43a0dc360d8ea34163ef2dd8762204038ee4c9b",
       "executable": false
     },
     {
@@ -7447,7 +7457,7 @@
     },
     {
       "path": "site/app/you/page.tsx",
-      "sha256": "4bce30f944dc68217f86d4327aae06e315539d30b91e443525b2509a1f2fd7f0",
+      "sha256": "25ceda70010ccdc2462ce3187b3177c6085d10db01b19376f92bae98705c8415",
       "executable": false
     },
     {
@@ -8242,7 +8252,7 @@
     },
     {
       "path": "site/components/site-data-footer.tsx",
-      "sha256": "c3b98c986e5fdaa9f9f86bffc47052e83d31d925a3dc6833a8284f9e21afc3ac",
+      "sha256": "a6fbd45fe3bd2e9d0e2b74951ec556157c01076ec8884985dd89d083a45fd765",
       "executable": false
     },
     {
@@ -8742,7 +8752,7 @@
     },
     {
       "path": "site/components/welcome-data-menu.tsx",
-      "sha256": "bd255adb1521f81cf088d8029dbf89658034959afcb2b7f28864ac778d2c6c4a",
+      "sha256": "36d25d823b18227503a9e358a4a6ab534b3b3d83ead1ee8d683dbc7908247803",
       "executable": false
     },
     {
@@ -9712,7 +9722,7 @@
     },
     {
       "path": "site/lib/glossary.ts",
-      "sha256": "cbe3c4741657aac073162ab50cdff38c5cef14ca3a93200f0b792e8f0ed36adb",
+      "sha256": "23f46b768be13ee5deafdcd618ded615f4f0aeb11f1a10ccd5a0bad9a1b9d9b0",
       "executable": false
     },
     {
@@ -10007,12 +10017,12 @@
     },
     {
       "path": "site/lib/release-history.ts",
-      "sha256": "3c6bdf4fbcd372d6e1b077ef8e82707c8e8303b47a9517d38eabb50588e1ff44",
+      "sha256": "bdcce7e1803f739e895c9477ccaccbeb3ffc4cdc64b231787fa5d7ece950b6d0",
       "executable": false
     },
     {
       "path": "site/lib/release-info.ts",
-      "sha256": "b4c4bd7c6a2cc0025a3107e2717bcf537e787af102d565b96eac91e0a2efddde",
+      "sha256": "c8f8bd453de3f27d0a41ad09dd09d674889dafb1267297824ac828807c406a0e",
       "executable": false
     },
     {

@@ -1367,6 +1367,17 @@
       "scope": "One mint circle Play button across the site: shared component, sizes, focus, and each player that uses it; source-level"
     },
     {
+      "id": "restored-links",
+      "path": "scripts/checks/application/check_restored_links.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "application",
+      "scope": "Guides listed on the Glossary; Android apps and Wallpapers in the settings menu and on the You page; source-level"
+    },
+    {
       "id": "saved-eq",
       "path": "scripts/checks/application/check_saved_eq.mjs",
       "runtime": "node",

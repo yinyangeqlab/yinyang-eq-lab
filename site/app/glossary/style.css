@@ -92,3 +92,7 @@
 .listening-methodology ul{padding-inline-start:21px}
 .listening-methodology li+li{margin-top:8px}
 .listening-methodology article>p:last-child{margin-top:24px}
+/* The four guides, listed on the Glossary so the Library menu's one entry reaches all of them. */
+.glossary-guides{margin-top:18px}.glossary-guides h2{margin:0 0 8px;font-size:13px;font-weight:600;letter-spacing:0;color:inherit;opacity:.72}
+.glossary-guides ul{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0;padding:0;list-style:none}
+.glossary-guides a{display:inline-block;padding:6px 0;font-size:15px}

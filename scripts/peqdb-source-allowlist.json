@@ -130,6 +130,7 @@
   "site/lib/guided-tuning-audio.ts",
   "site/lib/guided-tuning.ts",
   "scripts/checks/application/check_play_button.mjs",
+  "scripts/checks/application/check_restored_links.mjs",
   "site/components/play-button.css",
   "site/components/play-button.tsx"
 ]
