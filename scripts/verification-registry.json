@@ -47,6 +47,18 @@
       "reason": "Requires an explicitly prepared owner restore and private inputs, fresh local credentials and disposable hidden fixtures; follow RECOVERY.md."
     },
     {
+      "id": "ui-snapshot-history",
+      "path": "scripts/checks/release/check_ui_snapshot_history.py",
+      "runtime": "python3",
+      "args": [],
+      "profile": "manual",
+      "timeoutMs": 30000,
+      "requires": ["scripts/color/sRGB.icc"],
+      "owner": "release",
+      "scope": "Offline screenshot history chronology, color conversion and image reuse",
+      "reason": "Run directly with Python 3 and ImageMagick 7 with LittleCMS support as described in docs/ENGINEERING.md."
+    },
+    {
       "id": "owner-snapshot",
       "path": "scripts/check-live-source.mjs",
       "runtime": "node",

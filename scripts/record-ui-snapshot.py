@@ -13,6 +13,7 @@ from pathlib import Path
 
 KEY = ("page", "state", "viewport", "theme")
 EVIDENCE = ("date", "release", "source", "note")
+SRGB_PROFILE = Path(__file__).resolve().parent / "color" / "sRGB.icc"
 
 
 def pixels(path):
@@ -26,7 +27,8 @@ def pixels(path):
     else:
         raise ValueError("Expected a PNG, JPEG or WebP screenshot")
     pam = subprocess.run(
-        ["magick", f"{kind}:-[0]", "-auto-orient", "-colorspace", "sRGB", "-alpha", "on",
+        ["magick", f"{kind}:-[0]", "-auto-orient", "-regard-warnings", "-profile", str(SRGB_PROFILE),
+         "-colorspace", "sRGB", "-alpha", "on",
          "-depth", "8", "-strip", "pam:-"], input=data, stdout=subprocess.PIPE, check=True
     ).stdout
     header, separator, raster = pam.partition(b"ENDHDR\n")
@@ -118,8 +120,7 @@ def add_observation(rows, capture):
         observations.extend({**first, **e} for e in row.get("also_observed", []))
 
     # Same-day captures retain insertion order. Replaying an exact dated observation is idempotent.
-    before = [r for r in observations if r["date"] <= capture["date"]]
-    if capture in observations or (before and before[-1]["image"] == capture["image"]):
+    if capture in observations:
         return rows
 
     observations.append(capture)

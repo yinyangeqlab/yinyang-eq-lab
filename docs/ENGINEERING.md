@@ -88,7 +88,7 @@ The recovery view recognizes the recorded pending/current source-only form, the 
 
 When a release visibly changes a website page or a screen shown in the Android gallery, capture that state with the same theme, viewport, scroll position and sample data as before. Check the old and new views side by side. Ignore the clock, animation frames and fixture differences when deciding whether to replace the published image. A version bump or an internal change alone can reuse the existing asset and URL. Include shared navigation or theme changes when they affect a pictured screen. Use sample content suitable for sharing.
 
-Record a selected change in an owner-local directory with Python 3 and ImageMagick 7. Keep the page, state, viewport and theme labels consistent. The source can identify a production capture, local preview or a device build with sample data. For example, from this worktree:
+Record a selected change in an owner-local directory with Python 3 and ImageMagick 7 with LittleCMS support. Keep the page, state, viewport and theme labels consistent. The source can identify a production capture, local preview or a device build with sample data.
 
 ```sh
 python3 scripts/record-ui-snapshot.py homepage.png \
@@ -98,4 +98,6 @@ python3 scripts/record-ui-snapshot.py homepage.png \
   --note "The audio preview and its Sound A and Sound B controls appear together."
 ```
 
-Open the archive’s `index.html` in a browser and choose the two captures for a screen. The recorder stores one lossless image per unique set of pixels and skips repeat entries, including files with different compression or metadata. For a website gallery release, keep the existing asset bytes when the visible UI matches. Recording is local and manual. To share a curated archive, include its `index.html` and `images/` folder together.
+Open the archive’s `index.html` in a browser and choose two captures for a screen. Recording the same appearance on another date reuses the image and keeps the date, so an older capture added later can still show when the UI changed and changed back. Repeating the exact observation leaves the history intact. To share a curated archive, include its `index.html` and `images/` folder together.
+
+The recorder converts embedded color profiles to sRGB before comparing pixels and storing lossless WebPs. Its bundled sRGB profile was generated with LittleCMS’s `cmsCreate_sRGBProfile()`. Run `python3 scripts/checks/release/check_ui_snapshot_history.py` to exercise the recorder with disposable screenshots.

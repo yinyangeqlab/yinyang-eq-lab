@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "ef2613f49ca66c92e665a5f4cbb191fdeee13cdf",
+  "baseRevision": "3c00336bea21efdc9c6f8957ab23ae03acb3d96a",
   "recordedLiveUpdate": 253,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
@@ -67,7 +67,7 @@
     },
     {
       "path": "docs/ENGINEERING.md",
-      "sha256": "557c840c0f7a4573082084684c4b07805fdd31c52628c534991cda116f2bd3cb",
+      "sha256": "3f4b876e0d7bcca1432c20d36cc16fff1696c8d19d254ac318c8658dc901364a",
       "executable": false
     },
     {
@@ -6621,6 +6621,11 @@
       "executable": false
     },
     {
+      "path": "scripts/checks/release/check_ui_snapshot_history.py",
+      "sha256": "a685b41eb5e7cf22b6f6dc8b187b77f4be8cb78398b5a3d288ebf85161614200",
+      "executable": false
+    },
+    {
       "path": "scripts/checks/research/check_community_estimator_calibration.mjs",
       "sha256": "9126afa469141a72ea8a098010382ce8d2f306285d57a3f09080d029e9196681",
       "executable": false
@@ -6678,6 +6683,11 @@
     {
       "path": "scripts/checks/research/check_research_source_focus.mjs",
       "sha256": "8cc6415c896625a8496c57094006547fa95b8a472c7c86489a3069ff0eb51a24",
+      "executable": false
+    },
+    {
+      "path": "scripts/color/sRGB.icc",
+      "sha256": "503c0951c9c9b16fcc8fb8a7df71a3daa289c141728686ab1b1c6c14e7ad5290",
       "executable": false
     },
     {
@@ -6912,7 +6922,7 @@
     },
     {
       "path": "scripts/record-ui-snapshot.py",
-      "sha256": "35d41097d5f1aefe21eb84ab42cbc5c029381d21ef3e7a8531389ea36d76b3c7",
+      "sha256": "2eb250b901b37fb3774738851a87db5ecf26da62c58f7293aeb95788f65e8f37",
       "executable": false
     },
     {
@@ -7007,7 +7017,7 @@
     },
     {
       "path": "scripts/verification-registry.json",
-      "sha256": "a213bb5293c3624e5d739833e3c022004363dc215054e435c514947289c53753",
+      "sha256": "d13aeea499023f01787c6d4c9fdf35e62b679ff5aefe91013d1eba82d02e4d0f",
       "executable": false
     },
     {
