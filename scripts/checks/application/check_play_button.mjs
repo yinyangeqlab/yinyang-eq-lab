@@ -16,7 +16,8 @@ assert.match(css, /border-radius: 50%/);
 assert.match(css, /background: var\(--yy-accent, #8ee6d4\)/, "mint fill with a fallback for pages without the kit theme");
 assert.match(css, /\.yy-playbtn\.yy-playbtn\[data-size="lg"\] \{ --play-size: 64px; \}/);
 assert.match(css, /\.yy-playbtn\.yy-playbtn\[data-size="sm"\] \{ --play-size: 32px; \}/);
-assert.match(css, /:focus-visible \{ outline: none; box-shadow: 0 0 0 2px/, "visible focus ring");
+assert.match(css, /\.yy-playbtn\.yy-playbtn\.yy-playbtn:focus-visible \{ outline: none; box-shadow: 0 0 0 2px/, "visible focus ring that outranks the site-wide .alpha-app focus outline");
+assert.match(read("site/app/community-preferences/community.css"), /\.community-content button:not\(\.yy-playbtn\):hover:not\(:disabled\)\{/, "the Community hover glow leaves the shared Play circle alone");
 assert.match(css, /prefers-reduced-motion/);
 
 const users = {
@@ -25,6 +26,8 @@ const users = {
   "site/app/preference-tuning/guided/guided-tuning.tsx": /<PlayButton playing=\{playing\} onClick=\{\(\) => void togglePlay\(\)\}\/>[\s\S]*<PlayButton playing=\{playing\} onClick=\{\(\) => void toggle\(\)\}\/>/,
   "site/app/ear-tuning/page.tsx": /<PlayButton playing=\{playing \|\| starting\} playLabel="Play sound" pauseLabel=\{starting \? "Cancel playback" : "Stop"\}/,
   "site/components/embed-shootout.tsx": /<PlayButton size="sm" playing=\{playing\}/,
+  "site/app/eq-compare/page.tsx": /<PlayButton className="quick-transport-playbtn" playing=\{inProgress\} disabled=\{playDisabled\} aria-describedby=\{playDisabled \? "quick-play-reason" : undefined\} playLabel=\{`Play with EQ \$\{nameOf\(transportSide\)\}`\} pauseLabel="Pause playback"/,
+  "site/components/music-panel.tsx": /<PlayButton className="deck-play-circle" data-player-toggle playing=\{isPlaying\} aria-keyshortcuts="Space" playLabel=\{playQueued \? queuedPlayLabel : "Play music"\} pauseLabel="Pause music"/,
 };
 for (const [file, pattern] of Object.entries(users)) assert.match(read(file), pattern, file);
 
@@ -40,4 +43,10 @@ assert.doesNotMatch(homeCss, /#transport\{width:44px/, "old outlined homepage ci
 assert.doesNotMatch(homeCss, /#transport, \.sample-reveal-toggle/, "light-theme outline rules no longer target Play");
 assert.match(read("site/components/first-listen/audio.js"), /toggleAttribute\('data-playing'/, "homepage script still marks playing for the pause icon");
 
-console.log("Play button passed: shared mint circle (lg/md/sm, focus, reduced motion) used by Listen, the shared transport, guided tuning, ear tuning, the embed and the homepage sample.");
+console.log("Play button passed: shared mint circle (lg/md/sm, focus, reduced motion) used by Listen, the shared transport, guided tuning, ear tuning, the embed, Compare EQs, the Community player and the homepage sample.");
+
+assert.match(read("site/app/eq-compare/quick-compare.css"), /\.quick-transport \.yy-playbtn\.yy-playbtn \{ margin-inline-start: auto; \}/, "Compare EQs keeps Play to the right of the song");
+assert.match(read("site/app/eq-compare/page.tsx"), /Load an EQ on either side to play\./, "disabled Play explains why (Codex R2)");
+assert.doesNotMatch(read("site/components/music-panel.tsx"), /className="deck-play"/, "the old player no longer draws its own Play button");
+assert.match(read("site/app/globals.css"), /\n\.music-panel-host \.playback-transport > button:not\(\.yy-playbtn\),/, "the old player's button rules leave the shared Play circle alone");
+assert.doesNotMatch(read("site/app/globals.css"), /\.music-panel-host \.playback-transport > button,/, "no old-player rule (including the 420 px one) resizes the shared Play circle");

@@ -1790,14 +1790,14 @@ button:disabled { opacity:.46; cursor:not-allowed; box-shadow:none; }
 .shootout-content .playback-time { position:static;align-items:center; }
 .shootout-content .waveform-source-caption { white-space:normal; }
 .music-panel-host .playback-transport { display:flex;flex:0 1 auto;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;max-width:100%; }
-.music-panel-host .playback-transport > button,
+.music-panel-host .playback-transport > button:not(.yy-playbtn),
 .music-panel-host .playback-transport .deck-volume-toggle,
 .pt-shell .pt-strip .deck-play { position:static;display:grid;place-items:center;flex:none;width:36px;height:36px;min-height:36px;margin:0;padding:0;transform:none;border:1px solid light-dark(var(--workbench-line), #8fa9b7);border-radius:8px;background:light-dark(var(--workbench-surface), #0c171d);color:light-dark(var(--workbench-blue), #edf8ff);box-shadow:none;cursor:pointer; }
-.music-panel-host .playback-transport button:hover:not(:disabled),
+.music-panel-host .playback-transport button:not(.yy-playbtn):hover:not(:disabled),
 .pt-shell .pt-strip .deck-play:hover:not(:disabled) { border-color:light-dark(var(--workbench-teal-edge), #c6f0f6);background:light-dark(var(--workbench-soft), #16313a);color:light-dark(var(--workbench-ink), #fff); }
-.music-panel-host .playback-transport button:disabled,
+.music-panel-host .playback-transport button:not(.yy-playbtn):disabled,
 .pt-shell .pt-strip .deck-play:disabled { opacity:.45;cursor:default; }
-.music-panel-host .playback-transport button:focus-visible,
+.music-panel-host .playback-transport button:not(.yy-playbtn):focus-visible,
 .pt-shell .pt-strip .deck-play:focus-visible { outline:2px solid light-dark(var(--workbench-teal), #c6f0f6);outline-offset:3px; }
 .music-panel-host .playback-transport .deck-play { position:relative;width:40px;height:40px;min-height:40px; }
 .music-panel-host .playback-transport .deck-play::before,
@@ -1835,7 +1835,7 @@ button:disabled { opacity:.46; cursor:not-allowed; box-shadow:none; }
 @media(max-width:600px) { .shootout-content .music-panel-host:not(.persistent) .player-row .track-waveform.compact canvas { height:78px; } }
 @media(max-width:420px) {
   .music-panel-host .playback-transport { gap:6px; }
-  .music-panel-host .playback-transport > button,
+  .music-panel-host .playback-transport > button:not(.yy-playbtn),
   .music-panel-host .playback-transport .deck-volume-toggle { width:32px;height:32px;min-height:32px; }
   .music-panel-host .playback-transport .deck-play { width:36px;height:36px;min-height:36px; }
   .music-panel-host .playback-transport .waveform-zoom { gap:4px; }

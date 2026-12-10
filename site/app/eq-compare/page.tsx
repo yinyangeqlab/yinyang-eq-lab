@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AudioLines, ChevronDown, Eye, EyeClosed, Headphones, Music2, Pause, Play } from "lucide-react";
+import { AudioLines, ChevronDown, Eye, EyeClosed, Headphones, Music2 } from "lucide-react";
 import BeforeYouListen from "@/components/before-you-listen";
+import PlayButton from "@/components/play-button";
 import type { LoudnessTarget } from "./levels";
 import TrackWaveform from "@/components/track-waveform";
 import { PlaybackTime } from "@/components/playback-transport";
@@ -178,6 +179,7 @@ export default function EqCompare() {
   }
   const waveform = wave ?? (song.url ? curatedWaveform(song.url) : null);
   const transportSide = slots[order[selectedSide]] ? selectedSide : slots[order[0]] ? 0 : slots[order[1]] ? 1 : selectedSide;
+  const playDisabled = slots.every(slot => !slot);
   const inProgress = playing !== null || pending !== null;
   const mismatch = device && slots.some(item => item?.eq?.headphone && item.eq.measurementId !== device.id && item.eq.headphone.toLowerCase() !== device.name.toLowerCase());
 
@@ -221,10 +223,9 @@ export default function EqCompare() {
         <button type="button" className="quick-song" aria-label={`Choose song, ${song.title}`} onClick={() => setPicker({ kind: "song" })}>
           <Music2 size={18}/><span><strong>{musicDisplayTitle(song.title)}</strong><small>{song.artist}</small></span><ChevronDown size={14}/>
         </button>
-        <button type="button" className="quick-transport-play" disabled={slots.every(slot => !slot)} aria-label={inProgress ? "Pause playback" : `Play with EQ ${nameOf(transportSide)}`} onClick={() => { if (inProgress) { playRequest.current++; audio.current?.stop(); setPlaying(null); setPending(null); } else requestListen(transportSide); }}>
-          {inProgress ? <Pause size={17}/> : <Play size={17}/>}<span>{inProgress ? "Pause" : "Play"}</span>
-        </button>
+        <PlayButton className="quick-transport-playbtn" playing={inProgress} disabled={playDisabled} aria-describedby={playDisabled ? "quick-play-reason" : undefined} playLabel={`Play with EQ ${nameOf(transportSide)}`} pauseLabel="Pause playback" onClick={() => { if (inProgress) { playRequest.current++; audio.current?.stop(); setPlaying(null); setPending(null); } else requestListen(transportSide); }}/>
       </div>
+      {playDisabled && <p className="quick-play-reason" id="quick-play-reason">Load an EQ on either side to play.</p>}
       <TrackWaveform compact maxPixelRatio={4} hideZoom hideHeading analysis={waveform} sourceUrl={song.url} position={position} duration={duration} playing={playing !== null} getPlaybackPosition={() => audio.current?.player.time ?? cursor.current} onSeek={seek} dynamicRange={0} onDynamicRangeChange={() => {}} placeholder="Loading waveform…"/>
       <PlaybackTime position={position} duration={duration}/>
     </section>

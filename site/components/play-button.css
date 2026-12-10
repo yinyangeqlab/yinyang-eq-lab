@@ -13,13 +13,13 @@
 .yy-playbtn.yy-playbtn[data-size="sm"] { --play-size: 32px; }
 .yy-playbtn.yy-playbtn:hover:not(:disabled) { filter: brightness(1.06); }
 .yy-playbtn.yy-playbtn:active:not(:disabled) { transform: scale(0.96); }
-.yy-playbtn.yy-playbtn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--yy-bg, #090b10), 0 0 0 4px var(--yy-accent, #8ee6d4); }
+.yy-playbtn.yy-playbtn.yy-playbtn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--yy-bg, #090b10), 0 0 0 4px var(--yy-accent, #8ee6d4); }
 .yy-playbtn.yy-playbtn:disabled { opacity: 0.45; cursor: not-allowed; }
 .yy-playbtn.yy-playbtn[aria-busy="true"] { opacity: 0.6; }
 .yy-playbtn.yy-playbtn svg { display: block; flex: none; width: calc(var(--play-size) * 0.4); height: calc(var(--play-size) * 0.4); min-width: 0; max-width: none; }
 /* Optical centre: a play triangle looks left-heavy, so nudge it right. */
 .yy-playbtn.yy-playbtn:not([data-playing]) svg { transform: translateX(6%); }
 html[data-site-theme="light"] .yy-playbtn.yy-playbtn { background: var(--yy-accent, #0f7a66); color: var(--yy-accent-ink, #ffffff); }
-html[data-site-theme="light"] .yy-playbtn.yy-playbtn:focus-visible { box-shadow: 0 0 0 2px var(--yy-bg, #f3f5f8), 0 0 0 4px var(--yy-accent, #0f7a66); }
+html[data-site-theme="light"] .yy-playbtn.yy-playbtn.yy-playbtn:focus-visible { box-shadow: 0 0 0 2px var(--yy-bg, #f3f5f8), 0 0 0 4px var(--yy-accent, #0f7a66); }
 @media (max-width: 600px) { .yy-playbtn.yy-playbtn[data-size="lg"] { --play-size: 52px; } }
 @media (prefers-reduced-motion: reduce) { .yy-playbtn.yy-playbtn { transition: none; } .yy-playbtn.yy-playbtn:active:not(:disabled) { transform: none; } }
