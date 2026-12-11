@@ -239,3 +239,47 @@
   .rankings-columns .ranking-row { grid-template-columns: minmax(0, 1fr) 70px; }
   .rankings-columns .ranking-head > span:nth-child(2) { display: none; }
 }
+
+/* Simplified leaderboard (2026-12-10): one default ranking, other views and the method behind disclosures. */
+.ranking-lead { margin: 0 0 12px; color: light-dark(var(--workbench-muted), #a7bdca); }
+.ranking-cohort-context .count-pill { letter-spacing: 0; }
+.ranking-current-view { color: light-dark(var(--workbench-muted), #a7bdca); font-size: .875rem; }
+.ranking-cohort-context { margin: 0 0 12px; }
+.ranking-target-options > p { margin: 10px 0; color: light-dark(var(--workbench-muted), #a7bdca); font-size: .875rem; }
+.ranking-reset {
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 8px 14px;
+  border: 1px solid light-dark(var(--workbench-line), #526a76);
+  border-radius: 8px;
+  background: light-dark(var(--workbench-surface), #10222a);
+  color: light-dark(var(--workbench-ink), #c1d1da);
+  font: inherit;
+  cursor: pointer;
+}
+.ranking-reset:hover { border-color: light-dark(var(--workbench-teal), #65beaf); }
+.target-rankings-panel .ranking-head { letter-spacing: 0; font-size: .8125rem; }
+.ranking-about {
+  margin-top: 18px;
+  padding: 10px;
+  border: 1px solid light-dark(var(--workbench-line), #34454f);
+  border-radius: 8px;
+}
+.ranking-about > summary { cursor: pointer; font-weight: 650; }
+.ranking-about h3 { margin: 18px 0 6px; font-size: 1rem; }
+.ranking-about h4 { margin: 12px 0 4px; font-size: .9375rem; }
+.ranking-about p { overflow-wrap: anywhere; }
+.ranking-about .ranking-protocol-note { margin: 0; padding: 0; border: 0; background: none; }
+:is(.ranking-about > summary, .ranking-target-options > summary, .ranking-reset):focus-visible {
+  outline: 2px solid light-dark(var(--workbench-teal), #9ce8d5);
+  outline-offset: 3px;
+}
+@container (min-width: 55rem) {
+  .rankings-columns.rankings-single { grid-template-columns: minmax(0, 1fr); }
+}
+.target-rankings-panel > .ranking-change-explanation { margin-top: 10px; }
+.target-rankings-panel .ranking-cohort-context .count-pill { font-size: .8125rem; padding: 4px 10px; }
+.ranking-target-options :is(.ranking-protocol label, #ranking-music-source) { text-transform: none; letter-spacing: 0; font-size: .875rem; }
+/* The base score and record colours are for dark surfaces; the light theme had no override. */
+[data-site-theme="light"] .rankings-columns .rating { color: var(--site-light-ink); }
+[data-site-theme="light"] .rankings-columns .record { color: var(--site-light-muted); }

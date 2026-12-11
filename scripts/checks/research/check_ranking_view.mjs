@@ -36,7 +36,7 @@ const rankingBranches=[];
 function findRanking(node) {
  const expression = ts.isJsxExpression(node) && node.expression;
  if (expression && ts.isBinaryExpression(expression) &&
-     expression.left.getText(pageAst) === 'tab === "rankings" && rankingsView !== "practice"' &&
+     expression.left.getText(pageAst) === 'tab === "rankings" && rankingsView === "targets"' &&
      expression.right.getText(pageAst).includes('const view =')) {
   rankingBranches.push(expression.right.getText(pageAst));
  }
@@ -69,25 +69,29 @@ for(const protocol of ['all','current','legacy','free'])for(const type of ['all'
  const markup=renderToStaticMarkup(context.exports.ranking({research,rankProtocol:protocol,rankMode:mode,rankType:type}));
  const expected=key=>(type==='all'?view[key].rows:view.categories[key][type])[0].comparisons;
  const countPill=plain(markup.match(/<span class="count-pill"[^>]*>(.*?)<\/span>/s)?.[1]??'');
- assert.equal(countPill,`${expected(mode)} QUALIFIED COMPARISONS`,`${protocol}/${type}/${mode} main count includes ties`);
+ assert.equal(countPill,`${expected(mode)} comparisons`,`${protocol}/${type}/${mode} main count includes ties`);
  const buttons=[...markup.matchAll(/<button[^>]*>(.*?)<\/button>/gs)].map(m=>plain(m[1]));
  assert.ok(!buttons.some(text=>/curated|original.*songs|selected songs/i.test(text)),'Historical 20-song filter is absent');
  assert.ok(buttons.includes(`Same file across listeners · ${expected('verified')} comparisons`),`${protocol}/${type}/${mode} same-file count`);
  assert.ok(!markup.includes('owner-curated tracks configured')&&!markup.includes('after 5 seconds per side count'));
- assert.ok(markup.includes('Target leaderboard')&&markup.includes('EQ preset rankings'));
- assert.equal(markup.includes('Synthetic Headphone'),type!=='ie');
- assert.equal(markup.includes('Synthetic IEM'),type!=='oe');
- assert.ok(markup.includes(`aria-pressed="true">${{all:'All',oe:'Headphones',ie:'IEMs'}[type]}</button>`));
+ assert.ok(markup.includes('Target leaderboard')&&!markup.includes('EQ preset rankings'),'EQ presets have their own tab');
+ // Other views sit in a closed disclosure unless one is chosen; the method text is kept under the list.
+ assert.equal(/<details class="ranking-target-options" open="">/.test(markup),protocol!=='all'||mode!=='all',`${protocol}/${mode} More views open state`);
+ assert.equal(markup.includes('Back to the default view'),protocol!=='all'||mode!=='all');
+ assert.ok(markup.indexOf('class="ranking-list"')<markup.indexOf('<summary>About these results</summary>'),'method text follows the list');
+ for(const kept of ['Bradley–Terry','Research subsets','participant group','Authenticated account ownership'])assert.ok(markup.includes(kept),`research text kept: ${kept}`);
+ assert.equal(markup.includes('ITU-R BS.1116-3'),protocol==='current');
+ assert.ok(!/<details[^>]*>(?:(?!<\/details>).)*<details/s.test(markup.replace(/<details class="ranking-awaiting"[\s\S]*?<\/details>/,'')),'no disclosure nested inside another');
  if(mode==='verified')assert.ok(markup.includes('re-encoding or changing embedded tags can change the hash'));
  cases++;
 }
 // A tie-only cohort must show one comparison, not zero wins or two target rows.
 const one=cohort(0);one.categories.verified.ie=rows(0,1);
 const singular=renderToStaticMarkup(context.exports.ranking({research:{...research,protocols:{...research.protocols,current:one}},rankProtocol:'current',rankMode:'verified',rankType:'ie'}));
-assert.ok(singular.includes('1 QUALIFIED COMPARISON</span>'));
+assert.ok(singular.includes('1 comparison</span>'));
 assert.ok(singular.includes('Same file across listeners · 1 comparison</button>'));
 const loading=renderToStaticMarkup(context.exports.ranking({research:null,rankProtocol:'current',rankMode:'all',rankType:'oe'}));
-assert.ok(loading.includes('0 QUALIFIED COMPARISONS'));
+assert.ok(loading.includes('0 comparisons</span>'));
 assert.ok(loading.includes('Loading research results'));
 console.log(`Ranking view: ${cases} actual page renders verify protocol/headphone filters, main and same-file counters including ties; tie-only singular and loading states passed.`);
 
@@ -112,33 +116,40 @@ const setters = {
  setRankProtocol: protocol => changes.push(protocol),
  setRankMode: mode => changes.push(mode),
 };
-function findPressedButtons(node) {
- if (Array.isArray(node)) return node.flatMap(findPressedButtons);
- if (node?.type === 'button' && typeof node.props['aria-pressed'] === 'boolean') return [node.props];
- return node?.props ? findPressedButtons(node.props.children) : [];
+function findButtons(node) {
+ if (Array.isArray(node)) return node.flatMap(findButtons);
+ if (node?.type === 'button' && typeof node.props?.onClick === 'function') return [node.props];
+ return node?.props ? findButtons(node.props.children) : [];
 }
-const findShortcut = (props, label) => findPressedButtons(context.exports.ranking({...props, ...setters}))
- .find(button => button.children === label);
+const textOf = node => Array.isArray(node) ? node.map(textOf).join('') : typeof node === 'string' || typeof node === 'number' ? String(node) : node?.props ? textOf(node.props.children) : '';
+const findButton = (props, label) => findButtons(context.exports.ranking({...props, ...setters})).find(button => textOf(button.children).startsWith(label));
 
 const defaultMarkup = renderToStaticMarkup(context.exports.ranking(defaults));
-assert.ok(defaultMarkup.includes('7 QUALIFIED COMPARISONS'));
+assert.ok(defaultMarkup.includes('7 comparisons</span>'));
+assert.ok(defaultMarkup.includes('All blind tests · all music'));
 assert.ok(defaultMarkup.indexOf('<strong>Beta</strong>') < defaultMarkup.indexOf('<strong>Alpha</strong>'));
 assert.ok(!defaultMarkup.includes('id="ranking-fitter"'));
-assert.equal(findShortcut(defaults, 'All results')['aria-pressed'], true);
-const earlierLabel = 'Earlier results';
-const earlierButton = findShortcut(defaults, earlierLabel);
-assert.equal(earlierButton['aria-pressed'], false);
-earlierButton.onClick();
-assert.deepEqual(changes.splice(0), ['legacy', 'all']);
+assert.ok(!defaultMarkup.includes('<details class="ranking-target-options" open'), 'More views starts closed on the default view');
+assert.ok(!defaultMarkup.includes('Earlier results') && !defaultMarkup.includes('ranking-cohort-shortcuts'), 'the duplicate shortcut row is gone');
+for (const option of ['All blind tests','Matched A/B passage','Earlier tests','Free Listening · Rapid Shootout']) assert.ok(defaultMarkup.includes(`>${option}</option>`));
 const earlier = {...defaults, rankProtocol: 'legacy'};
-assert.equal(findShortcut(earlier, earlierLabel)['aria-pressed'], true);
-assert.ok(renderToStaticMarkup(context.exports.ranking(earlier)).includes('2 QUALIFIED COMPARISONS'));
-findShortcut(earlier, 'Matched A/B').onClick();
-assert.deepEqual(changes.splice(0), ['current', 'all']);
-findShortcut(earlier, 'All results').onClick();
-assert.deepEqual(changes, ['all', 'all']);
-assert.equal(findShortcut({...defaults, research}, earlierLabel), undefined);
-console.log('All results preserves API order; the visible shortcuts select combined, matched, and earlier evidence.');
+assert.ok(renderToStaticMarkup(context.exports.ranking(earlier)).includes('2 comparisons</span>'));
+let focused = false;
+findButton(earlier, 'Back to the default view').onClick({currentTarget: {closest: () => ({querySelector: () => ({focus: () => { focused = true; }})})}});
+assert.ok(focused, 'focus moves to More views before the reset button disappears');
+assert.deepEqual(changes.splice(0), ['all', 'all']);
+findButton(defaults, 'Listening Pool').onClick();
+assert.deepEqual(changes.splice(0), ['random']);
+assert.equal(findButton(defaults, 'Back to the default view'), undefined);
+console.log('All blind tests preserves API order; More views and the reset button select subsets and return to the default.');
+
+// Three tabs: targets, EQ presets and the ear-training challenge; the device filter serves both rankings.
+const view = readFileSync('site/app/shootout/shootout-view.tsx', 'utf8');
+assert.match(view, /href="\/shootout\?tab=rankings&view=targets"[^>]*>Targets<\/Link>\s*<Link href="\/shootout\?tab=rankings&view=presets"[^>]*>EQ presets<\/Link>\s*<Link href="\/shootout\?tab=rankings&view=practice"[^>]*>Peak and Dip challenge<\/Link>/);
+assert.match(view, /\{rankingsView !== "practice" && <div className="ranking-device-filter">/);
+assert.match(view, /\{rankingsView === "presets" && <div className="rankings-deck"><div className="rankings-columns rankings-single"><EqPresetRankings device=\{rankType\}\/><\/div><\/div>\}/);
+assert.match(view, /view === "practice" \|\| legacyPracticeLink \? "practice" : view === "presets" \? "presets" : "targets"/);
+console.log('Leaderboard tabs: targets, EQ presets and the challenge, with one shared device filter.');
 
 const failed=renderToStaticMarkup(context.exports.ranking({research:null,rankProtocol:'current',rankMode:'all',rankType:'oe',researchLoading:false,researchError:'Synthetic unavailable'}));assert.ok(failed.includes('Synthetic unavailable')&&failed.includes('Try again')&&!failed.includes('No comparisons match'),'Failed reads never pretend research is empty');
 

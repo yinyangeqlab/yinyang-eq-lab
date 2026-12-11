@@ -50,6 +50,9 @@ for(const patch of [{matchedPassageRequired:'false'},{intervals:[{side:0,start:0
 reset();assert.equal((await post(runs,{...body,headphoneType:'oe'})).status,201,'Target provenance never restricts which headphones can compare it');assert.equal(stored[0].headphoneType,'oe','Actual listening headphone type is retained');checks++;
 reset();targetRows[1].status='private';assert.equal((await post(runs,body)).status,400);assert.equal(writes.length,0);checks++;
 reset();shareMusic=true;assert.equal((await post(runs,body)).status,201);assert.equal(stored[0].songTitle,'Private song');assert.equal(JSON.parse(stored[0].researchContext).sha256,'a'.repeat(64));checks++;
+// The count of songs the listener's own downvotes took out is kept whether or not song details are shared; malformed values are dropped.
+for(const share of [false,true])for(const [value,kept] of [[0,0],[3,3],[10000,10000],[-1,undefined],[1.5,undefined],['3',undefined],[10001,undefined],[null,undefined]]){reset();shareMusic=share;assert.equal((await post(runs,{...body,shareSong:share,researchContext:{...body.researchContext,ownDownvoteSkips:value}})).status,201);const saved=JSON.parse(stored[0].researchContext);assert.equal(saved.ownDownvoteSkips,kept,`ownDownvoteSkips ${JSON.stringify(value)} share=${share}`);if(!share)assert.equal(saved.recordingId,undefined,'song details still stay out when not shared');checks++;}
+reset();assert.equal((await post(runs,body)).status,201);assert.equal('ownDownvoteSkips' in JSON.parse(stored[0].researchContext),false,'runs without a count (own music, older clients) store none');checks++;
 reset();
 const sourceBody={...body,targetAId:linked.id,researchContext:{targetVersions:[linked.version,'version']}};
 assert.equal((await post(runs,sourceBody)).status,201);

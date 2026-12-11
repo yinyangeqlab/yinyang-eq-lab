@@ -131,6 +131,10 @@
   "site/lib/guided-tuning.ts",
   "scripts/checks/application/check_play_button.mjs",
   "scripts/checks/application/check_restored_links.mjs",
+  "scripts/checks/research/check_browser_nickname.mjs",
+  "scripts/checks/research/check_run_headphone.mjs",
+  "site/lib/browser-nickname.ts",
+  "site/lib/run-headphone.ts",
   "site/components/play-button.css",
   "site/components/play-button.tsx"
 ]

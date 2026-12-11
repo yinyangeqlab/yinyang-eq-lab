@@ -65,8 +65,16 @@ export async function POST(request: Request) {
     const context = data.researchContext && typeof data.researchContext === "object" ? data.researchContext as Record<string,unknown> : {};
     const cleanContext: Record<string,unknown> = { protocolVersion, matchedPassageRequired, matchedPassage:stats.heardA>=5&&stats.heardB>=5&&stats.overlapSeconds>=5 };
     // Technical provenance only; no audio bytes, filenames or raw headphone response.
+    // The selected measurement's name and device are kept with its rig label (owner, 2026-12-10), with the
+    // same limits as a contributed measurement.
     for (const key of ["rig","measurementType","normalizationStatus","loudnessTarget","recordingId","sha256","audioFormat"]) if(typeof context[key]==="string") cleanContext[key]=context[key].slice(0,160);
+    for (const [key, max] of [["measurementName",80],["measurementDevice",120]] as const) {
+      const value = typeof context[key]==="string" ? context[key].replace(/[\u0000-\u001f\u007f]/g," ").trim().slice(0,max) : "";
+      if (value && measurementId) cleanContext[key]=value;
+    }
     for (const key of ["sampleRate","bitrate","duration"]) if(typeof context[key]==="number" && Number.isFinite(context[key]) && Number(context[key])>=0) cleanContext[key]=context[key];
+    // How many Listening Pool songs this listener's own downvotes took out of their song list (a count, not which songs).
+    if (Number.isInteger(context.ownDownvoteSkips) && Number(context.ownDownvoteSkips) >= 0 && Number(context.ownDownvoteSkips) <= 10000) cleanContext.ownDownvoteSkips = context.ownDownvoteSkips;
     if (!shareSong) for (const key of ["recordingId","sha256","audioFormat","sampleRate","bitrate","duration"]) delete cleanContext[key];
     const fitRecords = (() => { try { return cleanFitMetadata(context.eqFits); } catch { return null; } })();
     if (!fitRecords) return reject("invalid_fitter_provenance", 400, "Both sides need valid matching EQ fitter provenance.");

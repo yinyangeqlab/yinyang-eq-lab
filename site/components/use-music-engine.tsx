@@ -36,7 +36,7 @@ import { readDisplayPreferences } from "@/lib/display-preferences";
 
 /** Media seconds between seeking to a passage start and the first position the browser reports once it plays. */
 export const PASSAGE_START_SLACK = .1;
-export type MusicContext = { passageLevelMatch?: PassageLevelMatch; eqFits?: FitProvenance[]; songTitle: string; songArtist: string; songAlbum: string; recordingId: string; sha256: string | null; audioFormat: string | null; sampleRate: number | null; bitrate: number | null; duration: number | null; intervals: Interval[]; heardA: number; heardB: number; overlapSeconds: number; normalizationStatus: string; loudnessTarget: string };
+export type MusicContext = { passageLevelMatch?: PassageLevelMatch; eqFits?: FitProvenance[]; songTitle: string; songArtist: string; songAlbum: string; recordingId: string; ownDownvoteSkips?: number; sha256: string | null; audioFormat: string | null; sampleRate: number | null; bitrate: number | null; duration: number | null; intervals: Interval[]; heardA: number; heardB: number; overlapSeconds: number; normalizationStatus: string; loudnessTarget: string };
 export type MusicPanelHandle = { finish: () => (MusicContext & { consent: boolean }) | null; snapshot: () => (MusicContext & { consent: boolean }) | null; heard: () => [number, number]; reset: () => void; stop: () => void; pause: () => void; isPlaying: () => boolean; isHashing: () => boolean; listen: (side: 0 | 1) => Promise<boolean>; randomSong: () => Promise<boolean>; replay: () => Promise<boolean>; playPassage: () => Promise<boolean> };
 type MusicVoteSnapshot = { byTrack?: MusicCounts; mine?: Record<string, MusicChoice>; signedIn?: boolean; testOnly?:boolean; error?: string };
 type Target = { id: string; points: Point[] };
@@ -995,10 +995,13 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
       const included = includedRecordingIdsRef.current === undefined ? null : new Set(includedRecordingIdsRef.current);
       // Songs this listener downvoted leave their own rotation, unless nothing else would be left. The fixed
       // reference protocol keeps every song.
+      // ownDownvoteSkips goes with the run's technical details, so analysis can tell narrowed song lists apart.
+      let ownDownvoteSkips = 0;
       if (!fixedReferenceProtocol) {
         const usable = curatedMusic.filter(track => !excluded.has(track.url) && (!included || included.has(track.url)));
         const kept = new Set(withoutOwnDownvotes(usable, musicVotesReadyRef.current ? musicChoicesRef.current : rememberedMusicChoices()));
         for (const track of usable) if (!kept.has(track)) excluded.add(track.url);
+        ownDownvoteSkips = usable.length - kept.size;
       }
       curatedQueueRef.current = curatedQueueRef.current.filter(index => !excluded.has(curatedMusic[index].url) && (!included || included.has(curatedMusic[index].url)));
       if (!curatedQueueRef.current.length) {
@@ -1037,7 +1040,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
       measuredLufsRef.current = track.integrated_lufs;
       setLoudnessStatus(`Listening pool · ${track.integrated_lufs.toFixed(1)} LUFS measured`);
       const audited=catalogSource(track);setBitrateDetails(audited??{});
-      setMeta({ songTitle: track.title, songArtist: track.artist, songAlbum: track.album, recordingId: track.url, sha256: track.sha256 ?? null, audioFormat: format, sampleRate: audited?.sampleRate??null, bitrate: audited?.bitrate??(track.bitrate_kbps ? track.bitrate_kbps * 1000 : null), duration: track.duration });
+      setMeta({ songTitle: track.title, songArtist: track.artist, songAlbum: track.album, recordingId: track.url, ownDownvoteSkips, sha256: track.sha256 ?? null, audioFormat: format, sampleRate: audited?.sampleRate??null, bitrate: audited?.bitrate??(track.bitrate_kbps ? track.bitrate_kbps * 1000 : null), duration: track.duration });
       setFile(new File([], track.filename, { type: mime }));
       setAudioReady(false);
       if (audioRef.current) { audioRef.current.src = streamUrl; audioRef.current.load(); }

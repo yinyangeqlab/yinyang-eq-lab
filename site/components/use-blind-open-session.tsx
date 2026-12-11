@@ -37,7 +37,7 @@ import { LEVEL_MATCHED_LISTENING_PROTOCOL } from "@/lib/listening-protocol";
 
 type Target = { headphoneType?:"ie"|"oe"; referenceSystem?:string; submissionKind?:"target"|"device-eq"; visibility?:"private"|"public"; adminTestOnly?:boolean; id: string; name: string; creator: string; description: string; curveKind?: "original" | "preference"; parentTargetId?: string | null; points: Point[]; rating: number; wins: number; losses: number; status: "approved" | "local" | "pending"; measurement?: HeadphoneMeasurement | null; submissionId?: string };
 type Tab = "shootout" | "rankings" | "music" | "upload" | "measurements" | "profile" | "eqs";
-type RankingsView = "targets" | "practice";
+type RankingsView = "targets" | "presets" | "practice";
 type Suggestion = { id: string; title: string; artist: string; album: string; recordingId: string; note: string };
 type Ranked = { id: string; name: string; creator: string; rating: number; sd: number; lower: number; upper: number; wins: number; losses: number; ties: number; comparisons: number; listeners: number; effectiveComparisons: number };
 type Research = { allFitters?: Research; freeListening?: Research; protocols?:Record<"current"|"legacy",Omit<Research,"protocols">>; random: { rows: Ranked[]; voteCount: number }; bring: { rows: Ranked[]; voteCount: number }; all: { rows: Ranked[]; voteCount: number }; curated: { rows: Ranked[]; voteCount: number; trackCount: number }; verified: { rows: Ranked[]; voteCount: number }; categories: Record<"random" | "bring" | "all" | "curated" | "verified", Record<"ie" | "oe", Ranked[]>> };
@@ -451,7 +451,7 @@ export function useBlindOpenSession() {
         targetAId: pair[0], targetBId: pair[1], targetAName: selected[0]?.name ?? "", targetBName: selected[1]?.name ?? "",
         measurementId: selectedMeasurement?.id ?? null, result: i === 2 ? "tie" : i === 0 ? "a" : "b",
         intervals: context?.intervals ?? [], matchedPassageRequired:passageRequired, rankFreeListening:!passageRequired && testMode!=="open",
-        researchContext:{targetVersions:await Promise.all(selected.map(t=>t?curveVersion(t.points):null)),rig:selectedMeasurement?.rig,measurementType:selectedMeasurement?.type,eqFits,passageLevelMatch:context?.passageLevelMatch,normalizationStatus:context?.normalizationStatus,loudnessTarget:context?.loudnessTarget,recordingId:context?.recordingId,sha256:context?.sha256,audioFormat:context?.audioFormat,sampleRate:context?.sampleRate,bitrate:context?.bitrate,duration:context?.duration},
+        researchContext:{targetVersions:await Promise.all(selected.map(t=>t?curveVersion(t.points):null)),rig:selectedMeasurement?.rig,measurementType:selectedMeasurement?.type,measurementName:selectedMeasurement?.name,measurementDevice:selectedMeasurement?.device,eqFits,passageLevelMatch:context?.passageLevelMatch,normalizationStatus:context?.normalizationStatus,loudnessTarget:context?.loudnessTarget,recordingId:context?.recordingId,ownDownvoteSkips:context?.ownDownvoteSkips,sha256:context?.sha256,audioFormat:context?.audioFormat,sampleRate:context?.sampleRate,bitrate:context?.bitrate,duration:context?.duration},
         shareSong: context?.consent === true, songTitle: context?.songTitle, songArtist: context?.songArtist, songAlbum: context?.songAlbum, recordingId: context?.recordingId,
         voteDataNoticeVersion: VOTE_DATA_NOTICE_VERSION,
       }) });

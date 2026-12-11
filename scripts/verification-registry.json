@@ -1378,6 +1378,28 @@
       "scope": "Guides listed on the Glossary; Android apps and Wallpapers in the settings menu and on the You page; source-level"
     },
     {
+      "id": "run-headphone",
+      "path": "scripts/checks/research/check_run_headphone.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "research",
+      "scope": "Trials keep the selected measurement's name and device; the owner research page names a trial's headphone from them or from a contributed measurement; synthetic rows"
+    },
+    {
+      "id": "browser-nickname",
+      "path": "scripts/checks/research/check_browser_nickname.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "research",
+      "scope": "Owner research page shows an account nickname on a browser's unlinked submissions when that browser has one linked account; display only; synthetic IDs"
+    },
+    {
       "id": "saved-eq",
       "path": "scripts/checks/application/check_saved_eq.mjs",
       "runtime": "node",
