@@ -1,0 +1,139 @@
+{
+  "update": 257,
+  "sourceCommit": "99d4ac519d8f3edd01ca41ee6092e20382d4ce0b",
+  "deploymentVerification": {
+    "at": "2026-12-12T03:05:35.642174Z",
+    "update": 257,
+    "revision": "99d4ac519d8f3edd01ca41ee6092e20382d4ce0b",
+    "deploymentVerified": true,
+    "migrations": [],
+    "cpuMs": 5000,
+    "abuseBindings": 6,
+    "publicWorkerUrls": false,
+    "guardedRollout": true,
+    "maintenanceDisabled": true,
+    "ownerOnlyMaintenance": false,
+    "previousSourceVerified": "c33cdeceef0d3e97793a6a935b81ed4f703b0a05",
+    "nonAppResourcesUnchanged": true,
+    "infrastructureDrift": false,
+    "productionAdminSessionUsed": false,
+    "newDataExport": false,
+    "matchingWorkerModules": 444,
+    "matchingHomepageAndSharedClientAssets": 61,
+    "versionHistoryEntries": 257,
+    "protectedRecordingAccessRetained": true,
+    "adminAccessProtectionVerified": true,
+    "affectedPagesVerified": true,
+    "previewAudioAssetsVerified": true,
+    "syncEntryPointsVerified": true,
+    "unauthenticatedSyncAccessRefused": true,
+    "publishedFitterSha256": "c7789fff5163b04b3756143e5012e187377a81bf1ab9717546005e33e5e71649",
+    "publishedFitterFilesVerified": 2,
+    "homepageStageFitChunkVerified": true,
+    "firstPlayFixChunk": "site-utility-links-Bt3TXpk2.js",
+    "firstPlayFixChunkVerified": true,
+    "syncQuietFixChunk": "account-auto-sync-C98YgMmo.js",
+    "syncQuietFixChunkVerified": true,
+    "listenChunk": "listen-screen-2bhQZN6Q.js",
+    "listenChunkVerified": true,
+    "listenSessionCheckRefusedWithoutSession": true,
+    "songThumbsInListenChunkVerified": true,
+    "menuChunk": "site-nav-CWvoHCDe.js",
+    "guidedTuningMenuLinkVerified": true,
+    "guidedTuningChunk": "guided-tuning-Dsy7O5B6.js",
+    "guidedTuningChunkVerified": true,
+    "personalZoomInListenChunkVerified": true,
+    "playButtonStylesheets": [
+      "page.67GEksEF.css",
+      "play-button.CKYLmM39.css"
+    ],
+    "guidedTuningPageGatedWithoutIdentity": true,
+    "engineSourceArchiveServedToCookielessClients": true,
+    "engineDownloadsWithoutIdentityVerified": 6,
+    "engineSourceArchiveRangeStatus": 200,
+    "unlistedVendorPathStillGated": true,
+    "update245To256VersionLinksVerified": true,
+    "update257EntryWithoutLinksVerified": true,
+    "update257HomepageVerified": true,
+    "update256ListenChunkMarkersVerified": true,
+    "revealCurrentChunks": [
+      "reveal-current-C7rjguUq.js"
+    ],
+    "shortcutRowChunks": [
+      "research-header-Gzpr5A7f.js",
+      "shootout-view-cBU1rKs4.js"
+    ],
+    "update256ChunksVerified": true,
+    "privacyNoticeNewSentencesVerified": true,
+    "simplifiedLeaderboardChunks": [
+      "shootout-view-cBU1rKs4.js"
+    ],
+    "ownDownvoteSkipChunks": [
+      "aura-nav-link-Bzz9KLkF.js",
+      "use-blind-open-session-DnPJVuzZ.js"
+    ],
+    "headphoneNameChunks": [
+      "page-BuYmXmkT.js",
+      "use-blind-open-session-DnPJVuzZ.js"
+    ],
+    "ownerResearchHeadphoneChunks": [
+      "page-BuYmXmkT.js"
+    ],
+    "browserNicknameChunks": [
+      "admin-table-BQPnvwmb.js"
+    ],
+    "update255ChunksVerified": true,
+    "miscellaneousPublicVerified": true,
+    "glossaryGuidesAndTermsVerified": true,
+    "glossaryChunk": "terms-reference-o6iUeEQG.js",
+    "glossaryChunkVerified": true,
+    "settingsMenuChunk": "site-chrome-wfOx7Pn7.js",
+    "settingsMenuOneSyncLinkVerified": true,
+    "restoredMenuLinksVerified": true,
+    "footerOneSyncLinkVerified": true,
+    "publicPageFilesWithoutIdentityVerified": true,
+    "crawlerAndScannerRequestsGetNoIdentity": true,
+    "inAppFetchGetsNoIdentity": true,
+    "crossSiteArrivalBouncesWithoutIdentity": true,
+    "pageVisitIdentityCreationVerifiedLocallyOnly": true
+  },
+  "browserVerification": {
+    "productionAdminSessionUsed": false,
+    "authenticatedProductionChecks": [],
+    "liveHomepageBrowserVerificationPending": true,
+    "localPackagedPagesVerified": true,
+    "revision": "99d4ac519d8f3edd01ca41ee6092e20382d4ce0b",
+    "candidateTree": "31de2e91f27c7cb074cd40e8f1177d1409075f4a",
+    "baseCommit": "c33cdeceef0d3e97793a6a935b81ed4f703b0a05",
+    "homepageVerified": true,
+    "versionLinksVerified": true,
+    "listenPageVerified": true,
+    "testCardsVerifiedInGatedLocalPreview": true,
+    "tuneLibraryRowsVerifiedInGatedLocalPreview": true,
+    "narrowLayoutsVerifiedInGatedLocalPreview": true,
+    "signedInSessionInBrowserVerified": false,
+    "noContributions": true,
+    "viewportsCssPx": [
+      1440,
+      1280,
+      1024,
+      768,
+      375,
+      320
+    ],
+    "themesVerified": [
+      "dark",
+      "light"
+    ],
+    "physicalAudioVerified": false,
+    "notes": "update257 candidate (commit 99d4ac5, tree 31de2e9, on 85a805e on c33cdec; checked as the staged tree before the commit, which is byte-identical). Packaged build (release-257 dist, BUILD_ID 014f357e) behind the real gate in a fresh local workerd on 127.0.0.1:8774 (artifacts/update257/serve-gate.sh; shared harness assemble.mjs; disposable database with the synthetic targets only; random development-only secrets), signed out, no admin session. Server-rendered homepage: Choose a listening test with three cards (Personal, Blind, Open) linking to /listen?mode=personal|blind|open, the Personal consent line in update256's wording, Tune and explore with nine rows; no More on YinYang EQ, no Listening tools, no /shootout/personal link; footer label update257, theme-init v=update257, one Sync link. Version page: update257 first (A homepage built around the three listening tests) without links; update256 linked to de07fd1 (tag, commit, compare from e725a32). The Blind card opens /listen?mode=blind with Blind selected; the three Listen modes and Curve credits and Glossary return 200 signed out; the other Tune and Library rows return 401 signed out, as the gate requires; /preference-tuning opens when navigated to directly. Layout: three 416 px cards at 1440, three 302 px at 1024 with the buttons inside, one column at 768, 375 and 320, no horizontal overflow at 375 or 320; dark and light (light primary white on #0f7a66, 5.26:1); keyboard Tab reaches Set up a personal tournament with the kit focus ring. No write requests in the harness log; console errors are only the signed-out 401s. Not checked: a signed-in session, sound, Safari, a phone, the hero animation in a visible pane."
+  },
+  "candidateVerification": {
+    "sourceRevision": "99d4ac519d8f3edd01ca41ee6092e20382d4ce0b",
+    "regressionSuitesPassed": 142,
+    "regressionSuitesFailed": 0,
+    "publicOnlyPackage": false,
+    "protectedRecordings": 224
+  },
+  "recoveryRegistrationPending": true
+}
