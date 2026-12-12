@@ -52,9 +52,10 @@ function takePendingStart(): "blind" | "bring" | "open" | null {
 
 // Everything the Blind and Open tests do: the session, the pairing, the vote, targets, measurements and data choices.
 // It renders nothing. The page calls it once and draws from what it returns.
-export function useBlindOpenSession() {
-  const [tab, setTab] = useState<Tab>("shootout");
-  const [rankingsView, setRankingsView] = useState<RankingsView>("targets");
+export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: RankingsView }) {
+  // The route passes the tab and view from the address, so the first render already shows the requested page.
+  const [tab, setTab] = useState<Tab>(initial?.tab ?? "shootout");
+  const [rankingsView, setRankingsView] = useState<RankingsView>(initial?.rankingsView ?? "targets");
   const [companionOnly,setCompanionOnly]=useState(false);
   const [measurementEditorOpened,setMeasurementEditorOpened] = useState(false);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- Reconcile browser restoration, selected setup and comparison validity; these guarded updates settle after the transition.

@@ -11,14 +11,15 @@ import "@/components/kit/theme.css";
 import "./app-shell.css";
 import { applyMotionPreference, applyThemePreference, readDisplayPreferences, subscribeDisplayPreferences } from "@/lib/display-preferences";
 import { buildLabel } from "@/lib/release-info";
+import { revealCurrent } from "@/lib/reveal-current";
 import { SITE_TABS, siteTabFor, type SiteTabId } from "@/lib/site-nav";
 
 const icons: Record<SiteTabId, LucideIcon> = { listen: Headphones, tune: SlidersHorizontal, library: Library, you: UserRound };
 
-function CurrentSearch({ onChange }: { onChange: (search: string) => void }) {
-  const search = useSearchParams().toString();
-  useEffect(() => onChange(search), [search, onChange]);
-  return null;
+/** Renders `children` with the current query string. It is read during render, so the server's HTML already
+ *  marks the right section and page (an effect would leave the first paint pointing at the wrong one). */
+function WithSearch({ children }: { children: (search: string) => ReactNode }) {
+  return <>{children(useSearchParams().toString())}</>;
 }
 
 export default function AppShell({ children, helpControl, helpPanel, privateComparison = false }: {
@@ -29,18 +30,18 @@ export default function AppShell({ children, helpControl, helpPanel, privateComp
   privateComparison?: boolean;
 }) {
   const pathname = usePathname() || "/";
-  const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const shell = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLElement>(null);
-  const active = siteTabFor(pathname, search);
-  const section = SITE_TABS.find(tab => tab.id === active);
-  const here = (href: string) => {
+  const here = (href: string, search: string) => {
     const [path, query = ""] = href.split(/[?#]/);
     if (path !== pathname) return false;
     const wanted = new URLSearchParams(query), current = new URLSearchParams(search);
     return [...wanted].every(([key, value]) => current.get(key) === value);
   };
+  // On a phone the section's page row scrolls sideways; bring the current page into view without moving focus.
+  // The ref on the row covers a row that mounts later (the address-dependent row replaces its fallback); this effect covers later navigations.
+  useEffect(() => { revealCurrent(shell.current?.querySelector<HTMLElement>(".yy-subnav") ?? null); });
 
   // Older pages place sticky headers under the bar using this height.
   useEffect(() => {
@@ -67,12 +68,15 @@ export default function AppShell({ children, helpControl, helpPanel, privateComp
   }, []);
 
   // Plain links: every section loads fresh, so a player never keeps running behind another page.
-  const tabs = (className: string, label: string) => <nav className={className} aria-label={label} inert={modalOpen}>
+  const tabs = (className: string, label: string, search: string) => { const active = siteTabFor(pathname, search); return <nav className={className} aria-label={label} inert={modalOpen}>
     {SITE_TABS.map(tab => { const Icon = icons[tab.id]; return <a key={tab.id} href={tab.href} aria-current={active === tab.id ? "page" : undefined}><Icon size={20} aria-hidden="true"/><span>{tab.label}</span></a>; })}
-  </nav>;
+  </nav>; };
+  const subnav = (search: string) => { const section = SITE_TABS.find(tab => tab.id === siteTabFor(pathname, search)); return section && section.items.length > 0 && <nav className="yy-subnav" ref={revealCurrent} aria-label={`${section.label} pages`}>
+    {section.items.map(item => <a key={item.href} href={item.href} aria-current={here(item.href, search) ? "page" : undefined}>{item.label}</a>)}
+  </nav>; };
+  const withSearch = (render: (search: string) => ReactNode) => <Suspense fallback={render("")}><WithSearch>{render}</WithSearch></Suspense>;
 
-  return <div className="alpha-app yy-shell" ref={shell} data-alpha-nav="topbar" data-alpha-layout="full" data-alpha-layout-ready="" data-alpha-destination={active ?? "utility"}>
-    <Suspense fallback={null}><CurrentSearch onChange={setSearch}/></Suspense>
+  return <div className="alpha-app yy-shell" ref={shell} data-alpha-nav="topbar" data-alpha-layout="full" data-alpha-layout-ready="" data-alpha-destination={siteTabFor(pathname) ?? "utility"}>
     <a className="alpha-skip" href="#alpha-content">Skip navigation</a>
     <div className="alpha-workspace">
       <header className="yy-bar" ref={bar} inert={modalOpen}>
@@ -82,16 +86,14 @@ export default function AppShell({ children, helpControl, helpPanel, privateComp
             {/* eslint-disable-next-line @next/next/no-img-element -- A small fixed local mark, sized by the bar. */}
             <img src={`/brand-mark.svg?v=${buildLabel}`} alt="" width="28" height="28"/><span>YinYang EQ</span>
           </a>
-          {tabs("yy-tabs", "Sections")}
+          {withSearch(search => tabs("yy-tabs", "Sections", search))}
           <div className="yy-bar-end"><SiteDataMenu pathname={pathname}/>{helpControl}</div>
         </div>
-        {section && section.items.length > 0 && <nav className="yy-subnav" aria-label={`${section.label} pages`}>
-          {section.items.map(item => <a key={item.href} href={item.href} aria-current={here(item.href) ? "page" : undefined}>{item.label}</a>)}
-        </nav>}
+        {withSearch(subnav)}
       </header>
       {!privateComparison && pathname !== "/account-sync" && <div className="alpha-sync-region" inert={modalOpen}><AccountAutoSync/></div>}
       <div id="alpha-content" className="alpha-route-content" tabIndex={-1}>{helpPanel}{children}</div>
     </div>
-    {tabs("yy-tabbar", "Sections")}
+    {withSearch(search => tabs("yy-tabbar", "Sections", search))}
   </div>;
 }

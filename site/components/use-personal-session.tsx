@@ -24,6 +24,7 @@ import { type PersonalSharing } from "@/components/personal-research-sharing";
 import type { PassageShuffleBook } from "@/lib/comparison-passage";
 
 import { PERSONAL_RESEARCH_NOTICE_VERSION } from "@/lib/personal-research-notice";
+import { personalSubmissionTargets, sendPersonalSubmissions, submissionOutcomeText, type SubmissionOutcome } from "@/lib/personal-contribution-status";
 import { DEFAULT_PERSONAL_PLAYBACK, PERSONAL_PLAYBACK_KEY, parsePersonalPlayback, personalPlaybackMeasurement, personalPlaybackProtocol, type PersonalPlayback } from "@/lib/personal-playback";
 import { personalMusicToken } from "@/lib/personal-music";
 import { parseChannelMatchPreset } from "@/lib/peq-preset";
@@ -38,7 +39,7 @@ import { parseMeasurement, type HeadphoneMeasurement } from "@/lib/measurement";
 import type { Point } from "@/lib/curves";
 
 import { listeningPool } from "@/lib/music-catalog";
-import { checkpointPersonalRun, confirmationComplete, confirmationEvidence, createPersonalRun, nextPersonalPair, parsePersonalRuns, personalAppearance, personalFavorite, personalRotation, personalStandings, MAX_PERSONAL_SETUPS, PERSONAL_KEY, PERSONAL_TOURNAMENT_SCHEDULER, recordPersonalChoice, targetFamily, usesJointFit, type PersonalChoice, type PersonalRun, type PersonalMusic } from "@/lib/personal-shootout";
+import { checkpointPersonalRun, exportPersonalRuns, confirmationComplete, confirmationEvidence, createPersonalRun, nextPersonalPair, parsePersonalRuns, personalAppearance, personalFavorite, personalRotation, personalStandings, MAX_PERSONAL_SETUPS, PERSONAL_KEY, PERSONAL_TOURNAMENT_SCHEDULER, recordPersonalChoice, targetFamily, usesJointFit, type PersonalChoice, type PersonalRun, type PersonalMusic } from "@/lib/personal-shootout";
 import { focusComparisonPlayback } from "@/lib/comparison-focus";
 import { personalStartBlock } from "@/lib/personal-start-status";
 
@@ -48,8 +49,10 @@ async function fingerprint(value: unknown) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(value)));
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
-function download(name: string, value: unknown) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2)], { type: "application/json" }));
+function download(name: string, value: unknown) { downloadText(name, JSON.stringify(value, null, 2)); }
+/** Downloads text exactly as given. Export all and recovery files use this so nothing is serialized twice. */
+function downloadText(name: string, text: string, type = "application/json") {
+  const url = URL.createObjectURL(new Blob([text], { type }));
   const link = document.createElement("a"); link.href = url; link.download = name; link.click(); URL.revokeObjectURL(url);
 }
 function recordingFamily(id: string) { const track = listeningPool.find(track => track.url === id); return track?.songFamily || id; }
@@ -62,19 +65,31 @@ export function usePersonalSession() {
   const listeningReminder=useListeningReminder();
   const [sampleRequested,setSampleRequested]=useState(false);
   const [playback,setPlayback]=useState<PersonalPlayback>(DEFAULT_PERSONAL_PLAYBACK);
-  const consent = useConsentPrompt("Browsing needs no agreement. Starting a tournament saves your choices on this device and asks what you are happy to share, so we ask once, here.", { personal: true });
+  const consent = useConsentPrompt("Browsing needs no agreement. Your choices are saved on this device. Agreeing also sends each new Personal choice to Private research and Community, so we ask once, here.", { personal: true });
   const [targetsLoading, setTargetsLoading] = useState(true);
   const [targets, setTargets] = useState<Target[]>([]), [measurements, setMeasurements] = useState<HeadphoneMeasurement[]>([]);
   const [localRaw, setLocalRaw] = useState<string | null>(null), [poolChoice, setPoolChoice] = useState<PoolChoice>({ mode: "all" });
   const [measurementId, setMeasurementId] = useState(""), [headphoneType, setHeadphoneType] = useState<"ie" | "oe">("oe");
   const [runs, setRuns] = useState<PersonalRun[]>([]), [ready, setReady] = useState(false), [context, setContext] = useState("");
   const [error, setError] = useState(""), [storageError, setStorageError] = useState(""), [notice, setNotice] = useState("");
+  const [damagedRuns, setDamagedRuns] = useState<string | null>(null);
   const [liveSnapshot,setLiveSnapshot]=useState<ReturnType<MusicPanelHandle["snapshot"]>>(null);
   const [budget, setBudget] = useState(20), [results, setResults] = useState(false), [heard, setHeard] = useState<[number,number]>(emptyPair);
   const [draftMusic, setDraftMusic] = useState<PersonalMusic>({mode:"pool",ids:[]});
   const [communitySharing,setCommunitySharing]=useState<PersonalSharing>({enabled:false,token:null,state:"checking"});
   const communityChanged=useCallback((value:PersonalSharing)=>setCommunitySharing(value),[]);
   const [sharing,setSharing] = useState<PersonalSharing>({enabled:false,token:null,state:"checking"}), [researchStatus,setResearchStatus] = useState("");
+  const [submission,setSubmission]=useState<SubmissionOutcome|null>(null), submissionChoice=useRef(0);
+  // A withdrawal ends the current outcome: responses to requests sent before it no longer describe this listener's
+  // choices. Only a confirmed On followed by a confirmed Off counts; the brief "checking" state of a reload does not.
+  const confirmedResearch=sharing.state==="ready"?sharing.enabled:null, confirmedCommunity=communitySharing.state==="ready"?communitySharing.enabled:null;
+  const lastConfirmed=useRef<[boolean|null,boolean|null]>([null,null]);
+  useEffect(()=>{
+    const [research,community]=lastConfirmed.current;
+    const withdrawn=(research===true&&confirmedResearch===false)||(community===true&&confirmedCommunity===false);
+    lastConfirmed.current=[confirmedResearch??research,confirmedCommunity??community];
+    if(withdrawn){submissionChoice.current++;setSubmission(null);}
+  },[confirmedResearch,confirmedCommunity]);
   const [listenSide,setListenSide]=useState<0|1>(0);
   const [adminTesting,setAdminTesting]=useState<boolean|null>(null);
   const [ownerProfile,setOwnerProfile]=useState(false);
@@ -180,7 +195,9 @@ export function usePersonalSession() {
       player.current?.stop(); setHeard(emptyPair); setPractice(false);
       try {
         const playbackRaw=localStorage.getItem(PERSONAL_PLAYBACK_KEY);setPlayback(playbackRaw?parsePersonalPlayback(JSON.parse(playbackRaw)):DEFAULT_PERSONAL_PLAYBACK);
-        const raw = localStorage.getItem(PERSONAL_KEY); const saved = parsePersonalRuns(raw);
+        const stored = exportPersonalRuns(() => localStorage.getItem(PERSONAL_KEY)); setDamagedRuns(stored.kind === "damaged" ? stored.text : null);
+        if (stored.kind !== "runs") throw Error(stored.kind === "damaged" ? "Saved Personal runs are damaged and could not be read. Download them as recovery data before starting again." : stored.message);
+        const raw = localStorage.getItem(PERSONAL_KEY); const saved = stored.runs;
         storageSnapshot.current = raw; setRuns(saved); setStorageError("");
         setLocalRaw(localStorage.getItem(PRIVATE_TARGETS_KEY)); setPoolChoice(parsePoolChoice(localStorage.getItem(TARGET_POOL_KEY)));
         const rows = JSON.parse(localStorage.getItem("target-lab-measurements") || "[]");
@@ -273,17 +290,14 @@ export function usePersonalSession() {
       if(sharing.ownerProfile&&!run.adminTestOnly&&!localOnly&&result!=="skip"){
         void fingerprint({context,choice:next.choices.at(-1)}).then(choiceKey=>fetch("/api/my-profile",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"journal",choiceKey,targetAId:pair[0],targetBId:pair[1],result,device:measurement?.device,rig:measurement?.rig,phase:run.phase,heard_a:snapshot?.heardA||0,heard_b:snapshot?.heardB||0,overlap_seconds:snapshot?.overlapSeconds||0})})).then(async response=>{if(!response.ok)throw Error("Private journal save failed.");}).catch(()=>setResearchStatus("Saved in this browser; the private YinYangEQ journal could not be updated. No automatic retry."));
       }
-      if (!sharing.testOnly && !run.adminTestOnly && !localOnly && result!=="skip" && sharing.enabled && sharing.token && measurement) {
-        // Submit this new answer once, after durable local save. Never backfill or
-        // automatically retry historical answers after withdrawal or deletion.
-        setResearchStatus("Personal choice saved locally; sending optional research contribution…");
-        void Promise.resolve().then(()=>fetch("/api/personal-research",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:crypto.randomUUID(),consentToken:sharing.token,noticeVersion:PERSONAL_RESEARCH_NOTICE_VERSION,targetAId:pair[0],targetBId:pair[1],result,headphoneType:measurement.type,setupFingerprint:context,recordingId:music.mode==="upload"?snapshot?.sha256?personalMusicToken(localStorage,snapshot.sha256):"":snapshot?.recordingId||"",intervals:snapshot?.intervals||[],matchedPassageRequired:passageRequired,phase:run.phase,roundNumber:next.choices.length,schedulerVersion:run.schedulerVersion??"personal-v1",candidateIds:run.candidates.map(t=>t.id),excludedIds:run.excluded,musicMode:music.mode,loudnessTarget:playback.loudnessTarget,channelMode:playback.channelMode,eqFits:snapshot?.eqFits})})).then(async response=>{const body=await response.json() as {error?:string};if(!response.ok)throw Error(body.error||"Contribution could not be saved.");setResearchStatus("Research contribution saved.");}).catch(cause=>setResearchStatus(`Kept locally; research sharing failed: ${cause instanceof Error?cause.message:"please try a future comparison"} No automatic retry.`));
-      }
-      if (!communitySharing.testOnly && !run.adminTestOnly && !localOnly && result!=="skip" && communitySharing.enabled && communitySharing.token && measurement) {
-        // Submit this new answer once, after durable local save. Never backfill or
-        // automatically retry historical answers after withdrawal or deletion.
-        setResearchStatus("Personal choice saved locally; sending optional research contribution…");
-        void Promise.resolve().then(()=>fetch("/api/community-preferences/personal",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:crypto.randomUUID(),consentToken:communitySharing.token,noticeVersion:COMMUNITY_NOTICE_VERSION,targetAId:pair[0],targetBId:pair[1],result,headphoneType:measurement.type,setupFingerprint:context,recordingId:music.mode==="upload"?snapshot?.sha256?personalMusicToken(localStorage,snapshot.sha256):"":snapshot?.recordingId||"",intervals:snapshot?.intervals||[],matchedPassageRequired:passageRequired,phase:run.phase,roundNumber:next.choices.length,schedulerVersion:run.schedulerVersion??"personal-v1",candidateIds:run.candidates.map(t=>t.id),excludedIds:run.excluded,musicMode:music.mode,loudnessTarget:playback.loudnessTarget,channelMode:playback.channelMode,eqFits:snapshot?.eqFits})})).then(async response=>{const body=await response.json() as {error?:string};if(!response.ok)throw Error(body.error||"Contribution could not be saved.");setResearchStatus("Community contribution saved.");}).catch(cause=>setResearchStatus(`Kept locally; community sharing failed: ${cause instanceof Error?cause.message:"please try a future comparison"} No automatic retry.`));
+      // Submit this new answer once, after durable local save, to each eligible destination. Never backfill or
+      // automatically retry historical answers after withdrawal or deletion. Each destination reports its own
+      // result for this choice only; a later choice or a withdrawal makes older responses stale.
+      if (result!=="skip" && !run.adminTestOnly && !localOnly && measurement) {
+        const targets=personalSubmissionTargets(sharing,communitySharing,{research:PERSONAL_RESEARCH_NOTICE_VERSION,community:COMMUNITY_NOTICE_VERSION});
+        const choiceNumber=++submissionChoice.current;
+        const payload={targetAId:pair[0],targetBId:pair[1],result,headphoneType:measurement.type,setupFingerprint:context,recordingId:music.mode==="upload"?snapshot?.sha256?personalMusicToken(localStorage,snapshot.sha256):"":snapshot?.recordingId||"",intervals:snapshot?.intervals||[],matchedPassageRequired:passageRequired,phase:run.phase,roundNumber:next.choices.length,schedulerVersion:run.schedulerVersion??"personal-v1",candidateIds:run.candidates.map(t=>t.id),excludedIds:run.excluded,musicMode:music.mode,loudnessTarget:playback.loudnessTarget,channelMode:playback.channelMode,eqFits:snapshot?.eqFits};
+        void sendPersonalSubmissions(choiceNumber,targets,payload,fetch.bind(window),setSubmission,()=>crypto.randomUUID());
       }
       if (pauseNow && !review) { viewFocusPending.current="results"; setResults(true); setNotice("Progress saved. Take a break or review your personal ranking."); }
     } finally { saving.current = false; }
@@ -371,7 +385,8 @@ export function usePersonalSession() {
     }
   }, [run, measurement, playbackReady, results, sampleRun]);
 
-  return { adminTesting, advance, appearance, browseMeasurements, browseRequest, budget, builtInTargets, canChoose, changePassageRequirement, changePool, chooseMusic, choosePlayback, communityChanged, completed, confirmFinalists, consent, continueAfterChoice, contradictions, currentFavorite, done, editingHeadphones, eligible, error, excludedRecordings, exploreMore, exportId, exportTargetId, favoriteId, finalistReadiness, headphoneType, heard, importMeasurement, includedRecordings, listenSide, listeningReminder, localOnly, localTargets, measurement, measurementId, measurements, music, musicChooserOpen, musicFocusKey, musicReady, musicRemountPending, notice, now, onMusicPlayback, ownerProfile, pair, pairSources, pairToken, passageHistory, passageQualified, passageRequired, pauseAndReview, playback, playbackMeasurement, playbackReady, playbackTargets, playedA, playedB, player, playlistSongs, pool, poolChoice, practice, ready, researchStatus, resultSources, results, resumeListening, reviewButton, reviewing, run, runs, safely, sampleRun, save, selectMeasurement, setBudget, setEditingHeadphones, setExportTargetId, setHeadphoneType, setListenSide, setMeasurements, setMusicChooserOpen, setNotice, setPractice, setShowResultCurves, setSongSearch, setUploadedSong, setupCollapsed, sharing, sharingChanged, shortlist, showResultCurves, songSearch, standings, start, startBlock, startedAt, starter, storageError, targets, targetsLoading, tested, toggleSetup, toggleTarget, undoChoice, updateHeard, uploadMatchingPreset, uploadedSong, voteHold };
+  const submissionStatus=submissionOutcomeText(submission);
+  return { damagedRuns, adminTesting, advance, communitySharing, submission, submissionStatus, appearance, browseMeasurements, browseRequest, budget, builtInTargets, canChoose, changePassageRequirement, changePool, chooseMusic, choosePlayback, communityChanged, completed, confirmFinalists, consent, continueAfterChoice, contradictions, currentFavorite, done, editingHeadphones, eligible, error, excludedRecordings, exploreMore, exportId, exportTargetId, favoriteId, finalistReadiness, headphoneType, heard, importMeasurement, includedRecordings, listenSide, listeningReminder, localOnly, localTargets, measurement, measurementId, measurements, music, musicChooserOpen, musicFocusKey, musicReady, musicRemountPending, notice, now, onMusicPlayback, ownerProfile, pair, pairSources, pairToken, passageHistory, passageQualified, passageRequired, pauseAndReview, playback, playbackMeasurement, playbackReady, playbackTargets, playedA, playedB, player, playlistSongs, pool, poolChoice, practice, ready, researchStatus, resultSources, results, resumeListening, reviewButton, reviewing, run, runs, safely, sampleRun, save, selectMeasurement, setBudget, setEditingHeadphones, setExportTargetId, setHeadphoneType, setListenSide, setMeasurements, setMusicChooserOpen, setNotice, setPractice, setShowResultCurves, setSongSearch, setUploadedSong, setupCollapsed, sharing, sharingChanged, shortlist, showResultCurves, songSearch, standings, start, startBlock, startedAt, starter, storageError, targets, targetsLoading, tested, toggleSetup, toggleTarget, undoChoice, updateHeard, uploadMatchingPreset, uploadedSong, voteHold };
 }
 
-export { download };
+export { download, downloadText };

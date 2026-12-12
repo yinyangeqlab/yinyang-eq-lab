@@ -456,13 +456,7 @@
 /* Research and My collection headers */
 [data-site-theme="light"] .research-area-heading { color: var(--site-light-ink); }
 [data-site-theme="light"] :is(.research-area-title p, .alpha-collection-heading p) { color: var(--site-light-muted); }
-[data-site-theme="light"] :is(.research-area-heading .research-reference-links a, .research-history-link a, .alpha-collection-links a, .alpha-collection-heading > a, .alpha-legacy-library-link) { color: var(--site-light-accent); }
-[data-site-theme="light"] :is(.research-area-heading nav a, .alpha-collection-heading nav button) { border-color: var(--site-light-line); background: var(--site-light-surface); color: var(--site-light-muted); }
-[data-site-theme="light"] .research-area-heading nav a[aria-current=page] { border-color: #6a5aa8; background: #ece8f8; color: #3f3274; }
-[data-site-theme="light"] .research-area-heading nav a:hover { border-color: #8d82be; background: #f3f0fb; }
-[data-site-theme="light"] .research-area-heading a:focus-visible { outline-color: #5b4aa0; }
-[data-site-theme="light"] .alpha-collection-heading nav button[aria-pressed=true] { border-color: var(--site-light-accent); background: var(--site-light-hover); color: var(--site-light-accent); }
-[data-site-theme="light"] .alpha-collection-heading nav button:focus-visible { outline-color: var(--site-light-accent); }
+[data-site-theme="light"] :is(.alpha-collection-heading > a, .alpha-legacy-library-link) { color: var(--site-light-accent); }
 
 /* Rankings filters, notes and the listening-page footer */
 [data-site-theme="light"] .rank-tabs button { border-color: var(--site-light-line); background: var(--site-light-surface); color: var(--site-light-muted); }

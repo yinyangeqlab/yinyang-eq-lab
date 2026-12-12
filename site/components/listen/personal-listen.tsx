@@ -12,13 +12,13 @@ import PersonalPodium, { PersonalTuneLink } from "@/components/personal-podium";
 import PersonalResearchSharing from "@/components/personal-research-sharing";
 import PersonalTargetPicker from "@/components/personal-target-picker";
 import PersonalThemePicker from "@/components/personal-theme-picker";
-import { download, usePersonalSession } from "@/components/use-personal-session";
+import { download, downloadText, usePersonalSession } from "@/components/use-personal-session";
 import { navigateFresh } from "@/lib/browser-navigation";
 import { listeningPool } from "@/lib/music-catalog";
 import { musicDisplayTitle } from "@/lib/music-display";
-import { personalContributionStatus } from "@/lib/personal-contribution-status";
+import { personalSharingSummary } from "@/lib/personal-contribution-status";
 import { type PersonalPlayback } from "@/lib/personal-playback";
-import { PERSONAL_KEY, usesJointFit, type PersonalMusic } from "@/lib/personal-shootout";
+import { PERSONAL_KEY, exportPersonalRuns, usesJointFit, type PersonalMusic } from "@/lib/personal-shootout";
 import { retainedSongFor } from "@/lib/personal-start-status";
 import { Button, Chip, Row, Select, Sheet, Switch } from "@/components/kit";
 import ListenDeck from "./listen-deck";
@@ -27,14 +27,22 @@ import { Ballot, CommunityInvite, ListenFrame, SoundTiles, StageNote } from "./l
 const songs = [...listeningPool].sort((a, b) => a.title.localeCompare(b.title));
 
 export default function PersonalListen() {
-  const { adminTesting, advance, appearance, browseMeasurements, browseRequest, budget, builtInTargets, canChoose, changePassageRequirement, changePool, chooseMusic, choosePlayback, communityChanged, completed, confirmFinalists, consent, continueAfterChoice, currentFavorite, done, eligible, error, excludedRecordings, exploreMore, exportId, finalistReadiness, headphoneType, importMeasurement, includedRecordings, listenSide, listeningReminder, localOnly, localTargets, measurement, measurementId, measurements, music, musicChooserOpen, musicReady, notice, now, onMusicPlayback, pair, pairSources, pairToken, passageHistory, passageRequired, pauseAndReview, playback, playbackMeasurement, playbackReady, playbackTargets, player, pool, poolChoice, practice, ready, researchStatus, resultSources, results, resumeListening, reviewButton, reviewing, run, runs, safely, sampleRun, save, selectMeasurement, setBudget, setExportTargetId, setHeadphoneType, setListenSide, setMeasurements, setMusicChooserOpen, setNotice, setPractice, setUploadedSong, sharing, sharingChanged, shortlist, standings, start, startBlock, startedAt, starter, storageError, targets, targetsLoading, tested, toggleTarget, undoChoice, updateHeard, uploadMatchingPreset, uploadedSong, voteHold } = usePersonalSession();
+  const { damagedRuns, adminTesting, advance, communitySharing, submissionStatus, appearance, browseMeasurements, browseRequest, budget, builtInTargets, canChoose, changePassageRequirement, changePool, chooseMusic, choosePlayback, communityChanged, completed, confirmFinalists, consent, continueAfterChoice, currentFavorite, done, eligible, error, excludedRecordings, exploreMore, exportId, finalistReadiness, headphoneType, importMeasurement, includedRecordings, listenSide, listeningReminder, localOnly, localTargets, measurement, measurementId, measurements, music, musicChooserOpen, musicReady, notice, now, onMusicPlayback, pair, pairSources, pairToken, passageHistory, passageRequired, pauseAndReview, playback, playbackMeasurement, playbackReady, playbackTargets, player, pool, poolChoice, practice, ready, researchStatus, resultSources, results, resumeListening, reviewButton, reviewing, run, runs, safely, sampleRun, save, selectMeasurement, setBudget, setExportTargetId, setHeadphoneType, setListenSide, setMeasurements, setMusicChooserOpen, setNotice, setPractice, setUploadedSong, sharing, sharingChanged, shortlist, standings, start, startBlock, startedAt, starter, storageError, targets, targetsLoading, tested, toggleTarget, undoChoice, updateHeard, uploadMatchingPreset, uploadedSong, voteHold } = usePersonalSession();
   const root = useRef<HTMLElement>(null);
   const [setupOpen, setSetupOpen] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [exportMessage, setExportMessage] = useState<{ text: string; ok?: boolean; recovery?: string } | null>(null);
+  const recoveryFile = "personal-tournament-RECOVERY-damaged-data.txt";
+  function exportAll() {
+    const file = exportPersonalRuns(() => localStorage.getItem(PERSONAL_KEY));
+    if (file.kind === "runs") { downloadText("personal-tournament-all.json", file.text); setExportMessage({ ok: true, text: `Exported ${file.runs.length} saved ${file.runs.length === 1 ? "run" : "runs"}.` }); }
+    else setExportMessage(file.kind === "damaged" ? { text: file.message, recovery: file.text } : { text: file.message });
+  }
   // eslint-disable-next-line react-hooks/set-state-in-effect -- Follows a request counter owned by the session hook.
   useEffect(() => { if (browseRequest) setSetupOpen(true); }, [browseRequest]);
 
-  const contribution = personalContributionStatus(sharing, { testOnly: adminTesting, practice });
+  const contribution = personalSharingSummary(sharing, communitySharing, { testOnly: adminTesting, practice });
+  const sharingLabels = <span className="yy-sharing-labels">{contribution.parts.map(part => <span key={part}>{part}</span>)}</span>;
   const duel = !!run && !reviewing && !results && !!pair && playbackReady;
   const showResults = !!run && !reviewing && (results || !pair);
   const sessionDone = run ? Math.min(run.budget, Math.max(0, completed - (run.checkpoint - run.budget))) : 0;
@@ -81,13 +89,14 @@ export default function PersonalListen() {
     <details className="yy-more"><summary>Sound settings to compare · {pool.length}</summary><div className="yy-legacy shell"><PersonalTargetPicker publicTargets={targets} defaultPublicTargets={builtInTargets} localTargets={localTargets} choice={poolChoice} type={measurement?.type} onChange={changePool}/></div></details>
     <details className="yy-more"><summary>Results look</summary><div className="yy-legacy shell"><PersonalThemePicker/></div></details>
     {/* Kept mounted: it reports the sharing choice the run needs before it can start. */}
-    {!sampleRun && <details className="yy-more"><summary>Sharing · {contribution.kind === "off" ? "off" : "on"}</summary><p>{contribution.text}</p><div className="yy-legacy shell"><PersonalResearchSharing onChange={sharingChanged} onCommunityChange={communityChanged}/></div>{researchStatus && <p role="status">{researchStatus}</p>}</details>}
+    {!sampleRun && <details className="yy-more" data-sharing={contribution.kind}><summary>Sharing · {sharingLabels}</summary><p>{contribution.text}</p>{submissionStatus && <p role="status" data-submission>{submissionStatus}</p>}<div className="yy-legacy shell"><PersonalResearchSharing onChange={sharingChanged} onCommunityChange={communityChanged}/></div>{researchStatus && <p role="status">{researchStatus}</p>}</details>}
     <details className="yy-more"><summary>Saved runs · {runs.length}</summary>
       {runs.map(saved => <Row key={saved.context} label={saved.label} hint={`${!usesJointFit(saved) ? "Archived · " : ""}${saved.choices.filter(choice => choice.result !== "skip").length} comparisons`}>
         <Button onClick={() => download("personal-tournament.json", saved)}>Export</Button>
         <Button weight="quiet" onClick={() => { if (window.confirm("Delete this personal run from this browser? This cannot be undone.")) safely(() => { save(runs.filter(row => row.context !== saved.context)); player.current?.stop(); }); }}>Delete</Button>
       </Row>)}
-      <Row label="Everything saved here"><Button onClick={() => safely(() => download("personal-tournament-all.json", localStorage.getItem(PERSONAL_KEY)))}>Export all</Button></Row>
+      <Row label="Everything saved here"><Button onClick={exportAll}>Export all</Button></Row>
+      {exportMessage && <p className="yy-message" data-tone={exportMessage.ok ? undefined : "danger"} role="status">{exportMessage.text} {exportMessage.recovery !== undefined && <Button weight="quiet" onClick={() => downloadText(recoveryFile, exportMessage.recovery!, "text/plain")}>Download recovery data</Button>}</p>}
       <a className="yy-link" href="/my-data">Manage or erase browser data</a>
     </details>
     <a className="yy-link" href="/glossary/methodology#personal-tournament">How the tournament works</a>
@@ -116,16 +125,18 @@ export default function PersonalListen() {
     {duel && <Button wide weight="quiet" onClick={() => advance("skip")}>Skip this pair</Button>}
     {!sampleRun && <Button wide weight="quiet" disabled={!run.choices.length} title="Removes your last answer from this browser and replays that pair." onClick={undoChoice}>Undo last choice</Button>}
     {localOnly && !sampleRun && <p className="yy-note">This run stays on this device because of its targets.</p>}
+    {!sampleRun && submissionStatus && <p className="yy-note" role="status" data-submission>{submissionStatus}</p>}
   </>;
 
   if (!ready || targetsLoading) return <ListenFrame mode="personal"><StageNote title="Loading…"/></ListenFrame>;
   return <>
     <ListenFrame mode="personal" summary={summary} panel={panel} rootRef={root} inert={listeningReminder.open}>
-      {(error || storageError) && <p className="yy-message" data-tone="danger" role="alert">{storageError || error} <Button weight="quiet" onClick={() => window.location.reload()}>Reload</Button></p>}
+      {(error || storageError) && <p className="yy-message" data-tone="danger" role="alert">{storageError || error} {damagedRuns !== null && <Button weight="quiet" onClick={() => downloadText(recoveryFile, damagedRuns, "text/plain")}>Download recovery data</Button>} <Button weight="quiet" onClick={() => window.location.reload()}>Reload</Button></p>}
       {starter ? <StageNote title="Find the sound you like" actions={<Button weight="primary" disabled={!!startBlock} aria-describedby={startBlock ? "yy-start-reason" : undefined} onClick={() => void consent.ask(start)}>Start</Button>}>
           <p>Two sounds at a time, names hidden. Your ranking builds as you choose.</p>
           <Row label="Headphones"><Button onClick={() => setSetupOpen(true)}>{measurement?.name ?? "Choose"}</Button></Row>
           {musicRows}
+          <Row className="yy-sharing-row" label="Sharing" hint={contribution.text}>{sharingLabels}</Row>
           <Row label="More setup" hint={`${pool.length} sound settings · ${budget} per session`}><Button onClick={() => setSetupOpen(true)}>Open</Button></Row>
           {startBlock && <p id="yy-start-reason" className="yy-note" role="status">{startBlock.message} {startBlock.kind === "sharing-unavailable" && <Button weight="quiet" onClick={() => window.dispatchEvent(new Event("yinyang-data-changed"))}>Check again</Button>}</p>}
         </StageNote>

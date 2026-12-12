@@ -144,6 +144,18 @@ a.yy-button { text-decoration: none; }
 /* Text links and form errors inside sheets and notes. */
 .yy-link { color: var(--yy-accent); font-size: var(--yy-text-sm); text-underline-offset: 0.2em; border-radius: 4px; background: none; border: 0; padding: 0; cursor: pointer; }
 .yy-link:focus-visible { outline: none; box-shadow: var(--yy-focus); }
+
+/* Shortcuts: secondary page links beside a heading (glossary, guides, data). Quieter than the segmented
+   destinations; whole pill is the hit area. Ordinary links in prose stay underlined. */
+.yy-shortcuts { display: flex; flex-wrap: wrap; gap: var(--yy-space-2); }
+.yy-shortcuts a {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--yy-space-3);
+  border: 1px solid var(--yy-line); border-radius: var(--yy-radius-pill); color: var(--yy-text-dim);
+  font: 500 var(--yy-text-sm) / 1.2 var(--yy-font); text-decoration: none;
+  transition: background var(--yy-fast) var(--yy-ease), color var(--yy-fast) var(--yy-ease);
+}
+.yy-shortcuts a:hover { background: var(--yy-glass); color: var(--yy-text); }
+.yy-shortcuts a:focus-visible { outline: none; box-shadow: var(--yy-focus); }
 .yy-consent-error { color: var(--yy-danger); }
 .yy-consent-uses { display: grid; gap: var(--yy-space-2); margin: 0 0 var(--yy-space-4); padding-left: var(--yy-space-6); color: var(--yy-text-dim); }
 .yy-consent-uses strong { color: var(--yy-text); font-weight: 600; }

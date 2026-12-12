@@ -1,7 +1,7 @@
 # Current release — update238 Update235 links on the Version page
 
 <!-- release-state:start -->
-Recorded deployment: **update254**, source `932be2f768353b6d1e0d911295f0d4686734c1df`.
+Recorded deployment: **update255**, source `7a4617af3844afe7b67bdc40d13f93beddd51d9a`.
 Current maintenance, publication and recovery status: [LIVE_STATE.md](deployment/LIVE_STATE.md).
 <!-- release-state:end -->
 

@@ -665,15 +665,23 @@ const update254Changes = [
   "The Glossary explains 38 more words, from preamp, Q and headroom to the 711 coupler, Ranked and Rapid tests, and Sync.",
 ] as const;
 
-export const candidateChanges = [
+const update255Changes = [
   "The leaderboards page is simpler: Targets, EQ presets and the Peak and Dip challenge each have a tab, and the other views and the method are under More views and About these results.",
   "Blind and Open comparisons keep the name and device of the headphone measurement you selected.",
   "Blind and Open comparisons record how many songs your own downvotes took out of your song list, not which ones.",
   "The privacy notice describes both additions.",
 ] as const;
 
+export const candidateChanges = [
+  "Personal tests show Private research and Community separately, and say which one saved if only one of them did.",
+  "Export all saves every Personal run in one file that the site can read back, and offers damaged saved runs as a recovery file.",
+  "Listen opens in the mode you chose with a steady loading frame, and a failed check offers Try again.",
+  "Leaderboards, Research and My collection use the Personal, Blind and Open tab colors, keep the current page in view on phones, and lose a duplicate row of links.",
+] as const;
+
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 255, date: "2026-12-10", title: "Simpler leaderboards and headphone names with comparisons", changes: candidateChanges },
+  { update: 256, date: "2026-12-10", title: "Clearer sharing, one export file and steadier Listen loading", changes: candidateChanges },
+  { update: 255, date: "2026-12-10", title: "Simpler leaderboards and headphone names with comparisons", changes: update255Changes, github: { commit: "e725a32cf697755c8dada2b8ff3540130b6ec975", releaseTag: "update255" } },
   { update: 254, date: "2026-12-09", title: "Guide links, one Sync link and a bigger glossary", changes: update254Changes, github: { commit: "ef2613f49ca66c92e665a5f4cbb191fdeee13cdf", releaseTag: "update254" } },
   { update: 253, date: "2026-12-09", title: "One Play button on Compare EQs and Community", changes: update253Changes, github: { commit: "ed470d4d8d51c603656cd2177328c0053fc5d94d", releaseTag: "update253" } },
   { update: 252, date: "2026-12-09", title: "Waveform zoom in Personal tests and one Play button", changes: update252Changes, github: { commit: "9beb737dcc4164ca16cd490c159fbf0da8bdbeef", releaseTag: "update252" } },

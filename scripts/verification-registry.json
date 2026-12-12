@@ -1097,6 +1097,43 @@
       "scope": "Existing personal contribution status regression assertions; synthetic/source scope in the script"
     },
     {
+      "id": "personal-sharing-outcomes",
+      "path": "scripts/checks/application/check_personal_sharing_outcomes.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "application",
+      "scope": "Personal sharing summary from both permissions and per-destination submission outcomes; synthetic fixtures, no network"
+    },
+    {
+      "id": "personal-export-all",
+      "path": "scripts/checks/application/check_personal_export_all.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "application",
+      "scope": "Personal Export all round trip through parsePersonalRuns: zero, one, several and legacy runs, damaged storage recovery, unreadable storage; generated runs only"
+    },
+    {
+      "id": "shootout-navigation",
+      "path": "scripts/checks/application/check_shootout_navigation.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "application",
+      "scope": "Shell section and page marked from the address on first render, themed Research and collection shortcuts, segmented leaderboard views, route initial tab and view, narrow-row reveal; synthetic renders only"
+    },
+    {
       "id": "personal-passage-optout",
       "path": "scripts/checks/audio/check_personal_passage_optout.mjs",
       "runtime": "node",

@@ -321,3 +321,25 @@ export function parsePersonalRuns(raw: string | null): PersonalRun[] {
   }
   return runs as PersonalRun[];
 }
+
+/** What Export all can offer: the saved runs, the original text of damaged storage, or a read error. */
+export type PersonalRunsExport =
+  | { kind: "runs"; text: string; runs: PersonalRun[] }
+  | { kind: "damaged"; text: string; message: string }
+  | { kind: "unreadable"; message: string };
+/**
+ * Builds the Export all file from browser storage. The file is the saved array written once, so
+ * `parsePersonalRuns(fileText)` reads it back directly; a missing entry exports as `[]`. Damaged content is
+ * returned unchanged for a recovery download, and a storage read failure is an error, never an empty export.
+ */
+export function exportPersonalRuns(read: () => string | null): PersonalRunsExport {
+  let raw: string | null;
+  try { raw = read(); } catch { return { kind: "unreadable", message: "This browser would not let the page read its saved runs, so nothing was exported. Check that site data is allowed, then try again." }; }
+  try {
+    const runs = parsePersonalRuns(raw);
+    return { kind: "runs", text: JSON.stringify(runs, null, 2), runs };
+  } catch (cause) {
+    const reason = cause instanceof SyntaxError ? "it is not valid JSON" : cause instanceof Error ? cause.message.replace(/\.$/, "").toLowerCase() : "it could not be read";
+    return { kind: "damaged", text: raw ?? "", message: `Saved runs could not be exported because ${reason}. You can download the saved text unchanged as recovery data.` };
+  }
+}
