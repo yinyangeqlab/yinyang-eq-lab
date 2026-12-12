@@ -22,13 +22,14 @@ import { moderationIndex, type ModerationEvent } from "@/lib/moderation";
 import NameFilterLab from "@/components/name-filter-lab";
 import { TesterInvites } from "@/components/tester-invites";
 import { listeningPool, musicCandidates as musicTracks } from "@/lib/music-catalog";
+import { contributedMeasurementIndex, runHeadphone } from "@/lib/run-headphone";
 
 type Target = SubmissionIdentity & { id: string; name: string; creator: string; status?: string; createdAt?: number | null; curveKind?: string; submissionKind?: string; headphoneType?: string | null };
 type Vote = SubmissionIdentity & { id: string; winnerId: string; loserId: string; voterId: string; createdAt: number; testMode: string; headphoneType: string | null; songTitle: string | null; songArtist: string | null; songAlbum: string | null; recordingId: string | null; reasonSide: string | null; reasonTags: string | null; otherReason: string | null };
 type Feedback = SubmissionIdentity & { id: string; participantId: string; comparisonId: string; testMode: string; headphoneType: string; side: string; targetAId: string; targetBId: string; reasonTags: string; otherReason: string | null; songTitle: string | null; songArtist: string | null; songAlbum: string | null; createdAt: number; reviewStatus: string };
 type OpenChoice = SubmissionIdentity & { id: string; participantId: string; targetAId: string; targetBId: string; result: string; testMode: string; headphoneType: string; songTitle: string | null; songArtist: string | null; songAlbum: string | null; createdAt: number };
-type ListeningRun = SubmissionIdentity & { id: string; voterId: string; testMode: string; headphoneType: string; targetAId: string; targetBId: string; targetAName: string; targetBName: string; result: string; intervals: string; heardA: number; heardB: number; overlapSeconds: number; songTitle: string | null; songArtist: string | null; songAlbum: string | null; createdAt: number };
-type ResearchMeasurement = SubmissionIdentity & { id: string; contributorId: string; name: string; device: string; type: string; rig: string; fit: string; driverType: string | null; nozzleDiameterMm: number | null; files: string; createdAt: number };
+type ListeningRun = SubmissionIdentity & { id: string; voterId: string; testMode: string; headphoneType: string; measurementId: string | null; researchContext: string | null; targetAId: string; targetBId: string; targetAName: string; targetBName: string; result: string; intervals: string; heardA: number; heardB: number; overlapSeconds: number; songTitle: string | null; songArtist: string | null; songAlbum: string | null; createdAt: number };
+type ResearchMeasurement = SubmissionIdentity & { id: string; contributorId: string; localId: string; name: string; device: string; type: string; rig: string; fit: string; driverType: string | null; nozzleDiameterMm: number | null; files: string; createdAt: number };
 type PreferenceExport = SubmissionIdentity & { id: string; targetName: string; targetCreator: string; measurementName: string | null; exportKind: string; format: string; filename: string; contents: string; settings: string; curve: string; bands: number | null; method: string | null; priority: string | null; preamp: number | null; rms: number | null; filters: string | null; createdAt: number };
 type MusicVote = SubmissionIdentity & { userId: string; userName: string; trackUrl: string; choice: string; updatedAt: number };
 type SongSuggestion = SubmissionIdentity & { id: string; title: string; artist: string; album: string; note: string; createdAt: number };
@@ -153,6 +154,7 @@ export default function OwnerResearch() {
     return [...map.values()].map(group => ({ ...group.row, ...group, id: group.id }));
   }, [data, inScope]);
   const runs = useMemo(() => (data?.listeningRuns ?? []).filter(inScope).sort(newest), [data, inScope]);
+  const measurementIndex = useMemo(() => contributedMeasurementIndex(data?.researchMeasurements ?? []), [data]);
   const target = (id: string) => targetName(id) || id;
   const choices = [
     ...filteredVotes.map(row => ({
@@ -240,10 +242,12 @@ export default function OwnerResearch() {
           recordColumn,
         ]} />
         <h3>Completed listening runs</h3>
+        <p>Headphone used shows the name, device and rig saved with the trial. Trials from before names were saved show a name only when the listener also contributed that measurement; otherwise just the measurement’s browser ID and rig, or nothing if none was selected.</p>
         <AdminTable label="Completed listening runs" rows={runs} rowKey={byId} initialSort={latestFirst} columns={[
           adminDate<ListeningRun>("Completed", row => row.createdAt), ...identityColumns<ListeningRun>(), ...songColumns,
           { key: "mode", label: "Mode", value: row => row.testMode },
           { key: "headphone", label: "Headphone type", value: row => row.headphoneType },
+          { key: "headphoneUsed", label: "Headphone used", value: row => runHeadphone(row, measurementIndex) },
           { key: "a", label: "Sample A", value: row => targetDisplayName(row.targetAId,row.targetAName) },
           { key: "b", label: "Sample B", value: row => targetDisplayName(row.targetBId,row.targetBName) },
           { key: "result", label: "Choice", value: row => row.result.toUpperCase() },

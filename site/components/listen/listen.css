@@ -19,7 +19,8 @@
 .yy-listen [hidden] { display: none !important; }
 
 .yy-listen-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--yy-space-2) var(--yy-space-4); }
-.yy-listen-summary { display: flex; align-items: center; gap: var(--yy-space-2); min-width: 0; }
+/* The summary arrives after the session loads; keep its row from the first paint so the stage does not drop. */
+.yy-listen-summary { display: flex; align-items: center; gap: var(--yy-space-2); min-width: 0; min-height: var(--yy-control); }
 .yy-listen-summary .yy-button { max-width: min(60vw, 22rem); }
 .yy-listen-summary .yy-button svg { flex: none; }
 .yy-listen-summary .yy-button { justify-content: flex-start; }
@@ -115,6 +116,12 @@
 .yy-more { border-top: 1px solid var(--yy-line); }
 .yy-more summary { min-height: var(--yy-control); display: flex; align-items: center; color: var(--yy-text-dim); font-size: var(--yy-text-sm); cursor: pointer; border-radius: 4px; }
 .yy-more p { margin: 0 0 var(--yy-space-2); color: var(--yy-text-dim); font-size: var(--yy-text-sm); overflow-wrap: anywhere; }
+/* Sharing summary: one label when both permissions agree, a wrapping pair when they differ. */
+.yy-more summary:has(.yy-sharing-labels) { flex-wrap: wrap; column-gap: .35em; padding-block: var(--yy-space-1); }
+/* The explanation replaces "Checking…" once both permissions are read; hold room for it so Start does not move. */
+.yy-sharing-row small { min-height: 2lh; }
+.yy-sharing-labels { display: inline-flex; flex-wrap: wrap; gap: 2px var(--yy-space-2); color: var(--yy-text); }
+.yy-sharing-labels > span + span::before { content: "·"; margin-right: var(--yy-space-2); color: var(--yy-text-dim); }
 .yy-picklist { display: grid; gap: 2px; max-height: 14rem; overflow: auto; border: 1px solid var(--yy-line); border-radius: var(--yy-radius-md); padding: var(--yy-space-1); }
 .yy-picklist button { display: flex; justify-content: space-between; gap: var(--yy-space-3); min-height: var(--yy-control); align-items: center; padding: 0 var(--yy-space-3); border: 0; border-radius: var(--yy-radius-sm); background: transparent; color: var(--yy-text); font: 500 var(--yy-text-sm) / 1.2 var(--yy-font); text-align: left; cursor: pointer; }
 .yy-picklist button small { color: var(--yy-text-dim); }
@@ -135,6 +142,8 @@
 /* Phones: keep A, B, Play and the ballot on one screen, including short ones. */
 @media (max-width: 600px) {
   .yy-listen { --listen-gap: var(--yy-space-2); padding-top: var(--yy-space-2); }
+  .yy-listen-summary { flex-basis: 100%; }
+  .yy-sharing-row small { min-height: 3lh; }
   .yy-listen-summary .yy-button { padding-inline: var(--yy-space-2); max-width: 44vw; font-size: var(--yy-text-sm); }
   .yy-segmented a { padding-inline: var(--yy-space-3); }
   .yy-wave { height: 52px; }

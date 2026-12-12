@@ -110,13 +110,18 @@ export type SubmissionIdentity = {
   accountId?: string | null;
   browserId?: string | null;
   linkedDeviceId?: string | null;
+  /** The one account this browser's linked submissions belong to, when this submission has no link of its own. */
+  matchedAccountId?: string | null;
+  matchedNickname?: string | null;
 };
 
 export function identityColumns<T extends SubmissionIdentity>(displayName?: (row: T) => string | null | undefined): AdminColumn<T>[] {
-  const username = (row: T) => row.listenerNickname || displayName?.(row) || (row.accountId ? "No nickname" : "No account link");
+  const username = (row: T) => row.listenerNickname || displayName?.(row) || row.matchedNickname || (row.accountId || row.matchedAccountId ? "No nickname" : "No account link");
+  const matched = (row: T) => !row.accountId && row.matchedAccountId ? row.matchedAccountId : null;
   return [
-    { key: "username", label: "Username", value: username, search: row => row.accountId,
-      render: row => <>{username(row)}{row.accountId && <small className="admin-id"><code>{row.accountId}</code></small>}</> },
+    { key: "username", label: "Username", value: username, search: row => [row.accountId, matched(row), matched(row) && "matched by browser ID"].filter(Boolean).join(" "),
+      render: row => <>{username(row)}{row.accountId && <small className="admin-id"><code>{row.accountId}</code></small>}
+        {matched(row) && <small className="admin-id">Matched by browser ID · <code>{matched(row)}</code></small>}</> },
     { key: "browser", label: "Browser ID", value: row => row.browserId || row.linkedDeviceId || "Not recorded",
       search: row => row.browserId ? "" : row.linkedDeviceId ? "linked device" : "not recorded",
       render: row => row.browserId ? <code className="admin-id">{row.browserId}</code> : row.linkedDeviceId ? <><code className="admin-id">{row.linkedDeviceId}</code><small>Linked account device</small></> : "Not recorded" },

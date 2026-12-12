@@ -2,6 +2,7 @@ import { eq, isNotNull } from "drizzle-orm";
 import { env } from "cloudflare:workers";
 import { ownerAccessResponse } from "@/lib/owner-access";
 import { getDb } from "@/db";
+import { singleAccountBrowsers } from "@/lib/browser-nickname";
 import { communityPersonalChoices, communityReferenceAssignments, communityReferenceBlocks, comparisonChoices, deletionDailyTotals, feedbackSubmissions, listeningRuns, moderationEvents, musicVotes, personalResearchChoices, preferenceExports, researchMeasurements, suggestions, targets, votes } from "@/db/schema";
 
 const headers = { "Cache-Control": "private, no-store", Vary: "Cookie" };
@@ -53,10 +54,19 @@ export async function GET(request: Request) {
     ]);
     const ownership = new Map(owners.results.map(row => [`${row.record_kind}:${row.record_id}`, row]));
     const nicknames = new Map(profiles.results.map(row => [row.subject_id, row.nickname]));
+    // A browser whose linked submissions all belong to one account names its unlinked submissions too.
+    const linksFor = <T extends {id:string}>(kind: string, rows: T[], browserId: (row: T) => string) =>
+      rows.map(row => ({ browserId: browserId(row), accountId: ownership.get(`${kind}:${row.id}`)?.subject_id }));
+    const browserLinks = [...linksFor("vote", voteRows, row => row.voterId), ...linksFor("feedback", feedbackRows, row => row.participantId),
+      ...linksFor("open", openChoices, row => row.participantId), ...linksFor("run", runRows, row => row.voterId),
+      ...linksFor("measurement", measurementRows, row => row.contributorId)];
+    const browserAccounts = singleAccountBrowsers(browserLinks);
     function attribution(kind: string, id: string, browserId: string | null = null, fallbackAccountId: string | null = null) {
       const owner = ownership.get(`${kind}:${id}`);
       const accountId = fallbackAccountId ?? owner?.subject_id ?? null;
+      const matchedAccountId = !accountId && browserId ? browserAccounts.get(browserId) ?? null : null;
       return { accountId, listenerNickname: accountId ? nicknames.get(accountId) ?? null : null, browserId,
+        matchedAccountId, matchedNickname: matchedAccountId ? nicknames.get(matchedAccountId) ?? null : null,
         linkedDeviceId: !browserId && accountId === owner?.subject_id ? owner?.linked_device_id ?? null : null };
     }
     const named = <T extends {id:string}>(kind:string, rows:T[], browserId?: (row:T) => string) =>

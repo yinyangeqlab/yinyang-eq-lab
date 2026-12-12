@@ -20,8 +20,8 @@ import SetupAutoHideNote from "@/components/setup-auto-hide-note";
 import BeforeYouListen from "@/components/before-you-listen";
 import TournamentModeTabs from "@/components/tournament-mode-tabs";
 import ResearchMusicSource from "@/components/research-music-source";
-import { Check, Shuffle, Headphones, AudioLines, ListChecks } from "lucide-react";
-import { isPersonalAreaSection, PERSONAL_AREA_TABS, PERSONAL_AREA_TITLE } from "@/lib/personal-area";
+import { Check, Shuffle } from "lucide-react";
+import { isPersonalAreaSection, PERSONAL_AREA_TITLE } from "@/lib/personal-area";
 import { OwnerUtilityLink } from "@/components/aura-nav-link";
 import SiteUtilityLinks from "@/components/site-utility-links";
 import Link from "next/link";
@@ -29,6 +29,8 @@ import { useSearchParams } from "next/navigation";
 import SongSuggestions from "@/components/song-suggestions";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { navigateFresh } from "@/lib/browser-navigation";
+import { revealCurrent } from "@/lib/reveal-current";
+import "@/components/kit/kit.css";
 
 import RankingChangeExplanation from "@/components/ranking-change-explanation";
 import EqPresetRankings from "@/components/eq-preset-rankings";
@@ -96,7 +98,7 @@ function QuerySection({onChange, onRankingsViewChange}: {
     function syncRankingsView() {
       // Older Finder links opened practice using only the section anchor.
       const legacyPracticeLink = !view && window.location.hash === "#ear-practice-rankings";
-      onRankingsViewChange(view === "practice" || legacyPracticeLink ? "practice" : "targets");
+      onRankingsViewChange(view === "practice" || legacyPracticeLink ? "practice" : view === "presets" ? "presets" : "targets");
     }
     syncRankingsView();
     window.addEventListener("hashchange", syncRankingsView);
@@ -113,8 +115,13 @@ function RemovalControls({ row, requests, busy, onRequest, onCancel }: { row: Ta
     : <><small className="footnote">Approved and public.{declined ? " Your last removal request was declined." : ""}</small><button type="button" disabled={busy} onClick={() => onRequest(row)}>Request removal</button></>;
 }
 
-export default function Home() {
-  const { acknowledgeSoundCheck, addMeasurement, allTargets, applyNotice, applyOpenPair, browseMeasurements, browseRequest, busy, cancelRemoval, changePassageRequirement, changeSection, changeTestMode, checkRate, checkSd, chooseHeadphoneType, chooseMeasurement, clearMeasurement, closeTargetEditor, closeVoteData, companionOnly, continueButton, creator, csv, curveKind, deleteMeasurement, describeOpen, description, dontShowSoundPrompt, draftPending, edgeExpanded, exportTargetId, feedbackNonce, fileName, finishBlindTest, flashApplyNotice, handleHeard, headphoneType, heard, importCatalogMeasurement, lastActivity, lastResearchSource, levelMatchPassage, listenSide, listenToPassage, listenToSide, localTargets, loudnessTarget, measurementEditId, measurementEditorOpened, measurementId, measurements, message, modePreview, musicPanelRef, musicPlaying, musicSourceReady, musicWasPlayed, name, nextPair, onComparisonShortcut, onMusicPlayback, openFeedbackId, openTargetEditor, openTargets, pair, parentTargetId, passageQualified, passageRequired, pendingSoundAction, pickA, pickB, playbackTargets, poolCountDetail, previewMode, randomizeAndCompare, randomizeDraftBoth, rankMode, rankProtocol, rankQuery, rankType, rankingsView, referenceSystem, refresh, removalRequests, removeBrowserTrial, removePrivateTarget, removedLocalTarget, requestRemoval, requireMeasurement, research, researchComparisonId, researchError, researchLoading, researchSharing, revealed, reviewVoteData, selectedChoice, selectedMeasurement, sessionExpired, sessionFinished, sessionNow, sessionSummary, sessionTrials, setAutomaticMatchVisibility, setCompanionOnly, setCreator, setCsv, setCurveKind, setDescribeOpen, setDescription, setDontShowSoundPrompt, setEdgeExpanded, setExportTargetId, setFileName, setListenSide, setLoudnessTarget, setMeasurementEditId, setMessage, setMusicSourceReady, setName, setParentTargetId, setPickA, setPickB, setPreviewMode, setRankMode, setRankProtocol, setRankQuery, setRankType, setRankingsView, setReferenceSystem, setReviewVoteData, setSoundPrompt, setSubmissionKind, setTab, setTargetVisibility, setupCollapsed, sharedAdmin, showCurves, showSavedMeasurements, soundPrompt, sourceCurves, startNewBlindTest, startTestMode, submissionKind, submissionsEnabled, submitTarget, suggestions, switchSide, tab, targetAddButtonRef, targetEditorOpen, targetNameInputRef, targetVisibility, targets, testMode, testPool, toggleCurves, toggleSetup, trialId, trials, undoPrivateTargetRemoval, updateMeasurement, upload, visibleMode, vote, voteDataAccepted, voteHold, voteLocked, withdrawTarget } = useBlindOpenSession();
+/** The tab and leaderboard view the address asks for, so the first render (and the server's HTML) shows the right page. */
+export type InitialSection = { tab: Tab; rankingsView: RankingsView };
+
+export default function Home({ initial }: { initial?: InitialSection }) {
+  const { acknowledgeSoundCheck, addMeasurement, allTargets, applyNotice, applyOpenPair, browseMeasurements, browseRequest, busy, cancelRemoval, changePassageRequirement, changeSection, changeTestMode, checkRate, checkSd, chooseHeadphoneType, chooseMeasurement, clearMeasurement, closeTargetEditor, closeVoteData, companionOnly, continueButton, creator, csv, curveKind, deleteMeasurement, describeOpen, description, dontShowSoundPrompt, draftPending, edgeExpanded, exportTargetId, feedbackNonce, fileName, finishBlindTest, flashApplyNotice, handleHeard, headphoneType, heard, importCatalogMeasurement, lastActivity, lastResearchSource, levelMatchPassage, listenSide, listenToPassage, listenToSide, localTargets, loudnessTarget, measurementEditId, measurementEditorOpened, measurementId, measurements, message, modePreview, musicPanelRef, musicPlaying, musicSourceReady, musicWasPlayed, name, nextPair, onComparisonShortcut, onMusicPlayback, openFeedbackId, openTargetEditor, openTargets, pair, parentTargetId, passageQualified, passageRequired, pendingSoundAction, pickA, pickB, playbackTargets, poolCountDetail, previewMode, randomizeAndCompare, randomizeDraftBoth, rankMode, rankProtocol, rankQuery, rankType, rankingsView, referenceSystem, refresh, removalRequests, removeBrowserTrial, removePrivateTarget, removedLocalTarget, requestRemoval, requireMeasurement, research, researchComparisonId, researchError, researchLoading, researchSharing, revealed, reviewVoteData, selectedChoice, selectedMeasurement, sessionExpired, sessionFinished, sessionNow, sessionSummary, sessionTrials, setAutomaticMatchVisibility, setCompanionOnly, setCreator, setCsv, setCurveKind, setDescribeOpen, setDescription, setDontShowSoundPrompt, setEdgeExpanded, setExportTargetId, setFileName, setListenSide, setLoudnessTarget, setMeasurementEditId, setMessage, setMusicSourceReady, setName, setParentTargetId, setPickA, setPickB, setPreviewMode, setRankMode, setRankProtocol, setRankQuery, setRankType, setRankingsView, setReferenceSystem, setReviewVoteData, setSoundPrompt, setSubmissionKind, setTab, setTargetVisibility, setupCollapsed, sharedAdmin, showCurves, showSavedMeasurements, soundPrompt, sourceCurves, startNewBlindTest, startTestMode, submissionKind, submissionsEnabled, submitTarget, suggestions, switchSide, tab, targetAddButtonRef, targetEditorOpen, targetNameInputRef, targetVisibility, targets, testMode, testPool, toggleCurves, toggleSetup, trialId, trials, undoPrivateTargetRemoval, updateMeasurement, upload, visibleMode, vote, voteDataAccepted, voteHold, voteLocked, withdrawTarget } = useBlindOpenSession(initial);
+  const rankingsViews = useRef<HTMLElement>(null);
+  useEffect(() => revealCurrent(rankingsViews.current), [rankingsView]);
   // Listening moved to /listen. This page keeps the saved-items and ranking tabs; going back to listening leaves it.
   const leftListening = useRef(false);
   useEffect(() => { if (tab !== "shootout") leftListening.current = true; else if (leftListening.current) navigateFresh(`/listen?mode=${testMode}`); }, [tab, testMode]);
@@ -134,13 +141,21 @@ export default function Home() {
   {tab === "shootout" && revealed && pair && selectedMeasurement && <section className="post-shootout-eq"><label>Make EQ settings for<select value={pair.includes(exportTargetId)?exportTargetId:pair[0]} onChange={event=>setExportTargetId(event.target.value)}>{pair.map((id,index)=><option key={`${id}-${index}`} value={id}>{allTargets.find(t=>t.id===id)?.name || "Target"}</option>)}</select></label>{(()=>{const chosen=playbackTargets.find(t=>t.id===(pair.includes(exportTargetId)?exportTargetId:pair[0]));return chosen?.points.length?<EqRunExports onCompare={()=>musicPanelRef.current?.stop()} measurement={selectedMeasurement} target={chosen}/>:null;})()}</section>}
   {tab === "rankings" && <>
     <ResearchHeader section="rankings"/>
-    <nav className="rankings-views" aria-label="Leaderboard views">
-      <Link href="/shootout?tab=rankings&view=targets" scroll={false} aria-current={rankingsView === "targets" ? "page" : undefined}>Targets &amp; EQ presets</Link>
-      <Link href="/shootout?tab=rankings&view=practice" scroll={false} aria-current={rankingsView === "practice" ? "page" : undefined}>Peak and Dip Ranked Listening Challenge</Link>
+    <nav className="yy-segmented rankings-views" aria-label="Leaderboard views" ref={rankingsViews}>
+      <Link href="/shootout?tab=rankings&view=targets" scroll={false} aria-current={rankingsView === "targets" ? "page" : undefined}>Targets</Link>
+      <Link href="/shootout?tab=rankings&view=presets" scroll={false} aria-current={rankingsView === "presets" ? "page" : undefined}>EQ presets</Link>
+      <Link href="/shootout?tab=rankings&view=practice" scroll={false} aria-current={rankingsView === "practice" ? "page" : undefined}>Peak and Dip challenge</Link>
     </nav>
+    {rankingsView !== "practice" && <div className="ranking-device-filter">
+      <span id="ranking-device-label">Device type</span>
+      <div className="rank-tabs" role="group" aria-labelledby="ranking-device-label">
+        {rankingDeviceFilters.map(({value, label}) => <button key={value} type="button" className={rankType === value ? "active" : ""} aria-pressed={rankType === value} onClick={() => setRankType(value)}>{label}</button>)}
+      </div>
+    </div>}
+    {rankingsView === "presets" && <div className="rankings-deck"><div className="rankings-columns rankings-single"><EqPresetRankings device={rankType}/></div></div>}
     {rankingsView === "practice" && <EarPracticeLeaderboard/>}
   </>}
-  {tab === "rankings" && rankingsView !== "practice" && (() => {
+  {tab === "rankings" && rankingsView === "targets" && (() => {
     const view = rankProtocol === "free" ? research?.freeListening
       : rankProtocol === "all" ? research?.allFitters ?? research
       : rankProtocol === "legacy" ? research?.allFitters?.protocols?.legacy ?? research?.protocols?.legacy
@@ -152,66 +167,67 @@ export default function Home() {
     const targetById = new Map(targets.map(target => [target.id, target]));
     const shown = rankQuery.trim() ? searchRows(rows, rankQuery, matches).sort((a, b) => positions.get(a.id)! - positions.get(b.id)!) : rows;
     const awaiting = searchRows(targets.filter(row => isCatalogAutoEqTarget(row.id) && !positions.has(row.id)), rankQuery, matches);
-     const countComparisons = (entries: Ranked[] = []) => entries.reduce((n, row) => n + row.comparisons, 0) / 2; const voteCount = countComparisons(rows); const verifiedCount = countComparisons(rowsFor("verified")); const descriptions = { random: "Blind comparisons using recordings from the Listening Pool.", bring: "Blind comparisons using listeners’ own stereo music. Audio stays on their device; sharing song details is optional.", all: "Combined blind votes from both music sources. Accepted comparisons include repeats and ties. Each participant group has bounded total influence; checks are diagnostics.", verified: "Blind comparisons using the same file across at least two participant groups, identified by valid SHA-256 fingerprints. Song tags and chosen passages may differ." }; return <>
-    <div className="ranking-device-filter">
-      <span id="ranking-device-label">Device type</span>
-      <div className="rank-tabs" role="group" aria-labelledby="ranking-device-label">
-        {rankingDeviceFilters.map(({value, label}) => <button key={value} type="button" className={rankType === value ? "active" : ""} aria-pressed={rankType === value} onClick={() => setRankType(value)}>{label}</button>)}
-      </div>
-    </div>
-    <div className="rankings-deck"><div className="rankings-columns">
+    const countComparisons = (entries: Ranked[] = []) => entries.reduce((n, row) => n + row.comparisons, 0) / 2; const voteCount = countComparisons(rows); const verifiedCount = countComparisons(rowsFor("verified"));
+    const protocolNames = { all: "All blind tests", current: "Matched A/B passage", legacy: "Earlier tests", free: "Free Listening · Rapid Shootout" };
+    const musicNames = { all: "all music", random: "Listening Pool", bring: "listeners’ own music", verified: "same file across listeners" };
+    const customView = rankProtocol !== "all" || rankMode !== "all";
+    const descriptions = { random: "Blind comparisons using recordings from the Listening Pool.", bring: "Blind comparisons using listeners’ own stereo music. Audio stays on their device; sharing song details is optional.", all: "Combined blind votes from both music sources. Accepted comparisons include repeats and ties. Each participant group has bounded total influence; checks are diagnostics.", verified: "Blind comparisons using the same file across at least two participant groups, identified by valid SHA-256 fingerprints. Song tags and chosen passages may differ." }; return <>
+    <div className="rankings-deck"><div className="rankings-columns rankings-single">
     <section className="target-rankings-panel" aria-labelledby="target-rankings-title">
     <div className="ranking-heading">
       <h2 id="target-rankings-title" className="research-section-title">Target leaderboard</h2>
+      <p className="ranking-lead">Listeners hear two targets without knowing which is which and pick the one they prefer. Targets picked more often score higher.</p>
     </div>
-    <div className="ranking-cohort-shortcuts">
-      <div className="rank-tabs" role="group" aria-label="Target leaderboard views">
-        <button type="button" aria-pressed={rankProtocol === "all" && rankMode === "all"}
-          onClick={() => { setRankProtocol("all"); setRankMode("all"); }}>All results</button>
-        <button type="button" aria-pressed={rankProtocol === "current" && rankMode === "all"}
-          onClick={() => { setRankProtocol("current"); setRankMode("all"); }}>Matched A/B</button>
-        {Boolean((research?.allFitters ?? research)?.protocols?.legacy.all.voteCount) &&
-          <button type="button" aria-pressed={rankProtocol === "legacy" && rankMode === "all"}
-            onClick={() => { setRankProtocol("legacy"); setRankMode("all"); }}>Earlier results</button>}
-      </div>
-      <div className="ranking-cohort-context">
-        <span className="count-pill" aria-live="polite">{voteCount} QUALIFIED {voteCount === 1 ? "COMPARISON" : "COMPARISONS"}</span>
-      </div>
+    <div className="ranking-cohort-context">
+      <span className="count-pill" aria-live="polite">{voteCount} {voteCount === 1 ? "comparison" : "comparisons"}</span>
+      <span className="ranking-current-view">{protocolNames[rankProtocol]} · {musicNames[rankMode]}</span>
     </div>
-    <div className="ranking-filters" role="group" aria-label="Filter target results">
-      <div className="ranking-filter-group ranking-protocol">
-        <label htmlFor="ranking-protocol">Test version</label>
-        <select id="ranking-protocol" value={rankProtocol} onChange={event => setRankProtocol(event.target.value as typeof rankProtocol)}>
-          <option value="all">Matched and earlier tests</option>
-          <option value="current">Matched A/B passage</option>
-          <option value="legacy">Earlier tests</option>
-          <option value="free">Free Listening · Rapid Shootout</option>
-        </select>
-      </div>
-      <div className="ranking-filter-group ranking-music-filter">
-        <span id="ranking-music-source">Music source</span>
-        <div className="rank-tabs" role="group" aria-labelledby="ranking-music-source">
-          <button type="button" className={rankMode === "all" ? "active" : ""} aria-pressed={rankMode === "all"} onClick={() => setRankMode("all")}>Combined</button>
-          <button type="button" className={rankMode === "random" ? "active" : ""} aria-pressed={rankMode === "random"} onClick={() => setRankMode("random")}>Listening Pool</button>
-          <button type="button" className={rankMode === "bring" ? "active" : ""} aria-pressed={rankMode === "bring"} onClick={() => setRankMode("bring")}>Bring Your Own</button>
-          <button type="button" className={rankMode === "verified" ? "active" : ""} aria-pressed={rankMode === "verified"} onClick={() => setRankMode("verified")}>
-            Same file across listeners · {verifiedCount} {verifiedCount === 1 ? "comparison" : "comparisons"}
-          </button>
+    <details className="ranking-target-options" open={customView || undefined}>
+      <summary>More views</summary>
+      <p>The default view uses every eligible blind test. These views show the same rankings from a subset of tests.</p>
+      <div className="ranking-filters" role="group" aria-label="Filter target results">
+        <div className="ranking-filter-group ranking-protocol">
+          <label htmlFor="ranking-protocol">Test version</label>
+          <select id="ranking-protocol" value={rankProtocol} onChange={event => setRankProtocol(event.target.value as typeof rankProtocol)}>
+            <option value="all">All blind tests</option>
+            <option value="current">Matched A/B passage</option>
+            <option value="legacy">Earlier tests</option>
+            <option value="free">Free Listening · Rapid Shootout</option>
+          </select>
+        </div>
+        <div className="ranking-filter-group ranking-music-filter">
+          <span id="ranking-music-source">Music source</span>
+          <div className="rank-tabs" role="group" aria-labelledby="ranking-music-source">
+            <button type="button" className={rankMode === "all" ? "active" : ""} aria-pressed={rankMode === "all"} onClick={() => setRankMode("all")}>All music</button>
+            <button type="button" className={rankMode === "random" ? "active" : ""} aria-pressed={rankMode === "random"} onClick={() => setRankMode("random")}>Listening Pool</button>
+            <button type="button" className={rankMode === "bring" ? "active" : ""} aria-pressed={rankMode === "bring"} onClick={() => setRankMode("bring")}>Bring Your Own</button>
+            <button type="button" className={rankMode === "verified" ? "active" : ""} aria-pressed={rankMode === "verified"} onClick={() => setRankMode("verified")}>
+              Same file across listeners · {verifiedCount} {verifiedCount === 1 ? "comparison" : "comparisons"}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
-    <details className="ranking-target-options">
-      <summary>How these rankings work</summary>
+      {customView && <button type="button" className="ranking-reset" onClick={event => { event.currentTarget.closest("details")?.querySelector("summary")?.focus(); setRankProtocol("all"); setRankMode("all"); }}>Back to the default view</button>}
+    </details>
+    <label className="ranking-search">Search target rankings<input type="search" className="target-search-input" value={rankQuery} onChange={event => setRankQuery(event.currentTarget.value)} placeholder="Name or creator"/></label><div className="ranking-head" aria-hidden="true"><span>Target</span><span>Wins / losses / ties</span><span>Score</span></div><div className="ranking-list">{shown.length ? shown.map(t => <div className="ranking-row" key={t.id}><div className="rank-name"><span className="rank-number">{String(positions.get(t.id)).padStart(2, "0")}</span><div><strong>{t.name}</strong><small>by {t.creator} </small>{targetById.get(t.id) && <TargetCurveDownloads target={targetById.get(t.id)!}/>}</div></div><span className="record">{t.wins} W / {t.losses} L / {t.ties} T<small className="ranking-provisional">{t.listeners} participant group{t.listeners === 1 ? "" : "s"} · {t.comparisons} comparison{t.comparisons===1?"":"s"}</small></span><strong className="rating">{Math.round(t.rating)}<small className="ranking-deviation" title="Model uncertainty (one standard deviation)">± {Math.round(t.sd)}</small>{t.listeners < 20 && <small className="ranking-provisional">Early result</small>}</strong></div>) : <div className="empty compact">{researchLoading ? "Loading research results…" : researchError ? <><span role="alert">{researchError}</span><button type="button" onClick={() => void refresh()}>Try again</button></> : rankQuery.trim() ? "No ranked targets match this search." : "No comparisons match these filters yet. Try another music source or headphone category."}</div>}</div>{!researchLoading && !researchError && awaiting.length > 0 && <details className="ranking-awaiting" open={rankQuery.trim() ? true : undefined}><summary>AutoEq targets awaiting ranked comparisons in this view ({awaiting.length})</summary><ul>{awaiting.map(row => <li key={row.id}><Link href={`/preference-tuning?target=${row.id}`}>{row.name}</Link><small>{row.creator}</small><TargetCurveDownloads target={row}/></li>)}</ul></details>}{rankMode === "verified" && <p className="footnote">Same file means matching valid SHA-256 file fingerprints across at least two participant groups, including eligible ties. Song tags and recording IDs do not have to match. It matches file bytes, not audio across different encodings: re-encoding or changing embedded tags can change the hash. It does not require the same passage across groups or prove that distinct people listened.</p>}
+    <details className="ranking-about">
+      <summary>About these results</summary>
+      <p>Results are early and can change as more people take part. With few comparisons, the order may not be clear yet. Each listener group counts the same in total, and a tie counts as half a pick for each side. The ± number is the model’s uncertainty: a smaller number means the score is more settled, not that everyone agrees. “Early result” marks a target that fewer than 20 listener groups have compared.</p>
+      <h3>This view</h3>
       <p>{descriptions[rankMode]}</p>
-      <RankingChangeExplanation/>
-      {rankProtocol === "current" && <aside className="ranking-protocol-note" aria-label="Why we recommend matched A/B passages"><h2>Matched A/B passage — recommended research view</h2><p>We prioritize these comparisons because A and B include the same musical passage, providing better control over differences caused by the music. This uses eligible comparisons where both targets were heard over the same passage.</p><p>Our five-second minimum is a practical site rule, not a research-validated guarantee of accuracy. Results remain exploratory.</p><details><summary>Research basis and limits</summary><p><a href="https://www.itu.int/dms_pubrec/itu-r/rec/bs/R-REC-BS.1116-3-201502-I%21%21PDF-E.pdf" target="_blank" rel="noreferrer">ITU-R BS.1116-3, §4.2 and §6</a> recommends closely time-aligned stimuli and rapid switching, and describes typical excerpts of 10–25 seconds. We apply the principle of matching the material; this community preference test does not implement the complete ITU procedure or claim ITU compliance. <a href="https://www.itu.int/dms_pubrec/itu-r/rec/bs/R-REC-BS.1284-2-201901-I%21%21PDF-E.pdf" target="_blank" rel="noreferrer">ITU-R BS.1284-2, §5.2.1</a> also describes paired comparisons using repeated presentations of the same programme sequence. These recommendations support our design rationale, rather than validating this website’s particular threshold or scoring model. Playback records cannot verify attention, headphone use, or listening conditions. Earlier tests remain available through the other filter options.</p></details></aside>}<p className="ranking-summary-note">Exploratory results. Small samples may not establish a clear order; score ranges depend on the model.</p><details className="ranking-research" open={rankMode === "verified"}><summary>Research subsets</summary><p>These filters include eligible comparisons from both Listening Pool and Bring Your Own, including ties. “Same file across listeners” requires matching valid SHA-256 file fingerprints across at least two participant groups. Song tags and recording IDs are descriptive; missing or different tags do not prevent a file match. “Matched A/B passage” checks common source audio within each comparison. All counts follow the selected test version and headphone type; different listeners may choose different passages.</p></details><details className="ranking-method"><summary>How these exploratory scores work</summary><p>Targets are ordered by estimated score. The fractional Bradley–Terry scoring model starts at 1500 with a 350 SD prior. Within each participant group and target pair, all repeats enter an average and ties count one half. Each participant group has total weight one, shared across its distinct pairs. Check outcomes are diagnostic and do not weight preferences.</p><p>Authenticated account ownership groups sessions where available; older records fall back to browser IDs. Admin and hidden test activity is excluded. None of these groups establishes a unique person. The displayed SD and model range are conditional on this scoring method and prior. They are not listener-cluster confidence intervals, do not establish a population preference, and do not resolve headphone, recording or listening-condition differences.</p><p>Earlier tests remain available as exploratory data. The matched A/B passage view requires a matching completed listening record, at least five seconds per side and five seconds of common source audio. Recorded playback still cannot prove attention or headphone use.</p></details></details>
-    <label className="ranking-search">Search target rankings<input type="search" className="target-search-input" value={rankQuery} onChange={event => setRankQuery(event.currentTarget.value)} placeholder="Name or creator"/></label><div className="ranking-head"><span>RANK / TARGET</span><span>RECORD</span><span>SCORE ± MODEL SD</span></div><div className="ranking-list">{shown.length ? shown.map(t => <div className="ranking-row" key={t.id}><div className="rank-name"><span className="rank-number">{String(positions.get(t.id)).padStart(2, "0")}</span><div><strong>{t.name}</strong><small>by {t.creator} </small>{targetById.get(t.id) && <TargetCurveDownloads target={targetById.get(t.id)!}/>}</div></div><span className="record">{t.wins} W / {t.losses} L / {t.ties} T<small className="ranking-provisional">{t.listeners} participant group{t.listeners === 1 ? "" : "s"} · {t.comparisons} comparison{t.comparisons===1?"":"s"}</small></span><strong className="rating">{Math.round(t.rating)}<small className="ranking-deviation">± {Math.round(t.sd)} SD</small>{t.listeners < 20 && <small className="ranking-provisional">Exploratory · limited groups</small>}</strong></div>) : <div className="empty compact">{researchLoading ? "Loading research results…" : researchError ? <><span role="alert">{researchError}</span><button type="button" onClick={() => void refresh()}>Try again</button></> : rankQuery.trim() ? "No ranked targets match this search." : "No comparisons match these filters yet. Try another music source or headphone category."}</div>}</div>{!researchLoading && !researchError && awaiting.length > 0 && <details className="ranking-awaiting" open={rankQuery.trim() ? true : undefined}><summary>AutoEq targets awaiting ranked comparisons in this view ({awaiting.length})</summary><ul>{awaiting.map(row => <li key={row.id}><Link href={`/preference-tuning?target=${row.id}`}>{row.name}</Link><small>{row.creator}</small><TargetCurveDownloads target={row}/></li>)}</ul></details>}<p className="footnote">{rankMode === "verified" ? "Same file means matching valid SHA-256 file fingerprints across at least two participant groups, including eligible ties. Song tags and recording IDs do not have to match. It matches file bytes, not audio across different encodings: re-encoding or changing embedded tags can change the hash. It does not require the same passage across groups or prove that distinct people listened." : "Model uncertainty is approximate; more independent participant groups usually narrow model SD. A smaller SD does not prove universal preference."}</p>
+      {rankProtocol === "current" && <aside className="ranking-protocol-note" aria-label="Why we recommend matched A/B passages"><h3>Matched A/B passage — recommended research view</h3><p>We prioritize these comparisons because A and B include the same musical passage, providing better control over differences caused by the music. This uses eligible comparisons where both targets were heard over the same passage.</p><p>Our five-second minimum is a practical site rule, not a research-validated guarantee of accuracy. Results remain exploratory.</p><h4>Research basis and limits</h4><p><a href="https://www.itu.int/dms_pubrec/itu-r/rec/bs/R-REC-BS.1116-3-201502-I%21%21PDF-E.pdf" target="_blank" rel="noreferrer">ITU-R BS.1116-3, §4.2 and §6</a> recommends closely time-aligned stimuli and rapid switching, and describes typical excerpts of 10–25 seconds. We apply the principle of matching the material; this community preference test does not implement the complete ITU procedure or claim ITU compliance. <a href="https://www.itu.int/dms_pubrec/itu-r/rec/bs/R-REC-BS.1284-2-201901-I%21%21PDF-E.pdf" target="_blank" rel="noreferrer">ITU-R BS.1284-2, §5.2.1</a> also describes paired comparisons using repeated presentations of the same programme sequence. These recommendations support our design rationale, rather than validating this website’s particular threshold or scoring model. Playback records cannot verify attention, headphone use, or listening conditions. Earlier tests remain available through the other filter options.</p></aside>}
+      <h3>Research subsets</h3>
+      <p>These filters include eligible comparisons from both Listening Pool and Bring Your Own, including ties. “Same file across listeners” requires matching valid SHA-256 file fingerprints across at least two participant groups. Song tags and recording IDs are descriptive; missing or different tags do not prevent a file match. “Matched A/B passage” checks common source audio within each comparison. All counts follow the selected test version and headphone type; different listeners may choose different passages.</p>
+      <h3>How the scores work</h3>
+      <p>Targets are ordered by estimated score. The fractional Bradley–Terry scoring model starts at 1500 with a 350 SD prior. Within each participant group and target pair, all repeats enter an average and ties count one half. Each participant group has total weight one, shared across its distinct pairs. Check outcomes are diagnostic and do not weight preferences.</p><p>Authenticated account ownership groups sessions where available; older records fall back to browser IDs. Admin and hidden test activity is excluded. None of these groups establishes a unique person. The displayed SD and model range are conditional on this scoring method and prior. They are not listener-cluster confidence intervals, do not establish a population preference, and do not resolve headphone, recording or listening-condition differences.</p><p>Earlier tests remain available as exploratory data. The matched A/B passage view requires a matching completed listening record, at least five seconds per side and five seconds of common source audio. Recorded playback still cannot prove attention or headphone use.</p>
+      <p>Model uncertainty is approximate; more independent participant groups usually narrow model SD. A smaller SD does not prove universal preference.</p>
+    </details>
+    <RankingChangeExplanation/>
     </section>
-    <EqPresetRankings device={rankType}/>
     </div></div>
     </>; })()}
   {tab === "music" && <><a className="alpha-legacy-library-link" href="/music-library?view=suggestions">Open song suggestions in Music library →</a><SongSuggestions heading="h1" testOnly={sharedAdmin} ready={voteDataAccepted !== null} /></>}
-  {isPersonalAreaSection(tab) && <section className="alpha-collection-heading"><div><h1>{PERSONAL_AREA_TITLE}</h1><p>Your results, headphones, saved targets and EQs.</p></div><div className="alpha-collection-links"><a href="/glossary">Glossary &amp; Guides</a><a href="/my-data">Data &amp; sharing →</a></div><nav aria-label={`${PERSONAL_AREA_TITLE} sections`}>{PERSONAL_AREA_TABS.map(item=><button key={item.section} type="button" aria-pressed={tab === item.section} onClick={()=>changeSection(item.section)}>{item.section === "profile"?<ListChecks size={17} aria-hidden="true"/>:item.section === "measurements"?<Headphones size={17} aria-hidden="true"/>:<AudioLines size={17} aria-hidden="true"/>}<span>{item.label}</span></button>)}</nav></section>}
+  {isPersonalAreaSection(tab) && <section className="alpha-collection-heading"><div><h1>{PERSONAL_AREA_TITLE}</h1><p>Your results, headphones, saved targets and EQs.</p></div><nav className="yy-shortcuts" aria-label="Related pages"><a href="/glossary">Glossary &amp; guides</a><a href="/my-data">Data &amp; sharing</a></nav></section>}
   {tab === "upload" && <section className="alpha-collection-panel targets-library"><div className="targets-collection-bar"><div><h2>Saved targets</h2><p>Your uploaded and saved targets. <a href="/curve-credits#autoeq-library">AutoEq sources and credits</a>. <span className="targets-saved-count">{localTargets.length} {localTargets.length===1?"target":"targets"}</span></p></div><button ref={targetAddButtonRef} type="button" className="primary target-add-button" disabled={busy} aria-expanded={targetEditorOpen} aria-controls="target-editor" onClick={targetEditorOpen?closeTargetEditor:openTargetEditor}>{targetEditorOpen?"Close form":"Add target"}</button></div>{message&&<div className="message target-collection-message" role="status">{message}</div>}<div className="private-list targets-saved-list" aria-label="Saved targets">{removedLocalTarget&&<p role="status">Removed the local copy of {removedLocalTarget.name}. Server submissions and saved comparisons are unchanged. <button type="button" onClick={undoPrivateTargetRemoval}>Undo local removal</button><small>Undo is available until this page reloads; only the most recent removal can be undone.</small></p>}{localTargets.length ? localTargets.map(t=><div className="private-row" key={t.id}><span><strong>{t.name}</strong><small>{t.curveKind === "preference" ? `Preference based on ${targets.find(parent => parent.id === t.parentTargetId)?.name ?? "selected target"} · ` : "Original curve · "}{t.status === "pending" ? "Shared for public review · pending owner approval" : "Private · browser only"}</small></span><TargetCurveDownloads target={t}/>{t.status !== "pending" && <div className="saved-target-share">
     {!sharedAdmin && <TargetSharingPermission id={`target-sharing-${t.id}`} />}
     <button type="button" disabled={busy} aria-describedby={!sharedAdmin ? `target-sharing-${t.id}` : undefined}

@@ -82,6 +82,19 @@ assert.equal(playbackGain(undefined),1);
   const engine = fs.readFileSync(path.join(root, 'site/components/use-music-engine.tsx'), 'utf8');
   assert.match(engine, /if \(!fixedReferenceProtocol\) \{\s+const usable = curatedMusic\.filter\(track => !excluded\.has\(track\.url\) && \(!included \|\| included\.has\(track\.url\)\)\);\s+const kept = new Set\(withoutOwnDownvotes\(usable, musicVotesReadyRef\.current \? musicChoicesRef\.current : rememberedMusicChoices\(\)\)\);/, 'the player takes only the listener\'s own downvotes out of their rotation, and never in the fixed reference protocol');
   assert.doesNotMatch(engine, /musicRotation\([^)]*musicCounts/, 'community tallies never reach the sampler');
+  // Each run records how many songs the listener's own downvotes took out (a count, never which songs).
+  assert.match(engine, /let ownDownvoteSkips = 0;\s+if \(!fixedReferenceProtocol\) \{[\s\S]*?ownDownvoteSkips = usable\.length - kept\.size;\s+\}/);
+  assert.match(engine, /setMeta\(\{ songTitle: track\.title, songArtist: track\.artist, songAlbum: track\.album, recordingId: track\.url, ownDownvoteSkips, /);
+  assert.match(engine, /recordingId: string; ownDownvoteSkips\?: number;/);
+  const session = fs.readFileSync(path.join(root, 'site/components/use-blind-open-session.tsx'), 'utf8');
+  assert.match(session, /researchContext:\{[^\n]*recordingId:context\?\.recordingId,ownDownvoteSkips:context\?\.ownDownvoteSkips,/);
+  const runs = fs.readFileSync(path.join(root, 'site/app/api/listening-runs/route.ts'), 'utf8');
+  assert.match(runs, /if \(Number\.isInteger\(context\.ownDownvoteSkips\) && Number\(context\.ownDownvoteSkips\) >= 0 && Number\(context\.ownDownvoteSkips\) <= 10000\) cleanContext\.ownDownvoteSkips = context\.ownDownvoteSkips;/);
+  // Kept even when song details are not shared: the count names no song.
+  const clean = runs.indexOf('cleanContext.ownDownvoteSkips = context.ownDownvoteSkips'), strip = runs.indexOf('if (!shareSong) for (const key of');
+  assert.ok(clean > 0 && strip > 0 && !runs.slice(strip, runs.indexOf('\n', strip)).includes('ownDownvoteSkips'));
+  const privacy = fs.readFileSync(path.join(root, 'site/app/privacy/page.tsx'), 'utf8');
+  assert.match(privacy, /When your own song downvotes take Listening Pool songs out of your song list, the comparison records how many were taken out, not which ones\./);
   const deck = fs.readFileSync(path.join(root, 'site/components/listen/listen-deck.tsx'), 'utf8');
   assert.match(deck, /className="yy-song-vote" role="group" aria-label="Vote on this song"/);
   assert.match(deck, /aria-label="Upvote this song"[^\n]*aria-pressed=\{myVote === "keep"\}[^\n]*<ThumbsUp /);

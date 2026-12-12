@@ -25,7 +25,7 @@
 
 .yy-subnav { display: flex; gap: var(--yy-space-1); padding: 0 clamp(var(--yy-space-2), 3vw, var(--yy-space-8)) var(--yy-space-2); overflow-x: auto; scrollbar-width: none; }
 .yy-subnav a { flex: none; display: flex; align-items: center; min-height: 36px; padding: 0 var(--yy-space-3); border-radius: var(--yy-radius-pill); color: var(--yy-text-dim); text-decoration: none; font: 500 var(--yy-text-sm) / 1 var(--yy-font); }
-.yy-subnav a[aria-current="page"] { color: var(--yy-text); background: var(--yy-glass); }
+.yy-subnav a[aria-current="page"] { color: var(--yy-text); background: var(--yy-glass-strong); box-shadow: inset 0 0 0 1px var(--yy-line-strong); font-weight: 650; }
 
 .yy-tabbar {
   position: fixed; inset: auto 0 0 0; z-index: 40; display: grid; grid-template-columns: repeat(4, 1fr);
@@ -36,7 +36,8 @@
   font-family: var(--yy-font);
 }
 .yy-tabbar a { flex-direction: column; gap: 3px; min-height: 56px; font-size: var(--yy-text-xs); }
-.yy-tabbar a[aria-current="page"] { color: var(--yy-accent); }
+/* Colour alone does not mark the current section: it is also bolder and carries a bar along its top edge. */
+.yy-tabbar a[aria-current="page"] { color: var(--yy-accent); font-weight: 750; box-shadow: inset 0 3px 0 -1px var(--yy-accent); }
 
 @media (max-width: 719px) {
   .yy-shell { --yy-tabbar: calc(56px + env(safe-area-inset-bottom)); }

@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "2d47e4485353ca4fe0f9262bc8816331f563a4ab",
+  "baselineCommit": "932be2f768353b6d1e0d911295f0d4686734c1df",
   "cpuLimitMs": 5000,
   "documentationFiles": [
     {
@@ -7,19 +7,19 @@
       "sha256": "bf2fae56c0d9e5372dfea2875100e2cc4802f918a7f709e8d2050ebac7c7f085"
     }
   ],
-  "evidence": "docs/releases/update253-verification.json",
+  "evidence": "docs/releases/update255-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "work/play-buttons-253",
+    "branch": "release/update-255",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "960db1caca3626d63065e4ad246e0aa760d8136d",
+    "implementationCommit": "7a4617af3844afe7b67bdc40d13f93beddd51d9a",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update253-publication.json",
+    "publicationEvidence": "docs/releases/update255-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publishedSourceCommit": "ed470d4d8d51c603656cd2177328c0053fc5d94d",
+    "publishedSourceCommit": "e725a32cf697755c8dada2b8ff3540130b6ec975",
     "pushed": true,
-    "releaseTag": "update253",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update253",
+    "releaseTag": "update255",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update255",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -58,22 +58,22 @@
     "nextScheduledRunMayRefuseBaselineMismatch": false,
     "previousSchemaUpdate": 232,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 253,
-    "sourceBaselineVerifiedAt": "2026-12-10T04:23:24Z",
+    "sourceBaselineUpdate": 255,
+    "sourceBaselineVerifiedAt": "2026-12-11T00:33:10Z",
     "sourceOnlyHandoverPending": false,
-    "update253SourceOnlyHandover": {
+    "update255SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update253-recovery-verification.json",
+      "evidence": "docs/releases/update255-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "Compare EQs and the Community check player use the shared mint circle Play button (play and pause icon, accessible name, visible focus); old-player and Community button rules no longer restyle it, and its focus ring outranks the site-wide focus outline. update252 is recorded as live, recovered and published as 9beb737. No schema, migration, recovery-code, public-asset or infrastructure change.",
+  "scope": "The leaderboards page is simpler: Targets, EQ presets and the Peak and Dip challenge each have a tab, with the other views and the method under More views and About these results. Blind and Open comparisons keep the name and device of the selected headphone measurement, and record how many songs the listener's own downvotes took out of their song list (a count, not which songs); the privacy notice describes both. The owner research page shows the headphone used for each trial and matches nicknames to older entries from the same browser. No migration, infrastructure or notice-version change.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "work/play-buttons-253",
-  "sourceCommit": "960db1caca3626d63065e4ad246e0aa760d8136d",
-  "update": 253,
-  "verifiedAt": "2026-12-10T03:34:31.866669Z",
+  "sourceBranch": "release/update-255",
+  "sourceCommit": "7a4617af3844afe7b67bdc40d13f93beddd51d9a",
+  "update": 255,
+  "verifiedAt": "2026-12-10T09:51:21.037315Z",
   "version": "0.2.0-beta.1"
 }

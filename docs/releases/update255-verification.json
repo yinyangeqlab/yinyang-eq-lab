@@ -1,0 +1,120 @@
+{
+  "update": 255,
+  "sourceCommit": "7a4617af3844afe7b67bdc40d13f93beddd51d9a",
+  "deploymentVerification": {
+    "at": "2026-12-10T09:51:21.037315Z",
+    "update": 255,
+    "revision": "7a4617af3844afe7b67bdc40d13f93beddd51d9a",
+    "deploymentVerified": true,
+    "migrations": [],
+    "cpuMs": 5000,
+    "abuseBindings": 6,
+    "publicWorkerUrls": false,
+    "guardedRollout": true,
+    "maintenanceDisabled": true,
+    "ownerOnlyMaintenance": false,
+    "previousSourceVerified": "932be2f768353b6d1e0d911295f0d4686734c1df",
+    "nonAppResourcesUnchanged": true,
+    "infrastructureDrift": false,
+    "productionAdminSessionUsed": false,
+    "newDataExport": false,
+    "matchingWorkerModules": 442,
+    "matchingHomepageAndSharedClientAssets": 58,
+    "versionHistoryEntries": 255,
+    "protectedRecordingAccessRetained": true,
+    "adminAccessProtectionVerified": true,
+    "affectedPagesVerified": true,
+    "previewAudioAssetsVerified": true,
+    "syncEntryPointsVerified": true,
+    "unauthenticatedSyncAccessRefused": true,
+    "publishedFitterSha256": "c7789fff5163b04b3756143e5012e187377a81bf1ab9717546005e33e5e71649",
+    "publishedFitterFilesVerified": 2,
+    "homepageStageFitChunkVerified": true,
+    "firstPlayFixChunk": "site-utility-links-9g40BBd5.js",
+    "firstPlayFixChunkVerified": true,
+    "syncQuietFixChunk": "account-auto-sync-Cc4n4ehX.js",
+    "syncQuietFixChunkVerified": true,
+    "listenChunk": "listen-screen-BAAbxsbL.js",
+    "listenChunkVerified": true,
+    "listenSessionCheckRefusedWithoutSession": true,
+    "songThumbsInListenChunkVerified": true,
+    "menuChunk": "site-nav-CWvoHCDe.js",
+    "guidedTuningMenuLinkVerified": true,
+    "guidedTuningChunk": "guided-tuning-DwQ505Ve.js",
+    "guidedTuningChunkVerified": true,
+    "personalZoomInListenChunkVerified": true,
+    "playButtonStylesheets": [
+      "page.67GEksEF.css",
+      "play-button.CKYLmM39.css"
+    ],
+    "guidedTuningPageGatedWithoutIdentity": true,
+    "engineSourceArchiveServedToCookielessClients": true,
+    "engineDownloadsWithoutIdentityVerified": 6,
+    "engineSourceArchiveRangeStatus": 200,
+    "unlistedVendorPathStillGated": true,
+    "update245To254VersionLinksVerified": true,
+    "update255EntryWithoutLinksVerified": true,
+    "privacyNoticeNewSentencesVerified": true,
+    "simplifiedLeaderboardChunks": [
+      "shootout-view-BdAbdLai.js"
+    ],
+    "ownDownvoteSkipChunks": [
+      "aura-nav-link-D-yapchp.js",
+      "use-blind-open-session-C9B0-Axi.js"
+    ],
+    "headphoneNameChunks": [
+      "page-BuYmXmkT2.js",
+      "use-blind-open-session-C9B0-Axi.js"
+    ],
+    "ownerResearchHeadphoneChunks": [
+      "page-BuYmXmkT2.js"
+    ],
+    "browserNicknameChunks": [
+      "admin-table-BQPnvwmb.js"
+    ],
+    "update255ChunksVerified": true,
+    "miscellaneousPublicVerified": true,
+    "glossaryGuidesAndTermsVerified": true,
+    "glossaryChunk": "terms-reference-o6iUeEQG.js",
+    "glossaryChunkVerified": true,
+    "settingsMenuChunk": "site-chrome-DyvxxUtz.js",
+    "settingsMenuOneSyncLinkVerified": true,
+    "restoredMenuLinksVerified": true,
+    "footerOneSyncLinkVerified": true,
+    "publicPageFilesWithoutIdentityVerified": true,
+    "crawlerAndScannerRequestsGetNoIdentity": true,
+    "inAppFetchGetsNoIdentity": true,
+    "crossSiteArrivalBouncesWithoutIdentity": true,
+    "pageVisitIdentityCreationVerifiedLocallyOnly": true
+  },
+  "browserVerification": {
+    "productionAdminSessionUsed": false,
+    "authenticatedProductionChecks": [],
+    "liveHomepageBrowserVerificationPending": true,
+    "localPackagedPagesVerified": true,
+    "revision": "7a4617af3844afe7b67bdc40d13f93beddd51d9a",
+    "candidateTree": "0f714b97767516791d5b02e3c903d8f02d116dba",
+    "baseCommit": "932be2f768353b6d1e0d911295f0d4686734c1df",
+    "homepageVerified": true,
+    "versionLinksVerified": true,
+    "listenPageVerified": true,
+    "signedInSessionInBrowserVerified": false,
+    "noContributions": true,
+    "viewportsCssPx": [
+      1280,
+      375
+    ],
+    "physicalAudioVerified": false,
+    "notes": "update255 candidate (commit 7a4617a, tree 0f714b9, on 932be2f). Packaged build (release-255 dist, same BUILD_ID) behind the real gate in local workerd on 127.0.0.1:8754 (shared harness, assembled with assemble.mjs), disposable database, signed out, no contributions. Version page: update255 first with its note, update254 linked to its GitHub release, commit ef2613f and compare ed470d4..ef2613f, update253 linked. Homepage theme script v=update255. Leaderboards: Targets, EQ presets and Peak and Dip challenge tabs, More views and About these results, no overflow (also checked at 375 px on 4ccc441's build). Privacy notice shows both new sentences. No console errors. Not checked: admin page (owner exception), a real run saving a headphone name or skip count, light theme and keyboard on the leaderboards, Safari, a phone.",
+    "leaderboardsVerifiedInGatedLocalPreview": true,
+    "privacyNoticeVerifiedInGatedLocalPreview": true
+  },
+  "candidateVerification": {
+    "sourceRevision": "7a4617af3844afe7b67bdc40d13f93beddd51d9a",
+    "regressionSuitesPassed": 139,
+    "regressionSuitesFailed": 0,
+    "publicOnlyPackage": false,
+    "protectedRecordings": 224
+  },
+  "recoveryRegistrationPending": true
+}
