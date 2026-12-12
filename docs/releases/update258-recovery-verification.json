@@ -1,0 +1,17 @@
+{
+  "update": 258,
+  "sourceCommit": "c4825f4ecc31f3577f9ef5f47c02ce12622093b4",
+  "sourceOnlyHandoverPassed": true,
+  "priorDataSnapshotsExactlyUnchanged": true,
+  "priorDataTimestampUnchanged": true,
+  "databaseExportPerformed": false,
+  "newDataSnapshots": 0,
+  "independentReconstructionPassed": true,
+  "applicationInputsReconstructed": 2198,
+  "compiledBuildFilesReconstructed": 3062,
+  "archiveFilesVerifiedIndependently": 2700,
+  "hostedValidationPassed": true,
+  "hostedValidateOnlyConfirmed": true,
+  "dailyWorkflowActive": true,
+  "verifiedAt": "2026-12-12T05:09:37Z"
+}

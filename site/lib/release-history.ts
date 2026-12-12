@@ -685,13 +685,18 @@ const update257Changes = [
   "Set up a personal tournament, under the sample, opens the Personal test directly.",
 ] as const;
 
-export const candidateChanges = [
+const update258Changes = [
   "Tour 25 current Companion screens in five themes and preview the upcoming Phone EQ 0.4.4 interface.",
 ] as const;
 
+export const candidateChanges = [
+  "Headphone search results are a tidy list on every page that has the headphone picker, including the Listen Setup sheet and the Tune pages, with each name above its details and the edit and remove buttons on the same row.",
+] as const;
+
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 258, date: "2026-12-11", title: "Updated Android app screenshots", changes: candidateChanges },
-  { update: 257, date: "2026-12-11", title: "A homepage built around the three listening tests", changes: update257Changes },
+  { update: 259, date: "2026-12-11", title: "Tidier headphone search results", changes: candidateChanges },
+  { update: 258, date: "2026-12-11", title: "Updated Android app screenshots", changes: update258Changes, github: { commit: "3d7b7cd171f649bea76d1b089d66eb97e46e1bbc", releaseTag: "update258" } },
+  { update: 257, date: "2026-12-11", title: "A homepage built around the three listening tests", changes: update257Changes, github: { commit: "db3a3627275a8830c0a82f75ccfb71a59932f40f", releaseTag: "update257" } },
   { update: 256, date: "2026-12-10", title: "Clearer sharing, one export file and steadier Listen loading", changes: update256Changes, github: { commit: "de07fd1a5b3cb36180c5d0a5310f5390d24b393a", releaseTag: "update256" } },
   { update: 255, date: "2026-12-10", title: "Simpler leaderboards and headphone names with comparisons", changes: update255Changes, github: { commit: "e725a32cf697755c8dada2b8ff3540130b6ec975", releaseTag: "update255" } },
   { update: 254, date: "2026-12-09", title: "Guide links, one Sync link and a bigger glossary", changes: update254Changes, github: { commit: "ef2613f49ca66c92e665a5f4cbb191fdeee13cdf", releaseTag: "update254" } },

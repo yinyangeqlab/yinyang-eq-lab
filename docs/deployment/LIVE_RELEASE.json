@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "c33cdeceef0d3e97793a6a935b81ed4f703b0a05",
+  "baselineCommit": "99d4ac519d8f3edd01ca41ee6092e20382d4ce0b",
   "cpuLimitMs": 5000,
   "documentationFiles": [
     {
@@ -7,15 +7,19 @@
       "sha256": "bf2fae56c0d9e5372dfea2875100e2cc4802f918a7f709e8d2050ebac7c7f085"
     }
   ],
-  "evidence": "docs/releases/update257-verification.json",
+  "evidence": "docs/releases/update258-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "release/update-257",
+    "branch": "release/update-258",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "99d4ac519d8f3edd01ca41ee6092e20382d4ce0b",
-    "publicationAuthorized": false,
+    "implementationCommit": "c4825f4ecc31f3577f9ef5f47c02ce12622093b4",
+    "publicationAuthorized": true,
+    "publicationEvidence": "docs/releases/update258-publication.json",
     "publicationSeparateFromDeployment": true,
-    "pushed": false,
+    "publishedSourceCommit": "3d7b7cd171f649bea76d1b089d66eb97e46e1bbc",
+    "pushed": true,
+    "releaseTag": "update258",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update258",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -54,22 +58,22 @@
     "nextScheduledRunMayRefuseBaselineMismatch": false,
     "previousSchemaUpdate": 232,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 257,
-    "sourceBaselineVerifiedAt": "2026-12-12T03:55:57Z",
+    "sourceBaselineUpdate": 258,
+    "sourceBaselineVerifiedAt": "2026-12-12T05:09:37Z",
     "sourceOnlyHandoverPending": false,
-    "update257SourceOnlyHandover": {
+    "update258SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update257-recovery-verification.json",
+      "evidence": "docs/releases/update258-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "The homepage keeps its headline, artwork, two-sound sample and reveal, then offers one card for each Listen test (Personal, Blind and Open) with what happens and where choices go, linking to that mode, followed by every Tune and Library page as a row. The four tool rows and the More on YinYang EQ grid are removed, and the reveal link opens the Personal test directly. No migration, infrastructure, collection or notice-version change.",
+  "scope": "The Android page shows 25 Companion screens in five themes and two Phone EQ 0.4.4 preview screenshots. The offline screenshot history preserves dated observations and honors embedded color profiles.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "release/update-257",
-  "sourceCommit": "99d4ac519d8f3edd01ca41ee6092e20382d4ce0b",
-  "update": 257,
-  "verifiedAt": "2026-12-12T03:05:35.642174Z",
+  "sourceBranch": "release/update-258",
+  "sourceCommit": "c4825f4ecc31f3577f9ef5f47c02ce12622093b4",
+  "update": 258,
+  "verifiedAt": "2026-12-12T04:10:32.836373Z",
   "version": "0.2.0-beta.1"
 }

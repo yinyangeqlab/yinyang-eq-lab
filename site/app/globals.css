@@ -908,14 +908,30 @@ button:disabled { opacity:.46; cursor:not-allowed; box-shadow:none; }
 .shootout-content .measurement-picker .headphone-search input { display:block;width:100%;min-height:38px;margin:0;padding:7px 14px;border:0;border-bottom:2px solid light-dark(var(--workbench-teal-edge), #498291);border-radius:9px 9px 2px 2px;background:light-dark(var(--workbench-soft), #18232a);color:light-dark(var(--workbench-ink), #eaf6fa);font-size:14px;font-weight:750;font-family:inherit;box-shadow:none; }
 .shootout-content .measurement-picker .headphone-search input::placeholder { color:light-dark(var(--workbench-muted), #95b1ba); }
 .shootout-content .measurement-picker .headphone-search input:focus { outline:2px solid light-dark(var(--workbench-teal-edge), #75d8e8);outline-offset:2px; }
-.shootout-content .measurement-picker .headphone-search-results { position:absolute;z-index:50;top:calc(100% + 5px);left:0;right:0;max-height:370px;overflow:auto;padding:7px;border:1px solid light-dark(var(--workbench-line), #477886);border-radius:11px;background:light-dark(var(--workbench-surface), #12191e);box-shadow:0 15px 35px #000b; }
-.shootout-content .measurement-picker .headphone-search-results[hidden] { display:none; }
-.shootout-content .measurement-picker .headphone-search-results>strong { display:block;padding:8px 9px 5px;color:light-dark(var(--workbench-teal), #83c9da);font-size:11px;letter-spacing:.07em;text-transform:uppercase; }
-.shootout-content .measurement-picker .headphone-search-results>button { display:block;width:100%;min-height:0;margin:2px 0;padding:7px 10px;border:0;border-radius:6px;background:transparent;color:light-dark(var(--workbench-ink), #e7f1f4);text-align:left;box-shadow:none; }
-.shootout-content .measurement-picker .headphone-search-results>button:hover,.shootout-content .measurement-picker .headphone-search-results>button[aria-selected=true] { background:light-dark(var(--workbench-soft), #24404b); }
-.shootout-content .measurement-picker .headphone-search-results b,.shootout-content .measurement-picker .headphone-search-results small { display:block; }
-.shootout-content .measurement-picker .headphone-search-results small { margin-top:2px;color:light-dark(var(--workbench-muted), #a6b9c1);font-size:11px; }
-.shootout-content .measurement-picker .headphone-search-results p { display:block;margin:5px 9px;color:light-dark(var(--workbench-muted), #91aab3);font-size:11px; }
+/* Headphone search results, shared by every page that uses the headphone picker. */
+.measurement-picker .headphone-search-results { position:absolute;z-index:50;top:calc(100% + 6px);left:0;right:0;display:flex;flex-direction:column;gap:1px;max-height:min(380px,60vh);overflow:auto;overscroll-behavior:contain;padding:6px;border:1px solid light-dark(var(--workbench-line), #36545d);border-radius:12px;background:light-dark(var(--workbench-surface), #10171b);box-shadow:0 16px 36px #000a;text-align:left;font-size:14px;line-height:1.35; }
+.measurement-picker .headphone-search-results[hidden] { display:none; }
+.measurement-picker .headphone-search-results>strong { display:block;margin:0;padding:12px 10px 4px;color:light-dark(var(--workbench-muted), #8fb3bd);font-size:11px;font-weight:700;line-height:1.3;letter-spacing:.06em;text-transform:uppercase; }
+.measurement-picker .headphone-search-results>strong:first-child { padding-top:6px; }
+.measurement-picker .headphone-search-results>button,.measurement-picker .headphone-search-results .saved-search-row>button:first-child { display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-width:0;min-height:44px;margin:0;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:light-dark(var(--workbench-ink), #e7f1f4);font:inherit;text-align:left;box-shadow:none;cursor:pointer; }
+.measurement-picker .headphone-search-results>button:hover,.measurement-picker .headphone-search-results .saved-search-row>button:first-child:hover { background:light-dark(var(--workbench-soft), #1c2f36); }
+.measurement-picker .headphone-search-results>button[aria-pressed=true],.measurement-picker .headphone-search-results .saved-search-row>button:first-child[aria-pressed=true] { background:light-dark(var(--workbench-soft), #17323a);box-shadow:inset 3px 0 0 light-dark(var(--workbench-teal), #7fd9cf); }
+.measurement-picker .headphone-search-results button:disabled { opacity:.55;cursor:progress; }
+.measurement-picker .headphone-search-results button:focus-visible { outline:2px solid light-dark(var(--workbench-teal), #8fe0d6);outline-offset:-2px; }
+.measurement-picker .headphone-search-results b { display:block;max-width:100%;font-size:14px;font-weight:650;line-height:1.3;color:inherit;overflow-wrap:anywhere; }
+.measurement-picker .headphone-search-results small { display:block;max-width:100%;margin:0;color:light-dark(var(--workbench-muted), #93abb4);font-size:12px;font-weight:450;line-height:1.35;overflow-wrap:anywhere; }
+.measurement-picker .headphone-search-results p { display:block;margin:4px 10px 6px;color:light-dark(var(--workbench-muted), #8ea6af);font-size:12px;line-height:1.45; }
+.measurement-picker .headphone-search-results>button:not([data-measurement-option]) { align-items:center;min-height:40px;margin-top:4px;color:light-dark(var(--workbench-teal), #8fe0d6);font-weight:650; }
+.measurement-picker .headphone-search-results .saved-search-row { display:flex;align-items:center;gap:2px;margin:0;padding-right:4px;border-radius:8px; }
+.measurement-picker .headphone-search-results .saved-search-row:hover { background:light-dark(var(--workbench-soft), #16262c); }
+.measurement-picker .headphone-search-results .saved-search-row>button:first-child { flex:1 1 auto; }
+.measurement-picker .headphone-search-results .saved-search-row>button:first-child:hover { background:transparent; }
+.measurement-picker .headphone-search-results .saved-search-row:has(>button[aria-pressed=true]) { background:light-dark(var(--workbench-soft), #17323a);box-shadow:inset 3px 0 0 light-dark(var(--workbench-teal), #7fd9cf); }
+.measurement-picker .headphone-search-results .saved-search-row>button:first-child[aria-pressed=true] { background:transparent;box-shadow:none; }
+.measurement-picker .headphone-search-results .saved-search-row .search-row-action { flex:none;display:grid;place-items:center;width:36px;height:36px;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:8px;background:transparent;color:light-dark(var(--workbench-muted), #8fb3bd);font-size:17px;line-height:1;box-shadow:none;cursor:pointer; }
+.measurement-picker .headphone-search-results .saved-search-row .search-row-action:hover { background:light-dark(var(--workbench-surface), #24383f);color:light-dark(var(--workbench-ink), #fff); }
+/* Inside a sheet the list sits in the flow instead of floating over the sheet's scroll area. */
+.yy-sheet .measurement-picker .headphone-search-results { position:static;margin-top:6px;max-height:min(420px,55vh);box-shadow:none; }
 .shootout-content .measurement-picker .measurement-upload-actions { display:flex;align-items:center;gap:5px; }
 .shootout-content .measurement-picker .upload-plus:hover { background:light-dark(var(--workbench-soft), #1b3c47); }
 @media(max-width:980px) { .shootout-content .measurement-picker .measurement-upload-actions { grid-column:2 / -1;justify-self:start; } .shootout-content .measurement-picker .add-measurement-button { grid-column:auto; } }
@@ -1183,11 +1199,6 @@ button:disabled { opacity:.46; cursor:not-allowed; box-shadow:none; }
 .empty-measurement-actions .saved-measurements-link { padding:12px 18px;border:1px solid #456775;border-radius:9px;background:#121b20;color:#a9dce8;font-weight:750; }
 .empty-measurement-actions .saved-measurements-link:hover { border-color:#76c8da;color:#e0faff; }
 #saved-measurements { scroll-margin-top:76px; }
-.shootout-content .measurement-picker .headphone-search-results .saved-search-row { display:flex;align-items:center;gap:3px;margin:2px 0;border-radius:6px; }
-.shootout-content .measurement-picker .headphone-search-results .saved-search-row>button:first-child { flex:1;min-width:0;min-height:0;padding:7px 10px;border:0;border-radius:6px;background:transparent;color:light-dark(var(--workbench-ink), #e7f1f4);text-align:left;box-shadow:none; }
-.shootout-content .measurement-picker .headphone-search-results .saved-search-row>button:first-child:hover,.shootout-content .measurement-picker .headphone-search-results .saved-search-row>button[aria-selected=true] { background:light-dark(var(--workbench-soft), #24404b); }
-.shootout-content .measurement-picker .headphone-search-results .saved-search-row .search-row-action { flex:none;display:grid;place-items:center;width:32px;height:32px;min-height:0;padding:0;border:1px solid light-dark(var(--workbench-line), #385760);border-radius:7px;background:light-dark(var(--workbench-soft), #17252b);color:light-dark(var(--workbench-teal), #c7e1e8);font-size:19px;box-shadow:none; }
-.shootout-content .measurement-picker .headphone-search-results .saved-search-row .search-row-action:hover { border-color:light-dark(var(--workbench-teal-edge), #76c8da);color:light-dark(var(--workbench-ink), #fff); }
 @media (max-width:600px) { .channel-file-row { grid-template-columns:1fr; } }
 
 .owner-research { max-width:1500px; margin:0 auto; padding:28px; color:#e9f1f2; }
