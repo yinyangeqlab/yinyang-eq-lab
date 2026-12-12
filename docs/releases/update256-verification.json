@@ -1,0 +1,130 @@
+{
+  "update": 256,
+  "sourceCommit": "c33cdeceef0d3e97793a6a935b81ed4f703b0a05",
+  "deploymentVerification": {
+    "at": "2026-12-11T23:07:07.163630Z",
+    "update": 256,
+    "revision": "c33cdeceef0d3e97793a6a935b81ed4f703b0a05",
+    "deploymentVerified": true,
+    "migrations": [],
+    "cpuMs": 5000,
+    "abuseBindings": 6,
+    "publicWorkerUrls": false,
+    "guardedRollout": true,
+    "maintenanceDisabled": true,
+    "ownerOnlyMaintenance": false,
+    "previousSourceVerified": "7a4617af3844afe7b67bdc40d13f93beddd51d9a",
+    "nonAppResourcesUnchanged": true,
+    "infrastructureDrift": false,
+    "productionAdminSessionUsed": false,
+    "newDataExport": false,
+    "matchingWorkerModules": 444,
+    "matchingHomepageAndSharedClientAssets": 59,
+    "versionHistoryEntries": 256,
+    "protectedRecordingAccessRetained": true,
+    "adminAccessProtectionVerified": true,
+    "affectedPagesVerified": true,
+    "previewAudioAssetsVerified": true,
+    "syncEntryPointsVerified": true,
+    "unauthenticatedSyncAccessRefused": true,
+    "publishedFitterSha256": "c7789fff5163b04b3756143e5012e187377a81bf1ab9717546005e33e5e71649",
+    "publishedFitterFilesVerified": 2,
+    "homepageStageFitChunkVerified": true,
+    "firstPlayFixChunk": "site-utility-links-Bt3TXpk2.js",
+    "firstPlayFixChunkVerified": true,
+    "syncQuietFixChunk": "account-auto-sync-dLfOJ4s_.js",
+    "syncQuietFixChunkVerified": true,
+    "listenChunk": "listen-screen-CI5Bafcu.js",
+    "listenChunkVerified": true,
+    "listenSessionCheckRefusedWithoutSession": true,
+    "songThumbsInListenChunkVerified": true,
+    "menuChunk": "site-nav-CWvoHCDe.js",
+    "guidedTuningMenuLinkVerified": true,
+    "guidedTuningChunk": "guided-tuning-CdbIcXS2.js",
+    "guidedTuningChunkVerified": true,
+    "personalZoomInListenChunkVerified": true,
+    "playButtonStylesheets": [
+      "page.67GEksEF.css",
+      "play-button.CKYLmM39.css"
+    ],
+    "guidedTuningPageGatedWithoutIdentity": true,
+    "engineSourceArchiveServedToCookielessClients": true,
+    "engineDownloadsWithoutIdentityVerified": 6,
+    "engineSourceArchiveRangeStatus": 200,
+    "unlistedVendorPathStillGated": true,
+    "update245To255VersionLinksVerified": true,
+    "update256EntryWithoutLinksVerified": true,
+    "update256ListenChunkMarkersVerified": true,
+    "revealCurrentChunks": [
+      "reveal-current-C7rjguUq.js"
+    ],
+    "shortcutRowChunks": [
+      "research-header-Gzpr5A7f.js",
+      "shootout-view-C5cQBxiR.js"
+    ],
+    "update256ChunksVerified": true,
+    "privacyNoticeNewSentencesVerified": true,
+    "simplifiedLeaderboardChunks": [
+      "shootout-view-C5cQBxiR.js"
+    ],
+    "ownDownvoteSkipChunks": [
+      "aura-nav-link-Bzz9KLkF.js",
+      "use-blind-open-session-D38H8E1A.js"
+    ],
+    "headphoneNameChunks": [
+      "page-BuYmXmkT2.js",
+      "use-blind-open-session-D38H8E1A.js"
+    ],
+    "ownerResearchHeadphoneChunks": [
+      "page-BuYmXmkT2.js"
+    ],
+    "browserNicknameChunks": [
+      "admin-table-BQPnvwmb.js"
+    ],
+    "update255ChunksVerified": true,
+    "miscellaneousPublicVerified": true,
+    "glossaryGuidesAndTermsVerified": true,
+    "glossaryChunk": "terms-reference-o6iUeEQG.js",
+    "glossaryChunkVerified": true,
+    "settingsMenuChunk": "site-chrome-3aHcFHHh.js",
+    "settingsMenuOneSyncLinkVerified": true,
+    "restoredMenuLinksVerified": true,
+    "footerOneSyncLinkVerified": true,
+    "publicPageFilesWithoutIdentityVerified": true,
+    "crawlerAndScannerRequestsGetNoIdentity": true,
+    "inAppFetchGetsNoIdentity": true,
+    "crossSiteArrivalBouncesWithoutIdentity": true,
+    "pageVisitIdentityCreationVerifiedLocallyOnly": true
+  },
+  "browserVerification": {
+    "productionAdminSessionUsed": false,
+    "authenticatedProductionChecks": [],
+    "liveHomepageBrowserVerificationPending": true,
+    "localPackagedPagesVerified": true,
+    "revision": "c33cdeceef0d3e97793a6a935b81ed4f703b0a05",
+    "candidateTree": "6cb54d8f18bbee358abef400834be2eeb3155875",
+    "baseCommit": "7a4617af3844afe7b67bdc40d13f93beddd51d9a",
+    "homepageVerified": true,
+    "versionLinksVerified": true,
+    "listenPageVerified": true,
+    "sharingSummaryVerifiedInGatedLocalPreview": true,
+    "exportAllVerifiedInGatedLocalPreview": true,
+    "navigationVerifiedInGatedLocalPreview": true,
+    "signedInSessionInBrowserVerified": true,
+    "noContributions": true,
+    "viewportsCssPx": [
+      1280,
+      390
+    ],
+    "physicalAudioVerified": false,
+    "notes": "update256 candidate (commit c33cdec, tree 6cb54d8, on 7a4617a). Packaged build (release-256 dist, same BUILD_ID) behind the real gate in a fresh local workerd harness on 127.0.0.1:8773 (sharing-nav harness.sh: disposable database, synthetic targets, hidden layout test account, testOnly true). Version page: update256 first with its note and no GitHub links, update255 linked to its release, commit e725a32 and compare ef2613f..e725a32, update254 linked; theme script v=update256. Sharing summary for test, neither, private only, community only, both and unavailable; Export all read back by parsePersonalRuns for empty, single, multiple, legacy and mixed; damaged storage offers the saved text unchanged; all non-GET /api/ requests aborted, none sent. Listen first paint shows the requested mode and the loading frame; a failed access check shows Try again, which recovers. Navigation: 17 bookmark, reload, Back/Forward, new tab, keyboard and 200% text checks pass. Not checked: Safari, a phone, sound by ear, a real non-test session sending choices."
+  },
+  "candidateVerification": {
+    "sourceRevision": "c33cdeceef0d3e97793a6a935b81ed4f703b0a05",
+    "regressionSuitesPassed": 142,
+    "regressionSuitesFailed": 0,
+    "publicOnlyPackage": false,
+    "protectedRecordings": 224
+  },
+  "recoveryRegistrationPending": true
+}

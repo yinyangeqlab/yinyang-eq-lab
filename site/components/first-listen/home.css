@@ -259,77 +259,6 @@
   #first-listen-home { --listen-padding: 20px; }
 }
 
-#first-listen-home .destination-grid {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  grid-auto-rows:1fr;
-  gap:1px;
-  margin:0 0 clamp(20px,2.6cqw,36px);
-  border:1px solid #38454a;
-  background:#38454a;
-  scroll-margin-block-start:65px;
-}
-#first-listen-home .destination-panel {
-  display:grid;
-  grid-template-columns:clamp(108px,11.5cqw,156px) minmax(0,1fr);
-  align-items:center;
-  gap:clamp(16px,1.8cqw,28px);
-  padding:clamp(21px,2.1cqw,34px);
-  background:#101b20;
-  color:#eef7f5;
-  text-decoration:none;
-}
-#first-listen-home .destination-art { display:block; width:100%; height:auto; aspect-ratio:8/5; }
-#first-listen-home .destination-copy h3 {
-  font-size:clamp(22px,2.25cqw,34px);
-  font-weight:600;
-  line-height:1.1;
-  letter-spacing:-.025em;
-  text-wrap:balance;
-}
-#first-listen-home .destination-copy p {
-  margin:.5em 0 0;
-  max-width:33ch;
-  font-size:clamp(15px,1.3cqw,18px);
-  line-height:1.4;
-  color:var(--soft);
-}
-#first-listen-home .destination-panel:focus-visible { background:#1b2a30; outline-offset:-3px; }
-/* From update242: a section heading and a visible action on each card, so each card says what it does. */
-#first-listen-home .home-tools > h2 { margin:0 0 14px; font-size:clamp(24px,2.4cqw,32px); font-weight:600; line-height:1.1; letter-spacing:-.02em; }
-#first-listen-home .destination-action {
-  display:inline-flex;
-  align-items:center;
-  min-height:36px;
-  margin-top:12px;
-  padding:5px 12px;
-  border:1px solid #46626a;
-  border-radius:6px;
-  background:#192c34;
-  color:#e6f5f4;
-  font-size:clamp(14px,1.15cqw,16px);
-  font-weight:600;
-  line-height:1.25;
-}
-#first-listen-home .destination-panel:is(:hover,:focus-visible) .destination-action { border-color:#79a99f; background:#253e45; }
-@media (hover:hover) and (pointer:fine) {
-  #first-listen-home .destination-panel:hover { background:#1b2a30; }
-}
-@media (prefers-reduced-motion:no-preference) {
-  html:not([data-motion="reduced"]) #first-listen-home .destination-panel { transition:background-color .18s ease; }
-}
-@container first-listen (max-width:760px) {
-  #first-listen-home .destination-panel {
-    grid-template-columns:minmax(0,1fr);
-    grid-template-rows:auto 1fr;
-    align-items:start;
-    padding:clamp(12px,3.3cqw,21px);
-    gap:12px;
-  }
-  #first-listen-home .destination-art { width:min(100%,155px); }
-  #first-listen-home .destination-copy h3 { font-size:clamp(18px,4.8cqw,25px); line-height:1.14; text-wrap:pretty; }
-  #first-listen-home .destination-copy p { font-size:clamp(14px,3.65cqw,16px); }
-}
 #first-listen-home .welcome-wallpaper-disclosure { border-top:1px solid var(--rule); margin:0 0 12px; padding:0; }
 #first-listen-home .welcome-wallpaper-toggle {
   display:grid; grid-template-columns:clamp(100px,15cqw,180px) 1fr auto; align-items:center; gap:clamp(16px,3cqw,36px);
@@ -435,15 +364,6 @@
   #first-listen-home .sample-reveal dl { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* All four tool cards keep the same size. The two personal tools lead through filled buttons;
-   Compare EQs and Contribute keep the outlined action. */
-#first-listen-home .destination-panel[data-lead] .destination-action {
-  border-color: var(--mint);
-  background: var(--mint);
-  color: #0a2529;
-}
-#first-listen-home .destination-panel[data-lead]:is(:hover, :focus-visible) .destination-action { border-color: #cefff4; background: #cefff4; }
-
 /* The Android download is an outline button so the listening tools lead. */
 #first-listen-home .home-manager-download {
   border: 1px solid #6fbfb4;
@@ -494,14 +414,7 @@
 [data-site-theme="light"] #first-listen-home .scene-controls button { color: var(--site-light-muted); }
 [data-site-theme="light"] #first-listen-home .scene-controls button:hover:enabled .scene-control-face,
 [data-site-theme="light"] #first-listen-home .scene-controls button:focus-visible .scene-control-face { color: var(--site-light-ink); }
-[data-site-theme="light"] #first-listen-home .destination-grid { border-color: var(--site-light-line); background: var(--site-light-line); }
-[data-site-theme="light"] #first-listen-home .destination-panel { background: var(--site-light-surface); color: var(--site-light-ink); }
-[data-site-theme="light"] #first-listen-home .destination-panel:is(:hover, :focus-visible) { background: var(--site-light-soft); }
-[data-site-theme="light"] #first-listen-home .destination-action { border-color: #7d969c; background: var(--site-light-surface); color: var(--site-light-accent); }
-[data-site-theme="light"] #first-listen-home .destination-panel:is(:hover, :focus-visible) .destination-action { border-color: var(--site-light-accent); background: var(--site-light-hover); }
-[data-site-theme="light"] #first-listen-home .destination-panel[data-lead] .destination-action,
 [data-site-theme="light"] #first-listen-home .sample-next { border-color: var(--site-light-accent); background: var(--site-light-accent); color: #fff; }
-[data-site-theme="light"] #first-listen-home .destination-panel[data-lead]:is(:hover, :focus-visible) .destination-action,
 [data-site-theme="light"] #first-listen-home .sample-next:hover { border-color: #084a44; background: #084a44; }
 [data-site-theme="light"] #first-listen-home .home-manager-download { border-color: var(--site-light-accent); }
 [data-site-theme="light"] #first-listen-home .home-manager-download:hover { background: var(--site-light-hover); color: #084a44; }
@@ -642,51 +555,61 @@
   #first-listen-home .intro h1 { max-width: none; font-size: clamp(32px, 5.2cqi, 64px); }
 }
 
-/* Listening tools as an explainer: each tool is a row with its card on one side and a full
-   description on the other, alternating sides down the page. Phones stack card, then text. */
-#first-listen-home .home-tools { padding-block: clamp(28px, 4cqw, 56px) 0; }
-#first-listen-home .tools-intro { max-width: 64ch; margin-bottom: clamp(24px, 3.4cqw, 48px); }
-#first-listen-home .tools-intro > h2 { font-size: clamp(28px, 3cqw, 40px); font-weight: 600; line-height: 1.1; letter-spacing: -.025em; }
-#first-listen-home .tools-intro p { margin: 12px 0 0; color: var(--soft); font-size: clamp(16px, 1.35cqw, 19px); line-height: 1.55; }
-#first-listen-home .tool-rows { display: grid; gap: clamp(36px, 5.5cqw, 88px); margin-bottom: clamp(40px, 5cqw, 72px); }
-#first-listen-home .tool-row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: clamp(24px, 4.5cqw, 72px); }
-#first-listen-home .tool-row:nth-child(even) { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
-#first-listen-home .tool-row:nth-child(even) > .destination-panel { order: 2; }
-#first-listen-home .tool-row .destination-panel {
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: clamp(14px, 1.6cqw, 22px);
-  padding: clamp(18px, 2cqw, 28px);
-  border: 1px solid #38454a;
-  border-radius: 12px;
-}
-#first-listen-home .tool-row .destination-art { width: 100%; border-radius: 8px; background: #0b1519; }
-#first-listen-home .tool-row .destination-copy p { max-width: none; }
-#first-listen-home .tool-details { max-width: 62ch; }
-#first-listen-home .tool-details > p { margin: 0; font-size: clamp(16px, 1.3cqw, 18px); line-height: 1.6; }
-#first-listen-home .tool-details > p + p { margin-top: .8em; }
-#first-listen-home .tool-details .tool-idea { margin-top: 1em; color: var(--soft); }
-#first-listen-home .tool-details .tool-idea strong { color: var(--fg); font-weight: 600; }
-#first-listen-home .tool-points { margin: 1em 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
-#first-listen-home .tool-points li { position: relative; padding-left: 18px; color: var(--soft); font-size: clamp(15px, 1.2cqw, 17px); line-height: 1.5; }
-#first-listen-home .tool-points li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 6px; height: 6px; border-radius: 50%; background: var(--mint); }
-@container first-listen (max-width: 760px) {
-  #first-listen-home .tool-row, #first-listen-home .tool-row:nth-child(even) { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  #first-listen-home .tool-row:nth-child(even) > .destination-panel { order: 0; }
-  #first-listen-home .tool-row .destination-art { width: 100%; }
-}
-[data-site-theme="light"] #first-listen-home .tool-row .destination-panel { border-color: var(--site-light-line); }
-[data-site-theme="light"] #first-listen-home .tool-row .destination-art { background: #13252b; }
+/* Below the stage the page uses the shared kit (components/kit): its colours, corners, buttons and rows, so
+   the homepage reads as the same site as Listen and You. Only the artwork above keeps its own look.
+   The kit names Barlow, which the @font-face rules at the top of this file supply. */
+#first-listen-home :is(.home-tests, .home-index) { color: var(--yy-text); }
+#first-listen-home .home-tests { padding-block: clamp(36px, 5cqw, 72px) 0; }
+#first-listen-home .home-head { max-width: 64ch; margin-bottom: clamp(20px, 2.6cqw, 32px); }
+#first-listen-home :is(.home-head h2, .home-index > h2) { font-size: clamp(26px, 2.6cqw, 36px); font-weight: 600; line-height: 1.1; letter-spacing: -.02em; }
+#first-listen-home .home-head p { margin-top: 10px; color: var(--yy-text-dim); font-size: clamp(16px, 1.3cqw, 18px); line-height: 1.55; }
 
-/* Everything else on the site, one line each. */
-#first-listen-home .home-more { padding-block: 0 clamp(32px, 4cqw, 56px); }
-#first-listen-home .home-more > h2 { margin-bottom: clamp(14px, 1.6cqw, 20px); font-size: clamp(24px, 2.4cqw, 32px); font-weight: 600; line-height: 1.1; letter-spacing: -.02em; }
-#first-listen-home .more-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 1px; margin: 0; padding: 0; list-style: none; border: 1px solid #38454a; border-radius: 12px; overflow: hidden; background: #38454a; }
-#first-listen-home .more-grid a { display: grid; gap: 4px; height: 100%; padding: 16px 18px; background: #101b20; color: var(--fg); text-decoration: none; }
-#first-listen-home .more-grid a:is(:hover, :focus-visible) { background: #1b2a30; }
-#first-listen-home .more-grid a:focus-visible { outline-offset: -3px; }
-#first-listen-home .more-grid strong { font-size: 17px; font-weight: 600; }
-#first-listen-home .more-grid span { color: var(--soft); font-size: 15px; line-height: 1.45; }
-[data-site-theme="light"] #first-listen-home .more-grid { border-color: var(--site-light-line); background: var(--site-light-line); }
-[data-site-theme="light"] #first-listen-home .more-grid a { background: var(--site-light-surface); }
-[data-site-theme="light"] #first-listen-home .more-grid a:is(:hover, :focus-visible) { background: var(--site-light-soft); }
+/* The three tests side by side when all three fit, otherwise one per row (never two plus one). Each card ends
+   with its action, aligned across the row. */
+#first-listen-home .test-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--yy-space-4); margin: 0; padding: 0; list-style: none; }
+#first-listen-home .test-card {
+  display: grid; grid-template-rows: auto auto auto 1fr auto; align-content: start; gap: var(--yy-space-2);
+  padding: var(--yy-space-4) var(--yy-space-4) var(--yy-space-6);
+  border: 1px solid var(--yy-line); border-radius: var(--yy-radius-lg); background: var(--yy-glass);
+}
+/* The art is the card's header, edge to edge, on the dark ground it is drawn for (in both themes). */
+#first-listen-home .test-card .destination-art {
+  display: block; width: calc(100% + 2 * var(--yy-space-4)); height: auto; aspect-ratio: 8 / 5;
+  margin: calc(-1 * var(--yy-space-4)) calc(-1 * var(--yy-space-4)) var(--yy-space-2);
+  border-radius: calc(var(--yy-radius-lg) - 1px) calc(var(--yy-radius-lg) - 1px) 0 0; background: #0b1519;
+}
+#first-listen-home .test-card h3 { font-size: var(--yy-text-xl); font-weight: 600; line-height: 1.1; letter-spacing: -.015em; }
+#first-listen-home .test-hint { color: var(--yy-text-dim); font-size: var(--yy-text-md); }
+#first-listen-home .test-points { display: grid; align-content: start; gap: var(--yy-space-2); margin: var(--yy-space-2) 0 var(--yy-space-4); padding: 0; list-style: none; }
+#first-listen-home .test-points li { position: relative; padding-left: 16px; color: var(--yy-text-dim); font-size: 15px; line-height: 1.5; }
+#first-listen-home .test-points li::before { content: ""; position: absolute; left: 1px; top: .62em; width: 5px; height: 5px; border-radius: 50%; background: var(--yy-text-faint); }
+#first-listen-home .test-card .yy-button { justify-self: start; padding-inline: var(--yy-space-6); }
+/* The homepage resets link colours (a { color: inherit }); give the kit button its own text colours back. */
+#first-listen-home .test-card .yy-button { color: var(--yy-text); }
+#first-listen-home .test-card .yy-button[data-weight="primary"] { color: var(--yy-accent-ink); }
+#first-listen-home .test-card .yy-button:focus-visible { outline: none; }
+
+/* One per row (phones and mid widths): the art becomes a thumbnail beside the name and summary, so the card's
+   text starts on the first screen. */
+@container first-listen (max-width: 999px) {
+  #first-listen-home .test-cards { grid-template-columns: minmax(0, 1fr); }
+  #first-listen-home .test-card { grid-template-columns: 112px minmax(0, 1fr); grid-template-rows: auto auto auto auto; column-gap: var(--yy-space-4); row-gap: var(--yy-space-1); align-items: center; }
+  #first-listen-home .test-card .destination-art { grid-row: 1 / span 2; width: 100%; margin: 0; border-radius: var(--yy-radius-md); }
+  #first-listen-home .test-points { max-width: 62ch; }
+  #first-listen-home .test-card h3 { align-self: end; }
+  #first-listen-home .test-hint { align-self: start; }
+  #first-listen-home :is(.test-points, .test-card .yy-button) { grid-column: 1 / -1; }
+  #first-listen-home .test-points { margin-top: var(--yy-space-3); }
+}
+
+/* Tune and Library: the same rows as the You page, one group per menu. */
+#first-listen-home .home-index { padding-block: clamp(40px, 5cqw, 72px) clamp(32px, 4cqw, 56px); }
+#first-listen-home .index-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); align-items: start; gap: var(--yy-space-6); margin-top: clamp(16px, 2cqw, 24px); }
+#first-listen-home .index-groups h3 { margin-bottom: var(--yy-space-2); color: var(--yy-text-dim); font-size: var(--yy-text-sm); font-weight: 600; }
+#first-listen-home .index-groups .yy-row { min-height: 64px; }
+#first-listen-home .index-groups .yy-row small { line-height: 1.4; }
+#first-listen-home .index-groups .yy-row:hover { background: var(--yy-glass); }
+#first-listen-home .index-groups .yy-row:first-child { border-radius: var(--yy-radius-md) var(--yy-radius-md) 0 0; }
+#first-listen-home .index-groups .yy-row:last-child { border-radius: 0 0 var(--yy-radius-md) var(--yy-radius-md); }
+#first-listen-home .index-groups .yy-row:focus-visible { outline: none; }
+[data-site-theme="light"] #first-listen-home .test-card .destination-art { background: #13252b; }

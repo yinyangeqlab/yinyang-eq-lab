@@ -4,7 +4,10 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { mountSample } from '@/components/first-listen/audio';
 import { liveLevels } from '@/components/first-listen/live-levels';
 import { sampleCredit, sampleWaveform } from '@/components/first-listen/sample-waveform';
-import ToolIllustration from '@/components/first-listen/tool-illustration';
+import ToolIllustration, { type ListeningTool } from '@/components/first-listen/tool-illustration';
+import { Row, Surface } from '@/components/kit';
+import { BLIND_EQ_COMPARE_PATH } from '@/lib/blind-eq';
+import { LISTEN_MODES, SITE_TABS, listenHref, type ListenMode } from '@/lib/site-nav';
 import '@/components/play-button.css';
 import '@/components/first-listen/home.css';
 import '@/components/first-listen/tool-motion.css';
@@ -13,66 +16,40 @@ import WelcomeLandscape from '@/components/welcome-landscape';
 import { displayPreferencesSnapshot, parseDisplayPreferences, subscribeDisplayPreferences, writeDisplayPreferences } from '@/lib/display-preferences';
 import '@/app/welcome.css';
 
-// Each listening tool: its card (title, one line, action) and the full description beside it.
-// Facts come from the tools' own pages, guides and data-choice copy; keep them in step.
-const destinations = [
-  {
-    id: "ranking", title: "Personal EQ ranking", description: "Pick your favorite sound in each matchup.",
-    action: "Set up a personal tournament", href: "/shootout/personal", lead: true,
-    summary: "Hear two hidden settings at a time and pick the one you prefer. The tournament adapts as you go and rechecks your favorites on different songs.",
-    points: [
-      "10, 20 or 40 comparisons. Pause whenever you like.",
-      "See your winner and full standings, then turn it into EQ settings.",
-      "Picks stay in this browser unless you turn on sharing or Sync.",
-    ],
-    idea: "There’s no single best target for everyone, so your ears decide, not the label on the curve.",
-  },
-  {
-    id: "tuning", title: "Personal EQ tuning", description: "Adjust bass, mids and treble as you listen.",
-    action: "Start tuning", href: "/preference-tuning", lead: true,
-    summary: "Start from a target or a saved EQ and move bass, mids and treble while the music plays, or drag the curve itself.",
-    points: [
-      "Switch between your tuning and the starting sound to hear what changed.",
-      "Match loudness so a level change doesn’t pass for a better sound.",
-      "Save the result, or download it for Equalizer APO, EasyEffects or a Qudelix 5K.",
-    ],
-    idea: "Adjusting one region at a time is how listening studies find the bass and treble people prefer.",
-  },
-  {
-    id: "comparison", title: "Compare EQs", description: "Compare two EQ presets side by side.",
-    action: "Compare two presets", href: "/eq-compare", lead: false,
-    summary: "Load an EQ on each side and tap A or B to switch while the song plays, at the same moment in the music.",
-    points: [
-      "Loudness matching is on from the start.",
-      "Listen blind to hide the names and shuffle the sides.",
-      "Nothing is saved or sent.",
-    ],
-    idea: "Same music, same level, no labels: the only difference left is the EQ.",
-  },
-  {
-    id: "contribute", title: "Blind tests", description: "Vote between two hidden targets to shape the public rankings.",
-    action: "Start a blind test", href: "/shootout?mode=blind", lead: false,
-    summary: "Vote between two hidden target curves, each fitted to your headphones, on the same song. Both are revealed after you vote.",
-    points: [
-      "Ranked mode matches each side’s loudness after EQ.",
-      "Your votes count toward the public Research rankings.",
-      "Voting asks you to agree to share completed comparisons.",
-    ],
-    idea: "Hidden names keep reputations out of it, so the rankings show what listeners actually prefer.",
-  },
-] as const;
+// The three Listen tests, named and ordered as the Listen screen's switch names them (lib/site-nav.ts).
+// What happens and where the answers go come from each test's own setup and data-choice copy; keep them in step.
+const tests: Record<ListenMode, { art: ListeningTool; action: string; points: readonly string[] }> = {
+  personal: { art: "ranking", action: "Set up a personal tournament", points: [
+    "Hear two sounds at a time with the names hidden. Your ranking builds as you choose.",
+    "10, 20 or 40 comparisons a session. Check your top three on other music, then make EQ settings for your headphones.",
+    "Your choices are saved on this device. Starting asks you to agree to also send each new choice to Private research and Community.",
+  ] },
+  blind: { art: "contribute", action: "Set up a blind test", points: [
+    "Pick your headphone model. Each hidden target is fitted to it, and both play the same song.",
+    "Listen to both, vote, then see which was which.",
+    "Eligible votes count toward the public leaderboards.",
+  ] },
+  open: { art: "comparison", action: "Set up an open comparison", points: [
+    "Choose any two named targets and hear them on the same song.",
+    "Open choices are saved for private research and never change the public leaderboards.",
+    "Choices that include a private target stay in this browser.",
+  ] },
+};
 
-// Everything else on the site, named as each page names itself.
-const moreOnSite = [
-  { label: "Listen", href: "/listen", description: "Choose how to listen: a personal ranking, a blind test or an open comparison of two named targets." },
-  { label: "Peak & dip finder", href: "/ear-tuning", description: "Find peaks that sound too strong and dips that sound too quiet." },
-  { label: "My collection", href: "/shootout?tab=profile", description: "Your results, headphones, saved targets and EQs." },
-  { label: "Research", href: "/shootout?tab=rankings", description: "Public EQ leaderboards from blind listening, and the sources behind each target." },
-  { label: "Music library", href: "/music-library", description: "Play a recording or try a saved EQ." },
-  { label: "Glossary & guides", href: "/glossary", description: "The words you’ll see when comparing headphones and adjusting EQ, and how each method works." },
-  { label: "Sync & devices", href: "/account-sync", description: "Sync saved listening data, measurements, EQs and settings across approved browsers." },
-  { label: "Miscellaneous", href: "/miscellaneous", description: "EQ apps for Android and free wallpapers." },
-] as const;
+// One line for each page in the Tune and Library menus. The names and their order come from the site menu
+// (lib/site-nav.ts); each line follows the page's own description.
+const pageLines: Record<string, string> = {
+  "/preference-tuning": "Choose a target, drag its curve, and hear your changes with your own music.",
+  "/preference-tuning/guided": "A prototype that tunes one step at a time on the same passage. Nothing is sent anywhere.",
+  [BLIND_EQ_COMPARE_PATH]: "Switch between two EQ presets on one song. Hide the names to listen blind.",
+  "/ear-tuning": "Practice hearing peaks and dips, then find and adjust them on your headphones.",
+  "/music-library": "Music used under open licenses or with artist permission. Find recordings or suggest a song.",
+  "/shootout?tab=rankings": "Results from blind comparisons and how the scores work.",
+  "/curve-credits": "Creators, sources and reuse notes for every built-in target curve.",
+  "/community-preferences": "Patterns from Personal tournaments, checked against a separate randomized reference sample.",
+  "/glossary": "Listening and EQ terms, and guides to measuring IEMs, fitting EQ and checking audio claims.",
+};
+const indexTabs = SITE_TABS.filter(tab => tab.id === "tune" || tab.id === "library");
 
 const sampleLength = '0:' + String(Math.round(sampleWaveform.duration)).padStart(2, '0');
 const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
@@ -116,7 +93,7 @@ function Panorama() {
 
 export default function FirstListenHome() {
   const root = useRef<HTMLElement>(null);
-  const toolGrid = useRef<HTMLDivElement>(null);
+  const toolGrid = useRef<HTMLUListElement>(null);
   useEffect(() => {
     const grid = toolGrid.current;
     if (!grid) return;
@@ -194,44 +171,36 @@ export default function FirstListenHome() {
         <div data-sound="B"><dt>Sound B</dt><dd>Brighter: less bass, more treble</dd></div>
       </dl>
       <p>Same song at the same loudness. Only the EQ changed, by up to 3.5 dB in the bass and treble. A personal tournament finds the balance you prefer.</p>
-      <a className="sample-next" href="/shootout/personal">Set up a personal tournament</a>
+      <a className="sample-next" href={listenHref("personal")}>Set up a personal tournament</a>
     </div>
   </section>
-  <section className="home-tools" aria-labelledby="listening-tools-title">
-    <div className="tools-intro">
-      <h2 id="listening-tools-title">Listening tools</h2>
-      <p>Every tool plays the same music with two EQ settings and lets you decide by ear, with names hidden and loudness matched where it matters. The final call is always yours.</p>
+  <section className="home-tests" aria-labelledby="home-tests-title">
+    <div className="home-head">
+      <h2 id="home-tests-title">Choose a listening test</h2>
+      <p>All three play two sound settings on the same music. They differ in whether you see the names and where your choices go.</p>
     </div>
-    {/* One row per tool: the card on one side, its full description on the other, alternating. */}
-    <div ref={toolGrid} id="listening-tools" className="tool-rows">
-      {destinations.map(({ id, title, description, action, href, lead, summary, points, idea }) => (
-        <article key={id} className="tool-row" data-tool={id} aria-labelledby={`tool-${id}`}>
-          {/* The card is one link, named by the action it takes; the title and line add context. */}
-          <a href={href} className="destination-panel" data-lead={lead || undefined}
-            aria-labelledby={`tool-${id}-action`} aria-describedby={`tool-${id} tool-${id}-description`}>
-            <ToolIllustration tool={id} />
-            <div className="destination-copy">
-              <h3 id={`tool-${id}`}>{title}</h3>
-              <p id={`tool-${id}-description`}>{description}</p>
-              <span id={`tool-${id}-action`} className="destination-action">{action}</span>
-            </div>
-          </a>
-          <div className="tool-details">
-            <p>{summary}</p>
-            <ul className="tool-points">{points.map(point => <li key={point}>{point}</li>)}</ul>
-            <p className="tool-idea"><strong>The idea:</strong> {idea}</p>
-          </div>
-        </article>
-      ))}
-    </div>
-  </section>
-  <section className="home-more" aria-labelledby="home-more-title">
-    <h2 id="home-more-title">More on YinYang EQ</h2>
-    <ul className="more-grid">
-      {moreOnSite.map(({ label, href, description }) => (
-        <li key={href}><a href={href}><strong>{label}</strong><span>{description}</span></a></li>
-      ))}
+    {/* One card per test, in the order of the Listen screen's switch. tool-motion.css runs the art while the list is in view. */}
+    <ul ref={toolGrid} id="listening-tools" className="test-cards">
+      {LISTEN_MODES.map(({ id, label, hint }) => {
+        const { art, action, points } = tests[id];
+        return <li key={id} className="test-card" data-mode={id}>
+          <ToolIllustration tool={art} />
+          <h3>{label}</h3>
+          <p className="test-hint">{hint}</p>
+          <ul className="test-points">{points.map(point => <li key={point}>{point}</li>)}</ul>
+          <a className="yy-button" data-weight={id === "personal" ? "primary" : undefined} href={listenHref(id)}>{action}</a>
+        </li>;
+      })}
     </ul>
+  </section>
+  <section className="home-index" aria-labelledby="home-index-title">
+    <h2 id="home-index-title">Tune and explore</h2>
+    <div className="index-groups">
+      {indexTabs.map(tab => <section key={tab.id} aria-labelledby={`index-${tab.id}`}>
+        <h3 id={`index-${tab.id}`}>{tab.label}</h3>
+        <Surface flat>{tab.items.map(item => <Row key={item.href} label={item.label} hint={pageLines[item.href]} href={item.href}><span aria-hidden="true">›</span></Row>)}</Surface>
+      </section>)}
+    </div>
   </section>
   </div>
 </main>;

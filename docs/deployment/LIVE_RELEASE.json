@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "932be2f768353b6d1e0d911295f0d4686734c1df",
+  "baselineCommit": "7a4617af3844afe7b67bdc40d13f93beddd51d9a",
   "cpuLimitMs": 5000,
   "documentationFiles": [
     {
@@ -7,19 +7,19 @@
       "sha256": "bf2fae56c0d9e5372dfea2875100e2cc4802f918a7f709e8d2050ebac7c7f085"
     }
   ],
-  "evidence": "docs/releases/update255-verification.json",
+  "evidence": "docs/releases/update256-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "release/update-255",
+    "branch": "release/update-256",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "7a4617af3844afe7b67bdc40d13f93beddd51d9a",
+    "implementationCommit": "c33cdeceef0d3e97793a6a935b81ed4f703b0a05",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update255-publication.json",
+    "publicationEvidence": "docs/releases/update256-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publishedSourceCommit": "e725a32cf697755c8dada2b8ff3540130b6ec975",
+    "publishedSourceCommit": "de07fd1a5b3cb36180c5d0a5310f5390d24b393a",
     "pushed": true,
-    "releaseTag": "update255",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update255",
+    "releaseTag": "update256",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update256",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -58,22 +58,22 @@
     "nextScheduledRunMayRefuseBaselineMismatch": false,
     "previousSchemaUpdate": 232,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 255,
-    "sourceBaselineVerifiedAt": "2026-12-11T00:33:10Z",
+    "sourceBaselineUpdate": 256,
+    "sourceBaselineVerifiedAt": "2026-12-12T01:00:39Z",
     "sourceOnlyHandoverPending": false,
-    "update255SourceOnlyHandover": {
+    "update256SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update255-recovery-verification.json",
+      "evidence": "docs/releases/update256-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "The leaderboards page is simpler: Targets, EQ presets and the Peak and Dip challenge each have a tab, with the other views and the method under More views and About these results. Blind and Open comparisons keep the name and device of the selected headphone measurement, and record how many songs the listener's own downvotes took out of their song list (a count, not which songs); the privacy notice describes both. The owner research page shows the headphone used for each trial and matches nicknames to older entries from the same browser. No migration, infrastructure or notice-version change.",
+  "scope": "Personal tests show Private research and Community separately and report each destination's outcome when only one saves. Export all writes every Personal run to one file that the site reads back, and offers damaged saved runs as recovery data. Listen shows the requested mode and a steady loading frame from first paint, and a failed access check offers Try again. Leaderboards, Research and My collection use the Personal, Blind and Open tab styles, keep the current page in view on phones and drop a duplicate row of links. No migration, infrastructure, collection or notice-version change.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "release/update-255",
-  "sourceCommit": "7a4617af3844afe7b67bdc40d13f93beddd51d9a",
-  "update": 255,
-  "verifiedAt": "2026-12-10T09:51:21.037315Z",
+  "sourceBranch": "release/update-256",
+  "sourceCommit": "c33cdeceef0d3e97793a6a935b81ed4f703b0a05",
+  "update": 256,
+  "verifiedAt": "2026-12-11T23:07:07.163630Z",
   "version": "0.2.0-beta.1"
 }
