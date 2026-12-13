@@ -5,6 +5,7 @@ import { Combobox } from "@base-ui/react/combobox";
 import { Menu } from "@base-ui/react/menu";
 import { Check, ChevronDown, ListFilter } from "lucide-react";
 import { searchScore } from "@/lib/search";
+import "./target-picker.css";
 
 type TargetOption = { id: string; name: string; creator: string; rank?: number; privateCopy?: boolean };
 type SortOrder = "rank" | "name";
@@ -12,12 +13,14 @@ const names = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 const targetLabel = (row: TargetOption) => row.rank ? `#${row.rank} · ${row.name}` : row.name;
 const sameTarget = (a: TargetOption, b: TargetOption) => a.id === b.id;
 
-export default function TuningTargetPicker({ targets, selected, onSelect }: {
+export default function TuningTargetPicker({ targets, selected, onSelect, inputId = "tuning-target-search", showSort = true }: {
   targets: readonly TargetOption[];
-  selected: TargetOption;
+  selected: TargetOption | null;
+  inputId?: string;
+  showSort?: boolean;
   onSelect: (id: string) => void;
 }) {
-  const [sort, setSort] = useState<SortOrder>("rank");
+  const [sort, setSort] = useState<SortOrder>(showSort ? "rank" : "name");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState<string | null>(null);
   const anchor = useRef<HTMLDivElement>(null);
@@ -35,12 +38,12 @@ export default function TuningTargetPicker({ targets, selected, onSelect }: {
 
   return <div className="pt-target-tools">
     <div className="pt-target-picker">
-      <label htmlFor="tuning-target-search">Search targets</label>
+      <label htmlFor={inputId}>Search targets</label>
       <Combobox.Root<TargetOption>
         items={ordered}
         filteredItems={matches}
         value={selected}
-        inputValue={query ?? targetLabel(selected)}
+        inputValue={query ?? (selected ? targetLabel(selected) : "")}
         open={open}
         onOpenChange={next => {
           setOpen(next);
@@ -58,7 +61,7 @@ export default function TuningTargetPicker({ targets, selected, onSelect }: {
         autoHighlight
       >
         <div className="pt-target-input" ref={anchor}>
-          <Combobox.Input ref={input} id="tuning-target-search" type="search" placeholder="Name or source" autoComplete="off" spellCheck={false}
+          <Combobox.Input ref={input} id={inputId} type="search" placeholder="Name or source" autoComplete="off" spellCheck={false}
             onFocus={event => event.currentTarget.select()}
             onKeyDown={event => {
               if (event.key !== "Tab" || !open) return;
@@ -84,7 +87,7 @@ export default function TuningTargetPicker({ targets, selected, onSelect }: {
         </Combobox.Portal>
       </Combobox.Root>
     </div>
-    <div className="pt-target-sort">
+    {showSort && <div className="pt-target-sort">
       <span aria-hidden="true">Sort</span>
       <Menu.Root modal={false}>
         <Menu.Trigger className="pt-target-sort-button" aria-label={`Sort targets. Current order: ${sort === "rank" ? "Global rank" : "Alphabetical"}`} aria-describedby="tuning-target-rank-source">
@@ -101,6 +104,6 @@ export default function TuningTargetPicker({ targets, selected, onSelect }: {
           </Menu.Positioner>
         </Menu.Portal>
       </Menu.Root>
-    </div>
+    </div>}
   </div>;
 }

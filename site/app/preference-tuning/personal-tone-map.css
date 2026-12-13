@@ -1,0 +1,29 @@
+.pt-map { display:grid; gap:.65rem; padding:0 0 1rem; margin:0 0 1rem; border-bottom:1px solid var(--pt-hair,currentColor); }
+.pt-map-heading,.pt-map-values { display:flex; justify-content:space-between; align-items:baseline; gap:.8rem; }
+.pt-map-heading h3,.pt-map p { margin:0; }
+.pt-map-heading span,.pt-map-grid>span,.pt-map #pt-map-help { font-size:.8rem; }
+.pt-map-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(80px,9.5rem) minmax(0,1fr); align-items:center; justify-items:center; gap:.4rem; }
+.pt-map-top,.pt-map-bottom { grid-column:2; }
+.pt-map-left { grid-column:1; text-align:right; justify-self:end; }
+.pt-map-right { text-align:left; justify-self:start; }
+.pt-map-grid>span { line-height:1.2; }
+.pt-map-grid { user-select:none; -webkit-user-select:none; }
+.pt-map-disk { position:relative; isolation:isolate; width:100%; aspect-ratio:1; cursor:crosshair; touch-action:none; }
+/* A square turned 45 degrees: its corners touch the middle of each side of the pad. */
+.pt-map-edge { inset:14.645%; border:1px solid currentColor; transform:rotate(45deg); background:color-mix(in srgb,currentColor 4%,transparent); }
+.pt-map-disk[aria-disabled=true] { opacity:.55; cursor:default; }
+/* Keyboard focus draws a diamond along the pad's edge. A press or a drag draws no focus ring. */
+.pt-map .pt-map-grid .pt-map-disk:focus,.pt-map .pt-map-grid .pt-map-disk:focus-visible { outline:none; }
+.pt-map-disk[data-ring] .pt-map-edge { outline:2px solid var(--pt-focus,currentColor); outline-offset:1px; }
+.pt-map-disk i { position:absolute; pointer-events:none; }
+.pt-map-ring { inset:32.322%; border:1px dashed currentColor; transform:rotate(45deg); opacity:.27; }
+.pt-map-h,.pt-map-v { background:currentColor; opacity:.35; }
+.pt-map-h { height:1px; top:50%; left:0; right:0; }
+.pt-map-v { width:1px; left:50%; top:0; bottom:0; }
+.pt-map-marker { width:.8rem; height:.8rem; background:var(--pt-accent-fill,currentColor); border:2px solid currentColor; border-radius:50%; transform:translate(-50%,-50%); box-shadow:0 1px 3px #0005; }
+.pt-map-values { justify-content:center; font-size:.85rem; font-variant-numeric:tabular-nums; }
+.pt-map-values b { font-weight:600; }
+.pt-personal-exact { display:grid; justify-items:start; gap:.5rem; margin-block:.5rem 1rem; }
+.pt-personal-exact h3,.pt-personal-exact p { margin:0; }
+.pt-personal-exact-actions,.pt-target-shortcuts { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; }
+.pt-target-shortcuts { margin-block:.6rem; }

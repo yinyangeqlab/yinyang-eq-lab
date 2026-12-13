@@ -13,7 +13,7 @@ export function MeasurementEntryActions({onBrowse,onSaved,onUpload}:{onBrowse:()
   return <div className="measurement-entry-actions"><button type="button" className="primary" onClick={onBrowse}>Find my headphones</button><button type="button" onClick={onSaved}>Use a saved measurement</button><button type="button" onClick={onUpload}>Use my measurement file</button></div>;
 }
 
-export default function HeadphonePicker({ rows, selectedId, headphoneType, onType, onSelect, onClear, onImport, onUpload, onEdit, onDelete, browseRequest = 0, responsiveUploadLabel = false }: {
+export default function HeadphonePicker({ rows, selectedId, headphoneType, onType, onSelect, onClear, onImport, onUpload, onEdit, onDelete, browseRequest = 0, responsiveUploadLabel = false, tuningSearch = false }: {
   rows: HeadphoneMeasurement[];
   selectedId: string;
   headphoneType: "ie" | "oe" | null;
@@ -22,10 +22,11 @@ export default function HeadphonePicker({ rows, selectedId, headphoneType, onTyp
   onClear: () => void;
   onImport: (entry: CatalogMeasurement) => Promise<void>;
   onUpload: () => void;
-  onEdit: (id: string) => void;
-  onDelete: (id: string) => void;
+  onEdit?: (id: string) => void;
+  onDelete?: (id: string) => void;
   responsiveUploadLabel?: boolean;
   browseRequest?: number;
+  tuningSearch?: boolean;
 }) {
   const resultsId = useId();
   const [limit, setLimit] = useState(30);
@@ -34,6 +35,7 @@ export default function HeadphonePicker({ rows, selectedId, headphoneType, onTyp
   const [editingQuery, setEditingQuery] = useState(false);
   const [catalog, setCatalog] = useState<CatalogMeasurement[]>([]);
   const [status, setStatus] = useState("");
+  const [importError, setImportError] = useState("");
   const [busyPath, setBusyPath] = useState("");
   const host = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -62,6 +64,7 @@ export default function HeadphonePicker({ rows, selectedId, headphoneType, onTyp
     setStatus("Loading available headphones…");
     try {
       const response = await fetch("/api/headphone-catalog");
+      if (response.status === 401 || response.status === 403) throw new Error("Sign in to search the shared headphone index. Saved measurements and your own files are still available.");
       if (!response.ok) throw new Error("We couldn’t load the headphone list. Try again, or use a measurement saved in this browser.");
       const data = await response.json() as { entries: CatalogMeasurement[] };
       if (!Array.isArray(data.entries)) throw new Error("We couldn’t load the headphone list. Try again, or use a measurement saved in this browser.");
@@ -78,7 +81,7 @@ export default function HeadphonePicker({ rows, selectedId, headphoneType, onTyp
     if (!isImportedMeasurement(row)) return row.source || "Your upload";
     try { return `Imported from ${new URL(row.source).hostname}`; } catch { return "Imported measurement"; }
   };
-  const eligibleCatalog = catalog.filter(row => !headphoneType || row.type === headphoneType);
+  const eligibleCatalog = tuningSearch && needle.trim() ? catalog : catalog.filter(row => !headphoneType || row.type === headphoneType);
   const publicMatches = searchRows(eligibleCatalog, needle, row => [row.name, row.source, row.rig ?? ""]);
   const publicRows = publicMatches.slice(0, limit);
   function closeResults(restoreFocus = true) {
@@ -87,15 +90,23 @@ export default function HeadphonePicker({ rows, selectedId, headphoneType, onTyp
     setOpen(false); setEditingQuery(false); setQuery("");
   }
   function savedSection(rowsForSection: HeadphoneMeasurement[], sectionLabel: "uploaded" | "imported") {
-    return rowsForSection.length ? rowsForSection.map(row => <div className="saved-search-row" key={row.id}><button type="button" data-measurement-option aria-pressed={row.id === selectedId} onClick={() => { onSelect(row.id); closeResults(); }}><b>{row.name}</b><small>{row.type === "ie" ? "In-Ear" : "Over-Ear"} · {sourceLabel(row)} · {row.rig}</small></button><button type="button" className="search-row-action" aria-label={`Edit ${row.name}`} title="Edit measurement" onClick={() => { setOpen(false); onEdit(row.id); }}>✎</button><button type="button" className="search-row-action" aria-label={`Delete ${row.name}`} title="Delete measurement" onClick={() => { if (window.confirm(`Delete ${row.name} from this browser?`)) onDelete(row.id); }}>×</button></div>) : <p>No {sectionLabel} measurements match.</p>;
+    return rowsForSection.length ? rowsForSection.map(row => <div className="saved-search-row" key={row.id}><button type="button" data-measurement-option aria-pressed={row.id === selectedId} onClick={() => { onSelect(row.id); closeResults(); }}><b>{row.name}</b><small>{row.type === "ie" ? "In-Ear" : "Over-Ear"} · {sourceLabel(row)} · {row.rig}</small></button>{onEdit && <button type="button" className="search-row-action" aria-label={`Edit ${row.name}`} title="Edit measurement" onClick={() => { setOpen(false); onEdit(row.id); }}>✎</button>}{onDelete && <button type="button" className="search-row-action" aria-label={`Delete ${row.name}`} title="Delete measurement" onClick={() => { if (window.confirm(`Delete ${row.name} from this browser?`)) onDelete(row.id); }}>×</button>}</div>) : <p>No {sectionLabel} measurements match.</p>;
   }
+  const savedResults = <>
+    <strong>Your uploaded measurements · all headphone types</strong>
+    {savedSection(uploaded, "uploaded")}
+    <strong>Saved headphones · all headphone types</strong>
+    {savedSection(imported, "imported")}
+  </>;
   async function importRow(entry: CatalogMeasurement) {
+    setImportError("");
     setBusyPath(entry.path);
-    try { await onImport(entry); closeResults(host.current?.contains(document.activeElement) || document.activeElement === document.body); setStatus(`${entry.name} imported from ${entry.source}.`); }
-    catch (error) { setStatus(error instanceof Error ? error.message : "Could not import measurement."); }
+    try { await onImport(entry); closeResults(host.current?.contains(document.activeElement) || document.activeElement === document.body); }
+    catch (error) { setImportError(error instanceof Error ? error.message : "Could not import measurement."); }
     finally { setBusyPath(""); }
   }
   return <div className="measurement-picker">
+    {tuningSearch && <label className="measurement-saved-note" htmlFor={`${resultsId}-search`}><strong>Search headphone index</strong> · All headphone types</label>}
     <span className="headphone-mark" role="img" aria-label="Headphones"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 17v-2a11 11 0 0 1 22 0v2"/><path d="M7 16.5h1a3 3 0 0 1 3 3v4a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-4a3 3 0 0 1 3-3Z"/><path d="M25 16.5h-1a3 3 0 0 0-3 3v4a3 3 0 0 0 3 3h1a3 3 0 0 0 3-3v-4a3 3 0 0 0-3-3Z"/><path d="M7.5 19.5v4m17-4v4"/></svg></span>
     <div className="headphone-type-switch" role="group" aria-label="Your headphone type">
       <svg className="headphone-type-active-shape" viewBox="0 0 210 46" preserveAspectRatio="none" aria-hidden="true"><path d={headphoneType === "oe" ? "M105 2H187A21 21 0 0 1 208 23A21 21 0 0 1 187 44H105C117 44 117 23 105 23C93 23 93 2 105 2Z" : "M23 2H105C93 2 93 23 105 23C117 23 117 44 105 44H23A21 21 0 0 1 2 23A21 21 0 0 1 23 2Z"} fill={headphoneType === "oe" ? "#123d47" : "#164653"} stroke="#4db8c4" strokeWidth="1.5" strokeLinejoin="round" /></svg>
@@ -107,20 +118,21 @@ export default function HeadphonePicker({ rows, selectedId, headphoneType, onTyp
       setOpen(false);
       setEditingQuery(false);
     }}>
-      <input ref={input} type="search" title={selected?.name} aria-label="Find your headphone model" aria-controls={open ? resultsId : undefined} aria-describedby={`${resultsId}-help`} autoComplete="off" spellCheck={false} placeholder="Search headphone brand or model" value={open && editingQuery ? query : selected?.name ?? ""} onFocus={event => { setOpen(true); setEditingQuery(false); setQuery(""); if (selected) event.currentTarget.select(); void load(); }} onChange={event => { setEditingQuery(true); setQuery(event.target.value); setLimit(30); setOpen(true); }} onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); setOpen(false); setEditingQuery(false); } if(event.key==="ArrowDown"){event.preventDefault();if(open)host.current?.querySelector<HTMLButtonElement>('[data-measurement-option]')?.focus();else{setOpen(true);requestAnimationFrame(()=>{if(document.activeElement===input.current)host.current?.querySelector<HTMLButtonElement>('[data-measurement-option]')?.focus();});}} }} />
+      <input ref={input} id={`${resultsId}-search`} type="search" title={selected?.name} aria-label={tuningSearch ? "Search headphone index" : "Find your headphone model"} aria-controls={open ? resultsId : undefined} aria-describedby={`${resultsId}-help`} autoComplete="off" spellCheck={false} placeholder="Search headphone brand or model" value={open && editingQuery ? query : selected?.name ?? ""} onFocus={event => { setOpen(true); setEditingQuery(false); setQuery(""); if (selected) event.currentTarget.select(); void load(); }} onChange={event => { setEditingQuery(true); setQuery(event.target.value); setLimit(30); setOpen(true); if (!open && !status) void load(); }} onClick={() => { if (!open) { setOpen(true); void load(); } }} onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); setOpen(false); setEditingQuery(false); } if(event.key==="ArrowDown"){event.preventDefault();if(open)host.current?.querySelector<HTMLButtonElement>('[data-measurement-option]')?.focus();else{setOpen(true);void load();requestAnimationFrame(()=>{if(document.activeElement===input.current)host.current?.querySelector<HTMLButtonElement>('[data-measurement-option]')?.focus();});}} }} />
 
 
       <span id={`${resultsId}-help`} className="sr-only">Press Down to enter measurement results, Tab to move through their actions, and Escape to close results.</span>
       {selected && <button type="button" className="measurement-clear-selection" aria-label="Clear selected headphones" title="Clear selection" onClick={()=>{onClear();closeResults();}}><X size={16} strokeWidth={2} aria-hidden="true"/></button>}
       {open && <div id={resultsId} className="headphone-search-results" role="region" aria-label="Measurement search results" onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); input.current?.focus(); setOpen(false); setEditingQuery(false); } }}>
-        <><strong>Your uploaded measurements · all headphone types</strong>
-        {savedSection(uploaded, "uploaded")}
-        <strong>Saved headphones · all headphone types</strong>
-        {savedSection(imported, "imported")}</>
-        <strong>Available headphones · measurement sources</strong><p className="beginner-note">In-ear headphones fit inside the ear canal; over-ear headphones have ear cups. Choose your exact model. Multiple entries may come from different test equipment or sources; do not guess a different model if yours is missing.</p>
-        {publicRows.length ? publicRows.map(row => <button type="button" data-measurement-option disabled={!!busyPath} key={row.path} onClick={() => void importRow(row)}><b>{row.name}</b><small>{row.type === "ie" ? "In-Ear" : "Over-Ear"} · {row.source}{row.rig ? ` · Rig: ${row.rig}` : " · Rig not listed"}</small></button>) : <p role={catalog.length ? undefined : "status"}>{catalog.length ? "No matching headphones. Check the model spelling and headphone-type filter. A different model may need different settings." : status || "Loading…"}</p>}
-        {!catalog.length&&status&&!status.startsWith("Loading")&&<button type="button" onClick={()=>void load()}>Try loading headphones again</button>}{catalog.length > 0 && <p role="status">{status} {publicMatches.length} of {eligibleCatalog.length} match; {publicRows.length} shown.</p>}
+        {!tuningSearch && savedResults}
+        <strong>{tuningSearch ? "Headphone index" : "Available headphones · measurement sources"}</strong>
+        {tuningSearch && catalog.length > 0 && <p role="status">{publicMatches.length.toLocaleString()} matches · {publicRows.length.toLocaleString()} shown · {catalog.length.toLocaleString()} indexed measurements</p>}
+        {!tuningSearch && <p className="beginner-note">In-ear headphones fit inside the ear canal; over-ear headphones have ear cups. Choose your exact model. Multiple entries may come from different test equipment or sources; do not guess a different model if yours is missing.</p>}
+        {publicRows.length ? publicRows.map(row => <button type="button" data-measurement-option disabled={!!busyPath} key={row.path} onClick={() => void importRow(row)}><b>{row.name}</b><small>{row.type === "ie" ? "In-Ear" : "Over-Ear"} · {row.source}{row.rig ? ` · Rig: ${row.rig}` : " · Rig not listed"}</small></button>) : <p role={catalog.length ? undefined : "status"}>{catalog.length ? tuningSearch ? "No matches. Try a shorter model name or another spelling." : "No matching headphones. Check the model spelling and headphone-type filter. A different model may need different settings." : status || "Loading…"}</p>}
+        {importError && <p role="alert">{importError}</p>}
+        {!catalog.length&&status&&!status.startsWith("Loading")&&<button type="button" onClick={()=>void load()}>Try loading headphones again</button>}{!tuningSearch && catalog.length > 0 && <p role="status">{status} {publicMatches.length} of {eligibleCatalog.length} match; {publicRows.length} shown.</p>}
         {publicRows.length < publicMatches.length && <button type="button" onClick={()=>setLimit(value=>value+30)}>Show more measurements</button>}
+        {tuningSearch && own.length > 0 && savedResults}
       </div>}
     </div>
     <button type="button" className="add-measurement-button" onClick={onUpload}><span className="upload-plus" aria-hidden="true">+</span><span className={responsiveUploadLabel ? "pt-upload-long" : undefined}>Use my measurement file</span>{responsiveUploadLabel && <span className="pt-upload-short">Use my file</span>}</button>

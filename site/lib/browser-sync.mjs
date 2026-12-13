@@ -8,6 +8,14 @@ export const SYNC_KEYS = [
   'target-lab-browser-reviews','target-lab-show-curves',PREF_KEY,
   'personal-tuning-v1','preference-tuning-axis-v1','target-lab-personal-shootouts-v1','target-lab-personal-playback-v1','target-lab-personal-music-tokens-v1',
 ];
+// Local ownership includes drafts that never enter a transfer. Erasure also owns admin
+// data; replacing a listener's data keeps the dedicated local admin history.
+export function isSiteBrowserKey(key) {
+  return typeof key === 'string' && /^(target-lab-|personal-tuning-|preference-tuning-|guided-tuning-|yinyang-)/.test(key);
+}
+export function isReplaceableSiteKey(key) {
+  return isSiteBrowserKey(key) && !key.startsWith('yinyang-admin-');
+}
 export const SYNC_MAX_BYTES = 512 * 1024;
 export function validateSyncPayload(payload, segmentedAccount = false) {
   if (!payload || payload.version !== 1 || !payload.values || typeof payload.values !== 'object' || Array.isArray(payload.values)) throw Error('Invalid browser data.');
@@ -49,7 +57,7 @@ export function captureSyncPayload(storage) {
 export function replaceSyncStorage(storage, payload) {
   const valid = validateSyncPayload(payload);
   const keys = [];
-  for (let i=0;i<storage.length;i++) { const key=storage.key(i); if (!key.startsWith('yinyang-admin-') && /^(target-lab-|personal-tuning-|preference-tuning-|yinyang-)/.test(key)) keys.push(key); }
+  for (let i=0;i<storage.length;i++) { const key=storage.key(i); if (isReplaceableSiteKey(key)) keys.push(key); }
   const backup = keys.map(key=>[key,storage.getItem(key)]);
   try {
     for (const key of keys) storage.removeItem(key);
@@ -79,7 +87,7 @@ function syncClient() {
   const restoreBackup=()=>{
     const backup=JSON.parse(sessionStorage.getItem(backupKey)||'null');
     if(!backup)throw Error('The browser backup is unavailable. Keep this tab open.');
-    const keys=[];for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(!key.startsWith('yinyang-admin-')&&/^(target-lab-|personal-tuning-|preference-tuning-|yinyang-)/.test(key))keys.push(key);}
+    const keys=[];for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(isReplaceableSiteKey(key))keys.push(key);}
     for(const key of keys)localStorage.removeItem(key);
     for(const [key,value] of backup)localStorage.setItem(key,value);
     sessionStorage.removeItem(pendingKey);sessionStorage.removeItem(backupKey);
@@ -101,14 +109,14 @@ function syncClient() {
         if(digest!==expected)throw Error('The transferred data did not match the approved request. Create a new code.');
         // Reserve the retry marker before touching local data. Storage denial
         // therefore fails before replacement. It holds only hashes and an ID.
-        const backup=[];for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(!key.startsWith('yinyang-admin-')&&/^(target-lab-|personal-tuning-|preference-tuning-|yinyang-)/.test(key))backup.push([key,localStorage.getItem(key)]);}
+        const backup=[];for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(isReplaceableSiteKey(key))backup.push([key,localStorage.getItem(key)]);}
         sessionStorage.setItem(backupKey,JSON.stringify(backup));
         sessionStorage.setItem(pendingKey,JSON.stringify({hash:expected,voter:payload.values['target-lab-voter']}));
         try {replaceSyncStorage(localStorage,payload);} catch(cause) {sessionStorage.removeItem(pendingKey);throw cause;}
       } else if(localStorage.getItem('target-lab-voter')!==pending.voter) throw Error('This browser changed while sync was pending. Create a new code.');
       applied=true;
       const result=await post('complete',{payloadHash:expected,replacementApplied:true});
-      for(let i=sessionStorage.length-1;i>=0;i--) {const key=sessionStorage.key(i);if(!key.startsWith('yinyang-admin-')&&/^(target-lab-|personal-tuning-|preference-tuning-|yinyang-)/.test(key))sessionStorage.removeItem(key);}
+      for(let i=sessionStorage.length-1;i>=0;i--) {const key=sessionStorage.key(i);if(isReplaceableSiteKey(key))sessionStorage.removeItem(key);}
       if(typeof BroadcastChannel!=='undefined'){const channel=new BroadcastChannel('yinyang-browser-sync');channel.postMessage({complete:true});channel.close();}
       localStorage.setItem('yinyang-sync-event',crypto.randomUUID());localStorage.removeItem('yinyang-sync-event');
       window.location.replace(result.redirect);
@@ -122,5 +130,5 @@ function syncClient() {
   });
 }
 export function browserSyncScript() {
-  return `const PREF_KEY=${JSON.stringify(PREF_KEY)},SYNC_KEYS=${JSON.stringify(SYNC_KEYS)},SYNC_MAX_BYTES=${SYNC_MAX_BYTES};\n${validPreferences.toString()}\n${validateSyncPayload.toString()}\n${captureSyncPayload.toString()}\n${replaceSyncStorage.toString()}\n(${syncClient.toString()})();`;
+  return `const PREF_KEY=${JSON.stringify(PREF_KEY)},SYNC_KEYS=${JSON.stringify(SYNC_KEYS)},SYNC_MAX_BYTES=${SYNC_MAX_BYTES};\n${isSiteBrowserKey.toString()}\n${isReplaceableSiteKey.toString()}\n${validPreferences.toString()}\n${validateSyncPayload.toString()}\n${captureSyncPayload.toString()}\n${replaceSyncStorage.toString()}\n(${syncClient.toString()})();`;
 }

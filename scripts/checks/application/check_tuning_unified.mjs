@@ -102,7 +102,7 @@ for (const invalid of [{format:'txt',filename:'fixture.csv'},{format:'equalizera
 }
 const jobs=[],stages=[],statuses=[],messages=[],fits=[];
 const current={context:{sampleRate:48000,currentTime:0},output:{gain:{cancelScheduledValues(){},setValueAtTime(){}}},toneInput:{},toneGain:1};
-const state={fitter:{method:"standard",bands:10},AbortController,Error,JSON,useCallback:fn=>fn,measurement:{points:raw},normalized:[[20,0],[20000,0]],filters:added,soundMode:'target',savedEq:undefined,eqOn:true,graph:{current},media:{current:{pause(){}}},previewGain:()=>1,replaceEqStage(_context,_input,_output,filters){stages.push(filters);return{};},safeGain(){},setFit:value=>fits.push(value),setPreparingEq:value=>statuses.push(value),setMessage:value=>messages.push(value),fitAutoEqAsync(_request,signal){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});jobs.push({promise,resolve,reject,signal});return promise;}};
+const state={playbackAllowed:{current:true},playbackIntent:{current:0},stagePreamp:(_filters,preamp)=>preamp,fitter:{method:"standard",bands:10},AbortController,Error,JSON,useCallback:fn=>fn,measurement:{points:raw},normalized:[[20,0],[20000,0]],filters:added,soundMode:'target',savedEq:undefined,eqOn:true,graph:{current},media:{current:{pause(){}}},previewGain:()=>1,replaceEqStage(_context,_input,_output,filters){stages.push(filters);return{};},safeGain(){},setFit:value=>fits.push(value),setPreparingEq:value=>statuses.push(value),setMessage:value=>messages.push(value),fitAutoEqAsync(_request,signal){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});jobs.push({promise,resolve,reject,signal});return promise;}};
 const key=ast.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='previewFitKey');
 assert.ok(key);
 const prepare=vm.runInNewContext(ts.transpileModule(key.getText(ast)+';('+initializer+')',{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,state);
@@ -112,12 +112,12 @@ check(await prepare(current) && jobs.length===1,'Saved EQ uses stored filters im
 check(jobs[0].signal.aborted && stages.at(-1)===base,'Switching to saved EQ cancels the target fit and applies exact saved coefficients');
 jobs[0].resolve([{filters:[{hz:500,gain:10,q:1}],preamp:-12}]);check(await pending===false && stages.at(-1)===base,'Late target result cannot overwrite a saved EQ');
 state.eqOn=false;await prepare(current);check(stages.at(-1).length===0,'EQ-off removes the complete base filter stage');
-state.savedEq=undefined;await prepare(current);check(stages.at(-1).length===0,'Deleted saved EQ returns to original filters');
+state.savedEq=undefined;check(await prepare(current)===false&&!current.fitReady,'Deleted saved EQ stays muted until a valid baseline is selected');
 state.soundMode='target';state.eqOn=true;const failed=prepare(current);jobs.at(-1).reject(Error('Synthetic fit failure'));check(await failed===false && !current.fitReady && !statuses.at(-1),'Failed fit stays muted and ends its loading state');
 const retry=prepare(current);check(jobs.length===3,'A failed fit can be retried');jobs.at(-1).resolve([{filters:base,preamp:-8}]);check(await retry && current.fitReady,'Retried current fit becomes playable');
-// The same handler must replace a live fit without pausing its media element.
+// Never present the old baseline as the newly selected fit while the worker is running.
 let pauses=0,muted=0;state.media.current.pause=()=>pauses++;current.output.gain.setValueAtTime=value=>{if(value===0)muted++;};current.playbackInitialized=true;
-state.fitter={method:'precise',bands:20};const replacement=prepare(current);check(pauses===0&&muted===0,'Refitting live Tuning leaves the verified old audio path playing');jobs.at(-1).resolve([{filters:base,preamp:-8}]);check(await replacement&&current.fitReady,'Replacement becomes ready without another Play action');
+state.fitter={method:'precise',bands:20};const replacement=prepare(current);check(pauses===1&&muted===1&&!state.playbackAllowed.current,'Refitting pauses the old baseline and cancels its pending playback');jobs.at(-1).resolve([{filters:base,preamp:-8}]);check(await replacement&&current.fitReady,'The replacement is ready for an explicit Play action');
 state.measurement={...state.measurement,type:'ie'};
 const differentHeadphoneType=prepare(current);
 check(jobs.length===5 && !current.fitReady,'Changing only the headphone type invalidates the previous fit');
@@ -150,12 +150,12 @@ setup().props.onPreset('unlinked');h.render();check(!rawOverlay(),'Imported EQ w
 setup().props.onPreset('saved');h.render();bass().props.onChange({target:{value:'2'}});h.render();
 check(h.find(n=>n.type==='audio') && h.find(n=>n.props?.id==='saved-eq-listening'),'Tuning has one audio element and one shared player');
 store.set('target-lab-library-eqs-v1','[]');h.events.get('library-eqs-changed').forEach(fn=>fn());h.render();h.render();
-check(setup().props.presetId==='' && bass().props.value===0,'External deletion clears the selected preset and unsaved tweaks');
+check(setup().props.presetId==='saved' && bass().props.value===2 && h.button('Save as new EQ').props.disabled,'External deletion preserves the draft but blocks playback and saving against a different baseline');
 store.set('target-lab-library-eqs-v1',JSON.stringify([linkedStored]));h.events.get('library-eqs-changed').forEach(fn=>fn());h.render();setup().props.onPreset('saved');h.render();
 setup().props.onMode('target');h.render();bass().props.onChange({target:{value:'4'}});h.render();
 store.set('target-lab-library-eqs-v1','[]');h.events.get('library-eqs-changed').forEach(fn=>fn());h.render();h.render();
-check(setup().props.presetId==='' && bass().props.value===4,'Deleting the inactive saved EQ preserves the active Target tuning draft');
-setup().props.onMode('saved');h.render();check(bass().props.value===0,'Deletion still clears the inactive Saved EQ draft');
+check(setup().props.presetId==='saved' && bass().props.value===4,'Deleting the inactive saved EQ preserves the active Target tuning draft');
+setup().props.onMode('saved');h.render();check(bass().props.value===2 && h.button('Save as new EQ').props.disabled,'A missing saved baseline leaves its own draft accessible without enabling save');
 setup().props.onMode('target');h.render();
 const toneControl=(label)=>h.find(n=>n.props?.['aria-label']===label);
 toneControl('Editing view').props.children[1].props.onClick();h.render();
@@ -329,8 +329,8 @@ check(toneGain('Mids & ear gain').props['aria-valuetext'].includes('3150 hertz')
 setEditorView(1);
 toneSetup().props.onMode('saved');tones.render();
 check(tones.find(n=>n.type==='fieldset'&&n.props.id==='pt-edit-controls').props.disabled===true,'Without a selected saved EQ, the Filters fields are disabled');
-toneSetup().props.onMode('target');tones.render();
-check(toneCurve().settings.earHz===3150,'Returning to Target preserves its committed frequency');
+toneSetup().props.onMode('stock');tones.render();
+check(toneCurve().settings.earHz===3150,'Returning to Stock preserves its committed frequency');
 const initialQ=toneCurve().settings.earQ;
 toneCurve().onWheelQ('ear',-120);editTime+=80;tones.render();
 toneCurve().onWheelQ('ear',-120);tones.render();
@@ -423,4 +423,115 @@ searchInput().props.onFocus();songSearch.render();searchOptions()[0].props.onCli
 check(picked.at(-1)===0 && !searchInput().props['aria-expanded'],'Pointer selection uses the same track selection path');
 songSearch.unmount();
 
+// A browser can tune stock headphones from a clean start and carry the exact chain through save/download.
+const personalStore = new Map(), downloads = [];
+let approvedCatalog = [], catalogOk = true;
+const personalFetch = async url => ({ok:url !== "/api/targets" || catalogOk,json:async()=>url === "/api/targets" ? approvedCatalog : []});
+const storage = {getItem:key=>personalStore.get(key)??null,setItem:(key,value)=>personalStore.set(key,value),removeItem:key=>personalStore.delete(key)};
+const personal = () => mount('site/app/preference-tuning/editor.tsx',{
+  globals:{crypto,localStorage:storage,fetch:personalFetch},
+  imports:{'@/lib/music-catalog':{listeningPool:[]},'@/components/eq-export-controls':{default:'export-controls',channelMatchSource:()=> 'Synthetic matching'},'@/lib/channel-match-export':{...load('site/lib/channel-match-export.ts'),downloadLocalFile:(...parts)=>downloads.push(parts)}},
+});
+const settle=async view=>{for(let i=0;i<20;i++)await Promise.resolve();view.render();view.render();};
+let draft=personal();await settle(draft);
+const mode=()=>draft.find(n=>n.type==='@/components/sound-setup').props;
+const circle=()=>draft.find(n=>typeof n.type==='function'&&n.type.name==='PersonalToneMap').props;
+const selection=()=>draft.find(n=>typeof n.type==='function'&&n.type.name==='TuningTargetPicker').props.selected;
+const toggleEq=()=>draft.find(n=>n.props?.['aria-label']==='Enable EQ').props;
+check(mode().mode==='stock','Fresh headphone-only tuning starts from stock');
+circle().onBegin();circle().onChange(3,-2);circle().onEnd();draft.render();
+draft.button('Save exact EQ').props.onClick();draft.render();
+const savedKey='target-lab-library-eqs-v1';
+const exact=JSON.parse(personalStore.get(savedKey))[0];
+const downloadedPreamp=()=>Number(/^Preamp: ([-.\d]+) dB$/m.exec(downloads.at(-1)[1])[1]);
+check(exact.filters.length===2&&exact.filters[0].gain===3&&exact.filters[1].gain===-2&&!exact.target,'Stock save carries the two active filters and no target or measurement');
+draft.button('Download EQ TXT').props.onClick();
+check(downloads.at(-1)[1].includes('LSC Fc 105 Hz Gain 3 dB')&&downloads.at(-1)[1].includes('HSC Fc 6500 Hz Gain -2 dB'),'The exact TXT contains the same active shelf settings');
+check(Math.abs(downloadedPreamp()-exact.preamp)<1e-6,'Stock TXT and collection carry the same base-plus-tone headroom');
+circle().onChange(0,0);draft.render();draft.button('Save exact EQ').props.onClick();draft.button('Download EQ TXT').props.onClick();
+check(downloadedPreamp()===-1.5 && JSON.parse(personalStore.get(savedKey))[0].preamp===downloadedPreamp(),'Unchanged stock preserves the same 1.5 dB headroom in both formats');
+circle().onChange(3,-2);draft.render();
+toggleEq().onChange({target:{checked:false}});draft.render();check(draft.button('Save exact EQ').props.disabled,'Bypass prevents saving an unheard live draft');
+toggleEq().onChange({target:{checked:true}});draft.render();
+const full=Array.from({length:30},(_,i)=>({...exact,id:'full-'+i}));personalStore.set(savedKey,JSON.stringify(full));
+draft.button('Save exact EQ').props.onClick();check(JSON.parse(personalStore.get(savedKey)).at(-1).id==='full-29','An exact save never evicts an older preset at capacity');
+mode().onMode('target');await settle(draft);
+const sample=Array.from({length:20},(_,i)=>[20*1000**(i/19),6-i/3].join(',')).join('\n');
+draft.find(n=>n.props?.['aria-label']==='Import a target CSV or TXT').props.onChange({currentTarget:{files:[{name:'fixture-tilt.csv',text:async()=>sample}]}});
+await settle(draft);const imported=selection().id;
+check(imported.startsWith('imported:'),'An imported curve gets a content identity');
+circle().onChange(-2,1);draft.render();draft.unmount();draft=personal();await settle(draft);
+check(mode().mode==='target'&&selection().id===imported&&circle().bass===-2,'Reload restores the imported baseline and its edits together');
+mode().onMode('stock');draft.render();check(circle().bass===3&&circle().treble===-2,'Stock and target drafts are independent across reloads');
+mode().onMode('target');draft.render();draft.unmount();personalStore.delete('yinyang-personal-imported-targets-v1');
+draft=personal();await settle(draft);
+check(selection().id===imported&&selection().name==='Unavailable target'&&circle().disabled,'An unavailable restored target is explicit and cannot silently become Flat reference');
+draft.unmount();
+const pinnedId='catalog-fixture', originalCatalog={id:pinnedId,name:'Catalog fixture',points:[[20,1],[1000,0],[20000,-2]],creator:'Test'};
+personalStore.clear(); approvedCatalog=[originalCatalog];
+personalStore.set('target-lab-measurements',JSON.stringify([measurementA,measurementB]));
+personalStore.set('target-lab-active-measurement',measurementA.id);
+draft=personal();await settle(draft);
+const picker=()=>draft.find(n=>typeof n.type==='function'&&n.type.name==='TuningTargetPicker').props;
+const headphones=()=>draft.find(n=>n.type==='@/components/headphone-picker').props;
+picker().onSelect(pinnedId);circle().onChange(1,0);draft.render();draft.unmount();
+personalStore.set('target-lab-active-measurement',measurementB.id);
+draft=personal();await settle(draft);
+check(selection().id===pinnedId && headphones().selectedId===measurementA.id && circle().bass===1,'Target draft pins its chosen headphone even when the global active headphone changes');
+draft.unmount();approvedCatalog=[{...originalCatalog,points:[[20,4],[1000,0],[20000,-2]]}];
+draft=personal();await settle(draft);check(circle().disabled && draft.button('Use updated target'),'A same-ID changed target blocks its old draft until explicitly accepted');
+draft.button('Use updated target').props.onClick();draft.render();check(!circle().disabled,'Explicit acceptance resumes the changed target draft');draft.unmount();
+personalStore.set('target-lab-measurements',JSON.stringify([{...measurementA,points:measurementB.points},measurementB]));
+draft=personal();await settle(draft);check(circle().disabled && draft.button('Save exact EQ').props.disabled,'A same-ID changed measurement cannot silently enter preview or an exact export');
+headphones().onSelect(measurementA.id);draft.render();check(!circle().disabled,'Reselecting the changed headphone accepts the new measurements');draft.unmount();
+catalogOk=false;draft=personal();await settle(draft);
+check(selection().id===pinnedId && draft.button('Retry catalog') && circle().disabled,'A failed catalog fetch keeps the original selection and offers retry');
+catalogOk=true;draft.button('Retry catalog').props.onClick();draft.render();await settle(draft);
+check(selection().id===pinnedId && !circle().disabled,'Successful retry restores the same selected target');
+draft.unmount();
+const matchedRows=Array.from({length:20},(_,i)=>[20*1000**(i/20),i/10]);
+const match={leftPoints:matchedRows,rightPoints:matchedRows.map(([hz,db])=>[hz,-db]),channelMatchMode:'auto'};
+const longEq={...exact,id:'large-match',filters:Array.from({length:40},(_,i)=>({type:'PK',hz:100+i*50,q:1,gain:0})),preamp:-5,channelMatch:match};
+personalStore.clear();personalStore.set(savedKey,JSON.stringify([longEq]));draft=personal();await settle(draft);
+mode().onMode('saved');draft.render();mode().onPreset(longEq.id);draft.render();circle().onChange(2,0);draft.render();
+draft.button('Save as new EQ').props.onClick();draft.render();
+check(JSON.parse(personalStore.get(savedKey)).length===1 && JSON.stringify(draft.tree).includes('41 filters'),'A 41-filter draft explains the collection cap without replacing an EQ');
+draft.button('Download EQ TXT').props.onClick();
+const matchedPreamp=downloadedPreamp();
+check((downloads.at(-1)[1].match(/^Filter /gm)||[]).length===41 && downloads.at(-1)[1].includes('Convolution: personal-tuning-channel-match.wav'),'All 41 filters and the matching WAV reference remain downloadable');
+draft.button('Download matching WAV').props.onClick();const wav=new DataView(downloads.at(-1)[1]);
+check(wav.getUint16(22,true)===2 && wav.getUint32(24,true)===48000,'The matching companion file is a stereo FIR at the audition rate');
+draft.find(n=>n.props?.['aria-label']==='Enable channel match').props.onChange({target:{checked:false}});draft.render();draft.button('Download EQ TXT').props.onClick();
+check(!downloads.at(-1)[1].includes('Convolution:') && Math.abs(matchedPreamp-downloadedPreamp()-1.5)<1e-6,'Without matching, the TXT omits the FIR and its 1.5 dB compensation');
+draft.unmount();
+const mapModule=draft.load('site/app/preference-tuning/personal-tone-map.tsx');
+for(let bass=-6;bass<=6;bass+=.5)for(let treble=-6;treble<=6;treble+=.5){
+  const pos=mapModule.mapPosition(bass,treble),mapped=mapModule.mapGains(pos.x,pos.y);
+  assert.ok(Math.abs(pos.x)+Math.abs(pos.y)<=1+1e-9&&mapped.bass===bass&&mapped.treble===treble);
+}
+checks++;
+// The tuning picker searches both headphone families and reports index access separately from results.
+let indexAuthorized = false;
+const indexMeasurements = [
+  {name:"Etymotic ER2XR",type:"ie",source:"HypetheSonics",rig:"5128",path:"er2xr-5128"},
+  {name:"Etymotic ER2XR",type:"ie",source:"Super Review",rig:"711",path:"er2xr-711"},
+  {name:"Sennheiser HD 600",type:"oe",source:"Fixture",rig:"711",path:"hd600"},
+];
+const indexProps = {tuningSearch:true,headphoneType:"ie",selectedId:"",rows:[],onImport:async()=>{throw Error("Source unavailable");}};
+const indexPicker = mount('site/components/headphone-picker.tsx',{props:indexProps,globals:{fetch:async()=>({
+  ok:indexAuthorized,status:indexAuthorized?200:401,json:async()=>({entries:indexMeasurements}),
+})}});
+const indexSearchInput = ()=>indexPicker.find(node=>node.type==='input'&&node.props.type==='search');
+indexSearchInput().props.onFocus({currentTarget:{}}); await settle(indexPicker);
+check(indexPicker.find(node=>String(node.props?.children).startsWith("Sign in to search the shared headphone index")), 'Tuning distinguishes an access error from an empty index');
+indexAuthorized=true; indexPicker.button('Try loading headphones again').props.onClick(); await settle(indexPicker);
+indexSearchInput().props.onChange({target:{value:"hd600"}}); indexPicker.render();
+const otherFamily = indexPicker.find(node=>node.props?.['data-measurement-option']);
+check(otherFamily?.props.children[0].props.children==="Sennheiser HD 600", 'Typing searches over-ear measurements while In-Ear is selected');
+otherFamily.props.onClick(); await settle(indexPicker);
+check(indexPicker.find(node=>node.props?.role==='alert')?.props.children==='Source unavailable','A failed import leaves the matching result open with an error');
+indexSearchInput().props.onChange({target:{value:"er2xr 5128"}}); indexPicker.render();
+const rigMatch = indexPicker.find(node=>node.props?.['data-measurement-option']);
+check(rigMatch?.props.children[1].props.children.join('').includes('5128'),'Search can distinguish the source rig for one model');
+indexPicker.unmount();
 console.log(`PASS ${checks} unified Tuning checks: response math, immutable references, full bypass, exact saved playback, stale/cancelled fits, retry, mode drafts, external deletion, one player and mutually exclusive source controls.`);

@@ -4,8 +4,8 @@ import LibraryEqUpload from "./library-eq-upload";
 import { useId, type ReactNode } from "react";
 import type { LibraryEq } from "@/lib/music-library-eq";
 import "./sound-setup.css";
-export type SoundMode = "target" | "saved";
-export default function SoundSetup({ mode, onMode, headphones, target, presets, presetId, onPreset, children }: { mode: SoundMode; onMode: (mode: SoundMode) => void; headphones: ReactNode; target: ReactNode; presets: LibraryEq[]; presetId: string; onPreset: (id: string) => void; children?: ReactNode }) {
+export type SoundMode = "target" | "saved" | "stock";
+export default function SoundSetup({ mode, onMode, headphones, target, presets, presetId, onPreset, children, allowStock = false }: { mode: SoundMode; onMode: (mode: SoundMode) => void; headphones: ReactNode; target: ReactNode; presets: LibraryEq[]; presetId: string; onPreset: (id: string) => void; children?: ReactNode; allowStock?: boolean }) {
   const id = useId();
   const selected = presets.find(eq => eq.id === presetId);
   const groups = new Map<string, { name: string; eqs: LibraryEq[] }>();
@@ -16,9 +16,9 @@ export default function SoundSetup({ mode, onMode, headphones, target, presets, 
     groups.set(key, group);
   }
   return <section className="sound-setup" aria-label="Headphones & EQ">
-    <div className="sound-setup-grid"><div className="sound-headphones"><h3>Headphones</h3>{mode === "target" ? headphones : <div className="sound-linked-headphone"><strong>{selected ? selected.headphone || "Headphones not recorded" : "Choose a saved EQ"}</strong><p>{selected ? selected.measurementId ? "Linked to this saved EQ." : "This EQ has no saved headphone measurement link." : "Its saved headphones will appear here."}</p></div>}</div>
-      <div className="sound-source"><div className="sound-mode" role="group" aria-label="EQ source"><button type="button" aria-pressed={mode === "target"} onClick={() => onMode("target")}>Target</button><button type="button" aria-pressed={mode === "saved"} onClick={() => onMode("saved")}>Saved EQ</button></div>
-        {mode === "target" ? <div className="sound-target">{target}</div> : (
+    <div className="sound-setup-grid"><div className="sound-headphones"><h3>Headphones</h3>{mode !== "saved" ? headphones : <div className="sound-linked-headphone"><strong>{selected ? selected.headphone || "Headphones not recorded" : "Choose a saved EQ"}</strong><p>{selected ? selected.measurementId ? "Linked to this saved EQ." : "This EQ has no saved headphone measurement link." : "Its saved headphones will appear here."}</p></div>}</div>
+      <div className="sound-source"><div className="sound-mode" role="group" aria-label="EQ source">{allowStock && <button type="button" aria-pressed={mode === "stock"} onClick={() => onMode("stock")}>Stock headphones</button>}<button type="button" aria-pressed={mode === "target"} onClick={() => onMode("target")}>Target</button><button type="button" aria-pressed={mode === "saved"} onClick={() => onMode("saved")}>Saved EQ</button></div>
+        {mode === "stock" ? <p>Start from the headphones as they sound. A measurement is optional.</p> : mode === "target" ? <div className="sound-target">{target}</div> : (
           <div className="sound-saved">
             <label className="sound-visually-hidden" htmlFor={id + "-eq"}>Saved EQ</label>
             <select id={id + "-eq"} value={presetId} onChange={event => onPreset(event.target.value)}>

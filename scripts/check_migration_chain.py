@@ -30,6 +30,7 @@ manual = {
     "0049_sync_account_recovery.sql": "ed580183d8957794e3729701f809e52ac3ba4c83fa318b339721f9ff18e4012f",
     "0050_joint_ranked_guards.sql": "7af9c99c8cfeb75fd926a33e972543870cdad576a2d9422af07250607ab77bcc",
     "0051_privacy_session_expiry_index.sql": "1e3cec014d59341c34f14c672b863219875cbecb89a3f29caa2fb3973f2d7016",
+    "0052_guided_tuning_research.sql": "1f81e23d7008674066f847d232645476c7b8dc58f4e2707a9bb874a2c0d739da",
 }
 assert [p.name for p in paths[journaled:]] == list(manual), "Unreviewed manual migration suffix"
 for path in paths[journaled:]:
@@ -87,6 +88,6 @@ except sqlite3.IntegrityError:
 db.execute("DELETE FROM research_measurements WHERE id = ?", ("sample",))
 assert db.execute("SELECT COUNT(*) FROM research_measurement_chunks").fetchone()[0] == 0
 db.executescript((root / "site/db/service-status.sql").read_text())
-assert db.execute("SELECT COUNT(*) FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'").fetchone()[0] == 241
+assert db.execute("SELECT COUNT(*) FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'").fetchone()[0] == 244
 assert not db.execute("PRAGMA foreign_key_check").fetchall()
-print(f"All {len(paths)} migrations apply: {journaled} journaled and {len(manual)} explicitly fingerprinted manual migrations. Historical snapshot and current ORM columns/types match at their respective boundaries. Operational schema241, indexed session cleanup, attachment ownership and cascades pass. Historical metadata unchanged.")
+print(f"All {len(paths)} migrations apply: {journaled} journaled and {len(manual)} explicitly fingerprinted manual migrations. Historical snapshot and current ORM columns/types match at their respective boundaries. Operational schema244, indexed session cleanup, attachment ownership and cascades pass. Historical metadata unchanged.")

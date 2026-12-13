@@ -689,12 +689,21 @@ const update258Changes = [
   "Tour 25 current Companion screens in five themes and preview the upcoming Phone EQ 0.4.4 interface.",
 ] as const;
 
-export const candidateChanges = [
+const update259Changes = [
   "Headphone search results are a tidy list on every page that has the headphone picker, including the Listen Setup sheet and the Tune pages, with each name above its details and the edit and remove buttons on the same row.",
 ] as const;
 
+export const candidateChanges = [
+  "Resume in Guided tuning brings back the starting sound, the headphone measurement and the passage you used. If one of them is no longer available, you are asked to choose it again before continuing.",
+  "At the end of a Guided tuning session you can choose to share it for research. Tuning, saving and downloading work the same either way, and a shared session can be deleted from My data.",
+  "Guided tuning now says that a session stays on this device unless you share it, and that EQs saved to My collection can sync to your approved devices.",
+  "Blind comparison results show how many times you chose your tuning, the starting sound or No preference.",
+  "Personal EQ tuning has a tone pad for bass and treble, a choice of starting sound and a headphone search, and can save the exact EQ you made.",
+] as const;
+
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 259, date: "2026-12-11", title: "Tidier headphone search results", changes: candidateChanges },
+  { update: 260, date: "2026-12-11", title: "Guided tuning: Resume, research sharing and blind counts", changes: candidateChanges },
+  { update: 259, date: "2026-12-11", title: "Tidier headphone search results", changes: update259Changes, github: { commit: "3147e124c29e9b83183ed2c23c7c076625ba275d", releaseTag: "update259" } },
   { update: 258, date: "2026-12-11", title: "Updated Android app screenshots", changes: update258Changes, github: { commit: "3d7b7cd171f649bea76d1b089d66eb97e46e1bbc", releaseTag: "update258" } },
   { update: 257, date: "2026-12-11", title: "A homepage built around the three listening tests", changes: update257Changes, github: { commit: "db3a3627275a8830c0a82f75ccfb71a59932f40f", releaseTag: "update257" } },
   { update: 256, date: "2026-12-10", title: "Clearer sharing, one export file and steadier Listen loading", changes: update256Changes, github: { commit: "de07fd1a5b3cb36180c5d0a5310f5390d24b393a", releaseTag: "update256" } },

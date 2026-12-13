@@ -1,4 +1,5 @@
 import {clearSyncBase} from '@/lib/account-sync-cache.mjs';
+import { isSiteBrowserKey } from '@/lib/browser-sync.mjs';
 import type { Trial } from "@/components/results-profile";
 // A tie/check has a server trial ID but no vote: review its listening-run ID.
 export function comparisonLookup(row: Pick<Trial,"id"|"serverTrialId"|"recorded"|"mode">) {
@@ -16,7 +17,7 @@ export function clearSiteBrowserData() {
   void clearSyncBase(localStorage).catch(()=>{/* Existing saved data was explicitly cleared; a fresh account identity still isolates any inaccessible cache. */});
   for (const storage of [localStorage, sessionStorage]) {
     const keys = Array.from({ length:storage.length }, (_,i) => storage.key(i)).filter((key): key is string => Boolean(key));
-    for (const key of keys) if (/^(target-lab-|personal-tuning-|preference-tuning-|yinyang-)/.test(key)) storage.removeItem(key);
+    for (const key of keys) if (isSiteBrowserKey(key)) storage.removeItem(key);
   }
   // Other tabs must drop in-memory copies rather than writing stale state back.
   if (typeof BroadcastChannel !== "undefined") { const channel = new BroadcastChannel("yinyang-privacy-erasure"); channel.postMessage({ cleared:true }); channel.close(); }

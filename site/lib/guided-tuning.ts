@@ -1,245 +1,132 @@
-/**
- * Guided Personal EQ tuning: the pure rules of the pilot. Five broad regions adjusted one at a time on top of a
- * starting sound, a second pass that refines them, and the curve and filters that result.
- * Nothing here touches the DOM, audio nodes, storage or the network.
- *
- * Everything numeric is a pilot value. Change GUIDED_PROTOCOL whenever a filter, limit, step or rule changes, so
- * results made under different rules are never mixed.
- */
-import { presetFilterResponse, type PresetFilter } from "./peq-preset";
 import type { Point } from "./curves";
+import { validFitter, type FitterSettings } from "./fitter-settings";
+import { presetFilterResponse, type PresetFilter } from "./peq-preset";
 
-export const GUIDED_PROTOCOL = "guided-tune-pilot-2";
-
-export type RegionKey = "sub" | "bass" | "mids" | "ear" | "treble";
-export type Region = {
-  key: RegionKey; name: string; type: PresetFilter["type"]; hz: number; q: number; min: number; max: number;
-  /** Where the graph puts the marker, and how it words the reach of the filter. */
-  reach: string;
-  /** One sentence on what to listen for. */
-  listen: string;
-};
-
-/**
- * Shelves use Q = 1/√2, the value a native Web Audio shelf has, so the live sound, the graph and the exported
- * filters are the same curve. The regions overlap: the bass peak still adds about 2.7 dB at 50 Hz at full boost.
- * A marker shows where a region is strongest, not a territory.
- */
-export const REGIONS: readonly Region[] = [
-  { key: "sub", name: "Sub-bass", type: "LSC", hz: 50, q: Math.SQRT1_2, min: -6, max: 9, reach: "strongest below 50 Hz", listen: "The deepest rumble: the lowest notes of a synth bass, an organ pedal, a film score." },
-  { key: "bass", name: "Bass", type: "PK", hz: 120, q: .8, min: -6, max: 9, reach: "strongest near 120 Hz", listen: "Weight and punch: kick drum and bass guitar." },
-  { key: "mids", name: "Mids", type: "PK", hz: 600, q: .7, min: -4, max: 4, reach: "strongest near 600 Hz", listen: "The body of voices, piano and guitar: full, or thin." },
-  { key: "ear", name: "Ear gain", type: "PK", hz: 3000, q: 1.2, min: -5, max: 5, reach: "strongest near 3 kHz", listen: "How forward voices and lead instruments sit: present, or shouty." },
-  { key: "treble", name: "Treble", type: "HSC", hz: 7000, q: Math.SQRT1_2, min: -6, max: 6, reach: "strongest above 7 kHz", listen: "Cymbals, strings and “s” sounds: airy, or sharp." },
-];
-export const REGION_KEYS = REGIONS.map(region => region.key);
-/**
- * Where each region's handle sits on the graph: at the centre of a peak, and most of an octave past a shelf's
- * corner, where the shelf has nearly reached its full level. The handle rides on the tuned curve there.
- */
-export const HANDLE_HZ: Record<RegionKey, number> = { sub: 28, bass: 120, mids: 600, ear: 3000, treble: 12500 };
-export const regionOf = (key: RegionKey) => REGIONS.find(region => region.key === key)!;
-
+export const GUIDED_PROTOCOL = "guided-three-bands-1";
+export const DRAFT_KEY = "guided-tuning-three-bands-v1";
+export const LEGACY_DRAFT_KEY = "guided-tuning-draft-v1";
+export const BLIND_ROUNDS = 5;
 export const GAIN_STEP = .5;
-/** Provisional: how far from the first answer the second pass starts. */
-export const PASS_TWO_OFFSET_DB = 3;
-/** Provisional: above this difference between two answers the page offers one more try. It is only an offer. */
-export const RETRY_PROMPT_DB = 4;
+export const MAX_GAIN = 6;
 
-export type Gains = Record<RegionKey, number>;
-export const zeroGains = (): Gains => ({ sub: 0, bass: 0, mids: 0, ear: 0, treble: 0 });
-
-const toStep = (value: number) => Math.round(value / GAIN_STEP) * GAIN_STEP || 0;
-/** A gain on the 0.5 dB grid inside the region's limits. */
-export function clampGain(key: RegionKey, value: number) {
-  const { min, max } = regionOf(key);
-  return Number.isFinite(value) ? Math.max(min, Math.min(max, toStep(value))) : 0;
+export const REGIONS = [
+  { key: "bass", name: "Bass", type: "LSC", low: 40, high: 250, hz: 105, q: Math.SQRT1_2, listen: "Listen for the weight of the kick drum or the lowest notes of a bass." },
+  { key: "presence", name: "Presence", type: "PK", low: 600, high: 4000, hz: 2200, q: .9, listen: "Listen for how far forward voices and lead instruments sit." },
+  { key: "treble", name: "Treble", type: "HSC", low: 4000, high: 12000, hz: 7000, q: Math.SQRT1_2, listen: "Listen to cymbals, string overtones and the edges of consonants." },
+] as const;
+export type Region = typeof REGIONS[number];
+export type Band = { hz: number; gain: number };
+export type Bands = [Band, Band, Band];
+export type Answer = "unjudged" | "kept" | "skipped";
+export type Answers = [Answer, Answer, Answer];
+export const freshBands = (): Bands => REGIONS.map(({ hz }) => ({ hz, gain: 0 })) as Bands;
+export const freshAnswers = (): Answers => ["unjudged", "unjudged", "unjudged"];
+export const changeBand = (bands: Bands, index: number, band: Band): Bands => bands.map((old, i) => i === index ? { ...band } : old) as Bands;
+export const bound = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
+export const quantizeBand = (region: Region, hz: number, gain: number): Band => ({
+  hz: bound(Math.round(hz), region.low, region.high),
+  gain: bound(Math.round(gain / GAIN_STEP) * GAIN_STEP, -MAX_GAIN, MAX_GAIN) || 0,
+});
+export const positionHz = (region: Region, position: number) => Math.round(region.low * (region.high / region.low) ** bound(position, 0, 1));
+export const hzPosition = (region: Region, hz: number) => Math.log(hz / region.low) / Math.log(region.high / region.low);
+export const guidedFilters = (bands: Bands) => bands.flatMap((band, i): PresetFilter[] => band.gain === 0 ? [] : [{ ...band, type: REGIONS[i].type, q: REGIONS[i].q }]);
+export const exactFilters = (baseline: Baseline, bands: Bands, chosen: "tuned" | "start" = "tuned"): PresetFilter[] => [...baseline.filters, ...(chosen === "tuned" ? guidedFilters(bands) : [])];
+/** A flat PK is the portable representation of an identity chain for players that require at least one filter. */
+export function portableFilters(baseline: Baseline, bands: Bands, chosen: "tuned" | "start") {
+  const filters = exactFilters(baseline, bands, chosen);
+  return filters.length ? filters : [{ type: "PK" as const, hz: 1000, gain: 0, q: 1 }];
 }
-
-export const regionFilter = (key: RegionKey, gain: number): PresetFilter => {
-  const { type, hz, q } = regionOf(key);
-  return { type, hz, q, gain };
-};
-/** The filters that are doing something. A region at 0 dB adds none. */
-export const guidedFilters = (gains: Gains): PresetFilter[] =>
-  REGIONS.filter(region => gains[region.key] !== 0).map(region => regionFilter(region.key, gains[region.key]));
-/** Combined change of the five regions at one frequency, in dB. */
-export const guidedResponse = (hz: number, gains: Gains, sampleRate = 48000) =>
-  guidedFilters(gains).reduce((sum, filter) => sum + presetFilterResponse(hz, filter, sampleRate), 0);
-
-/** 20 Hz to 20 kHz on a logarithmic grid. */
-export const frequencyGrid = (count = 241) => Array.from({ length: count }, (_, index) => 20 * 1000 ** (index / (count - 1)));
-
-/**
- * Fixed headroom for a whole run, in dB (positive): the largest boost any allowed combination of the five regions
- * can reach at any frequency. Each region contributes its worst case at that frequency, so no setting exceeds it.
- * The starting sound and the tuned sound are both turned down by this amount, so a boost is a real boost.
- */
-export function guidedHeadroomDb(sampleRate = 48000) {
-  let worst = 0;
-  for (const hz of [...frequencyGrid(481), ...REGIONS.map(region => region.hz)]) {
-    let sum = 0;
-    for (const region of REGIONS) sum += Math.max(0,
-      presetFilterResponse(hz, regionFilter(region.key, region.max), sampleRate),
-      presetFilterResponse(hz, regionFilter(region.key, region.min), sampleRate));
-    worst = Math.max(worst, sum);
-  }
-  return Math.ceil(worst * 10) / 10;
-}
-
-/** Linear interpolation over log frequency, held flat beyond the ends. */
-export function curveAt(points: readonly Point[], hz: number) {
+export const frequencyGrid = (count = 241) => Array.from({ length: count }, (_, i) => 20 * 1000 ** (i / (count - 1)));
+export const responseAt = (hz: number, filters: readonly PresetFilter[], rate: number) => filters.reduce((total, f) => total + presetFilterResponse(hz, f, rate), 0);
+export function curveAt(points: readonly Point[], hz: number): number {
   if (!points.length) return 0;
   if (hz <= points[0][0]) return points[0][1];
-  const last = points[points.length - 1];
-  if (hz >= last[0]) return last[1];
+  if (hz >= points[points.length - 1][0]) return points[points.length - 1][1];
   let low = 0, high = points.length - 1;
-  while (high - low > 1) { const middle = (low + high) >>> 1; if (points[middle][0] < hz) low = middle; else high = middle; }
-  const [x0, y0] = points[low], [x1, y1] = points[high];
-  return y0 + (y1 - y0) * Math.log(hz / x0) / Math.log(x1 / x0);
+  while (high - low > 1) { const mid = (low + high) >>> 1; if (points[mid][0] < hz) low = mid; else high = mid; }
+  const [a, left] = points[low], [b, right] = points[high];
+  return left + (right - left) * Math.log(hz / a) / Math.log(b / a);
 }
+/** Each band is bounded by +6 dB. The two unity-slope shelves have disjoint corner ranges
+ * and together can boost at most 6 dB (complementary shelves at the same corner sum to 6 dB).
+ * The presence peak adds at most another 6. Keep one fixed trim for every audition. */
+export const GUIDED_HEADROOM_DB = 12;
 
-/** The starting target with the five regions applied. The target is set to 0 dB at 1 kHz first; the regions are then added, so the 1 kHz point can move. */
-export function adjustedCurve(target: readonly Point[], gains: Gains): Point[] {
-  const reference = curveAt(target, 1000);
-  return frequencyGrid().map(hz => [hz, curveAt(target, hz) - reference + guidedResponse(hz, gains)]);
-}
-
-/* ── Second pass ── */
-
-/**
- * Where a region starts in the second pass: PASS_TWO_OFFSET_DB away from the first answer, on a side picked at
- * random among the sides that fit inside the limits. If neither fits, the start is clipped to the nearer limit.
- * `random` returns a number in [0, 1).
- */
-/** How far one region alone moves the curve at its handle, for a given setting. */
-export const handleChange = (key: RegionKey, gain: number, sampleRate = 48000) => guidedResponse(HANDLE_HZ[key], { ...zeroGains(), [key]: gain }, sampleRate);
-/** The allowed setting that puts a region's handle closest to a change of `changeDb` at that handle. */
-export function gainForHandle(key: RegionKey, changeDb: number, sampleRate = 48000) {
-  const region = regionOf(key);
-  let best = 0, miss = Infinity;
-  for (let gain = region.min; gain <= region.max; gain += GAIN_STEP) {
-    const distance = Math.abs(handleChange(key, gain, sampleRate) - changeDb);
-    if (distance < miss) { miss = distance; best = gain; }
-  }
-  return best;
-}
-
-export function secondPassStart(key: RegionKey, first: number, random: () => number = Math.random) {
-  const { min, max } = regionOf(key);
-  const sides = [-1, 1].filter(side => first + side * PASS_TWO_OFFSET_DB >= min && first + side * PASS_TWO_OFFSET_DB <= max);
-  const side = sides.length ? sides[Math.min(sides.length - 1, Math.floor(random() * sides.length))] : (max - first >= first - min ? 1 : -1);
-  const start = clampGain(key, first + side * PASS_TWO_OFFSET_DB);
-  return { start, offset: start - first, clipped: !sides.length };
-}
-
-/** The value halfway between two answers, on the 0.5 dB grid. */
-export const midpoint = (key: RegionKey, a: number, b: number) => clampGain(key, (a + b) / 2);
-export const farApart = (a: number, b: number) => Math.abs(a - b) > RETRY_PROMPT_DB;
-
-/* ── Record of what happened, kept locally ── */
-
-/** `accepted`: the listener pressed Next on this value. `skipped`: they chose not to judge the region; `answer` is null. */
-export type Attempt = { region: RegionKey; pass: 1 | 2; attempt: number; start: number; answer: number | null; state: "accepted" | "skipped" };
-/** Which of the two second-pass answers the listener kept after hearing both, and the value they kept. */
-export type Choice = { region: RegionKey; first: number; second: number; kept: number; which: "first" | "second" | "between" };
-export const keptWhich = (first: number, second: number, kept: number): Choice["which"] => kept === first ? "first" : kept === second ? "second" : "between";
-
-/** Provisional: how many rounds the blind comparison runs. Each round hides the tuning behind a freshly drawn letter. */
-export const BLIND_ROUNDS = 5;
-/** One round: which letter hid the tuning, and what the listener preferred after hearing both sides. */
-export type BlindRound = { tunedSide: "A" | "B"; preferred: "tuned" | "start" | "none" };
-export type BlindOutcome =
-  | { state: "chosen"; rounds: BlindRound[]; differenceLu: number }
-  | { state: "skipped"; rounds: BlindRound[] } | { state: "unavailable"; reason: string };
-
-export function blindTally(rounds: readonly BlindRound[]) {
-  const count = (preferred: BlindRound["preferred"]) => rounds.filter(round => round.preferred === preferred).length;
-  return { tuned: count("tuned"), start: count("start"), none: count("none"), total: rounds.length };
-}
-/**
- * The chance of a split at least this lopsided, either way, if every decided round were a coin flip.
- * Five rounds can only tell "all five the same way" (about 6%) from everything else, so this is a guide, not a test.
- */
-export function blindChance(rounds: readonly BlindRound[]) {
-  const { tuned, start } = blindTally(rounds), n = tuned + start, k = Math.max(tuned, start);
-  if (!n) return 1;
-  const choose = (total: number, pick: number) => { let value = 1; for (let index = 0; index < pick; index++) value = value * (total - index) / (index + 1); return value; };
-  let tail = 0;
-  for (let index = k; index <= n; index++) tail += choose(n, index);
-  return Math.min(1, 2 * tail / 2 ** n);
-}
-
-export type GuidedDraft = {
-  protocol: typeof GUIDED_PROTOCOL;
-  headphoneType: "ie" | "oe"; raw: boolean; measurementId: string; targetId: string;
-  gains: Gains; attempts: Attempt[]; choices: Choice[];
-  /** Index into the steps: 0–4 first pass, 5–9 second pass, 10 comparison, 11 result. */
-  step: number;
-  blind?: BlindOutcome;
+export type Baseline = {
+  mode: "stock" | "target"; name: string; headphone?: string; measurementId?: string; targetId?: string;
+  filters: PresetFilter[]; preamp: number; sampleRate: number;
+  fit?: FitterSettings & { engine: "legacy" | "peqdb" | "joint"; engineVersion: string; fallback: boolean };
+  /** Only stored for targets whose points can be kept here. */
+  target?: Point[]; predicted?: Point[]; localOnly?: boolean;
 };
-export const DRAFT_KEY = "guided-tuning-draft-v1";
-
-const validRound = (round: BlindRound) => !!round && (round.tunedSide === "A" || round.tunedSide === "B") && ["tuned", "start", "none"].includes(round.preferred);
-function cleanBlind(value: unknown): BlindOutcome | undefined {
-  const blind = value as BlindOutcome | undefined;
-  if (!blind || typeof blind !== "object") return undefined;
-  if (blind.state === "unavailable") return typeof blind.reason === "string" ? { state: "unavailable", reason: blind.reason.slice(0, 200) } : undefined;
-  if (!Array.isArray(blind.rounds) || blind.rounds.length > BLIND_ROUNDS || !blind.rounds.every(validRound)) return undefined;
-  const rounds = blind.rounds.map(({ tunedSide, preferred }) => ({ tunedSide, preferred }));
-  if (blind.state === "skipped") return { state: "skipped", rounds };
-  return blind.state === "chosen" && rounds.length === BLIND_ROUNDS && Number.isFinite(blind.differenceLu) ? { state: "chosen", rounds, differenceLu: blind.differenceLu } : undefined;
+export type Sound = { kind: "noise"; seed: number } | { kind: "file" | "track"; name: string; digest: string; trackKey?: string };
+export type BlindRound = { tunedSide: "A" | "B"; preferred: "tuned" | "start" | "none" };
+export type BlindOutcome = { state: "chosen"; rounds: BlindRound[]; differenceLu: number }
+  | { state: "skipped"; rounds: BlindRound[] } | { state: "unavailable"; reason: string };
+export function blindTally(rounds: readonly BlindRound[]) {
+  const count = (choice: BlindRound["preferred"]) => rounds.filter(row => row.preferred === choice).length;
+  return { tuned: count("tuned"), start: count("start"), none: count("none") };
 }
-
-/** A stored draft, or null when it is missing, from other rules, or malformed. */
+export type GuidedDraft = {
+  protocol: typeof GUIDED_PROTOCOL; baseline: Baseline; sound: Sound; bands: Bands; answers: Answers;
+  index: number; pass: 1 | 2; stage: "tune" | "review" | "compare" | "result";
+  /** First-pass settings stay available while refining. */
+  first?: Bands; blind?: BlindOutcome; chosen?: "tuned" | "start"; savedId?: string;
+  /** Random ID for this run. A research share uses it, so sharing again replaces the earlier record instead of adding one. */
+  runId?: string;
+  /** Set only after the listener shares this session for research: when, and a signature of what was sent. */
+  shared?: { at: number; signature: string };
+};
+export const bandLabel = (band: Band) => [String(band.hz) + " Hz", (band.gain > 0 ? "+" : "") + band.gain.toFixed(1) + " dB"].join(" · ");
+const validBandSet = (bands: Bands) => Array.isArray(bands) && bands.length === 3 && bands.every((b, i) => b && Number.isInteger(b.hz) && Number.isFinite(b.gain) &&
+  b.hz === quantizeBand(REGIONS[i], b.hz, b.gain).hz && b.gain === quantizeBand(REGIONS[i], b.hz, b.gain).gain);
+const validCurve = (points: Point[]) => Array.isArray(points) && points.length >= 2 && points.length <= 500 && points.every((p,i) =>
+  Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) && p[0] >= 20 && p[0] <= 20000 && (!i || p[0] > points[i-1][0]));
+const validText = (s: unknown, max = 200) => typeof s === "string" && s.length > 0 && s.length <= max;
+function validBaseline(b: Baseline) {
+  if (!b || !validText(b.name) || !Number.isInteger(b.sampleRate) || b.sampleRate < 32000 || b.sampleRate > 384000 ||
+    !Number.isFinite(b.preamp) || b.preamp > 0 || b.preamp - GUIDED_HEADROOM_DB < -60 || !Array.isArray(b.filters) || b.filters.length > 30) return false;
+  if (b.fit && (!validFitter(b.fit) || !["legacy","peqdb","joint"].includes(b.fit.engine) || !validText(b.fit.engineVersion) || typeof b.fit.fallback !== "boolean")) return false;
+  if (b.mode === "stock") return b.filters.length === 0 && b.preamp === 0 && !b.targetId && !b.measurementId && !b.target && !b.predicted && !b.fit;
+  return b.mode === "target" && validText(b.headphone) && validText(b.measurementId) && validText(b.targetId) && b.filters.length > 0 &&
+    b.filters.every(f => f && ["PK","LSC","HSC"].includes(f.type) && Number.isFinite(f.hz) && f.hz >= 20 && f.hz <= 20000 && f.hz < b.sampleRate / 2 &&
+      Number.isFinite(f.gain) && Math.abs(f.gain) <= 24 && Number.isFinite(f.q) && f.q >= .01 && f.q <= 20) &&
+    (b.localOnly ? !b.target && !b.predicted : !!b.target && !!b.predicted && validCurve(b.target) && validCurve(b.predicted));
+}
+function validBlind(b: BlindOutcome) {
+  if (!b || typeof b !== "object") return false;
+  if (b.state === "unavailable") return validText(b.reason, 500);
+  return (b.state === "skipped" || b.state === "chosen") && Array.isArray(b.rounds) && b.rounds.length <= BLIND_ROUNDS &&
+    b.rounds.every(r => r && ["A","B"].includes(r.tunedSide) && ["tuned","start","none"].includes(r.preferred)) &&
+    (b.state !== "chosen" || (b.rounds.length === BLIND_ROUNDS && Number.isFinite(b.differenceLu) && b.differenceLu >= 0 && b.differenceLu <= .05));
+}
 export function parseDraft(text: string | null): GuidedDraft | null {
-  if (!text || text.length > 20_000) return null;
+  if (!text || text.length > 100000) return null;
   try {
-    const value = JSON.parse(text) as GuidedDraft;
-    if (!value || value.protocol !== GUIDED_PROTOCOL || (value.headphoneType !== "ie" && value.headphoneType !== "oe")) return null;
-    if (typeof value.raw !== "boolean" || typeof value.measurementId !== "string" || typeof value.targetId !== "string") return null;
-    if (!Number.isInteger(value.step) || value.step < 0 || value.step > 11 || !Array.isArray(value.attempts) || value.attempts.length > 60) return null;
-    const gains = zeroGains();
-    for (const key of REGION_KEYS) {
-      const gain = value.gains?.[key];
-      if (typeof gain !== "number" || clampGain(key, gain) !== gain) return null;
-      gains[key] = gain;
-    }
-    const attempts = value.attempts.filter(row => row && REGION_KEYS.includes(row.region) && (row.pass === 1 || row.pass === 2) &&
-      Number.isInteger(row.attempt) && typeof row.start === "number" && (row.answer === null || typeof row.answer === "number") && (row.state === "accepted" || row.state === "skipped"));
-    if (attempts.length !== value.attempts.length) return null;
-    const choices = Array.isArray(value.choices) ? value.choices.filter(row => row && REGION_KEYS.includes(row.region) && [row.first, row.second, row.kept].every(gain => typeof gain === "number" && clampGain(row.region, gain) === gain) &&
-      row.which === keptWhich(row.first, row.second, row.kept)) : [];
-    if (choices.length !== (value.choices?.length ?? 0) || choices.length > REGIONS.length) return null;
-    return { protocol: GUIDED_PROTOCOL, headphoneType: value.headphoneType, raw: value.raw, measurementId: value.measurementId.slice(0, 80), targetId: value.targetId.slice(0, 120), gains, attempts, choices, step: value.step, blind: cleanBlind(value.blind) };
+    const d: GuidedDraft = JSON.parse(text), s = d.sound;
+    if (d.protocol !== GUIDED_PROTOCOL || !validBaseline(d.baseline) || !s || !(s.kind === "noise" ? Number.isInteger(s.seed) && s.seed > 0 && s.seed <= 0xffffffff :
+      (s.kind === "file" || s.kind === "track") && validText(s.name, 255) && /^[a-f0-9]{64}$/.test(s.digest) && (s.kind !== "track" || validText(s.trackKey, 500)))) return null;
+    if (!validBandSet(d.bands) || (d.first && !validBandSet(d.first)) || !Array.isArray(d.answers) || d.answers.length !== 3 ||
+      !d.answers.every(a => ["unjudged","kept","skipped"].includes(a)) || !Number.isInteger(d.index) || d.index < 0 || d.index > 2 || (d.pass !== 1 && d.pass !== 2) ||
+      (d.pass === 2 && !d.first) || !["tune","review","compare","result"].includes(d.stage) || (d.blind && !validBlind(d.blind)) ||
+      (d.chosen !== undefined && d.chosen !== "start" && d.chosen !== "tuned") || (d.savedId && !validText(d.savedId)) ||
+      (d.runId !== undefined && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(d.runId)) ||
+      (d.shared !== undefined && (!d.runId || !d.shared || !Number.isSafeInteger(d.shared.at) || !validText(d.shared.signature, 20000)))) return null;
+    return d;
   } catch { return null; }
 }
-
-/* ── The exact result, and how far a refit is from it ── */
-
-export type ChainFilter = { type?: PresetFilter["type"]; hz: number; gain: number; q: number };
-const chainResponse = (hz: number, filters: readonly ChainFilter[], sampleRate: number) =>
-  filters.reduce((sum, filter) => sum + presetFilterResponse(hz, { ...filter, type: filter.type ?? "PK" }, sampleRate), 0);
-
-/** The sound that was auditioned, as one filter list: the headphone fit followed by the regions in use. */
-export const exactFilters = (fit: readonly ChainFilter[], gains: Gains): ChainFilter[] => [...fit.map(filter => ({ ...filter })), ...guidedFilters(gains)];
-
-/**
- * How closely another filter set reproduces the auditioned one, from 20 Hz to 20 kHz. Overall level is removed
- * first (the mean difference), because a preamp is not part of the shape. Returns the largest and the RMS
- * difference in dB, and the frequency of the largest.
- */
-export function shapeDifference(auditioned: readonly ChainFilter[], other: readonly ChainFilter[], sampleRate = 48000) {
-  const grid = frequencyGrid();
-  const delta = grid.map(hz => chainResponse(hz, other, sampleRate) - chainResponse(hz, auditioned, sampleRate));
-  const mean = delta.reduce((sum, value) => sum + value, 0) / delta.length;
-  let max = 0, atHz = grid[0], squares = 0;
-  delta.forEach((value, index) => { const off = Math.abs(value - mean); squares += off * off; if (off > max) { max = off; atHz = grid[index]; } });
-  return { maxDb: max, rmsDb: Math.sqrt(squares / delta.length), atHz };
+export function legacyGains(text: string | null): Record<string, number> | null {
+  if (!text || text.length > 20000) return null;
+  try {
+    const d = JSON.parse(text);
+    if (d.protocol !== "guided-tune-pilot-2" || !d.gains) return null;
+    const keys = ["sub","bass","mids","ear","treble"];
+    return keys.every(k => Number.isFinite(d.gains[k]) && Math.abs(d.gains[k]) <= 9) ? Object.fromEntries(keys.map(k => [k, d.gains[k]])) : null;
+  } catch { return null; }
 }
-
-/** Parametric EQ text for the exact filters, in the layout Equalizer APO and the site's own importer read. */
-export function exactEqText(filters: readonly ChainFilter[], preampDb: number, note: string) {
-  return `# ${note}\n# ${GUIDED_PROTOCOL}\nPreamp: ${preampDb.toFixed(1)} dB\n${filters.map((filter, index) =>
-    `Filter ${index + 1}: ON ${filter.type ?? "PK"} Fc ${Number(filter.hz.toFixed(2))} Hz Gain ${filter.gain.toFixed(2)} dB Q ${filter.q.toFixed(4)}`).join("\n")}\n`;
+export function exactEqText(filters: readonly PresetFilter[], preamp: number, name: string) {
+  const header = ["# " + name.replace(/[\r\n]/g, " "), "# " + GUIDED_PROTOCOL, "Preamp: " + preamp.toFixed(1) + " dB"];
+  return header.concat(filters.map((f, i) => [
+    "Filter " + (i + 1) + ": ON", f.type, "Fc", f.hz, "Hz Gain", f.gain, "dB Q", f.q,
+  ].join(" "))).join("\n") + "\n";
 }

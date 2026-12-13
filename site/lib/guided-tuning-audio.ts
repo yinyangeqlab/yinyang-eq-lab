@@ -1,15 +1,7 @@
-/**
- * Playback for guided tuning. One looping passage feeds two branches that run at the same playhead:
- *   passage → fixed headroom → headphone fit ─┬─ starting sound ──────────────┐
- *                                             └─ the five regions → tuned ───┴─ volume → output
- * Switching between "tuned" and "starting sound" only changes two gains, so the music never restarts.
- * The five regions are native biquads, so moving a slider glides the gain instead of rebuilding filters.
- * Loudness is not matched here: headroom is fixed for the run, so a boost is a real boost.
- */
 import { peqCoefficients, type PeqFilter } from "./autoeq";
-import { REGIONS, guidedHeadroomDb, type Gains, type RegionKey } from "./guided-tuning";
+import { GUIDED_HEADROOM_DB, REGIONS, freshBands, type Bands } from "./guided-tuning";
 
-export type Heard = "tuned" | "start";
+export type Heard = "tuned" | "band-off" | "start";
 export type Passage = { start: number; end: number };
 export const PASSAGE_SECONDS = 15;
 /** The level-matched comparison needs at least this much audio. */
@@ -27,14 +19,16 @@ export function toStereo(context: BaseAudioContext, buffer: AudioBuffer) {
 }
 
 /** Pink noise, the most revealing test sound for tone changes. Independent left and right, about −20 dBFS RMS. */
-export function pinkNoise(context: BaseAudioContext, seconds = PASSAGE_SECONDS) {
+export function pinkNoise(context: BaseAudioContext, seed: number, seconds = PASSAGE_SECONDS) {
+  let random = seed >>> 0 || 1;
   const buffer = context.createBuffer(2, Math.floor(seconds * context.sampleRate), context.sampleRate);
   for (let channel = 0; channel < 2; channel++) {
     const data = buffer.getChannelData(channel);
     // Paul Kellet's economy filter: white noise shaped to −3 dB per octave.
     let b0 = 0, b1 = 0, b2 = 0, power = 0;
     for (let index = 0; index < data.length; index++) {
-      const white = Math.random() * 2 - 1;
+      random ^= random << 13; random ^= random >>> 17; random ^= random << 5;
+      const white = (random >>> 0) / 0x80000000 - 1;
       b0 = .99765 * b0 + white * .0990460; b1 = .96300 * b1 + white * .2965164; b2 = .57000 * b2 + white * 1.0526913;
       const value = b0 + b1 + b2 + white * .1848;
       data[index] = value; power += value * value;
@@ -52,6 +46,8 @@ export function defaultPassage(duration: number): Passage {
   return { start, end: start + length };
 }
 
+/** One source, one baseline fit and three native biquads. Bypass changes a band's gain
+ * on that same playhead, leaving every other band and the fixed headroom alone. */
 export class GuidedTuner {
   readonly context: AudioContext;
   private volume: GainNode;
@@ -59,17 +55,16 @@ export class GuidedTuner {
   private passage: Passage = { start: 0, end: PASSAGE_SECONDS };
   private base: PeqFilter[] = [];
   private basePreampDb = 0;
-  private gains: Gains = { sub: 0, bass: 0, mids: 0, ear: 0, treble: 0 };
+  private settings: Bands = freshBands();
   private heard: Heard = "tuned";
+  private active = 0;
   private nodes: AudioNode[] = [];
   private source: AudioBufferSourceNode | null = null;
-  private regions = new Map<RegionKey, BiquadFilterNode>();
-  private gates: Record<Heard, GainNode> | null = null;
-  readonly headroomDb: number;
+  private regions: BiquadFilterNode[] = [];
+  private generation = 0;
 
-  constructor(volume = .5) {
-    this.context = new AudioContext();
-    this.headroomDb = guidedHeadroomDb(this.context.sampleRate);
+  constructor(volume = .5, sampleRate?: number) {
+    this.context = new AudioContext(sampleRate ? { sampleRate } : undefined);
     this.volume = this.context.createGain();
     this.volume.gain.value = volume;
     this.volume.connect(this.context.destination);
@@ -77,85 +72,65 @@ export class GuidedTuner {
   get playing() { return !!this.source && this.context.state === "running"; }
   get track() { return this.buffer; }
   get loop() { return this.passage; }
-  /** The gain applied to both sounds before any filter: the fit's own preamp and the fixed headroom, in dB. */
-  get preampDb() { return this.basePreampDb - this.headroomDb; }
-
+  get preampDb() { return this.basePreampDb - GUIDED_HEADROOM_DB; }
   setVolume(value: number) { this.volume.gain.setTargetAtTime(Math.max(0, Math.min(1, value)), this.context.currentTime, .015); }
-  /** Loads a passage source. Playback stops; call play() again. */
-  load(buffer: AudioBuffer, passage = defaultPassage(buffer.duration)) { this.pause(); this.buffer = toStereo(this.context, buffer); this.passage = passage; }
-  /** The headphone fit under both sounds. Playback restarts in place if it was running. */
-  setBase(filters: readonly PeqFilter[], preampDb: number) {
-    this.base = filters.map(filter => ({ ...filter })); this.basePreampDb = Math.min(0, preampDb);
-    if (this.source) this.play();
+  load(buffer: AudioBuffer) { this.pause(); this.buffer = toStereo(this.context, buffer); this.passage = defaultPassage(buffer.duration); }
+  setBase(filters: readonly PeqFilter[], preamp: number) {
+    this.pause();
+    this.base = filters.map(f => ({...f})); this.basePreampDb = preamp;
   }
-  setGains(gains: Gains) {
-    this.gains = { ...gains };
-    for (const [key, node] of this.regions) node.gain.setTargetAtTime(gains[key], this.context.currentTime, .02);
+  private gain(i: number) {
+    return this.heard === "start" || this.heard === "band-off" && i === this.active ? 0 : this.settings[i].gain;
   }
-  hear(which: Heard) {
-    this.heard = which;
-    if (!this.gates) return;
-    const now = this.context.currentTime;
-    for (const side of ["tuned", "start"] as const) {
-      this.gates[side].gain.cancelScheduledValues(now);
-      this.gates[side].gain.setTargetAtTime(side === which ? 1 : 0, now, .01);
-    }
+  setBands(bands: Bands, heard: Heard = "tuned", active = 0) {
+    this.settings = bands; this.heard = heard; this.active = active;
+    this.regions.forEach((node, i) => {
+      const time = this.context.currentTime;
+      node.frequency.setTargetAtTime(bands[i].hz, time, .012);
+      node.gain.setTargetAtTime(this.gain(i), time, .012);
+    });
   }
   async play() {
-    if (!this.buffer) return;
+    if (!this.buffer) return false;
     this.pause();
+    const request = this.generation;
     await this.context.resume();
-    const { context } = this, track = this.buffer;
-    const source = context.createBufferSource();
-    source.buffer = track; source.loop = true; source.loopStart = this.passage.start; source.loopEnd = Math.min(track.duration, this.passage.end);
-    const headroom = context.createGain();
-    headroom.gain.value = 10 ** (this.preampDb / 20);
-    source.connect(headroom);
-    let end: AudioNode = headroom;
-    const made: AudioNode[] = [source, headroom];
+    if (request !== this.generation || this.context.state !== "running") return false;
+    const {context} = this;
+    const source = context.createBufferSource(), trim = context.createGain();
+    source.buffer = this.buffer; source.loop = true; source.loopStart = this.passage.start; source.loopEnd = this.passage.end;
+    trim.gain.value = 10 ** (this.preampDb / 20);
+    source.connect(trim);
+    this.source = source; this.nodes = [source, trim];
+    let last: AudioNode = trim;
     for (const filter of this.base) {
-      const { b, a } = peqCoefficients({ ...filter, hz: Math.min(filter.hz, context.sampleRate * .49) }, context.sampleRate);
+      const {b, a} = peqCoefficients(filter, context.sampleRate);
       const node = context.createIIRFilter(b, a);
-      end.connect(node); end = node; made.push(node);
+      last.connect(node); last = node; this.nodes.push(node);
     }
-    const gates = { tuned: context.createGain(), start: context.createGain() };
-    gates.tuned.gain.value = this.heard === "tuned" ? 1 : 0;
-    gates.start.gain.value = this.heard === "start" ? 1 : 0;
-    end.connect(gates.start);
-    this.regions.clear();
-    for (const region of REGIONS) {
+    this.regions = REGIONS.map((region, i) => {
       const node = context.createBiquadFilter();
-      node.type = NATIVE_TYPE[region.type];
-      node.frequency.value = Math.min(region.hz, context.sampleRate * .49);
-      node.Q.value = region.q;
-      node.gain.value = this.gains[region.key];
-      end.connect(node); end = node; made.push(node);
-      this.regions.set(region.key, node);
-    }
-    end.connect(gates.tuned);
-    gates.tuned.connect(this.volume); gates.start.connect(this.volume);
-    made.push(gates.tuned, gates.start);
-    this.nodes = made; this.gates = gates; this.source = source;
-    source.start(context.currentTime + .02, this.passage.start);
+      node.type = NATIVE_TYPE[region.type]; node.Q.value = region.q;
+      node.frequency.value = this.settings[i].hz; node.gain.value = this.gain(i);
+      last.connect(node); last = node; this.nodes.push(node); return node;
+    });
+    last.connect(this.volume); source.start(context.currentTime + .02, this.passage.start);
+    return true;
   }
   pause() {
-    if (this.source) { try { this.source.stop(); } catch { /* never started */ } }
-    for (const node of this.nodes) node.disconnect();
-    this.nodes = []; this.source = null; this.gates = null; this.regions.clear();
+    this.generation++;
+    if (this.source) { try { this.source.stop(); } catch { /* May not have started. */ } }
+    this.nodes.forEach(node => node.disconnect());
+    this.source = null; this.nodes = []; this.regions = [];
   }
-  /**
-   * The response the five region nodes are producing right now, in dB at each frequency, read from the audio
-   * nodes themselves. Used to confirm the sound matches the graph. Null when nothing is playing.
-   */
-  measuredRegionResponse(frequencies: readonly number[]) {
-    if (!this.regions.size) return null;
-    const hz = Float32Array.from(frequencies), magnitude = new Float32Array(hz.length), phase = new Float32Array(hz.length);
-    const total = new Float64Array(hz.length);
-    for (const node of this.regions.values()) {
-      node.getFrequencyResponse(hz, magnitude, phase);
-      for (let index = 0; index < total.length; index++) total[index] += 20 * Math.log10(Math.max(1e-12, magnitude[index]));
+  measuredRegionResponse(frequencies: readonly number[]): number[] | null {
+    if (!this.regions.length) return null;
+    const hz = Float32Array.from(frequencies), mag = new Float32Array(hz.length), phase = new Float32Array(hz.length), sum = new Float64Array(hz.length);
+    for (const node of this.regions) {
+      node.getFrequencyResponse(hz, mag, phase);
+      for (let i = 0; i < hz.length; i++) sum[i] += 20 * Math.log10(mag[i]);
     }
-    return Array.from(total);
+    return Array.from(sum);
   }
   async close() { this.pause(); this.volume.disconnect(); if (this.context.state !== "closed") await this.context.close(); }
 }

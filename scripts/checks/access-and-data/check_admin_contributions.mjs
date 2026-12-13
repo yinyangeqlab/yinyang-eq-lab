@@ -24,7 +24,7 @@ deps['@/lib/admin-contributions']=load('site/lib/admin-contributions.ts');
 deps['@/lib/yinyangeq-account']=load('site/lib/yinyangeq-account.ts');
 deps['@/lib/submission-ownership']=load('site/lib/submission-ownership.ts');
 deps['@/lib/personal-research-server']=load('site/lib/personal-research-server.ts');
-const routes=['trials','listening-runs','votes','comparison-choices','feedback','research-measurements','preference-exports','targets','suggestions','music-votes','personal-research','my-profile'];
+const routes=['trials','listening-runs','votes','comparison-choices','feedback','research-measurements','preference-exports','targets','suggestions','music-votes','personal-research','guided-research','my-profile'];
 for(const subject of ['owner','invite:layout-test-only']){sql.prepare('UPDATE privacy_sessions SET subject_id=? WHERE token_hash=?').run(subject,session);identity=subject;
 for(const name of routes){const route=load(`site/app/api/${name}/route.ts`);for(const body of [{},{testOnly:false,admin:false,subjectId:'browser:forged',voterId:crypto.randomUUID(),result:'a'}]){const before=writes;const response=await route.POST(new Request(`https://fixture.invalid/api/${name}`,{method:'POST',headers:{Origin:'https://fixture.invalid','Content-Type':'application/json'},body:JSON.stringify(body)}));assert.equal(response.status,403,`${name} must reject admin before payload handling`);assert.equal(writes,before,`${name} wrote data`);const result=await response.json();assert.match(result.error,/Admin test only|Private test only|dedicated YinYangEQ/);}}
 }

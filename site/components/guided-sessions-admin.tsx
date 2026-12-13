@@ -1,0 +1,95 @@
+"use client";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AdminTable, adminDate, identityColumns, type SubmissionIdentity } from "@/components/admin-table";
+import type { GuidedResearchRecord } from "@/lib/guided-research";
+import { REGIONS } from "@/lib/guided-tuning";
+import { listeningPool } from "@/lib/music-catalog";
+
+type Session = SubmissionIdentity & {
+  id: string; protocol: string; noticeVersion: string; startLabel: string; createdAt: number; updatedAt: number;
+  record: GuidedResearchRecord | null; raw: string | null;
+};
+type Data = { sessions: Session[]; deletionTotals: { day: string; deletedCount: number }[] };
+
+const signed = (value: number) => `${value > 0 ? "+" : ""}${value.toFixed(1)} dB`;
+
+/** Blind choices as counts, matching what the listener saw. */
+export function blindCounts(blind: GuidedResearchRecord["blind"]) {
+  if (blind.state === "none") return "Not run";
+  if (blind.state === "unavailable") return "Unavailable";
+  const count = (preferred: string) => blind.rounds.filter(round => round.preferred === preferred).length;
+  const counts = `tuning ${count("tuned")} · start ${count("start")} · no preference ${count("none")}`;
+  return `${blind.state === "skipped" ? "Stopped early" : "Done"}, ${blind.rounds.length} rounds: ${counts}`;
+}
+
+export function passageLabel(passage: GuidedResearchRecord["passage"], titles: Map<string, string>) {
+  return passage.kind === "noise" ? "Pink noise" : passage.kind === "own-audio" ? "Listener's own audio (not sent)"
+    : titles.get(passage.trackKey) ?? `Library track ${passage.trackKey}`;
+}
+
+export function stepsLabel(record: GuidedResearchRecord) {
+  return record.steps.map(step => {
+    const name = REGIONS.find(region => region.key === step.band)?.name ?? step.band;
+    const before = step.firstPass ? ` (first pass ${step.firstPass.hz} Hz ${signed(step.firstPass.gain)})` : "";
+    return `${name} ${step.hz} Hz ${signed(step.gain)} ${step.answer === "skipped" ? "skipped" : step.answer === "kept" ? "kept" : "not judged"}${before}`;
+  }).join(" · ");
+}
+
+function CurvePreview({ curve }: { curve: [number, number][] }) {
+  const low = Math.min(-3, ...curve.map(point => point[1])), high = Math.max(3, ...curve.map(point => point[1]));
+  const y = (db: number) => (46 - (db - low) / (high - low) * 40).toFixed(1);
+  const path = curve.map(([hz, db]) => `${(Math.log(Math.max(20, hz) / 20) / Math.log(1000) * 150).toFixed(1)},${y(db)}`).join(" ");
+  return <svg className="owner-export-curve" viewBox="0 0 150 52" role="img" aria-label={`Guided adjustment from ${low.toFixed(1)} to ${high.toFixed(1)} dB`}>
+    <line x1="0" y1={y(0)} x2="150" y2={y(0)} stroke="#33575b" />
+    <polyline points={path} fill="none" stroke="#68e8d8" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+  </svg>;
+}
+
+export default function GuidedSessionsAdmin() {
+  const [data, setData] = useState<Data | null>(null);
+  const [error, setError] = useState("");
+  const load = useCallback(async () => {
+    setError("");
+    try {
+      const response = await fetch("/api/owner-research/guided", { cache: "no-store" });
+      const result = await response.json() as Data & { error?: string };
+      if (!response.ok) throw new Error(result.error || "Could not load Guided tuning sessions.");
+      setData(result);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not load Guided tuning sessions."); }
+  }, []);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- Load the owner-only records once the panel mounts.
+  useEffect(() => { void load(); }, [load]);
+  const titles = useMemo(() => new Map(listeningPool.map(track => [track.filename, `${track.title}${track.artist ? ` — ${track.artist}` : ""}`])), []);
+  const sessions = useMemo(() => data?.sessions ?? [], [data]);
+  const deleted = (data?.deletionTotals ?? []).reduce((sum, row) => sum + row.deletedCount, 0);
+  const blindTotals = useMemo(() => {
+    const totals = { tuned: 0, start: 0, none: 0 };
+    for (const session of sessions) {
+      const blind = session.record?.blind;
+      if (blind && (blind.state === "chosen" || blind.state === "skipped")) for (const round of blind.rounds) totals[round.preferred]++;
+    }
+    return totals;
+  }, [sessions]);
+
+  return <details className="admin-tool-group" id="guided-tuning-sessions">
+    <summary>Shared Guided tuning sessions <small>{data ? `${sessions.length} sessions` : "loading"}</small></summary>
+    <p>One record per session the listener chose to share at the end of Guided tuning. Sharing again replaces it. Audio, file names, song tags and headphone measurements are never sent. Blind rounds over all sessions: tuning {blindTotals.tuned} · start {blindTotals.start} · no preference {blindTotals.none}. Deleted by listeners in My data: {deleted}.</p>
+    {error && <p role="alert">{error} <button type="button" onClick={() => void load()}>Try again</button></p>}
+    {data && <AdminTable label="Shared Guided tuning sessions" rows={sessions} rowKey={row => row.id} initialSort={{ key: "date", descending: true }}
+      empty="No shared Guided tuning sessions yet." columns={[
+        adminDate<Session>("Shared", row => row.updatedAt), ...identityColumns<Session>(),
+        { key: "start", label: "Starting sound", value: row => row.startLabel, search: row => row.record?.start.mode === "target" ? row.record.start.targetId : null },
+        { key: "passage", label: "Passage", value: row => row.record ? passageLabel(row.record.passage, titles) : null },
+        { key: "pass", label: "Passes", value: row => row.record?.pass },
+        { key: "steps", label: "Bands", value: row => row.record ? stepsLabel(row.record) : null },
+        { key: "chosen", label: "Kept", value: row => row.record ? row.record.chosen === "tuned" ? "Their tuning" : "Starting sound" : null },
+        { key: "blind", label: "Blind comparison", value: row => row.record ? blindCounts(row.record.blind) : null },
+        { key: "replaced", label: "Replaced", value: row => row.updatedAt > row.createdAt ? "Yes" : "No" },
+        { key: "curve", label: "Curve and details", render: row => row.record ? <>
+          <CurvePreview curve={row.record.curve} />
+          <details><summary>View exact record</summary><small>{row.protocol} · notice {row.noticeVersion}</small><pre>{JSON.stringify(row.record, null, 1)}</pre></details>
+        </> : <details><summary>Unreadable record</summary><pre>{row.raw}</pre></details> },
+        { key: "record", label: "Record ID", value: row => row.id, render: row => <code className="admin-id">{row.id}</code> },
+      ]} />}
+  </details>;
+}

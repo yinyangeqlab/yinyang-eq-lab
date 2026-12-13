@@ -52,7 +52,7 @@ export function maintenanceFeatureFor(request:Request):MaintenanceFeature|null {
   if(["/api/trials","/api/votes","/api/listening-runs","/api/comparison-choices","/api/feedback"].includes(path))return "shootouts";
   if(path==="/api/community-preferences/reference" || request.method==="POST" && ["/api/personal-research","/api/community-preferences/personal"].includes(path))return "shootouts";
   if(path==="/api/music-votes")return "listeningPool";
-  if(path==="/api/preference-exports"||request.method==="POST"&&path==="/api/ear-practice")return "preferenceTuning";
+  if(path==="/api/preference-exports"||path==="/api/guided-research"||request.method==="POST"&&path==="/api/ear-practice")return "preferenceTuning";
   if(["/api/targets","/api/targets/removal-request","/api/research-measurements","/api/suggestions"].includes(path))return "contributions";
   return null;
 }

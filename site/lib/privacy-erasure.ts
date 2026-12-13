@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { RequestInputError } from "@/lib/request-json";
 
-export const dataTables = { vote: "votes", open: "comparison_choices", run: "listening_runs", feedback: "feedback_submissions", measurement: "research_measurements", export: "preference_exports", target: "targets", suggestion: "suggestions", trial: "ranked_trials", personal: "personal_research_choices", community:"community_personal_choices", "community-reference":"community_reference_blocks" } as const;
+export const dataTables = { vote: "votes", open: "comparison_choices", run: "listening_runs", feedback: "feedback_submissions", measurement: "research_measurements", export: "preference_exports", target: "targets", suggestion: "suggestions", trial: "ranked_trials", personal: "personal_research_choices", community:"community_personal_choices", "community-reference":"community_reference_blocks", guided: "guided_tuning_sessions" } as const;
 export type DataKind = keyof typeof dataTables | "music" | "eq-reaction";
 const uuid = /^[a-f0-9-]{36}$/i;
 // These statements execute in one D1 transaction, including the temporary audit-erasure authorization.
@@ -107,6 +107,7 @@ export async function eraseData(subjectId: string | null, selection?: { kind: st
   for (const [kind, table] of Object.entries(dataTables)) {
     add(`DELETE FROM ${table} WHERE id IN (SELECT record_id FROM privacy_erasure_scope WHERE record_kind=?)`, kind);
     if(kind === "community" || kind === "community-reference") add("INSERT INTO community_personal_deletion_totals(day,deleted_count) SELECT ?,changes() WHERE changes()>0 ON CONFLICT(day) DO UPDATE SET deleted_count=deleted_count+excluded.deleted_count",day);
+    else if (kind === "guided") add("INSERT INTO guided_tuning_deletion_totals(day,deleted_count) SELECT ?,changes() WHERE changes()>0 ON CONFLICT(day) DO UPDATE SET deleted_count=deleted_count+excluded.deleted_count",day);
     else if (kind === "personal") add("INSERT INTO personal_research_deletion_totals(day,deleted_count) SELECT ?,changes() WHERE changes()>0 ON CONFLICT(day) DO UPDATE SET deleted_count=deleted_count+excluded.deleted_count",day);
     else tally(kind);
   }

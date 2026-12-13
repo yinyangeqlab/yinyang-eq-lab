@@ -437,6 +437,12 @@ export const personalResearchChoices = sqliteTable("personal_research_choices", 
 },table=>[index("personal_research_subject_created").on(table.subjectId,table.createdAt),check("personal_result",sql`${table.result} IN ('a','b','tie')`),check("personal_category",sql`${table.headphoneType} IN ('ie','oe')`),check("personal_phase",sql`${table.phase} IN ('explore','confirm')`),check("personal_pair_distinct",sql`${table.targetAId} != ${table.targetBId}`)]);
 
 export const personalResearchDeletionTotals = sqliteTable("personal_research_deletion_totals", {day:text("day").primaryKey(),deletedCount:integer("deleted_count").notNull()},table=>[check("personal_deletion_positive",sql`${table.deletedCount}>0`)]);
+// Optional Guided tuning research: one record per shared session (manual migration 0052).
+export const guidedTuningSessions = sqliteTable("guided_tuning_sessions", {
+  id:text("id").primaryKey(),protocol:text("protocol").notNull(),noticeVersion:text("notice_version").notNull(),startLabel:text("start_label").notNull(),
+  record:text("record").notNull(),createdAt:integer("created_at").notNull(),updatedAt:integer("updated_at").notNull(),
+},t=>[check("guided_tuning_record_json",sql`json_valid(${t.record})`)]);
+export const guidedTuningDeletionTotals = sqliteTable("guided_tuning_deletion_totals", {day:text("day").primaryKey(),deletedCount:integer("deleted_count").notNull()},table=>[check("guided_tuning_deletion_positive",sql`${table.deletedCount}>0`)]);
 
 // One owner-controlled ordinary participant identity. Public projection is opt-in per entry.
 export const ownerPublicProfiles = sqliteTable("owner_public_profiles", {

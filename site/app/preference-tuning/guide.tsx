@@ -14,15 +14,16 @@ type Topic = { id: GuideTopic; title: string; where: string; rows: Row[] };
 
 const TOPICS: Topic[] = [
   {
-    id: "setup", title: "Headphones, target and saved EQ", where: "The bar at the top of the page",
+    id: "setup", title: "Headphones and starting sound", where: "The bar at the top of the page",
     rows: [
-      ["Headphones · Target bar", "Shows the headphones and the target or saved EQ in use. Press it (Choose, Change or Close) to open or close the chooser. It opens by itself when something needed is missing and closes when the choice is complete."],
+      ["Headphones · Target bar", "Shows the headphones and starting sound in use. Press it (Choose, Change or Close) to open or close the chooser. It opens by itself when something needed is missing and closes when the choice is complete."],
+      ["Stock headphones", "Hear your headphones directly and apply only your own edits. You can keep the exact filters without selecting a measurement."],
       ["Headphone measurement", "Pick In-Ear or Over-Ear, search the catalog for your model and select a measurement. It is copied into this browser so the lab can fit the target to your headphones. Switching between In-Ear and Over-Ear clears the selected measurement."],
-      ["Upload, edit, delete, clear", "The upload button opens the measurement editor for your own measurement file. Close measurement editor puts it away. Measurements you have added stay listed in this browser, where you can select, edit or delete them. Clearing the selection keeps the saved measurements and returns the lab to tuning without a headphone fit."],
-      ["Target", "Search by target name or source, then choose a result from the list below the field. Use Sort to order the results by global rank or name. With a measurement chosen, the lab fits an EQ that brings your headphones to that target, and that fitted sound is your Starting sound. Without headphones you hear only your own adjustments on the original sound."],
-      ["Import", "Loads a target from a CSV or TXT file for this session."],
+      ["Upload, edit, delete, clear", "The upload button opens the measurement editor for your own measurement file. Close measurement editor puts it away. Measurements you have added stay listed in this browser, where you can select, edit or delete them. Clearing the selection keeps the saved measurements. Choose Stock headphones to listen and tune without a measurement."],
+      ["Target", "Search by target name or source, then choose a result from the list below the field. Use Sort to order the results by global rank or name. With a measurement chosen, the lab fits an EQ that brings your headphones to that target, and that fitted sound is your Starting sound. Target playback pauses until the selected measurement and its fit are ready."],
+      ["Import", "Imports a CSV or TXT target and keeps its curve in this browser. Reimport the original file if the browser no longer has it."],
       ["Saved EQ", `Starts from an EQ saved in ${PERSONAL_AREA_TITLE}. Its stored filters are the Starting sound and your adjustments are added on top. If the EQ is linked to a headphone measurement kept in this browser, that measurement is selected for you. If the linked measurement is missing, the saved filters still play. The headphone curves need a linked measurement.`],
-      ["Switching Target and Saved EQ", "Each mode keeps its own adjustments. Switching mode, or choosing a different saved EQ, clears Undo and Redo. A newly chosen saved EQ starts with all adjustments at zero."],
+      ["Switching starting sounds", "Each mode keeps its own adjustments. Switching mode, or choosing a different saved EQ, clears Undo and Redo. A newly chosen saved EQ starts with all adjustments at zero."],
       ["Links that name a target", "A link that opens Tuning with a specific target loads it with neutral adjustments. Undo brings back the tuning you had."],
     ],
   },
@@ -42,7 +43,7 @@ const TOPICS: Topic[] = [
       ["Random song", "Loads and plays a random library song. When several songs are available, it skips the one you just played."],
       ["Audio file and Music folder", "Plays audio from your device. After choosing a folder, Shuffle folder and the folder track list pick other tracks from it. These files play in this browser and stay on your device."],
       ["Selected sound", "Names the target and headphones or saved EQ you’re hearing. It also shows the active comparison, snapshot, channel match, loudness match or loop and tells you when EQ is still being prepared."],
-      ["Messages", "“Preparing headphone EQ” means the fit for a new target or measurement is being calculated. Music already playing carries on with the previous sound. If a track cannot be played, the card says so and offers another choice."],
+      ["Messages", "“Preparing headphone EQ” means the fit for a new target or measurement is being calculated. Playback pauses. Press Play once the new fit is ready. If a track cannot be played, the card says so and offers another choice."],
     ],
   },
   {
@@ -60,7 +61,7 @@ const TOPICS: Topic[] = [
     id: "compare", title: "Your tuning, Starting sound and the listening switches", where: "Listen and compare, beside the graph",
     rows: [
       ["Your tuning", "Plays the Starting sound plus every adjustment you have made. This is the sound the graph’s colored curve describes and the one you edit."],
-      ["Starting sound", "Plays the fitted target or the saved EQ without your adjustments, at the same place in the music. Both buttons become available once you have changed something or saved a snapshot. Making an edit switches back to Your tuning."],
+      ["Starting sound", "Plays stock headphones, the fitted target, or the saved EQ without your adjustments, at the same place in the music. Both buttons become available once you have changed something or saved a snapshot. Making an edit switches back to Your tuning."],
       ["Match loudness", "Turns the louder sounds down to the level of the quietest one among Your tuning, Starting sound and your snapshots, so a level difference does not pass for a better sound. The estimate comes from the music that is playing and needs about a second of it. It never makes anything louder, never changes your tuning, the graph or exports, and starts again when the track, loop or starting sound changes."],
       ["EQ on / off", "Turn EQ off to bypass the target fit or saved EQ and your tuning. Channel match and playback dynamics have their own controls. Turn EQ on to compare sounds again."],
       ["Channel match on / off", "Applies the left and right balance correction for your headphones, from paired measurements or an uploaded preset. It is unavailable when the selected headphones have no channel match."],
@@ -142,7 +143,7 @@ const TOPICS: Topic[] = [
   {
     id: "fit", title: "Advanced EQ settings", where: "Under the graph",
     rows: [
-      ["The line on the left", "Names the fit in use for the Starting sound. “Preparing replacement; current sound continues” means a new fit is being calculated. With a saved EQ it describes the stored filters instead, and nothing can be changed."],
+      ["The line on the left", "Names the fit in use for the Starting sound. “Preparing fit” means a new fit is being calculated. Press Play when it is ready. With a saved EQ it describes the stored filters instead, and nothing can be changed."],
       ["Method", "How the headphone EQ for a target is calculated. Fixed bands keeps filters at set frequencies and fits their gains: predictable and easy to enter by hand. Movable bands also places each filter’s frequency and width where it helps most, so the same number of bands follows the target more closely. The PEQdB bounded optimizer searches frequency, gain and Q together within limits that keep the filters practical for real equalizers."],
       ["Bands", "How many filters the fit may use. Start with 10 bands. Try more if narrow peaks or dips still need correcting and your EQ app can use the additional filters."],
       ["Use this as my default", "Keeps the selected method and band count for new sessions in this browser. Uncheck it to return to the site default."],
@@ -151,8 +152,9 @@ const TOPICS: Topic[] = [
   {
     id: "export", title: "Making, saving and downloading EQ settings", where: "Export, at the bottom of the page",
     rows: [
-      ["Kept as you go", "With a target, your tuning is saved in this browser as you work. Save & export jumps to the export section."],
-      ["Make my EQ", "Fits finished EQ settings for your headphones to your adjusted curve. It needs a headphone measurement, and asks once for agreement because viewing or exporting keeps the file, curve and settings for private research. Regenerate EQ does it again after more tuning. A note appears when your sound or headphones have changed since the last set."],
+      ["Save exact EQ / Download EQ TXT", "Keeps the filters from Your tuning. Return from a snapshot or Starting sound before saving. When channel matching is on, save to your collection or download both the Equalizer APO TXT and matching WAV into the same folder."],
+      ["Kept as you go", "Each starting mode keeps a separate draft in this browser. Save & export jumps to the export section."],
+      ["Generate My EQ", "Creates optional fits to the adjusted target within your device limit. These can differ from the exact filters you tuned. It needs a headphone measurement, and asks once for agreement because viewing or exporting keeps the file, curve and settings for private research. Regenerate EQ does it again after more tuning. A note appears when your sound or headphones have changed since the last set."],
       ["EQ results", `Target match is selected by default and has the lowest fit error. Lower boost is available when another result reduces boost. Each EQ can be compared by ear, saved to ${PERSONAL_AREA_TITLE}, or downloaded.`],
       ["View generated EQ results", "Jumps to the most recent results for this setup. Select a result to change which EQ you’ll save or download."],
       ["Listen to both EQs", "Compares Target match and Lower boost using the same recording."],
@@ -162,7 +164,7 @@ const TOPICS: Topic[] = [
       ["Download formats", "A parametric EQ text file, Equalizer APO, EasyEffects (use its Import APO action and set its input gain to the listed preamp if needed) and a Qudelix 5K manual-entry guide."],
       ["Download original target / Download preference target", "The original target is the curve you started from. The preference target includes your tuning changes. Both are available as CSV or TXT."],
       ["Export gain and headroom", "The Main EQ preamp is one gain setting. Gain at 1 kHz includes the filters and any selected Channel Match. Main EQ exports aim for 2 dB of estimated peak headroom within the format’s gain limits. Actual peaks depend on the recording and the rest of the playback chain."],
-      ["Save as new EQ (saved EQ mode)", `Saves the saved EQ plus your adjustments as a new EQ in ${PERSONAL_AREA_TITLE}, named “… · tuned”. The original EQ is unchanged. “Edited · not saved” means there are adjustments not yet saved this way.`],
+      ["Save as new EQ (saved EQ mode)", `Saves the saved EQ plus your adjustments as a new EQ in ${PERSONAL_AREA_TITLE}, named “… · tuned”. The original EQ is unchanged.`],
     ],
   },
   {
@@ -209,13 +211,14 @@ export default function TuningGuide({ topic }: { topic?: GuideTopic | null }) {
         <button type="button" onClick={() => index.current?.focus()}>Browse all controls</button>
       </div>
       <ol>
-        <li>Open the bar at the top and choose your <strong>headphones</strong>, then a <strong>Target</strong> or a <strong>Saved EQ</strong>.</li>
+        <li>Choose <strong>Stock headphones</strong>, a <strong>Target</strong> with your headphone measurement, or a <strong>Saved EQ</strong>.</li>
         <li>Press <strong>Play</strong> in the Playback card. It starts a library song. To pick one, use the <strong>song search</strong> beside it. For your own files, expand the card and use <strong>Music</strong>. Keep the volume comfortable.</li>
-        <li>Move <strong>Bass</strong>, <strong>Mids &amp; ear gain</strong> or <strong>Treble</strong> by 0.5–1 dB, or drag that part of the graph up or down.</li>
+        <li>Move the <strong>Tone pad</strong> left or right for bass and up or down for treble. Use the individual tone controls for other bands and finer editing.</li>
         <li>Switch between <strong>Your tuning</strong> and <strong>Starting sound</strong>. Turn on <strong>Loop from playhead</strong> to hear the same few seconds each time.</li>
         <li>When you like a version, press <strong>Save tuning snapshot</strong> and keep going. <strong>Undo</strong> takes back any step.</li>
-        <li>Finish with <strong>Make my EQ</strong>, or <strong>Save as new EQ</strong> when you started from a saved EQ.</li>
+        <li>Return to <strong>Your tuning</strong>, then choose <strong>Save exact EQ</strong> or <strong>Download EQ TXT</strong>. A saved preset offers <strong>Save as new EQ</strong>.</li>
       </ol>
+      <p><a href="/glossary/methodology#personal-tuning">Tuning method and credits</a></p>
     </section>
     <section className="pt-guide-examples" aria-labelledby="pt-guide-examples-title">
       <h3 id="pt-guide-examples-title">Two examples</h3>

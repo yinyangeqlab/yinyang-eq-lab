@@ -1,0 +1,16 @@
+.tuning-baseline { border: 0; padding: 0; margin: 0; min-width: 0; }
+.tuning-baseline legend, .tuning-baseline-fields h3 { font-weight: 600; color: var(--yy-text); }
+.tuning-baseline legend { padding: 0; margin-bottom: .6rem; }
+.tuning-baseline-modes, .tuning-baseline-recommendations { display: flex; gap: .5rem; flex-wrap: wrap; }
+.tuning-baseline-modes button, .tuning-baseline-recommendations button { min-height: 44px; font: inherit; border: 1px solid var(--yy-line-strong); color: var(--yy-text); background: var(--yy-bg); border-radius: var(--yy-radius-sm); padding: .45rem .8rem; }
+.tuning-baseline-modes button { flex: 1 1 12rem; }
+.tuning-baseline button[aria-pressed="true"] { border-color: var(--yy-accent); font-weight: 600; }
+.tuning-baseline-fields { display: grid; gap: .65rem; margin-top: 1rem; min-width: 0; }
+.tuning-baseline-fields h3 { margin: .5rem 0 0; font-size: 1rem; }
+.tuning-baseline-fields small, .tuning-baseline-fields > p { font-size: .875rem; color: var(--yy-text-dim); }
+.tuning-baseline-fields .pt-target-tools { grid-template-columns: 1fr; }
+.tuning-baseline-fields .pt-target-input input { width: 100%; min-height: 44px; padding: .55rem 2.5rem .55rem .75rem; border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-sm); background: var(--yy-menu); color: var(--yy-text); font: inherit; }
+.tuning-baseline-fields .pt-target-trigger { color: var(--yy-text); }
+.tuning-baseline-fields .measurement-picker { margin: 0; }
+.tuning-curve-file { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; color: var(--yy-text-dim); font-size: .875rem; }
+.tuning-curve-file input { max-width: 100%; min-width: 0; color: inherit; }

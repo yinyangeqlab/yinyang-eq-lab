@@ -9,7 +9,7 @@ import "@/components/alpha-audio-workbench.css";
 import { TargetCurveDownloads } from "@/components/target-curve-downloads";
 import AutoEqCurveStatus from "@/components/autoeq-curve-status";
 import { useAutoEqSourceCurves } from "@/lib/use-autoeq-source-curves";
-import { autoEqPickerTargets, autoEqTargetStorageKey, isLocalAutoEqTarget, isSourceAutoEqTarget, readLocalAutoEqTargets } from "@/lib/autoeq-target-sources";
+import { isLocalAutoEqTarget, isSourceAutoEqTarget } from "@/lib/autoeq-target-sources";
 import { recordAdminTestIfNeeded } from "@/lib/admin-test-store";
 import {musicDisplayTitle} from "@/lib/music-display";
 
@@ -31,17 +31,17 @@ import { useFitterSettings } from "@/lib/use-fitter-settings";
 import { WEB_FIT_CANDIDATE_COUNT, fitterLabel, type FitterSettings } from "@/lib/fitter-settings";
 import type { AutoEqFit } from "@/lib/autoeq-fit";
 import { replaceEqStage, safeGain, watchAudioInterruptions, type EqStage } from "@/lib/eq-playback";
-import type { FinalizedVariant } from "@/lib/preference-finalize";
+import { peakBoost, type FinalizedVariant } from "@/lib/preference-finalize";
 import EqExportControls, { channelMatchSource } from "@/components/eq-export-controls";
 import type { HeadphoneMeasurement } from "@/lib/measurement";
 import HeadphonePicker, { type CatalogMeasurement } from "@/components/headphone-picker";
 import MeasurementManager from "@/components/measurement-manager";
 import { importCatalogEntry } from "@/lib/public-measurements";
-import { measurementChannelMatch, readLibraryEqs, saveLibraryEq, type LibraryEq } from "@/lib/music-library-eq";
+import { LIBRARY_EQ_FILTER_LIMIT, libraryEqPreamp, measurementChannelMatch, readLibraryEqs, saveLibraryEq, type LibraryEq } from "@/lib/music-library-eq";
 import SoundSetup, { type SoundMode } from "@/components/sound-setup";
 import { PlaybackTime, playbackClock } from "@/components/playback-transport";
 import { measurementResponsePoints, tuningResponsePlot } from "@/lib/eq-response";
-import { downloadChannelMatch } from "@/lib/channel-match-export";
+import { channelMatchWav, downloadLocalFile, downloadChannelMatch } from "@/lib/channel-match-export";
 import MusicTrackPicker from "@/components/music-track-picker";
 import PlaybackEdgeToggle from "@/components/playback-edge-toggle";
 import TrackWaveform from "@/components/track-waveform";
@@ -49,12 +49,15 @@ import { analyzeTrack, type TrackAnalysis } from "@/lib/loudness";
 import { blindEqHref } from "@/lib/blind-eq";
 import { EQ_COMPARISON_PLAY_EVENT } from "@/lib/blind-eq-audio";
 import { listeningPool as curatedMusic } from "@/lib/music-catalog";
+import { claimTuningPlayback, TUNING_PLAYBACK_EVENT } from "@/lib/tuning-playback-owner";
+import { recommendedTuningTargets, tuningTargetOptions } from "@/lib/tuning-target-options";
+import PersonalToneMap from "./personal-tone-map";
 import TuningTargetPicker from "./target-picker";
 import TuningGuide, { type GuideTopic } from "./guide";
 import { FIRST_CUT_DB, LOOP_DEFAULT_SECONDS, LOOP_MIN_SECONDS, LOUDNESS_MIN_FRAMES, SILENCE_POWER, accumulateBandPowers, boundedLoop, curveFingerprint, flippedGain, loopAt, loudnessBands, matchTrims, optionLevel, poolBandPowers, slewTrim, trimDb, type LoopPassage, type LoudnessBands } from "./listening";
 import "./style.css";
 
-type Target = { id: string; name: string; creator: string; points: Point[] };
+type Target = { id: string; name: string; creator: string; points: Point[]; privateCopy?: boolean };
 type RankedTarget = { id: string; name: string };
 type TuningRankingView = { protocols?: { current?: { all?: { rows?: RankedTarget[] } } } };
 type TuningRankingResponse = TuningRankingView & { fitterCohorts?: { key: string; view: TuningRankingView }[] };
@@ -67,6 +70,24 @@ function tuningTargetRanking(ranking: TuningRankingResponse) {
     rows: (fallback ? earlier : standard).map((row, index) => ({ ...row, rank: index + 1 })),
     earlier: fallback,
   };
+}
+// Detect changed inputs, including channel-match coefficients, without copying source curves into draft metadata.
+function inputFingerprint(value: unknown): string {
+  const text = JSON.stringify(value);
+  let hash = 2166136261;
+  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
+  return `${text.length}-${(hash >>> 0).toString(36)}`;
+}
+function measurementFingerprint(row: HeadphoneMeasurement) {
+  return inputFingerprint([row.type, row.rig, row.device, row.points, row.leftPoints, row.rightPoints, row.leftLevelDb, row.rightLevelDb, row.channelMatchMode, row.channelMatchPreset]);
+}
+function savedEqFingerprint(eq: LibraryEq) {
+  return inputFingerprint([eq.filters, eq.preamp, eq.channelMatch, eq.measurementId]);
+}
+function readImportedTargets(): Target[] {
+  const stored: unknown = JSON.parse(localStorage.getItem(IMPORT_KEY) || "[]");
+  if (!Array.isArray(stored)) return [];
+  return stored.filter((row): row is Target => row && typeof row.id === "string" && row.id.startsWith("imported:") && typeof row.name === "string" && Array.isArray(row.points) && row.points.length >= 10 && row.points.length <= 2000 && row.points.every((p: unknown) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)) && (row.id === `imported:${inputFingerprint(row.points)}` || row.id === `imported:${curveFingerprint(row.points)}`));
 }
 function previewFitKey(
   mode: SoundMode,
@@ -107,6 +128,9 @@ function formatToneGain(value: number) {
   const gain = Math.round(value * 10) / 10;
   return `${gain > 0 ? "+" : ""}${gain}`;
 }
+const PERSONAL_MODE_KEY = "yinyang-personal-sound-drafts-v1";
+const IMPORT_KEY = "yinyang-personal-imported-targets-v1";
+const stockTarget: Target = { id: "stock", name: "Stock headphones", creator: "", points: [[20, 0], [20000, 0]] };
 const fallback: Target = { id: "flat", name: "Flat reference", creator: "Reference", points: [[20, 0], [20000, 0]] };
 type EditSnapshot = { settings: Settings; selected: string; expanded: boolean };
 type PlacementKey = "bassHz" | "earHz" | "trebleHz";
@@ -290,6 +314,11 @@ const filtersFor = (s: Settings): PresetFilter[] => [
 const audibleToneFilters = (filters: PresetFilter[], enabled: boolean, rate: number) => enabled
   ? filters.filter(filter => filter.gain !== 0).map(filter => ({ ...filter, hz: Math.min(filter.hz, rate * .49) }))
   : [];
+// The same multirate peak headroom is used in the graph, downloaded files and saved EQs.
+function stagePreamp(filters: LibraryEq["filters"], requested: number) {
+  try { return libraryEqPreamp(filters, requested); }
+  catch { return Math.min(requested, -Math.ceil((Math.max(0, peakBoost(filters)) + 1.5) * 10) / 10); }
+}
 const previewGain = (filters: PresetFilter[], rate: number) => {
   if (!filters.length) return 1;
   const frequencies = [
@@ -298,10 +327,11 @@ const previewGain = (filters: PresetFilter[], rate: number) => {
     0, rate / 2,
   ];
   const peak = Math.max(0, ...frequencies.map(hz => filters.reduce((sum, filter) => sum + presetFilterResponse(hz, filter, rate), 0)));
-  return 10 ** (-peak / 20);
+  // The base stage already provides the 1.5 dB margin, including unmeasured stock.
+  return 10 ** (Math.min(-peak, stagePreamp(filters, 0) + 1.5) / 20);
 };
 type CurveOverlay = { key: "raw" | "after" | "target"; label: string; points?: Point[]; color: string; dash?: string };
-function CurveChart({ mode, points, curveBase, overlays = [], saved = false, editable = true, idleNote, settings, expanded, axis, sampleRate = 48000, analyser, playing, children: transport, fitterControls, onBandSelect, selectedGraphBand, selectedFocusHz, onFocusSelection, onGraphBandChange, onWheelQ, onFocusedChange, onDragStart, onDrag, onDragEnd }: { mode: EditorView; points: Point[]; curveBase?: Point[]; overlays?: CurveOverlay[]; saved?: boolean; editable?: boolean; idleNote?: string; settings: Settings; expanded: boolean; axis: AxisView; sampleRate?: number; analyser: AnalyserNode | null; playing: boolean; children?: import("react").ReactNode; fitterControls?: import("react").ReactNode; onBandSelect: (index: number) => void; selectedGraphBand: GainKey | null; selectedFocusHz: number | null; onFocusSelection: (hz: number | null) => void; onGraphBandChange: (key: GainKey | null) => void; onWheelQ: (key: GainKey, delta: number) => void; onFocusedChange: (filter: FocusedFilter) => void; onDragStart: () => void; onDrag: (key: keyof Settings, value: number) => void; onDragEnd: () => void }) {
+function CurveChart({ mode, points, baselineLabel, relativeDb = false, curveBase, overlays = [], saved = false, editable = true, idleNote, settings, expanded, axis, sampleRate = 48000, analyser, playing, children: transport, fitterControls, onBandSelect, selectedGraphBand, selectedFocusHz, onFocusSelection, onGraphBandChange, onWheelQ, onFocusedChange, onDragStart, onDrag, onDragEnd }: { mode: EditorView; points: Point[]; baselineLabel?: string; relativeDb?: boolean; curveBase?: Point[]; overlays?: CurveOverlay[]; saved?: boolean; editable?: boolean; idleNote?: string; settings: Settings; expanded: boolean; axis: AxisView; sampleRate?: number; analyser: AnalyserNode | null; playing: boolean; children?: import("react").ReactNode; fitterControls?: import("react").ReactNode; onBandSelect: (index: number) => void; selectedGraphBand: GainKey | null; selectedFocusHz: number | null; onFocusSelection: (hz: number | null) => void; onGraphBandChange: (key: GainKey | null) => void; onWheelQ: (key: GainKey, delta: number) => void; onFocusedChange: (filter: FocusedFilter) => void; onDragStart: () => void; onDrag: (key: keyof Settings, value: number) => void; onDragEnd: () => void }) {
   const surface = useRef<HTMLDivElement>(null);
   const [comparison, setComparison] = useState({ raw: false, after: false, target: false });
   const [size, setSize] = useState({ width: 800, height: 230 });
@@ -362,6 +392,7 @@ function CurveChart({ mode, points, curveBase, overlays = [], saved = false, edi
   const measured = [...(visible.length ? visible : [...base, ...adjusted]), ...visibleOverlays.flatMap(row => [at(row.points!, axis.freqMin), at(row.points!, axis.freqMax), ...row.points!.filter(([hz]) => hz >= axis.freqMin && hz <= axis.freqMax).map(([, db]) => db)])];
   const viewMin = axis.autoDb ? Math.min(CURVE_VIEW.min, Math.floor((Math.min(...measured) - 2) / 5) * 5) : axis.dbMin;
   const viewMax = axis.autoDb ? Math.max(CURVE_VIEW.max, Math.ceil((Math.max(...measured) + 2) / 5) * 5) : axis.dbMax;
+  const unitOffset = relativeDb ? CURVE_VIEW.anchor : 0;
   const plotLeft = 48, plotRight = size.width - 17, plotBottom = size.height - 38;
   const plotWidth = plotRight - plotLeft;
   const x = useCallback((hz: number) => plotLeft + plotWidth * Math.log(hz / axis.freqMin) / Math.log(axis.freqMax / axis.freqMin), [plotLeft, plotWidth, axis.freqMin, axis.freqMax]);
@@ -421,7 +452,7 @@ function CurveChart({ mode, points, curveBase, overlays = [], saved = false, edi
   const formatRange = (edges: [number, number]) => edges.map(hz => formatHzWithUnit(Number(hz.toPrecision(3)))).join("–");
   const hoverHz = hover || dragPreview ? focusPreview?.hz ?? hover?.hz : undefined;
   const focusFull = focusPreview && settings.focused.length >= FOCUSED_FILTER_LIMIT && !settings.focused.some(filter => filter.hz === focusPreview.hz);
-  return <div className="pt-chart-wrap"><div className="pt-chart-surface" id="pt-response-graph" ref={surface} onPointerLeave={() => setHover(null)} style={{ width: `${axis.width}%`, height: axis.height || undefined }}><svg viewBox={`0 0 ${size.width} ${size.height}`} role="group" aria-label={`${saved ? "Saved EQ settings" : "Starting target"} in gray and region colored adjusted curve with optional headphone response overlays, plotted from ${axis.freqMin} to ${axis.freqMax} hertz and ${viewMin} to ${viewMax} dB`}>
+  return <div className="pt-chart-wrap"><div className="pt-chart-surface" id="pt-response-graph" ref={surface} onPointerLeave={() => setHover(null)} style={{ width: `${axis.width}%`, height: axis.height || undefined }}><svg viewBox={`0 0 ${size.width} ${size.height}`} role="group" aria-label={`${baselineLabel ?? (saved ? "Saved EQ settings" : "Starting target")} in gray and region colored adjusted curve with optional headphone response overlays, plotted from ${axis.freqMin} to ${axis.freqMax} hertz and ${viewMin - unitOffset} to ${viewMax - unitOffset} dB`}>
     <defs><clipPath id="pt-plot-clip"><rect x={plot.left} y={plot.top} width={plotWidth} height={plotHeight} /></clipPath></defs>
     {selectedRegion && selectedRegion.high > axis.freqMin && selectedRegion.low < axis.freqMax && <rect
       className="pt-wheel-region" aria-hidden="true" pointerEvents="none"
@@ -435,13 +466,13 @@ function CurveChart({ mode, points, curveBase, overlays = [], saved = false, edi
       x1={x(Math.max(selectedRegion.low, axis.freqMin)) + 1} x2={x(Math.min(selectedRegion.high, axis.freqMax)) - 1} y1={plot.top - 2.5} y2={plot.top - 2.5}
       stroke={graphColor(selectedRegion.color, selectedRegion.lightColor)} strokeWidth="2" strokeOpacity=".85" strokeLinecap="round"
     />}
-    {ticks.map(db => <g key={db}><line className="pt-grid-line" x1={plot.left} x2={plot.right} y1={y(db)} y2={y(db)} stroke={db === CURVE_VIEW.anchor ? "rgba(160,185,190,.30)" : db % 10 === 0 ? "rgba(130,160,175,.16)" : "rgba(130,160,175,.10)"} strokeWidth={db === CURVE_VIEW.anchor ? .8 : db % 10 === 0 ? .7 : .6} vectorEffect="non-scaling-stroke" /><text x={plot.left - 9} y={y(db) + 3.5} textAnchor="end" fill="#8ca4ab" fontSize="10">{db}</text></g>)}
+    {ticks.map(db => <g key={db}><line className="pt-grid-line" x1={plot.left} x2={plot.right} y1={y(db)} y2={y(db)} stroke={db === CURVE_VIEW.anchor ? "rgba(160,185,190,.30)" : db % 10 === 0 ? "rgba(130,160,175,.16)" : "rgba(130,160,175,.10)"} strokeWidth={db === CURVE_VIEW.anchor ? .8 : db % 10 === 0 ? .7 : .6} vectorEffect="non-scaling-stroke" /><text x={plot.left - 9} y={y(db) + 3.5} textAnchor="end" fill="#8ca4ab" fontSize="10">{db - unitOffset}</text></g>)}
     {BANDS.slice(1).filter(b => b.low > axis.freqMin && b.low < axis.freqMax).map(b => <line className="pt-region-grid-line" key={b.name} x1={x(b.low)} x2={x(b.low)} y1={plot.top} y2={plot.bottom} stroke="rgba(130,160,175,.14)" strokeWidth=".65" vectorEffect="non-scaling-stroke"/>)}
     <path d={paths.base} clipPath="url(#pt-plot-clip)" fill="none" stroke={graphColor("#8a999c", "#56656d")} strokeWidth="2" strokeDasharray={saved ? undefined : "1 5"} strokeLinecap="round" />
     {visibleBands.map((b, index) => <g key={b.name}><text className="pt-region-label" x={regionLabels[index].x} y={16 + regionLabels[index].row * 16} textAnchor="middle" fill={graphColor(b.color, b.lightColor)} fontSize="11" fontWeight="700">{b.name}</text><clipPath id={`pt-region-${b.short}`}><rect x={x(Math.max(b.low, axis.freqMin))} y={plot.top} width={x(Math.min(b.high, axis.freqMax))-x(Math.max(b.low, axis.freqMin))} height={plotHeight} /></clipPath><path d={paths.adjusted} clipPath={`url(#pt-region-${b.short})`} fill="none" stroke={b.color} strokeWidth="8" strokeOpacity=".23" strokeLinejoin="round" style={{ filter: `drop-shadow(0 0 7px ${b.color})` }}/><path d={paths.adjusted} clipPath={`url(#pt-region-${b.short})`} fill="none" stroke={b.color} strokeWidth="3" strokeLinejoin="round" style={{ filter: `drop-shadow(0 0 4px ${b.color})` }}/></g>)}
     {visibleOverlays.map(row => <path key={row.key} d={row.points!.map(([hz, db], index) => `${index ? "L" : "M"}${x(hz).toFixed(2)} ${y(db).toFixed(2)}`).join(" ")} clipPath="url(#pt-plot-clip)" fill="none" stroke={row.color} className={`pt-overlay pt-overlay-${row.key}`} strokeWidth={row.key === "after" ? "3" : "1.8"} strokeDasharray={row.dash} strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>)}
     {frequencyTicks.map(hz => <text key={hz} x={x(hz)} y={plot.bottom + 16} textAnchor="middle" fill={graphColor("#91a8ae", "#435e68")} fontSize="10">{formatHz(hz)}</text>)}
-    <text x={plot.right} y={size.height - 5} textAnchor="end" fill={graphColor("#91a8ae", "#435e68")} fontSize="10">Frequency (Hz) · level (dB)</text>
+    <text x={plot.right} y={size.height - 5} textAnchor="end" fill={graphColor("#91a8ae", "#435e68")} fontSize="10">Frequency (Hz) · {relativeDb ? "change (dB)" : "level (dB)"}</text>
     <g clipPath="url(#pt-plot-clip)" pointerEvents="none" aria-hidden="true">
       {settings.focused.map(filter => <circle key={filter.hz} cx={x(filter.hz)} cy={y(adjustedAt(filter.hz))} r="5" fill="#fff" stroke="#061116" strokeWidth="2"/>)}
       {effectEdges && <rect className={focusPreview ? "pt-focus-range" : "pt-region-preview"}
@@ -511,7 +542,7 @@ function CurveChart({ mode, points, curveBase, overlays = [], saved = false, edi
       ? "Drag a region of the graph up or down to change its gain."
       : "Drag at a frequency to add a narrow cut or boost, or drag a white point to adjust it. The dashed area shows changes of at least 0.1 dB. Scroll over the graph to change the selected band’s Q."}<span className="pt-graph-hint-keys"> Shift-drag {mode === "tone" ? "adds a narrow correction" : "moves the whole region"}.</span></p>}
     {mode === "filters" && selectedRegion && selectedGraphBand && <p className="pt-wheel-band" role="status">Scroll adjusts {BANDS[selectedRegionIndex].name} Q · {Number(settings[`${selectedGraphBand}Q`].toFixed(4))}</p>}
-    <div className="pt-graph-keys"><div className="pt-legend"><span><i className={saved ? "baseline saved" : "baseline"}/>{saved ? "Saved EQ" : "Starting target"}</span><span><i className="adjusted"/>Your curve</span><span>Live spectrum when music plays</span></div><div className="pt-response-overlays" role="group" aria-label="Optional response overlays">{overlays.map(row => <label key={row.key}><input type="checkbox" checked={comparison[row.key]} disabled={!row.points?.length} onChange={event => setComparison(state => ({ ...state, [row.key]: event.target.checked }))}/><i style={{ background: row.color }}/>{row.label}</label>)}</div></div>
+    <div className="pt-graph-keys"><div className="pt-legend"><span><i className={saved ? "baseline saved" : "baseline"}/>{baselineLabel ?? (saved ? "Saved EQ" : "Starting target")}</span><span><i className="adjusted"/>Your curve</span><span>Live spectrum when music plays</span></div><div className="pt-response-overlays" role="group" aria-label="Optional response overlays">{overlays.map(row => <label key={row.key}><input type="checkbox" checked={comparison[row.key]} disabled={!row.points?.length} onChange={event => setComparison(state => ({ ...state, [row.key]: event.target.checked }))}/><i style={{ background: row.color }}/>{row.label}</label>)}</div></div>
     {fitterControls}
   </div></div>;
 }
@@ -675,7 +706,7 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
   const [playing, setPlaying] = useState(false);
   const [past, setPast] = useState<EditSnapshot[]>([]);
   const [future, setFuture] = useState<EditSnapshot[]>([]);
-  const hadSavedSelection = useRef(false);
+  const restoredSource = useRef(false);
   const editRef = useRef<EditSnapshot>({ settings: defaults, selected: "flat", expanded: false });
   const siteHelpActions = useSiteHelpActions();
   const pendingBassCut = useRef<{ approval: BassCutApproval; before: EditSnapshot; scope: string | null; route: string } | null>(null);
@@ -684,7 +715,12 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
   const toneSliderDrag = useRef<{ pointerId: number; key: GainKey; thumbInset: number; offset: number; rtl: boolean } | null>(null);
   const lastWheelEdit = useRef<{ key: GainKey; at: number } | null>(null);
   const [measurements, setMeasurements] = useState<HeadphoneMeasurement[]>([]);
-  const [measurementId, setMeasurementId] = useState("");
+  const [targetMeasurementId, setTargetMeasurementId] = useState("");
+  const [stockMeasurementId, setStockMeasurementId] = useState("");
+  const [pins, setPins] = useState<Record<string,string>>({});
+  const pinInput = useCallback((key: string, fingerprint: string) => {
+    setPins(current => current[key] === fingerprint ? current : { ...current, [key]: fingerprint });
+  }, []);
   const [headphoneType, setHeadphoneType] = useState<"ie" | "oe" | null>(null);
   const [managerOpen, setManagerOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
@@ -722,6 +758,7 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
   const soundBar = useRef<HTMLButtonElement>(null);
   const [message, setMessage] = useState("");
   const [storageNotice, setStorageNotice] = useState("");
+  const playbackAllowed = useRef(false);
   const sourceGeneration = useRef(0);
   const playbackIntent = useRef(0);
   const analysisRequest = useRef<AbortController | null>(null);
@@ -748,13 +785,16 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
   const { fitter, setFitter, defaultFitter, saveDefault, notice: fitterNotice } = useFitterSettings("tuning");
   const [bypass, setBypass] = useState(false);
   const [matchEnabled, setMatchEnabled] = useState(true);
-  const [soundMode, setSoundMode] = useState<SoundMode>("target");
+  const modeMatches = useRef<Record<SoundMode, boolean>>({ stock: false, target: true, saved: true });
+  const [soundMode, setSoundMode] = useState<SoundMode>("stock");
+  const measurementId = soundMode === "stock" ? stockMeasurementId : targetMeasurementId;
+  const setMeasurementId = soundMode === "stock" ? setStockMeasurementId : setTargetMeasurementId;
   const [presets, setPresets] = useState<LibraryEq[]>([]);
   const [presetId, setPresetId] = useState("");
   const openedPresetLink = useRef("");
   const [previewRate, setPreviewRate] = useState(48000);
   const [preparingEq, setPreparingEq] = useState(false);
-  const modeDrafts = useRef<Record<SoundMode, Settings>>({ target: { ...defaults }, saved: { ...defaults } });
+  const modeDrafts = useRef<Record<SoundMode, Settings>>({ stock: { ...defaults }, target: { ...defaults }, saved: { ...defaults } });
   const shell = useRef<HTMLElement>(null);
   const [dockOpen, setDockOpen] = useState(false);
   /** The status line as it stood on leaving Tuning, so the mini-player only reports what happened since. */
@@ -768,6 +808,9 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
   /** Site location last reported by the router, and the ?target= it carried. */
   const [route, setRoute] = useState<{ key: string; target: string | null } | null>(null);
   const [targetsReady, setTargetsReady] = useState(false);
+  const [catalogFailed, setCatalogFailed] = useState(false);
+  const [catalogRequest, setCatalogRequest] = useState(0);
+  const approvedTargets = useRef<Target[]>([]);
   const seenRoute = useRef<string | null>(null);
   const pendingTarget = useRef<string | null>(null);
   /** Set when the browser's back or forward button caused the route change being handled. */
@@ -800,7 +843,7 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
   useEffect(() => {
     // Give a newly started player the audio output, including comparisons that use Web Audio directly.
     const yieldPlayback = () => {
-      playbackIntent.current++;
+      playbackAllowed.current = false; playbackIntent.current++;
       if (media.current && !media.current.paused) media.current.pause();
       setPlaying(false);
     };
@@ -809,9 +852,12 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
       if (other instanceof HTMLMediaElement && other !== media.current && !other.muted && other.volume > 0) yieldPlayback();
     };
     document.addEventListener("play", onMediaPlay, true);
+    const onTuningPlay = (event: Event) => { if ((event as CustomEvent).detail !== "personal") yieldPlayback(); };
+    window.addEventListener(TUNING_PLAYBACK_EVENT, onTuningPlay);
     window.addEventListener(EQ_COMPARISON_PLAY_EVENT, yieldPlayback);
     return () => {
       document.removeEventListener("play", onMediaPlay, true);
+      window.removeEventListener(TUNING_PLAYBACK_EVENT, onTuningPlay);
       window.removeEventListener(EQ_COMPARISON_PLAY_EVENT, yieldPlayback);
     };
   }, []);
@@ -851,7 +897,7 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
   useEffect(() => {
     try {
       const savedText = localStorage.getItem("personal-tuning-v1");
-      hadSavedSelection.current = Boolean(savedText);
+
       const saved = JSON.parse(savedText || "{}");
       const restoredSettings: Settings = { ...defaults, ...saved.settings };
       restoredSettings.focused = Array.isArray(saved.settings?.focused) ? saved.settings.focused.filter((filter: FocusedFilter) =>
@@ -866,8 +912,27 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
         restoredSettings[qKey] = boundedQ(Number.isFinite(q) ? q : defaults[qKey], restoredSettings[typeKey]);
       }
       const restored = { settings: restoredSettings, selected: typeof saved.selected === "string" ? saved.selected : "flat", expanded: saved.expanded === true };
+      modeDrafts.current.target = restored.settings;
+      const local = JSON.parse(localStorage.getItem(PERSONAL_MODE_KEY) || "{}");
+      modeDrafts.current.stock = validSnapshotSettings(local.stock) ?? { ...defaults };
+      modeDrafts.current.saved = validSnapshotSettings(local.saved) ?? { ...defaults };
+      const initialMode: SoundMode = local.mode === "stock" || local.mode === "saved" || local.mode === "target" ? local.mode
+        : savedText || localStorage.getItem("target-lab-active-measurement") ? "target" : "stock";
+      restored.settings = modeDrafts.current[initialMode];
+      const targetHeadphone = typeof local.targetMeasurementId === "string" ? local.targetMeasurementId : localStorage.getItem("target-lab-active-measurement") || "";
+      const stockHeadphone = typeof local.stockMeasurementId === "string" ? local.stockMeasurementId : "";
       // eslint-disable-next-line react-hooks/set-state-in-effect -- Hydrate browser-only tuning, measurements and saved settings after SSR.
+      setTargetMeasurementId(targetHeadphone); setStockMeasurementId(stockHeadphone);
+      if (local.pins && typeof local.pins === "object" && !Array.isArray(local.pins)) setPins(local.pins);
+      const existing = JSON.parse(localStorage.getItem("target-lab-measurements") || "[]");
+      const initialHeadphone = Array.isArray(existing) && existing.find(row => row.id === (initialMode === "stock" ? stockHeadphone : targetHeadphone));
+      if (initialHeadphone) setHeadphoneType(initialHeadphone.type);
+      if (typeof local.presetId === "string") setPresetId(local.presetId);
+      for (const mode of ["stock", "target", "saved"] as const) if (typeof local.match?.[mode] === "boolean") modeMatches.current[mode] = local.match[mode];
+      setMatchEnabled(modeMatches.current[initialMode]); setSoundMode(initialMode);
       editRef.current = restored; setSettings(restored.settings); setSelected(restored.selected); setExpanded(restored.expanded);
+      if (!savedText && !local.mode) setSetupOpen(true);
+      restoredSource.current = true;
     } catch {}
     try {
       const savedAxis = JSON.parse(localStorage.getItem("preference-tuning-axis-v1") || "{}");
@@ -876,25 +941,11 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
     } catch {}
     setAxisLoaded(true);
     try { setMeasurements(JSON.parse(localStorage.getItem("target-lab-measurements") || "[]")); } catch {}
-    try { setMeasurementId(localStorage.getItem("target-lab-active-measurement") || ""); } catch {}
-    try { const savedRows = JSON.parse(localStorage.getItem("target-lab-measurements") || "[]") as HeadphoneMeasurement[]; const active = savedRows.find(row => row.id === localStorage.getItem("target-lab-active-measurement")); if (active) setHeadphoneType(active.type); } catch {}
     const generationRef = sourceGeneration, intentRef = playbackIntent, requestRef = analysisRequest, audio = media.current;
     let stopped = false;
     let stopRankingRefresh = () => {};
     async function load() {
       try {
-        let approved: Target[] = [];
-        try { const response = await fetch("/api/targets"); if (response.ok) approved = await response.json(); } catch { /* Saved targets are available without the shared pool. */ }
-        let privateTargets: Target[] = [], localAutoEqTargets: Target[] = [];
-        try { privateTargets = JSON.parse(localStorage.getItem("target-lab-private-targets") || "[]"); } catch {}
-        try { localAutoEqTargets = readLocalAutoEqTargets(localStorage.getItem(autoEqTargetStorageKey)); } catch {}
-        if (stopped) return;
-        const available=[fallback, ...approved.filter(t => Array.isArray(t.points)), ...privateTargets.filter(t => Array.isArray(t.points)), ...autoEqPickerTargets, ...localAutoEqTargets];
-        setTargets(current => [...available, ...current.filter(row => row.id === "imported")]);
-        // A ?target= deep link is applied by the route effect below once the targets are in; it also outranks the default leader.
-        if (new URLSearchParams(window.location.search).get("target")) hadSavedSelection.current = true;
-        setTargetsReady(true);
-        let firstRankingLoad = true;
         let rankingRequest = 0;
         async function refreshRanking() {
           const request = ++rankingRequest;
@@ -904,11 +955,6 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
             const ranking = tuningTargetRanking(await rankingResponse.json() as TuningRankingResponse);
             if (stopped || request !== rankingRequest) return;
             setTargetRanking(ranking);
-            const leader = !ranking.earlier && approved.some(target => target.id === ranking.rows[0]?.id) ? ranking.rows[0] : null;
-            if (firstRankingLoad && leader && !hadSavedSelection.current) {
-              editRef.current = { ...editRef.current, selected: leader.id }; setSelected(leader.id);
-            }
-            firstRankingLoad = false;
           } catch { /* Keep the last successful ranking during a temporary failure. */ }
         }
         if (stopped) return;
@@ -922,6 +968,32 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
     void load();
     return () => { stopped = true; generationRef.current++; intentRef.current++; requestRef.current?.abort(); audio?.pause(); stopRankingRefresh(); if (graph.current) { graph.current.fitAbort?.abort(); graph.current.stopInterruptions?.(); void graph.current.context.close(); } graph.current = null; if (objectUrl.current) URL.revokeObjectURL(objectUrl.current); };
   }, []);
+  useEffect(() => {
+    let active = true;
+    async function loadCatalog() {
+      try {
+        const response = await fetch("/api/targets");
+        if (!response.ok) throw new Error("Catalog unavailable");
+        const rows: unknown = await response.json();
+        if (!Array.isArray(rows)) throw new Error("Invalid catalog");
+        if (!active) return;
+        approvedTargets.current = rows;
+        setCatalogFailed(false);
+      } catch {
+        if (!active) return;
+        setCatalogFailed(true);
+      }
+      let storage: Storage | undefined;
+      try { storage = window.localStorage ?? localStorage; } catch { /* Public targets work without browser storage. */ }
+      const available = tuningTargetOptions(approvedTargets.current, storage);
+      let imports: Target[] = [];
+      try { imports = readImportedTargets(); } catch { /* A missing import must be reselected. */ }
+      setTargets(current => [...available, ...new Map([...imports, ...current.filter(row => row.id.startsWith("imported:"))].map(row => [row.id, row])).values()]);
+      setTargetsReady(true);
+    }
+    void loadCatalog();
+    return () => { active = false; };
+  }, [catalogRequest]);
   // An explicit ?target= link loads that target when Tuning is entered or its query changes. A plain return, including back and forward, changes nothing.
   useEffect(() => {
     if (!route) return;
@@ -932,9 +1004,9 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
     }
     const id = pendingTarget.current;
     if (!id || !visible || !targetsReady) return;
-    pendingTarget.current = null;
-    hadSavedSelection.current = true;
     const requested = targets.find(row => row.id === id);
+    if (!requested && catalogFailed) return;
+    pendingTarget.current = null;
     if (!requested) {
       setMessage("The requested curve is unavailable. Your existing tuning is unchanged; choose a target or import its curve.");
       return;
@@ -943,41 +1015,79 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
       // Same hand-over as the Target / Saved EQ switch: keep the saved-EQ draft and start the target's history afresh.
       modeDrafts.current[soundMode] = { ...settings };
       // eslint-disable-next-line react-hooks/set-state-in-effect -- An explicit router deep link changes the sound mode.
-      setSoundMode("target"); setSelectedGraphBand(null); setSelectedFocusHz(null);
+      setSoundMode("target"); setMatchEnabled(modeMatches.current.target); setSelectedGraphBand(null); setSelectedFocusHz(null);
       showEdit({ ...editRef.current, settings: { ...modeDrafts.current.target } }); setPast([]); setFuture([]);
     }
+    if (requested.points.length) pinInput(`target:${requested.id}`,inputFingerprint(requested.points));
     applyEdit({ selected: requested.id, settings: { ...defaults }, expanded: false });
     setMessage(`Loaded ${requested.name} for fine-tuning with neutral adjustments. Undo restores your previous tuning.`);
-  }, [route, visible, targetsReady, targets, soundMode, settings, showEdit, applyEdit]);
+  }, [route, visible, targetsReady, targets, catalogFailed, soundMode, settings, showEdit, applyEdit, pinInput]);
   // A failed external storage write needs immediate visible feedback; editing remains available.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { if (!axisLoaded || soundMode !== "target") return; try { localStorage.setItem("personal-tuning-v1", JSON.stringify({ settings, selected, expanded })); } catch { setStorageNotice("Browser storage is unavailable. Tuning still works in this tab; changes will not be saved when you leave."); } }, [settings, selected, expanded, axisLoaded, soundMode]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- Report an external storage failure.
   useEffect(() => { if (axisLoaded) try { localStorage.setItem("preference-tuning-axis-v1", JSON.stringify(axis)); } catch { setStorageNotice("Browser storage is unavailable. Tuning still works in this tab; changes will not be saved when you leave."); } }, [axis, axisLoaded]);
-  const selectedTarget = targets.find(t => t.id === selected) || fallback;
+  useEffect(() => {
+    if (!axisLoaded || !restoredSource.current) return;
+    modeDrafts.current[soundMode] = settings; modeMatches.current[soundMode] = matchEnabled;
+    try { localStorage.setItem(PERSONAL_MODE_KEY, JSON.stringify({ mode: soundMode, presetId, match: modeMatches.current, pins, targetMeasurementId, stockMeasurementId, stock: modeDrafts.current.stock, saved: modeDrafts.current.saved })); }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Surface the failure of the browser storage write.
+    catch { setStorageNotice("Browser storage is unavailable. This tuning can only be kept in the open tab."); }
+  }, [axisLoaded, soundMode, settings, presetId, matchEnabled, pins, targetMeasurementId, stockMeasurementId]);
+  const resolvedTarget = targets.find(t => t.id === selected);
+  const selectedTarget = useMemo(() => soundMode === "stock" ? stockTarget : resolvedTarget ?? { id: selected, name: "Unavailable target", creator: "", points: [] }, [soundMode, resolvedTarget, selected]);
   const sourceCurves = useAutoEqSourceCurves(soundMode === "target" ? [selectedTarget.id] : []);
   const target = useMemo(() => sourceCurves.resolve(selectedTarget), [selectedTarget, sourceCurves]);
   const localAutoEq = isSourceAutoEqTarget(target.id);
-  useEffect(() => {
-    if (soundMode === "target" && !sourceCurves.ready) media.current?.pause();
-  }, [soundMode, sourceCurves.ready]);
-  const normalized = useMemo(() => [...target.points].sort((a, b) => a[0] - b[0]), [target]);
+  const targetSignature = useMemo(() => sourceCurves.ready && resolvedTarget && target.points.length > 1 ? inputFingerprint(target.points) : "", [target, resolvedTarget, sourceCurves.ready]);
+  const targetPinKey = `target:${selected}`;
+  const changedTarget = !!targetSignature && !!pins[targetPinKey] && pins[targetPinKey] !== targetSignature;
+  const missingTarget = soundMode === "target" && (!resolvedTarget || changedTarget);
+  const normalized = useMemo(() => missingTarget ? [] : [...target.points].sort((a, b) => a[0] - b[0]), [target, missingTarget]);
+
   const targetOptions = useMemo(() => {
     const ranks = new Map(targetRanking.rows.map(row => [row.id, row.rank]));
-    return targets.map(({ id, name, creator }) => ({ id, name, creator: creator ?? "", rank: ranks.get(id), privateCopy: isLocalAutoEqTarget(id) }));
+    return targets.map(({ id, name, creator, privateCopy }) => ({ id, name, creator: creator ?? "", rank: ranks.get(id), privateCopy: privateCopy || isLocalAutoEqTarget(id) }));
   }, [targets, targetRanking]);
   const selectedTargetOption = targetOptions.find(row => row.id === selectedTarget.id) ?? selectedTarget;
   const filters = useMemo(() => filtersFor(settings), [settings]);
-  const savedEq = presets.find(eq => eq.id === presetId);
-  const measurement = measurements.find(row => row.id === (soundMode === "saved" ? savedEq?.measurementId : measurementId));
+  const candidateEq = presets.find(eq => eq.id === presetId);
+  const savedSignature = useMemo(() => candidateEq ? savedEqFingerprint(candidateEq) : "", [candidateEq]);
+  const savedPinKey = `saved:${presetId}`;
+  const changedSaved = !!savedSignature && !!pins[savedPinKey] && savedSignature !== pins[savedPinKey];
+  const savedEq = changedSaved ? undefined : candidateEq;
+
+  const candidateMeasurement = measurements.find(row => row.id === (soundMode === "saved" ? savedEq?.measurementId : measurementId));
+  const measurementSignature = useMemo(() => candidateMeasurement ? measurementFingerprint(candidateMeasurement) : "", [candidateMeasurement]);
+  const measurementPinKey = `${soundMode}-measurement:${measurementId}`;
+  const changedMeasurement = soundMode !== "saved" && !!measurementId && (!candidateMeasurement || !!pins[measurementPinKey] && pins[measurementPinKey] !== measurementSignature);
+  const measurement = changedMeasurement ? undefined : candidateMeasurement;
+  const unavailableReason = missingTarget ? "Choose an available target or restore the original curve."
+    : changedMeasurement ? "Restore or reselect the measurement for this draft."
+    : soundMode === "saved" && !savedEq ? "Choose an available saved EQ."
+    : soundMode === "target" && !measurement?.points.length ? "Choose a headphone measurement to fit this target, or switch to Stock headphones."
+    : soundMode === "target" && normalized.length < 2 ? "Load the selected target curve to prepare its fit." : "";
+  const unavailableSound = !!unavailableReason;
+
+  useEffect(() => {
+    if (!axisLoaded) return;
+    const bindings: [string,string][] = soundMode === "saved" ? [[savedPinKey,savedSignature]] : [[measurementPinKey,measurementSignature]];
+    if (soundMode === "target") bindings.push([targetPinKey,targetSignature]);
+    const missing = bindings.filter(([key,signature]) => signature && !pins[key]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Bind a legacy draft once its external catalog or local measurement has loaded.
+    if (missing.length) setPins(current => ({ ...Object.fromEntries(missing), ...current }));
+  }, [axisLoaded, soundMode, pins, targetPinKey, targetSignature, savedPinKey, savedSignature, measurementPinKey, measurementSignature]);
+  useEffect(() => {
+    if (unavailableSound || !sourceCurves.ready) { playbackAllowed.current = false; playbackIntent.current++; media.current?.pause(); }
+  }, [unavailableSound, sourceCurves.ready]);
   const activeMatch = useMemo(() => soundMode === "saved" ? savedEq?.channelMatch : measurementChannelMatch(measurement), [soundMode, savedEq, measurement]);
   const matchHeadphone = soundMode === "saved" ? savedEq?.headphone || savedEq?.name : measurement?.device || measurement?.name;
   const tweaksChanged = filters.some(filter => Math.abs(filter.gain) > .0001);
-  const eqAvailable = soundMode === "target" ? sourceCurves.ready : !!savedEq;
+  const eqAvailable = !unavailableSound && sourceCurves.ready;
   const eqOn = !bypass && eqAvailable;
   // Snapshots belong to one starting sound: the target (by id and curve content) with its headphone measurement, or one saved EQ.
   const targetPrint = useMemo(() => curveFingerprint(normalized), [normalized]);
-  const snapshotScope = soundMode === "saved" ? savedEq ? `eq:${savedEq.id}` : null : `target:${target.id}:${targetPrint}:${measurement?.id ?? "none"}`;
+  const snapshotScope = soundMode === "saved" ? savedEq ? `eq:${savedEq.id}` : null : soundMode === "stock" ? `stock:${measurement?.id ?? "none"}` : missingTarget ? null : `target:${target.id}:${targetPrint}:${measurement?.id ?? "none"}`;
   const snapshots = snapshotState.scope === snapshotScope && snapshotScope ? snapshotState.rows : NO_SNAPSHOTS;
   // eslint-disable-next-line react-hooks/set-state-in-effect -- Load this starting sound's snapshots from browser storage.
   useEffect(() => { setSnapshotState({ scope: snapshotScope, rows: snapshotScope ? readSnapshots(snapshotScope) : NO_SNAPSHOTS }); }, [snapshotScope]);
@@ -995,7 +1105,10 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
     ...snapshots.map(row => ({ key: row.slot as string, filters: eqOn ? filtersFor(row.settings) : [] })),
   ], [eqOn, filters, snapshots]);
   const [fit, setFit] = useState<AutoEqFit | null>(null);
-  const basePreamp = soundMode === "saved" ? savedEq?.preamp ?? 0 : fit?.preamp ?? 0;
+  const basePreamp = useMemo(() => {
+    const base = soundMode === "saved" ? savedEq : soundMode === "target" ? fit : null;
+    return stagePreamp(base?.filters ?? [], base?.preamp ?? 0);
+  }, [soundMode, savedEq, fit]);
   const responseRaw = useMemo(() => measurementResponsePoints(measurement), [measurement]);
   const setAlignPrediction = (alignPrediction: boolean) => setAxis(current => ({ ...current, alignPrediction }));
   // The predicted response follows the filters that are actually audible; the editable curve stays on the live draft.
@@ -1003,7 +1116,7 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
     const added = audibleToneFilters(heardFilters, toneOn, previewRate);
     return tuningResponsePlot(
       responseRaw, soundMode === "target" ? normalized : savedEq?.target?.points,
-      soundMode === "saved" ? savedEq?.filters ?? [] : fit?.filters ?? [], added, previewRate,
+      soundMode === "saved" ? savedEq?.filters ?? [] : soundMode === "stock" ? [] : fit?.filters ?? [], added, previewRate,
       soundMode === "saved" ? "1khz" : "shootout", eqOn, CURVE_VIEW.anchor, {
         referenceRaw: measurement?.points,
         channelMatch: matchEnabled ? activeMatch : undefined,
@@ -1011,7 +1124,7 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
         preampDb: basePreamp + 20 * Math.log10(previewGain(added, previewRate)),
       });
   }, [responseRaw, measurement, normalized, savedEq, fit, heardFilters, previewRate, soundMode, eqOn, toneOn, matchEnabled, activeMatch, axis.alignPrediction, basePreamp]);
-  const responseReady = !preparingEq && (soundMode === "saved" ? !!savedEq : !!fit);
+  const responseReady = !preparingEq && (soundMode === "stock" || (soundMode === "saved" ? !!savedEq : !!fit));
   const responseOverlays: CurveOverlay[] = [
     { key: "raw", label: "Raw headphones", points: responsePlot.raw, color: graphColor("#d6e0e7", "#425a6b") },
     { key: "after", label: "Predicted EQ", points: responseReady ? responsePlot.after : undefined, color: graphColor("#a4ffe4", "#086751") },
@@ -1030,7 +1143,7 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
   const { limits: deviceLimits, changeLimits } = useEqDeviceLimits();
   const { result: previousResults, current: finalized, heading: resultsHeading, save: saveResults, clear: clearResults } = useGeneratedEqResults("tuning", finalizeKey, priorFinalizeKey);
   /** Tuning itself needs no agreement. Viewing the finished EQ or exporting it keeps the file, curve and settings for private research, so that step asks once. */
-  async function finalizeCurve() { if (!sourceCurves.ready) return; if (localAutoEq) await runFinalize(); else await consent.ask(runFinalize); }
+  async function finalizeCurve() { if (!sourceCurves.ready || missingTarget) return; if (localAutoEq) await runFinalize(); else await consent.ask(runFinalize); }
   async function runFinalize() {
     if (!measurement?.points?.length || finalizing) return;
     finalizeAbort.current?.abort(); const request = new AbortController(); finalizeAbort.current = request;
@@ -1056,7 +1169,7 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
     ].join("\n") + "\n";
     return downloadText(`${kind}.${format}`, contents, format === "csv" ? "text/csv" : "text/plain");
   }
-  async function downloadText(filename: string, contents: string, type = "text/plain", variant?: FinalizedVariant) { if (!sourceCurves.ready) return; if (localAutoEq) await runDownload(filename, contents, type, variant); else await consent.ask(() => void runDownload(filename, contents, type, variant)); }
+  async function downloadText(filename: string, contents: string, type = "text/plain", variant?: FinalizedVariant) { if (!sourceCurves.ready || missingTarget) return; if (localAutoEq) await runDownload(filename, contents, type, variant); else await consent.ask(() => void runDownload(filename, contents, type, variant)); }
   async function runDownload(filename: string, contents: string, type = "text/plain", variant?: FinalizedVariant) {
     const exportKind = variant ? "eq" : filename.startsWith("original-target.") ? "original-target" : "preference-target";
     const format = filename.endsWith("-equalizerapo.txt") ? "equalizerapo" : filename.endsWith("-easyeffects.txt") ? "easyeffects" : filename.endsWith("-qudelix5k.txt") ? "qudelix5k" : filename.endsWith(".csv") ? "csv" : "txt";
@@ -1111,7 +1224,7 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
         current.toneKey = key;
         current.toneChangedAt = performance.now();
       }
-      safeGain(current.output, (current.fitReady || current.playbackInitialized) ? current.toneGain * 10 ** ((eqOn ? basePreamp : 0) / 20) : 0, context.currentTime);
+      safeGain(current.output, current.fitReady ? current.toneGain * 10 ** ((eqOn ? basePreamp : 0) / 20) : 0, context.currentTime);
       applyTrim(current, heardKey, !matchLoudness || current.levelKey !== heardKey || media.current?.paused !== false);
       current.levelKey = heardKey;
     };
@@ -1217,9 +1330,14 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
         current.fit = replaceEqStage(current.context, current.input, current.toneInput, eqOn ? baseFilters : [], current.fit);
         current.appliedFitKey = appliedKey;
       }
-      safeGain(current.output, current.toneGain * 10 ** ((eqOn ? preamp : 0) / 20), current.context.currentTime);
+      safeGain(current.output, current.toneGain * 10 ** ((eqOn ? stagePreamp(baseFilters, preamp) : 0) / 20), current.context.currentTime);
     };
-    if (soundMode === "saved" || !raw?.length) {
+    if ((soundMode === "target" && (!raw?.length || !normalized.length)) || (soundMode === "saved" && !savedEq)) {
+      current.fitAbort?.abort(); current.fitKey = key; current.fitReady = false; current.prepared = undefined;
+      setFit(null); setPreparingEq(false); safeGain(current.output, 0, current.context.currentTime);
+      return false;
+    }
+    if (soundMode !== "target") {
       current.fitAbort?.abort(); current.fitKey = key; current.fitReady = true; current.prepared = undefined;
       setFit(null); setPreparingEq(false);
       apply(soundMode === "saved" ? savedEq?.filters ?? [] : [], soundMode === "saved" ? savedEq?.preamp ?? 0 : 0);
@@ -1228,9 +1346,11 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
     if (current.fitKey !== key || current.fitAbort?.signal.aborted) {
       current.fitAbort?.abort(); current.fitAbort = new AbortController(); current.fitKey = key; current.fitReady = false;
       setPreparingEq(true);
-      // Keep the last verified graph audible while the replacement is fitted.
-      if (!current.playbackInitialized) { current.output.gain.cancelScheduledValues(current.context.currentTime); current.output.gain.setValueAtTime(0, current.context.currentTime); }
-      current.fitPromise = fitAutoEqAsync({ raw, targets: [normalized], kind: "shootout", ...fitter, headphoneType: measurement?.type, sampleRate: current.context.sampleRate }, current.fitAbort.signal);
+      // Stop an old baseline before showing or fitting the new selection.
+      if (current.playbackInitialized) { playbackAllowed.current = false; playbackIntent.current++; media.current?.pause(); }
+      current.output.gain.cancelScheduledValues(current.context.currentTime);
+      current.output.gain.setValueAtTime(0, current.context.currentTime);
+      current.fitPromise = fitAutoEqAsync({ raw: raw!, targets: [normalized], kind: "shootout", ...fitter, headphoneType: measurement?.type, sampleRate: current.context.sampleRate }, current.fitAbort.signal);
     }
     try {
       const [prepared] = await current.fitPromise!;
@@ -1243,17 +1363,6 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
     }
   }, [soundMode, savedEq, measurement, normalized, fitter, eqOn, setMessage]);
   useEffect(() => { if (savedEq || measurement?.points?.length || graph.current) try { void preparePreviewFit(ensureGraph()); } catch { /* Play reports audio initialization failures. */ } }, [savedEq, measurement, preparePreviewFit, ensureGraph]);
-  // Reconcile external deletion without silently switching back to a target.
-  useEffect(() => {
-    if (presetId && !savedEq) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- The saved collection changed outside this editor.
-      setPresetId(""); modeDrafts.current.saved = { ...defaults };
-      if (soundMode === "saved") {
-        setMessage("The selected saved EQ was removed. Choose another EQ; playback now uses the original sound.");
-        showEdit({ ...editRef.current, settings: { ...defaults } }); setPast([]); setFuture([]);
-      }
-    }
-  }, [presetId, savedEq, soundMode, showEdit]);
   const updateDynamicRange = useCallback((value: number) => {
     const amount = Math.max(-1, Math.min(1, value));
     dynamicRangeRef.current = amount; setDynamicRange(amount);
@@ -1276,14 +1385,16 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
     }).catch(() => { if (graph.current !== current) return; setDynamicsReady(false); setDynamicSliderEnabled(false); updateDynamicRange(0); }).finally(() => { current.dynamicsLoading = false; });
   }, [updateDynamicRange]);
   function stop() {
-    playbackIntent.current++;
+    playbackAllowed.current = false; playbackIntent.current++;
     media.current?.pause();
     setPlaying(false);
   }
   const play = useCallback(async () => {
-    if (!sourceCurves.ready) return;
+    if (!sourceCurves.ready || unavailableSound) return;
     const audio = media.current;
     if (!audio || !(audio.currentSrc || audio.src)) return;
+    claimTuningPlayback("personal");
+    playbackAllowed.current = true;
     const intent = ++playbackIntent.current;
     const source = sourceGeneration.current;
     try {
@@ -1303,11 +1414,11 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
       if (intent !== playbackIntent.current || source !== sourceGeneration.current) return;
       setPlaying(!audio.paused); setMessage("");
     } catch { if (intent === playbackIntent.current && source === sourceGeneration.current) setMessage("Playback could not start. Choose another track or check browser audio permissions."); }
-  }, [ensureGraph, setupDynamics, preparePreviewFit, measurement, normalized, soundMode, savedEq, fitter, setMessage, sourceCurves.ready]);
+  }, [ensureGraph, setupDynamics, preparePreviewFit, measurement, normalized, soundMode, savedEq, fitter, setMessage, sourceCurves.ready, unavailableSound]);
   function handleMediaPlay() {
     const current = graph.current, audio = media.current;
     if (!audio) return;
-    if (!sourceCurves.ready) { audio.pause(); return; }
+    if (!playbackAllowed.current || !sourceCurves.ready || unavailableSound) { audio.pause(); return; }
     if (!current?.media || !current.playbackInitialized) {
       audio.pause(); setPlaying(false); setMessage("Press Play music to initialize audio processing."); return;
     }
@@ -1379,7 +1490,7 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
     const passage = loopRef.current, audio = media.current;
     // The loop was playing and ran into the end of the track before the wrap could happen: continue it. Otherwise the track simply ends.
     // (Browsers report "pause" just before "ended", so this goes by when the loop was last heard playing.)
-    if (passage && audio && passage.end >= audio.duration && loopInside.current) { audio.currentTime = passage.start; setPosition(passage.start); void play(); return; }
+    if (playbackAllowed.current && passage && audio && passage.end >= audio.duration && loopInside.current) { audio.currentTime = passage.start; setPosition(passage.start); void play(); return; }
     setPlaying(false);
   }
   async function loadAudio(file: File | undefined) {
@@ -1429,8 +1540,11 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
     if (!file) return;
     try {
       const points = parseCurve(await file.text());
-      const custom = { id: "imported", name: file.name.replace(/\.[^.]+$/, ""), creator: "Imported in this browser", points };
-      setTargets(current => [...current.filter(t => t.id !== "imported"), custom]); changeTarget("imported"); setMessage("Curve imported for this session.");
+      const custom = { id: `imported:${inputFingerprint(points)}`, name: file.name.replace(/\.[^.]+$/, ""), creator: "Imported in this browser", points };
+      setTargets(current => [...current.filter(t => t.id !== custom.id), custom]);
+      changeTarget(custom.id);
+      try { localStorage.setItem(IMPORT_KEY, JSON.stringify([...readImportedTargets().filter(row => row.id !== custom.id), custom])); setMessage("Target imported and kept in this browser."); }
+      catch { setStorageNotice("This target works in this tab. Browser storage could not keep it for next time."); }
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not read curve."); }
   }
   function beginGesture() { lastWheelEdit.current = null; if (!gestureRef.current) gestureRef.current = editRef.current; }
@@ -1505,7 +1619,11 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
     if (!next) limited.focused = limited.focused.map(filter => ({ ...filter, gain: Math.max(-12, Math.min(12, filter.gain)) }));
     applyEdit({ ...editRef.current, expanded: next, settings: limited });
   }
-  function changeTarget(id: string) { hadSavedSelection.current = true; applyEdit({ ...editRef.current, selected: id }); }
+  function changeTarget(id: string) {
+    const selected = id === target.id ? target : targets.find(row => row.id === id);
+    if (selected?.points.length) pinInput(`target:${id}`, inputFingerprint(selected.points));
+    applyEdit({ ...editRef.current, selected: id });
+  }
   function storeSnapshots(rows: TuningSnapshot[]) {
     if (!snapshotScope) return;
     setSnapshotState({ scope: snapshotScope, rows });
@@ -1630,31 +1748,69 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
     catch { setStorageNotice("Browser storage is unavailable. Tuning and headphone changes apply in this tab only; they will not be saved when you leave."); }
   }, []);
   function saveMeasurements(rows: HeadphoneMeasurement[]) { setMeasurements(rows); persistBrowserValue("target-lab-measurements", JSON.stringify(rows)); }
-  const chooseMeasurement = useCallback((id: string) => { setMeasurementId(id); persistBrowserValue("target-lab-active-measurement", id); const row = measurements.find(item => item.id === id); if (row) setHeadphoneType(row.type); }, [measurements, persistBrowserValue]);
-  function clearMeasurement() { setMeasurementId(""); persistBrowserValue("target-lab-active-measurement", null); }
-  function addMeasurement(row: HeadphoneMeasurement) { saveMeasurements([...measurements, row]); setMeasurementId(row.id); setHeadphoneType(row.type); persistBrowserValue("target-lab-active-measurement", row.id); }
+  const chooseMeasurement = useCallback((id: string) => { setMeasurementId(id); persistBrowserValue("target-lab-active-measurement", id); const row = measurements.find(item => item.id === id); if (row) { setHeadphoneType(row.type); pinInput(`${soundMode}-measurement:${id}`,measurementFingerprint(row)); } }, [measurements, persistBrowserValue, pinInput, soundMode, setMeasurementId]);
+  function clearMeasurement() { setMeasurementId(""); if (soundMode === "target") persistBrowserValue("target-lab-active-measurement", null); }
+  function addMeasurement(row: HeadphoneMeasurement) { saveMeasurements([...measurements, row]); pinInput(`${soundMode}-measurement:${row.id}`,measurementFingerprint(row)); setMeasurementId(row.id); setHeadphoneType(row.type); persistBrowserValue("target-lab-active-measurement", row.id); }
   function deleteMeasurement(id: string) { saveMeasurements(measurements.filter(row => row.id !== id)); if (measurementId === id) clearMeasurement(); }
-  async function importMeasurement(entry: CatalogMeasurement) { try { const row = await importCatalogEntry(entry); addMeasurement(row); } catch (error) { setMessage(error instanceof Error ? error.message : "Could not import this headphone measurement."); } }
+  async function importMeasurement(entry: CatalogMeasurement) { addMeasurement(await importCatalogEntry(entry)); }
   const changeSoundMode = useCallback((next: SoundMode) => {
     if (next === soundMode) return;
     setSelectedGraphBand(null);
     setSelectedFocusHz(null);
-    modeDrafts.current[soundMode] = { ...settings }; setSoundMode(next);
+    const nextHeadphone = measurements.find(row => row.id === (next === "stock" ? stockMeasurementId : targetMeasurementId));
+    setHeadphoneType(nextHeadphone?.type ?? null);
+    modeDrafts.current[soundMode] = { ...settings }; setSoundMode(next); setMatchEnabled(modeMatches.current[next]);
     showEdit({ ...editRef.current, settings: { ...modeDrafts.current[next] } }); setPast([]); setFuture([]);
-  }, [settings, showEdit, soundMode]);
+  }, [settings, showEdit, soundMode, measurements, stockMeasurementId, targetMeasurementId]);
   const chooseSavedEq = useCallback((id: string) => {
+    const next = presets.find(row => row.id === id);
+    if (next) pinInput(`saved:${id}`, savedEqFingerprint(next));
     setPresetId(id); setMessage("");
+    if (id === presetId) return;
     showEdit({ ...editRef.current, settings: { ...defaults } }); modeDrafts.current.saved = { ...defaults }; setPast([]); setFuture([]);
-    const eq = presets.find(item => item.id === id);
-    if (eq?.measurementId && measurements.some(row => row.id === eq.measurementId)) chooseMeasurement(eq.measurementId);
-  }, [chooseMeasurement, measurements, presets, showEdit]);
-  function saveEditedEq() {
-    if (!savedEq) return;
+  }, [showEdit, presets, presetId, pinInput]);
+  const exactIssue = unavailableReason || (!eqOn ? "Turn EQ on to keep your tuning." : heardKey !== "live" || audition.key === "start"
+    ? "Return to Your tuning to save these edits." : soundMode === "target" && (preparingEq || !fit)
+    ? "Wait for the selected headphone fit before saving." : "");
+  const matchFile = "personal-tuning-channel-match.wav";
+  function keepExact(action: "save" | "download" | "match") {
+    if (exactIssue) { setMessage(exactIssue); return; }
     try {
-      const combined = [...savedEq.filters, ...filters.filter(filter => Math.abs(filter.gain) > .0001)];
-      const eq: LibraryEq = { ...savedEq, id: crypto.randomUUID(), name: `${savedEq.name} · tuned`, source: `Tuned copy of ${savedEq.name}`, filters: combined, preamp: Math.min(savedEq.preamp, basePreamp), createdAt: undefined, updatedAt: undefined };
-      saveLibraryEq(eq); chooseSavedEq(eq.id); setMessage(`Saved a new EQ to ${PERSONAL_AREA_TITLE}. The original EQ is unchanged.`);
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Could not save this EQ."); }
+      const current = graph.current;
+      if (soundMode === "target" && (!current?.fitReady || current.fitKey !== previewFitKey(soundMode, savedEq, measurement, normalized, fitter, current.context.sampleRate))) {
+        setMessage("Wait for the selected headphone fit before saving."); return;
+      }
+      const rate = current?.context.sampleRate ?? previewRate;
+      const additions = audibleToneFilters(filters, true, rate);
+      const base = soundMode === "saved" ? savedEq?.filters ?? [] : soundMode === "target" ? fit?.filters ?? [] : [];
+      const combined = [...base, ...additions];
+      const match = matchEnabled ? activeMatch : undefined;
+      // The collection and PEQ importers require one filter even for an unchanged stock sound.
+      if (!combined.length) combined.push({ type: "PK", hz: 1000, q: 1, gain: 0 });
+      if (playing && current?.toneKey !== JSON.stringify(additions)) { setMessage("Wait for the edit to reach playback."); return; }
+      const preamp = basePreamp + 20 * Math.log10(previewGain(additions, rate));
+      const name = soundMode === "saved" ? `${savedEq!.name} · tuned` : `${measurement?.device || measurement?.name || "My headphones"} · ${soundMode === "stock" ? "stock tuning" : target.name}`;
+      if (action === "save") {
+        if (combined.length > LIBRARY_EQ_FILTER_LIMIT) {
+          setMessage(`This EQ has ${combined.length} filters. Your collection supports ${LIBRARY_EQ_FILTER_LIMIT}. Download EQ TXT to keep every filter.`); return;
+        }
+        const metadata = soundMode === "saved" ? savedEq?.target : soundMode === "target" && !localAutoEq ? { id: target.id, name: target.name, points: preferenceCurve } : undefined;
+        const eq: LibraryEq = { id: crypto.randomUUID(), name, source: "Personal tuning · exact filters", filters: combined, preamp,
+          measurementId: measurement?.id ?? (soundMode === "saved" ? savedEq?.measurementId : undefined), headphone: matchHeadphone,
+          channelMatch: match, target: metadata };
+        saveLibraryEq(eq, { refuseIfFull: true });
+        setMessage(`Saved ${name} to ${PERSONAL_AREA_TITLE}.`);
+      } else if (action === "match") {
+        if (match) downloadLocalFile(matchFile, channelMatchWav(match, rate), "audio/wav");
+      } else {
+        // channelMatchWav includes 1.5 dB additional global attenuation versus the live FIR.
+        const filePreamp = match ? preamp + 1.5 : preamp;
+        const lines = [`# Personal EQ tuning · ${name.replace(/[\r\n]/g, " ")}`, `Preamp: ${filePreamp.toFixed(6)} dB`,
+          ...combined.map((f,i) => `Filter ${i + 1}: ON ${f.type ?? "PK"} Fc ${f.hz} Hz Gain ${f.gain} dB Q ${f.q}`)];
+        if (match) lines.push(`Convolution: ${matchFile}`);
+        downloadLocalFile("personal-tuning-eq.txt", lines.join("\n") + "\n", "text/plain");
+      }
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Could not keep this EQ."); }
   }
   function selectBand(index: number) {
     setActiveBand(index);
@@ -1745,9 +1901,9 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
     });
   }
   const setupHeadphones = measurement?.name || (soundMode === "saved" ? savedEq?.headphone : undefined);
-  const setupSoundMissing = soundMode === "saved" && !savedEq;
+  const setupSoundMissing = soundMode === "saved" ? !savedEq : missingTarget;
   /** What tuning needs before it can start: headphones for a target, or a saved EQ (which stands alone, linked measurement or not). */
-  const setupMissing = soundMode === "saved" ? !savedEq : !measurement;
+  const setupMissing = unavailableSound || (soundMode === "target" && !measurement);
   // Open the chooser once after loading when that selection is missing, and again whenever it is cleared; close it when it is completed.
   // It reacts only to the selection changing, so Close and Change keep working by hand, and other renders never reopen it.
   useEffect(() => {
@@ -1771,11 +1927,12 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
     : playing ? "Listening to estimate…" : "Play music to estimate";
   const heardLabel = comparing ? "Starting sound" : auditionSlot ? `Snapshot ${auditionSlot.slot}${auditionSlot.name === `Snapshot ${auditionSlot.slot}` ? "" : ` “${auditionSlot.name}”`}` : "Your tuning";
   const freeSlot = SLOT_IDS.find(slot => !snapshots.some(row => row.slot === slot));
-  const fitStatus = soundMode === "saved" ? `Stored EQ · ${savedEq?.source || "original coefficients"}` : `${fitterLabel(fitter)}${preparingEq ? " · preparing replacement; current sound continues" : fit?.fallbackReason ? " · original fitter fallback" : ""}`;
+  const unitOffset = soundMode === "stock" && !measurement ? CURVE_VIEW.anchor : 0;
+  const fitStatus = soundMode === "stock" ? "Stock headphones · no target fit" : soundMode === "saved" ? `Stored EQ · ${savedEq?.source || "original coefficients"}` : `${fitterLabel(fitter)}${preparingEq ? " · preparing fit" : fit?.fallbackReason ? " · original fitter fallback" : ""}`;
   const otherToneGains = !allTones && GAIN_CONTROLS.some(control => !PRIMARY_TONES.includes(control.key) && settings[control.key] !== 0);
   const activeToneVisible = allTones || PRIMARY_TONES.includes(GAIN_CONTROLS[activeBand].key);
   // While a snapshot plays, the editor is paused so it is never unclear which sound an edit would change.
-  const controlsDisabled = (soundMode === "saved" && !savedEq) || editLocked;
+  const controlsDisabled = !eqAvailable || editLocked;
   useEffect(() => {
     if (!visible || !siteHelpActions) return;
     return siteHelpActions.register((request: BassCutRequest) => {
@@ -1841,14 +1998,14 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
   const scrubStyle = { "--pt-progress": trackShare(position), "--pt-loop-from": trackShare(loop?.start ?? 0), "--pt-loop-to": trackShare(loop?.end ?? 0) } as import("react").CSSProperties;
   const playerNote = trackError ? trackError
     : !audioUrl ? curatedMusic.length ? "" : "Use Choose music to play an audio file or folder from your device."
-    : preparingEq ? playing ? "Preparing the new headphone EQ. The current sound keeps playing." : "Preparing headphone EQ. Play is ready in a moment."
+    : preparingEq ? "Preparing headphone EQ. Press Play once the fit is ready."
     : duration > 0 ? "" : "Loading track…";
   const channelMatchOn = !!activeMatch && matchEnabled;
   const bypassLabel = channelMatchOn ? "EQ off" : "EQ off · original sound";
-  const listenNote = <p className="pt-listen-note" id="pt-listening-status" role="status" data-comparing={comparing || editLocked}>{!eqAvailable ? "Choose a saved EQ to hear and tune it." : !eqOn ? (channelMatchOn ? "EQ is off. Channel match is on." : "EQ is off. You’re hearing the original sound.") : comparing ? "Hearing the starting sound. Your changes are paused." : auditionSlot ? `Hearing ${heardLabel}. Editing is paused; your tuning is unchanged.` : tweaksChanged ? "Hearing your tuning. Switch to Starting sound to compare." : snapshots.length ? "No changes yet. Move a slider or drag the graph, or listen to a snapshot." : "No changes yet. Move a slider or drag the graph, then compare."}</p>;
+  const listenNote = <p className="pt-listen-note" id="pt-listening-status" role="status" data-comparing={comparing || editLocked}>{!eqAvailable ? (unavailableReason || "Load the selected target before listening.") : !eqOn ? (channelMatchOn ? "EQ is off. Channel match is on." : "EQ is off. You’re hearing the original sound.") : comparing ? "Hearing the starting sound. Your changes are paused." : auditionSlot ? `Hearing ${heardLabel}. Editing is paused; your tuning is unchanged.` : tweaksChanged ? "Hearing your tuning. Switch to Starting sound to compare." : snapshots.length ? "No changes yet. Move a slider or drag the graph, or listen to a snapshot." : "No changes yet. Move a slider or drag the graph, then compare."}</p>;
   const transport = <div className={`pt-transport pt-strip${playing ? " is-playing" : ""}`} id="tuning-listen" role="group" aria-label="Playback and comparison">
     <button type="button" className="deck-play" id="saved-eq-listening" aria-label={playing ? "Pause music" : "Play music"}
-      disabled={!axisLoaded || (!playing && preparingEq) || (!audioUrl && !curatedMusic.length)}
+      disabled={!axisLoaded || (!playing && (!eqAvailable || preparingEq)) || (!audioUrl && !curatedMusic.length)}
       title={playing ? "Pause music" : audioUrl ? "Play music" : "Play music · starts a random library song"}
       onClick={() => { if (!audioUrl) playRandomCurated(); else if (media.current?.paused) void play(); else stop(); }}/>
     <div className="pt-strip-search" role="group" aria-label="Song search beside Play">
@@ -1869,7 +2026,7 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
   const musicChoices = <div className="pt-music">
     <div className="pt-music-toolbar">
       <button type="button" className="pt-btn pt-music-toggle" aria-expanded={musicOpen} aria-controls="pt-music-choices" onClick={() => setMusicOpen(open => !open)}>Choose music<ChevronDown size={14} aria-hidden="true"/></button>
-      <button type="button" className="pt-btn" disabled={!axisLoaded || (!playing && preparingEq) || !curatedMusic.length} onClick={playRandomCurated} title="Load and play a random song from the music library"><Shuffle size={14} aria-hidden="true"/>Random song</button>
+      <button type="button" className="pt-btn" disabled={!axisLoaded || (!playing && (!eqAvailable || preparingEq)) || !curatedMusic.length} onClick={playRandomCurated} title="Load and play a random song from the music library"><Shuffle size={14} aria-hidden="true"/>Random song</button>
     </div>
     <div className="pt-music-choices" id="pt-music-choices" ref={musicChooser} hidden={!musicOpen}>{musicOpen && <>
       {curatedMusic.length > 0 && <div className="pt-full-group">
@@ -1913,24 +2070,36 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
     <div className="pt-content">
       <div className="pt-heading"><div><div className="pt-title-row"><h1>Personal EQ tuning</h1></div></div><div className="pt-header-actions"><button ref={instructionsButton} type="button" className="pt-instructions-button" aria-haspopup="dialog" aria-expanded={instructionsOpen} title="A first pass, then a guide to every control on this page" onClick={event => openInstructions(null, event.currentTarget)}><BookOpen size={16} aria-hidden="true"/> Instructions</button></div></div>
       <nav className="pt-section-nav" aria-label="Tuning sections">
-        <a href="#tuning-headphones">{soundMode === "target" ? "Headphones & target" : "Headphones & saved EQ"}</a>
+        <a href="#tuning-headphones">{soundMode === "stock" ? "Starting sound" : soundMode === "target" ? "Headphones & target" : "Headphones & saved EQ"}</a>
         <a href="#tuning-curve">Graph</a>
         <a href="#tuning-listen">Listen</a>
         <a href="#tuning-edit">Edit EQ</a>
         <a href="#tuning-channel-match">Channel Match</a>
-        <a href={soundMode === "target" ? "#tuning-export" : "#tuning-saved"}>{soundMode === "target" ? "Save & export" : "Save EQ"}</a>
+        <a href="#tuning-saved">Save &amp; export</a>
       </nav>
       <div className="pt-workbench">
         <section className="pt-sound-setup" id="tuning-headphones" aria-label="Headphones and starting sound">
           <button ref={soundBar} type="button" className="pt-sound-bar" aria-expanded={setupOpen} aria-controls="pt-sound-body" onClick={() => setSetupOpen(open => !open)}>
             <span className="pt-sound-item" data-empty={!setupHeadphones}><small>Headphones</small><strong>{setupHeadphones || (soundMode === "saved" && savedEq ? "Not linked" : "None chosen")}</strong></span>
-            <span className="pt-sound-item" data-empty={setupSoundMissing}><small>{soundMode === "saved" ? "Saved EQ" : "Target"}</small><strong>{soundMode === "saved" ? savedEq?.name || "None chosen" : target.name}</strong></span>
+            <span className="pt-sound-item" data-empty={setupSoundMissing}><small>{soundMode === "saved" ? "Saved EQ" : soundMode === "stock" ? "Starting sound" : "Target"}</small><strong>{soundMode === "saved" ? savedEq?.name || "None chosen" : target.name}</strong></span>
             <span className="pt-sound-action">{setupOpen ? "Close" : setupMissing ? "Choose" : "Change"}<ChevronDown size={14} aria-hidden="true"/></span>
           </button>
+          {soundMode === "saved" && !!presetId && !savedEq && <p role="status">{changedSaved ? "The selected saved EQ has changed. " : "This draft’s saved EQ is missing. Restore it or choose another EQ to resume."}
+            {changedSaved && <button type="button" className="pt-btn" onClick={() => pinInput(savedPinKey, savedSignature)}>Use updated EQ</button>}</p>}
           <AutoEqCurveStatus {...sourceCurves}/>
-          <div className="pt-sound-body" id="pt-sound-body" hidden={!setupOpen}><SoundSetup mode={soundMode} onMode={changeSoundMode} presets={presets} presetId={presetId} onPreset={chooseSavedEq}
-            headphones={<div className="shootout-content pt-headphones"><HeadphonePicker rows={measurements} selectedId={measurementId} headphoneType={headphoneType} onType={type => { setHeadphoneType(type); clearMeasurement(); }} onSelect={chooseMeasurement} onClear={clearMeasurement} onImport={importMeasurement} onUpload={() => { setEditId(null); setManagerOpen(true); }} onEdit={id => { setEditId(id); setManagerOpen(true); }} onDelete={deleteMeasurement} responsiveUploadLabel/></div>}
+          <div className="pt-sound-body" id="pt-sound-body" hidden={!setupOpen}><SoundSetup allowStock mode={soundMode} onMode={changeSoundMode} presets={presets} presetId={presetId} onPreset={chooseSavedEq}
+            headphones={<div className="shootout-content pt-headphones"><HeadphonePicker tuningSearch rows={measurements} selectedId={measurementId} headphoneType={headphoneType} onType={type => { setHeadphoneType(type); clearMeasurement(); }} onSelect={chooseMeasurement} onClear={clearMeasurement} onImport={importMeasurement} onUpload={() => { setEditId(null); setManagerOpen(true); }} onEdit={id => { setEditId(id); setManagerOpen(true); }} onDelete={deleteMeasurement} responsiveUploadLabel/></div>}
             target={<>
+              {missingTarget && <p role="status">{changedTarget ? "The target now has a different curve. " : "This draft’s target is unavailable. Reimport the original curve or select a new starting target to resume."}
+                {changedTarget && <button type="button" className="pt-btn" onClick={() => pinInput(targetPinKey,targetSignature)}>Use updated target</button>}</p>}
+              <div className="pt-target-shortcuts" role="group" aria-label="Recommended starting targets">
+                {recommendedTuningTargets(headphoneType ?? "ie").some(option => targets.some(row => row.id === option.id || row.name === option.name)) && <span>Suggested starts</span>}
+                {recommendedTuningTargets(headphoneType ?? "ie").map(option => {
+                  const row = targets.find(target => target.id === option.id || target.name === option.name);
+                  return row && <button type="button" className="pt-btn" title={`Start with ${row.name}`} key={row.id} aria-pressed={selected === row.id} onClick={() => changeTarget(row.id)}>{row.name}</button>;
+                })}
+              </div>
+              {catalogFailed && <p role="status">The shared target catalog could not be loaded. Local targets remain available. <button type="button" className="pt-btn" onClick={() => setCatalogRequest(value => value + 1)}>Retry catalog</button></p>}
               <TuningTargetPicker targets={targetOptions} selected={selectedTargetOption} onSelect={changeTarget}/>
               <p id="tuning-target-rank-source">{targetRanking.rows.length
                 ? targetRanking.earlier ? "Global ranks use earlier matched-passage results. Fitter unrecorded." : "Global ranks use matched-passage results from the Target leaderboard."
@@ -1942,9 +2111,10 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
               </div>
               <p>{measurement ? `Fitted for ${measurement.name}.` : "Choose your headphones to hear this target applied to their measurement."}</p>
             </>}>
+            {changedMeasurement && <p role="status">This draft’s headphone measurement has changed or is missing. Choose a measurement to resume. {candidateMeasurement && <button type="button" className="pt-btn" onClick={() => chooseMeasurement(candidateMeasurement.id)}>Use updated measurement</button>}</p>}
             {soundMode === "saved" && savedEq && !measurement && <p className="sound-state">{savedEq.measurementId ? "The linked headphone measurement is unavailable in this browser. Saved filters still work; raw and predicted headphone overlays need that measurement." : "This EQ has no linked headphone measurement. Saved filters still work; headphone response overlays are unavailable."}</p>}
           </SoundSetup></div>
-          {managerOpen && <div className="pt-manager"><button type="button" className="pt-reset" onClick={() => setManagerOpen(false)}>Close measurement editor</button><div className="shootout-content"><MeasurementManager key={editId || "new"} rows={measurements} selectedId={measurementId} editId={editId} onAdd={row => { addMeasurement(row); setManagerOpen(false); }} onUpdate={row => { saveMeasurements(measurements.map(item => item.id === row.id ? row : item)); setManagerOpen(false); }} onDelete={deleteMeasurement} onSelect={chooseMeasurement}/></div></div>}
+          {managerOpen && <div className="pt-manager"><button type="button" className="pt-reset" onClick={() => setManagerOpen(false)}>Close measurement editor</button><div className="shootout-content"><MeasurementManager key={editId || "new"} rows={measurements} selectedId={measurementId} editId={editId} onAdd={row => { addMeasurement(row); setManagerOpen(false); }} onUpdate={row => { if (row.id === measurementId) pinInput(`${soundMode}-measurement:${row.id}`, measurementFingerprint(row)); saveMeasurements(measurements.map(item => item.id === row.id ? row : item)); setManagerOpen(false); }} onDelete={deleteMeasurement} onSelect={chooseMeasurement}/></div></div>}
         </section>
         <section className="pt-chart-card" id="tuning-curve" data-graph-expanded={graphExpanded}>
           <div className="pt-card-heading">
@@ -1964,8 +2134,8 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
                       <div className="pt-axis-fields">
                         <label>Frequency start <span>Hz</span><input type="number" min="20" max="10000" step="10" value={axis.freqMin} onChange={e => setAxis(current => ({ ...current, freqMin: Math.min(current.freqMax / 1.25, Math.max(20, Number(e.target.value) || 20)) }))}/></label>
                         <label>Frequency end <span>Hz</span><input type="number" min="40" max={MAX_VIEW_HZ} step="10" value={axis.freqMax} onChange={e => setAxis(current => ({ ...current, freqMax: Math.max(current.freqMin * 1.25, Math.min(MAX_VIEW_HZ, Number(e.target.value) || defaultAxis.freqMax)) }))}/></label>
-                        <label>Bottom <span>dB</span><input type="number" min="-20" max="110" step="1" value={axis.dbMin} disabled={axis.autoDb} onChange={e => setAxis(current => ({ ...current, dbMin: Math.min(current.dbMax - 5, Math.max(-20, Number(e.target.value) || 0)) }))}/></label>
-                        <label>Top <span>dB</span><input type="number" min="0" max="120" step="1" value={axis.dbMax} disabled={axis.autoDb} onChange={e => setAxis(current => ({ ...current, dbMax: Math.max(current.dbMin + 5, Math.min(120, Number(e.target.value) || 90)) }))}/></label>
+                        <label>Bottom <span>dB</span><input type="number" min={-20 - unitOffset} max={110 - unitOffset} step="1" value={axis.dbMin - unitOffset} disabled={axis.autoDb} onChange={e => setAxis(current => ({ ...current, dbMin: Math.min(current.dbMax - 5, Math.max(-20, (Number(e.target.value) || 0) + unitOffset)) }))}/></label>
+                        <label>Top <span>dB</span><input type="number" min={-unitOffset} max={120 - unitOffset} step="1" value={axis.dbMax - unitOffset} disabled={axis.autoDb} onChange={e => setAxis(current => ({ ...current, dbMax: Math.max(current.dbMin + 5, Math.min(120, (Number(e.target.value) || 0) + unitOffset)) }))}/></label>
                         <label>Width <span>%</span><input type="number" min="65" max="100" step="1" value={axis.width} onChange={e => setAxis(current => ({ ...current, width: Math.max(65, Math.min(100, Number(e.target.value) || 100)) }))}/></label>
                         <label>Height · 0 = auto <span>px</span><input type="number" min="0" max="520" step="10" value={axis.height} onChange={e => setAxis(current => ({ ...current, height: Math.max(0, Math.min(520, Number(e.target.value) || 0)) }))}/></label>
                       </div>
@@ -1986,7 +2156,7 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
           </div>
           <div className="pt-workspace">
           <div className="pt-chart-column">
-          <CurveChart mode={view} points={normalized} curveBase={soundMode === "saved" ? responsePlot.base : undefined} overlays={responseOverlays} saved={soundMode === "saved"} editable={(soundMode === "target" || !!savedEq) && !editLocked} idleNote={editLocked ? `Editing is paused while ${heardLabel} plays` : undefined} settings={settings} expanded={expanded} axis={axis} sampleRate={previewRate} fitterControls={<div className="pt-fitter-row"><p className="pt-fit-status" role="status" title={fitStatus}>{fitStatus}</p>{soundMode === "saved" ? <details className="fitter-controls"><summary>Advanced EQ settings</summary><div className="fitter-panel"><p>Stored base EQ · {savedEq?.fitter ? fitterLabel(savedEq.fitter) : "fitter unrecorded"} · {savedEq?.filters.length ?? 0} stored filters{tweaksChanged ? " + tuning adjustments" : ""}</p></div></details> : <FitterControls advanced value={fitter} defaultValue={defaultFitter} onChange={setFitter} onDefault={saveDefault} notice={fitterNotice}/>}</div>} analyser={analyser} playing={playing && visible} onBandSelect={setActiveBand} selectedGraphBand={selectedGraphBand} selectedFocusHz={selectedFocusHz} onFocusSelection={selectFocusedFilter} onGraphBandChange={setSelectedGraphBand} onWheelQ={adjustQFromWheel} onFocusedChange={changeFocusedFilter} onDragStart={beginGesture} onDrag={(key,value) => { set(key,value); const index = GAIN_CONTROLS.findIndex(control => control.key === key); if (index >= 0) setActiveBand(index); }} onDragEnd={endGesture}>
+          <CurveChart mode={view} points={normalized} curveBase={soundMode === "target" ? undefined : responsePlot.base} overlays={responseOverlays} saved={soundMode === "saved"} editable={!controlsDisabled} idleNote={editLocked ? `Editing is paused while ${heardLabel} plays` : undefined} settings={settings} expanded={expanded} axis={axis} sampleRate={previewRate} relativeDb={!!unitOffset} baselineLabel={soundMode === "stock" ? (measurement ? "Stock headphones" : "No EQ · 0 dB change") : undefined} fitterControls={<div className="pt-fitter-row"><p className="pt-fit-status" role="status" title={fitStatus}>{fitStatus}</p>{soundMode === "saved" ? <details className="fitter-controls"><summary>Advanced EQ settings</summary><div className="fitter-panel"><p>Stored base EQ · {savedEq?.fitter ? fitterLabel(savedEq.fitter) : "fitter unrecorded"} · {savedEq?.filters.length ?? 0} stored filters{tweaksChanged ? " + tuning adjustments" : ""}</p></div></details> : soundMode === "stock" ? null : <FitterControls advanced value={fitter} defaultValue={defaultFitter} onChange={setFitter} onDefault={saveDefault} notice={fitterNotice}/>}</div>} analyser={analyser} playing={playing && visible} onBandSelect={setActiveBand} selectedGraphBand={selectedGraphBand} selectedFocusHz={selectedFocusHz} onFocusSelection={selectFocusedFilter} onGraphBandChange={setSelectedGraphBand} onWheelQ={adjustQFromWheel} onFocusedChange={changeFocusedFilter} onDragStart={beginGesture} onDrag={(key,value) => { set(key,value); const index = GAIN_CONTROLS.findIndex(control => control.key === key); if (index >= 0) setActiveBand(index); }} onDragEnd={endGesture}>
             {transport}
           </CurveChart>
           <details className="pt-help-details pt-curve-help"><summary>About the curves on this graph</summary>
@@ -2021,6 +2191,8 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
               </div>
             {view === "tone" ? <fieldset className="pt-tone-controls" id="pt-edit-controls">
               <legend className="pt-visually-hidden">Added tuning adjustments</legend>
+              <PersonalToneMap bass={settings.bass} treble={settings.treble} disabled={controlsDisabled} onBegin={beginGesture} onEnd={endGesture}
+                onChange={(bass, treble) => { const current = editRef.current; applyEdit({ ...current, settings: { ...current.settings, bass, treble } }); }}/>
               {!allTones && <p className="pt-tone-intro">Adjust a band, then compare with Starting sound.</p>}
               <div id="pt-tone-bands">
                 {allTones && <div className="pt-tone-band-picker" role="group" aria-label="Choose a tone band">
@@ -2137,10 +2309,19 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
             </section>
             </div>
             <div className="pt-panel-block pt-panel-foot" id="tuning-saved">
-              {soundMode === "saved" ? savedEq
-                ? <div className="pt-saved-edit-status"><span>{tweaksChanged ? "Edited · not saved" : "Playing the saved filters"}</span><button type="button" disabled={!tweaksChanged} onClick={saveEditedEq}>Save as new EQ</button></div>
-                : <p className="pt-save-line"><span>No saved EQ selected.</span><button type="button" className="pt-link-button" onClick={() => openSetup()}>Choose a saved EQ</button></p>
-                : <p className="pt-save-line"><span>Kept in this browser as you go.</span><a className="pt-nav-link" href="#tuning-export">Save &amp; export<ArrowDown size={13} aria-hidden="true"/></a></p>}
+              <div className="pt-personal-exact">
+                <h3>Keep your tuning</h3>
+                <p>Keep the EQ filters and preamp you hear. Playback volume, loudness matching and dynamics apply only while listening. Exact file downloads stay on this device.</p>
+                <div className="pt-personal-exact-actions">
+                  <button type="button" className="pt-btn" disabled={!!exactIssue} onClick={() => keepExact("save")}>{soundMode === "saved" ? "Save as new EQ" : "Save exact EQ"}</button>
+                  <button type="button" className="pt-btn" disabled={!!exactIssue} onClick={() => keepExact("download")}>Download EQ TXT</button>
+                  {matchEnabled && activeMatch && <button type="button" className="pt-btn" disabled={!!exactIssue} onClick={() => keepExact("match")}>Download matching WAV</button>}
+                </div>
+                {exactIssue && <p>{exactIssue}</p>}
+                {message && <p role="status">{message}</p>}
+                {matchEnabled && activeMatch && <p>For Equalizer APO, download the TXT and matching stereo WAV into the same folder. The TXT loads the WAV as a convolution filter.</p>}
+                {soundMode === "target" && <a className="pt-nav-link" href="#tuning-export">Fit for a device filter limit<ArrowDown size={13} aria-hidden="true"/></a>}
+              </div>
             </div>
           </aside>
           <section className="pt-match-download" id="tuning-channel-match" aria-label="Channel match">
@@ -2218,7 +2399,7 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
               <div className="pt-full-group" role="group" aria-labelledby="pt-full-sound">
                 <h4 id="pt-full-sound">Selected sound</h4>
                 {audioUrl && <p className="pt-full-track"><strong>{audioName}</strong><span>{trackSource}</span></p>}
-                <p className="pt-active-sound" role="status">{eqOn ? soundMode === "saved" ? `Saved EQ: ${savedEq?.name}` : `Target: ${target.name}${measurement ? ` · ${measurement.name}` : " · choose headphones to apply this target"}` : bypassLabel}{soundMode === "saved" && tweaksChanged ? " · edited, not saved" : ""}{comparing ? " · comparing with the starting sound" : auditionSlot ? ` · playing ${heardLabel}` : ""}{matchEnabled && activeMatch ? " · channel match on" : ""}{matchLoudness && eqOn ? " · loudness match on" : ""}{loop ? " · looping a passage" : ""}{preparingEq ? " · preparing EQ…" : ""}</p>
+                <p className="pt-active-sound" role="status">{eqOn ? soundMode === "stock" ? "Stock headphones with your adjustments" : soundMode === "saved" ? `Saved EQ: ${savedEq?.name}` : `Target: ${target.name}${measurement ? ` · ${measurement.name}` : " · choose headphones to apply this target"}` : bypassLabel}{soundMode === "saved" && tweaksChanged ? " · edited, not saved" : ""}{comparing ? " · comparing with the starting sound" : auditionSlot ? ` · playing ${heardLabel}` : ""}{matchEnabled && activeMatch ? " · channel match on" : ""}{matchLoudness && eqOn ? " · loudness match on" : ""}{loop ? " · looping a passage" : ""}{preparingEq ? " · preparing EQ…" : ""}</p>
               </div>
               <div className="pt-full-foot">
                 <p className="pt-playback-shortcut"><kbd>Space</kbd> play / pause · <kbd>←</kbd> <kbd>→</kbd> step back or forward</p>
@@ -2282,7 +2463,7 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
             <div><h2>Save &amp; export EQ</h2><p>Create settings for this site’s music library or a compatible EQ app. The recommendation favors a close match with fewer filters within your device limit.</p></div>
             <div className="pt-finalize-action">
               <button ref={finalizeButton} type="button" className="pt-finalize-button"
-                disabled={finalizing || !sourceCurves.ready} aria-describedby={!measurement?.points?.length ? "pt-finalize-requirement" : undefined}
+                disabled={finalizing || missingTarget || !sourceCurves.ready} aria-describedby={!measurement?.points?.length ? "pt-finalize-requirement" : undefined}
                 onClick={() => {
                   if (!measurement?.points?.length) {
                     setMessage("Choose a headphone measurement to generate EQ filters.");
@@ -2302,7 +2483,7 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
           <div className="pt-curve-downloads">
             <div className="pt-export-downloads" role="group" aria-label="Target curve downloads" aria-describedby="pt-export-disclosure">
               {(["original-target", "preference-target"] as const).map(kind => <Menu.Root key={kind} modal={false}>
-                <Menu.Trigger disabled={!sourceCurves.ready} className={`pt-download-button ${kind}`}>
+                <Menu.Trigger disabled={missingTarget || !sourceCurves.ready} className={`pt-download-button ${kind}`}>
                   <Download size={15} aria-hidden="true"/>
                   {kind === "original-target" ? "Download original target" : "Download preference target"}
                   <ChevronDown size={14} aria-hidden="true"/>
@@ -2330,7 +2511,7 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
               variants={finalized.variants} raw={measurement!.points} target={preferenceCurve}
               exportBase={variant=>`preference-${variant.bands}band-${variant.method}${variant.reducedBoost ? "-reduced-boost" : ""}`}
               alignment={{ enabled: axis.alignPrediction, onChange: setAlignPrediction }}
-              onDownload={(file,variant)=>void downloadText(file.filename,file.text,file.mime,variant)} savesLocally={localAutoEq} onSave={variant=>{try { saveLibraryEq({id:crypto.randomUUID(),name:`${measurement?.device || measurement?.name} → ${target.name}`,fitter:{method:variant.method,bands:variant.bands},source:`Tuning · ${variant.bands} bands · ${variant.method}${variant.reducedBoost ? " · reduced boost" : ""}`,engine:variant.engine,engineVersion:variant.engineVersion,filters:variant.filters,preamp:variant.preamp,measurementId:measurement?.id,headphone:measurement?.device || measurement?.name,channelMatch:measurementChannelMatch(measurement),target:localAutoEq?undefined:{id:target.id,name:target.name,points:preferenceCurve}});setMessage(`EQ saved to ${PERSONAL_AREA_TITLE}, Tuning and Music library.`);} catch(error){setMessage(error instanceof Error?error.message:"Could not save this EQ.");}}}/>}
+              onDownload={(file,variant)=>void downloadText(file.filename,file.text,file.mime,variant)} savesLocally={localAutoEq} onSave={variant=>{try { saveLibraryEq({id:crypto.randomUUID(),name:`${measurement?.device || measurement?.name} → ${target.name}`,fitter:{method:variant.method,bands:variant.bands},source:`Tuning · ${variant.bands} bands · ${variant.method}${variant.reducedBoost ? " · reduced boost" : ""}`,engine:variant.engine,engineVersion:variant.engineVersion,filters:variant.filters,preamp:variant.preamp,measurementId:measurement?.id,headphone:measurement?.device || measurement?.name,channelMatch:matchEnabled ? activeMatch : undefined,target:localAutoEq?undefined:{id:target.id,name:target.name,points:preferenceCurve}}, {refuseIfFull:true});setMessage(`EQ saved to ${PERSONAL_AREA_TITLE}, Tuning and Music library.`);} catch(error){setMessage(error instanceof Error?error.message:"Could not save this EQ.");}}}/>}
 
             <details className="pt-finalize-note"><summary>How export gain is calculated</summary><p>The download checks both channels across the full digital frequency range at 44.1, 48, 88.2 and 96 kHz. It includes Channel Match when selected and aims for 2 dB of estimated peak headroom within the format’s gain limits. A recording’s peaks and any other effects can change the actual output level.</p></details>
           </section>}
@@ -2387,7 +2568,7 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
           className="deck-play"
           aria-label={playing ? "Pause Tuning music" : "Play Tuning music"}
           title={`${playing ? "Pause" : "Play"} Tuning music · ${audioName}`}
-          disabled={!playing && preparingEq}
+          disabled={!playing && (!eqAvailable || preparingEq)}
           onClick={() => { if (media.current?.paused) void play(); else stop(); }}
         />
         {/* Track and time sit beside the transport; what is being heard and the loop get their own row of controls below. */}

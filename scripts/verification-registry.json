@@ -1405,6 +1405,32 @@
       "scope": "Guided tuning prototype: pilot filters, fixed headroom, second-pass rules, local draft and exact-result assertions; synthetic scope in the script"
     },
     {
+      "id": "guided-research",
+      "path": "scripts/checks/research/check_guided_research.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "research",
+      "scope": "Optional Guided tuning research share: record fields, server validation, consent, one record per session, My data listing and erasure; fresh synthetic SQLite in the script"
+    },
+    {
+      "id": "guided-research-admin",
+      "path": "scripts/checks/research/check_guided_research_admin.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "research",
+      "scope": "Shared Guided tuning sessions on the owner research page: owner-only route, attribution, unreadable records, deletion totals, blind counts; fresh synthetic SQLite in the script"
+    },
+    {
       "id": "play-button",
       "path": "scripts/checks/application/check_play_button.mjs",
       "runtime": "node",

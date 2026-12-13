@@ -9,6 +9,7 @@ import AdminTestPanel from "@/components/admin-test-panel";
 import ActivityMonitoringPanel from "@/components/activity-monitoring-panel";
 import EarPracticeLeaderboard from "@/components/ear-practice-leaderboard";
 import ServiceStatusPanel from "@/components/service-status-panel";
+import GuidedSessionsAdmin from "@/components/guided-sessions-admin";
 import { sharedAutoEqTarget } from "@/lib/autoeq-target-sources";
 import { targetDisplayName } from "@/lib/target-labels";
 import "./admin-layout.css";
@@ -350,6 +351,7 @@ export default function OwnerResearch() {
           ]} />
         </section>)}
       </details>
+      <GuidedSessionsAdmin />
       <ActivityMonitoringPanel />
       {data.shootoutFailuresQueryUrl && <section aria-labelledby="shootout-diagnostics">
         <h2 id="shootout-diagnostics">Shootout diagnostics</h2>
