@@ -1,5 +1,9 @@
 [
   {
+    "path": "guides/iem-measurement/akg-ig955-windows-mic-enhancements.png",
+    "sha256": "65eb21fb2f4f0f8bee6846bdbbf21da23fb3e5b3b75619f056429e599e0cf1b9"
+  },
+  {
     "path": "guides/iem-measurement/channel-match-ideal.png",
     "sha256": "d434f451b52289877fdf8c8ed53708822ce1736bd2a5e71ec4853525d1353052"
   },
@@ -86,6 +90,10 @@
   {
     "path": "guides/iem-measurement/yinyang-eq-iem-711-measurement-guide-r03.pdf",
     "sha256": "543d20d5c981bf814ae26ddc0316832d51abbc2ae5c796788f8f86a338cd6741"
+  },
+  {
+    "path": "guides/iem-measurement/yinyang-eq-iem-711-measurement-guide-r04.pdf",
+    "sha256": "7dd1521f78713f39b8fe318fb9c0a5270424b5d6eb1a535fb4318d9e7d81dceb"
   },
   {
     "path": "guides/iem-measurement/yinyang-eq-iem-711-measurement-guide.pdf",

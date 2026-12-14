@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "b14ce6f0ea8d4ac390dc0ec4f398559b9f2ca7f3",
+  "baselineCommit": "81d1f5f3fdca3cd09f5cb770fd9bde31b67bd516",
   "cpuLimitMs": 5000,
   "documentationFiles": [
     {
@@ -7,19 +7,19 @@
       "sha256": "bf2fae56c0d9e5372dfea2875100e2cc4802f918a7f709e8d2050ebac7c7f085"
     }
   ],
-  "evidence": "docs/releases/update260-verification.json",
+  "evidence": "docs/releases/update261-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "release/update-260",
+    "branch": "release/update-261",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "81d1f5f3fdca3cd09f5cb770fd9bde31b67bd516",
+    "implementationCommit": "5af04ffd2135ad020450de2a8a5473b41705ada1",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update260-publication.json",
+    "publicationEvidence": "docs/releases/update261-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publishedSourceCommit": "d2a7a57afa26a2eab49ccf5f52d21d5096bf5210",
+    "publishedSourceCommit": "bf6d9e92589f71613e01ddef9b0a89a0199a2c54",
     "pushed": true,
-    "releaseTag": "update260",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update260",
+    "releaseTag": "update261",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update261",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -49,42 +49,31 @@
     "dailyWorkflowActive": true,
     "hostedValidationPassed": true,
     "hostedValidationPending": false,
-    "latestDataSnapshotUnchanged": false,
+    "latestDataSnapshotUnchanged": true,
     "latestHostedRunMode": "validate-only",
     "matchingCurrentReleaseBaseline": true,
-    "matchingPostMigrationDataSnapshot": true,
-    "newDataExport": true,
+    "metadataOnlyHandoverVerified": true,
+    "metadataValidationPassed": true,
+    "newDataExport": false,
     "nextScheduledRunMayRefuseBaselineMismatch": false,
     "previousSchemaUpdate": 232,
-    "releaseMetadataHandover": {
-      "dataExportPerformed": true,
-      "evidence": "docs/releases/update260-recovery-verification.json",
-      "fullReconstructionVerified": true,
-      "hostedValidationPassed": true,
-      "independentDownloadDecryptionVerified": true,
-      "matchingPreparedSourceCommit": "81d1f5f3fdca3cd09f5cb770fd9bde31b67bd516",
-      "newDataSnapshots": 1,
-      "registered": true,
-      "update": 260
-    },
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 260,
-    "sourceBaselineVerifiedAt": "2026-12-13T19:57:16Z",
+    "sourceBaselineUpdate": 261,
+    "sourceBaselineVerifiedAt": "2026-12-13T22:29:25Z",
     "sourceOnlyHandoverPending": false,
-    "update260PostMigrationRecovery": {
-      "databaseExport": true,
-      "evidence": "docs/releases/update260-recovery-verification.json",
-      "exportedBeforeProductionMigration": true,
-      "metadataOnly": false,
-      "preMigrationBackupCreatedAt": "2026-12-13T09:53:10.057281+00:00",
+    "update261SourceOnlyHandover": {
+      "databaseExport": false,
+      "evidence": "docs/releases/update261-recovery-verification.json",
+      "metadataOnly": true,
+      "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "Guided tuning resumes with the original target, measurement and audio source, or asks to reselect them. Listeners can share a finished session for research, and delete it in My data. The Sync note says the session stays on this device, and blind results show counts. Personal EQ tuning has a tone pad for bass and treble, a choice of starting sound and a headphone search, and can save the exact EQ. The Version page links update259 to its GitHub release and exact source commit.",
+  "scope": "Below the sample, the homepage explains the site in four parts: find your baseline sound, turn it into an EQ, measure your own IEMs and take it to Android, each with a picture and a link. The Version page links update260 to its GitHub release and exact source commit.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "release/update-260",
-  "sourceCommit": "81d1f5f3fdca3cd09f5cb770fd9bde31b67bd516",
-  "update": 260,
-  "verifiedAt": "2026-12-13T19:00:11.807995Z",
+  "sourceBranch": "release/update-261",
+  "sourceCommit": "5af04ffd2135ad020450de2a8a5473b41705ada1",
+  "update": 261,
+  "verifiedAt": "2026-12-13T21:40:09.697568Z",
   "version": "0.2.0-beta.1"
 }

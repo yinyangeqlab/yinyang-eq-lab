@@ -701,13 +701,18 @@ const update260Changes = [
   "Personal EQ tuning has a tone pad for bass and treble, a choice of starting sound and a headphone search, and can save the exact EQ you made.",
 ] as const;
 
-export const candidateChanges = [
+const update261Changes = [
   "Below the sample, the homepage explains what you can do here in four parts: find your baseline sound in a listening test, turn it into an EQ, measure your own IEMs, and take your EQ to Android. Each part has a picture and a link.",
   "The three test cards and the list of Tune and Library pages are no longer on the homepage. Every page is still in the site menus.",
 ] as const;
 
+export const candidateChanges = [
+  "IEM Measurement Guide Revision 04 shows how Windows microphone enhancements affected one tested REW setup. It adds a response plot and steps to check shared and exclusive input after turning enhancements off. Based on update261.",
+] as const;
+
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 261, date: "2026-12-13", title: "A homepage that explains what you can do here", changes: candidateChanges },
+  { update: 262, date: "2026-12-13", title: "IEM Measurement Guide Revision 04", changes: candidateChanges },
+  { update: 261, date: "2026-12-13", title: "A homepage that explains what you can do here", changes: update261Changes, github: { commit: "bf6d9e92589f71613e01ddef9b0a89a0199a2c54", releaseTag: "update261" } },
   { update: 260, date: "2026-12-11", title: "Guided tuning: Resume, research sharing and blind counts", changes: update260Changes, github: { commit: "d2a7a57afa26a2eab49ccf5f52d21d5096bf5210", releaseTag: "update260" } },
   { update: 259, date: "2026-12-11", title: "Tidier headphone search results", changes: update259Changes, github: { commit: "3147e124c29e9b83183ed2c23c7c076625ba275d", releaseTag: "update259" } },
   { update: 258, date: "2026-12-11", title: "Updated Android app screenshots", changes: update258Changes, github: { commit: "3d7b7cd171f649bea76d1b089d66eb97e46e1bbc", releaseTag: "update258" } },

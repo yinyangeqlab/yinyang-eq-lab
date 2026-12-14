@@ -1,0 +1,140 @@
+{
+  "update": 261,
+  "sourceCommit": "5af04ffd2135ad020450de2a8a5473b41705ada1",
+  "deploymentVerification": {
+    "at": "2026-12-13T21:40:09.697568Z",
+    "update": 261,
+    "revision": "5af04ffd2135ad020450de2a8a5473b41705ada1",
+    "deploymentVerified": true,
+    "migrations": [],
+    "cpuMs": 5000,
+    "abuseBindings": 6,
+    "publicWorkerUrls": false,
+    "guardedRollout": true,
+    "maintenanceDisabled": true,
+    "ownerOnlyMaintenance": false,
+    "previousSourceVerified": "81d1f5f3fdca3cd09f5cb770fd9bde31b67bd516",
+    "nonAppResourcesUnchanged": true,
+    "infrastructureDrift": false,
+    "productionAdminSessionUsed": false,
+    "newDataExport": false,
+    "matchingWorkerModules": 450,
+    "matchingHomepageAndSharedClientAssets": 59,
+    "versionHistoryEntries": 261,
+    "protectedRecordingAccessRetained": true,
+    "adminAccessProtectionVerified": true,
+    "affectedPagesVerified": true,
+    "previewAudioAssetsVerified": true,
+    "syncEntryPointsVerified": true,
+    "unauthenticatedSyncAccessRefused": true,
+    "publishedFitterSha256": "c7789fff5163b04b3756143e5012e187377a81bf1ab9717546005e33e5e71649",
+    "publishedFitterFilesVerified": 2,
+    "homepageStageFitChunkVerified": true,
+    "firstPlayFixChunk": "site-utility-links-BfG7nCyP.js",
+    "firstPlayFixChunkVerified": true,
+    "syncQuietFixChunk": "account-auto-sync-C5kPxsHC.js",
+    "syncQuietFixChunkVerified": true,
+    "listenChunk": "listen-screen-DAwRXtyM.js",
+    "listenChunkVerified": true,
+    "listenSessionCheckRefusedWithoutSession": true,
+    "songThumbsInListenChunkVerified": true,
+    "menuChunk": "site-nav-CWvoHCDe.js",
+    "guidedTuningMenuLinkVerified": true,
+    "guidedTuningChunk": "guided-tuning-NN3fagnZ.js",
+    "guidedTuningChunkVerified": true,
+    "personalZoomInListenChunkVerified": true,
+    "playButtonStylesheets": [
+      "page.67GEksEF.css",
+      "play-button.CKYLmM39.css"
+    ],
+    "guidedTuningPageGatedWithoutIdentity": true,
+    "engineSourceArchiveServedToCookielessClients": true,
+    "engineDownloadsWithoutIdentityVerified": 6,
+    "engineSourceArchiveRangeStatus": 200,
+    "unlistedVendorPathStillGated": true,
+    "update245To256VersionLinksVerified": true,
+    "update257And258LinksVerified": true,
+    "update259LinksVerified": true,
+    "update260LinksVerified": true,
+    "update261HomepageVerified": true,
+    "homepagePicturesServedSignedOut": 3,
+    "guidedShareChunk": "guided-tuning-9FsGS4rs.js",
+    "ownerGuidedChunk": "page-BhJJe_QA.js",
+    "update260ChunksVerified": true,
+    "tonePadChunk": "editor-CEjuIILE.js",
+    "tonePadStylesheet": "editor.BWdU8w3i.css",
+    "tonePadVerified": true,
+    "guidedPrivacySectionVerified": true,
+    "guidedResearchRouteRefusedWithoutListener": true,
+    "ownerGuidedRouteProtected": true,
+    "update256ListenChunkMarkersVerified": true,
+    "revealCurrentChunks": [
+      "reveal-current-C7rjguUq.js"
+    ],
+    "shortcutRowChunks": [
+      "research-header-Gzpr5A7f.js",
+      "shootout-view-B-dmZjvt.js"
+    ],
+    "update256ChunksVerified": true,
+    "privacyNoticeNewSentencesVerified": true,
+    "simplifiedLeaderboardChunks": [
+      "shootout-view-B-dmZjvt.js"
+    ],
+    "ownDownvoteSkipChunks": [
+      "aura-nav-link-Duv4m0VB.js",
+      "use-blind-open-session-DL9ADwyO.js"
+    ],
+    "headphoneNameChunks": [
+      "page-BhJJe_QA.js",
+      "use-blind-open-session-DL9ADwyO.js"
+    ],
+    "ownerResearchHeadphoneChunks": [
+      "page-BhJJe_QA.js"
+    ],
+    "browserNicknameChunks": [
+      "admin-table-BQPnvwmb.js"
+    ],
+    "update255ChunksVerified": true,
+    "miscellaneousPublicVerified": true,
+    "glossaryGuidesAndTermsVerified": true,
+    "glossaryChunk": "terms-reference-FmWy68xJ.js",
+    "glossaryChunkVerified": true,
+    "settingsMenuChunk": "site-chrome-CZ4c5hZM.js",
+    "settingsMenuOneSyncLinkVerified": true,
+    "restoredMenuLinksVerified": true,
+    "footerOneSyncLinkVerified": true,
+    "publicPageFilesWithoutIdentityVerified": true,
+    "crawlerAndScannerRequestsGetNoIdentity": true,
+    "inAppFetchGetsNoIdentity": true,
+    "crossSiteArrivalBouncesWithoutIdentity": true,
+    "pageVisitIdentityCreationVerifiedLocallyOnly": true,
+    "update260VersionLinksVerified": true
+  },
+  "browserVerification": {
+    "productionAdminSessionUsed": false,
+    "authenticatedProductionChecks": [],
+    "liveVersionUpdate260LinksVerified": true,
+    "localPackagedPagesVerified": true,
+    "baseCommit": "81d1f5f3fdca3cd09f5cb770fd9bde31b67bd516",
+    "stagedTree": "bf2c94b879a75a3e30fba7fdea6bad3728a255b8",
+    "recordsProjected": "update260 live, post-migration recovery verified and published (d2a7a57, tag update260)",
+    "homepage": "signed out behind the real gate: 'What you can do here' with four parts (Find your baseline sound, Turn it into an EQ, Measure your own IEMs, Take it with you on Android) linking /listen, /preference-tuning, /glossary/iem-measurement, /android; the three pictures (figure-02, YYEQ 5K main-eq from theme-tour, PhoneEQ create-eq) load with HTTP 200; no test cards or Tune and explore rows; footer update261",
+    "versionPage": {
+      "update261": "first, no GitHub links, 2-line note",
+      "update260": "release, commit d2a7a57 and compare links",
+      "update259": "linked to 3147e12"
+    },
+    "layout": "1024 px two columns, 375 px one column, no horizontal overflow (dark)",
+    "harness": "serve-gate.sh on 127.0.0.1:8783 (8781 was another session's harness), gate assembled from this build; disposable copy of the update260 harness database (0052 applied); signed out, no admin, no writes sent; stopped afterwards",
+    "verify": "run-YquV0n 144/144, staged diff unchanged during the run",
+    "notChecked": "light theme and keyboard focus on this build (checked on the same two homepage files in work/homepage-start), reduced motion, Safari, a phone"
+  },
+  "candidateVerification": {
+    "sourceRevision": "5af04ffd2135ad020450de2a8a5473b41705ada1",
+    "regressionSuitesPassed": 144,
+    "regressionSuitesFailed": 0,
+    "publicOnlyPackage": false,
+    "protectedRecordings": 224
+  },
+  "recoveryRegistrationPending": true
+}

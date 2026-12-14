@@ -1,9 +1,16 @@
-# Current release — update238 Update235 links on the Version page
+# Current release — update261 A homepage that explains what you can do here
 
 <!-- release-state:start -->
-Recorded deployment: **update260**, source `81d1f5f3fdca3cd09f5cb770fd9bde31b67bd516`.
+Recorded deployment: **update261**, source `5af04ffd2135ad020450de2a8a5473b41705ada1`.
 Current maintenance, publication and recovery status: [LIVE_STATE.md](deployment/LIVE_STATE.md).
 <!-- release-state:end -->
+
+Below the sample, the homepage explains the site in four parts: find your baseline sound, turn it into an EQ, measure your own IEMs and take it to Android, each with a picture and a link. The Version page links update260 to its GitHub release and exact source commit. Matching encrypted source recovery and hosted validation passed. The existing database recovery point was retained. [Recovery verification](releases/update261-recovery-verification.json) [Deployment verification](releases/update261-verification.json)
+[GitHub release](https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update261), [verified public source](https://github.com/yinyangeqlab/yinyang-eq-lab/commit/bf6d9e92589f71613e01ddef9b0a89a0199a2c54), and [publication verification](releases/update261-publication.json). The Version page shows these links after the next deployment.
+
+## Previous release records
+
+# Current release — update238 Update235 links on the Version page
 
 The Version page links to the published update235 source. Matching encrypted source recovery and hosted validation passed. [Deployment verification](releases/update238-verification.json) [Recovery verification](releases/update238-recovery-verification.json)
 
