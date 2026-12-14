@@ -1,0 +1,18 @@
+{
+  "update": 260,
+  "sourceCommit": "81d1f5f3fdca3cd09f5cb770fd9bde31b67bd516",
+  "migration": "0052_guided_tuning_research.sql",
+  "newDataSnapshots": 1,
+  "databaseExportPerformed": true,
+  "preMigrationSnapshotPreserved": true,
+  "postMigrationSnapshotAt": "2026-12-13T19:47:24.630680+00:00",
+  "exportCapturedAt": "2026-12-13T09:53:10.057281+00:00",
+  "exportedBeforeProductionMigration": true,
+  "postMigrationSnapshotDerivedFromThatExport": true,
+  "independentDownloadDecryptionVerified": true,
+  "fullReconstructionVerified": true,
+  "hostedValidationPassed": true,
+  "hostedValidateOnlyConfirmed": true,
+  "dailyWorkflowActive": true,
+  "verifiedAt": "2026-12-13T19:57:16Z"
+}

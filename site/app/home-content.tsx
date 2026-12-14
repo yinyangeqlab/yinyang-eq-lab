@@ -5,9 +5,7 @@ import { mountSample } from '@/components/first-listen/audio';
 import { liveLevels } from '@/components/first-listen/live-levels';
 import { sampleCredit, sampleWaveform } from '@/components/first-listen/sample-waveform';
 import ToolIllustration, { type ListeningTool } from '@/components/first-listen/tool-illustration';
-import { Row, Surface } from '@/components/kit';
-import { BLIND_EQ_COMPARE_PATH } from '@/lib/blind-eq';
-import { LISTEN_MODES, SITE_TABS, listenHref, type ListenMode } from '@/lib/site-nav';
+import { listenHref } from '@/lib/site-nav';
 import '@/components/play-button.css';
 import '@/components/first-listen/home.css';
 import '@/components/first-listen/tool-motion.css';
@@ -16,40 +14,20 @@ import WelcomeLandscape from '@/components/welcome-landscape';
 import { displayPreferencesSnapshot, parseDisplayPreferences, subscribeDisplayPreferences, writeDisplayPreferences } from '@/lib/display-preferences';
 import '@/app/welcome.css';
 
-// The three Listen tests, named and ordered as the Listen screen's switch names them (lib/site-nav.ts).
-// What happens and where the answers go come from each test's own setup and data-choice copy; keep them in step.
-const tests: Record<ListenMode, { art: ListeningTool; action: string; points: readonly string[] }> = {
-  personal: { art: "ranking", action: "Set up a personal tournament", points: [
-    "Hear two sounds at a time with the names hidden. Your ranking builds as you choose.",
-    "10, 20 or 40 comparisons a session. Check your top three on other music, then make EQ settings for your headphones.",
-    "Your choices are saved on this device. Starting asks you to agree to also send each new choice to Private research and Community.",
-  ] },
-  blind: { art: "contribute", action: "Set up a blind test", points: [
-    "Pick your headphone model. Each hidden target is fitted to it, and both play the same song.",
-    "Listen to both, vote, then see which was which.",
-    "Eligible votes count toward the public leaderboards.",
-  ] },
-  open: { art: "comparison", action: "Set up an open comparison", points: [
-    "Choose any two named targets and hear them on the same song.",
-    "Open choices are saved for private research and never change the public leaderboards.",
-    "Choices that include a private target stay in this browser.",
-  ] },
-};
-
-// One line for each page in the Tune and Library menus. The names and their order come from the site menu
-// (lib/site-nav.ts); each line follows the page's own description.
-const pageLines: Record<string, string> = {
-  "/preference-tuning": "Choose a target, drag its curve, and hear your changes with your own music.",
-  "/preference-tuning/guided": "A prototype that tunes one step at a time on the same passage. Nothing is sent anywhere.",
-  [BLIND_EQ_COMPARE_PATH]: "Switch between two EQ presets on one song. Hide the names to listen blind.",
-  "/ear-tuning": "Practice hearing peaks and dips, then find and adjust them on your headphones.",
-  "/music-library": "Music used under open licenses or with artist permission. Find recordings or suggest a song.",
-  "/shootout?tab=rankings": "Results from blind comparisons and how the scores work.",
-  "/curve-credits": "Creators, sources and reuse notes for every built-in target curve.",
-  "/community-preferences": "Patterns from Personal tournaments, checked against a separate randomized reference sample.",
-  "/glossary": "Listening and EQ terms, and guides to measuring IEMs, fitting EQ and checking audio claims.",
-};
-const indexTabs = SITE_TABS.filter(tab => tab.id === "tune" || tab.id === "library");
+// What the site offers, in the order someone would use it: find a sound, make an EQ for it, measure your own
+// IEMs if you need to, and use the EQ on Android. Each line follows its own page's description; keep them in step.
+// The first two are about something changing, so they get the animated drawings. The other two show the real thing.
+type Offer = { id: string; title: string; text: string; action: string; href: string; art?: ListeningTool };
+const offers: readonly Offer[] = [
+  { id: "find", art: "ranking", title: "Find your baseline sound", href: "/listen", action: "Start a listening test",
+    text: "The Shootout plays two tunings on the same song with the names hidden. Your choices build a ranking, and the tuning at the top is your baseline: the overall balance your ears prefer, without brand names or graphs swaying you." },
+  { id: "eq", art: "tuning", title: "Turn it into an EQ", href: "/preference-tuning", action: "Tune an EQ",
+    text: "An EQ adjusts your headphones toward that baseline. Choose your headphone or IEM model and the site fits the EQ to its measurement. Use it as it is, or refine it by ear to your own taste, then export the settings." },
+  { id: "measure", title: "Measure your own IEMs", href: "/glossary/iem-measurement", action: "Read the measuring guide",
+    text: "If your model hasn\u2019t been measured, or you want to check your own pair, the guide walks through a first measurement with a 711 coupler." },
+  { id: "android", title: "Take it with you on Android", href: "/android", action: "Get the Android apps",
+    text: "YYEQ 5K builds and manages EQs for the Qudelix 5K and 5K Plus. YYEQ PhoneEQ applies EQ system-wide on your phone without a Qudelix. Both can create an EQ from a measurement on the phone, offline." },
+];
 
 const sampleLength = '0:' + String(Math.round(sampleWaveform.duration)).padStart(2, '0');
 const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
@@ -123,13 +101,16 @@ export default function FirstListenHome() {
       reserve = next;
       page.style.setProperty('--stage-reserve', next + 'px');
     };
-    const observer = new ResizeObserver(measure);
+    // Measure on the next frame: resizing the stage inside the observer's own callback makes the browser report
+    // a ResizeObserver loop.
+    let queued = 0;
+    const observer = new ResizeObserver(() => { cancelAnimationFrame(queued); queued = requestAnimationFrame(measure); });
     // A notice above the page, such as the Sync reminder, can appear after the first measurement and push
     // the intro down without resizing it. The page body grows when that happens, so measure again then.
     observer.observe(intro); observer.observe(desk); observer.observe(document.body);
     window.addEventListener('resize', measure);
     measure();
-    return () => { observer.disconnect(); window.removeEventListener('resize', measure); };
+    return () => { cancelAnimationFrame(queued); observer.disconnect(); window.removeEventListener('resize', measure); };
   }, []);
   return <main ref={root} id="first-listen-home">
   <div className="frame">
@@ -174,33 +155,24 @@ export default function FirstListenHome() {
       <a className="sample-next" href={listenHref("personal")}>Set up a personal tournament</a>
     </div>
   </section>
-  <section className="home-tests" aria-labelledby="home-tests-title">
-    <div className="home-head">
-      <h2 id="home-tests-title">Choose a listening test</h2>
-      <p>All three play two sound settings on the same music. They differ in whether you see the names and where your choices go.</p>
-    </div>
-    {/* One card per test, in the order of the Listen screen's switch. tool-motion.css runs the art while the list is in view. */}
-    <ul ref={toolGrid} id="listening-tools" className="test-cards">
-      {LISTEN_MODES.map(({ id, label, hint }) => {
-        const { art, action, points } = tests[id];
-        return <li key={id} className="test-card" data-mode={id}>
-          <ToolIllustration tool={art} />
-          <h3>{label}</h3>
-          <p className="test-hint">{hint}</p>
-          <ul className="test-points">{points.map(point => <li key={point}>{point}</li>)}</ul>
-          <a className="yy-button" data-weight={id === "personal" ? "primary" : undefined} href={listenHref(id)}>{action}</a>
-        </li>;
-      })}
+  <section className="home-offers" aria-labelledby="home-offers-title">
+    <h2 id="home-offers-title">What you can do here</h2>
+    {/* tool-motion.css runs the two drawings while the list is in view. */}
+    <ul ref={toolGrid} id="listening-tools" className="offers">
+      {offers.map(({ id, art, title, text, action, href }) => <li key={id} className="offer" data-offer={id}>
+        <div className="offer-media">
+          {art ? <ToolIllustration tool={art} />
+            : id === "measure" ? <img src="/guides/iem-measurement/figure-02.webp" width={1536} height={1045} loading="lazy" alt="An IEM seated in a 711 coupler held in a padded stand" />
+            : <>
+                <img src="/android/screens/theme-tour/yinyangeq/main-eq.webp" width={720} height={1311} loading="lazy" alt="YYEQ 5K Main EQ screen for a 5K Plus, with its preset and filter controls" />
+                <img src="/android/screens/phone-eq/create-eq.webp" width={720} height={1311} loading="lazy" alt="YYEQ PhoneEQ Create EQ screen with a searchable list of IEM measurements" />
+              </>}
+        </div>
+        <h3>{title}</h3>
+        <p>{text}</p>
+        <a className="offer-link" href={href}>{action} <span aria-hidden="true">›</span></a>
+      </li>)}
     </ul>
-  </section>
-  <section className="home-index" aria-labelledby="home-index-title">
-    <h2 id="home-index-title">Tune and explore</h2>
-    <div className="index-groups">
-      {indexTabs.map(tab => <section key={tab.id} aria-labelledby={`index-${tab.id}`}>
-        <h3 id={`index-${tab.id}`}>{tab.label}</h3>
-        <Surface flat>{tab.items.map(item => <Row key={item.href} label={item.label} hint={pageLines[item.href]} href={item.href}><span aria-hidden="true">›</span></Row>)}</Surface>
-      </section>)}
-    </div>
   </section>
   </div>
 </main>;

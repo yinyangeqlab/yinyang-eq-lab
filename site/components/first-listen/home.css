@@ -558,58 +558,25 @@
 /* Below the stage the page uses the shared kit (components/kit): its colours, corners, buttons and rows, so
    the homepage reads as the same site as Listen and You. Only the artwork above keeps its own look.
    The kit names Barlow, which the @font-face rules at the top of this file supply. */
-#first-listen-home :is(.home-tests, .home-index) { color: var(--yy-text); }
-#first-listen-home .home-tests { padding-block: clamp(36px, 5cqw, 72px) 0; }
-#first-listen-home .home-head { max-width: 64ch; margin-bottom: clamp(20px, 2.6cqw, 32px); }
-#first-listen-home :is(.home-head h2, .home-index > h2) { font-size: clamp(26px, 2.6cqw, 36px); font-weight: 600; line-height: 1.1; letter-spacing: -.02em; }
-#first-listen-home .home-head p { margin-top: 10px; color: var(--yy-text-dim); font-size: clamp(16px, 1.3cqw, 18px); line-height: 1.55; }
+#first-listen-home .home-offers { color: var(--yy-text); padding-block: clamp(36px, 5cqw, 72px) clamp(32px, 4cqw, 56px); }
+#first-listen-home .home-offers > h2 { margin-bottom: clamp(20px, 2.6cqw, 32px); font-size: clamp(26px, 2.6cqw, 36px); font-weight: 600; line-height: 1.1; letter-spacing: -.02em; }
 
-/* The three tests side by side when all three fit, otherwise one per row (never two plus one). Each card ends
-   with its action, aligned across the row. */
-#first-listen-home .test-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--yy-space-4); margin: 0; padding: 0; list-style: none; }
-#first-listen-home .test-card {
-  display: grid; grid-template-rows: auto auto auto 1fr auto; align-content: start; gap: var(--yy-space-2);
-  padding: var(--yy-space-4) var(--yy-space-4) var(--yy-space-6);
-  border: 1px solid var(--yy-line); border-radius: var(--yy-radius-lg); background: var(--yy-glass);
+/* Four things the site offers, two per row and one per row on phones. No cards: a picture, a heading, a
+   few lines and a link, separated by space alone. */
+#first-listen-home .offers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(32px, 4cqw, 56px) clamp(24px, 3.4cqw, 48px); margin: 0; padding: 0; list-style: none; }
+#first-listen-home .offer { display: flex; flex-direction: column; align-items: flex-start; gap: var(--yy-space-2); }
+#first-listen-home .offer h3 { margin-top: var(--yy-space-3); font-size: 1.5rem; font-weight: 600; line-height: 1.15; letter-spacing: -.015em; }
+#first-listen-home .offer p { max-width: 58ch; color: var(--yy-text-dim); font-size: 1rem; line-height: 1.55; }
+#first-listen-home .offer-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--yy-accent); font-weight: 600; }
+#first-listen-home .offer-link:hover { text-decoration: underline; text-underline-offset: .22em; }
+/* Every picture sits in the same frame, on the dark ground the drawings are made for (in both themes). */
+#first-listen-home .offer-media { width: 100%; aspect-ratio: 8 / 5; overflow: hidden; border: 1px solid var(--yy-line); border-radius: var(--yy-radius-md); background: #0b1519; }
+#first-listen-home .offer-media .destination-art { display: block; width: 100%; height: 100%; }
+#first-listen-home .offer-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* The two app screens stand side by side like phones, cut off at the bottom edge of the frame. */
+#first-listen-home .offer[data-offer="android"] .offer-media { display: flex; justify-content: center; align-items: flex-start; gap: 6%; padding: 6% 6% 0; }
+#first-listen-home .offer[data-offer="android"] .offer-media img { width: 40%; height: auto; border: 1px solid #2c3d45; border-radius: 10px 10px 0 0; object-fit: initial; }
+@container first-listen (max-width: 700px) {
+  #first-listen-home .offers { grid-template-columns: minmax(0, 1fr); }
 }
-/* The art is the card's header, edge to edge, on the dark ground it is drawn for (in both themes). */
-#first-listen-home .test-card .destination-art {
-  display: block; width: calc(100% + 2 * var(--yy-space-4)); height: auto; aspect-ratio: 8 / 5;
-  margin: calc(-1 * var(--yy-space-4)) calc(-1 * var(--yy-space-4)) var(--yy-space-2);
-  border-radius: calc(var(--yy-radius-lg) - 1px) calc(var(--yy-radius-lg) - 1px) 0 0; background: #0b1519;
-}
-#first-listen-home .test-card h3 { font-size: var(--yy-text-xl); font-weight: 600; line-height: 1.1; letter-spacing: -.015em; }
-#first-listen-home .test-hint { color: var(--yy-text-dim); font-size: var(--yy-text-md); }
-#first-listen-home .test-points { display: grid; align-content: start; gap: var(--yy-space-2); margin: var(--yy-space-2) 0 var(--yy-space-4); padding: 0; list-style: none; }
-#first-listen-home .test-points li { position: relative; padding-left: 16px; color: var(--yy-text-dim); font-size: 15px; line-height: 1.5; }
-#first-listen-home .test-points li::before { content: ""; position: absolute; left: 1px; top: .62em; width: 5px; height: 5px; border-radius: 50%; background: var(--yy-text-faint); }
-#first-listen-home .test-card .yy-button { justify-self: start; padding-inline: var(--yy-space-6); }
-/* The homepage resets link colours (a { color: inherit }); give the kit button its own text colours back. */
-#first-listen-home .test-card .yy-button { color: var(--yy-text); }
-#first-listen-home .test-card .yy-button[data-weight="primary"] { color: var(--yy-accent-ink); }
-#first-listen-home .test-card .yy-button:focus-visible { outline: none; }
-
-/* One per row (phones and mid widths): the art becomes a thumbnail beside the name and summary, so the card's
-   text starts on the first screen. */
-@container first-listen (max-width: 999px) {
-  #first-listen-home .test-cards { grid-template-columns: minmax(0, 1fr); }
-  #first-listen-home .test-card { grid-template-columns: 112px minmax(0, 1fr); grid-template-rows: auto auto auto auto; column-gap: var(--yy-space-4); row-gap: var(--yy-space-1); align-items: center; }
-  #first-listen-home .test-card .destination-art { grid-row: 1 / span 2; width: 100%; margin: 0; border-radius: var(--yy-radius-md); }
-  #first-listen-home .test-points { max-width: 62ch; }
-  #first-listen-home .test-card h3 { align-self: end; }
-  #first-listen-home .test-hint { align-self: start; }
-  #first-listen-home :is(.test-points, .test-card .yy-button) { grid-column: 1 / -1; }
-  #first-listen-home .test-points { margin-top: var(--yy-space-3); }
-}
-
-/* Tune and Library: the same rows as the You page, one group per menu. */
-#first-listen-home .home-index { padding-block: clamp(40px, 5cqw, 72px) clamp(32px, 4cqw, 56px); }
-#first-listen-home .index-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); align-items: start; gap: var(--yy-space-6); margin-top: clamp(16px, 2cqw, 24px); }
-#first-listen-home .index-groups h3 { margin-bottom: var(--yy-space-2); color: var(--yy-text-dim); font-size: var(--yy-text-sm); font-weight: 600; }
-#first-listen-home .index-groups .yy-row { min-height: 64px; }
-#first-listen-home .index-groups .yy-row small { line-height: 1.4; }
-#first-listen-home .index-groups .yy-row:hover { background: var(--yy-glass); }
-#first-listen-home .index-groups .yy-row:first-child { border-radius: var(--yy-radius-md) var(--yy-radius-md) 0 0; }
-#first-listen-home .index-groups .yy-row:last-child { border-radius: 0 0 var(--yy-radius-md) var(--yy-radius-md); }
-#first-listen-home .index-groups .yy-row:focus-visible { outline: none; }
-[data-site-theme="light"] #first-listen-home .test-card .destination-art { background: #13252b; }
+[data-site-theme="light"] #first-listen-home .offer-media { background: #13252b; }

@@ -693,7 +693,7 @@ const update259Changes = [
   "Headphone search results are a tidy list on every page that has the headphone picker, including the Listen Setup sheet and the Tune pages, with each name above its details and the edit and remove buttons on the same row.",
 ] as const;
 
-export const candidateChanges = [
+const update260Changes = [
   "Resume in Guided tuning brings back the starting sound, the headphone measurement and the passage you used. If one of them is no longer available, you are asked to choose it again before continuing.",
   "At the end of a Guided tuning session you can choose to share it for research. Tuning, saving and downloading work the same either way, and a shared session can be deleted from My data.",
   "Guided tuning now says that a session stays on this device unless you share it, and that EQs saved to My collection can sync to your approved devices.",
@@ -701,8 +701,14 @@ export const candidateChanges = [
   "Personal EQ tuning has a tone pad for bass and treble, a choice of starting sound and a headphone search, and can save the exact EQ you made.",
 ] as const;
 
+export const candidateChanges = [
+  "Below the sample, the homepage explains what you can do here in four parts: find your baseline sound in a listening test, turn it into an EQ, measure your own IEMs, and take your EQ to Android. Each part has a picture and a link.",
+  "The three test cards and the list of Tune and Library pages are no longer on the homepage. Every page is still in the site menus.",
+] as const;
+
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 260, date: "2026-12-11", title: "Guided tuning: Resume, research sharing and blind counts", changes: candidateChanges },
+  { update: 261, date: "2026-12-13", title: "A homepage that explains what you can do here", changes: candidateChanges },
+  { update: 260, date: "2026-12-11", title: "Guided tuning: Resume, research sharing and blind counts", changes: update260Changes, github: { commit: "d2a7a57afa26a2eab49ccf5f52d21d5096bf5210", releaseTag: "update260" } },
   { update: 259, date: "2026-12-11", title: "Tidier headphone search results", changes: update259Changes, github: { commit: "3147e124c29e9b83183ed2c23c7c076625ba275d", releaseTag: "update259" } },
   { update: 258, date: "2026-12-11", title: "Updated Android app screenshots", changes: update258Changes, github: { commit: "3d7b7cd171f649bea76d1b089d66eb97e46e1bbc", releaseTag: "update258" } },
   { update: 257, date: "2026-12-11", title: "A homepage built around the three listening tests", changes: update257Changes, github: { commit: "db3a3627275a8830c0a82f75ccfb71a59932f40f", releaseTag: "update257" } },

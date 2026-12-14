@@ -1,0 +1,152 @@
+{
+  "update": 260,
+  "sourceCommit": "81d1f5f3fdca3cd09f5cb770fd9bde31b67bd516",
+  "deploymentVerification": {
+    "at": "2026-12-13T19:00:11.807995Z",
+    "update": 260,
+    "revision": "81d1f5f3fdca3cd09f5cb770fd9bde31b67bd516",
+    "deploymentVerified": true,
+    "migrations": [
+      "0052_guided_tuning_research.sql"
+    ],
+    "cpuMs": 5000,
+    "abuseBindings": 6,
+    "publicWorkerUrls": false,
+    "guardedRollout": true,
+    "maintenanceDisabled": true,
+    "ownerOnlyMaintenance": false,
+    "previousSourceVerified": "b14ce6f0ea8d4ac390dc0ec4f398559b9f2ca7f3",
+    "nonAppResourcesUnchanged": true,
+    "infrastructureDrift": false,
+    "productionAdminSessionUsed": false,
+    "newDataExport": true,
+    "exportedBeforeProductionMigration": true,
+    "preMigrationBackupCreatedAt": "2026-12-13T09:53:10.057281+00:00",
+    "migrationAppliedBeforeWorkerDeploy": true,
+    "migrationObjectsAdded": [
+      "guided_tuning_deletion_totals",
+      "guided_tuning_sessions",
+      "guided_tuning_test_owner"
+    ],
+    "matchingWorkerModules": 450,
+    "matchingHomepageAndSharedClientAssets": 61,
+    "versionHistoryEntries": 260,
+    "protectedRecordingAccessRetained": true,
+    "adminAccessProtectionVerified": true,
+    "affectedPagesVerified": true,
+    "previewAudioAssetsVerified": true,
+    "syncEntryPointsVerified": true,
+    "unauthenticatedSyncAccessRefused": true,
+    "publishedFitterSha256": "c7789fff5163b04b3756143e5012e187377a81bf1ab9717546005e33e5e71649",
+    "publishedFitterFilesVerified": 2,
+    "homepageStageFitChunkVerified": true,
+    "firstPlayFixChunk": "site-utility-links-BfG7nCyP.js",
+    "firstPlayFixChunkVerified": true,
+    "syncQuietFixChunk": "account-auto-sync-BTqaa21m.js",
+    "syncQuietFixChunkVerified": true,
+    "listenChunk": "listen-screen-DlWh54pW.js",
+    "listenChunkVerified": true,
+    "listenSessionCheckRefusedWithoutSession": true,
+    "songThumbsInListenChunkVerified": true,
+    "menuChunk": "site-nav-CWvoHCDe.js",
+    "guidedTuningMenuLinkVerified": true,
+    "guidedTuningChunk": "guided-tuning-NN3fagnZ.js",
+    "guidedTuningChunkVerified": true,
+    "personalZoomInListenChunkVerified": true,
+    "playButtonStylesheets": [
+      "page.67GEksEF.css",
+      "play-button.CKYLmM39.css"
+    ],
+    "guidedTuningPageGatedWithoutIdentity": true,
+    "engineSourceArchiveServedToCookielessClients": true,
+    "engineDownloadsWithoutIdentityVerified": 6,
+    "engineSourceArchiveRangeStatus": 200,
+    "unlistedVendorPathStillGated": true,
+    "update245To256VersionLinksVerified": true,
+    "update257And258LinksVerified": true,
+    "update259LinksVerified": true,
+    "guidedShareChunk": "guided-tuning-BN8hh4po.js",
+    "ownerGuidedChunk": "page-BhJJe_QA.js",
+    "update260ChunksVerified": true,
+    "tonePadChunk": "editor-C4cdBEtX.js",
+    "tonePadStylesheet": "editor.BWdU8w3i.css",
+    "tonePadVerified": true,
+    "guidedPrivacySectionVerified": true,
+    "guidedResearchRouteRefusedWithoutListener": true,
+    "ownerGuidedRouteProtected": true,
+    "update257HomepageVerified": true,
+    "update256ListenChunkMarkersVerified": true,
+    "revealCurrentChunks": [
+      "reveal-current-C7rjguUq.js"
+    ],
+    "shortcutRowChunks": [
+      "research-header-Gzpr5A7f.js",
+      "shootout-view-CxMmW8l5.js"
+    ],
+    "update256ChunksVerified": true,
+    "privacyNoticeNewSentencesVerified": true,
+    "simplifiedLeaderboardChunks": [
+      "shootout-view-CxMmW8l5.js"
+    ],
+    "ownDownvoteSkipChunks": [
+      "aura-nav-link-Duv4m0VB.js",
+      "use-blind-open-session-C8XLGaGc.js"
+    ],
+    "headphoneNameChunks": [
+      "page-BhJJe_QA.js",
+      "use-blind-open-session-C8XLGaGc.js"
+    ],
+    "ownerResearchHeadphoneChunks": [
+      "page-BhJJe_QA.js"
+    ],
+    "browserNicknameChunks": [
+      "admin-table-BQPnvwmb.js"
+    ],
+    "update255ChunksVerified": true,
+    "miscellaneousPublicVerified": true,
+    "glossaryGuidesAndTermsVerified": true,
+    "glossaryChunk": "terms-reference-FmWy68xJ.js",
+    "glossaryChunkVerified": true,
+    "settingsMenuChunk": "site-chrome-BhVef01S.js",
+    "settingsMenuOneSyncLinkVerified": true,
+    "restoredMenuLinksVerified": true,
+    "footerOneSyncLinkVerified": true,
+    "publicPageFilesWithoutIdentityVerified": true,
+    "crawlerAndScannerRequestsGetNoIdentity": true,
+    "inAppFetchGetsNoIdentity": true,
+    "crossSiteArrivalBouncesWithoutIdentity": true,
+    "pageVisitIdentityCreationVerifiedLocallyOnly": true,
+    "update259VersionLinksVerified": true
+  },
+  "browserVerification": {
+    "productionAdminSessionUsed": false,
+    "authenticatedProductionChecks": [],
+    "liveVersionUpdate259LinksVerified": true,
+    "localPackagedPagesVerified": true,
+    "baseCommit": "b14ce6f0ea8d4ac390dc0ec4f398559b9f2ca7f3",
+    "stagedTree": "3038ba66037d51090333f53142ac29da33c064a7",
+    "recordsProjected": "update259 live, recovered and published (3147e12, tag update259)",
+    "versionPage": {
+      "update260": "first, no GitHub links, 5-line note (the fifth line names the Personal EQ tuning changes)",
+      "update259": "release, commit 3147e12 and compare links",
+      "update258": "linked to 3d7b7cd"
+    },
+    "guided": "page served behind the gate, signed out; Sync note present (rechecked on this build); 375 px no overflow checked on the earlier build (dark)",
+    "privacy": "#privacy-guided-tuning present (rechecked on this build)",
+    "ownerRoute": "/api/owner-research/guided returns 403 without owner access; /owner-research redirects to /admin-login; /api/guided-research refused without a session (401)",
+    "database": "disposable copy of the update259 harness state with migration 0052 applied by sqlite3",
+    "harness": "serve-gate.sh on 127.0.0.1:8780, reassembled from this build; signed out, no admin, no writes sent; stopped afterwards",
+    "verify": "run-bM1Hoq 144/144, staged diff unchanged during the run",
+    "tonePad": "Personal EQ tuning tone pad on this build: diamond; four mouse drags in a row each captured with no text selection or native drag start; a drag past the edge holds on the edge (Bass +6, Treble +3.5); a press or drag draws no focus ring; Home and arrow keys draw a diamond outline along the edge, and a click removes it; 375 px no overflow; dark and light themes",
+    "notChecked": "a signed-in share, the owner panel (admin exception), touch on a phone, Safari"
+  },
+  "candidateVerification": {
+    "sourceRevision": "81d1f5f3fdca3cd09f5cb770fd9bde31b67bd516",
+    "regressionSuitesPassed": 144,
+    "regressionSuitesFailed": 0,
+    "publicOnlyPackage": false,
+    "protectedRecordings": 224
+  },
+  "recoveryRegistrationPending": true,
+  "postMigrationRecoveryPending": true
+}
