@@ -79,6 +79,9 @@ a.yy-button { text-decoration: none; }
   font: 500 var(--yy-text-md) / 1.3 var(--yy-font);
 }
 .yy-row + .yy-row { border-top: 1px solid var(--yy-line); }
+/* The label may shrink and, only when nothing else fits (very large text on a phone), break inside a word,
+   so the row never pushes the page sideways. */
+.yy-row > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .yy-row small { display: block; margin-top: 2px; color: var(--yy-text-dim); font-size: var(--yy-text-sm); font-weight: 400; }
 .yy-row-end { display: flex; align-items: center; gap: var(--yy-space-2); color: var(--yy-text-dim); flex: none; }
 

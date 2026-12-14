@@ -1,5 +1,5 @@
 "use client";
-// The one Play button: a filled mint circle with a play or pause icon (owner's choice A, 2026-12-09).
+// The one Play button: a filled neutral circle with a play or pause icon (see play-button.css for the colour decision).
 // Icon only, so it always carries an accessible name: playLabel while stopped, pauseLabel while playing.
 import type { ButtonHTMLAttributes, Ref } from "react";
 import { Pause, Play } from "lucide-react";

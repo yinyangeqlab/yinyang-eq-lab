@@ -146,6 +146,10 @@
   .yy-sharing-row small { min-height: 3lh; }
   .yy-listen-summary .yy-button { padding-inline: var(--yy-space-2); max-width: 44vw; font-size: var(--yy-text-sm); }
   .yy-segmented a { padding-inline: var(--yy-space-3); }
+  /* The test switch spans the row: equal segments while they fit, and with large text each keeps the width of
+     its own label instead of pushing the page sideways. The labels are centred, so little padding is needed. */
+  .yy-listen-head .yy-segmented { width: 100%; grid-auto-columns: minmax(min-content, 1fr); }
+  .yy-listen-head .yy-segmented a { padding-inline: var(--yy-space-1); }
   .yy-wave { height: 52px; }
   .yy-wave-zoom { --play-size: 52px; }
   .yy-deck-passage { flex: 1 1 auto; }

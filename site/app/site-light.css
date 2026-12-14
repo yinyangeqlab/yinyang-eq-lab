@@ -1,43 +1,79 @@
-/* Light counterparts for the existing listening and tuning colors. */
+/*
+  Role colours for the listening, tuning and account pages. Dark is the default and follows the kit theme
+  (components/kit/theme.css, loaded by the root layout); the light values apply under the site's light switch.
+  Surfaces are solid on purpose: menus, popovers and sticky panels must not show what is behind them.
+*/
 :root {
-  --workbench-page: #f0f5f4;
+  --workbench-page: var(--yy-bg, #090b10);
+  --workbench-surface: #11141a;
+  --workbench-soft: #191d25;
+  --workbench-selected: #262c38;
+  --workbench-line: #2b303b;
+  --workbench-line-bright: var(--yy-text-dim, #a8afbd);
+  --workbench-grid: #1f232c;
+  --workbench-ink: var(--yy-text, #f1f3f7);
+  --workbench-muted: var(--yy-text-dim, #a8afbd);
+  --workbench-teal: var(--yy-accent, #8ee6d4);
+  --workbench-teal-ink: var(--yy-text, #f1f3f7);
+  --workbench-blue: var(--yy-b-text, #8db4f0);
+  --workbench-blue-ink: #dde3ec;
+  --workbench-violet: #c4b0ff;
+  --workbench-red: #ffa3ad;
+  --workbench-amber: #f0cf8e;
+  --workbench-green: #a6e3bb;
+  --workbench-teal-wash: #12302c;
+  --workbench-blue-wash: #16263d;
+  --workbench-violet-wash: #261f3d;
+  --workbench-red-wash: #3a1820;
+  --workbench-amber-wash: #33270f;
+  --workbench-green-wash: #14301f;
+  --workbench-teal-edge: #4f8f85;
+  --workbench-blue-edge: #4a78b8;
+  --workbench-violet-edge: #8f7bd0;
+  --workbench-red-edge: #d9596a;
+  --workbench-amber-edge: #b98f4c;
+  --workbench-green-edge: #5fa57a;
+}
+
+:root[data-site-theme="light"] {
+  color-scheme: light;
+  --workbench-page: var(--yy-bg, #f3f5f8);
   --workbench-surface: #ffffff;
-  --workbench-soft: #e9f1f0;
-  --workbench-selected: #dcebe7;
-  --workbench-line: #9eb7b5;
-  --workbench-grid: #c5d4d5;
-  --workbench-ink: #19333b;
-  --workbench-muted: #435e68;
-  --workbench-teal: #11685c;
+  --workbench-soft: #edf0f4;
+  --workbench-selected: #dfe5ec;
+  --workbench-line: #b9c1cc;
+  --workbench-line-bright: #b9c1cc;
+  --workbench-grid: #d5dae2;
+  --workbench-ink: var(--yy-text, #131722);
+  --workbench-muted: var(--yy-text-dim, #4a5262);
+  --workbench-teal: var(--yy-accent, #0f7a66);
+  --workbench-teal-ink: var(--yy-accent, #0f7a66);
   --workbench-blue: #245a91;
+  --workbench-blue-ink: #245a91;
   --workbench-violet: #62439b;
   --workbench-red: #a42f4c;
   --workbench-amber: #854e17;
   --workbench-green: #3b6625;
-  --workbench-teal-wash: #ddede8;
+  --workbench-teal-wash: #dcefe9;
   --workbench-blue-wash: #e4edf7;
   --workbench-violet-wash: #eee8f7;
   --workbench-red-wash: #f9e6ea;
   --workbench-amber-wash: #fbefd9;
   --workbench-green-wash: #e8f1e0;
-  --workbench-teal-edge: #63978d;
+  --workbench-teal-edge: #5d9c8f;
   --workbench-blue-edge: #6b93b9;
   --workbench-violet-edge: #9c83b8;
   --workbench-red-edge: #c77b8b;
   --workbench-amber-edge: #ba9665;
   --workbench-green-edge: #8ba777;
-}
-
-:root[data-site-theme="light"] {
-  color-scheme: light;
-  --site-light-page: #f1f6f5;
+  --site-light-page: var(--yy-bg, #f3f5f8);
   --site-light-surface: #fff;
-  --site-light-soft: #e8f1ef;
-  --site-light-hover: #dbece8;
-  --site-light-ink: #18323a;
-  --site-light-muted: #415c63;
-  --site-light-accent: #0c635b;
-  --site-light-line: #b7cfca;
+  --site-light-soft: #edf0f4;
+  --site-light-hover: #e1e7ee;
+  --site-light-ink: var(--yy-text, #131722);
+  --site-light-muted: var(--yy-text-dim, #4a5262);
+  --site-light-accent: var(--yy-accent, #0f7a66);
+  --site-light-line: #c3cad5;
   --background: var(--site-light-page);
   --card: var(--site-light-surface);
   --popover: var(--site-light-surface);

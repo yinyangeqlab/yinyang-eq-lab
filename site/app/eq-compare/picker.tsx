@@ -1,25 +1,38 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { FileUp, Search, X } from "lucide-react";
+import { FileUp, Pencil, Search, X } from "lucide-react";
 import { searchRows } from "@/lib/search";
 import { importCatalogEntry, type CatalogMeasurement } from "@/lib/public-measurements";
 import { measurementChannelMatch, type LibraryEq } from "@/lib/music-library-eq";
 import { parseEqPresetText, savedEqToBlindPreset, type EqPreset } from "@/lib/blind-eq";
 import type { ChannelMatch } from "@/lib/channel-balance";
 import { musicDisplayTitle } from "@/lib/music-display";
+import { removeSavedMeasurement } from "@/lib/saved-measurements";
 import { original, type Side, type Song } from "./audio";
 
-export type Device = { id: string; name: string; match?: ChannelMatch; detail?: string };
+/** `saved` marks a measurement saved in this browser: only those can be edited or removed here. */
+export type Device = { id: string; name: string; match?: ChannelMatch; detail?: string; saved?: boolean };
 export type Loaded = { preset: EqPreset; eq?: LibraryEq };
 export type Picker = { kind: "headphones" | "song" } | { kind: "eq"; side: Side };
 let catalogCache: CatalogMeasurement[] | undefined;
 
-export default function ComparePicker({ picker, saved, devices, songs, onDevice, onEq, onSong, onClose }: {
+export default function ComparePicker({ picker, saved, devices, songs, onDevice, onRemoveDevice, onEq, onSong, onClose }: {
   picker: Picker; saved: LibraryEq[]; devices: Device[]; songs: Song[];
-  onDevice: (value: Device) => void; onEq: (value: Loaded) => void; onSong: (value: Song) => void; onClose: () => void;
+  onDevice: (value: Device) => void; onRemoveDevice: (value: Device) => void; onEq: (value: Loaded) => void; onSong: (value: Song) => void; onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const removeDialog = useRef<HTMLDialogElement>(null);
+  const [removing, setRemoving] = useState<Device | null>(null);
+  useEffect(() => { if (removing && !removeDialog.current?.open) removeDialog.current?.showModal(); }, [removing]);
+  function confirmRemove() {
+    const device = removing;
+    removeDialog.current?.close(); setRemoving(null);
+    if (!device) return;
+    if (!removeSavedMeasurement(device.id)) { setError("Couldn’t remove this headphone from the browser. Check that site storage is allowed."); return; }
+    onRemoveDevice(device);
+    dialog.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
+  }
   const alive = useRef(false);
   const [query, setQuery] = useState(""), [error, setError] = useState(""), [busy, setBusy] = useState(false);
   const [limit, setLimit] = useState(30), [catalog, setCatalog] = useState(catalogCache ?? []);
@@ -69,7 +82,7 @@ export default function ComparePicker({ picker, saved, devices, songs, onDevice,
     } catch (cause) { if (alive.current) setError(cause instanceof Error ? cause.message : "Couldn’t open this file."); }
     finally { if (alive.current) setBusy(false); }
   }
-  const options: { id: string; title: string; detail?: string; choose: () => void }[] = [];
+  const options: { id: string; title: string; detail?: string; choose: () => void; device?: Device }[] = [];
   if (picker.kind === "eq") {
     options.push({ id: "original", title: original.name, detail: "Bypass preset filters", choose: () => onEq({ preset: original }) });
     for (const eq of saved) options.push({ id: eq.id, title: eq.name, detail: eq.headphone || eq.source, choose: () => {
@@ -78,7 +91,7 @@ export default function ComparePicker({ picker, saved, devices, songs, onDevice,
   } else if (picker.kind === "song") {
     songs.forEach((song, i) => options.push({ id: String(i), title: musicDisplayTitle(song.title), detail: song.artist, choose: () => onSong(song) }));
   } else {
-    for (const device of devices) options.push({ id: device.id, title: device.name, detail: device.detail || "Saved headphones", choose: () => onDevice(device) });
+    for (const device of devices) options.push({ id: device.id, title: device.name, detail: device.detail || "Saved headphones", choose: () => onDevice(device), device });
   }
   const filtered = searchRows(options, query, row => [row.title, row.detail ?? ""]);
   const models = picker.kind === "headphones" ? searchRows(catalog, query, row => [row.name, row.source, row.rig ?? ""]) : [];
@@ -90,12 +103,24 @@ export default function ComparePicker({ picker, saved, devices, songs, onDevice,
     {error && <p role="alert">{error}</p>}
     {busy && <p role="status">Loading…</p>}
     <div className="quick-options">
-      {filtered.slice(0,limit).map(row => <button type="button" disabled={busy} key={row.id} onClick={row.choose}><strong>{row.title}</strong><small>{row.detail}</small></button>)}
+      {filtered.slice(0,limit).map(row => row.device?.saved ? <div className="quick-option-row" key={row.id}>
+        <button type="button" disabled={busy} onClick={row.choose}><strong>{row.title}</strong><small>{row.detail}</small></button>
+        <a className="quick-option-action" href="/shootout?tab=measurements" aria-label={`Edit ${row.title}`} title="Edit in Headphones"><Pencil size={16} aria-hidden="true"/></a>
+        <button type="button" className="quick-option-action" disabled={busy} aria-label={`Remove ${row.title}`} title="Remove" onClick={() => setRemoving(row.device!)}><X size={17} aria-hidden="true"/></button>
+      </div> : <button type="button" disabled={busy} key={row.id} onClick={row.choose}><strong>{row.title}</strong><small>{row.detail}</small></button>)}
       {picker.kind === "headphones" && query.trim() && <button type="button" disabled={busy} onClick={() => onDevice({ id: "named-" + query.trim(), name: query.trim() })}><strong>Use “{query.trim()}”</strong><small>Preset filters only</small></button>}
       {models.slice(0,Math.max(0,limit-filtered.length)).map(row => <button type="button" disabled={busy} key={row.path} onClick={() => void chooseCatalog(row)}><strong>{row.name}</strong><small>{row.source}{row.rig && ` · ${row.rig}`}</small></button>)}
       {filtered.length + models.length > limit && <button type="button" onClick={() => setLimit(value => value + 30)}>Show more</button>}
       {loading && <p role="status">Loading headphones…</p>}
       {!loading && !filtered.length && !models.length && <p>{picker.kind === "headphones" ? "No matching measurements." : "No matches."}</p>}
     </div>
+    {removing && <dialog ref={removeDialog} className="measurement-remove-dialog" aria-labelledby="quick-remove-title" aria-describedby="quick-remove-text" onClose={() => setRemoving(null)}>
+      <h2 id="quick-remove-title">Remove {removing.name}?</h2>
+      <p id="quick-remove-text">This is permanent. The saved measurement is removed from this browser and cannot be restored. With Account Sync on, it is also removed from your synced copy.</p>
+      <div className="measurement-remove-actions">
+        <button type="button" autoFocus onClick={() => removeDialog.current?.close()}>Cancel</button>
+        <button type="button" data-danger="" onClick={confirmRemove}>Remove permanently</button>
+      </div>
+    </dialog>}
   </dialog>;
 }

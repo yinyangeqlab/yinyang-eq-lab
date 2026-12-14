@@ -4,7 +4,7 @@
 :root {
   --reading-gutter:clamp(16px,3.6vw,48px);
   --reading-top:clamp(24px,3.2vw,48px);
-  --reading-rule:light-dark(var(--workbench-line),#304148);
+  --reading-rule:var(--workbench-line);
 }
 .alpha-app, .eq-compare, .em-root, .es-root {font-family:"YinYang UI",Arial,sans-serif}
 :is(.alpha-route-content,.eq-compare,.em-root,.es-root) :is(h1,h2,h3) {

@@ -6,6 +6,8 @@ import AutoEqCurveStatus from "@/components/autoeq-curve-status";
 import { importCatalogEntry } from "@/lib/public-measurements";
 import { parseCurve, type Point } from "@/lib/curves";
 import type { HeadphoneMeasurement } from "@/lib/measurement";
+import { navigateFresh } from "@/lib/browser-navigation";
+import { removeSavedMeasurement } from "@/lib/saved-measurements";
 import { isSourceAutoEqTarget } from "@/lib/autoeq-target-sources";
 import { useAutoEqSourceCurves } from "@/lib/use-autoeq-source-curves";
 import { recommendedTuningTargets, tuningTargetOptions, type TuningTargetOption } from "@/lib/tuning-target-options";
@@ -103,6 +105,13 @@ function TargetSetup({ value, onChange, disabled, restoreTargetId }: { value: Ta
     setFileError("");
     onChange({ ...value, measurement: row });
   }
+  /** Removes a headphone from this list and, when it was saved in this browser, from the saved copy too.
+   * The picker has already asked the listener to confirm. */
+  function removeMeasurement(id: string) {
+    if (!removeSavedMeasurement(id)) { setFileError("Could not remove this headphone from the browser. Check that site storage is allowed."); return; }
+    setRows(current => current.filter(row => row.id !== id));
+    if (value.measurement?.id === id) chooseMeasurement(null);
+  }
   async function loadMeasurement(load: () => Promise<HeadphoneMeasurement>, catalog = false) {
     const request = ++measureRequest.current;
     setFileError("");
@@ -137,7 +146,9 @@ function TargetSetup({ value, onChange, disabled, restoreTargetId }: { value: Ta
       <HeadphonePicker tuningSearch rows={rows} selectedId={value.measurement?.id ?? ""} headphoneType={type}
         onType={next => { if (next !== type) { setType(next); chooseMeasurement(null); } }}
         onSelect={id => chooseMeasurement(rows.find(row => row.id === id) ?? null)} onClear={() => chooseMeasurement(null)}
-        onImport={entry => loadMeasurement(() => importCatalogEntry(entry), true)} onUpload={() => measureInput.current?.click()}/>
+        onImport={entry => loadMeasurement(() => importCatalogEntry(entry), true)} onUpload={() => measureInput.current?.click()}
+        onEdit={() => navigateFresh("/shootout?tab=measurements")} canEdit={row => savedMeasurements().some(saved => saved.id === row.id)}
+        onDelete={removeMeasurement}/>
       <input ref={measureInput} hidden type="file" accept=".txt,.csv,text/plain,text/csv" aria-label="Import a headphone measurement" onChange={event => {
         const file = event.target.files?.[0]; event.target.value = "";
         if (file) void loadMeasurement(async () => {

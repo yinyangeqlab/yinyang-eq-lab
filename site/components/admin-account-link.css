@@ -1,9 +1,9 @@
 .site-data-footer .welcome-admin-link {
   display:inline-flex;align-items:center;gap:6px;flex:none;min-height:40px;
-  padding:6px 10px;border:1px solid #25343a;border-radius:6px;
-  background:#070c0f;color:#a4b9bf;font-size:12px;white-space:nowrap;text-decoration:none;
+  padding:6px 10px;border:1px solid var(--yy-line);border-radius:6px;
+  background:var(--yy-glass);color:var(--yy-text-dim);font-size:12px;white-space:nowrap;text-decoration:none;
 }
-.site-data-footer .welcome-admin-link:hover { color:#d1edf4;border-color:#43575d; }
+.site-data-footer .welcome-admin-link:hover { color:var(--yy-text);border-color:var(--yy-line); }
 .welcome-admin-link svg { width:14px;height:14px;stroke-width:1.6; }
 
 /* Persistent session signal; no hover or animation is required to see it. */
@@ -12,10 +12,10 @@
 .topbar .owner-utility-link.admin-session-active {
   border-color:#67b9f7;
   background:linear-gradient(140deg,#102c48,#091827);
-  color:#d4edff;
+  color:var(--yy-text);
   box-shadow:0 0 0 1px #7ec8ff26,0 0 12px #419dff66,0 0 25px #388cff38,inset 0 0 9px #4ba8ff1c;
 }
 .admin-session-link.admin-session-active svg { color:#9bd8ff; filter:drop-shadow(0 0 4px #59b7ff); }
-.admin-session-link.admin-session-active:focus-visible { outline:2px solid #9bd8ff; outline-offset:4px; }
+.admin-session-link.admin-session-active:focus-visible { outline:2px solid var(--yy-accent); outline-offset:4px; }
 .admin-session-link.admin-session-active:hover { box-shadow:0 0 0 1px #9bd8ff50,0 0 16px #419dff88,0 0 28px #388cff55,inset 0 0 9px #4ba8ff26; }
 @media(forced-colors:active) { .admin-session-link.admin-session-active { outline:2px solid Highlight; } }

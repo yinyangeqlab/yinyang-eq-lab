@@ -7,7 +7,7 @@ export const releaseInfo = {
     label: "update103",
     commit: "e5399cb869d1b7626f2abf779083d3b1f8c9a50a",
   },
-  build: { update: 262, preview: 0, basedOn: 261, date: "2026-12-13" },
+  build: { update: 263, preview: 0, basedOn: 262, date: "2026-12-14" },
 } as const;
 
 export const updateLabel = `update${releaseInfo.build.update}`;

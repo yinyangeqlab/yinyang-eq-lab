@@ -1,7 +1,7 @@
 # Current release — update261 A homepage that explains what you can do here
 
 <!-- release-state:start -->
-Recorded deployment: **update261**, source `5af04ffd2135ad020450de2a8a5473b41705ada1`.
+Recorded deployment: **update262**, source `c7de9a1883ea2f110f57989e5bc2627deabfef4f`.
 Current maintenance, publication and recovery status: [LIVE_STATE.md](deployment/LIVE_STATE.md).
 <!-- release-state:end -->
 

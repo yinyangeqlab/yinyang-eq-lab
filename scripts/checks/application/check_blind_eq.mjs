@@ -101,6 +101,32 @@ for (const file of ['site/app/eq-compare/page.tsx', 'site/components/blind-eq-ed
   const content = readFileSync(new URL('../../../' + file, import.meta.url), 'utf8');
   check(!/(?:localStorage|sessionStorage)\.(?:setItem|removeItem)|fetch\(/.test(content), `${file} never persists or sends presets/results`);
 }
+// Curve cards on Compare EQs (owner, 2026-12-12). The curve is the summed filter gain without the preamp, both
+// sides share one scale, and nothing about an EQ reaches the card while listening blind.
+{
+  const curveSource = readFileSync(new URL('../../../site/lib/eq-curve.ts', import.meta.url), 'utf8');
+  const curveCode = ts.transpileModule(curveSource, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText
+    .replace('"./peq-preset"', JSON.stringify(new URL('../../../site/lib/peq-preset.ts', import.meta.url).href));
+  const { eqCurvePoints, eqCurveSpan, eqCurveChannelsDiffer, eqCurveX } = await import('data:text/javascript;base64,' + Buffer.from(curveCode).toString('base64'));
+  const one = (filters, preampDb = 0) => ({ name: 'Synthetic', channels: [{ preampDb, filters }, { preampDb, filters: filters.map(f => ({ ...f })) }] });
+  const flat = one([]);
+  check(eqCurvePoints(flat, 0).every(([, db]) => db === 0) && eqCurveSpan([flat, null]) === 12, 'An EQ without filters draws a flat line on the default ±12 dB scale');
+  const peak = eqCurvePoints(one([{ type: 'PK', hz: 1000, gain: 4, q: 2 }], -6), 0);
+  check(Math.abs(peak.find(([hz]) => hz === 1000)[1] - 4) < .01, 'The curve shows the filter gain and leaves out the preamp');
+  check(peak[0][0] === 20 && peak.at(-1)[0] === 20000 && peak.every(([hz], i) => !i || hz > peak[i - 1][0]), 'The curve runs from 20 Hz to 20 kHz in order');
+  const narrow = one([{ type: 'PK', hz: 6123, gain: -9, q: 20 }]);
+  check(Math.abs(Math.min(...eqCurvePoints(narrow, 0).map(([, db]) => db)) + 9) < .01, 'A narrow cut keeps its full depth');
+  check(eqCurveSpan([narrow]) === 12 && eqCurveSpan([one([{ type: 'LSC', hz: 100, gain: 13, q: .7 }]), narrow]) === 18, 'Both sides share one scale that grows in 6 dB steps');
+  check(eqCurveSpan([one([{ type: 'PK', hz: 1000, gain: 24, q: 1 }, { type: 'PK', hz: 1000, gain: 24, q: 1 }])]) === 30, 'The scale stops at ±30 dB');
+  check(!eqCurveChannelsDiffer(flat) && !eqCurveChannelsDiffer(narrow), 'Matching channels draw one line');
+  check(eqCurveChannelsDiffer({ name: 'Stereo', channels: [{ preampDb: 0, filters: [{ type: 'PK', hz: 70, gain: 1, q: 1 }] }, { preampDb: 0, filters: [{ type: 'HSC', hz: 4000, gain: -2, q: .9 }] }] }), 'A preset with separate Left and Right filters draws both');
+  check(eqCurveX(20) === 0 && Math.abs(eqCurveX(20000) - 1) < 1e-12 && Math.abs(eqCurveX(632.4555320336759) - .5) < 1e-9, 'Frequencies sit on a log axis');
+  const comparePage = readFileSync(new URL('../../../site/app/eq-compare/page.tsx', import.meta.url), 'utf8');
+  check(comparePage.includes('<EqCurve preset={blind ? undefined : slot?.preset} span={curveSpan} hidden={blind}/>')
+    && comparePage.includes('const curveSpan = blind ? 12 : eqCurveSpan(slots.map(slot => slot?.preset));'), 'Listening blind passes no preset and no scale to the curve cards');
+  const curveCard = readFileSync(new URL('../../../site/app/eq-compare/eq-curve.tsx', import.meta.url), 'utf8');
+  check(curveCard.includes('aria-hidden="true"') && /state === "curve" && <>/.test(curveCard), 'The curve is decorative inside the Listen button and its scale labels appear only with a curve');
+}
 // Exercise the real import handler and initial form, including automatic opt-in
 // to separate preamps only when an imported preset actually needs them.
 const editorSource = readFileSync(new URL('../../../site/components/blind-eq-editor.tsx', import.meta.url), 'utf8');

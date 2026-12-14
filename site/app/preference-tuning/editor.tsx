@@ -44,6 +44,7 @@ import { measurementResponsePoints, tuningResponsePlot } from "@/lib/eq-response
 import { channelMatchWav, downloadLocalFile, downloadChannelMatch } from "@/lib/channel-match-export";
 import MusicTrackPicker from "@/components/music-track-picker";
 import PlaybackEdgeToggle from "@/components/playback-edge-toggle";
+import PlayButton from "@/components/play-button";
 import TrackWaveform from "@/components/track-waveform";
 import { analyzeTrack, type TrackAnalysis } from "@/lib/loudness";
 import { blindEqHref } from "@/lib/blind-eq";
@@ -2004,7 +2005,7 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
   const bypassLabel = channelMatchOn ? "EQ off" : "EQ off · original sound";
   const listenNote = <p className="pt-listen-note" id="pt-listening-status" role="status" data-comparing={comparing || editLocked}>{!eqAvailable ? (unavailableReason || "Load the selected target before listening.") : !eqOn ? (channelMatchOn ? "EQ is off. Channel match is on." : "EQ is off. You’re hearing the original sound.") : comparing ? "Hearing the starting sound. Your changes are paused." : auditionSlot ? `Hearing ${heardLabel}. Editing is paused; your tuning is unchanged.` : tweaksChanged ? "Hearing your tuning. Switch to Starting sound to compare." : snapshots.length ? "No changes yet. Move a slider or drag the graph, or listen to a snapshot." : "No changes yet. Move a slider or drag the graph, then compare."}</p>;
   const transport = <div className={`pt-transport pt-strip${playing ? " is-playing" : ""}`} id="tuning-listen" role="group" aria-label="Playback and comparison">
-    <button type="button" className="deck-play" id="saved-eq-listening" aria-label={playing ? "Pause music" : "Play music"}
+    <PlayButton className="pt-transport-play" id="saved-eq-listening" playing={playing} aria-label={playing ? "Pause music" : "Play music"}
       disabled={!axisLoaded || (!playing && (!eqAvailable || preparingEq)) || (!audioUrl && !curatedMusic.length)}
       title={playing ? "Pause music" : audioUrl ? "Play music" : "Play music · starts a random library song"}
       onClick={() => { if (!audioUrl) playRandomCurated(); else if (media.current?.paused) void play(); else stop(); }}/>
@@ -2563,10 +2564,11 @@ export default function TuningEditor({ visible = true }: { visible?: boolean }) 
           dynamicRangeDisabled={!dynamicsReady}
           placeholder="Preparing waveform…"
         />}
-        <button
-          type="button"
+        <PlayButton
           className="deck-play"
-          aria-label={playing ? "Pause Tuning music" : "Play Tuning music"}
+          playing={playing}
+          playLabel="Play Tuning music"
+          pauseLabel="Pause Tuning music"
           title={`${playing ? "Pause" : "Play"} Tuning music · ${audioName}`}
           disabled={!playing && (!eqAvailable || preparingEq)}
           onClick={() => { if (media.current?.paused) void play(); else stop(); }}

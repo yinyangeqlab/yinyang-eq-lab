@@ -132,7 +132,7 @@
   }
 }
 .shootout-ballot button.shootout-vote:focus-visible {
-  outline: 2px solid light-dark(var(--workbench-teal), #a9f0e4);
+  outline: 2px solid var(--workbench-teal);
   outline-offset: 3px;
 }
 @container ballot (max-width: 21rem) {

@@ -13,6 +13,8 @@ import { listeningPool } from "@/lib/music-catalog";
 import { parseMeasurement } from "@/lib/measurement";
 import { measurementChannelMatch, readLibraryEqs, type LibraryEq } from "@/lib/music-library-eq";
 import { savedEqToBlindPreset, type EqPreset } from "@/lib/blind-eq";
+import { eqCurveSpan } from "@/lib/eq-curve";
+import EqCurve from "./eq-curve";
 import ComparePicker, { type Device, type Loaded, type Picker } from "./picker";
 import { ComparisonAudio, original, type Side, type Song } from "./audio";
 import "./quick-compare.css";
@@ -28,7 +30,7 @@ function savedDevices(eqs: LibraryEq[]) {
     for (const raw of JSON.parse(localStorage.getItem("target-lab-measurements") || "[]")) {
       try {
         const m = parseMeasurement(raw);
-        devices.push({ id: m.id, name: m.device || m.name, detail: m.name, match: measurementChannelMatch(m) });
+        devices.push({ id: m.id, name: m.device || m.name, detail: m.name, match: measurementChannelMatch(m), saved: true });
       } catch { /* Older incomplete entries may still have a headphone name on the EQ. */ }
     }
   } catch { /* Device storage is optional for TXT uploads. */ }
@@ -181,11 +183,13 @@ export default function EqCompare() {
   const transportSide = slots[order[selectedSide]] ? selectedSide : slots[order[0]] ? 0 : slots[order[1]] ? 1 : selectedSide;
   const playDisabled = slots.every(slot => !slot);
   const inProgress = playing !== null || pending !== null;
+  // Both cards share one vertical scale. While listening blind no preset reaches the curve at all.
+  const curveSpan = blind ? 12 : eqCurveSpan(slots.map(slot => slot?.preset));
   const mismatch = device && slots.some(item => item?.eq?.headphone && item.eq.measurementId !== device.id && item.eq.headphone.toLowerCase() !== device.name.toLowerCase());
 
   return <div className="blind-eq-page quick-compare"><main inert={Boolean(reminder)}>
     <h1>Compare EQs</h1>
-    <p className="quick-intro">Load an EQ on each side. Tap A or B to switch while the song plays.</p>
+    <p className="quick-intro">Load an EQ on each side. Tap A or B to switch while the song plays. Each card shows its EQ curve.</p>
     <div className="quick-setup">
       <button id="quick-headphones" className="quick-device" onClick={() => setPicker({ kind: "headphones" })}><Headphones size={19}/><span>{device?.name || "Choose headphones"}</span><ChevronDown size={15}/></button>
       <button className="quick-blind" aria-pressed={blind} disabled={!slots[0] || !slots[1]} onClick={toggleBlind}>
@@ -207,9 +211,11 @@ export default function EqCompare() {
     <div className="quick-decks">
       {sides.map(side => {
         const letter = nameOf(side), slot = slots[order[side]], isPlaying = playing === side;
-        return <section key={side} className="quick-deck" data-side={letter} data-playing={isPlaying} aria-label={`Side ${letter}`}>
-          <h2><button type="button" className="quick-side" aria-label={`Listen to ${letter}`} aria-pressed={Boolean(slot) && transportSide === side} onClick={() => { if (playing !== side && pending !== side) requestListen(side); }}>
-            <span className="quick-letter">{letter}</span>{slot && transportSide === side && <span className="quick-side-state">{isPlaying ? "Playing" : "Selected"}</span>}
+        const selected = Boolean(slot) && transportSide === side;
+        return <section key={side} className="quick-deck" data-side={letter} data-playing={isPlaying} data-selected={selected} aria-label={`Side ${letter}`}>
+          <h2><button type="button" className="quick-side" aria-label={`Listen to ${letter}`} aria-pressed={selected} onClick={() => { if (playing !== side && pending !== side) requestListen(side); }}>
+            <span className="quick-side-head"><span className="quick-letter">{letter}</span>{selected && <span className="quick-side-state">{isPlaying ? "Playing" : "Selected"}</span>}</span>
+            <EqCurve preset={blind ? undefined : slot?.preset} span={curveSpan} hidden={blind}/>
           </button></h2>
           {blind ? <div className="quick-preset quick-hidden"><AudioLines size={16}/> Hidden EQ</div> :
             <button type="button" className="quick-preset" aria-label={`Load EQ on ${letter}${slot ? ", " + slot.preset.name : ""}`} onClick={() => setPicker({ kind: "eq", side })}>
@@ -220,10 +226,10 @@ export default function EqCompare() {
     </div>
     <section className="quick-bar" aria-label="Shared song player">
       <div className="quick-transport">
+        <PlayButton className="quick-transport-playbtn" playing={inProgress} disabled={playDisabled} aria-describedby={playDisabled ? "quick-play-reason" : undefined} playLabel={`Play with EQ ${nameOf(transportSide)}`} pauseLabel="Pause playback" onClick={() => { if (inProgress) { playRequest.current++; audio.current?.stop(); setPlaying(null); setPending(null); } else requestListen(transportSide); }}/>
         <button type="button" className="quick-song" aria-label={`Choose song, ${song.title}`} onClick={() => setPicker({ kind: "song" })}>
           <Music2 size={18}/><span><strong>{musicDisplayTitle(song.title)}</strong><small>{song.artist}</small></span><ChevronDown size={14}/>
         </button>
-        <PlayButton className="quick-transport-playbtn" playing={inProgress} disabled={playDisabled} aria-describedby={playDisabled ? "quick-play-reason" : undefined} playLabel={`Play with EQ ${nameOf(transportSide)}`} pauseLabel="Pause playback" onClick={() => { if (inProgress) { playRequest.current++; audio.current?.stop(); setPlaying(null); setPending(null); } else requestListen(transportSide); }}/>
       </div>
       {playDisabled && <p className="quick-play-reason" id="quick-play-reason">Load an EQ on either side to play.</p>}
       <TrackWaveform compact maxPixelRatio={4} hideZoom hideHeading analysis={waveform} sourceUrl={song.url} position={position} duration={duration} playing={playing !== null} getPlaybackPosition={() => audio.current?.player.time ?? cursor.current} onSeek={seek} dynamicRange={0} onDynamicRangeChange={() => {}} placeholder="Loading waveform…"/>
@@ -248,7 +254,8 @@ export default function EqCompare() {
     {error && <p role="alert" className="quick-error">{error}</p>}
     {picker && <ComparePicker picker={picker} devices={devices} saved={saved} songs={lastLocal ? [lastLocal, ...songs] : songs} onClose={() => setPicker(null)} onSong={chooseSong}
       onEq={value => { if (picker.kind === "eq") choosePreset(picker.side, value); }}
-      onDevice={next => { newSession(); setDevice(next); setUseCorrection(true); setPicker(null); }}/>}
+      onDevice={next => { newSession(); setDevice(next); setUseCorrection(true); setPicker(null); }}
+      onRemoveDevice={removed => { setDevices(current => current.filter(row => row.id !== removed.id)); if (device?.id === removed.id) { newSession(); setDevice(null); } }}/>}
   </main>
     {reminder && <BeforeYouListen comparisonSession skip={skipDraft} onSkipChange={setSkipDraft}
       onCancel={() => setReminder(null)} onReady={() => {

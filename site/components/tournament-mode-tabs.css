@@ -1,13 +1,13 @@
 /* Keep the existing mode palette and footprint, with the header links' soft aura. */
 .shell .tournament-modes .tournament-mode {
   --mode-glow:#7ccbc8;
-  --mode-surface:light-dark(var(--workbench-soft), #173032);
+  --mode-surface:var(--workbench-soft);
   position:relative;
   isolation:isolate;
   transition:background .08s,border-color .08s,box-shadow .08s,color .08s,transform .08s;
 }
-.shell .tournament-modes .mode-personal { --mode-glow:#e4c376;--mode-surface:light-dark(var(--workbench-amber-wash), #302b1a); }
-.shell .tournament-modes .mode-open { --mode-glow:#a4bdca;--mode-surface:light-dark(var(--workbench-soft), #202b33); }
+.shell .tournament-modes .mode-personal { --mode-glow:#e4c376;--mode-surface:var(--workbench-amber-wash); }
+.shell .tournament-modes .mode-open { --mode-glow:#a4bdca;--mode-surface:var(--workbench-soft); }
 .tournament-mode>svg { position:relative;transition:filter .08s,transform .08s; }
 .mode-hover-halo,.mode-hover-ripple,.mode-hover-spark { position:absolute;pointer-events:none;opacity:0; }
 .mode-hover-halo { z-index:-1;inset:-9px;border-radius:20px;background:radial-gradient(ellipse at 30% 70%,color-mix(in srgb,var(--mode-glow) 26%,transparent),transparent 72%);filter:blur(8px);transition:opacity .08s; }
@@ -21,7 +21,7 @@
 @media(hover:hover) and (pointer:fine) {
   .shell .tournament-modes .tournament-mode:hover {
     border-color:var(--mode-glow);
-    background:linear-gradient(125deg,var(--mode-surface),color-mix(in srgb,var(--mode-surface) 60%,light-dark(var(--workbench-surface), #0c1216)));
+    background:linear-gradient(125deg,var(--mode-surface),color-mix(in srgb,var(--mode-surface) 60%,var(--workbench-surface)));
     box-shadow:0 0 19px color-mix(in srgb,var(--mode-glow) 23%,transparent),inset 0 1px #ffffff14,inset 0 -2px color-mix(in srgb,var(--mode-glow) 70%,transparent);
     transform:translateY(-2px);
   }
@@ -33,7 +33,7 @@
 }
 .shell .tournament-modes .tournament-mode:focus-visible {
   border-color:var(--mode-glow);
-  background:linear-gradient(125deg,var(--mode-surface),color-mix(in srgb,var(--mode-surface) 60%,light-dark(var(--workbench-surface), #0c1216)));
+  background:linear-gradient(125deg,var(--mode-surface),color-mix(in srgb,var(--mode-surface) 60%,var(--workbench-surface)));
   box-shadow:0 0 19px color-mix(in srgb,var(--mode-glow) 23%,transparent),inset 0 1px #ffffff14,inset 0 -2px color-mix(in srgb,var(--mode-glow) 70%,transparent);
   transform:translateY(-2px);
 }
@@ -88,4 +88,4 @@
   text-align: start;
   white-space: normal;
 }
-.shell .tournament-modes .mode-eq { --mode-glow:#b694e5; --mode-surface:light-dark(var(--workbench-soft), #202039); }
+.shell .tournament-modes .mode-eq { --mode-glow:#b694e5; --mode-surface:var(--workbench-soft); }

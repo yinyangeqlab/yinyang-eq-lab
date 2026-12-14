@@ -45,7 +45,7 @@ export default function SiteChrome({ children }: { children: ReactNode }) {
     <AppShell privateComparison={comparison} helpControl={helpControl} helpPanel={helpPanel}>
       {!comparison && <><ServiceWarningPopup /><TuningSession pathname={pathname} /></>}
       {children}
-      {!comparison && <SiteDataFooter />}
+      {!comparison && <SiteDataFooter pathname={pathname} />}
     </AppShell>
   </>}</WithSiteHelp>;
 }

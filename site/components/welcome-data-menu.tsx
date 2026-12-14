@@ -18,7 +18,7 @@ const groups = [
   { heading: "Help", links: [
     { href: "/shortcuts", label: "Help & hotkeys", Icon: Keyboard, color: "amber" },
   ] },
-  { heading: "More", links: [
+  { heading: "Downloads", links: [
     { href: "/android", label: "Android apps", Icon: Smartphone, color: "blue" },
     { href: "/miscellaneous#wallpapers", label: "Wallpapers", Icon: ImageIcon, color: "violet" },
   ] },

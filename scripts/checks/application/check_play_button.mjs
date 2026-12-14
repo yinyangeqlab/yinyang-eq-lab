@@ -1,4 +1,4 @@
-// One Play button across the site (owner's choice A, 2026-12-09): a filled mint circle from
+// One Play button across the site (owner's choice A, 2026-12-09; neutral fill since 2026-12-12): a filled circle from
 // site/components/play-button.tsx. Source-level check; no browser.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -13,7 +13,7 @@ assert.match(button, /data-playing=\{playing \|\| undefined\}/);
 assert.match(button, /type = "button"/);
 const css = read("site/components/play-button.css");
 assert.match(css, /border-radius: 50%/);
-assert.match(css, /background: var\(--yy-accent, #8ee6d4\)/, "mint fill with a fallback for pages without the kit theme");
+assert.match(css, /background: var\(--yy-text, #f1f3f7\); color: var\(--yy-bg, #090b10\)/, "neutral fill (owner, 2026-12-12) with a fallback for pages without the kit theme");
 assert.match(css, /\.yy-playbtn\.yy-playbtn\[data-size="lg"\] \{ --play-size: 64px; \}/);
 assert.match(css, /\.yy-playbtn\.yy-playbtn\[data-size="sm"\] \{ --play-size: 32px; \}/);
 assert.match(css, /\.yy-playbtn\.yy-playbtn\.yy-playbtn:focus-visible \{ outline: none; box-shadow: 0 0 0 2px/, "visible focus ring that outranks the site-wide .alpha-app focus outline");
@@ -43,9 +43,12 @@ assert.doesNotMatch(homeCss, /#transport\{width:44px/, "old outlined homepage ci
 assert.doesNotMatch(homeCss, /#transport, \.sample-reveal-toggle/, "light-theme outline rules no longer target Play");
 assert.match(read("site/components/first-listen/audio.js"), /toggleAttribute\('data-playing'/, "homepage script still marks playing for the pause icon");
 
-console.log("Play button passed: shared mint circle (lg/md/sm, focus, reduced motion) used by Listen, the shared transport, guided tuning, ear tuning, the embed, Compare EQs, the Community player and the homepage sample.");
+console.log("Play button passed: shared neutral circle (lg/md/sm, focus, reduced motion) used by Listen, the shared transport, guided tuning, ear tuning, Personal EQ tuning, the embed, Compare EQs, the Community player and the homepage sample.");
 
-assert.match(read("site/app/eq-compare/quick-compare.css"), /\.quick-transport \.yy-playbtn\.yy-playbtn \{ margin-inline-start: auto; \}/, "Compare EQs keeps Play to the right of the song");
+// Play leads every player row (owner, 2026-12-12, "correct placement of play buttons"): on Compare EQs it comes before the song, in the markup too, so focus order matches.
+assert.match(read("site/app/eq-compare/quick-compare.css"), /\.quick-transport \.yy-playbtn\.yy-playbtn \{ margin-inline-start: 0; \}/, "Compare EQs puts Play before the song");
+assert.match(read("site/app/eq-compare/page.tsx"), /<PlayButton className="quick-transport-playbtn"[^\n]*\n\s*<button type="button" className="quick-song"/, "Compare EQs: Play comes first in the markup");
+assert.match(read("site/app/preference-tuning/editor.tsx"), /<PlayButton className="pt-transport-play" id="saved-eq-listening" playing=\{playing\} aria-label=\{playing \? "Pause music" : "Play music"\}/, "Personal EQ tuning uses the shared Play button");
 assert.match(read("site/app/eq-compare/page.tsx"), /Load an EQ on either side to play\./, "disabled Play explains why (Codex R2)");
 assert.doesNotMatch(read("site/components/music-panel.tsx"), /className="deck-play"/, "the old player no longer draws its own Play button");
 assert.match(read("site/app/globals.css"), /\n\.music-panel-host \.playback-transport > button:not\(\.yy-playbtn\),/, "the old player's button rules leave the shared Play circle alone");

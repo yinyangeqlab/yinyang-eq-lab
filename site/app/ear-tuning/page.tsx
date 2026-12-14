@@ -412,7 +412,8 @@ export default function EarTuningPage() {
   return <><main className="ear-tool">
     <header className="ear-intro">
       <h1>Peak &amp; dip finder</h1>
-      <p>Find peaks that sound too strong and dips that sound too quiet. Try an adjustment and check it with music you know.</p>
+      <p className="ear-order"><strong>Use this last, not to start an EQ.</strong> Start with a target for your headphones in <Link href="/preference-tuning">Personal EQ tuning</Link> and adjust it there. Come here afterwards, only for a narrow resonance peak or sibilance you still hear.</p>
+      <p>Find a peak that sounds too strong, try a small cut and check it with music you know. Dips can be marked too, but treat them with caution.</p>
       <p><a href="/glossary/methodology#peak-dip-finder">Peak &amp; dip finder methodology</a></p>
       <div className="ear-safety">
         <p><strong>Start low and listen briefly.</strong> Consider skipping the sound tests if you have tinnitus, sound sensitivity, or an elevated risk of hearing damage.</p>

@@ -22,38 +22,47 @@ function renderPage(content, status = 200, refresh = false, invites = true) {
   const nonce=token();
   // Keep same-origin form Origin headers usable for CSRF checks. A no-referrer
   // policy made Chromium submit these navigation POSTs with Origin: null.
-  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">${refresh ? '<meta http-equiv="refresh" content="10">' : ""}<title>Link a browser | YinYang EQ</title><style>
-  html{color-scheme:dark;background:#081318;color:#e7f1f4}
-  body{margin:0;font:16px/1.55 system-ui,sans-serif}
+  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">${refresh ? '<meta http-equiv="refresh" content="10">' : ""}<title>Link a browser | YinYang EQ</title><script nonce="${nonce}">try{if(JSON.parse(localStorage.getItem("yinyang-display-preferences")||"{}").siteTheme==="light")document.documentElement.dataset.siteTheme="light"}catch{}</script><style>
+  /* The theme kit's colours, type and shapes (site/components/kit/theme.css), inlined: this page allows only inline styles. */
+  @font-face{font-family:"YinYang UI";src:url("/sample-assets/Barlow-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+  @font-face{font-family:"YinYang UI";src:url("/sample-assets/Barlow-SemiBold.ttf") format("truetype");font-weight:600 800;font-display:swap}
+  :root{color-scheme:dark;--bg:#090b10;--surface:rgb(255 255 255/.055);--line:rgb(255 255 255/.11);--line-strong:rgb(255 255 255/.2);--field:#141821;--text:#f1f3f7;--dim:#a8afbd;--accent:#8ee6d4;--accent-ink:#06231d;--warn:#e0b45c;--warn-soft:rgb(224 180 92/.1);--danger:#ff8a8a;--danger-soft:rgb(255 138 138/.08)}
+  html[data-site-theme=light]{color-scheme:light;--bg:#f3f5f8;--surface:rgb(255 255 255/.86);--line:rgb(16 24 40/.12);--line-strong:rgb(16 24 40/.24);--field:#fff;--text:#131722;--dim:#4a5262;--accent:#0f7a66;--accent-ink:#fff;--warn:#8a5a00;--warn-soft:#fff6e0;--danger:#b42318;--danger-soft:#fdecea}
+  html{background:var(--bg);color:var(--text)}
+  body{margin:0;font:16px/1.55 "YinYang UI","Barlow",system-ui,sans-serif}
   main{width:min(calc(100% - 32px),38rem);margin:clamp(1rem,6vh,4rem) auto 4rem}
-  nav{display:flex;gap:0 1rem;flex-wrap:wrap}
-  nav a{min-height:44px;align-content:center;font-size:.875rem}
-  h1{font-size:2rem;line-height:1.15;letter-spacing:-.025em;margin:1rem 0 .75rem}
-  h2{font-size:1.2rem;margin:1.6rem 0 .35rem}
-  p{color:#b7cbd2;margin:.55rem 0 1rem}
-  a{color:#92e4d2;text-underline-offset:3px}
-  form{margin:1rem 0;padding:1rem;border:1px solid #3b5962;background:#0d1e25;border-radius:12px}
-  article{border-top:1px solid #3b5962;padding-top:.75rem;margin-top:.75rem}
+  nav{display:flex;gap:0 1.25rem;flex-wrap:wrap}
+  nav a{min-height:44px;align-content:center;font-size:.875rem;color:var(--dim);text-decoration:none}
+  nav a:hover{color:var(--text)}
+  h1{font-size:1.75rem;line-height:1.15;font-weight:700;margin:1rem 0 .75rem}
+  h2{font-size:1.25rem;line-height:1.25;font-weight:600;margin:1.6rem 0 .35rem}
+  p{color:var(--dim);margin:.55rem 0 1rem}
+  strong{color:var(--text)}
+  a{color:var(--accent);text-underline-offset:3px}
+  form{margin:1rem 0;padding:1rem;border:1px solid var(--line);background:var(--surface);border-radius:16px}
+  article{border-top:1px solid var(--line);padding-top:.75rem;margin-top:.75rem}
   article form,form[data-action=create]{border:0;background:none;padding:0;margin:.45rem 0}
   label{display:block;margin-bottom:.4rem;overflow-wrap:anywhere}
-  input,button{font:inherit;box-sizing:border-box;max-width:100%;border-radius:8px}
-  input:not([type=checkbox]){display:block;width:min(100%,21rem);min-height:44px;margin:.3rem 0 .85rem;padding:9px;background:#081318;color:#e7f1f4;border:1px solid #607983}
-  button{min-height:44px;padding:8px 14px;margin:.45rem 0;background:#92e4d2;color:#08261f;border:1px solid transparent;cursor:pointer;font-weight:620}
-  button:not(:disabled):hover{background:#b2eedf}
-  button:disabled{opacity:.55;cursor:wait}
-  form[data-action=cancel] button{color:#bddad9;background:transparent;border-color:#537478}
-  :focus-visible{outline:2px solid #a5e9db;outline-offset:3px}
-  code{display:inline-block;padding:.4rem .65rem;background:#0d1e25;border:1px solid #3b5962;border-radius:8px;color:#b0ecdd;font-size:1.5rem;letter-spacing:.1em;overflow-wrap:anywhere;user-select:all}
-  details{margin:.85rem 0}summary{min-height:44px;align-content:center;cursor:pointer;color:#bddad9}
-  .sync-warning{border-color:#bf9954;background:#241e12}
+  input,button{font:inherit;box-sizing:border-box;max-width:100%}
+  input:not([type=checkbox]){display:block;width:min(100%,21rem);min-height:44px;margin:.3rem 0 .85rem;padding:9px 12px;background:var(--field);color:var(--text);border:1px solid var(--line-strong);border-radius:10px}
+  button{min-height:44px;padding:0 1rem;margin:.45rem 0;background:var(--accent);color:var(--accent-ink);border:1px solid transparent;border-radius:999px;cursor:pointer;font-weight:600}
+  button:not(:disabled):hover{filter:brightness(1.08)}
+  button:disabled{opacity:.45;cursor:wait}
+  form[data-action=cancel] button{color:var(--text);background:transparent;border-color:var(--line-strong)}
+  form[data-action=cancel] button:not(:disabled):hover{filter:none;background:var(--surface)}
+  :focus-visible{outline:none;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--accent)}
+  code{display:inline-block;padding:.4rem .65rem;background:var(--surface);border:1px solid var(--line);border-radius:10px;color:var(--text);font-size:1.5rem;letter-spacing:.1em;overflow-wrap:anywhere;user-select:all}
+  details{margin:.85rem 0}summary{min-height:44px;align-content:center;cursor:pointer;color:var(--dim)}
+  .sync-warning{margin:1rem 0;padding:.25rem 1rem .5rem;border:1px solid var(--warn);border-radius:16px;background:var(--warn-soft)}
+  .sync-warning h2{margin-top:.75rem}
   .sync-consent{display:flex;gap:.65rem;align-items:flex-start}
-  input[type=checkbox]{width:20px;height:20px;flex:none;margin:.18rem 0 0;accent-color:#92e4d2}
-  #sync-error{padding:14px;border:1px solid #bf7575;color:#ffd8d8}
+  input[type=checkbox]{width:20px;height:20px;flex:none;margin:.18rem 0 0;accent-color:var(--accent)}
+  #sync-error{padding:14px;border:1px solid var(--danger);border-radius:10px;background:var(--danger-soft);color:var(--text)}
   @media(max-width:360px){h1{font-size:1.65rem}}
   @media(min-width:2400px){html{--display-scale:1.15;zoom:var(--display-scale)}body{min-height:calc(100vh / var(--display-scale))}}
   @media(min-width:3200px){html{--display-scale:1.25}}
   @media(min-width:4800px){html{--display-scale:1.5}}
-</style></head><body><main><nav aria-label="Sync navigation"><a href="/account-sync">Sync &amp; devices</a><a href="/sync-recovery">Recover an account</a>${invites ? '<a href="/access">Invitation sign in</a>' : ""}</nav>${content}<p id="sync-error" role="alert" hidden></p><script nonce="${nonce}">${browserSyncScript()}</script></main></body></html>`, {status, headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Referrer-Policy":"strict-origin","X-Content-Type-Options":"nosniff","Content-Security-Policy":`default-src 'none'; script-src 'nonce-${nonce}'; connect-src 'self'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`}});
+</style></head><body><main><nav aria-label="Sync navigation"><a href="/account-sync">Sync &amp; devices</a><a href="/sync-recovery">Recover an account</a>${invites ? '<a href="/access">Invitation sign in</a>' : ""}</nav>${content}<p id="sync-error" role="alert" hidden></p><script nonce="${nonce}">${browserSyncScript()}</script></main></body></html>`, {status, headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Referrer-Policy":"strict-origin","X-Content-Type-Options":"nosniff","Content-Security-Policy":`default-src 'none'; script-src 'nonce-${nonce}'; connect-src 'self'; style-src 'unsafe-inline'; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`}});
 }
 const redirect = () => new Response(null, {status:303,headers:{Location:"/sync","Cache-Control":"no-store"}});
 async function limited(db, key, maximum) {

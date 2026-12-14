@@ -2,7 +2,8 @@
 .pt-map-heading,.pt-map-values { display:flex; justify-content:space-between; align-items:baseline; gap:.8rem; }
 .pt-map-heading h3,.pt-map p { margin:0; }
 .pt-map-heading span,.pt-map-grid>span,.pt-map #pt-map-help { font-size:.8rem; }
-.pt-map-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(80px,9.5rem) minmax(0,1fr); align-items:center; justify-items:center; gap:.4rem; }
+/* The side columns never get narrower than their longest word, so with large text the pad shrinks instead of pushing the labels out. */
+.pt-map-grid { display:grid; grid-template-columns:minmax(min-content,1fr) minmax(80px,9.5rem) minmax(min-content,1fr); align-items:center; justify-items:center; gap:.4rem; }
 .pt-map-top,.pt-map-bottom { grid-column:2; }
 .pt-map-left { grid-column:1; text-align:right; justify-self:end; }
 .pt-map-right { text-align:left; justify-self:start; }

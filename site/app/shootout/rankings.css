@@ -15,6 +15,8 @@
 
 .ranking-search {
   display: grid;
+  /* One column that may shrink: a search box's default width is 20 characters, which outgrows a phone at large text. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   max-width: 32rem;
   margin: 14px 0;

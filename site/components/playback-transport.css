@@ -1,24 +1,24 @@
-.unified-transport-shell{container:unified-transport/inline-size;min-width:0;color:light-dark(var(--workbench-teal), #d9e9ed)}
+.unified-transport-shell{container:unified-transport/inline-size;min-width:0;color:var(--workbench-teal-ink)}
 .unified-transport{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:10px 0;color:inherit}
 .unified-tools,.unified-end{display:flex;align-items:center;gap:7px;min-width:0}
 .unified-tools{grid-column:1;grid-row:1;flex-wrap:wrap}
 .unified-tools:empty{display:none}
 .unified-end{grid-column:3;grid-row:1;justify-content:flex-end}
-.unified-transport button:not(.yy-playbtn){display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:36px;min-height:40px;padding:6px;border:1px solid transparent;border-radius:7px;background:transparent;color:light-dark(var(--workbench-blue), #c0d7e0);cursor:pointer}
-.unified-transport button:not(.yy-playbtn):disabled{color:light-dark(var(--workbench-muted), #637d88);cursor:default}
+.unified-transport button:not(.yy-playbtn){display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:36px;min-height:40px;padding:6px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--workbench-blue-ink);cursor:pointer}
+.unified-transport button:not(.yy-playbtn):disabled{color:var(--workbench-muted);cursor:default}
 /* Play is the shared PlayButton (play-button.css): only its place in the grid is set here. */
 .unified-transport .unified-play{grid-column:2;grid-row:1;justify-self:center}
-.unified-transport-shell :focus-visible{outline:2px solid light-dark(var(--workbench-teal), #99d8c9);outline-offset:3px}
+.unified-transport-shell :focus-visible{outline:2px solid var(--workbench-teal);outline-offset:3px}
 .unified-zoom{display:flex;gap:3px;align-items:center;font-size:11px;font-variant-numeric:tabular-nums}
 .unified-zoom button{font-size:20px;min-width:26px}
-.unified-volume-control{position:static;display:grid;grid-template-columns:auto minmax(0,1fr) 4ch;align-items:center;gap:10px;box-sizing:border-box;width:100%;min-width:0;margin:0 0 8px;padding:8px 12px;font-size:11px;color:light-dark(var(--workbench-teal), #dfeef2);background:light-dark(var(--workbench-surface), #10212b);border:1px solid light-dark(var(--workbench-line), #3d5967);border-radius:7px}
-.unified-volume-control input{width:100%;min-width:0;min-height:28px;margin:0;accent-color:light-dark(var(--workbench-teal), #96c8d3)}
+.unified-volume-control{position:static;display:grid;grid-template-columns:auto minmax(0,1fr) 4ch;align-items:center;gap:10px;box-sizing:border-box;width:100%;min-width:0;margin:0 0 8px;padding:8px 12px;font-size:11px;color:var(--workbench-teal-ink);background:var(--workbench-surface);border:1px solid var(--workbench-line);border-radius:7px}
+.unified-volume-control input{width:100%;min-width:0;min-height:28px;margin:0;accent-color:var(--workbench-teal)}
 .unified-volume-control output{text-align:right;font-variant-numeric:tabular-nums}
-.unified-time{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font:500 11px/1.4 ui-monospace,monospace;color:light-dark(var(--workbench-blue), #abc3cf)}
+.unified-time{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font:500 11px/1.4 ui-monospace,monospace;color:var(--workbench-blue-ink)}
 .unified-now-playing{display:grid;gap:4px;min-width:0;padding:12px 0 4px}
-.unified-now-playing>span{font-size:9px;font-weight:700;letter-spacing:.13em;color:light-dark(var(--workbench-teal), #91b8c6)}
-.unified-now-playing strong{font-size:16px;font-weight:650;color:light-dark(var(--workbench-ink), #e7f3f5);overflow-wrap:anywhere}
-.unified-now-playing small{font-size:11px;color:light-dark(var(--workbench-muted), #adc1ca)}
+.unified-now-playing>span{font-size:9px;font-weight:700;letter-spacing:.13em;color:var(--workbench-teal)}
+.unified-now-playing strong{font-size:16px;font-weight:650;color:var(--workbench-ink);overflow-wrap:anywhere}
+.unified-now-playing small{font-size:11px;color:var(--workbench-muted)}
 .unified-tools>button{width:auto;font-size:11px;white-space:nowrap}
 .library-player .unified-now-playing strong{font-size:13px}
 .library-player .unified-transport{padding-block:4px}

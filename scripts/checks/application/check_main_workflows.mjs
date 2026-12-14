@@ -314,6 +314,51 @@ console.log(`PASS ${checks} main workflow regressions: actual Tuning, music vote
  input().props.onFocus({currentTarget:{select(){}}});h.render();
  h.find(n=>n.type==='button'&&n.props['aria-label']==='Edit Sennheiser HD 600').props.onClick();h.render();check(edited==='own'&&!all(h.tree,n=>n.props?.className==='headphone-search-results').length,'Saved-row Edit retains the original action and closes search results');
  h.find(n=>n.type==='button'&&n.props['aria-label']==='Clear selected headphones').props.onClick();h.render();check(cleared&&!all(h.tree,n=>n.props?.className==='headphone-search-results').length,'The integrated clear-selection control keeps its action and closes search results');
+ // Owner, 2026-12-12: every headphone search lists the listener's own headphones first, with Edit and Remove,
+ // and Remove asks first in a dialog that says it is permanent.
+ for(const tuningSearch of [false,true]){
+  const removed=[];
+  const mine=[{id:'own',name:'Sennheiser HD 600',device:'HD 600',source:'Synthetic',rig:'Fixture',type:'oe',origin:'upload'},{id:'kept',name:'Session only',device:'Session',source:'Synthetic',rig:'Fixture',type:'ie',origin:'upload',researchContributionId:'r1'}];
+  const p=mount('site/components/headphone-picker.tsx',{props:{tuningSearch,rows:mine,selectedId:'',headphoneType:'oe',onType(){},onSelect(){},onClear(){},onImport:async()=>{},onUpload(){},onEdit(){},canEdit:row=>row.id==='own',onDelete:id=>removed.push(id)},globals:{requestAnimationFrame(){},fetch:async()=>({ok:true,json:async()=>({entries:[{name:'Index model',path:'index.txt',type:'oe',source:'Synthetic source'}]})})}});
+  const search=()=>p.find(n=>n.type==='input'&&n.props.type==='search');
+  search().props.onFocus({currentTarget:{select(){}}});await flush();p.render();
+  const region=p.find(n=>n.props?.className==='headphone-search-results');
+  const options=all(region,n=>n.type==='button'&&n.props['data-measurement-option']!==undefined).map(text);
+  check(text(all(region,n=>n.type==='strong')[0])==='Your headphones'&&options[0].startsWith('Sennheiser HD 600')&&options[1].startsWith('Session only')&&options[2].startsWith('Index model'),`Your headphones come before the index in ${tuningSearch?'tuning':'listening'} search, whatever the type filter`);
+  check(all(region,n=>n.props?.['aria-label']==='Edit Sennheiser HD 600').length===1&&all(region,n=>n.props?.['aria-label']==='Edit Session only').length===0,'Edit appears only on rows the page can open in an editor');
+  check(!all(p.tree,n=>n.type==='dialog').length,'No removal dialog before Remove is pressed');
+  p.find(n=>n.type==='button'&&n.props['aria-label']==='Remove Session only').props.onClick();p.render();
+  const dialog=()=>all(p.tree,n=>n.type==='dialog')[0];
+  check(!removed.length&&/^Remove Session only\?/.test(text(dialog()))&&/This is permanent\./.test(text(dialog()))&&/cannot be restored/.test(text(dialog()))&&/contributed to research is not affected/.test(text(dialog())),'Remove asks first and says the removal is permanent');
+  dialog().props.onClose();p.render();
+  check(!removed.length&&!dialog(),'Cancelling keeps the headphone');
+  p.find(n=>n.type==='button'&&n.props['aria-label']==='Remove Sennheiser HD 600').props.onClick();p.render();
+  check(!/contributed to research/.test(text(dialog())),'The research note appears only for a contributed measurement');
+  all(dialog(),n=>n.type==='button'&&text(n)==='Remove permanently')[0].props.onClick();p.render();
+  check(removed.join()==='own'&&!dialog(),'Remove permanently removes that one headphone');
+  p.unmount();
+ }
+ check(!/window\.confirm/.test(fs.readFileSync('site/components/headphone-picker.tsx','utf8')),'The headphone search no longer uses the browser confirm box');
+ const comparePicker=fs.readFileSync('site/app/eq-compare/picker.tsx','utf8');
+ check(/row\.device\?\.saved \?/.test(comparePicker)&&comparePicker.includes('aria-label={`Edit ${row.title}`}')&&comparePicker.includes('onClick={() => setRemoving(row.device!)}')&&comparePicker.includes('This is permanent.')&&/if \(!removeSavedMeasurement\(device\.id\)\)/.test(comparePicker),'Compare EQs lists saved headphones with Edit and a confirmed Remove');
+ check(fs.readFileSync('site/app/preference-tuning/tuning-baseline-picker.tsx','utf8').includes('onDelete={removeMeasurement}'),'Guided tuning can remove a headphone from its search');
+ // The Headphones page list and the tuning page's measurement editor use the same dialog.
+ for(const embedded of [true,false]){
+  const removed=[];
+  const saved=[{id:'m1',name:'Fixture one',device:'One',type:'oe',rig:'Fixture',fit:'',notes:'',source:'one.txt',origin:'upload',points:[[20,70],[20000,70]]},{id:'m2',name:'Fixture two',device:'Two',type:'ie',rig:'Fixture',fit:'',notes:'',source:'two.txt',origin:'upload',points:[[20,70],[20000,70]],researchContributionId:'r2'}];
+  const m=mount('site/components/measurement-manager.tsx',{props:{embedded,rows:saved,selectedId:'',onAdd(){},onUpdate(){},onDelete:id=>removed.push(id),onSelect(){}}});
+  const dialog=()=>all(m.tree,n=>n.type==='dialog')[0];
+  check(!dialog(),'The measurement list shows no removal dialog until Remove is pressed');
+  m.find(n=>n.type==='button'&&n.props['aria-label']==='Remove Fixture two').props.onClick();m.render();
+  check(!removed.length&&/^Remove Fixture two\?/.test(text(dialog()))&&/This is permanent\./.test(text(dialog()))&&/cannot be restored/.test(text(dialog()))&&/contributed to research is not affected/.test(text(dialog())),`The ${embedded?'Headphones page':'measurement editor'} list asks before removing and says it is permanent`);
+  dialog().props.onClose();m.render();
+  check(!removed.length&&!dialog(),'Cancelling keeps the measurement');
+  m.find(n=>n.type==='button'&&n.props['aria-label']==='Remove Fixture one').props.onClick();m.render();
+  all(dialog(),n=>n.type==='button'&&text(n)==='Remove permanently')[0].props.onClick();m.render();
+  check(removed.join()==='m1'&&!dialog(),'Remove permanently removes that one measurement');
+  m.unmount();
+ }
+ check(!/window\.confirm/.test(fs.readFileSync('site/components/measurement-manager.tsx','utf8')),'The measurement list no longer uses the browser confirm box');
  check(!all(h.tree,n=>n.props?.role==='combobox'||n.props?.role==='listbox').length,'Mixed-action measurement search uses honest native search and labelled results semantics');h.unmount();
 }
 console.log('PASS actual measurement picker compact search, saved-row actions and clear selection and honest native semantics.');

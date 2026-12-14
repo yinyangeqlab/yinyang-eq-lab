@@ -1597,6 +1597,17 @@
       "scope": "Existing style cleanup regression assertions; synthetic/source scope in the script"
     },
     {
+      "id": "light-overrides-generated",
+      "path": "scripts/build/generate-light-overrides.py",
+      "runtime": "python3",
+      "args": ["--check"],
+      "profile": "public",
+      "timeoutMs": 30000,
+      "requires": [],
+      "owner": "application",
+      "scope": "site/app/site-light-pages.css matches its generator and source list, so a rebuild cannot restore removed pages"
+    },
+    {
       "id": "target-context-and-changes",
       "path": "scripts/checks/application/check_target_context_and_changes.mjs",
       "runtime": "node",

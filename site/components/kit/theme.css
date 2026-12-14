@@ -32,7 +32,7 @@
   --yy-danger: #ff8a8a;
 
   /* Type */
-  --yy-font: "Barlow", system-ui, sans-serif;
+  --yy-font: "YinYang UI", "Barlow", system-ui, sans-serif; /* "YinYang UI" is the local Barlow face loaded by first-listen/site-layout.css */
   --yy-text-xs: 0.75rem;
   --yy-text-sm: 0.875rem;
   --yy-text-md: 1rem;

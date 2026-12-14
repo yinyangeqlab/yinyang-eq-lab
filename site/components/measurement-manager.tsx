@@ -3,8 +3,8 @@ import { recordAdminTestIfNeeded, saveAdminTestRecord } from "@/lib/admin-test-s
 
 import MeasurementFileDrop from "@/components/measurement-file-drop";
 import DataChoicesEditor from "@/components/data-choices-editor";
-import { useRef, useState, type ReactNode } from "react";
-import { Plus } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Pencil, Plus, X } from "lucide-react";
 import { parseCurve } from "@/lib/curves";
 import { isImportedMeasurement, type HeadphoneMeasurement } from "@/lib/measurement";
 import { measurementResponses, type MeasurementUploadMode } from "@/lib/measurement-upload";
@@ -26,7 +26,8 @@ export default function MeasurementManager({ rows, selectedId, editId, onAdd, on
   function reviewContribution(){const form=formRef.current;if(!form)return;const data=new FormData(form),files=['file','leftFile','rightFile'].map(key=>data.get(key)).filter((file):file is File=>file instanceof File&&file.size>0).map(file=>file.name);if(!files.length){setError('Choose or reattach the original measurement files before reviewing contribution.');return;}setError('');setReview({files,revision:revision.current,contribute,rights});}
   const [contributionStatus, setContributionStatus] = useState("");
   const [editing, setEditing] = useState<HeadphoneMeasurement | null>(() => rows.find(row => row.id === editId) ?? null);
-  const [deleteId,setDeleteId]=useState("");
+  // Removing a saved headphone asks first, in the same dialog as the headphone search (owner, 2026-12-12).
+  const [removing,setRemoving]=useState<HeadphoneMeasurement|null>(null);
   const [editorOpen, setEditorOpen] = useState(!!editId || !embedded && !rows.length);
   const [removed, setRemoved] = useState<Attachment[]>([]);
   const isRemoved = (kind: Attachment) => removed.includes(kind);
@@ -122,9 +123,27 @@ export default function MeasurementManager({ rows, selectedId, editId, onAdd, on
   const addButton = useRef<HTMLButtonElement>(null);
   const editorHeading = useRef<HTMLHeadingElement>(null);
   const listHeading = useRef<HTMLHeadingElement>(null);
-  const deleteTrigger = useRef<HTMLButtonElement>(null);
+  const removeDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => { if (removing && !removeDialog.current?.open) removeDialog.current?.showModal?.(); }, [removing]);
+  function confirmRemove() {
+    const row = removing;
+    removeDialog.current?.close?.();
+    setRemoving(null);
+    if (!row) return;
+    onDelete(row.id);
+    if (editing?.id === row.id) beginEdit(null);
+    listHeading.current?.focus({ preventScroll: true });
+  }
+  const removeConfirmation = removing && <dialog ref={removeDialog} className="measurement-remove-dialog" aria-labelledby="measurement-remove-title" aria-describedby="measurement-remove-text" onClose={() => setRemoving(null)}>
+    <h2 id="measurement-remove-title">Remove {removing.name}?</h2>
+    <p id="measurement-remove-text">This is permanent. The saved measurement and its attachments are removed from this browser and cannot be restored. With Account Sync on, it is also removed from your synced copy.{removing.researchContributionId ? " The copy you contributed to research is not affected; manage it in My data." : ""}</p>
+    <div className="measurement-remove-actions">
+      <button type="button" autoFocus onClick={() => removeDialog.current?.close?.()}>Cancel</button>
+      <button type="button" data-danger="" onClick={confirmRemove}>Remove permanently</button>
+    </div>
+  </dialog>;
   function openCollectionEditor(row: HeadphoneMeasurement | null) {
-    setDeleteId("");
+    setRemoving(null);
     beginEdit(row);
     setEditorOpen(true);
     requestAnimationFrame(() => editorHeading.current?.focus());
@@ -189,26 +208,14 @@ export default function MeasurementManager({ rows, selectedId, editId, onAdd, on
           <div className="measurement-row-actions">
             <button type="button" className="measurement-use-button" aria-label={`Use ${row.name}`} onClick={() => onSelect(row.id)}>Use</button>
             <button type="button" aria-label={`Edit ${row.name}`} onClick={() => openCollectionEditor(row)}>Edit</button>
-            <button type="button" className="measurement-delete-button" aria-label={`Delete ${row.name}`} aria-expanded={deleteId === row.id} onClick={event => {
-              deleteTrigger.current = event.currentTarget;
-              setDeleteId(deleteId === row.id ? "" : row.id);
-            }}>Delete</button>
+            <button type="button" className="measurement-delete-button" aria-label={`Remove ${row.name}`} aria-haspopup="dialog" onClick={() => setRemoving(row)}>Remove</button>
           </div>
-          {deleteId === row.id && <div className="measurement-delete-confirm" role="group" aria-label={`Confirm deletion of ${row.name}`}>
-            <p>Delete this saved measurement and its attachments?</p>
-            <button type="button" className="measurement-delete-button" onClick={() => {
-              onDelete(row.id);
-              setDeleteId("");
-              if (editing?.id === row.id) beginEdit(null);
-              listHeading.current?.focus({ preventScroll: true });
-            }}>Delete measurement</button>
-            <button type="button" onClick={() => { setDeleteId(""); deleteTrigger.current?.focus(); }}>Cancel</button>
-          </div>}
         </li>)}</ul> : <p>No saved measurements for this source.</p>}
+        {removeConfirmation}
       </section>
     </> : <>
       {intro}
-      <div className="private-list" id="saved-measurements"><h2>Saved measurements</h2>{rows.length ? rows.map(row => <div className="private-row" key={row.id}><span><strong>{row.name}</strong><small>{row.type === "ie" ? "In-Ear" : "Over-Ear"} · {row.device} · {row.rig}{row.fit ? ` · ${row.fit}` : ""} · {row.channelMatchMode === "custom" ? "custom match in Open comparison" : row.leftPoints && row.rightPoints ? "automatic Left/Right match" : "shared stereo EQ"}{row.researchContributionId ? " · contributed to research" : ""}</small>{isImportedMeasurement(row) && <small>Imported from {importedSource(row)}</small>}{row.notes && <small>{row.notes}</small>}</span><button type="button" onClick={() => onSelect(row.id)}>{row.id === selectedId ? "Selected" : "Use for listening"}</button><button type="button" className="measurement-icon-button" aria-label={`Edit ${row.name}`} title="Edit measurement" onClick={() => { beginEdit(row); requestAnimationFrame(()=>formRef.current?.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"})); }}>✎</button><button type="button" className="measurement-icon-button" aria-label={`Delete ${row.name}`} title="Delete measurement" onClick={() => { if (window.confirm(`Delete ${row.name} from this browser?`)) { onDelete(row.id); if (editing?.id === row.id) beginEdit(null); } }}>×</button></div>) : <p className="footnote">No measurements saved yet.</p>}</div>
+      <div className="private-list" id="saved-measurements"><h2>Saved measurements</h2>{rows.length ? rows.map(row => <div className="private-row" key={row.id}><span><strong>{row.name}</strong><small>{row.type === "ie" ? "In-Ear" : "Over-Ear"} · {row.device} · {row.rig}{row.fit ? ` · ${row.fit}` : ""} · {row.channelMatchMode === "custom" ? "custom match in Open comparison" : row.leftPoints && row.rightPoints ? "automatic Left/Right match" : "shared stereo EQ"}{row.researchContributionId ? " · contributed to research" : ""}</small>{isImportedMeasurement(row) && <small>Imported from {importedSource(row)}</small>}{row.notes && <small>{row.notes}</small>}</span><button type="button" onClick={() => onSelect(row.id)}>{row.id === selectedId ? "Selected" : "Use for listening"}</button><button type="button" className="measurement-icon-button" aria-label={`Edit ${row.name}`} title="Edit" onClick={() => { beginEdit(row); requestAnimationFrame(()=>formRef.current?.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"})); }}><Pencil size={17} aria-hidden="true"/></button><button type="button" className="measurement-icon-button" aria-label={`Remove ${row.name}`} title="Remove" aria-haspopup="dialog" onClick={() => setRemoving(row)}><X size={18} aria-hidden="true"/></button></div>) : <p className="footnote">No measurements saved yet.</p>}{removeConfirmation}</div>
       <details className="measurement-editor" open={editorOpen} onToggle={event => setEditorOpen(event.currentTarget.open)}>
         <summary>{editing ? `Edit ${editing.name}` : "Add a headphone measurement"}</summary>
         {form}

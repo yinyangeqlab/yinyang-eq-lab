@@ -3,8 +3,32 @@ import { bugReportUrl, buildLabel, repositoryUrl } from "@/lib/release-info";
 
 const repository = `${repositoryUrl}/blob/main`;
 
+// Tool pages get the short footer (owner, 2026-12-12: the full footer on every page was excessive). The
+// homepage and the reference pages (About, Privacy, Terms, Version, licences, credits, guides) keep the full one.
+// /shootout also covers Leaderboards, which shares its path.
+const TOOL_PAGE = /^\/(?:listen|shootout|preference-tuning|personal-tuning|ear-tuning|music-library|test-history|you|my-data|my-profile|profile-access|account-sync|sync-recovery|companion-link)(?:\/|$)/;
+
+/** The short footer keeps the beta notice, the legal links and both licence attributions. Bug reporting,
+ * contact and the full list stay one step away on Version & release notes and About us. */
+function CompactFooter() {
+  return <footer className="site-data-footer" data-compact="" aria-label="Site footer">
+    <div className="site-footer-inner">
+      <SiteBetaNotice />
+      <nav className="site-footer-compact" aria-label="Footer links">
+        <a href="/privacy">Privacy notice</a>
+        <a href="/terms">Terms of use</a>
+        <a href="/software-licenses">Software licenses · PEQdB</a>
+        <a href="/about">About us</a>
+        <a href="/version">Version &amp; release notes <small>{buildLabel}</small></a>
+      </nav>
+      <p className="site-footer-license">© 2026 Yin Yang EQ Lab. Original software code is reusable under <a href={`${repository}/LICENSE`}>Apache 2.0</a>, subject to its terms and notices. The code license does not cover branding, artwork, music, target curves, measurements or third-party materials: <a href={`${repository}/LICENSE_SCOPE.md`}>Reuse &amp; licensing</a>. AutoEQ engine: © 2026 PEQdB Inc. · LGPL-3.0-or-later.</p>
+    </div>
+  </footer>;
+}
+
 // The admin sign-in link stays off the public homepage, as in update242.
-export default function SiteDataFooter() {
+export default function SiteDataFooter({ pathname }: { pathname?: string | null }) {
+  if (pathname && TOOL_PAGE.test(pathname)) return <CompactFooter />;
   return <footer className="site-data-footer" aria-label="Site footer">
     <div className="site-footer-inner">
       <SiteBetaNotice />

@@ -706,12 +706,21 @@ const update261Changes = [
   "The three test cards and the list of Tune and Library pages are no longer on the homepage. Every page is still in the site menus.",
 ] as const;
 
-export const candidateChanges = [
+const update262Changes = [
   "IEM Measurement Guide Revision 04 shows how Windows microphone enhancements affected one tested REW setup. It adds a response plot and steps to check shared and exclusive input after turning enhancements off. Based on update261.",
 ] as const;
 
+export const candidateChanges = [
+  "You, My data, Sync & devices, the Tune pages and the other account pages now share the site's look, in dark and light. My data is grouped by what each choice does, and You groups your collection, sync, privacy, guides, downloads and help.",
+  "Compare EQs shows each side's EQ curve on its card, hidden while you listen blind.",
+  "Headphone searches list your own headphones first, with edit and remove buttons, and removing one asks first.",
+  "Play buttons are one plain circle, the gear menu's More is now Downloads, and the Peak and dip finder is recommended as a last step rather than a starting EQ.",
+  "Tool pages have a shorter footer, Escape closes deletion confirmations and headphone search sheets, and pages stay on screen with large text.",
+] as const;
+
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 262, date: "2026-12-13", title: "IEM Measurement Guide Revision 04", changes: candidateChanges },
+  { update: 263, date: "2026-12-14", title: "Account and Tune pages in the site's look", changes: candidateChanges },
+  { update: 262, date: "2026-12-13", title: "IEM Measurement Guide Revision 04", changes: update262Changes, github: { commit: "9d89911e3316c83c5b3ed56bbcacc3a2f9cb1da6", releaseTag: "update262" } },
   { update: 261, date: "2026-12-13", title: "A homepage that explains what you can do here", changes: update261Changes, github: { commit: "bf6d9e92589f71613e01ddef9b0a89a0199a2c54", releaseTag: "update261" } },
   { update: 260, date: "2026-12-11", title: "Guided tuning: Resume, research sharing and blind counts", changes: update260Changes, github: { commit: "d2a7a57afa26a2eab49ccf5f52d21d5096bf5210", releaseTag: "update260" } },
   { update: 259, date: "2026-12-11", title: "Tidier headphone search results", changes: update259Changes, github: { commit: "3147e124c29e9b83183ed2c23c7c076625ba275d", releaseTag: "update259" } },

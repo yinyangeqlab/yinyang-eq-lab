@@ -302,7 +302,7 @@
 #first-listen-home .home-companion p { margin:0; color:var(--soft); line-height:1.45; }
 #first-listen-home .home-companion-copy { grid-area:copy; max-width:63ch; }
 #first-listen-home .home-companion-actions { grid-area:actions; display:flex; flex-wrap:wrap; align-items:center; gap:2px 18px; margin-top:5px; }
-#first-listen-home .home-companion-actions a { display:inline-flex; align-items:center; min-height:44px; font-weight:600; white-space:nowrap; }
+#first-listen-home .home-companion-actions a { display:inline-flex; align-items:center; min-height:44px; max-width:100%; font-weight:600; }
 #first-listen-home .home-manager-download { padding:.6em 1em; border-radius:6px; background:var(--mint); color:#0a2529; text-decoration:none; }
 #first-listen-home .home-manager-download:hover { background:#cefff4; }
 #first-listen-home .companion-more { color:var(--mint); text-underline-offset:.24em; text-decoration:underline; }

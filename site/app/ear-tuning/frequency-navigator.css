@@ -13,7 +13,7 @@
 }
 
 .ear-frequency-heading strong {
-  color: light-dark(var(--workbench-ink), #e8f8f4);
+  color: var(--workbench-ink);
   font-size: 15px;
 }
 
@@ -23,7 +23,7 @@
   flex-wrap: wrap;
   gap: 4px 12px;
   margin-top: 4px;
-  color: light-dark(var(--workbench-muted), #b7cdd1);
+  color: var(--workbench-muted);
   font-size: 12px;
 }
 
@@ -35,21 +35,21 @@
 
 .ear-frequency-legend i {
   width: 15px;
-  border-top: 2px dashed light-dark(var(--workbench-line), #8da6ad);
+  border-top: 2px dashed var(--workbench-line-bright);
 }
 
 .ear-frequency-legend i[data-measured="true"] {
-  border-top: 2px solid light-dark(var(--workbench-teal-edge), #84e8ce);
+  border-top: 2px solid var(--workbench-teal-edge);
 }
 
 .ear-frequency-outside {
-  color: light-dark(var(--workbench-amber), #ffdfaf);
+  color: var(--workbench-amber);
 }
 
 .ear-frequency-entry {
   display: grid;
   gap: 4px;
-  color: light-dark(var(--workbench-teal), #c7dddf);
+  color: var(--workbench-teal);
   white-space: nowrap;
 }
 
@@ -61,9 +61,9 @@
 .ear-frequency-chart {
   min-width: 0;
   padding: 8px 13px 4px;
-  border: 1px solid light-dark(var(--workbench-line), #36545c);
+  border: 1px solid var(--workbench-line);
   border-radius: 9px;
-  background: light-dark(var(--workbench-surface), #061219);
+  background: var(--workbench-surface);
 }
 
 .ear-frequency-plot {
@@ -92,14 +92,14 @@
 }
 
 .ear-frequency-reference {
-  stroke: light-dark(var(--workbench-muted), #8da6ad);
+  stroke: var(--workbench-muted);
   stroke-dasharray: 4 5;
   opacity: .8;
 }
 
 .ear-frequency-curve {
   fill: none;
-  stroke: light-dark(var(--workbench-teal), #84e8ce);
+  stroke: var(--workbench-teal);
   stroke-width: 2;
   stroke-linejoin: round;
   stroke-linecap: round;
@@ -124,7 +124,7 @@
 }
 
 .ear-frequency-marker {
-  border: 2px solid light-dark(var(--workbench-line), #061219);
+  border: 2px solid var(--workbench-line);
   background: #ffda95;
   box-shadow: 0 0 0 1px #efc480;
 }
@@ -132,14 +132,14 @@
 .ear-frequency-sample {
   width: 7px;
   height: 7px;
-  background: #84e8ce;
+  background: var(--workbench-teal);
 }
 
 .ear-frequency-axis {
   position: relative;
   height: 20px;
   margin-top: 6px;
-  color: light-dark(var(--workbench-muted), #b7cdd1);
+  color: var(--workbench-muted);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
@@ -159,7 +159,7 @@
 }
 
 .ear-frequency-navigator .ear-frequency-hint {
-  color: light-dark(var(--workbench-muted), #b7cdd1);
+  color: var(--workbench-muted);
   font-size: 12px;
 }
 .ear-frequency-reveal-marker {
@@ -169,10 +169,10 @@
   width: 19px;
   height: 19px;
   transform: translate(-50%, -50%);
-  border: 1px solid light-dark(var(--workbench-amber-edge), #ffdd9d);
+  border: 1px solid var(--workbench-amber-edge);
   border-radius: 50%;
-  background: light-dark(var(--workbench-amber-wash), #30261a);
-  color: light-dark(var(--workbench-amber), #ffdd9d);
+  background: var(--workbench-amber-wash);
+  color: var(--workbench-amber);
   font-size: 11px;
   font-weight: 700;
   pointer-events: none;
@@ -182,17 +182,17 @@
   inset-inline-end: 3px;
   padding-inline: 3px;
   transform: translateY(-50%);
-  background: light-dark(var(--workbench-surface), #061219);
-  color: light-dark(var(--workbench-muted), #b7cdd1);
+  background: var(--workbench-surface);
+  color: var(--workbench-muted);
   font-size: 11px;
   pointer-events: none;
 }
 
 .ear-frequency-plot[data-seek="false"] { cursor: default; touch-action: auto; }
 .ear-frequency-legend i[data-measured="true"][data-before="true"],
-.ear-frequency-curve[data-before="true"] { border-color: light-dark(var(--workbench-line), #9bb0b8); stroke: light-dark(var(--workbench-muted), #9bb0b8); }
+.ear-frequency-curve[data-before="true"] { border-color: var(--workbench-line-bright); stroke: var(--workbench-muted); }
 .ear-frequency-legend i.ear-frequency-raw,
-.ear-frequency-curve.ear-frequency-raw { border-color: light-dark(var(--workbench-muted), #9bb0b8); stroke: light-dark(var(--workbench-muted), #9bb0b8); stroke-dasharray: 4 4; }
+.ear-frequency-curve.ear-frequency-raw { border-color: var(--workbench-muted); stroke: var(--workbench-muted); stroke-dasharray: 4 4; }
 .ear-frequency-legend i[data-measured="true"][data-reference="true"],
 .ear-frequency-curve[data-reference="true"] { border-color: light-dark(#2b62a8, #8fb8ff); stroke: light-dark(#2b62a8, #8fb8ff); }
 .ear-frequency-stage { position: relative; }
@@ -202,7 +202,7 @@
   position: absolute;
   right: calc(100% + 6px);
   transform: translateY(-50%);
-  color: light-dark(var(--workbench-muted), #b7cdd1);
+  color: var(--workbench-muted);
   font-size: 10px;
   white-space: nowrap;
   pointer-events: none;
@@ -213,7 +213,7 @@
   position: absolute;
   inset-block: 0 -13px;
   border-inline: 1px solid light-dark(color-mix(in srgb, var(--workbench-amber-edge) 55%, transparent), rgb(239 196 128 / 55%));
-  border-bottom: 2px solid light-dark(var(--workbench-amber-edge), #efc480);
+  border-bottom: 2px solid var(--workbench-amber-edge);
   background: rgb(239 196 128 / 6%);
 }
 .ear-band-handle {
@@ -223,8 +223,8 @@
   width: 25px;
   height: 25px;
   border: 1px solid currentColor;
-  background: light-dark(var(--workbench-soft), #102830);
-  color: light-dark(var(--workbench-amber), #ffdd9d);
+  background: var(--workbench-soft);
+  color: var(--workbench-amber);
   font-size: 18px;
   line-height: 1;
   pointer-events: auto;
@@ -236,8 +236,8 @@
   transform: translate(-50%, -50%);
   cursor: ns-resize;
 }
-.ear-band-gain[data-kind="dip"] { color: light-dark(var(--workbench-teal), #a1f0dc); }
-.ear-band-gain[data-active="true"] { z-index: 1; background: light-dark(var(--workbench-soft), #263b40); box-shadow: 0 0 0 2px #061219; }
+.ear-band-gain[data-kind="dip"] { color: var(--workbench-teal); }
+.ear-band-gain[data-active="true"] { z-index: 1; background: var(--workbench-soft); box-shadow: 0 0 0 2px #061219; }
 .ear-band-edge { top: calc(100% + 1px); cursor: ew-resize; }
 .ear-band-edge[data-edge="start"] { transform: translateX(-100%); border-radius: 6px 0 0 6px; }
 .ear-band-edge[data-edge="end"] { border-radius: 0 6px 6px 0; }
@@ -245,4 +245,4 @@
 .ear-band-selection { display: grid; gap: 6px; min-width: 0; }
 .ear-band-selection > div { display: flex; flex-wrap: wrap; gap: 5px; }
 .ear-tool .ear-band-selection button { min-height: 34px; padding: 3px 8px; font-size: 12px; }
-.ear-band-selection small { color: light-dark(var(--workbench-teal), #c7dddf); font-variant-numeric: tabular-nums; }
+.ear-band-selection small { color: var(--workbench-teal); font-variant-numeric: tabular-nums; }

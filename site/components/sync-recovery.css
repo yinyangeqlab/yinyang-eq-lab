@@ -10,25 +10,26 @@
   inline-size: min(100%, 28rem);
   min-block-size: 44px;
   padding: 0.5rem 0.7rem;
-  border: 1px solid light-dark(var(--workbench-line), #557680);
-  border-radius: 8px;
-  color: light-dark(var(--workbench-ink), #e5eff3);
-  background: light-dark(var(--workbench-surface), #09171e);
+  border: 1px solid var(--yy-line-strong);
+  border-radius: var(--yy-radius-sm);
+  color: var(--yy-text);
+  background: var(--yy-glass);
 }
 .sync-recovery-panel :where(button) {
   justify-self: start;
   min-block-size: 44px;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid light-dark(var(--workbench-line), #557680);
-  border-radius: 8px;
-  color: light-dark(var(--workbench-ink), #e5eff3);
-  background: light-dark(var(--workbench-soft), #192d36);
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--yy-line);
+  border-radius: var(--yy-radius-pill);
+  color: var(--yy-text);
+  background: var(--yy-glass-strong);
+  font: 600 var(--yy-text-sm) / 1.25 var(--yy-font);
   cursor: pointer;
 }
 .sync-recovery-panel :where(button:disabled) { opacity: 0.55; cursor: default; }
 .sync-recovery-panel :where(button, input, a):focus-visible {
-  outline: 2px solid light-dark(var(--workbench-teal), #9fe2db);
-  outline-offset: 3px;
+  outline: none;
+  box-shadow: var(--yy-focus);
 }
 .sync-recovery-panel fieldset { min-inline-size: 0; padding: 0.4rem 0; }
 .sync-recovery-choice { display: flex; align-items: flex-start; gap: 0.6rem; padding-block: 0.4rem; }

@@ -1,30 +1,28 @@
-.my-data { max-width: 1040px; margin: 0 auto; padding: 30px 22px 70px; color: #dce8eb; }
-.my-data nav { display: flex; flex-wrap: wrap; gap: 22px; margin-bottom: 32px; }
-.my-data a { color: #87d9d0; }
-.my-data h1 { font-size: clamp(30px, 5vw, 44px); margin: 8px 0; }
-.my-data h2 { font-size: 22px; margin: 0 0 16px; }
-.my-data p { color: #aabfc6; line-height: 1.65; margin: 12px 0 20px; }
-.my-data section { margin-top: 24px; padding: 24px; border: 1px solid #33474f; border-radius: 12px; background: #0c151a; }
-.my-data label { display: block; font-weight: 600; line-height: 1.6; }
-.my-data input[type=checkbox] { width: 19px; height: 19px; margin-right: 9px; accent-color: #7bdccd; vertical-align: middle; }
-.my-data input:not([type=checkbox]) { display: block; box-sizing: border-box; width: 100%; max-width: 600px; margin: 8px 0 16px; padding: 12px; border: 1px solid #4d6a76; border-radius: 6px; background: #061015; color: #e6f2f4; font: inherit; }
-.my-data button { min-height: 44px; padding: 9px 14px; border: 1px solid #578b87; border-radius: 7px; background: #12332f; color: #c2f5ed; cursor: pointer; margin: 4px 8px 4px 0; font: inherit; }
-.my-data button:disabled { opacity: .5; cursor: default; }
-.my-data button.data-danger { background: #382029; border-color: #ae6475; color: #ffdce4; }
-.data-records article,.data-browser-trial { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 20px 0; border-bottom: 1px solid #263d47; }
-.data-records article div { min-width: 0; }
-.data-records strong,.data-records span { display: block; overflow-wrap: anywhere; }
-.data-records span { font-size: 13px; color: #9db5be; margin-top: 8px; }
-.data-records code { display: block; font-size: 11px; color: #8ba7b2; margin-top: 6px; overflow-wrap: anywhere; }
-.data-records button { flex-shrink: 0; }
-.my-data .data-confirm { border-color: #bb7584; }
-.data-notice { padding: 12px; border-left: 3px solid #e6b96d; }
-@media(max-width:600px) { .my-data { padding: 22px 14px 50px; } .my-data section { padding: 18px 14px; } .data-records article,.data-browser-trial { align-items: flex-start; flex-direction: column; gap: 8px; } }
-.my-data textarea { display:block; box-sizing:border-box; width:100%; min-height:85px; margin:8px 0 16px; background:#091319; color:#e2eef1; border:1px solid #435a65; border-radius:8px; padding:12px; font:inherit; }
-.trial-data-actions { display:flex; flex-wrap:wrap; gap:10px; margin:12px 0; }
-.trial-data-actions [role="region"] { flex-basis:100%; border:1px solid #bb7584; padding:14px; }
-.nickname-actions{display:flex;gap:12px;flex-wrap:wrap}.nickname-actions button{margin:0}
-
-.data-sharing-shortcuts{display:flex;flex-wrap:wrap;gap:14px;margin:24px 0 12px}.data-sharing-shortcuts button{border:1px solid #739b8a;background:#142c23;color:#e3f1e7;border-radius:7px;padding:10px 16px;min-height:42px}.data-sharing-review{padding:20px;margin:20px 0;border:1px solid #a5b786;border-radius:10px;background:#17251b}.data-sharing-review button{margin:8px 16px 0 0}
-
-.my-data .data-saved-choices dd[data-choice-state="on"]{color:#92d9b2;font-weight:600}.my-data .data-saved-choices dd[data-choice-state="off"]{color:#8fa69e}.my-data .data-saved-choices dd[data-choice-state="partial"]{color:#d8c394}
+/* My data: page-specific rules. The shared account look is in components/account-presentation.css. */
+.my-data .data-records article div { min-width: 0; }
+.my-data .data-records strong, .my-data .data-records span { display: block; overflow-wrap: anywhere; }
+.my-data .data-records span { margin-top: var(--yy-space-1); color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
+.my-data .data-records code { display: block; margin-top: var(--yy-space-1); color: var(--yy-text-faint); overflow-wrap: anywhere; }
+.my-data label { display: block; font-weight: 600; }
+.my-data textarea { min-height: 85px; }
+.my-data .sound-guide ul { margin: 0 0 var(--yy-space-3); padding-inline-start: 1.1rem; color: var(--yy-text-dim); font-size: var(--yy-text-sm); line-height: 1.6; }
+.my-data .sound-guide li + li { margin-top: var(--yy-space-1); }
+.my-data .sound-guide strong { color: var(--yy-text); }
+.my-data .data-manage-choices { margin: 0 0 var(--yy-space-3); }
+.my-data .data-links { display: flex; flex-wrap: wrap; gap: var(--yy-space-1) var(--yy-space-4); margin: var(--yy-space-3) 0; }
+.my-data .data-links a { display: inline-grid; align-items: center; min-height: var(--yy-control); }
+.my-data .data-result { padding: var(--yy-space-3) var(--yy-space-4); border-left: 2px solid var(--yy-accent); border-radius: 0 var(--yy-radius-sm) var(--yy-radius-sm) 0; background: var(--yy-glass); color: var(--yy-text); }
+.my-data .data-saved-choices dd[data-choice-state="on"] { color: var(--yy-accent); font-weight: 600; }
+.my-data .data-saved-choices dd[data-choice-state="off"] { color: var(--yy-text-faint); }
+.my-data .data-saved-choices dd[data-choice-state="partial"] { color: #e6b96d; }
+html[data-site-theme="light"] .my-data .data-saved-choices dd[data-choice-state="partial"] { color: #854e17; }
+/* The confirmation follows the reader: it stays at the bottom of the window until answered. */
+.my-data .data-confirm { position: sticky; bottom: calc(var(--yy-tabbar, 0px) + var(--yy-space-4)); z-index: 2; background: var(--yy-menu); box-shadow: var(--yy-shadow); }
+.my-data .data-confirm button { margin: var(--yy-space-1) var(--yy-space-2) var(--yy-space-1) 0; }
+.trial-data-actions { display: flex; flex-wrap: wrap; gap: var(--yy-space-2); margin: var(--yy-space-3) 0; }
+.trial-data-actions [role="region"] { flex-basis: 100%; padding: var(--yy-space-3); border: 1px solid var(--yy-danger); border-radius: var(--yy-radius-sm); }
+.nickname-actions { display: flex; flex-wrap: wrap; gap: var(--yy-space-3); }
+.nickname-actions button { margin: 0; }
+.data-sharing-shortcuts { display: flex; flex-wrap: wrap; gap: var(--yy-space-3); margin: var(--yy-space-6) 0 var(--yy-space-3); }
+.data-sharing-review { margin: var(--yy-space-4) 0; padding: var(--yy-space-4); border: 1px solid var(--yy-line); border-radius: var(--yy-radius-sm); background: var(--yy-glass); }
+.data-sharing-review button { margin: var(--yy-space-2) var(--yy-space-4) 0 0; }
