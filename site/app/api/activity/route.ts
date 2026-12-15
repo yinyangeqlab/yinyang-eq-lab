@@ -2,13 +2,11 @@ import { env } from "cloudflare:workers";
 import { VOTE_DATA_NOTICE_VERSION } from "@/lib/vote-data-notice";
 import { ACTIVITY_LOG_RETENTION_MS, ACTIVITY_MONITORING_NOTICE_VERSION } from "@/lib/activity-monitoring";
 import { dataIdentity } from "@/lib/submission-ownership";
+import { ACTIVITY_EVENT_TYPES, ACTIVITY_ROUTES, storedTab, storedTestState } from "@/lib/activity-contract";
 import { readJsonObject, RequestInputError, requestInputResponse } from "@/lib/request-json";
 
 const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
-const routes = new Set(["/", "/home", "/shootout", "/preference-tuning", "/personal-tuning", "/music-library", "/my-data", "/privacy", "/curve-credits"]);
-const eventTypes = new Set(["page_view", "heartbeat", "shootout_tab", "test_started", "test_ended"]);
-const tabs = new Set(["shootout", "rankings", "music", "upload", "measurements", "profile"]);
-const modes = new Set(["blind", "bring", "open"]);
+const routes = new Set<string>(ACTIVITY_ROUTES), eventTypes = new Set<string>(ACTIVITY_EVENT_TYPES);
 const uuid = /^[a-f0-9-]{36}$/i;
 
 export async function POST(request: Request) {
@@ -20,9 +18,12 @@ export async function POST(request: Request) {
     const body = await readJsonObject(request, 2048);
     if (typeof body.sessionId !== "string" || !uuid.test(body.sessionId) || typeof body.eventType !== "string" || !eventTypes.has(body.eventType) || typeof body.route !== "string" || !routes.has(body.route))
       throw new RequestInputError("Invalid activity event.", 400);
-    const tab = typeof body.shootoutTab === "string" && tabs.has(body.shootoutTab) ? body.shootoutTab : null;
-    const mode = typeof body.testMode === "string" && modes.has(body.testMode) ? body.testMode : null;
-    const testActive = body.testActive === true && body.route === "/shootout" ? 1 : 0;
+    // Impossible route, event, tab, mode and active combinations are refused; see storedTestState and storedTab.
+    const state = storedTestState({ eventType: body.eventType, route: body.route, testActive: body.testActive, testMode: body.testMode });
+    const tabState = storedTab({ eventType: body.eventType, route: body.route, shootoutTab: body.shootoutTab });
+    if (!state || !tabState) throw new RequestInputError("Invalid activity event.", 400);
+    const { tab } = tabState;
+    const { testActive, testMode: mode } = state;
     const now = Date.now();
     const db = env.DB!;
     await db.batch([

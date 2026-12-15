@@ -47,7 +47,7 @@ const expression=rankingBranches[0];
 const source=`export function ranking({research,rankProtocol,rankMode,rankType,researchLoading=research===null,researchError="",rankQuery="",setRankMode=()=>{},setRankProtocol=()=>{}}) { const setRankQuery=()=>{},refresh=()=>{},setRankType=()=>{}; return (${expression}); }`;
 const compiled=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
 const componentContext=vm.createContext({exports:{},require:createRequire(import.meta.url)});vm.runInContext(ts.transpileModule(readFileSync("site/components/ranking-change-explanation.tsx","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,componentContext);
-const context=vm.createContext({searchRows,targets:[],isCatalogAutoEqTarget:()=>true,exports:{},require,RankingChangeExplanation:componentContext.exports.default,rankingDeviceFilters:eqRankings.rankingDeviceFilters,EqPresetRankings:props=>EqPresetRankings({...props,models}),ArrowRight:require("lucide-react").ArrowRight});
+const context=vm.createContext({rankingGroups:load('site/lib/ranking-groups.ts').rankingGroups,searchRows,targets:[],isCatalogAutoEqTarget:()=>true,exports:{},require,RankingChangeExplanation:componentContext.exports.default,rankingDeviceFilters:eqRankings.rankingDeviceFilters,EqPresetRankings:props=>EqPresetRankings({...props,models}),ArrowRight:require("lucide-react").ArrowRight});
 vm.runInContext(compiled,context);
 const modes=['all','random','bring','verified'];
 function rows(preferences,ties){
@@ -165,3 +165,36 @@ assert.equal(eqRankings.eqRankingsForDevice([disconnected],'all')[0].needsConnec
 assert.throws(()=>eqRankings.eqRankingsForDevice([{...models[0],pairs:[pair('Desk A','IEM B',5,0)]}],'all'),/Invalid published comparison/);
 assert.throws(()=>eqRankings.eqRankingsForDevice([{...models[0],pairs:[...models[0].pairs,pair('Desk B','Desk A',2,7,1)]}],'all'),/Invalid published comparison/);
 console.log('EQ rankings preserve independent model orders, ties and awaiting entries, with cross-model and duplicate comparisons rejected.');
+
+// Comparison groups in the rendered leaderboard (handoff 2026-12-11, phase 2). Rows come from the real ranker.
+{
+  const T=['A','B','C','D'].map(id=>({id,name:'Target '+id,creator:'Fixture'}));
+  const v=(id,voterId,winnerId,loserId,extra={})=>({id,voterId,winnerId,loserId,...extra});
+  const wrap=result=>{const cohortOf=rows=>({...Object.fromEntries(modes.map(mode=>[mode,{rows,voteCount:0}])),categories:Object.fromEntries(modes.map(mode=>[mode,{ie:rows,oe:rows}]))});const c=cohortOf(result.rows);return {...c,freeListening:c,protocols:{current:c,legacy:c}};};
+  const render=(result,extra={})=>renderToStaticMarkup(context.exports.ranking({research:wrap(result),rankProtocol:'all',rankMode:'all',rankType:'all',...extra}));
+  const numbers=markup=>[...markup.matchAll(/<span class="rank-number"[^>]*>(.*?)<\/span>.*?<strong>(.*?)<\/strong>/gs)].map(m=>m[2]+' '+plain(m[1]));
+  const split=render(scoring.rankPreferences(T,[v('1','p','A','B'),v('2','q','C','D')]));
+  assert.deepEqual(numbers(split),['Target A 01','Target B 02','Target C 01','Target D 02'],'The example shows two groups, each ranked 1 and 2');
+  assert.ok(split.includes('No comparisons connect these groups'),'Separate groups are explained');
+  assert.equal((split.match(/<h3 class="ranking-group-title">/g)||[]).length,2);
+  assert.ok(plain(split).includes('2 targets · 1 of 1 target pairs compared · 1 participant group (an account, or a browser for older records)'),'Coverage and participant groups per group');
+  assert.ok(plain(split).includes('Pooled: matched A/B passage and earlier tests together'),'Pooled scope is stated');
+  assert.ok(plain(render(scoring.rankPreferences(T,[v('1','p','A','B')]),{rankProtocol:'current'})).includes('Matched A/B passage only'),'Matched scope is stated');
+  const bridged=render(scoring.rankPreferences(T,[v('1','p','A','B'),v('2','q','C','D'),v('3','r','B','C')]));
+  assert.deepEqual(numbers(bridged).map(n=>n.slice(-2)),['01','02','03','04']);
+  assert.ok(!bridged.includes('No comparisons connect')&&!bridged.includes('ranking-group-title'),'One connected group needs no group headings');
+  // Search hides rows without renumbering places or groups.
+  const searched=render(scoring.rankPreferences(T,[v('1','p','A','B'),v('2','q','C','D')]),{rankQuery:'Target D'});
+  assert.deepEqual(numbers(searched),['Target D 02'],'Search keeps the place');
+  assert.ok(searched.includes('Group 2')&&!searched.includes('Group 1<'),'Search keeps group numbers');
+  // A symmetric cycle: equal scores share a place, marked as shared.
+  const cycle=render(scoring.rankPreferences(T,[v('1','p','A','B'),v('2','q','B','C'),v('3','r','C','A')]));
+  assert.deepEqual(numbers(cycle),['Target A =01','Target B =01','Target C =01']);assert.ok(cycle.includes('aria-label="Shared place 1"'));
+  // An older payload without group fields shows no places at all.
+  const older=render({rows:rows(3,1)});
+  assert.equal(numbers(older).length,0,'Older payloads get no numbered places');
+  assert.ok(older.includes('aria-label="No place"')&&older.includes('doesn’t say which targets were compared'),'Older payloads explain why places are missing');
+  // Uncertainty is explained separately from shared places.
+  assert.ok(plain(split).includes('Places and uncertainty are separate'));
+  console.log('PASS leaderboard groups: separate groups ranked 1 and 2 with an explanation, bridges join, search keeps places, shared places marked, older payloads unnumbered, scope and coverage shown.');
+}

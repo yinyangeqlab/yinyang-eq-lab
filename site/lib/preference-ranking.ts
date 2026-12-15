@@ -113,7 +113,44 @@ export function rankPreferences(targets: RankingTarget[], votes: RankingVote[]) 
   const observations=[...clusters.values()].map(group=>({...group,score:group.sum/group.n,weight:1/pairCounts.get(group.participant)!}));
   for (const group of observations) for (const i of [group.a, group.b]) rows[i].effectiveComparisons += group.weight;
   const scores = fitPreferenceScores(rows.length, observations);
-  return { voteCount: count, participantGroups:pairCounts.size, uncertainty:"Conditional scoring-model range; not a population confidence interval", rows: rows.map((row, i) => {
-    return { ...row, listeners: listeners[i].size, ...scores[i] };
+  const groups = comparisonGroups(rows.map(row => row.id), observations);
+  const ranked = rows.map((row, i) => ({ ...row, listeners: listeners[i].size, ...scores[i] }));
+  const places = groupPlaces(ranked, groups.of);
+  return { voteCount: count, participantGroups:pairCounts.size, uncertainty:"Conditional scoring-model range; not a population confidence interval", components: groups.list.length, connected: groups.list.length <= 1, placeRule: PLACE_RULE, rows: ranked.map((row, i) => {
+    const group = groups.list[groups.of[i]];
+    return { ...row, component: group.id, componentSize: group.size, componentPlace: places[i], componentPairs: group.pairs, componentPossiblePairs: group.size * (group.size - 1) / 2, componentGroups: group.participants };
   }).filter(row => row.comparisons > 0).sort((a, b) => b.rating - a.rating || a.id.localeCompare(b.id)) };
+}
+
+/** How places are assigned. Scores are fitted once over all evidence; groups never get separate fits. */
+export const PLACE_RULE = "Places count only within a comparison group: targets linked by a chain of observed comparisons, ties included. Groups with no comparison between them have no shared order. Targets whose scores round to the same whole number share a place; the next place skips accordingly. Equal places are listed by a stable ID, which carries no meaning.";
+
+/**
+ * Connected components of the undirected comparison graph, built from exactly the observations the fit uses
+ * (eligible, deduplicated, participant/pair clusters, ties included, no self-pairs). Group IDs are the smallest
+ * member ID, so they are stable for the same evidence.
+ */
+export function comparisonGroups(ids: readonly string[], observations: readonly { a: number; b: number; participant: string }[]) {
+  const parent = ids.map((_, i) => i);
+  const find = (i: number): number => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+  for (const { a, b } of observations) if (a !== b) { const ra = find(a), rb = find(b); if (ra !== rb) parent[Math.max(ra, rb)] = Math.min(ra, rb); }
+  const roots = new Map<number, { members: number[]; pairs: Set<string>; participants: Set<string> }>();
+  ids.forEach((_, i) => { const r = find(i); if (!roots.has(r)) roots.set(r, { members: [], pairs: new Set(), participants: new Set() }); roots.get(r)!.members.push(i); });
+  for (const { a, b, participant } of observations) { const g = roots.get(find(a))!; g.pairs.add(a < b ? a + "|" + b : b + "|" + a); g.participants.add(participant); }
+  const list = [...roots.entries()].map(([root, g]) => ({ root, id: g.members.map(i => ids[i]).sort()[0], size: g.members.length, pairs: g.pairs.size, participants: g.participants.size }))
+    .sort((x, y) => y.size - x.size || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
+  const position = new Map(list.map((g, i) => [g.root, i]));
+  return { list, of: ids.map((_, i) => position.get(find(i))!) };
+}
+
+/** Competition places within each group, under PLACE_RULE. */
+export function groupPlaces(rows: readonly { id: string; rating: number }[], groupOf: readonly number[]) {
+  const places = rows.map(() => 0);
+  const members = new Map<number, number[]>();
+  groupOf.forEach((g, i) => { if (!members.has(g)) members.set(g, []); members.get(g)!.push(i); });
+  for (const list of members.values()) {
+    const rounded = list.map(i => Math.round(rows[i].rating));
+    list.forEach((i, k) => { places[i] = 1 + rounded.filter(r => r > rounded[k]).length; });
+  }
+  return places;
 }

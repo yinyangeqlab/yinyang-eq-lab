@@ -258,3 +258,18 @@
 /* The base score and record colours are for dark surfaces; the light theme had no override. */
 [data-site-theme="light"] .rankings-columns .rating { color: var(--site-light-ink); }
 [data-site-theme="light"] .rankings-columns .record { color: var(--site-light-muted); }
+
+/* Comparison groups (handoff 2026-12-11, phase 2): places count only within targets linked by comparisons. */
+.ranking-scope { flex-basis: 100%; color: light-dark(var(--workbench-muted), #a7bdca); font-size: .8125rem; }
+.ranking-groups-note {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-left: 3px solid light-dark(var(--workbench-teal), #65beaf);
+  background: light-dark(var(--workbench-soft), #10222a);
+  color: light-dark(var(--workbench-ink), #c1d1da);
+  font-size: .875rem;
+}
+.ranking-group + .ranking-group { margin-top: 18px; padding-top: 14px; border-top: 1px solid light-dark(var(--workbench-line), #34454f); }
+.ranking-group-title { margin: 0 0 2px; padding-inline: 10px; font-size: .9375rem; color: light-dark(var(--workbench-ink), #e9f5f9); }
+.ranking-group-meta { margin: 0 0 8px; padding-inline: 10px; color: light-dark(var(--workbench-muted), #a7bdca); font-size: .8125rem; overflow-wrap: anywhere; }
+.rank-number-none { opacity: .6; }

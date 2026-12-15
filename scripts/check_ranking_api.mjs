@@ -104,3 +104,35 @@ const sourceRanking=(await (await rawGET()).json()).protocols.current.all;
 assert.equal(sourceRanking.voteCount,1);
 assert.ok(sourceRanking.rows.some(row=>row.id===sourceId&&row.wins===1));
 console.log('Source-linked targets receive ranked evidence without stored curve data.');
+
+// Comparison groups through the real API (handoff 2026-12-11, phase 2). Groups are recomputed for every evidence filter.
+{
+  targets.push({id:'c',name:'Gamma',creator:'Test',status:'approved'},{id:'d',name:'Delta',creator:'Test',status:'approved'});
+  owners=[];runs=[];removed.clear();
+  const ab={...base,id:'g-ab',winnerId:'a',loserId:'b',voterId:'group-one'},cd={...base,id:'g-cd',winnerId:'c',loserId:'d',voterId:'group-two'};
+  const bridge={...base,id:'g-bridge',winnerId:'b',loserId:'c',voterId:'group-three',testMode:'bring',headphoneType:'oe'};
+  const read=async()=>(await(await rawGET()).json()).allFitters;
+  const places=rows=>Object.fromEntries(rows.map(row=>[row.id,[row.component,row.componentPlace]]));
+  votes.splice(0,votes.length,ab,cd);
+  let view=await read();
+  assert.equal(view.all.components,2);assert.equal(view.all.connected,false);
+  assert.deepEqual(places(view.all.rows),{a:['a',1],b:['a',2],c:['c',1],d:['c',2]},'API: the example gives two groups each ranked 1 and 2');
+  assert.match(view.all.placeRule,/comparison group/);
+  for(const row of view.all.rows){assert.equal(row.componentSize,2);assert.equal(row.componentPairs,1);assert.equal(row.componentPossiblePairs,1);assert.equal(row.componentGroups,1);}
+  votes.push(bridge);view=await read();
+  assert.equal(view.all.components,1,'A bridge joins the groups');assert.deepEqual(view.all.rows.map(r=>r.componentPlace),[1,2,3,4]);
+  assert.equal(view.random.components,2,'Filtering to Listening Pool removes the Bring Your Own bridge and splits the groups');
+  assert.ok(view.categories.all.ie.some(r=>r.id==='c')&&new Set(view.categories.all.ie.map(r=>r.component)).size===2,'The in-ear filter recomputes groups without the over-ear bridge');
+  assert.ok(view.categories.all.oe.every(r=>r.componentSize===2&&r.component==='b'),'The over-ear filter has only the bridge pair');
+  removed=new Set(['vote:g-bridge']);view=await read();
+  assert.equal(view.all.components,2,'Moderating the bridge splits the groups again');
+  removed.clear();votes.splice(votes.indexOf(bridge),1);view=await read();
+  assert.equal(view.all.components,2,'Deleting the bridge splits the groups again');
+  // The edge cache keys results by the ranking revision and drops them on every evidence-changing write, so a moderated or deleted bridge cannot survive in a cached view.
+  const gate=readFileSync(new URL('../infra/pulumi/private-gate.mjs',import.meta.url),'utf8');
+  assert.match(gate,/ranking-cache\/[^`]*\$\{version\.revision\}/,'Cached rankings are keyed by the database ranking revision');
+  for(const path of ['/api/votes','/api/listening-runs','/api/owner-research/moderation','/api/owner-research/erasure','/api/owner-research/target-removals'])assert.ok(gate.includes(`"${path}"`),'Cache invalidated on '+path);
+  assert.match(gate,/DELETE" && path === "\/api\/my-data"/,'Cache invalidated when a participant deletes data');
+  targets.splice(targets.length-2,2);votes.splice(0,votes.length);
+  console.log('PASS API comparison groups: two groups ranked 1 and 2, bridge joins, filters, moderation and deletion split them; cache keyed by revision and invalidated on changes.');
+}

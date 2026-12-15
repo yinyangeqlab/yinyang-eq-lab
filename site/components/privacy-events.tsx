@@ -2,6 +2,10 @@
 import {navigateFresh} from "@/lib/browser-navigation";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { activityEvent, comparisonReporters, isActivityRoute, onComparisonReport, type ActivityEventType } from "@/lib/activity-contract";
+
+/** How long a visible tab waits for the Listen screen to report before sending its heartbeat anyway. */
+const RESUME_FALLBACK_MS = 1000;
 export default function PrivacyEvents() {
   const pathname = usePathname();
   useEffect(() => {
@@ -18,25 +22,18 @@ export default function PrivacyEvents() {
     return () => { channel?.close(); syncChannel?.close(); window.removeEventListener("storage",storage); };
   }, []);
   useEffect(() => {
-    const allowed = new Set(["/", "/home", "/shootout", "/preference-tuning", "/ear-tuning", "/personal-tuning", "/music-library", "/my-data", "/privacy", "/curve-credits"]);
-    if (!allowed.has(pathname)) return;
+    if (!isActivityRoute(pathname)) return;
     let sessionId = "";
     try {
       sessionId = sessionStorage.getItem("yinyang-activity-session") || crypto.randomUUID();
       sessionStorage.setItem("yinyang-activity-session", sessionId);
     } catch { return; }
-    const state = () => {
-      try {
-        const saved = JSON.parse(localStorage.getItem("target-lab-page-state") || "{}");
-        const active = pathname === "/shootout" && Array.isArray(saved.pair) && saved.pair.length === 2 && saved.sessionExpired !== true && saved.sessionFinished !== true;
-        return { shootoutTab: pathname === "/shootout" && typeof saved.tab === "string" ? saved.tab : undefined, testMode: pathname === "/shootout" && typeof saved.testMode === "string" ? saved.testMode : undefined, testActive: active };
-      } catch { return { testActive: false }; }
-    };
-    const send = (eventType: string) => {
+    // Test state comes from the Listen screen (runningTest), never from a pair saved in storage.
+    const send = (eventType: ActivityEventType) => {
       try { if (localStorage.getItem("yinyang-activity-monitoring") !== "true") return; } catch { return; }
-      const detail = state();
-      void fetch("/api/activity", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
-        body: JSON.stringify({ sessionId, eventType, route: pathname, ...detail }) }).catch(() => {});
+      const body = activityEvent(sessionId, eventType, pathname);
+      if (!body) return;
+      void fetch("/api/activity", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true, body: JSON.stringify(body) }).catch(() => {});
     };
     const custom = (event: Event) => {
       const type = (event as CustomEvent<{ eventType?: string }>).detail?.eventType;
@@ -44,16 +41,34 @@ export default function PrivacyEvents() {
     };
     const monitorChoice = () => send("page_view");
     const heartbeat = () => { if (document.visibilityState === "visible") send("heartbeat"); };
+    // On becoming visible, a page with a Listen comparison waits for the screen to report its resumed state before
+    // the heartbeat (sent at once it would carry the paused state). If the screen's phase did not change it reports
+    // nothing, so the heartbeat goes after RESUME_FALLBACK_MS. Pages without a comparison send it at once. Hiding
+    // the tab again or leaving the page cancels a heartbeat still waiting. While it waits, the periodic heartbeat is
+    // skipped too, so it cannot send the paused state ahead of the resumed one (Codex R6 review).
+    let resumeTimer = 0, resumePending = false;
+    const cancelResume = () => { resumePending = false; window.clearTimeout(resumeTimer); };
+    const resumed = () => { if (!resumePending) return; cancelResume(); heartbeat(); };
+    const visibilityHeartbeat = () => {
+      cancelResume();
+      if (document.visibilityState !== "visible") return;
+      if (!comparisonReporters()) { heartbeat(); return; }
+      resumePending = true;
+      resumeTimer = window.setTimeout(resumed, RESUME_FALLBACK_MS);
+    };
+    const stopReports = onComparisonReport(resumed);
     send("page_view");
-    const timer = window.setInterval(heartbeat, 30_000);
+    const timer = window.setInterval(() => { if (!resumePending) heartbeat(); }, 30_000);
     window.addEventListener("yinyang-activity", custom);
     window.addEventListener("yinyang-monitoring-choice", monitorChoice);
-    document.addEventListener("visibilitychange", heartbeat);
+    document.addEventListener("visibilitychange", visibilityHeartbeat);
     return () => {
+      cancelResume();
+      stopReports();
       window.clearInterval(timer);
       window.removeEventListener("yinyang-activity", custom);
       window.removeEventListener("yinyang-monitoring-choice", monitorChoice);
-      document.removeEventListener("visibilitychange", heartbeat);
+      document.removeEventListener("visibilitychange", visibilityHeartbeat);
     };
   }, [pathname]);
   return null;

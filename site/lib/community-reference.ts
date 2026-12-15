@@ -7,7 +7,8 @@ import { COMMUNITY_NOTICE_VERSION } from "@/lib/community-notice";
 import { listeningPool } from "@/lib/music-catalog";
 import { parseIntervals, intervalStats } from "@/lib/listening";
 import { referenceRig } from "@/lib/reference-rig";
-export const COMMUNITY_METHOD = "uniform-reference-fixed10-v2";
+import { COMMUNITY_METHOD } from "@/lib/community-method";
+export { COMMUNITY_METHOD };
 export const REFERENCE_ROUNDS = 10;
 // Labels that name no rig share the "unknown" catalog; spellings of one rig share its name (site/lib/reference-rig.ts).
 export function referenceSystem(value:unknown){const rig=referenceRig(value);if(rig===null)throw new RequestInputError("This headphone setup's rig label can't be used. Edit it in your measurements and try again.",400);return rig;}

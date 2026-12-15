@@ -22,6 +22,10 @@ Targets are ordered by estimated score. The full-Hessian Laplace SD and ±1.96 S
 
 Rankings exclude removed votes and votes whose matching listening run was removed; deleted source records disappear. Open choices never enter blind rankings. Earlier ties with qualifying recorded playback can contribute to the exploratory cohort, excluding identical targets. Unlinked old records remain unverified and retain deletion-review safeguards.
 
+### Comparison groups and places (display note, December 11, 2026; not yet released)
+
+The fit above is unchanged: one participant-balanced fit over all eligible evidence, with the same prior, weights and Laplace ranges. Places are now assigned only within a comparison group: the targets linked by a chain of the exact observations the fit uses (eligible, deduplicated participant/pair averages, ties included, no self-pairs, no Open choices, no removed or test evidence). Groups with no comparison between them are shown separately, each with its own places, and are never ordered against each other. Targets whose scores round to the same whole number share a place, and the next place skips. Equal places are listed by stable target ID, which carries no meaning. Places and the ± model range are separate: different places can still have overlapping ranges. Groups are recomputed for every evidence filter. A result without group information shows no places. Unobserved targets stay unranked.
+
 ## Deletion and counters
 
 Explicit comparison-record links require verified common ownership. New Open choices use the exact completed-run ID. Specific independently verified historical links may join different IDs, without claiming an entire browser history. One deletion removes all owned members, associated personal review/verification notes and browser copies identified by the successful server response. Failed server deletion retains browser data. All-data erasure removes the personal links. Browser-only removal leaves server data.

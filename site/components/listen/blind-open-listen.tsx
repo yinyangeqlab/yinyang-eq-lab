@@ -14,6 +14,8 @@ import { BLIND_EQ_COMPARE_PATH } from "@/lib/blind-eq";
 import { navigateFresh } from "@/lib/browser-navigation";
 import { TargetCurveDownloads } from "@/components/target-curve-downloads";
 import { useBlindOpenSession } from "@/components/use-blind-open-session";
+import { useRunningTestReport } from "@/components/use-running-test";
+import { listenComparisonScreen } from "@/lib/activity-contract";
 import { Button, Chip, Row, Segmented, Select, Sheet, Switch } from "@/components/kit";
 import ListenDeck from "./listen-deck";
 import { Ballot, CommunityInvite, ListenFrame, SoundTiles, StageNote } from "./listen-parts";
@@ -40,6 +42,10 @@ export default function BlindOpenListen() {
   const ready = !!pair && sourceCurves.ready && !!selectedMeasurement && testPool.length >= 2;
   const starting = previewMode !== null && previewMode !== testMode;
   const active = allowed && !starting && !(!open && (sessionExpired || sessionFinished)) && ready;
+  // Activity monitoring counts a test only while this comparison is ready, in a visible tab, with no sheet over it
+  // (setup, data choices, sound check), and never a private test. A sheet or a hidden tab pauses it; see the contract.
+  const soundCheckShown = soundPrompt && allowed && !reviewVoteData;
+  useRunningTestReport(listenComparisonScreen({ ready, allowed, previewOfOtherMode: starting, open, sessionExpired, sessionFinished, sharedAdmin, setupSheetOpen: headphonesOpen, afterPairSheetOpen: afterOpen && revealed, dataChoicesSheetOpen: !!reviewVoteData, soundCheckShown: !!soundCheckShown }), testMode);
   const exportId = pair?.includes(exportTargetId) ? exportTargetId : pair?.[0];
   const exportTarget = playbackTargets.find(row => row.id === exportId);
   const idleMinutes = !open && pair && !sessionExpired && !sessionFinished && sessionNow - lastActivity >= 480000 ? Math.max(1, Math.ceil((600000 - (sessionNow - lastActivity)) / 60000)) : 0;
@@ -149,7 +155,7 @@ export default function BlindOpenListen() {
     </Sheet>
 
     {reviewVoteData ? <ConsentSheet onClose={closeVoteData} onSaved={() => window.location.reload()}/> : null}
-    {soundPrompt && allowed && !reviewVoteData && <BeforeYouListen skip={dontShowSoundPrompt} onSkipChange={setDontShowSoundPrompt} onReady={acknowledgeSoundCheck}
+    {soundCheckShown && <BeforeYouListen skip={dontShowSoundPrompt} onSkipChange={setDontShowSoundPrompt} onReady={acknowledgeSoundCheck}
       onMeasurementChoice={kind => { setSoundPrompt(false); pendingSoundAction.current = null; if (kind === "database") browseMeasurements(); else if (kind === "saved") showSavedMeasurements(); else { setMeasurementEditId(null); changeSection("measurements"); } }}/>}
   </>;
 }

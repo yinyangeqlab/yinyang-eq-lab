@@ -213,6 +213,19 @@
       "scope": "Existing activity monitoring regression assertions; synthetic/source scope in the script"
     },
     {
+      "id": "activity-history",
+      "path": "scripts/checks/application/check_activity_history.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 120000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "application",
+      "scope": "Codex R4 activity refresh finding through the real owner route on SQLite, the reconciliation module and the mounted hook: server active-window summary, refresh read-through with a re-read margin, page limit and reset, older cursor kept, one request at a time, duplicate timestamps, aging out, failed and capped counts"
+    },
+    {
       "id": "admin-contributions",
       "path": "scripts/checks/access-and-data/check_admin_contributions.mjs",
       "runtime": "node",
@@ -1904,6 +1917,97 @@
       ],
       "owner": "audio-protocol",
       "scope": "EQ format serialization, asymmetric channel trims and response, headroom, and Qudelix bank allocation on synthetic fixtures."
+    },
+    {
+      "id": "community-eligibility",
+      "path": "scripts/checks/research/check_community_eligibility.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "research",
+      "scope": "Community reference evidence eligibility: frozen/assigned/current recording checks, unverifiable fingerprints withheld for owner review, the private v2 report through the real analyzer; real scheduler and disposable SQLite with all migrations, synthetic fixtures only"
+    },
+    {
+      "id": "community-v2-analyses",
+      "path": "scripts/checks/research/check_community_v2_analyses.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "research",
+      "scope": "Registered v2 secondaries A, B and C, completion and attrition at a cutoff, recruitment splits and the declared trigger against hand-calculated synthetic fixtures"
+    },
+    {
+      "id": "community-v2-report",
+      "path": "scripts/checks/research/check_community_v2_report.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 120000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "research",
+      "scope": "Private v2 report through SQLite: no pooled decision with partial catalog coverage (50 + 501 accounts, 500-block control), cutoffs applied before limits, catalog inclusion, recording checks and counts, undated-answer blocks withheld, open-at-cutoff kept apart from resumable, and finished, scoreable and incomplete blocks with explicit denominators"
+    },
+    {
+      "id": "community-v2-coverage",
+      "path": "scripts/checks/research/check_community_v2_coverage.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 180000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "research",
+      "scope": "Codex R2 report probes through SQLite: withdrawn-only catalogs do not consume the catalog limit, omitted catalogs make block-level totals unavailable, other-method catalogs with unknown first use, and one fixture read identically by the owner report, per-catalog result, pooled completion and recruitment"
+    },
+    {
+      "id": "community-v2-scope",
+      "path": "scripts/checks/research/check_community_v2_scope.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 180000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "research",
+      "scope": "Codex R3 and R4 report findings through SQLite and the real scheduler: moderation counted in protocol-excluded catalogs and split by catalog kind, with named analysed, protocol-excluded and known subtotals when a catalog was not examined (both R4 cases); recording and undated totals scoped to analysed catalogs; first open positions unchanged since the cutoff with no scheduler claim, the December block returned and a November-only block not; the deprecated name absent; an expired test session refused by the ownership guard"
+    },
+    {
+      "id": "community-estimator-intervals",
+      "path": "scripts/checks/research/check_community_estimator_intervals.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "research",
+      "scope": "Primary and matched Community estimators: raw estimates kept, no reversed interval endpoints, empty intersections without statistical bounds (drawing fallback separate), never counted as overlap, Codex six-curve case, seeded property run"
+    },
+    {
+      "id": "validation-power-simulation",
+      "path": "scripts/checks/research/check_validation_power_simulation.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 300000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "research",
+      "scope": "Offline validation-study simulation (r3): hashed seeds, one survival model checked against closed forms, calibrated marginal completion, arm R scored as the registered pilot estimator, same estimand in both arms, random repeats without replacement, hand-checked missingness bounds, size at both boundaries, saved results reproducible from their seed, and study draft tables generated from the saved results"
     }
   ]
 }

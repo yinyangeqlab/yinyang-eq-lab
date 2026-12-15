@@ -1,0 +1,11004 @@
+{
+ "generated": "scripts/research/simulate_validation_power.mjs",
+ "revision": 3,
+ "seed": 20261211,
+ "confirmSeed": 4041,
+ "quick": false,
+ "seeding": "Every stream is rng(seedFor(seed, purpose or scenario, enrolment, batch)); seedFor is FNV-1a over the JSON of its parts with a SplitMix32 finaliser.",
+ "replication": "Batches of 400 studies per cell, repeated until the 95% Wilson interval of the criterion quantity excludes the target or 3200 studies; confirmation cells use 1600 studies on the independent seed.",
+ "model": {
+  "mu": [
+   0.6,
+   0,
+   -0.3,
+   -0.35
+  ],
+  "tasteSd": 0.8,
+  "tasteCorr": 0.5,
+  "tasteShape": "normal",
+  "factor": [
+   1,
+   -1,
+   0.5,
+   0.5
+  ],
+  "nearDupNoise": 0.15,
+  "trackEffect": [
+   [
+    0.15,
+    -0.1,
+    0,
+    0
+   ],
+   [
+    -0.15,
+    0.1,
+    0,
+    0
+   ]
+  ],
+  "measuredShare": 0.6,
+  "fitSd": [
+   0.15,
+   0.35
+  ],
+  "sideMean": 0.1,
+  "sideSd": 0.2,
+  "tieBase": 0.25,
+  "tieWidth": 0.3,
+  "fatigue": 0,
+  "skip": 0.004,
+  "skipNearTie": 0,
+  "skipOutcome": 0,
+  "scoreable": {
+   "R": 0.75,
+   "V": 0.6
+  },
+  "dropoutShape": "flat",
+  "selection": {
+   "R": 0,
+   "V": 0
+  },
+  "enrolSelection": 0,
+  "armShift": null
+ },
+ "primary": {
+  "reference": {},
+  "shared-selection": {
+   "selection": {
+    "R": 0.5,
+    "V": 0.5
+   },
+   "scoreable": {
+    "R": 0.7,
+    "V": 0.55
+   }
+  },
+  "strong-shared-selection": {
+   "selection": {
+    "R": 1,
+    "V": 1
+   },
+   "scoreable": {
+    "R": 0.65,
+    "V": 0.45
+   }
+  },
+  "differential-selection": {
+   "selection": {
+    "R": 0,
+    "V": 1
+   },
+   "scoreable": {
+    "R": 0.7,
+    "V": 0.5
+   }
+  }
+ },
+ "sensitivity": {
+  "near-ties": {
+   "mu": [
+    0.25,
+    0,
+    -0.1,
+    -0.12
+   ]
+  },
+  "correlated-more-ties": {
+   "tasteCorr": 0.8,
+   "tieBase": 0.4,
+   "tieWidth": 0.5
+  },
+  "bimodal-tastes": {
+   "tasteShape": "bimodal",
+   "tasteSd": 1
+  },
+  "heavy-tailed-tastes": {
+   "tasteShape": "heavy"
+  },
+  "large-track-and-fit": {
+   "trackEffect": [
+    [
+     0.4,
+     -0.3,
+     0.1,
+     0
+    ],
+    [
+     -0.4,
+     0.3,
+     -0.1,
+     0
+    ]
+   ],
+   "fitSd": [
+    0.3,
+    0.6
+   ],
+   "measuredShare": 0.4
+  },
+  "large-side-bias": {
+   "sideMean": 0.4,
+   "sideSd": 0.4
+  },
+  "fatigue-late-dropout": {
+   "fatigue": 0.4,
+   "dropoutShape": "late"
+  },
+  "early-dropout": {
+   "dropoutShape": "early"
+  },
+  "outcome-related-skips": {
+   "skip": 0.01,
+   "skipNearTie": 2,
+   "skipOutcome": 1,
+   "selection": {
+    "R": 0.5,
+    "V": 0.5
+   },
+   "scoreable": {
+    "R": 0.7,
+    "V": 0.5
+   }
+  },
+  "enrolment-selection": {
+   "enrolSelection": 0.7
+  }
+ },
+ "plan": {
+  "enrolments": [
+   400,
+   550,
+   700,
+   850,
+   1000
+  ],
+  "sensitivityEnrolments": [
+   550,
+   850
+  ],
+  "differenceEnrolments": [
+   550,
+   700,
+   850
+  ],
+  "differences": [
+   -0.05,
+   -0.03,
+   0.03,
+   0.05
+  ],
+  "boundaries": [
+   -0.15,
+   -0.12,
+   -0.1,
+   0.1,
+   0.12,
+   0.15
+  ],
+  "boundary075": [
+   -0.075,
+   0.075
+  ]
+ },
+ "thetas": [
+  0,
+  0.05,
+  0.1,
+  0.15,
+  0.2,
+  0.25,
+  0.3,
+  0.4,
+  0.5
+ ],
+ "scenarios": [
+  {
+   "key": "reference",
+   "overrides": {},
+   "hazard": {
+    "R": 0.0245,
+    "V": 0.0151
+   },
+   "intendedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "calibratedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "notes": [],
+   "truth": {
+    "pilotR": [
+     0.6576,
+     0.5077,
+     0.424,
+     0.4106
+    ],
+    "pilotV": [
+     0.6576,
+     0.5077,
+     0.424,
+     0.4106
+    ],
+    "enrolledR": [
+     0.6576,
+     0.5077,
+     0.424,
+     0.4106
+    ],
+    "enrolledV": [
+     0.6576,
+     0.5077,
+     0.424,
+     0.4106
+    ],
+    "scoreableR": [
+     0.6576,
+     0.5077,
+     0.424,
+     0.4106
+    ],
+    "scoreableV": [
+     0.6576,
+     0.5077,
+     0.424,
+     0.4106
+    ]
+   },
+   "trueDifferenceCurve1": {
+    "scoreable": 0,
+    "enrolled": 0
+   }
+  },
+  {
+   "key": "shared-selection",
+   "overrides": {
+    "selection": {
+     "R": 0.5,
+     "V": 0.5
+    },
+    "scoreable": {
+     "R": 0.7,
+     "V": 0.55
+    }
+   },
+   "hazard": {
+    "R": 0.0324,
+    "V": 0.0194
+   },
+   "intendedScoreable": {
+    "R": 0.7,
+    "V": 0.55
+   },
+   "calibratedScoreable": {
+    "R": 0.7,
+    "V": 0.55
+   },
+   "notes": [],
+   "truth": {
+    "pilotR": [
+     0.6573,
+     0.5062,
+     0.425,
+     0.4116
+    ],
+    "pilotV": [
+     0.6573,
+     0.5062,
+     0.425,
+     0.4116
+    ],
+    "enrolledR": [
+     0.6573,
+     0.5062,
+     0.425,
+     0.4116
+    ],
+    "enrolledV": [
+     0.6573,
+     0.5062,
+     0.425,
+     0.4116
+    ],
+    "scoreableR": [
+     0.6358,
+     0.5284,
+     0.4246,
+     0.4112
+    ],
+    "scoreableV": [
+     0.6238,
+     0.5406,
+     0.4245,
+     0.4111
+    ]
+   },
+   "trueDifferenceCurve1": {
+    "scoreable": 0.012,
+    "enrolled": 0
+   }
+  },
+  {
+   "key": "strong-shared-selection",
+   "overrides": {
+    "selection": {
+     "R": 1,
+     "V": 1
+    },
+    "scoreable": {
+     "R": 0.65,
+     "V": 0.45
+    }
+   },
+   "hazard": {
+    "R": 0.0494,
+    "V": 0.0386
+   },
+   "intendedScoreable": {
+    "R": 0.65,
+    "V": 0.45
+   },
+   "calibratedScoreable": {
+    "R": 0.65,
+    "V": 0.45
+   },
+   "notes": [],
+   "truth": {
+    "pilotR": [
+     0.6573,
+     0.5065,
+     0.4249,
+     0.4113
+    ],
+    "pilotV": [
+     0.6573,
+     0.5065,
+     0.4249,
+     0.4113
+    ],
+    "enrolledR": [
+     0.6573,
+     0.5065,
+     0.4249,
+     0.4113
+    ],
+    "enrolledV": [
+     0.6573,
+     0.5065,
+     0.4249,
+     0.4113
+    ],
+    "scoreableR": [
+     0.6125,
+     0.553,
+     0.424,
+     0.4105
+    ],
+    "scoreableV": [
+     0.5821,
+     0.5832,
+     0.4241,
+     0.4107
+    ]
+   },
+   "trueDifferenceCurve1": {
+    "scoreable": 0.0304,
+    "enrolled": 0
+   }
+  },
+  {
+   "key": "differential-selection",
+   "overrides": {
+    "selection": {
+     "R": 0,
+     "V": 1
+    },
+    "scoreable": {
+     "R": 0.7,
+     "V": 0.5
+    }
+   },
+   "hazard": {
+    "R": 0.0312,
+    "V": 0.0311
+   },
+   "intendedScoreable": {
+    "R": 0.7,
+    "V": 0.5
+   },
+   "calibratedScoreable": {
+    "R": 0.7,
+    "V": 0.5
+   },
+   "notes": [],
+   "truth": {
+    "pilotR": [
+     0.6577,
+     0.5058,
+     0.4249,
+     0.4115
+    ],
+    "pilotV": [
+     0.6577,
+     0.5058,
+     0.4249,
+     0.4115
+    ],
+    "enrolledR": [
+     0.6577,
+     0.5058,
+     0.4249,
+     0.4115
+    ],
+    "enrolledV": [
+     0.6577,
+     0.5058,
+     0.4249,
+     0.4115
+    ],
+    "scoreableR": [
+     0.6577,
+     0.5058,
+     0.4249,
+     0.4115
+    ],
+    "scoreableV": [
+     0.5925,
+     0.5729,
+     0.4242,
+     0.4104
+    ]
+   },
+   "trueDifferenceCurve1": {
+    "scoreable": 0.0652,
+    "enrolled": 0
+   }
+  },
+  {
+   "key": "near-ties",
+   "overrides": {
+    "mu": [
+     0.25,
+     0,
+     -0.1,
+     -0.12
+    ]
+   },
+   "hazard": {
+    "R": 0.0245,
+    "V": 0.0151
+   },
+   "intendedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "calibratedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "notes": [],
+   "truth": {
+    "pilotR": [
+     0.5644,
+     0.5006,
+     0.4702,
+     0.4647
+    ],
+    "pilotV": [
+     0.5644,
+     0.5006,
+     0.4702,
+     0.4647
+    ],
+    "enrolledR": [
+     0.5644,
+     0.5006,
+     0.4702,
+     0.4647
+    ],
+    "enrolledV": [
+     0.5644,
+     0.5006,
+     0.4702,
+     0.4647
+    ],
+    "scoreableR": [
+     0.5644,
+     0.5006,
+     0.4702,
+     0.4647
+    ],
+    "scoreableV": [
+     0.5644,
+     0.5006,
+     0.4702,
+     0.4647
+    ]
+   },
+   "trueDifferenceCurve1": {
+    "scoreable": 0,
+    "enrolled": 0
+   }
+  },
+  {
+   "key": "correlated-more-ties",
+   "overrides": {
+    "tasteCorr": 0.8,
+    "tieBase": 0.4,
+    "tieWidth": 0.5
+   },
+   "hazard": {
+    "R": 0.0245,
+    "V": 0.0151
+   },
+   "intendedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "calibratedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "notes": [],
+   "truth": {
+    "pilotR": [
+     0.6571,
+     0.5075,
+     0.4243,
+     0.4111
+    ],
+    "pilotV": [
+     0.6571,
+     0.5075,
+     0.4243,
+     0.4111
+    ],
+    "enrolledR": [
+     0.6571,
+     0.5075,
+     0.4243,
+     0.4111
+    ],
+    "enrolledV": [
+     0.6571,
+     0.5075,
+     0.4243,
+     0.4111
+    ],
+    "scoreableR": [
+     0.6571,
+     0.5075,
+     0.4243,
+     0.4111
+    ],
+    "scoreableV": [
+     0.6571,
+     0.5075,
+     0.4243,
+     0.4111
+    ]
+   },
+   "trueDifferenceCurve1": {
+    "scoreable": 0,
+    "enrolled": 0
+   }
+  },
+  {
+   "key": "bimodal-tastes",
+   "overrides": {
+    "tasteShape": "bimodal",
+    "tasteSd": 1
+   },
+   "hazard": {
+    "R": 0.0245,
+    "V": 0.0151
+   },
+   "intendedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "calibratedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "notes": [],
+   "truth": {
+    "pilotR": [
+     0.6476,
+     0.5059,
+     0.4296,
+     0.4169
+    ],
+    "pilotV": [
+     0.6476,
+     0.5059,
+     0.4296,
+     0.4169
+    ],
+    "enrolledR": [
+     0.6476,
+     0.5059,
+     0.4296,
+     0.4169
+    ],
+    "enrolledV": [
+     0.6476,
+     0.5059,
+     0.4296,
+     0.4169
+    ],
+    "scoreableR": [
+     0.6476,
+     0.5059,
+     0.4296,
+     0.4169
+    ],
+    "scoreableV": [
+     0.6476,
+     0.5059,
+     0.4296,
+     0.4169
+    ]
+   },
+   "trueDifferenceCurve1": {
+    "scoreable": 0,
+    "enrolled": 0
+   }
+  },
+  {
+   "key": "heavy-tailed-tastes",
+   "overrides": {
+    "tasteShape": "heavy"
+   },
+   "hazard": {
+    "R": 0.0245,
+    "V": 0.0151
+   },
+   "intendedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "calibratedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "notes": [],
+   "truth": {
+    "pilotR": [
+     0.6634,
+     0.5043,
+     0.4232,
+     0.409
+    ],
+    "pilotV": [
+     0.6634,
+     0.5043,
+     0.4232,
+     0.409
+    ],
+    "enrolledR": [
+     0.6634,
+     0.5043,
+     0.4232,
+     0.409
+    ],
+    "enrolledV": [
+     0.6634,
+     0.5043,
+     0.4232,
+     0.409
+    ],
+    "scoreableR": [
+     0.6634,
+     0.5043,
+     0.4232,
+     0.409
+    ],
+    "scoreableV": [
+     0.6634,
+     0.5043,
+     0.4232,
+     0.4091
+    ]
+   },
+   "trueDifferenceCurve1": {
+    "scoreable": 0,
+    "enrolled": 0
+   }
+  },
+  {
+   "key": "large-track-and-fit",
+   "overrides": {
+    "trackEffect": [
+     [
+      0.4,
+      -0.3,
+      0.1,
+      0
+     ],
+     [
+      -0.4,
+      0.3,
+      -0.1,
+      0
+     ]
+    ],
+    "fitSd": [
+     0.3,
+     0.6
+    ],
+    "measuredShare": 0.4
+   },
+   "hazard": {
+    "R": 0.0245,
+    "V": 0.0151
+   },
+   "intendedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "calibratedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "notes": [],
+   "truth": {
+    "pilotR": [
+     0.6482,
+     0.5048,
+     0.4302,
+     0.4167
+    ],
+    "pilotV": [
+     0.6482,
+     0.5048,
+     0.4302,
+     0.4167
+    ],
+    "enrolledR": [
+     0.6482,
+     0.5048,
+     0.4302,
+     0.4167
+    ],
+    "enrolledV": [
+     0.6482,
+     0.5048,
+     0.4302,
+     0.4167
+    ],
+    "scoreableR": [
+     0.6482,
+     0.5048,
+     0.4302,
+     0.4167
+    ],
+    "scoreableV": [
+     0.6482,
+     0.5048,
+     0.4302,
+     0.4167
+    ]
+   },
+   "trueDifferenceCurve1": {
+    "scoreable": 0,
+    "enrolled": 0
+   }
+  },
+  {
+   "key": "large-side-bias",
+   "overrides": {
+    "sideMean": 0.4,
+    "sideSd": 0.4
+   },
+   "hazard": {
+    "R": 0.0245,
+    "V": 0.0151
+   },
+   "intendedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "calibratedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "notes": [],
+   "truth": {
+    "pilotR": [
+     0.6518,
+     0.5061,
+     0.4279,
+     0.4141
+    ],
+    "pilotV": [
+     0.6518,
+     0.5061,
+     0.4279,
+     0.4141
+    ],
+    "enrolledR": [
+     0.6518,
+     0.5061,
+     0.4279,
+     0.4141
+    ],
+    "enrolledV": [
+     0.6518,
+     0.5061,
+     0.4279,
+     0.4141
+    ],
+    "scoreableR": [
+     0.6518,
+     0.5061,
+     0.4279,
+     0.4141
+    ],
+    "scoreableV": [
+     0.6518,
+     0.5061,
+     0.428,
+     0.4141
+    ]
+   },
+   "trueDifferenceCurve1": {
+    "scoreable": 0,
+    "enrolled": 0
+   }
+  },
+  {
+   "key": "fatigue-late-dropout",
+   "overrides": {
+    "fatigue": 0.4,
+    "dropoutShape": "late"
+   },
+   "hazard": {
+    "R": 0.0244,
+    "V": 0.0154
+   },
+   "intendedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "calibratedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "notes": [],
+   "truth": {
+    "pilotR": [
+     0.6514,
+     0.5051,
+     0.4278,
+     0.4157
+    ],
+    "pilotV": [
+     0.6368,
+     0.5043,
+     0.4348,
+     0.4241
+    ],
+    "enrolledR": [
+     0.6514,
+     0.5051,
+     0.4278,
+     0.4157
+    ],
+    "enrolledV": [
+     0.6368,
+     0.5043,
+     0.4348,
+     0.4241
+    ],
+    "scoreableR": [
+     0.6514,
+     0.5051,
+     0.4278,
+     0.4157
+    ],
+    "scoreableV": [
+     0.6368,
+     0.5043,
+     0.4348,
+     0.4241
+    ]
+   },
+   "trueDifferenceCurve1": {
+    "scoreable": 0.0146,
+    "enrolled": 0.0146
+   }
+  },
+  {
+   "key": "early-dropout",
+   "overrides": {
+    "dropoutShape": "early"
+   },
+   "hazard": {
+    "R": 0.0244,
+    "V": 0.0147
+   },
+   "intendedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "calibratedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "notes": [],
+   "truth": {
+    "pilotR": [
+     0.6577,
+     0.5063,
+     0.4246,
+     0.4114
+    ],
+    "pilotV": [
+     0.6577,
+     0.5063,
+     0.4246,
+     0.4114
+    ],
+    "enrolledR": [
+     0.6577,
+     0.5063,
+     0.4246,
+     0.4114
+    ],
+    "enrolledV": [
+     0.6577,
+     0.5063,
+     0.4246,
+     0.4114
+    ],
+    "scoreableR": [
+     0.6577,
+     0.5063,
+     0.4246,
+     0.4114
+    ],
+    "scoreableV": [
+     0.6577,
+     0.5063,
+     0.4246,
+     0.4114
+    ]
+   },
+   "trueDifferenceCurve1": {
+    "scoreable": 0,
+    "enrolled": 0
+   }
+  },
+  {
+   "key": "outcome-related-skips",
+   "overrides": {
+    "skip": 0.01,
+    "skipNearTie": 2,
+    "skipOutcome": 1,
+    "selection": {
+     "R": 0.5,
+     "V": 0.5
+    },
+    "scoreable": {
+     "R": 0.7,
+     "V": 0.5
+    }
+   },
+   "hazard": {
+    "R": 0.0218,
+    "V": 0.0134
+   },
+   "intendedScoreable": {
+    "R": 0.7,
+    "V": 0.5
+   },
+   "calibratedScoreable": {
+    "R": 0.7,
+    "V": 0.5
+   },
+   "notes": [],
+   "truth": {
+    "pilotR": [
+     0.6589,
+     0.5053,
+     0.425,
+     0.4109
+    ],
+    "pilotV": [
+     0.6589,
+     0.5053,
+     0.425,
+     0.4109
+    ],
+    "enrolledR": [
+     0.6589,
+     0.5053,
+     0.425,
+     0.4109
+    ],
+    "enrolledV": [
+     0.6589,
+     0.5053,
+     0.425,
+     0.4109
+    ],
+    "scoreableR": [
+     0.6542,
+     0.5131,
+     0.4235,
+     0.4092
+    ],
+    "scoreableV": [
+     0.6579,
+     0.5132,
+     0.4217,
+     0.4071
+    ]
+   },
+   "trueDifferenceCurve1": {
+    "scoreable": -0.0038,
+    "enrolled": 0
+   }
+  },
+  {
+   "key": "enrolment-selection",
+   "overrides": {
+    "enrolSelection": 0.7
+   },
+   "hazard": {
+    "R": 0.0245,
+    "V": 0.0151
+   },
+   "intendedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "calibratedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "notes": [],
+   "truth": {
+    "pilotR": [
+     0.6575,
+     0.5058,
+     0.4249,
+     0.4118
+    ],
+    "pilotV": [
+     0.6575,
+     0.5058,
+     0.4249,
+     0.4118
+    ],
+    "enrolledR": [
+     0.7495,
+     0.4087,
+     0.4271,
+     0.4146
+    ],
+    "enrolledV": [
+     0.7495,
+     0.4087,
+     0.4271,
+     0.4146
+    ],
+    "scoreableR": [
+     0.7495,
+     0.4087,
+     0.4271,
+     0.4146
+    ],
+    "scoreableV": [
+     0.7495,
+     0.4088,
+     0.4271,
+     0.4146
+    ]
+   },
+   "trueDifferenceCurve1": {
+    "scoreable": 0,
+    "enrolled": 0
+   }
+  },
+  {
+   "key": "difference -0.05",
+   "overrides": {
+    "armShift": {
+     "curve": 0,
+     "logit": -0.2723
+    }
+   },
+   "hazard": {
+    "R": 0.0245,
+    "V": 0.0151
+   },
+   "intendedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "calibratedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "notes": [],
+   "truth": {
+    "pilotR": [
+     0.6073,
+     0.5211,
+     0.4424,
+     0.4292
+    ],
+    "pilotV": [
+     0.6575,
+     0.5053,
+     0.4251,
+     0.4121
+    ],
+    "enrolledR": [
+     0.6073,
+     0.5211,
+     0.4424,
+     0.4292
+    ],
+    "enrolledV": [
+     0.6575,
+     0.5053,
+     0.4251,
+     0.4121
+    ],
+    "scoreableR": [
+     0.6073,
+     0.5211,
+     0.4424,
+     0.4292
+    ],
+    "scoreableV": [
+     0.6575,
+     0.5053,
+     0.4251,
+     0.4121
+    ]
+   },
+   "trueDifferenceCurve1": {
+    "scoreable": -0.0501,
+    "enrolled": -0.0501
+   }
+  },
+  {
+   "key": "difference -0.03",
+   "overrides": {
+    "armShift": {
+     "curve": 0,
+     "logit": -0.1647
+    }
+   },
+   "hazard": {
+    "R": 0.0245,
+    "V": 0.0151
+   },
+   "intendedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "calibratedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "notes": [],
+   "truth": {
+    "pilotR": [
+     0.6271,
+     0.5156,
+     0.4355,
+     0.4218
+    ],
+    "pilotV": [
+     0.6571,
+     0.5061,
+     0.4251,
+     0.4116
+    ],
+    "enrolledR": [
+     0.6271,
+     0.5156,
+     0.4355,
+     0.4218
+    ],
+    "enrolledV": [
+     0.6571,
+     0.5061,
+     0.4251,
+     0.4116
+    ],
+    "scoreableR": [
+     0.6271,
+     0.5156,
+     0.4355,
+     0.4218
+    ],
+    "scoreableV": [
+     0.6571,
+     0.5061,
+     0.4251,
+     0.4116
+    ]
+   },
+   "trueDifferenceCurve1": {
+    "scoreable": -0.03,
+    "enrolled": -0.03
+   }
+  },
+  {
+   "key": "difference +0.03",
+   "overrides": {
+    "armShift": {
+     "curve": 0,
+     "logit": 0.1708
+    }
+   },
+   "hazard": {
+    "R": 0.0245,
+    "V": 0.0151
+   },
+   "intendedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "calibratedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "notes": [],
+   "truth": {
+    "pilotR": [
+     0.6885,
+     0.4947,
+     0.4154,
+     0.4015
+    ],
+    "pilotV": [
+     0.6585,
+     0.5043,
+     0.4256,
+     0.4115
+    ],
+    "enrolledR": [
+     0.6885,
+     0.4947,
+     0.4154,
+     0.4015
+    ],
+    "enrolledV": [
+     0.6585,
+     0.5043,
+     0.4256,
+     0.4115
+    ],
+    "scoreableR": [
+     0.6885,
+     0.4947,
+     0.4154,
+     0.4015
+    ],
+    "scoreableV": [
+     0.6585,
+     0.5043,
+     0.4256,
+     0.4115
+    ]
+   },
+   "trueDifferenceCurve1": {
+    "scoreable": 0.0299,
+    "enrolled": 0.0299
+   }
+  },
+  {
+   "key": "difference +0.05",
+   "overrides": {
+    "armShift": {
+     "curve": 0,
+     "logit": 0.289
+    }
+   },
+   "hazard": {
+    "R": 0.0245,
+    "V": 0.0151
+   },
+   "intendedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "calibratedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "notes": [],
+   "truth": {
+    "pilotR": [
+     0.7085,
+     0.4889,
+     0.4075,
+     0.3951
+    ],
+    "pilotV": [
+     0.6586,
+     0.505,
+     0.4245,
+     0.4119
+    ],
+    "enrolledR": [
+     0.7085,
+     0.4889,
+     0.4075,
+     0.3951
+    ],
+    "enrolledV": [
+     0.6586,
+     0.505,
+     0.4245,
+     0.4119
+    ],
+    "scoreableR": [
+     0.7085,
+     0.4889,
+     0.4075,
+     0.3951
+    ],
+    "scoreableV": [
+     0.6586,
+     0.505,
+     0.4245,
+     0.4119
+    ]
+   },
+   "trueDifferenceCurve1": {
+    "scoreable": 0.0499,
+    "enrolled": 0.0499
+   }
+  },
+  {
+   "key": "boundary -0.15",
+   "overrides": {
+    "armShift": {
+     "curve": 0,
+     "logit": -0.7889
+    }
+   },
+   "hazard": {
+    "R": 0.0245,
+    "V": 0.0151
+   },
+   "intendedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "calibratedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "notes": [],
+   "truth": {
+    "pilotR": [
+     0.5074,
+     0.5522,
+     0.4772,
+     0.4632
+    ],
+    "pilotV": [
+     0.6577,
+     0.5058,
+     0.425,
+     0.4115
+    ],
+    "enrolledR": [
+     0.5074,
+     0.5522,
+     0.4772,
+     0.4632
+    ],
+    "enrolledV": [
+     0.6577,
+     0.5058,
+     0.425,
+     0.4115
+    ],
+    "scoreableR": [
+     0.5074,
+     0.5522,
+     0.4772,
+     0.4632
+    ],
+    "scoreableV": [
+     0.6577,
+     0.5058,
+     0.425,
+     0.4114
+    ]
+   },
+   "trueDifferenceCurve1": {
+    "scoreable": -0.1503,
+    "enrolled": -0.1503
+   }
+  },
+  {
+   "key": "boundary -0.12",
+   "overrides": {
+    "armShift": {
+     "curve": 0,
+     "logit": -0.6348
+    }
+   },
+   "hazard": {
+    "R": 0.0245,
+    "V": 0.0151
+   },
+   "intendedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "calibratedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "notes": [],
+   "truth": {
+    "pilotR": [
+     0.5387,
+     0.5437,
+     0.4656,
+     0.4519
+    ],
+    "pilotV": [
+     0.6585,
+     0.5066,
+     0.4241,
+     0.4108
+    ],
+    "enrolledR": [
+     0.5387,
+     0.5437,
+     0.4656,
+     0.4519
+    ],
+    "enrolledV": [
+     0.6585,
+     0.5066,
+     0.4241,
+     0.4108
+    ],
+    "scoreableR": [
+     0.5387,
+     0.5437,
+     0.4656,
+     0.4519
+    ],
+    "scoreableV": [
+     0.6585,
+     0.5066,
+     0.4241,
+     0.4108
+    ]
+   },
+   "trueDifferenceCurve1": {
+    "scoreable": -0.1198,
+    "enrolled": -0.1198
+   }
+  },
+  {
+   "key": "boundary -0.1",
+   "overrides": {
+    "armShift": {
+     "curve": 0,
+     "logit": -0.5335
+    }
+   },
+   "hazard": {
+    "R": 0.0245,
+    "V": 0.0151
+   },
+   "intendedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "calibratedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "notes": [],
+   "truth": {
+    "pilotR": [
+     0.5578,
+     0.5375,
+     0.4594,
+     0.4452
+    ],
+    "pilotV": [
+     0.658,
+     0.5063,
+     0.4247,
+     0.4109
+    ],
+    "enrolledR": [
+     0.5578,
+     0.5375,
+     0.4594,
+     0.4452
+    ],
+    "enrolledV": [
+     0.658,
+     0.5063,
+     0.4247,
+     0.4109
+    ],
+    "scoreableR": [
+     0.5578,
+     0.5375,
+     0.4594,
+     0.4452
+    ],
+    "scoreableV": [
+     0.658,
+     0.5063,
+     0.4248,
+     0.4109
+    ]
+   },
+   "trueDifferenceCurve1": {
+    "scoreable": -0.1002,
+    "enrolled": -0.1002
+   }
+  },
+  {
+   "key": "boundary +0.1",
+   "overrides": {
+    "armShift": {
+     "curve": 0,
+     "logit": 0.6064
+    }
+   },
+   "hazard": {
+    "R": 0.0245,
+    "V": 0.0151
+   },
+   "intendedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "calibratedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "notes": [],
+   "truth": {
+    "pilotR": [
+     0.7573,
+     0.473,
+     0.3912,
+     0.3785
+    ],
+    "pilotV": [
+     0.6572,
+     0.506,
+     0.4251,
+     0.4118
+    ],
+    "enrolledR": [
+     0.7573,
+     0.473,
+     0.3912,
+     0.3785
+    ],
+    "enrolledV": [
+     0.6572,
+     0.506,
+     0.4251,
+     0.4118
+    ],
+    "scoreableR": [
+     0.7573,
+     0.473,
+     0.3912,
+     0.3785
+    ],
+    "scoreableV": [
+     0.6572,
+     0.506,
+     0.4251,
+     0.4118
+    ]
+   },
+   "trueDifferenceCurve1": {
+    "scoreable": 0.1001,
+    "enrolled": 0.1001
+   }
+  },
+  {
+   "key": "boundary +0.12",
+   "overrides": {
+    "armShift": {
+     "curve": 0,
+     "logit": 0.7444
+    }
+   },
+   "hazard": {
+    "R": 0.0245,
+    "V": 0.0151
+   },
+   "intendedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "calibratedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "notes": [],
+   "truth": {
+    "pilotR": [
+     0.7775,
+     0.4661,
+     0.3844,
+     0.372
+    ],
+    "pilotV": [
+     0.6573,
+     0.506,
+     0.4249,
+     0.4118
+    ],
+    "enrolledR": [
+     0.7775,
+     0.4661,
+     0.3844,
+     0.372
+    ],
+    "enrolledV": [
+     0.6573,
+     0.506,
+     0.4249,
+     0.4118
+    ],
+    "scoreableR": [
+     0.7775,
+     0.4661,
+     0.3844,
+     0.372
+    ],
+    "scoreableV": [
+     0.6573,
+     0.506,
+     0.4249,
+     0.4118
+    ]
+   },
+   "trueDifferenceCurve1": {
+    "scoreable": 0.1203,
+    "enrolled": 0.1203
+   }
+  },
+  {
+   "key": "boundary +0.15",
+   "overrides": {
+    "armShift": {
+     "curve": 0,
+     "logit": 0.9654
+    }
+   },
+   "hazard": {
+    "R": 0.0245,
+    "V": 0.0151
+   },
+   "intendedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "calibratedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "notes": [],
+   "truth": {
+    "pilotR": [
+     0.8067,
+     0.4563,
+     0.3746,
+     0.3624
+    ],
+    "pilotV": [
+     0.6567,
+     0.5066,
+     0.4249,
+     0.4118
+    ],
+    "enrolledR": [
+     0.8067,
+     0.4563,
+     0.3746,
+     0.3624
+    ],
+    "enrolledV": [
+     0.6567,
+     0.5066,
+     0.4249,
+     0.4118
+    ],
+    "scoreableR": [
+     0.8067,
+     0.4563,
+     0.3746,
+     0.3624
+    ],
+    "scoreableV": [
+     0.6567,
+     0.5066,
+     0.4249,
+     0.4118
+    ]
+   },
+   "trueDifferenceCurve1": {
+    "scoreable": 0.15,
+    "enrolled": 0.1501
+   }
+  },
+  {
+   "key": "boundary -0.075",
+   "overrides": {
+    "armShift": {
+     "curve": 0,
+     "logit": -0.4036
+    }
+   },
+   "hazard": {
+    "R": 0.0245,
+    "V": 0.0151
+   },
+   "intendedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "calibratedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "notes": [],
+   "truth": {
+    "pilotR": [
+     0.5811,
+     0.5309,
+     0.451,
+     0.4371
+    ],
+    "pilotV": [
+     0.6562,
+     0.5074,
+     0.425,
+     0.4114
+    ],
+    "enrolledR": [
+     0.5811,
+     0.5309,
+     0.451,
+     0.4371
+    ],
+    "enrolledV": [
+     0.6562,
+     0.5074,
+     0.425,
+     0.4114
+    ],
+    "scoreableR": [
+     0.5811,
+     0.5309,
+     0.451,
+     0.4371
+    ],
+    "scoreableV": [
+     0.6562,
+     0.5074,
+     0.425,
+     0.4114
+    ]
+   },
+   "trueDifferenceCurve1": {
+    "scoreable": -0.0751,
+    "enrolled": -0.0751
+   }
+  },
+  {
+   "key": "boundary +0.075",
+   "overrides": {
+    "armShift": {
+     "curve": 0,
+     "logit": 0.4442
+    }
+   },
+   "hazard": {
+    "R": 0.0245,
+    "V": 0.0151
+   },
+   "intendedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "calibratedScoreable": {
+    "R": 0.75,
+    "V": 0.6
+   },
+   "notes": [],
+   "truth": {
+    "pilotR": [
+     0.7342,
+     0.4798,
+     0.3993,
+     0.3867
+    ],
+    "pilotV": [
+     0.6592,
+     0.5043,
+     0.4248,
+     0.4117
+    ],
+    "enrolledR": [
+     0.7342,
+     0.4798,
+     0.3993,
+     0.3867
+    ],
+    "enrolledV": [
+     0.6592,
+     0.5043,
+     0.4248,
+     0.4117
+    ],
+    "scoreableR": [
+     0.7342,
+     0.4798,
+     0.3993,
+     0.3867
+    ],
+    "scoreableV": [
+     0.6592,
+     0.5043,
+     0.4248,
+     0.4117
+    ]
+   },
+   "trueDifferenceCurve1": {
+    "scoreable": 0.075,
+    "enrolled": 0.075
+   }
+  }
+ ],
+ "results": [
+  {
+   "scenario": "reference",
+   "enrolledPerArm": 400,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.2725,
+     "wilson95": [
+      0.2312,
+      0.3181
+     ]
+    },
+    "0.1": {
+     "estimate": 0.86,
+     "wilson95": [
+      0.8226,
+      0.8906
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7491,
+     "V": 0.5986
+    },
+    "meanScoreable": {
+     "R": 299.6525,
+     "V": 239.4275
+    },
+    "p05Scoreable": {
+     "R": 285,
+     "V": 223
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0311,
+     "V": 0.0601
+    },
+    "zeroAnswersRate": {
+     "R": 0.0254,
+     "V": 0.0153
+    },
+    "vScoreableMissingARepeatRate": 0.0155
+   },
+   "repeatAgreement": 0.5694,
+   "difference": {
+    "trueScoreable": 0,
+    "trueEnrolled": 0,
+    "meanEstimate": -0.0014,
+    "sdEstimate": 0.0234
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9575,
+     "enrolled": 0.9575,
+     "pilot": 0.9575
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3111,
+     "p05": 0.2776
+    },
+    "tippingAtLeast": {
+     "0": 0.98,
+     "0.05": 0.885,
+     "0.1": 0.5425,
+     "0.15": 0.1075,
+     "0.2": 0,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.86,
+      "wilson95": [
+       0.8226,
+       0.8906
+      ]
+     },
+     "0.05": {
+      "estimate": 0.825,
+      "wilson95": [
+       0.7847,
+       0.8591
+      ]
+     },
+     "0.1": {
+      "estimate": 0.54,
+      "wilson95": [
+       0.491,
+       0.5882
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": 0.0005,
+     "sd": 0.0151
+    },
+    "availableCaseMean": -0.0009
+   }
+  },
+  {
+   "scenario": "reference",
+   "enrolledPerArm": 550,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.67,
+     "wilson95": [
+      0.6225,
+      0.7143
+     ]
+    },
+    "0.1": {
+     "estimate": 0.98,
+     "wilson95": [
+      0.961,
+      0.9898
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7488,
+     "V": 0.5988
+    },
+    "meanScoreable": {
+     "R": 411.83,
+     "V": 329.34
+    },
+    "p05Scoreable": {
+     "R": 395,
+     "V": 309
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0306,
+     "V": 0.0598
+    },
+    "zeroAnswersRate": {
+     "R": 0.0244,
+     "V": 0.0155
+    },
+    "vScoreableMissingARepeatRate": 0.0155
+   },
+   "repeatAgreement": 0.5688,
+   "difference": {
+    "trueScoreable": 0,
+    "trueEnrolled": 0,
+    "meanEstimate": -0.0005,
+    "sdEstimate": 0.021
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.945,
+     "enrolled": 0.945,
+     "pilot": 0.945
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3125,
+     "p05": 0.282
+    },
+    "tippingAtLeast": {
+     "0": 1,
+     "0.05": 0.98,
+     "0.1": 0.8375,
+     "0.15": 0.35,
+     "0.2": 0.01,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.98,
+      "wilson95": [
+       0.961,
+       0.9898
+      ]
+     },
+     "0.05": {
+      "estimate": 0.97,
+      "wilson95": [
+       0.9483,
+       0.9828
+      ]
+     },
+     "0.1": {
+      "estimate": 0.835,
+      "wilson95": [
+       0.7955,
+       0.8682
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": 0.0005,
+     "sd": 0.0122
+    },
+    "availableCaseMean": 0
+   }
+  },
+  {
+   "scenario": "reference",
+   "enrolledPerArm": 700,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.86,
+     "wilson95": [
+      0.8226,
+      0.8906
+     ]
+    },
+    "0.1": {
+     "estimate": 0.9975,
+     "wilson95": [
+      0.986,
+      0.9996
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7506,
+     "V": 0.5992
+    },
+    "meanScoreable": {
+     "R": 525.405,
+     "V": 419.4125
+    },
+    "p05Scoreable": {
+     "R": 506,
+     "V": 398
+    },
+    "finishedWithSkipRate": {
+     "R": 0.031,
+     "V": 0.0599
+    },
+    "zeroAnswersRate": {
+     "R": 0.0244,
+     "V": 0.0151
+    },
+    "vScoreableMissingARepeatRate": 0.0158
+   },
+   "repeatAgreement": 0.5697,
+   "difference": {
+    "trueScoreable": 0,
+    "trueEnrolled": 0,
+    "meanEstimate": -0.0006,
+    "sdEstimate": 0.0169
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.96,
+     "enrolled": 0.96,
+     "pilot": 0.96
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3098,
+     "p05": 0.2817
+    },
+    "tippingAtLeast": {
+     "0": 1,
+     "0.05": 0.9975,
+     "0.1": 0.95,
+     "0.15": 0.6175,
+     "0.2": 0.0625,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.9975,
+      "wilson95": [
+       0.986,
+       0.9996
+      ]
+     },
+     "0.05": {
+      "estimate": 0.9975,
+      "wilson95": [
+       0.986,
+       0.9996
+      ]
+     },
+     "0.1": {
+      "estimate": 0.95,
+      "wilson95": [
+       0.924,
+       0.9674
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": 0.0003,
+     "sd": 0.0107
+    },
+    "availableCaseMean": -0.0003
+   }
+  },
+  {
+   "scenario": "reference",
+   "enrolledPerArm": 850,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.9175,
+     "wilson95": [
+      0.8864,
+      0.9407
+     ]
+    },
+    "0.1": {
+     "estimate": 0.9975,
+     "wilson95": [
+      0.986,
+      0.9996
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7492,
+     "V": 0.5992
+    },
+    "meanScoreable": {
+     "R": 636.815,
+     "V": 509.2775
+    },
+    "p05Scoreable": {
+     "R": 614,
+     "V": 484
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0304,
+     "V": 0.0597
+    },
+    "zeroAnswersRate": {
+     "R": 0.0243,
+     "V": 0.0151
+    },
+    "vScoreableMissingARepeatRate": 0.0156
+   },
+   "repeatAgreement": 0.5698,
+   "difference": {
+    "trueScoreable": 0,
+    "trueEnrolled": 0,
+    "meanEstimate": 0.0006,
+    "sdEstimate": 0.0166
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.935,
+     "enrolled": 0.935,
+     "pilot": 0.935
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3106,
+     "p05": 0.288
+    },
+    "tippingAtLeast": {
+     "0": 1,
+     "0.05": 0.9975,
+     "0.1": 0.975,
+     "0.15": 0.7475,
+     "0.2": 0.1475,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.9975,
+      "wilson95": [
+       0.986,
+       0.9996
+      ]
+     },
+     "0.05": {
+      "estimate": 0.9975,
+      "wilson95": [
+       0.986,
+       0.9996
+      ]
+     },
+     "0.1": {
+      "estimate": 0.975,
+      "wilson95": [
+       0.9546,
+       0.9864
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": 0.0002,
+     "sd": 0.01
+    },
+    "availableCaseMean": 0.0007
+   }
+  },
+  {
+   "scenario": "reference",
+   "enrolledPerArm": 1000,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.98,
+     "wilson95": [
+      0.961,
+      0.9898
+     ]
+    },
+    "0.1": {
+     "estimate": 1,
+     "wilson95": [
+      0.9905,
+      1
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7489,
+     "V": 0.599
+    },
+    "meanScoreable": {
+     "R": 748.885,
+     "V": 598.995
+    },
+    "p05Scoreable": {
+     "R": 726,
+     "V": 573
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0309,
+     "V": 0.06
+    },
+    "zeroAnswersRate": {
+     "R": 0.0247,
+     "V": 0.0155
+    },
+    "vScoreableMissingARepeatRate": 0.0154
+   },
+   "repeatAgreement": 0.5694,
+   "difference": {
+    "trueScoreable": 0,
+    "trueEnrolled": 0,
+    "meanEstimate": 0.0011,
+    "sdEstimate": 0.0148
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9525,
+     "enrolled": 0.9525,
+     "pilot": 0.9525
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.312,
+     "p05": 0.2898
+    },
+    "tippingAtLeast": {
+     "0": 1,
+     "0.05": 1,
+     "0.1": 0.99,
+     "0.15": 0.88,
+     "0.2": 0.2725,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 1,
+      "wilson95": [
+       0.9905,
+       1
+      ]
+     },
+     "0.05": {
+      "estimate": 1,
+      "wilson95": [
+       0.9905,
+       1
+      ]
+     },
+     "0.1": {
+      "estimate": 0.99,
+      "wilson95": [
+       0.9746,
+       0.9961
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0002,
+     "sd": 0.0089
+    },
+    "availableCaseMean": 0.0009
+   }
+  },
+  {
+   "scenario": "shared-selection",
+   "enrolledPerArm": 400,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.205,
+     "wilson95": [
+      0.1683,
+      0.2473
+     ]
+    },
+    "0.1": {
+     "estimate": 0.74,
+     "wilson95": [
+      0.6949,
+      0.7806
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.7,
+     "V": 0.55
+    },
+    "calibratedPopulation": {
+     "R": 0.7,
+     "V": 0.55
+    },
+    "achieved": {
+     "R": 0.7005,
+     "V": 0.5488
+    },
+    "meanScoreable": {
+     "R": 280.18,
+     "V": 219.5175
+    },
+    "p05Scoreable": {
+     "R": 265,
+     "V": 204
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0288,
+     "V": 0.0551
+    },
+    "zeroAnswersRate": {
+     "R": 0.0326,
+     "V": 0.0194
+    },
+    "vScoreableMissingARepeatRate": 0.0154
+   },
+   "repeatAgreement": 0.5627,
+   "difference": {
+    "trueScoreable": 0.012,
+    "trueEnrolled": 0,
+    "meanEstimate": 0.0136,
+    "sdEstimate": 0.0251
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.96,
+     "enrolled": 0.86,
+     "pilot": 0.86
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3807,
+     "p05": 0.3444
+    },
+    "tippingAtLeast": {
+     "0": 0.9775,
+     "0.05": 0.84,
+     "0.1": 0.405,
+     "0.15": 0.01,
+     "0.2": 0,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.74,
+      "wilson95": [
+       0.6949,
+       0.7806
+      ]
+     },
+     "0.05": {
+      "estimate": 0.7075,
+      "wilson95": [
+       0.6611,
+       0.7499
+      ]
+     },
+     "0.1": {
+      "estimate": 0.39,
+      "wilson95": [
+       0.3435,
+       0.4386
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0084,
+     "sd": 0.0163
+    },
+    "availableCaseMean": 0.0051
+   }
+  },
+  {
+   "scenario": "shared-selection",
+   "enrolledPerArm": 550,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.49,
+     "wilson95": [
+      0.4413,
+      0.5389
+     ]
+    },
+    "0.1": {
+     "estimate": 0.9325,
+     "wilson95": [
+      0.9036,
+      0.9532
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.7,
+     "V": 0.55
+    },
+    "calibratedPopulation": {
+     "R": 0.7,
+     "V": 0.55
+    },
+    "achieved": {
+     "R": 0.6995,
+     "V": 0.5497
+    },
+    "meanScoreable": {
+     "R": 384.71,
+     "V": 302.3525
+    },
+    "p05Scoreable": {
+     "R": 367,
+     "V": 283
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0284,
+     "V": 0.0543
+    },
+    "zeroAnswersRate": {
+     "R": 0.0324,
+     "V": 0.0195
+    },
+    "vScoreableMissingARepeatRate": 0.0152
+   },
+   "repeatAgreement": 0.5638,
+   "difference": {
+    "trueScoreable": 0.012,
+    "trueEnrolled": 0,
+    "meanEstimate": 0.0132,
+    "sdEstimate": 0.0206
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9625,
+     "enrolled": 0.85,
+     "pilot": 0.85
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.38,
+     "p05": 0.3443
+    },
+    "tippingAtLeast": {
+     "0": 1,
+     "0.05": 0.9675,
+     "0.1": 0.695,
+     "0.15": 0.09,
+     "0.2": 0,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.9325,
+      "wilson95": [
+       0.9036,
+       0.9532
+      ]
+     },
+     "0.05": {
+      "estimate": 0.9125,
+      "wilson95": [
+       0.8807,
+       0.9364
+      ]
+     },
+     "0.1": {
+      "estimate": 0.6825,
+      "wilson95": [
+       0.6353,
+       0.7262
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0085,
+     "sd": 0.0126
+    },
+    "availableCaseMean": 0.0047
+   }
+  },
+  {
+   "scenario": "shared-selection",
+   "enrolledPerArm": 700,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.7525,
+     "wilson95": [
+      0.7079,
+      0.7923
+     ]
+    },
+    "0.1": {
+     "estimate": 0.975,
+     "wilson95": [
+      0.9546,
+      0.9864
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.7,
+     "V": 0.55
+    },
+    "calibratedPopulation": {
+     "R": 0.7,
+     "V": 0.55
+    },
+    "achieved": {
+     "R": 0.6983,
+     "V": 0.5505
+    },
+    "meanScoreable": {
+     "R": 488.835,
+     "V": 385.3275
+    },
+    "p05Scoreable": {
+     "R": 470,
+     "V": 364
+    },
+    "finishedWithSkipRate": {
+     "R": 0.029,
+     "V": 0.0551
+    },
+    "zeroAnswersRate": {
+     "R": 0.0328,
+     "V": 0.0193
+    },
+    "vScoreableMissingARepeatRate": 0.0151
+   },
+   "repeatAgreement": 0.5632,
+   "difference": {
+    "trueScoreable": 0.012,
+    "trueEnrolled": 0,
+    "meanEstimate": 0.0107,
+    "sdEstimate": 0.0185
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9525,
+     "enrolled": 0.78,
+     "pilot": 0.78
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3803,
+     "p05": 0.3527
+    },
+    "tippingAtLeast": {
+     "0": 1,
+     "0.05": 0.9925,
+     "0.1": 0.87,
+     "0.15": 0.2,
+     "0.2": 0,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.975,
+      "wilson95": [
+       0.9546,
+       0.9864
+      ]
+     },
+     "0.05": {
+      "estimate": 0.975,
+      "wilson95": [
+       0.9546,
+       0.9864
+      ]
+     },
+     "0.1": {
+      "estimate": 0.87,
+      "wilson95": [
+       0.8335,
+       0.8995
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0075,
+     "sd": 0.0116
+    },
+    "availableCaseMean": 0.0032
+   }
+  },
+  {
+   "scenario": "shared-selection",
+   "enrolledPerArm": 850,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.8425,
+     "wilson95": [
+      0.8036,
+      0.8749
+     ]
+    },
+    "0.1": {
+     "estimate": 0.9975,
+     "wilson95": [
+      0.986,
+      0.9996
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.7,
+     "V": 0.55
+    },
+    "calibratedPopulation": {
+     "R": 0.7,
+     "V": 0.55
+    },
+    "achieved": {
+     "R": 0.6992,
+     "V": 0.5488
+    },
+    "meanScoreable": {
+     "R": 594.2975,
+     "V": 466.5025
+    },
+    "p05Scoreable": {
+     "R": 575,
+     "V": 444
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0289,
+     "V": 0.0554
+    },
+    "zeroAnswersRate": {
+     "R": 0.0326,
+     "V": 0.019
+    },
+    "vScoreableMissingARepeatRate": 0.0153
+   },
+   "repeatAgreement": 0.5625,
+   "difference": {
+    "trueScoreable": 0.012,
+    "trueEnrolled": 0,
+    "meanEstimate": 0.0115,
+    "sdEstimate": 0.0166
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9575,
+     "enrolled": 0.73,
+     "pilot": 0.73
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3806,
+     "p05": 0.3545
+    },
+    "tippingAtLeast": {
+     "0": 1,
+     "0.05": 1,
+     "0.1": 0.935,
+     "0.15": 0.355,
+     "0.2": 0,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.9975,
+      "wilson95": [
+       0.986,
+       0.9996
+      ]
+     },
+     "0.05": {
+      "estimate": 0.9975,
+      "wilson95": [
+       0.986,
+       0.9996
+      ]
+     },
+     "0.1": {
+      "estimate": 0.935,
+      "wilson95": [
+       0.9065,
+       0.9553
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0076,
+     "sd": 0.0105
+    },
+    "availableCaseMean": 0.0039
+   }
+  },
+  {
+   "scenario": "shared-selection",
+   "enrolledPerArm": 1000,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.855,
+     "wilson95": [
+      0.8171,
+      0.8861
+     ]
+    },
+    "0.1": {
+     "estimate": 1,
+     "wilson95": [
+      0.9905,
+      1
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.7,
+     "V": 0.55
+    },
+    "calibratedPopulation": {
+     "R": 0.7,
+     "V": 0.55
+    },
+    "achieved": {
+     "R": 0.6995,
+     "V": 0.5491
+    },
+    "meanScoreable": {
+     "R": 699.515,
+     "V": 549.065
+    },
+    "p05Scoreable": {
+     "R": 678,
+     "V": 525
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0288,
+     "V": 0.0548
+    },
+    "zeroAnswersRate": {
+     "R": 0.0325,
+     "V": 0.0199
+    },
+    "vScoreableMissingARepeatRate": 0.0148
+   },
+   "repeatAgreement": 0.5629,
+   "difference": {
+    "trueScoreable": 0.012,
+    "trueEnrolled": 0,
+    "meanEstimate": 0.0127,
+    "sdEstimate": 0.0171
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9475,
+     "enrolled": 0.7075,
+     "pilot": 0.7075
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3801,
+     "p05": 0.3537
+    },
+    "tippingAtLeast": {
+     "0": 1,
+     "0.05": 0.9975,
+     "0.1": 0.9575,
+     "0.15": 0.5075,
+     "0.2": 0.0025,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 1,
+      "wilson95": [
+       0.9905,
+       1
+      ]
+     },
+     "0.05": {
+      "estimate": 0.9975,
+      "wilson95": [
+       0.986,
+       0.9996
+      ]
+     },
+     "0.1": {
+      "estimate": 0.9575,
+      "wilson95": [
+       0.933,
+       0.9733
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0079,
+     "sd": 0.0105
+    },
+    "availableCaseMean": 0.0047
+   }
+  },
+  {
+   "scenario": "strong-shared-selection",
+   "enrolledPerArm": 400,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.0525,
+     "wilson95": [
+      0.0346,
+      0.0789
+     ]
+    },
+    "0.1": {
+     "estimate": 0.48,
+     "wilson95": [
+      0.4315,
+      0.5289
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.65,
+     "V": 0.45
+    },
+    "calibratedPopulation": {
+     "R": 0.65,
+     "V": 0.45
+    },
+    "achieved": {
+     "R": 0.6504,
+     "V": 0.4482
+    },
+    "meanScoreable": {
+     "R": 260.16,
+     "V": 179.27
+    },
+    "p05Scoreable": {
+     "R": 245,
+     "V": 162
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0266,
+     "V": 0.0446
+    },
+    "zeroAnswersRate": {
+     "R": 0.0494,
+     "V": 0.0391
+    },
+    "vScoreableMissingARepeatRate": 0.0132
+   },
+   "repeatAgreement": 0.5552,
+   "difference": {
+    "trueScoreable": 0.0304,
+    "trueEnrolled": 0,
+    "meanEstimate": 0.0294,
+    "sdEstimate": 0.025
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9475,
+     "enrolled": 0.385,
+     "pilot": 0.385
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.5169,
+     "p05": 0.4754
+    },
+    "tippingAtLeast": {
+     "0": 0.9625,
+     "0.05": 0.7,
+     "0.1": 0.035,
+     "0.15": 0,
+     "0.2": 0,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.48,
+      "wilson95": [
+       0.4315,
+       0.5289
+      ]
+     },
+     "0.05": {
+      "estimate": 0.4375,
+      "wilson95": [
+       0.3897,
+       0.4865
+      ]
+     },
+     "0.1": {
+      "estimate": 0.035,
+      "wilson95": [
+       0.021,
+       0.0579
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0165,
+     "sd": 0.016
+    },
+    "availableCaseMean": 0.0129
+   }
+  },
+  {
+   "scenario": "strong-shared-selection",
+   "enrolledPerArm": 550,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.1875,
+     "wilson95": [
+      0.1523,
+      0.2287
+     ]
+    },
+    "0.1": {
+     "estimate": 0.6875,
+     "wilson95": [
+      0.6405,
+      0.731
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.65,
+     "V": 0.45
+    },
+    "calibratedPopulation": {
+     "R": 0.65,
+     "V": 0.45
+    },
+    "achieved": {
+     "R": 0.6484,
+     "V": 0.4462
+    },
+    "meanScoreable": {
+     "R": 356.5975,
+     "V": 245.41
+    },
+    "p05Scoreable": {
+     "R": 336,
+     "V": 226
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0265,
+     "V": 0.0452
+    },
+    "zeroAnswersRate": {
+     "R": 0.0495,
+     "V": 0.0387
+    },
+    "vScoreableMissingARepeatRate": 0.013
+   },
+   "repeatAgreement": 0.553,
+   "difference": {
+    "trueScoreable": 0.0304,
+    "trueEnrolled": 0,
+    "meanEstimate": 0.03,
+    "sdEstimate": 0.0208
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.975,
+     "enrolled": 0.31,
+     "pilot": 0.31
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.5187,
+     "p05": 0.4825
+    },
+    "tippingAtLeast": {
+     "0": 0.995,
+     "0.05": 0.8525,
+     "0.1": 0.165,
+     "0.15": 0,
+     "0.2": 0,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.6875,
+      "wilson95": [
+       0.6405,
+       0.731
+      ]
+     },
+     "0.05": {
+      "estimate": 0.665,
+      "wilson95": [
+       0.6174,
+       0.7095
+      ]
+     },
+     "0.1": {
+      "estimate": 0.16,
+      "wilson95": [
+       0.1273,
+       0.1991
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0161,
+     "sd": 0.0136
+    },
+    "availableCaseMean": 0.0139
+   }
+  },
+  {
+   "scenario": "strong-shared-selection",
+   "enrolledPerArm": 700,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.3325,
+     "wilson95": [
+      0.2881,
+      0.3801
+     ]
+    },
+    "0.1": {
+     "estimate": 0.8175,
+     "wilson95": [
+      0.7767,
+      0.8523
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.65,
+     "V": 0.45
+    },
+    "calibratedPopulation": {
+     "R": 0.65,
+     "V": 0.45
+    },
+    "achieved": {
+     "R": 0.6487,
+     "V": 0.4481
+    },
+    "meanScoreable": {
+     "R": 454.075,
+     "V": 313.6375
+    },
+    "p05Scoreable": {
+     "R": 435,
+     "V": 291
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0266,
+     "V": 0.0447
+    },
+    "zeroAnswersRate": {
+     "R": 0.049,
+     "V": 0.0387
+    },
+    "vScoreableMissingARepeatRate": 0.0129
+   },
+   "repeatAgreement": 0.5536,
+   "difference": {
+    "trueScoreable": 0.0304,
+    "trueEnrolled": 0,
+    "meanEstimate": 0.0297,
+    "sdEstimate": 0.0185
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9575,
+     "enrolled": 0.195,
+     "pilot": 0.195
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.5169,
+     "p05": 0.4858
+    },
+    "tippingAtLeast": {
+     "0": 0.9975,
+     "0.05": 0.9425,
+     "0.1": 0.35,
+     "0.15": 0,
+     "0.2": 0,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.8175,
+      "wilson95": [
+       0.7767,
+       0.8523
+      ]
+     },
+     "0.05": {
+      "estimate": 0.8125,
+      "wilson95": [
+       0.7713,
+       0.8477
+      ]
+     },
+     "0.1": {
+      "estimate": 0.3475,
+      "wilson95": [
+       0.3025,
+       0.3954
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0175,
+     "sd": 0.0125
+    },
+    "availableCaseMean": 0.0122
+   }
+  },
+  {
+   "scenario": "strong-shared-selection",
+   "enrolledPerArm": 850,
+   "kind": "power",
+   "reps": 3200,
+   "h1": {
+    "0.075": {
+     "estimate": 0.3981,
+     "wilson95": [
+      0.3813,
+      0.4152
+     ]
+    },
+    "0.1": {
+     "estimate": 0.8919,
+     "wilson95": [
+      0.8806,
+      0.9022
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "undetermined"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.65,
+     "V": 0.45
+    },
+    "calibratedPopulation": {
+     "R": 0.65,
+     "V": 0.45
+    },
+    "achieved": {
+     "R": 0.6485,
+     "V": 0.4486
+    },
+    "meanScoreable": {
+     "R": 551.1969,
+     "V": 381.2859
+    },
+    "p05Scoreable": {
+     "R": 529,
+     "V": 357
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0265,
+     "V": 0.0447
+    },
+    "zeroAnswersRate": {
+     "R": 0.0493,
+     "V": 0.0387
+    },
+    "vScoreableMissingARepeatRate": 0.0128
+   },
+   "repeatAgreement": 0.5541,
+   "difference": {
+    "trueScoreable": 0.0304,
+    "trueEnrolled": 0,
+    "meanEstimate": 0.0304,
+    "sdEstimate": 0.0174
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9613,
+     "enrolled": 0.1056,
+     "pilot": 0.1056
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.5168,
+     "p05": 0.4884
+    },
+    "tippingAtLeast": {
+     "0": 1,
+     "0.05": 0.9725,
+     "0.1": 0.4722,
+     "0.15": 0,
+     "0.2": 0,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.8919,
+      "wilson95": [
+       0.8806,
+       0.9022
+      ]
+     },
+     "0.05": {
+      "estimate": 0.8881,
+      "wilson95": [
+       0.8767,
+       0.8986
+      ]
+     },
+     "0.1": {
+      "estimate": 0.4716,
+      "wilson95": [
+       0.4543,
+       0.4889
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0172,
+     "sd": 0.0111
+    },
+    "availableCaseMean": 0.0132
+   }
+  },
+  {
+   "scenario": "strong-shared-selection",
+   "enrolledPerArm": 1000,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.51,
+     "wilson95": [
+      0.4611,
+      0.5587
+     ]
+    },
+    "0.1": {
+     "estimate": 0.95,
+     "wilson95": [
+      0.924,
+      0.9674
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.65,
+     "V": 0.45
+    },
+    "calibratedPopulation": {
+     "R": 0.65,
+     "V": 0.45
+    },
+    "achieved": {
+     "R": 0.6476,
+     "V": 0.4482
+    },
+    "meanScoreable": {
+     "R": 647.6175,
+     "V": 448.15
+    },
+    "p05Scoreable": {
+     "R": 623,
+     "V": 423
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0265,
+     "V": 0.0451
+    },
+    "zeroAnswersRate": {
+     "R": 0.0494,
+     "V": 0.0383
+    },
+    "vScoreableMissingARepeatRate": 0.0129
+   },
+   "repeatAgreement": 0.5546,
+   "difference": {
+    "trueScoreable": 0.0304,
+    "trueEnrolled": 0,
+    "meanEstimate": 0.0296,
+    "sdEstimate": 0.0158
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9625,
+     "enrolled": 0.07,
+     "pilot": 0.07
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.518,
+     "p05": 0.4907
+    },
+    "tippingAtLeast": {
+     "0": 1,
+     "0.05": 0.9925,
+     "0.1": 0.5625,
+     "0.15": 0,
+     "0.2": 0,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.95,
+      "wilson95": [
+       0.924,
+       0.9674
+      ]
+     },
+     "0.05": {
+      "estimate": 0.9475,
+      "wilson95": [
+       0.9211,
+       0.9654
+      ]
+     },
+     "0.1": {
+      "estimate": 0.5625,
+      "wilson95": [
+       0.5135,
+       0.6103
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0164,
+     "sd": 0.0104
+    },
+    "availableCaseMean": 0.0132
+   }
+  },
+  {
+   "scenario": "differential-selection",
+   "enrolledPerArm": 400,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.0025,
+     "wilson95": [
+      0.0004,
+      0.014
+     ]
+    },
+    "0.1": {
+     "estimate": 0.07,
+     "wilson95": [
+      0.0489,
+      0.0993
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.7,
+     "V": 0.5
+    },
+    "calibratedPopulation": {
+     "R": 0.7,
+     "V": 0.5
+    },
+    "achieved": {
+     "R": 0.6987,
+     "V": 0.4983
+    },
+    "meanScoreable": {
+     "R": 279.475,
+     "V": 199.3075
+    },
+    "p05Scoreable": {
+     "R": 265,
+     "V": 183
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0283,
+     "V": 0.0508
+    },
+    "zeroAnswersRate": {
+     "R": 0.0315,
+     "V": 0.0314
+    },
+    "vScoreableMissingARepeatRate": 0.014
+   },
+   "repeatAgreement": 0.5566,
+   "difference": {
+    "trueScoreable": 0.0652,
+    "trueEnrolled": 0,
+    "meanEstimate": 0.0653,
+    "sdEstimate": 0.0255
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.955,
+     "enrolled": 0.955,
+     "pilot": 0.955
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.4317,
+     "p05": 0.3921
+    },
+    "tippingAtLeast": {
+     "0": 0.73,
+     "0.05": 0.345,
+     "0.1": 0.0575,
+     "0.15": 0,
+     "0.2": 0,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.0675,
+      "wilson95": [
+       0.0468,
+       0.0964
+      ]
+     },
+     "0.05": {
+      "estimate": 0.0675,
+      "wilson95": [
+       0.0468,
+       0.0964
+      ]
+     },
+     "0.1": {
+      "estimate": 0.0275,
+      "wilson95": [
+       0.0154,
+       0.0486
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0316,
+     "sd": 0.016
+    },
+    "availableCaseMean": 0.0337
+   }
+  },
+  {
+   "scenario": "differential-selection",
+   "enrolledPerArm": 550,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.01,
+     "wilson95": [
+      0.0039,
+      0.0254
+     ]
+    },
+    "0.1": {
+     "estimate": 0.085,
+     "wilson95": [
+      0.0615,
+      0.1164
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.7,
+     "V": 0.5
+    },
+    "calibratedPopulation": {
+     "R": 0.7,
+     "V": 0.5
+    },
+    "achieved": {
+     "R": 0.6997,
+     "V": 0.4991
+    },
+    "meanScoreable": {
+     "R": 384.8175,
+     "V": 274.5125
+    },
+    "p05Scoreable": {
+     "R": 368,
+     "V": 256
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0288,
+     "V": 0.0504
+    },
+    "zeroAnswersRate": {
+     "R": 0.0309,
+     "V": 0.0312
+    },
+    "vScoreableMissingARepeatRate": 0.0137
+   },
+   "repeatAgreement": 0.5549,
+   "difference": {
+    "trueScoreable": 0.0652,
+    "trueEnrolled": 0,
+    "meanEstimate": 0.065,
+    "sdEstimate": 0.0198
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.96,
+     "enrolled": 0.96,
+     "pilot": 0.96
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.4288,
+     "p05": 0.3962
+    },
+    "tippingAtLeast": {
+     "0": 0.93,
+     "0.05": 0.51,
+     "0.1": 0.095,
+     "0.15": 0,
+     "0.2": 0,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.085,
+      "wilson95": [
+       0.0615,
+       0.1164
+      ]
+     },
+     "0.05": {
+      "estimate": 0.085,
+      "wilson95": [
+       0.0615,
+       0.1164
+      ]
+     },
+     "0.1": {
+      "estimate": 0.06,
+      "wilson95": [
+       0.0406,
+       0.0877
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0316,
+     "sd": 0.0132
+    },
+    "availableCaseMean": 0.0335
+   }
+  },
+  {
+   "scenario": "differential-selection",
+   "enrolledPerArm": 700,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.01,
+     "wilson95": [
+      0.0039,
+      0.0254
+     ]
+    },
+    "0.1": {
+     "estimate": 0.1425,
+     "wilson95": [
+      0.1116,
+      0.1802
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.7,
+     "V": 0.5
+    },
+    "calibratedPopulation": {
+     "R": 0.7,
+     "V": 0.5
+    },
+    "achieved": {
+     "R": 0.7005,
+     "V": 0.4997
+    },
+    "meanScoreable": {
+     "R": 490.38,
+     "V": 349.755
+    },
+    "p05Scoreable": {
+     "R": 470,
+     "V": 329
+    },
+    "finishedWithSkipRate": {
+     "R": 0.029,
+     "V": 0.0502
+    },
+    "zeroAnswersRate": {
+     "R": 0.0313,
+     "V": 0.0309
+    },
+    "vScoreableMissingARepeatRate": 0.0137
+   },
+   "repeatAgreement": 0.5559,
+   "difference": {
+    "trueScoreable": 0.0652,
+    "trueEnrolled": 0,
+    "meanEstimate": 0.0653,
+    "sdEstimate": 0.0173
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9675,
+     "enrolled": 0.9675,
+     "pilot": 0.9675
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.429,
+     "p05": 0.4021
+    },
+    "tippingAtLeast": {
+     "0": 0.965,
+     "0.05": 0.6475,
+     "0.1": 0.125,
+     "0.15": 0,
+     "0.2": 0,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.1425,
+      "wilson95": [
+       0.1116,
+       0.1802
+      ]
+     },
+     "0.05": {
+      "estimate": 0.1425,
+      "wilson95": [
+       0.1116,
+       0.1802
+      ]
+     },
+     "0.1": {
+      "estimate": 0.09,
+      "wilson95": [
+       0.0657,
+       0.1221
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0309,
+     "sd": 0.0119
+    },
+    "availableCaseMean": 0.0344
+   }
+  },
+  {
+   "scenario": "differential-selection",
+   "enrolledPerArm": 850,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    },
+    "0.1": {
+     "estimate": 0.2375,
+     "wilson95": [
+      0.1984,
+      0.2816
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.7,
+     "V": 0.5
+    },
+    "calibratedPopulation": {
+     "R": 0.7,
+     "V": 0.5
+    },
+    "achieved": {
+     "R": 0.6993,
+     "V": 0.4992
+    },
+    "meanScoreable": {
+     "R": 594.4025,
+     "V": 424.3025
+    },
+    "p05Scoreable": {
+     "R": 574,
+     "V": 401
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0291,
+     "V": 0.0499
+    },
+    "zeroAnswersRate": {
+     "R": 0.0309,
+     "V": 0.0316
+    },
+    "vScoreableMissingARepeatRate": 0.0137
+   },
+   "repeatAgreement": 0.5561,
+   "difference": {
+    "trueScoreable": 0.0652,
+    "trueEnrolled": 0,
+    "meanEstimate": 0.0641,
+    "sdEstimate": 0.017
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9525,
+     "enrolled": 0.9525,
+     "pilot": 0.9525
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.43,
+     "p05": 0.4022
+    },
+    "tippingAtLeast": {
+     "0": 0.9925,
+     "0.05": 0.7675,
+     "0.1": 0.205,
+     "0.15": 0,
+     "0.2": 0,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.2375,
+      "wilson95": [
+       0.1984,
+       0.2816
+      ]
+     },
+     "0.05": {
+      "estimate": 0.2375,
+      "wilson95": [
+       0.1984,
+       0.2816
+      ]
+     },
+     "0.1": {
+      "estimate": 0.155,
+      "wilson95": [
+       0.1228,
+       0.1937
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0299,
+     "sd": 0.0115
+    },
+    "availableCaseMean": 0.0341
+   }
+  },
+  {
+   "scenario": "differential-selection",
+   "enrolledPerArm": 1000,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.015,
+     "wilson95": [
+      0.0069,
+      0.0323
+     ]
+    },
+    "0.1": {
+     "estimate": 0.2525,
+     "wilson95": [
+      0.2124,
+      0.2973
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.7,
+     "V": 0.5
+    },
+    "calibratedPopulation": {
+     "R": 0.7,
+     "V": 0.5
+    },
+    "achieved": {
+     "R": 0.6998,
+     "V": 0.4993
+    },
+    "meanScoreable": {
+     "R": 699.825,
+     "V": 499.3175
+    },
+    "p05Scoreable": {
+     "R": 678,
+     "V": 472
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0293,
+     "V": 0.0497
+    },
+    "zeroAnswersRate": {
+     "R": 0.0311,
+     "V": 0.0311
+    },
+    "vScoreableMissingARepeatRate": 0.0134
+   },
+   "repeatAgreement": 0.556,
+   "difference": {
+    "trueScoreable": 0.0652,
+    "trueEnrolled": 0,
+    "meanEstimate": 0.0648,
+    "sdEstimate": 0.0155
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.955,
+     "enrolled": 0.955,
+     "pilot": 0.955
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.4308,
+     "p05": 0.4057
+    },
+    "tippingAtLeast": {
+     "0": 0.9975,
+     "0.05": 0.8025,
+     "0.1": 0.245,
+     "0.15": 0.0125,
+     "0.2": 0,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.2525,
+      "wilson95": [
+       0.2124,
+       0.2973
+      ]
+     },
+     "0.05": {
+      "estimate": 0.2525,
+      "wilson95": [
+       0.2124,
+       0.2973
+      ]
+     },
+     "0.1": {
+      "estimate": 0.185,
+      "wilson95": [
+       0.15,
+       0.226
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0318,
+     "sd": 0.0103
+    },
+    "availableCaseMean": 0.033
+   }
+  },
+  {
+   "scenario": "near-ties",
+   "enrolledPerArm": 550,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.625,
+     "wilson95": [
+      0.5766,
+      0.671
+     ]
+    },
+    "0.1": {
+     "estimate": 0.965,
+     "wilson95": [
+      0.9421,
+      0.979
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7494,
+     "V": 0.5983
+    },
+    "meanScoreable": {
+     "R": 412.185,
+     "V": 329.075
+    },
+    "p05Scoreable": {
+     "R": 395,
+     "V": 311
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0307,
+     "V": 0.06
+    },
+    "zeroAnswersRate": {
+     "R": 0.0246,
+     "V": 0.015
+    },
+    "vScoreableMissingARepeatRate": 0.0155
+   },
+   "repeatAgreement": 0.5469,
+   "difference": {
+    "trueScoreable": 0,
+    "trueEnrolled": 0,
+    "meanEstimate": -0.0003,
+    "sdEstimate": 0.0208
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9725,
+     "enrolled": 0.9725,
+     "pilot": 0.9725
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3115,
+     "p05": 0.2858
+    },
+    "tippingAtLeast": {
+     "0": 0.995,
+     "0.05": 0.97,
+     "0.1": 0.8125,
+     "0.15": 0.3575,
+     "0.2": 0.0125,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.965,
+      "wilson95": [
+       0.9421,
+       0.979
+      ]
+     },
+     "0.05": {
+      "estimate": 0.9575,
+      "wilson95": [
+       0.933,
+       0.9733
+      ]
+     },
+     "0.1": {
+      "estimate": 0.8125,
+      "wilson95": [
+       0.7713,
+       0.8477
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0005,
+     "sd": 0.0117
+    },
+    "availableCaseMean": -0.0008
+   }
+  },
+  {
+   "scenario": "near-ties",
+   "enrolledPerArm": 850,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.9275,
+     "wilson95": [
+      0.8978,
+      0.949
+     ]
+    },
+    "0.1": {
+     "estimate": 1,
+     "wilson95": [
+      0.9905,
+      1
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7491,
+     "V": 0.5987
+    },
+    "meanScoreable": {
+     "R": 636.7025,
+     "V": 508.8975
+    },
+    "p05Scoreable": {
+     "R": 616,
+     "V": 483
+    },
+    "finishedWithSkipRate": {
+     "R": 0.031,
+     "V": 0.0601
+    },
+    "zeroAnswersRate": {
+     "R": 0.0248,
+     "V": 0.0151
+    },
+    "vScoreableMissingARepeatRate": 0.0155
+   },
+   "repeatAgreement": 0.5465,
+   "difference": {
+    "trueScoreable": 0,
+    "trueEnrolled": 0,
+    "meanEstimate": 0.0019,
+    "sdEstimate": 0.0173
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9425,
+     "enrolled": 0.9425,
+     "pilot": 0.9425
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3111,
+     "p05": 0.2875
+    },
+    "tippingAtLeast": {
+     "0": 1,
+     "0.05": 1,
+     "0.1": 0.9775,
+     "0.15": 0.765,
+     "0.2": 0.1275,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 1,
+      "wilson95": [
+       0.9905,
+       1
+      ]
+     },
+     "0.05": {
+      "estimate": 1,
+      "wilson95": [
+       0.9905,
+       1
+      ]
+     },
+     "0.1": {
+      "estimate": 0.9775,
+      "wilson95": [
+       0.9578,
+       0.9881
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0009,
+     "sd": 0.0096
+    },
+    "availableCaseMean": 0.001
+   }
+  },
+  {
+   "scenario": "correlated-more-ties",
+   "enrolledPerArm": 550,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.7375,
+     "wilson95": [
+      0.6923,
+      0.7782
+     ]
+    },
+    "0.1": {
+     "estimate": 0.99,
+     "wilson95": [
+      0.9746,
+      0.9961
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7502,
+     "V": 0.5995
+    },
+    "meanScoreable": {
+     "R": 412.635,
+     "V": 329.7325
+    },
+    "p05Scoreable": {
+     "R": 396,
+     "V": 309
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0309,
+     "V": 0.0593
+    },
+    "zeroAnswersRate": {
+     "R": 0.0249,
+     "V": 0.0149
+    },
+    "vScoreableMissingARepeatRate": 0.0153
+   },
+   "repeatAgreement": 0.5239,
+   "difference": {
+    "trueScoreable": 0,
+    "trueEnrolled": 0,
+    "meanEstimate": 0.0001,
+    "sdEstimate": 0.019
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9575,
+     "enrolled": 0.9575,
+     "pilot": 0.9575
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3105,
+     "p05": 0.2795
+    },
+    "tippingAtLeast": {
+     "0": 0.9975,
+     "0.05": 0.99,
+     "0.1": 0.8525,
+     "0.15": 0.4125,
+     "0.2": 0.0075,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.99,
+      "wilson95": [
+       0.9746,
+       0.9961
+      ]
+     },
+     "0.05": {
+      "estimate": 0.985,
+      "wilson95": [
+       0.9677,
+       0.9931
+      ]
+     },
+     "0.1": {
+      "estimate": 0.8525,
+      "wilson95": [
+       0.8144,
+       0.8839
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0014,
+     "sd": 0.0119
+    },
+    "availableCaseMean": -0.0013
+   }
+  },
+  {
+   "scenario": "correlated-more-ties",
+   "enrolledPerArm": 850,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.955,
+     "wilson95": [
+      0.93,
+      0.9713
+     ]
+    },
+    "0.1": {
+     "estimate": 1,
+     "wilson95": [
+      0.9905,
+      1
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7497,
+     "V": 0.5983
+    },
+    "meanScoreable": {
+     "R": 637.2175,
+     "V": 508.5725
+    },
+    "p05Scoreable": {
+     "R": 616,
+     "V": 485
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0306,
+     "V": 0.0608
+    },
+    "zeroAnswersRate": {
+     "R": 0.0244,
+     "V": 0.0153
+    },
+    "vScoreableMissingARepeatRate": 0.0157
+   },
+   "repeatAgreement": 0.5232,
+   "difference": {
+    "trueScoreable": 0,
+    "trueEnrolled": 0,
+    "meanEstimate": -0.0004,
+    "sdEstimate": 0.0144
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.95,
+     "enrolled": 0.95,
+     "pilot": 0.95
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3115,
+     "p05": 0.2869
+    },
+    "tippingAtLeast": {
+     "0": 1,
+     "0.05": 1,
+     "0.1": 0.99,
+     "0.15": 0.8175,
+     "0.2": 0.21,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 1,
+      "wilson95": [
+       0.9905,
+       1
+      ]
+     },
+     "0.05": {
+      "estimate": 1,
+      "wilson95": [
+       0.9905,
+       1
+      ]
+     },
+     "0.1": {
+      "estimate": 0.99,
+      "wilson95": [
+       0.9746,
+       0.9961
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": 0.0007,
+     "sd": 0.0096
+    },
+    "availableCaseMean": 0.0002
+   }
+  },
+  {
+   "scenario": "bimodal-tastes",
+   "enrolledPerArm": 550,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.5075,
+     "wilson95": [
+      0.4587,
+      0.5562
+     ]
+    },
+    "0.1": {
+     "estimate": 0.945,
+     "wilson95": [
+      0.9181,
+      0.9634
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7517,
+     "V": 0.6004
+    },
+    "meanScoreable": {
+     "R": 413.4525,
+     "V": 330.2125
+    },
+    "p05Scoreable": {
+     "R": 396,
+     "V": 313
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0308,
+     "V": 0.06
+    },
+    "zeroAnswersRate": {
+     "R": 0.024,
+     "V": 0.015
+    },
+    "vScoreableMissingARepeatRate": 0.0151
+   },
+   "repeatAgreement": 0.5989,
+   "difference": {
+    "trueScoreable": 0,
+    "trueEnrolled": 0,
+    "meanEstimate": 0.002,
+    "sdEstimate": 0.0222
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.95,
+     "enrolled": 0.95,
+     "pilot": 0.95
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3083,
+     "p05": 0.2794
+    },
+    "tippingAtLeast": {
+     "0": 0.995,
+     "0.05": 0.955,
+     "0.1": 0.7275,
+     "0.15": 0.255,
+     "0.2": 0.0075,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.945,
+      "wilson95": [
+       0.9181,
+       0.9634
+      ]
+     },
+     "0.05": {
+      "estimate": 0.93,
+      "wilson95": [
+       0.9007,
+       0.9511
+      ]
+     },
+     "0.1": {
+      "estimate": 0.7275,
+      "wilson95": [
+       0.6819,
+       0.7688
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0012,
+     "sd": 0.013
+    },
+    "availableCaseMean": 0.0008
+   }
+  },
+  {
+   "scenario": "bimodal-tastes",
+   "enrolledPerArm": 850,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.8775,
+     "wilson95": [
+      0.8417,
+      0.9061
+     ]
+    },
+    "0.1": {
+     "estimate": 0.995,
+     "wilson95": [
+      0.982,
+      0.9986
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7498,
+     "V": 0.6013
+    },
+    "meanScoreable": {
+     "R": 637.2975,
+     "V": 511.1325
+    },
+    "p05Scoreable": {
+     "R": 618,
+     "V": 490
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0311,
+     "V": 0.0595
+    },
+    "zeroAnswersRate": {
+     "R": 0.0242,
+     "V": 0.015
+    },
+    "vScoreableMissingARepeatRate": 0.0154
+   },
+   "repeatAgreement": 0.5983,
+   "difference": {
+    "trueScoreable": 0,
+    "trueEnrolled": 0,
+    "meanEstimate": -0.0007,
+    "sdEstimate": 0.0175
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.97,
+     "enrolled": 0.97,
+     "pilot": 0.97
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3101,
+     "p05": 0.2881
+    },
+    "tippingAtLeast": {
+     "0": 1,
+     "0.05": 0.995,
+     "0.1": 0.955,
+     "0.15": 0.6275,
+     "0.2": 0.0725,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.995,
+      "wilson95": [
+       0.982,
+       0.9986
+      ]
+     },
+     "0.05": {
+      "estimate": 0.9925,
+      "wilson95": [
+       0.9782,
+       0.9974
+      ]
+     },
+     "0.1": {
+      "estimate": 0.9525,
+      "wilson95": [
+       0.927,
+       0.9694
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": 0.0002,
+     "sd": 0.0106
+    },
+    "availableCaseMean": -0.0005
+   }
+  },
+  {
+   "scenario": "heavy-tailed-tastes",
+   "enrolledPerArm": 550,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.7125,
+     "wilson95": [
+      0.6663,
+      0.7547
+     ]
+    },
+    "0.1": {
+     "estimate": 0.98,
+     "wilson95": [
+      0.961,
+      0.9898
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7519,
+     "V": 0.6005
+    },
+    "meanScoreable": {
+     "R": 413.565,
+     "V": 330.265
+    },
+    "p05Scoreable": {
+     "R": 398,
+     "V": 311
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0306,
+     "V": 0.0606
+    },
+    "zeroAnswersRate": {
+     "R": 0.0238,
+     "V": 0.0147
+    },
+    "vScoreableMissingARepeatRate": 0.0156
+   },
+   "repeatAgreement": 0.5551,
+   "difference": {
+    "trueScoreable": 0,
+    "trueEnrolled": 0,
+    "meanEstimate": -0.0026,
+    "sdEstimate": 0.0211
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.94,
+     "enrolled": 0.94,
+     "pilot": 0.94
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3087,
+     "p05": 0.2749
+    },
+    "tippingAtLeast": {
+     "0": 1,
+     "0.05": 0.9775,
+     "0.1": 0.87,
+     "0.15": 0.39,
+     "0.2": 0.0275,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.98,
+      "wilson95": [
+       0.961,
+       0.9898
+      ]
+     },
+     "0.05": {
+      "estimate": 0.9675,
+      "wilson95": [
+       0.9452,
+       0.9809
+      ]
+     },
+     "0.1": {
+      "estimate": 0.8675,
+      "wilson95": [
+       0.8308,
+       0.8973
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": 0.0021,
+     "sd": 0.0127
+    },
+    "availableCaseMean": -0.0005
+   }
+  },
+  {
+   "scenario": "heavy-tailed-tastes",
+   "enrolledPerArm": 850,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.975,
+     "wilson95": [
+      0.9546,
+      0.9864
+     ]
+    },
+    "0.1": {
+     "estimate": 1,
+     "wilson95": [
+      0.9905,
+      1
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7492,
+     "V": 0.5978
+    },
+    "meanScoreable": {
+     "R": 636.82,
+     "V": 508.1525
+    },
+    "p05Scoreable": {
+     "R": 618,
+     "V": 483
+    },
+    "finishedWithSkipRate": {
+     "R": 0.031,
+     "V": 0.0604
+    },
+    "zeroAnswersRate": {
+     "R": 0.0248,
+     "V": 0.0152
+    },
+    "vScoreableMissingARepeatRate": 0.0155
+   },
+   "repeatAgreement": 0.5565,
+   "difference": {
+    "trueScoreable": 0,
+    "trueEnrolled": 0,
+    "meanEstimate": -0.0019,
+    "sdEstimate": 0.0156
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.96,
+     "enrolled": 0.96,
+     "pilot": 0.96
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3119,
+     "p05": 0.2876
+    },
+    "tippingAtLeast": {
+     "0": 1,
+     "0.05": 1,
+     "0.1": 0.99,
+     "0.15": 0.8225,
+     "0.2": 0.1675,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 1,
+      "wilson95": [
+       0.9905,
+       1
+      ]
+     },
+     "0.05": {
+      "estimate": 1,
+      "wilson95": [
+       0.9905,
+       1
+      ]
+     },
+     "0.1": {
+      "estimate": 0.99,
+      "wilson95": [
+       0.9746,
+       0.9961
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": 0.0004,
+     "sd": 0.0102
+    },
+    "availableCaseMean": -0.0015
+   }
+  },
+  {
+   "scenario": "large-track-and-fit",
+   "enrolledPerArm": 550,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.605,
+     "wilson95": [
+      0.5563,
+      0.6517
+     ]
+    },
+    "0.1": {
+     "estimate": 0.9675,
+     "wilson95": [
+      0.9452,
+      0.9809
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7492,
+     "V": 0.5991
+    },
+    "meanScoreable": {
+     "R": 412.05,
+     "V": 329.4975
+    },
+    "p05Scoreable": {
+     "R": 396,
+     "V": 313
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0308,
+     "V": 0.0603
+    },
+    "zeroAnswersRate": {
+     "R": 0.024,
+     "V": 0.0152
+    },
+    "vScoreableMissingARepeatRate": 0.0158
+   },
+   "repeatAgreement": 0.5997,
+   "difference": {
+    "trueScoreable": 0,
+    "trueEnrolled": 0,
+    "meanEstimate": 0.0012,
+    "sdEstimate": 0.0204
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9725,
+     "enrolled": 0.9725,
+     "pilot": 0.9725
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3113,
+     "p05": 0.2844
+    },
+    "tippingAtLeast": {
+     "0": 1,
+     "0.05": 0.98,
+     "0.1": 0.8025,
+     "0.15": 0.305,
+     "0.2": 0,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.9675,
+      "wilson95": [
+       0.9452,
+       0.9809
+      ]
+     },
+     "0.05": {
+      "estimate": 0.955,
+      "wilson95": [
+       0.93,
+       0.9713
+      ]
+     },
+     "0.1": {
+      "estimate": 0.8,
+      "wilson95": [
+       0.758,
+       0.8363
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0012,
+     "sd": 0.0116
+    },
+    "availableCaseMean": 0
+   }
+  },
+  {
+   "scenario": "large-track-and-fit",
+   "enrolledPerArm": 850,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.9425,
+     "wilson95": [
+      0.9152,
+      0.9614
+     ]
+    },
+    "0.1": {
+     "estimate": 1,
+     "wilson95": [
+      0.9905,
+      1
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.75,
+     "V": 0.5993
+    },
+    "meanScoreable": {
+     "R": 637.5025,
+     "V": 509.4125
+    },
+    "p05Scoreable": {
+     "R": 615,
+     "V": 488
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0304,
+     "V": 0.0604
+    },
+    "zeroAnswersRate": {
+     "R": 0.0239,
+     "V": 0.0149
+    },
+    "vScoreableMissingARepeatRate": 0.016
+   },
+   "repeatAgreement": 0.6002,
+   "difference": {
+    "trueScoreable": 0,
+    "trueEnrolled": 0,
+    "meanEstimate": 0.0008,
+    "sdEstimate": 0.0159
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.97,
+     "enrolled": 0.97,
+     "pilot": 0.97
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3107,
+     "p05": 0.2889
+    },
+    "tippingAtLeast": {
+     "0": 1,
+     "0.05": 1,
+     "0.1": 0.9825,
+     "0.15": 0.7575,
+     "0.2": 0.1175,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 1,
+      "wilson95": [
+       0.9905,
+       1
+      ]
+     },
+     "0.05": {
+      "estimate": 1,
+      "wilson95": [
+       0.9905,
+       1
+      ]
+     },
+     "0.1": {
+      "estimate": 0.9825,
+      "wilson95": [
+       0.9643,
+       0.9915
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0006,
+     "sd": 0.0091
+    },
+    "availableCaseMean": 0.0002
+   }
+  },
+  {
+   "scenario": "large-side-bias",
+   "enrolledPerArm": 550,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.6725,
+     "wilson95": [
+      0.6251,
+      0.7167
+     ]
+    },
+    "0.1": {
+     "estimate": 0.98,
+     "wilson95": [
+      0.961,
+      0.9898
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7491,
+     "V": 0.5989
+    },
+    "meanScoreable": {
+     "R": 412.0275,
+     "V": 329.37
+    },
+    "p05Scoreable": {
+     "R": 397,
+     "V": 309
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0309,
+     "V": 0.0599
+    },
+    "zeroAnswersRate": {
+     "R": 0.0247,
+     "V": 0.0152
+    },
+    "vScoreableMissingARepeatRate": 0.0158
+   },
+   "repeatAgreement": 0.5794,
+   "difference": {
+    "trueScoreable": 0,
+    "trueEnrolled": 0,
+    "meanEstimate": -0.0005,
+    "sdEstimate": 0.0209
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.945,
+     "enrolled": 0.945,
+     "pilot": 0.945
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3117,
+     "p05": 0.2808
+    },
+    "tippingAtLeast": {
+     "0": 0.9975,
+     "0.05": 0.98,
+     "0.1": 0.8425,
+     "0.15": 0.4075,
+     "0.2": 0.005,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.98,
+      "wilson95": [
+       0.961,
+       0.9898
+      ]
+     },
+     "0.05": {
+      "estimate": 0.9675,
+      "wilson95": [
+       0.9452,
+       0.9809
+      ]
+     },
+     "0.1": {
+      "estimate": 0.8375,
+      "wilson95": [
+       0.7982,
+       0.8704
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": 0.0001,
+     "sd": 0.0126
+    },
+    "availableCaseMean": -0.0004
+   }
+  },
+  {
+   "scenario": "large-side-bias",
+   "enrolledPerArm": 850,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.9425,
+     "wilson95": [
+      0.9152,
+      0.9614
+     ]
+    },
+    "0.1": {
+     "estimate": 0.9975,
+     "wilson95": [
+      0.986,
+      0.9996
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7498,
+     "V": 0.5984
+    },
+    "meanScoreable": {
+     "R": 637.3575,
+     "V": 508.6125
+    },
+    "p05Scoreable": {
+     "R": 614,
+     "V": 486
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0312,
+     "V": 0.0596
+    },
+    "zeroAnswersRate": {
+     "R": 0.0245,
+     "V": 0.015
+    },
+    "vScoreableMissingARepeatRate": 0.0158
+   },
+   "repeatAgreement": 0.5793,
+   "difference": {
+    "trueScoreable": 0,
+    "trueEnrolled": 0,
+    "meanEstimate": -0.0006,
+    "sdEstimate": 0.0165
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9575,
+     "enrolled": 0.9575,
+     "pilot": 0.9575
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3115,
+     "p05": 0.2889
+    },
+    "tippingAtLeast": {
+     "0": 1,
+     "0.05": 1,
+     "0.1": 0.9875,
+     "0.15": 0.8,
+     "0.2": 0.1625,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.9975,
+      "wilson95": [
+       0.986,
+       0.9996
+      ]
+     },
+     "0.05": {
+      "estimate": 0.9975,
+      "wilson95": [
+       0.986,
+       0.9996
+      ]
+     },
+     "0.1": {
+      "estimate": 0.9875,
+      "wilson95": [
+       0.9711,
+       0.9946
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": 0.0007,
+     "sd": 0.0098
+    },
+    "availableCaseMean": 0
+   }
+  },
+  {
+   "scenario": "fatigue-late-dropout",
+   "enrolledPerArm": 550,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.64,
+     "wilson95": [
+      0.5918,
+      0.6855
+     ]
+    },
+    "0.1": {
+     "estimate": 0.965,
+     "wilson95": [
+      0.9421,
+      0.979
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7506,
+     "V": 0.5983
+    },
+    "meanScoreable": {
+     "R": 412.8175,
+     "V": 329.075
+    },
+    "p05Scoreable": {
+     "R": 396,
+     "V": 310
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0309,
+     "V": 0.0598
+    },
+    "zeroAnswersRate": {
+     "R": 0.0043,
+     "V": 0.0011
+    },
+    "vScoreableMissingARepeatRate": 0.0217
+   },
+   "repeatAgreement": 0.5266,
+   "difference": {
+    "trueScoreable": 0.0146,
+    "trueEnrolled": 0.0146,
+    "meanEstimate": 0.0148,
+    "sdEstimate": 0.02
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.945,
+     "enrolled": 0.945,
+     "pilot": 0.945
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.2193,
+     "p05": 0.1988
+    },
+    "tippingAtLeast": {
+     "0": 0.9975,
+     "0.05": 0.9775,
+     "0.1": 0.94,
+     "0.15": 0.7375,
+     "0.2": 0.38,
+     "0.25": 0.0725,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.965,
+      "wilson95": [
+       0.9421,
+       0.979
+      ]
+     },
+     "0.05": {
+      "estimate": 0.9625,
+      "wilson95": [
+       0.9391,
+       0.9771
+      ]
+     },
+     "0.1": {
+      "estimate": 0.9325,
+      "wilson95": [
+       0.9036,
+       0.9532
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0012,
+     "sd": 0.012
+    },
+    "availableCaseMean": 0.0136
+   }
+  },
+  {
+   "scenario": "fatigue-late-dropout",
+   "enrolledPerArm": 850,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.9125,
+     "wilson95": [
+      0.8807,
+      0.9364
+     ]
+    },
+    "0.1": {
+     "estimate": 1,
+     "wilson95": [
+      0.9905,
+      1
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7483,
+     "V": 0.6
+    },
+    "meanScoreable": {
+     "R": 636.05,
+     "V": 509.97
+    },
+    "p05Scoreable": {
+     "R": 614,
+     "V": 486
+    },
+    "finishedWithSkipRate": {
+     "R": 0.031,
+     "V": 0.0595
+    },
+    "zeroAnswersRate": {
+     "R": 0.0045,
+     "V": 0.001
+    },
+    "vScoreableMissingARepeatRate": 0.0219
+   },
+   "repeatAgreement": 0.526,
+   "difference": {
+    "trueScoreable": 0.0146,
+    "trueEnrolled": 0.0146,
+    "meanEstimate": 0.016,
+    "sdEstimate": 0.0159
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.95,
+     "enrolled": 0.95,
+     "pilot": 0.95
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.2198,
+     "p05": 0.2039
+    },
+    "tippingAtLeast": {
+     "0": 1,
+     "0.05": 1,
+     "0.1": 0.9975,
+     "0.15": 0.9525,
+     "0.2": 0.75,
+     "0.25": 0.35,
+     "0.3": 0.0425,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 1,
+      "wilson95": [
+       0.9905,
+       1
+      ]
+     },
+     "0.05": {
+      "estimate": 1,
+      "wilson95": [
+       0.9905,
+       1
+      ]
+     },
+     "0.1": {
+      "estimate": 0.9975,
+      "wilson95": [
+       0.986,
+       0.9996
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0021,
+     "sd": 0.0107
+    },
+    "availableCaseMean": 0.0139
+   }
+  },
+  {
+   "scenario": "early-dropout",
+   "enrolledPerArm": 550,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.6825,
+     "wilson95": [
+      0.6353,
+      0.7262
+     ]
+    },
+    "0.1": {
+     "estimate": 0.9675,
+     "wilson95": [
+      0.9452,
+      0.9809
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.75,
+     "V": 0.5995
+    },
+    "meanScoreable": {
+     "R": 412.5175,
+     "V": 329.745
+    },
+    "p05Scoreable": {
+     "R": 397,
+     "V": 310
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0304,
+     "V": 0.0599
+    },
+    "zeroAnswersRate": {
+     "R": 0.0441,
+     "V": 0.029
+    },
+    "vScoreableMissingARepeatRate": 0.0103
+   },
+   "repeatAgreement": 0.5703,
+   "difference": {
+    "trueScoreable": 0,
+    "trueEnrolled": 0,
+    "meanEstimate": 0.0007,
+    "sdEstimate": 0.02
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.945,
+     "enrolled": 0.945,
+     "pilot": 0.945
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3948,
+     "p05": 0.3631
+    },
+    "tippingAtLeast": {
+     "0": 1,
+     "0.05": 0.97,
+     "0.1": 0.6575,
+     "0.15": 0.0225,
+     "0.2": 0,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.9675,
+      "wilson95": [
+       0.9452,
+       0.9809
+      ]
+     },
+     "0.05": {
+      "estimate": 0.955,
+      "wilson95": [
+       0.93,
+       0.9713
+      ]
+     },
+     "0.1": {
+      "estimate": 0.6575,
+      "wilson95": [
+       0.6097,
+       0.7023
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0006,
+     "sd": 0.0119
+    },
+    "availableCaseMean": 0
+   }
+  },
+  {
+   "scenario": "early-dropout",
+   "enrolledPerArm": 850,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.955,
+     "wilson95": [
+      0.93,
+      0.9713
+     ]
+    },
+    "0.1": {
+     "estimate": 1,
+     "wilson95": [
+      0.9905,
+      1
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7507,
+     "V": 0.599
+    },
+    "meanScoreable": {
+     "R": 638.1025,
+     "V": 509.135
+    },
+    "p05Scoreable": {
+     "R": 617,
+     "V": 487
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0304,
+     "V": 0.0604
+    },
+    "zeroAnswersRate": {
+     "R": 0.0442,
+     "V": 0.0286
+    },
+    "vScoreableMissingARepeatRate": 0.0102
+   },
+   "repeatAgreement": 0.5697,
+   "difference": {
+    "trueScoreable": 0,
+    "trueEnrolled": 0,
+    "meanEstimate": -0.0003,
+    "sdEstimate": 0.0152
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9575,
+     "enrolled": 0.9575,
+     "pilot": 0.9575
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3938,
+     "p05": 0.3682
+    },
+    "tippingAtLeast": {
+     "0": 1,
+     "0.05": 1,
+     "0.1": 0.9425,
+     "0.15": 0.31,
+     "0.2": 0,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 1,
+      "wilson95": [
+       0.9905,
+       1
+      ]
+     },
+     "0.05": {
+      "estimate": 1,
+      "wilson95": [
+       0.9905,
+       1
+      ]
+     },
+     "0.1": {
+      "estimate": 0.9425,
+      "wilson95": [
+       0.9152,
+       0.9614
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0004,
+     "sd": 0.0094
+    },
+    "availableCaseMean": -0.0006
+   }
+  },
+  {
+   "scenario": "outcome-related-skips",
+   "enrolledPerArm": 550,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.595,
+     "wilson95": [
+      0.5462,
+      0.642
+     ]
+    },
+    "0.1": {
+     "estimate": 0.95,
+     "wilson95": [
+      0.924,
+      0.9674
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.7,
+     "V": 0.5
+    },
+    "calibratedPopulation": {
+     "R": 0.7,
+     "V": 0.5
+    },
+    "achieved": {
+     "R": 0.698,
+     "V": 0.4988
+    },
+    "meanScoreable": {
+     "R": 383.9225,
+     "V": 274.35
+    },
+    "p05Scoreable": {
+     "R": 366,
+     "V": 256
+    },
+    "finishedWithSkipRate": {
+     "R": 0.1095,
+     "V": 0.2033
+    },
+    "zeroAnswersRate": {
+     "R": 0.022,
+     "V": 0.0134
+    },
+    "vScoreableMissingARepeatRate": 0.0305
+   },
+   "repeatAgreement": 0.5657,
+   "difference": {
+    "trueScoreable": -0.0038,
+    "trueEnrolled": 0,
+    "meanEstimate": -0.002,
+    "sdEstimate": 0.0208
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9575,
+     "enrolled": 0.95,
+     "pilot": 0.95
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.2898,
+     "p05": 0.2644
+    },
+    "tippingAtLeast": {
+     "0": 1,
+     "0.05": 0.985,
+     "0.1": 0.8775,
+     "0.15": 0.495,
+     "0.2": 0.0225,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.95,
+      "wilson95": [
+       0.924,
+       0.9674
+      ]
+     },
+     "0.05": {
+      "estimate": 0.9475,
+      "wilson95": [
+       0.9211,
+       0.9654
+      ]
+     },
+     "0.1": {
+      "estimate": 0.865,
+      "wilson95": [
+       0.828,
+       0.895
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": 0.0048,
+     "sd": 0.0151
+    },
+    "availableCaseMean": 0.0028
+   }
+  },
+  {
+   "scenario": "outcome-related-skips",
+   "enrolledPerArm": 850,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.9025,
+     "wilson95": [
+      0.8695,
+      0.9279
+     ]
+    },
+    "0.1": {
+     "estimate": 1,
+     "wilson95": [
+      0.9905,
+      1
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.7,
+     "V": 0.5
+    },
+    "calibratedPopulation": {
+     "R": 0.7,
+     "V": 0.5
+    },
+    "achieved": {
+     "R": 0.6993,
+     "V": 0.5006
+    },
+    "meanScoreable": {
+     "R": 594.385,
+     "V": 425.5475
+    },
+    "p05Scoreable": {
+     "R": 569,
+     "V": 400
+    },
+    "finishedWithSkipRate": {
+     "R": 0.1077,
+     "V": 0.2021
+    },
+    "zeroAnswersRate": {
+     "R": 0.0222,
+     "V": 0.0136
+    },
+    "vScoreableMissingARepeatRate": 0.0305
+   },
+   "repeatAgreement": 0.5658,
+   "difference": {
+    "trueScoreable": -0.0038,
+    "trueEnrolled": 0,
+    "meanEstimate": -0.0018,
+    "sdEstimate": 0.0175
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9525,
+     "enrolled": 0.9425,
+     "pilot": 0.9425
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.2898,
+     "p05": 0.2692
+    },
+    "tippingAtLeast": {
+     "0": 1,
+     "0.05": 1,
+     "0.1": 0.98,
+     "0.15": 0.8275,
+     "0.2": 0.3175,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 1,
+      "wilson95": [
+       0.9905,
+       1
+      ]
+     },
+     "0.05": {
+      "estimate": 1,
+      "wilson95": [
+       0.9905,
+       1
+      ]
+     },
+     "0.1": {
+      "estimate": 0.98,
+      "wilson95": [
+       0.961,
+       0.9898
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": 0.0049,
+     "sd": 0.0118
+    },
+    "availableCaseMean": 0.0031
+   }
+  },
+  {
+   "scenario": "enrolment-selection",
+   "enrolledPerArm": 550,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.69,
+     "wilson95": [
+      0.643,
+      0.7333
+     ]
+    },
+    "0.1": {
+     "estimate": 0.99,
+     "wilson95": [
+      0.9746,
+      0.9961
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7494,
+     "V": 0.5988
+    },
+    "meanScoreable": {
+     "R": 412.1475,
+     "V": 329.325
+    },
+    "p05Scoreable": {
+     "R": 394,
+     "V": 312
+    },
+    "finishedWithSkipRate": {
+     "R": 0.031,
+     "V": 0.0594
+    },
+    "zeroAnswersRate": {
+     "R": 0.0246,
+     "V": 0.015
+    },
+    "vScoreableMissingARepeatRate": 0.0155
+   },
+   "repeatAgreement": 0.5983,
+   "difference": {
+    "trueScoreable": 0,
+    "trueEnrolled": 0,
+    "meanEstimate": 0.0011,
+    "sdEstimate": 0.0205
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9625,
+     "enrolled": 0.9625,
+     "pilot": 0
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3112,
+     "p05": 0.2837
+    },
+    "tippingAtLeast": {
+     "0": 1,
+     "0.05": 0.99,
+     "0.1": 0.87,
+     "0.15": 0.39,
+     "0.2": 0.015,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.99,
+      "wilson95": [
+       0.9746,
+       0.9961
+      ]
+     },
+     "0.05": {
+      "estimate": 0.985,
+      "wilson95": [
+       0.9677,
+       0.9931
+      ]
+     },
+     "0.1": {
+      "estimate": 0.87,
+      "wilson95": [
+       0.8335,
+       0.8995
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": 0.0004,
+     "sd": 0.0137
+    },
+    "availableCaseMean": 0.0015
+   }
+  },
+  {
+   "scenario": "enrolment-selection",
+   "enrolledPerArm": 850,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.9675,
+     "wilson95": [
+      0.9452,
+      0.9809
+     ]
+    },
+    "0.1": {
+     "estimate": 1,
+     "wilson95": [
+      0.9905,
+      1
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7504,
+     "V": 0.5995
+    },
+    "meanScoreable": {
+     "R": 637.8625,
+     "V": 509.55
+    },
+    "p05Scoreable": {
+     "R": 618,
+     "V": 487
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0305,
+     "V": 0.0594
+    },
+    "zeroAnswersRate": {
+     "R": 0.0245,
+     "V": 0.015
+    },
+    "vScoreableMissingARepeatRate": 0.0158
+   },
+   "repeatAgreement": 0.599,
+   "difference": {
+    "trueScoreable": 0,
+    "trueEnrolled": 0,
+    "meanEstimate": -0.0001,
+    "sdEstimate": 0.0152
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 0.98
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.955,
+     "enrolled": 0.955,
+     "pilot": 0
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3108,
+     "p05": 0.2872
+    },
+    "tippingAtLeast": {
+     "0": 1,
+     "0.05": 0.9975,
+     "0.1": 0.9925,
+     "0.15": 0.825,
+     "0.2": 0.1725,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 1,
+      "wilson95": [
+       0.9905,
+       1
+      ]
+     },
+     "0.05": {
+      "estimate": 0.9975,
+      "wilson95": [
+       0.986,
+       0.9996
+      ]
+     },
+     "0.1": {
+      "estimate": 0.9925,
+      "wilson95": [
+       0.9782,
+       0.9974
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0002,
+     "sd": 0.0109
+    },
+    "availableCaseMean": -0.0002
+   }
+  },
+  {
+   "scenario": "difference -0.05",
+   "enrolledPerArm": 550,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.1075,
+     "wilson95": [
+      0.0808,
+      0.1417
+     ]
+    },
+    "0.1": {
+     "estimate": 0.575,
+     "wilson95": [
+      0.5261,
+      0.6225
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7482,
+     "V": 0.598
+    },
+    "meanScoreable": {
+     "R": 411.5225,
+     "V": 328.9
+    },
+    "p05Scoreable": {
+     "R": 396,
+     "V": 311
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0305,
+     "V": 0.0591
+    },
+    "zeroAnswersRate": {
+     "R": 0.0248,
+     "V": 0.0152
+    },
+    "vScoreableMissingARepeatRate": 0.0156
+   },
+   "repeatAgreement": 0.5689,
+   "difference": {
+    "trueScoreable": -0.0501,
+    "trueEnrolled": -0.0501,
+    "meanEstimate": -0.0513,
+    "sdEstimate": 0.0197
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.97,
+     "enrolled": 0.97,
+     "pilot": 0.97
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3136,
+     "p05": 0.2837
+    },
+    "tippingAtLeast": {
+     "0": 0.7675,
+     "0.05": 0.435,
+     "0.1": 0.1325,
+     "0.15": 0.02,
+     "0.2": 0,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.5675,
+      "wilson95": [
+       0.5185,
+       0.6152
+      ]
+     },
+     "0.05": {
+      "estimate": 0.4075,
+      "wilson95": [
+       0.3604,
+       0.4563
+      ]
+     },
+     "0.1": {
+      "estimate": 0.1325,
+      "wilson95": [
+       0.1027,
+       0.1692
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": 0.0003,
+     "sd": 0.012
+    },
+    "availableCaseMean": -0.0511
+   }
+  },
+  {
+   "scenario": "difference -0.05",
+   "enrolledPerArm": 700,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.1625,
+     "wilson95": [
+      0.1296,
+      0.2018
+     ]
+    },
+    "0.1": {
+     "estimate": 0.695,
+     "wilson95": [
+      0.6482,
+      0.7381
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7495,
+     "V": 0.5991
+    },
+    "meanScoreable": {
+     "R": 524.6225,
+     "V": 419.4
+    },
+    "p05Scoreable": {
+     "R": 504,
+     "V": 398
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0308,
+     "V": 0.0607
+    },
+    "zeroAnswersRate": {
+     "R": 0.0243,
+     "V": 0.015
+    },
+    "vScoreableMissingARepeatRate": 0.0162
+   },
+   "repeatAgreement": 0.5701,
+   "difference": {
+    "trueScoreable": -0.0501,
+    "trueEnrolled": -0.0501,
+    "meanEstimate": -0.0508,
+    "sdEstimate": 0.018
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9575,
+     "enrolled": 0.9575,
+     "pilot": 0.9575
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3102,
+     "p05": 0.285
+    },
+    "tippingAtLeast": {
+     "0": 0.885,
+     "0.05": 0.57,
+     "0.1": 0.215,
+     "0.15": 0.0175,
+     "0.2": 0,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.6925,
+      "wilson95": [
+       0.6456,
+       0.7357
+      ]
+     },
+     "0.05": {
+      "estimate": 0.5475,
+      "wilson95": [
+       0.4985,
+       0.5956
+      ]
+     },
+     "0.1": {
+      "estimate": 0.215,
+      "wilson95": [
+       0.1776,
+       0.2579
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": 0.0005,
+     "sd": 0.0108
+    },
+    "availableCaseMean": -0.0503
+   }
+  },
+  {
+   "scenario": "difference -0.05",
+   "enrolledPerArm": 850,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.2575,
+     "wilson95": [
+      0.2171,
+      0.3025
+     ]
+    },
+    "0.1": {
+     "estimate": 0.8075,
+     "wilson95": [
+      0.766,
+      0.8431
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7509,
+     "V": 0.5991
+    },
+    "meanScoreable": {
+     "R": 638.285,
+     "V": 509.2025
+    },
+    "p05Scoreable": {
+     "R": 616,
+     "V": 485
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0302,
+     "V": 0.0599
+    },
+    "zeroAnswersRate": {
+     "R": 0.0244,
+     "V": 0.015
+    },
+    "vScoreableMissingARepeatRate": 0.0155
+   },
+   "repeatAgreement": 0.569,
+   "difference": {
+    "trueScoreable": -0.0501,
+    "trueEnrolled": -0.0501,
+    "meanEstimate": -0.049,
+    "sdEstimate": 0.0168
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.94,
+     "enrolled": 0.94,
+     "pilot": 0.94
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3104,
+     "p05": 0.2891
+    },
+    "tippingAtLeast": {
+     "0": 0.9225,
+     "0.05": 0.72,
+     "0.1": 0.2625,
+     "0.15": 0.0325,
+     "0.2": 0,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.8075,
+      "wilson95": [
+       0.766,
+       0.8431
+      ]
+     },
+     "0.05": {
+      "estimate": 0.7025,
+      "wilson95": [
+       0.6559,
+       0.7452
+      ]
+     },
+     "0.1": {
+      "estimate": 0.2625,
+      "wilson95": [
+       0.2218,
+       0.3077
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0008,
+     "sd": 0.0097
+    },
+    "availableCaseMean": -0.0499
+   }
+  },
+  {
+   "scenario": "difference -0.03",
+   "enrolledPerArm": 550,
+   "kind": "power",
+   "reps": 1200,
+   "h1": {
+    "0.075": {
+     "estimate": 0.3708,
+     "wilson95": [
+      0.344,
+      0.3985
+     ]
+    },
+    "0.1": {
+     "estimate": 0.8775,
+     "wilson95": [
+      0.8577,
+      0.8949
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7503,
+     "V": 0.5982
+    },
+    "meanScoreable": {
+     "R": 412.6525,
+     "V": 328.985
+    },
+    "p05Scoreable": {
+     "R": 396,
+     "V": 310
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0313,
+     "V": 0.0601
+    },
+    "zeroAnswersRate": {
+     "R": 0.0243,
+     "V": 0.015
+    },
+    "vScoreableMissingARepeatRate": 0.0156
+   },
+   "repeatAgreement": 0.5692,
+   "difference": {
+    "trueScoreable": -0.03,
+    "trueEnrolled": -0.03,
+    "meanEstimate": -0.0303,
+    "sdEstimate": 0.0201
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.95,
+     "enrolled": 0.95,
+     "pilot": 0.95
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3109,
+     "p05": 0.2813
+    },
+    "tippingAtLeast": {
+     "0": 0.9692,
+     "0.05": 0.8358,
+     "0.1": 0.5158,
+     "0.15": 0.1183,
+     "0.2": 0.0025,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.8758,
+      "wilson95": [
+       0.856,
+       0.8933
+      ]
+     },
+     "0.05": {
+      "estimate": 0.8067,
+      "wilson95": [
+       0.7834,
+       0.828
+      ]
+     },
+     "0.1": {
+      "estimate": 0.515,
+      "wilson95": [
+       0.4867,
+       0.5432
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0001,
+     "sd": 0.0123
+    },
+    "availableCaseMean": -0.0304
+   }
+  },
+  {
+   "scenario": "difference -0.03",
+   "enrolledPerArm": 700,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.5325,
+     "wilson95": [
+      0.4835,
+      0.5809
+     ]
+    },
+    "0.1": {
+     "estimate": 0.9425,
+     "wilson95": [
+      0.9152,
+      0.9614
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7501,
+     "V": 0.6
+    },
+    "meanScoreable": {
+     "R": 525.0825,
+     "V": 420.0175
+    },
+    "p05Scoreable": {
+     "R": 507,
+     "V": 398
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0307,
+     "V": 0.0607
+    },
+    "zeroAnswersRate": {
+     "R": 0.0239,
+     "V": 0.015
+    },
+    "vScoreableMissingARepeatRate": 0.0156
+   },
+   "repeatAgreement": 0.5708,
+   "difference": {
+    "trueScoreable": -0.03,
+    "trueEnrolled": -0.03,
+    "meanEstimate": -0.031,
+    "sdEstimate": 0.0189
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9575,
+     "enrolled": 0.9575,
+     "pilot": 0.9575
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3097,
+     "p05": 0.2851
+    },
+    "tippingAtLeast": {
+     "0": 0.99,
+     "0.05": 0.9075,
+     "0.1": 0.6075,
+     "0.15": 0.225,
+     "0.2": 0.01,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.9425,
+      "wilson95": [
+       0.9152,
+       0.9614
+      ]
+     },
+     "0.05": {
+      "estimate": 0.89,
+      "wilson95": [
+       0.8555,
+       0.917
+      ]
+     },
+     "0.1": {
+      "estimate": 0.6075,
+      "wilson95": [
+       0.5588,
+       0.6541
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": 0.0005,
+     "sd": 0.0107
+    },
+    "availableCaseMean": -0.0305
+   }
+  },
+  {
+   "scenario": "difference -0.03",
+   "enrolledPerArm": 850,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.6525,
+     "wilson95": [
+      0.6046,
+      0.6975
+     ]
+    },
+    "0.1": {
+     "estimate": 0.9875,
+     "wilson95": [
+      0.9711,
+      0.9946
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.749,
+     "V": 0.5976
+    },
+    "meanScoreable": {
+     "R": 636.6475,
+     "V": 507.9925
+    },
+    "p05Scoreable": {
+     "R": 617,
+     "V": 484
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0308,
+     "V": 0.0601
+    },
+    "zeroAnswersRate": {
+     "R": 0.0248,
+     "V": 0.0151
+    },
+    "vScoreableMissingARepeatRate": 0.0155
+   },
+   "repeatAgreement": 0.57,
+   "difference": {
+    "trueScoreable": -0.03,
+    "trueEnrolled": -0.03,
+    "meanEstimate": -0.0301,
+    "sdEstimate": 0.017
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9475,
+     "enrolled": 0.9475,
+     "pilot": 0.9475
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3127,
+     "p05": 0.288
+    },
+    "tippingAtLeast": {
+     "0": 1,
+     "0.05": 0.9725,
+     "0.1": 0.735,
+     "0.15": 0.295,
+     "0.2": 0.02,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.9875,
+      "wilson95": [
+       0.9711,
+       0.9946
+      ]
+     },
+     "0.05": {
+      "estimate": 0.97,
+      "wilson95": [
+       0.9483,
+       0.9828
+      ]
+     },
+     "0.1": {
+      "estimate": 0.735,
+      "wilson95": [
+       0.6897,
+       0.7759
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": 0,
+     "sd": 0.0098
+    },
+    "availableCaseMean": -0.0301
+   }
+  },
+  {
+   "scenario": "difference +0.03",
+   "enrolledPerArm": 550,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.395,
+     "wilson95": [
+      0.3483,
+      0.4437
+     ]
+    },
+    "0.1": {
+     "estimate": 0.845,
+     "wilson95": [
+      0.8063,
+      0.8772
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7489,
+     "V": 0.5989
+    },
+    "meanScoreable": {
+     "R": 411.87,
+     "V": 329.4
+    },
+    "p05Scoreable": {
+     "R": 394,
+     "V": 310
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0306,
+     "V": 0.0592
+    },
+    "zeroAnswersRate": {
+     "R": 0.0246,
+     "V": 0.015
+    },
+    "vScoreableMissingARepeatRate": 0.016
+   },
+   "repeatAgreement": 0.5688,
+   "difference": {
+    "trueScoreable": 0.0299,
+    "trueEnrolled": 0.0299,
+    "meanEstimate": 0.0298,
+    "sdEstimate": 0.0213
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9475,
+     "enrolled": 0.9475,
+     "pilot": 0.9475
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3122,
+     "p05": 0.2818
+    },
+    "tippingAtLeast": {
+     "0": 0.965,
+     "0.05": 0.82,
+     "0.1": 0.5125,
+     "0.15": 0.16,
+     "0.2": 0.0075,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.8425,
+      "wilson95": [
+       0.8036,
+       0.8749
+      ]
+     },
+     "0.05": {
+      "estimate": 0.7875,
+      "wilson95": [
+       0.7448,
+       0.8248
+      ]
+     },
+     "0.1": {
+      "estimate": 0.5125,
+      "wilson95": [
+       0.4636,
+       0.5611
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0003,
+     "sd": 0.013
+    },
+    "availableCaseMean": 0.0295
+   }
+  },
+  {
+   "scenario": "difference +0.03",
+   "enrolledPerArm": 700,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.5425,
+     "wilson95": [
+      0.4935,
+      0.5907
+     ]
+    },
+    "0.1": {
+     "estimate": 0.945,
+     "wilson95": [
+      0.9181,
+      0.9634
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7492,
+     "V": 0.5993
+    },
+    "meanScoreable": {
+     "R": 524.42,
+     "V": 419.5225
+    },
+    "p05Scoreable": {
+     "R": 506,
+     "V": 399
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0302,
+     "V": 0.0601
+    },
+    "zeroAnswersRate": {
+     "R": 0.0248,
+     "V": 0.0155
+    },
+    "vScoreableMissingARepeatRate": 0.0155
+   },
+   "repeatAgreement": 0.5698,
+   "difference": {
+    "trueScoreable": 0.0299,
+    "trueEnrolled": 0.0299,
+    "meanEstimate": 0.0297,
+    "sdEstimate": 0.0181
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9625,
+     "enrolled": 0.9625,
+     "pilot": 0.9625
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3118,
+     "p05": 0.2855
+    },
+    "tippingAtLeast": {
+     "0": 0.9875,
+     "0.05": 0.915,
+     "0.1": 0.64,
+     "0.15": 0.225,
+     "0.2": 0.005,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.9425,
+      "wilson95": [
+       0.9152,
+       0.9614
+      ]
+     },
+     "0.05": {
+      "estimate": 0.905,
+      "wilson95": [
+       0.8723,
+       0.93
+      ]
+     },
+     "0.1": {
+      "estimate": 0.64,
+      "wilson95": [
+       0.5918,
+       0.6855
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": 0.0004,
+     "sd": 0.0112
+    },
+    "availableCaseMean": 0.03
+   }
+  },
+  {
+   "scenario": "difference +0.03",
+   "enrolledPerArm": 850,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.6775,
+     "wilson95": [
+      0.6302,
+      0.7214
+     ]
+    },
+    "0.1": {
+     "estimate": 0.9725,
+     "wilson95": [
+      0.9514,
+      0.9846
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "above"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7484,
+     "V": 0.6001
+    },
+    "meanScoreable": {
+     "R": 636.125,
+     "V": 510.08
+    },
+    "p05Scoreable": {
+     "R": 614,
+     "V": 485
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0307,
+     "V": 0.0608
+    },
+    "zeroAnswersRate": {
+     "R": 0.0247,
+     "V": 0.015
+    },
+    "vScoreableMissingARepeatRate": 0.0157
+   },
+   "repeatAgreement": 0.571,
+   "difference": {
+    "trueScoreable": 0.0299,
+    "trueEnrolled": 0.0299,
+    "meanEstimate": 0.0297,
+    "sdEstimate": 0.016
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9575,
+     "enrolled": 0.9575,
+     "pilot": 0.9575
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3113,
+     "p05": 0.2871
+    },
+    "tippingAtLeast": {
+     "0": 0.9975,
+     "0.05": 0.9625,
+     "0.1": 0.76,
+     "0.15": 0.2525,
+     "0.2": 0.0225,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.9725,
+      "wilson95": [
+       0.9514,
+       0.9846
+      ]
+     },
+     "0.05": {
+      "estimate": 0.95,
+      "wilson95": [
+       0.924,
+       0.9674
+      ]
+     },
+     "0.1": {
+      "estimate": 0.76,
+      "wilson95": [
+       0.7158,
+       0.7993
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": 0.0004,
+     "sd": 0.01
+    },
+    "availableCaseMean": 0.0301
+   }
+  },
+  {
+   "scenario": "difference +0.05",
+   "enrolledPerArm": 550,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.1175,
+     "wilson95": [
+      0.0895,
+      0.1528
+     ]
+    },
+    "0.1": {
+     "estimate": 0.6025,
+     "wilson95": [
+      0.5538,
+      0.6493
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7495,
+     "V": 0.5998
+    },
+    "meanScoreable": {
+     "R": 412.23,
+     "V": 329.8925
+    },
+    "p05Scoreable": {
+     "R": 395,
+     "V": 312
+    },
+    "finishedWithSkipRate": {
+     "R": 0.031,
+     "V": 0.0606
+    },
+    "zeroAnswersRate": {
+     "R": 0.0246,
+     "V": 0.0152
+    },
+    "vScoreableMissingARepeatRate": 0.0155
+   },
+   "repeatAgreement": 0.5693,
+   "difference": {
+    "trueScoreable": 0.0499,
+    "trueEnrolled": 0.0499,
+    "meanEstimate": 0.05,
+    "sdEstimate": 0.0205
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9575,
+     "enrolled": 0.9575,
+     "pilot": 0.9575
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3106,
+     "p05": 0.2819
+    },
+    "tippingAtLeast": {
+     "0": 0.775,
+     "0.05": 0.495,
+     "0.1": 0.1425,
+     "0.15": 0.0225,
+     "0.2": 0,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.595,
+      "wilson95": [
+       0.5462,
+       0.642
+      ]
+     },
+     "0.05": {
+      "estimate": 0.475,
+      "wilson95": [
+       0.4265,
+       0.5239
+      ]
+     },
+     "0.1": {
+      "estimate": 0.1425,
+      "wilson95": [
+       0.1116,
+       0.1802
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": 0.0004,
+     "sd": 0.0129
+    },
+    "availableCaseMean": 0.0505
+   }
+  },
+  {
+   "scenario": "difference +0.05",
+   "enrolledPerArm": 700,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.1775,
+     "wilson95": [
+      0.1432,
+      0.218
+     ]
+    },
+    "0.1": {
+     "estimate": 0.7225,
+     "wilson95": [
+      0.6767,
+      0.7641
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7489,
+     "V": 0.5999
+    },
+    "meanScoreable": {
+     "R": 524.2625,
+     "V": 419.915
+    },
+    "p05Scoreable": {
+     "R": 506,
+     "V": 399
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0312,
+     "V": 0.0598
+    },
+    "zeroAnswersRate": {
+     "R": 0.0249,
+     "V": 0.0152
+    },
+    "vScoreableMissingARepeatRate": 0.0157
+   },
+   "repeatAgreement": 0.5697,
+   "difference": {
+    "trueScoreable": 0.0499,
+    "trueEnrolled": 0.0499,
+    "meanEstimate": 0.0496,
+    "sdEstimate": 0.018
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.94,
+     "enrolled": 0.94,
+     "pilot": 0.94
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3113,
+     "p05": 0.2866
+    },
+    "tippingAtLeast": {
+     "0": 0.8775,
+     "0.05": 0.615,
+     "0.1": 0.1825,
+     "0.15": 0.025,
+     "0.2": 0,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.72,
+      "wilson95": [
+       0.6741,
+       0.7617
+      ]
+     },
+     "0.05": {
+      "estimate": 0.58,
+      "wilson95": [
+       0.5311,
+       0.6274
+      ]
+     },
+     "0.1": {
+      "estimate": 0.1825,
+      "wilson95": [
+       0.1477,
+       0.2233
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": -0.0001,
+     "sd": 0.0109
+    },
+    "availableCaseMean": 0.0494
+   }
+  },
+  {
+   "scenario": "difference +0.05",
+   "enrolledPerArm": 850,
+   "kind": "power",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.22,
+     "wilson95": [
+      0.1822,
+      0.2632
+     ]
+    },
+    "0.1": {
+     "estimate": 0.83,
+     "wilson95": [
+      0.7901,
+      0.8636
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(H1 passes at delta=0.1)",
+    "target": 0.9,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7497,
+     "V": 0.5979
+    },
+    "meanScoreable": {
+     "R": 637.2675,
+     "V": 508.225
+    },
+    "p05Scoreable": {
+     "R": 619,
+     "V": 485
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0308,
+     "V": 0.0607
+    },
+    "zeroAnswersRate": {
+     "R": 0.0242,
+     "V": 0.0154
+    },
+    "vScoreableMissingARepeatRate": 0.0154
+   },
+   "repeatAgreement": 0.5693,
+   "difference": {
+    "trueScoreable": 0.0499,
+    "trueEnrolled": 0.0499,
+    "meanEstimate": 0.049,
+    "sdEstimate": 0.0155
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9525,
+     "enrolled": 0.9525,
+     "pilot": 0.9525
+    }
+   },
+   "missingness": {
+    "worstCasePass": 0,
+    "worstCaseWidthCurve1": {
+     "mean": 0.3109,
+     "p05": 0.2863
+    },
+    "tippingAtLeast": {
+     "0": 0.9525,
+     "0.05": 0.7125,
+     "0.1": 0.2425,
+     "0.15": 0.04,
+     "0.2": 0,
+     "0.25": 0,
+     "0.3": 0,
+     "0.4": 0,
+     "0.5": 0
+    },
+    "jointPass": {
+     "0": {
+      "estimate": 0.8275,
+      "wilson95": [
+       0.7874,
+       0.8614
+      ]
+     },
+     "0.05": {
+      "estimate": 0.7075,
+      "wilson95": [
+       0.6611,
+       0.7499
+      ]
+     },
+     "0.1": {
+      "estimate": 0.2425,
+      "wilson95": [
+       0.2031,
+       0.2868
+      ]
+     }
+    },
+    "availableMinusComplete": {
+     "mean": 0,
+     "sd": 0.0102
+    },
+    "availableCaseMean": 0.049
+   }
+  },
+  {
+   "scenario": "boundary -0.15",
+   "enrolledPerArm": 550,
+   "kind": "size",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    },
+    "0.1": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(equivalence declared at delta=0.1)",
+    "target": 0.05,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7503,
+     "V": 0.6002
+    },
+    "meanScoreable": {
+     "R": 412.6775,
+     "V": 330.095
+    },
+    "p05Scoreable": {
+     "R": 395,
+     "V": 314
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0305,
+     "V": 0.0602
+    },
+    "zeroAnswersRate": {
+     "R": 0.0244,
+     "V": 0.0146
+    },
+    "vScoreableMissingARepeatRate": 0.0159
+   },
+   "repeatAgreement": 0.5695,
+   "difference": {
+    "trueScoreable": -0.1503,
+    "trueEnrolled": -0.1503,
+    "meanEstimate": -0.1514,
+    "sdEstimate": 0.0193
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.965,
+     "enrolled": 0.965,
+     "pilot": 0.965
+    }
+   },
+   "missingness": null
+  },
+  {
+   "scenario": "boundary -0.15",
+   "enrolledPerArm": 700,
+   "kind": "size",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    },
+    "0.1": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(equivalence declared at delta=0.1)",
+    "target": 0.05,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7487,
+     "V": 0.5991
+    },
+    "meanScoreable": {
+     "R": 524.1175,
+     "V": 419.3775
+    },
+    "p05Scoreable": {
+     "R": 506,
+     "V": 398
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0308,
+     "V": 0.0606
+    },
+    "zeroAnswersRate": {
+     "R": 0.0244,
+     "V": 0.0152
+    },
+    "vScoreableMissingARepeatRate": 0.0157
+   },
+   "repeatAgreement": 0.57,
+   "difference": {
+    "trueScoreable": -0.1503,
+    "trueEnrolled": -0.1503,
+    "meanEstimate": -0.1495,
+    "sdEstimate": 0.0168
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9575,
+     "enrolled": 0.9575,
+     "pilot": 0.9575
+    }
+   },
+   "missingness": null
+  },
+  {
+   "scenario": "boundary -0.15",
+   "enrolledPerArm": 850,
+   "kind": "size",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    },
+    "0.1": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(equivalence declared at delta=0.1)",
+    "target": 0.05,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7506,
+     "V": 0.5999
+    },
+    "meanScoreable": {
+     "R": 637.985,
+     "V": 509.895
+    },
+    "p05Scoreable": {
+     "R": 616,
+     "V": 486
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0305,
+     "V": 0.0606
+    },
+    "zeroAnswersRate": {
+     "R": 0.0242,
+     "V": 0.0153
+    },
+    "vScoreableMissingARepeatRate": 0.0157
+   },
+   "repeatAgreement": 0.5694,
+   "difference": {
+    "trueScoreable": -0.1503,
+    "trueEnrolled": -0.1503,
+    "meanEstimate": -0.1494,
+    "sdEstimate": 0.0155
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9575,
+     "enrolled": 0.9575,
+     "pilot": 0.9575
+    }
+   },
+   "missingness": null
+  },
+  {
+   "scenario": "boundary -0.12",
+   "enrolledPerArm": 550,
+   "kind": "size",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    },
+    "0.1": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(equivalence declared at delta=0.1)",
+    "target": 0.05,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7492,
+     "V": 0.5997
+    },
+    "meanScoreable": {
+     "R": 412.0575,
+     "V": 329.82
+    },
+    "p05Scoreable": {
+     "R": 397,
+     "V": 313
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0302,
+     "V": 0.0604
+    },
+    "zeroAnswersRate": {
+     "R": 0.0244,
+     "V": 0.0149
+    },
+    "vScoreableMissingARepeatRate": 0.0157
+   },
+   "repeatAgreement": 0.5698,
+   "difference": {
+    "trueScoreable": -0.1198,
+    "trueEnrolled": -0.1198,
+    "meanEstimate": -0.1176,
+    "sdEstimate": 0.0192
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9675,
+     "enrolled": 0.9675,
+     "pilot": 0.9675
+    }
+   },
+   "missingness": null
+  },
+  {
+   "scenario": "boundary -0.12",
+   "enrolledPerArm": 700,
+   "kind": "size",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    },
+    "0.1": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(equivalence declared at delta=0.1)",
+    "target": 0.05,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7514,
+     "V": 0.5995
+    },
+    "meanScoreable": {
+     "R": 525.9625,
+     "V": 419.6675
+    },
+    "p05Scoreable": {
+     "R": 507,
+     "V": 397
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0304,
+     "V": 0.0603
+    },
+    "zeroAnswersRate": {
+     "R": 0.0243,
+     "V": 0.0152
+    },
+    "vScoreableMissingARepeatRate": 0.0158
+   },
+   "repeatAgreement": 0.5698,
+   "difference": {
+    "trueScoreable": -0.1198,
+    "trueEnrolled": -0.1198,
+    "meanEstimate": -0.1183,
+    "sdEstimate": 0.0178
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.94,
+     "enrolled": 0.94,
+     "pilot": 0.94
+    }
+   },
+   "missingness": null
+  },
+  {
+   "scenario": "boundary -0.12",
+   "enrolledPerArm": 850,
+   "kind": "size",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    },
+    "0.1": {
+     "estimate": 0.0025,
+     "wilson95": [
+      0.0004,
+      0.014
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(equivalence declared at delta=0.1)",
+    "target": 0.05,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7493,
+     "V": 0.5987
+    },
+    "meanScoreable": {
+     "R": 636.885,
+     "V": 508.855
+    },
+    "p05Scoreable": {
+     "R": 614,
+     "V": 484
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0307,
+     "V": 0.0595
+    },
+    "zeroAnswersRate": {
+     "R": 0.025,
+     "V": 0.0152
+    },
+    "vScoreableMissingARepeatRate": 0.0159
+   },
+   "repeatAgreement": 0.57,
+   "difference": {
+    "trueScoreable": -0.1198,
+    "trueEnrolled": -0.1198,
+    "meanEstimate": -0.1185,
+    "sdEstimate": 0.0157
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9475,
+     "enrolled": 0.9475,
+     "pilot": 0.9475
+    }
+   },
+   "missingness": null
+  },
+  {
+   "scenario": "boundary -0.1",
+   "enrolledPerArm": 550,
+   "kind": "size",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    },
+    "0.1": {
+     "estimate": 0.01,
+     "wilson95": [
+      0.0039,
+      0.0254
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(equivalence declared at delta=0.1)",
+    "target": 0.05,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7513,
+     "V": 0.5973
+    },
+    "meanScoreable": {
+     "R": 413.205,
+     "V": 328.49
+    },
+    "p05Scoreable": {
+     "R": 397,
+     "V": 309
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0308,
+     "V": 0.0603
+    },
+    "zeroAnswersRate": {
+     "R": 0.0237,
+     "V": 0.0151
+    },
+    "vScoreableMissingARepeatRate": 0.0154
+   },
+   "repeatAgreement": 0.5689,
+   "difference": {
+    "trueScoreable": -0.1002,
+    "trueEnrolled": -0.1002,
+    "meanEstimate": -0.1,
+    "sdEstimate": 0.0203
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9625,
+     "enrolled": 0.9625,
+     "pilot": 0.9625
+    }
+   },
+   "missingness": null
+  },
+  {
+   "scenario": "boundary -0.1",
+   "enrolledPerArm": 700,
+   "kind": "size",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    },
+    "0.1": {
+     "estimate": 0.0075,
+     "wilson95": [
+      0.0026,
+      0.0218
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(equivalence declared at delta=0.1)",
+    "target": 0.05,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7501,
+     "V": 0.6007
+    },
+    "meanScoreable": {
+     "R": 525.09,
+     "V": 420.4875
+    },
+    "p05Scoreable": {
+     "R": 507,
+     "V": 398
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0306,
+     "V": 0.0595
+    },
+    "zeroAnswersRate": {
+     "R": 0.0248,
+     "V": 0.0151
+    },
+    "vScoreableMissingARepeatRate": 0.0154
+   },
+   "repeatAgreement": 0.57,
+   "difference": {
+    "trueScoreable": -0.1002,
+    "trueEnrolled": -0.1002,
+    "meanEstimate": -0.102,
+    "sdEstimate": 0.0165
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.96,
+     "enrolled": 0.96,
+     "pilot": 0.96
+    }
+   },
+   "missingness": null
+  },
+  {
+   "scenario": "boundary -0.1",
+   "enrolledPerArm": 850,
+   "kind": "size",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    },
+    "0.1": {
+     "estimate": 0.01,
+     "wilson95": [
+      0.0039,
+      0.0254
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(equivalence declared at delta=0.1)",
+    "target": 0.05,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.749,
+     "V": 0.5992
+    },
+    "meanScoreable": {
+     "R": 636.655,
+     "V": 509.3225
+    },
+    "p05Scoreable": {
+     "R": 616,
+     "V": 487
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0306,
+     "V": 0.0598
+    },
+    "zeroAnswersRate": {
+     "R": 0.0245,
+     "V": 0.0152
+    },
+    "vScoreableMissingARepeatRate": 0.0156
+   },
+   "repeatAgreement": 0.5685,
+   "difference": {
+    "trueScoreable": -0.1002,
+    "trueEnrolled": -0.1002,
+    "meanEstimate": -0.0984,
+    "sdEstimate": 0.0158
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9425,
+     "enrolled": 0.9425,
+     "pilot": 0.9425
+    }
+   },
+   "missingness": null
+  },
+  {
+   "scenario": "boundary +0.1",
+   "enrolledPerArm": 550,
+   "kind": "size",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.0025,
+     "wilson95": [
+      0.0004,
+      0.014
+     ]
+    },
+    "0.1": {
+     "estimate": 0.01,
+     "wilson95": [
+      0.0039,
+      0.0254
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(equivalence declared at delta=0.1)",
+    "target": 0.05,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7492,
+     "V": 0.6006
+    },
+    "meanScoreable": {
+     "R": 412.06,
+     "V": 330.32
+    },
+    "p05Scoreable": {
+     "R": 395,
+     "V": 311
+    },
+    "finishedWithSkipRate": {
+     "R": 0.031,
+     "V": 0.0598
+    },
+    "zeroAnswersRate": {
+     "R": 0.0243,
+     "V": 0.0154
+    },
+    "vScoreableMissingARepeatRate": 0.0154
+   },
+   "repeatAgreement": 0.5701,
+   "difference": {
+    "trueScoreable": 0.1001,
+    "trueEnrolled": 0.1001,
+    "meanEstimate": 0.1004,
+    "sdEstimate": 0.0199
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.97,
+     "enrolled": 0.97,
+     "pilot": 0.97
+    }
+   },
+   "missingness": null
+  },
+  {
+   "scenario": "boundary +0.1",
+   "enrolledPerArm": 700,
+   "kind": "size",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    },
+    "0.1": {
+     "estimate": 0.0075,
+     "wilson95": [
+      0.0026,
+      0.0218
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(equivalence declared at delta=0.1)",
+    "target": 0.05,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7492,
+     "V": 0.6005
+    },
+    "meanScoreable": {
+     "R": 524.42,
+     "V": 420.3525
+    },
+    "p05Scoreable": {
+     "R": 506,
+     "V": 400
+    },
+    "finishedWithSkipRate": {
+     "R": 0.031,
+     "V": 0.0602
+    },
+    "zeroAnswersRate": {
+     "R": 0.0246,
+     "V": 0.0149
+    },
+    "vScoreableMissingARepeatRate": 0.0154
+   },
+   "repeatAgreement": 0.5693,
+   "difference": {
+    "trueScoreable": 0.1001,
+    "trueEnrolled": 0.1001,
+    "meanEstimate": 0.0998,
+    "sdEstimate": 0.0177
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.95,
+     "enrolled": 0.95,
+     "pilot": 0.95
+    }
+   },
+   "missingness": null
+  },
+  {
+   "scenario": "boundary +0.1",
+   "enrolledPerArm": 850,
+   "kind": "size",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    },
+    "0.1": {
+     "estimate": 0.0175,
+     "wilson95": [
+      0.0085,
+      0.0357
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(equivalence declared at delta=0.1)",
+    "target": 0.05,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7507,
+     "V": 0.6008
+    },
+    "meanScoreable": {
+     "R": 638.0725,
+     "V": 510.72
+    },
+    "p05Scoreable": {
+     "R": 618,
+     "V": 489
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0307,
+     "V": 0.0596
+    },
+    "zeroAnswersRate": {
+     "R": 0.0252,
+     "V": 0.015
+    },
+    "vScoreableMissingARepeatRate": 0.0156
+   },
+   "repeatAgreement": 0.5692,
+   "difference": {
+    "trueScoreable": 0.1001,
+    "trueEnrolled": 0.1001,
+    "meanEstimate": 0.0999,
+    "sdEstimate": 0.0169
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9525,
+     "enrolled": 0.9525,
+     "pilot": 0.9525
+    }
+   },
+   "missingness": null
+  },
+  {
+   "scenario": "boundary +0.12",
+   "enrolledPerArm": 550,
+   "kind": "size",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    },
+    "0.1": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(equivalence declared at delta=0.1)",
+    "target": 0.05,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7481,
+     "V": 0.5996
+    },
+    "meanScoreable": {
+     "R": 411.4675,
+     "V": 329.775
+    },
+    "p05Scoreable": {
+     "R": 396,
+     "V": 310
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0309,
+     "V": 0.0604
+    },
+    "zeroAnswersRate": {
+     "R": 0.0247,
+     "V": 0.0151
+    },
+    "vScoreableMissingARepeatRate": 0.0154
+   },
+   "repeatAgreement": 0.5694,
+   "difference": {
+    "trueScoreable": 0.1203,
+    "trueEnrolled": 0.1203,
+    "meanEstimate": 0.1196,
+    "sdEstimate": 0.0195
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9375,
+     "enrolled": 0.9375,
+     "pilot": 0.9375
+    }
+   },
+   "missingness": null
+  },
+  {
+   "scenario": "boundary +0.12",
+   "enrolledPerArm": 700,
+   "kind": "size",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    },
+    "0.1": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(equivalence declared at delta=0.1)",
+    "target": 0.05,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7504,
+     "V": 0.6
+    },
+    "meanScoreable": {
+     "R": 525.265,
+     "V": 420.005
+    },
+    "p05Scoreable": {
+     "R": 506,
+     "V": 400
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0309,
+     "V": 0.0601
+    },
+    "zeroAnswersRate": {
+     "R": 0.0247,
+     "V": 0.0154
+    },
+    "vScoreableMissingARepeatRate": 0.0156
+   },
+   "repeatAgreement": 0.57,
+   "difference": {
+    "trueScoreable": 0.1203,
+    "trueEnrolled": 0.1203,
+    "meanEstimate": 0.1214,
+    "sdEstimate": 0.0175
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.97,
+     "enrolled": 0.97,
+     "pilot": 0.97
+    }
+   },
+   "missingness": null
+  },
+  {
+   "scenario": "boundary +0.12",
+   "enrolledPerArm": 850,
+   "kind": "size",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    },
+    "0.1": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(equivalence declared at delta=0.1)",
+    "target": 0.05,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7497,
+     "V": 0.5996
+    },
+    "meanScoreable": {
+     "R": 637.2275,
+     "V": 509.6425
+    },
+    "p05Scoreable": {
+     "R": 615,
+     "V": 489
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0307,
+     "V": 0.0602
+    },
+    "zeroAnswersRate": {
+     "R": 0.0245,
+     "V": 0.0149
+    },
+    "vScoreableMissingARepeatRate": 0.0154
+   },
+   "repeatAgreement": 0.5696,
+   "difference": {
+    "trueScoreable": 0.1203,
+    "trueEnrolled": 0.1203,
+    "meanEstimate": 0.1205,
+    "sdEstimate": 0.0162
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9425,
+     "enrolled": 0.9425,
+     "pilot": 0.9425
+    }
+   },
+   "missingness": null
+  },
+  {
+   "scenario": "boundary +0.15",
+   "enrolledPerArm": 550,
+   "kind": "size",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    },
+    "0.1": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(equivalence declared at delta=0.1)",
+    "target": 0.05,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7506,
+     "V": 0.5988
+    },
+    "meanScoreable": {
+     "R": 412.8425,
+     "V": 329.3325
+    },
+    "p05Scoreable": {
+     "R": 396,
+     "V": 312
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0313,
+     "V": 0.0604
+    },
+    "zeroAnswersRate": {
+     "R": 0.0245,
+     "V": 0.0152
+    },
+    "vScoreableMissingARepeatRate": 0.0157
+   },
+   "repeatAgreement": 0.57,
+   "difference": {
+    "trueScoreable": 0.15,
+    "trueEnrolled": 0.1501,
+    "meanEstimate": 0.1494,
+    "sdEstimate": 0.0208
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9525,
+     "enrolled": 0.9525,
+     "pilot": 0.9525
+    }
+   },
+   "missingness": null
+  },
+  {
+   "scenario": "boundary +0.15",
+   "enrolledPerArm": 700,
+   "kind": "size",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    },
+    "0.1": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(equivalence declared at delta=0.1)",
+    "target": 0.05,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7495,
+     "V": 0.5994
+    },
+    "meanScoreable": {
+     "R": 524.6725,
+     "V": 419.575
+    },
+    "p05Scoreable": {
+     "R": 508,
+     "V": 398
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0302,
+     "V": 0.0606
+    },
+    "zeroAnswersRate": {
+     "R": 0.0248,
+     "V": 0.0149
+    },
+    "vScoreableMissingARepeatRate": 0.0157
+   },
+   "repeatAgreement": 0.5705,
+   "difference": {
+    "trueScoreable": 0.15,
+    "trueEnrolled": 0.1501,
+    "meanEstimate": 0.1498,
+    "sdEstimate": 0.0179
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.97,
+     "enrolled": 0.97,
+     "pilot": 0.97
+    }
+   },
+   "missingness": null
+  },
+  {
+   "scenario": "boundary +0.15",
+   "enrolledPerArm": 850,
+   "kind": "size",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    },
+    "0.1": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0095
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(equivalence declared at delta=0.1)",
+    "target": 0.05,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7504,
+     "V": 0.5992
+    },
+    "meanScoreable": {
+     "R": 637.8725,
+     "V": 509.3025
+    },
+    "p05Scoreable": {
+     "R": 616,
+     "V": 487
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0304,
+     "V": 0.0597
+    },
+    "zeroAnswersRate": {
+     "R": 0.0247,
+     "V": 0.015
+    },
+    "vScoreableMissingARepeatRate": 0.0156
+   },
+   "repeatAgreement": 0.5703,
+   "difference": {
+    "trueScoreable": 0.15,
+    "trueEnrolled": 0.1501,
+    "meanEstimate": 0.1495,
+    "sdEstimate": 0.0163
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.97,
+     "enrolled": 0.97,
+     "pilot": 0.97
+    }
+   },
+   "missingness": null
+  },
+  {
+   "scenario": "boundary -0.075",
+   "enrolledPerArm": 550,
+   "kind": "size",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.01,
+     "wilson95": [
+      0.0039,
+      0.0254
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(equivalence declared at delta=0.075)",
+    "target": 0.05,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7506,
+     "V": 0.5993
+    },
+    "meanScoreable": {
+     "R": 412.8475,
+     "V": 329.615
+    },
+    "p05Scoreable": {
+     "R": 396,
+     "V": 313
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0303,
+     "V": 0.0598
+    },
+    "zeroAnswersRate": {
+     "R": 0.0247,
+     "V": 0.015
+    },
+    "vScoreableMissingARepeatRate": 0.0155
+   },
+   "repeatAgreement": 0.5692,
+   "difference": {
+    "trueScoreable": -0.0751,
+    "trueEnrolled": -0.0751,
+    "meanEstimate": -0.0757,
+    "sdEstimate": 0.0214
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9725,
+     "enrolled": 0.9725,
+     "pilot": 0.9725
+    }
+   },
+   "missingness": null
+  },
+  {
+   "scenario": "boundary -0.075",
+   "enrolledPerArm": 700,
+   "kind": "size",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.015,
+     "wilson95": [
+      0.0069,
+      0.0323
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(equivalence declared at delta=0.075)",
+    "target": 0.05,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7512,
+     "V": 0.6004
+    },
+    "meanScoreable": {
+     "R": 525.8625,
+     "V": 420.3025
+    },
+    "p05Scoreable": {
+     "R": 507,
+     "V": 400
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0309,
+     "V": 0.0605
+    },
+    "zeroAnswersRate": {
+     "R": 0.0246,
+     "V": 0.0147
+    },
+    "vScoreableMissingARepeatRate": 0.0154
+   },
+   "repeatAgreement": 0.5701,
+   "difference": {
+    "trueScoreable": -0.0751,
+    "trueEnrolled": -0.0751,
+    "meanEstimate": -0.0758,
+    "sdEstimate": 0.0179
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.95,
+     "enrolled": 0.95,
+     "pilot": 0.95
+    }
+   },
+   "missingness": null
+  },
+  {
+   "scenario": "boundary -0.075",
+   "enrolledPerArm": 850,
+   "kind": "size",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.0125,
+     "wilson95": [
+      0.0054,
+      0.0289
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(equivalence declared at delta=0.075)",
+    "target": 0.05,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7501,
+     "V": 0.5988
+    },
+    "meanScoreable": {
+     "R": 637.5625,
+     "V": 509.0025
+    },
+    "p05Scoreable": {
+     "R": 617,
+     "V": 486
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0305,
+     "V": 0.0601
+    },
+    "zeroAnswersRate": {
+     "R": 0.025,
+     "V": 0.015
+    },
+    "vScoreableMissingARepeatRate": 0.0156
+   },
+   "repeatAgreement": 0.5695,
+   "difference": {
+    "trueScoreable": -0.0751,
+    "trueEnrolled": -0.0751,
+    "meanEstimate": -0.0744,
+    "sdEstimate": 0.0157
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9375,
+     "enrolled": 0.9375,
+     "pilot": 0.9375
+    }
+   },
+   "missingness": null
+  },
+  {
+   "scenario": "boundary +0.075",
+   "enrolledPerArm": 550,
+   "kind": "size",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.0175,
+     "wilson95": [
+      0.0085,
+      0.0357
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(equivalence declared at delta=0.075)",
+    "target": 0.05,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7495,
+     "V": 0.6017
+    },
+    "meanScoreable": {
+     "R": 412.225,
+     "V": 330.9125
+    },
+    "p05Scoreable": {
+     "R": 395,
+     "V": 311
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0316,
+     "V": 0.06
+    },
+    "zeroAnswersRate": {
+     "R": 0.0244,
+     "V": 0.0146
+    },
+    "vScoreableMissingARepeatRate": 0.0153
+   },
+   "repeatAgreement": 0.5696,
+   "difference": {
+    "trueScoreable": 0.075,
+    "trueEnrolled": 0.075,
+    "meanEstimate": 0.074,
+    "sdEstimate": 0.0202
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9525,
+     "enrolled": 0.9525,
+     "pilot": 0.9525
+    }
+   },
+   "missingness": null
+  },
+  {
+   "scenario": "boundary +0.075",
+   "enrolledPerArm": 700,
+   "kind": "size",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.01,
+     "wilson95": [
+      0.0039,
+      0.0254
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(equivalence declared at delta=0.075)",
+    "target": 0.05,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7493,
+     "V": 0.5974
+    },
+    "meanScoreable": {
+     "R": 524.5075,
+     "V": 418.1525
+    },
+    "p05Scoreable": {
+     "R": 508,
+     "V": 398
+    },
+    "finishedWithSkipRate": {
+     "R": 0.0315,
+     "V": 0.0606
+    },
+    "zeroAnswersRate": {
+     "R": 0.0242,
+     "V": 0.0153
+    },
+    "vScoreableMissingARepeatRate": 0.0159
+   },
+   "repeatAgreement": 0.569,
+   "difference": {
+    "trueScoreable": 0.075,
+    "trueEnrolled": 0.075,
+    "meanEstimate": 0.0738,
+    "sdEstimate": 0.0168
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.965,
+     "enrolled": 0.965,
+     "pilot": 0.965
+    }
+   },
+   "missingness": null
+  },
+  {
+   "scenario": "boundary +0.075",
+   "enrolledPerArm": 850,
+   "kind": "size",
+   "reps": 400,
+   "h1": {
+    "0.075": {
+     "estimate": 0.01,
+     "wilson95": [
+      0.0039,
+      0.0254
+     ]
+    }
+   },
+   "criterion": {
+    "quantity": "P(equivalence declared at delta=0.075)",
+    "target": 0.05,
+    "verdict": "below"
+   },
+   "completion": {
+    "intended": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "calibratedPopulation": {
+     "R": 0.75,
+     "V": 0.6
+    },
+    "achieved": {
+     "R": 0.7491,
+     "V": 0.5986
+    },
+    "meanScoreable": {
+     "R": 636.7525,
+     "V": 508.785
+    },
+    "p05Scoreable": {
+     "R": 617,
+     "V": 486
+    },
+    "finishedWithSkipRate": {
+     "R": 0.031,
+     "V": 0.0604
+    },
+    "zeroAnswersRate": {
+     "R": 0.0243,
+     "V": 0.0148
+    },
+    "vScoreableMissingARepeatRate": 0.0156
+   },
+   "repeatAgreement": 0.5688,
+   "difference": {
+    "trueScoreable": 0.075,
+    "trueEnrolled": 0.075,
+    "meanEstimate": 0.0749,
+    "sdEstimate": 0.0152
+   },
+   "coverageR": {
+    "registeredHoeffding": {
+     "scoreable": 1,
+     "enrolled": 1,
+     "pilot": 1
+    },
+    "exploratoryMaxT95": {
+     "scoreable": 0.9625,
+     "enrolled": 0.9625,
+     "pilot": 0.9625
+    }
+   },
+   "missingness": null
+  }
+ ],
+ "confirmation": [
+  {
+   "scenario": "reference",
+   "enrolledPerArm": 550,
+   "kind": "power",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0.6575,
+     "wilson95": [
+      0.6339,
+      0.6804
+     ]
+    },
+    "0.1": {
+     "estimate": 0.975,
+     "wilson95": [
+      0.9661,
+      0.9816
+     ]
+    }
+   },
+   "verdict": "above"
+  },
+  {
+   "scenario": "reference",
+   "enrolledPerArm": 700,
+   "kind": "power",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0.86,
+     "wilson95": [
+      0.8421,
+      0.8761
+     ]
+    },
+    "0.1": {
+     "estimate": 0.9944,
+     "wilson95": [
+      0.9893,
+      0.997
+     ]
+    }
+   },
+   "verdict": "above"
+  },
+  {
+   "scenario": "reference",
+   "enrolledPerArm": 850,
+   "kind": "power",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0.95,
+     "wilson95": [
+      0.9382,
+      0.9596
+     ]
+    },
+    "0.1": {
+     "estimate": 1,
+     "wilson95": [
+      0.9976,
+      1
+     ]
+    }
+   },
+   "verdict": "above"
+  },
+  {
+   "scenario": "reference",
+   "enrolledPerArm": 1000,
+   "kind": "power",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0.9725,
+     "wilson95": [
+      0.9633,
+      0.9795
+     ]
+    },
+    "0.1": {
+     "estimate": 0.9988,
+     "wilson95": [
+      0.9955,
+      0.9997
+     ]
+    }
+   },
+   "verdict": "above"
+  },
+  {
+   "scenario": "shared-selection",
+   "enrolledPerArm": 550,
+   "kind": "power",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0.5238,
+     "wilson95": [
+      0.4993,
+      0.5481
+     ]
+    },
+    "0.1": {
+     "estimate": 0.9356,
+     "wilson95": [
+      0.9225,
+      0.9466
+     ]
+    }
+   },
+   "verdict": "above"
+  },
+  {
+   "scenario": "shared-selection",
+   "enrolledPerArm": 700,
+   "kind": "power",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0.7169,
+     "wilson95": [
+      0.6943,
+      0.7384
+     ]
+    },
+    "0.1": {
+     "estimate": 0.9819,
+     "wilson95": [
+      0.9741,
+      0.9874
+     ]
+    }
+   },
+   "verdict": "above"
+  },
+  {
+   "scenario": "shared-selection",
+   "enrolledPerArm": 850,
+   "kind": "power",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0.8231,
+     "wilson95": [
+      0.8037,
+      0.841
+     ]
+    },
+    "0.1": {
+     "estimate": 0.9956,
+     "wilson95": [
+      0.991,
+      0.9979
+     ]
+    }
+   },
+   "verdict": "above"
+  },
+  {
+   "scenario": "shared-selection",
+   "enrolledPerArm": 1000,
+   "kind": "power",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0.9013,
+     "wilson95": [
+      0.8857,
+      0.9149
+     ]
+    },
+    "0.1": {
+     "estimate": 0.9981,
+     "wilson95": [
+      0.9945,
+      0.9994
+     ]
+    }
+   },
+   "verdict": "above"
+  },
+  {
+   "scenario": "strong-shared-selection",
+   "enrolledPerArm": 550,
+   "kind": "power",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0.185,
+     "wilson95": [
+      0.1667,
+      0.2048
+     ]
+    },
+    "0.1": {
+     "estimate": 0.6544,
+     "wilson95": [
+      0.6307,
+      0.6773
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "strong-shared-selection",
+   "enrolledPerArm": 700,
+   "kind": "power",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0.3038,
+     "wilson95": [
+      0.2817,
+      0.3267
+     ]
+    },
+    "0.1": {
+     "estimate": 0.8169,
+     "wilson95": [
+      0.7972,
+      0.8351
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "strong-shared-selection",
+   "enrolledPerArm": 850,
+   "kind": "power",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0.4038,
+     "wilson95": [
+      0.38,
+      0.428
+     ]
+    },
+    "0.1": {
+     "estimate": 0.9013,
+     "wilson95": [
+      0.8857,
+      0.9149
+     ]
+    }
+   },
+   "verdict": "undetermined"
+  },
+  {
+   "scenario": "strong-shared-selection",
+   "enrolledPerArm": 1000,
+   "kind": "power",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0.4644,
+     "wilson95": [
+      0.4401,
+      0.4889
+     ]
+    },
+    "0.1": {
+     "estimate": 0.9456,
+     "wilson95": [
+      0.9334,
+      0.9557
+     ]
+    }
+   },
+   "verdict": "above"
+  },
+  {
+   "scenario": "differential-selection",
+   "enrolledPerArm": 550,
+   "kind": "power",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0.0069,
+     "wilson95": [
+      0.0038,
+      0.0123
+     ]
+    },
+    "0.1": {
+     "estimate": 0.1056,
+     "wilson95": [
+      0.0915,
+      0.1216
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "differential-selection",
+   "enrolledPerArm": 700,
+   "kind": "power",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0.01,
+     "wilson95": [
+      0.0062,
+      0.0162
+     ]
+    },
+    "0.1": {
+     "estimate": 0.1381,
+     "wilson95": [
+      0.1221,
+      0.1559
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "differential-selection",
+   "enrolledPerArm": 850,
+   "kind": "power",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0.0106,
+     "wilson95": [
+      0.0066,
+      0.017
+     ]
+    },
+    "0.1": {
+     "estimate": 0.1981,
+     "wilson95": [
+      0.1793,
+      0.2184
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "differential-selection",
+   "enrolledPerArm": 1000,
+   "kind": "power",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0.0106,
+     "wilson95": [
+      0.0066,
+      0.017
+     ]
+    },
+    "0.1": {
+     "estimate": 0.245,
+     "wilson95": [
+      0.2246,
+      0.2667
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "boundary -0.15",
+   "enrolledPerArm": 550,
+   "kind": "size",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0024
+     ]
+    },
+    "0.1": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0024
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "boundary -0.15",
+   "enrolledPerArm": 700,
+   "kind": "size",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0024
+     ]
+    },
+    "0.1": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0024
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "boundary -0.15",
+   "enrolledPerArm": 850,
+   "kind": "size",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0024
+     ]
+    },
+    "0.1": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0024
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "boundary -0.12",
+   "enrolledPerArm": 550,
+   "kind": "size",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0.0006,
+     "wilson95": [
+      0.0001,
+      0.0035
+     ]
+    },
+    "0.1": {
+     "estimate": 0.0006,
+     "wilson95": [
+      0.0001,
+      0.0035
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "boundary -0.12",
+   "enrolledPerArm": 700,
+   "kind": "size",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0024
+     ]
+    },
+    "0.1": {
+     "estimate": 0.0006,
+     "wilson95": [
+      0.0001,
+      0.0035
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "boundary -0.12",
+   "enrolledPerArm": 850,
+   "kind": "size",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0024
+     ]
+    },
+    "0.1": {
+     "estimate": 0.0006,
+     "wilson95": [
+      0.0001,
+      0.0035
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "boundary -0.1",
+   "enrolledPerArm": 550,
+   "kind": "size",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0.0006,
+     "wilson95": [
+      0.0001,
+      0.0035
+     ]
+    },
+    "0.1": {
+     "estimate": 0.0144,
+     "wilson95": [
+      0.0096,
+      0.0215
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "boundary -0.1",
+   "enrolledPerArm": 700,
+   "kind": "size",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0024
+     ]
+    },
+    "0.1": {
+     "estimate": 0.0131,
+     "wilson95": [
+      0.0086,
+      0.02
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "boundary -0.1",
+   "enrolledPerArm": 850,
+   "kind": "size",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0024
+     ]
+    },
+    "0.1": {
+     "estimate": 0.015,
+     "wilson95": [
+      0.0101,
+      0.0222
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "boundary +0.1",
+   "enrolledPerArm": 550,
+   "kind": "size",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0024
+     ]
+    },
+    "0.1": {
+     "estimate": 0.0156,
+     "wilson95": [
+      0.0106,
+      0.023
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "boundary +0.1",
+   "enrolledPerArm": 700,
+   "kind": "size",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0024
+     ]
+    },
+    "0.1": {
+     "estimate": 0.0119,
+     "wilson95": [
+      0.0076,
+      0.0185
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "boundary +0.1",
+   "enrolledPerArm": 850,
+   "kind": "size",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0024
+     ]
+    },
+    "0.1": {
+     "estimate": 0.0094,
+     "wilson95": [
+      0.0057,
+      0.0154
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "boundary +0.12",
+   "enrolledPerArm": 550,
+   "kind": "size",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0024
+     ]
+    },
+    "0.1": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0024
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "boundary +0.12",
+   "enrolledPerArm": 700,
+   "kind": "size",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0024
+     ]
+    },
+    "0.1": {
+     "estimate": 0.0019,
+     "wilson95": [
+      0.0006,
+      0.0055
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "boundary +0.12",
+   "enrolledPerArm": 850,
+   "kind": "size",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0024
+     ]
+    },
+    "0.1": {
+     "estimate": 0.0013,
+     "wilson95": [
+      0.0003,
+      0.0045
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "boundary +0.15",
+   "enrolledPerArm": 550,
+   "kind": "size",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0024
+     ]
+    },
+    "0.1": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0024
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "boundary +0.15",
+   "enrolledPerArm": 700,
+   "kind": "size",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0024
+     ]
+    },
+    "0.1": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0024
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "boundary +0.15",
+   "enrolledPerArm": 850,
+   "kind": "size",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0024
+     ]
+    },
+    "0.1": {
+     "estimate": 0,
+     "wilson95": [
+      0,
+      0.0024
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "boundary -0.075",
+   "enrolledPerArm": 550,
+   "kind": "size",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0.0044,
+     "wilson95": [
+      0.0021,
+      0.009
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "boundary -0.075",
+   "enrolledPerArm": 700,
+   "kind": "size",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0.01,
+     "wilson95": [
+      0.0062,
+      0.0162
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "boundary -0.075",
+   "enrolledPerArm": 850,
+   "kind": "size",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0.0088,
+     "wilson95": [
+      0.0052,
+      0.0146
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "boundary +0.075",
+   "enrolledPerArm": 550,
+   "kind": "size",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0.0094,
+     "wilson95": [
+      0.0057,
+      0.0154
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "boundary +0.075",
+   "enrolledPerArm": 700,
+   "kind": "size",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0.0106,
+     "wilson95": [
+      0.0066,
+      0.017
+     ]
+    }
+   },
+   "verdict": "below"
+  },
+  {
+   "scenario": "boundary +0.075",
+   "enrolledPerArm": 850,
+   "kind": "size",
+   "reps": 1600,
+   "h1": {
+    "0.075": {
+     "estimate": 0.0156,
+     "wilson95": [
+      0.0106,
+      0.023
+     ]
+    }
+   },
+   "verdict": "below"
+  }
+ ]
+}

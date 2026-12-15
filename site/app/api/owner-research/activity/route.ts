@@ -4,6 +4,7 @@ import { ACTIVITY_LOG_RETENTION_MS, ACTIVITY_MONITORING_NOTICE_VERSION } from "@
 
 const headers = { "Cache-Control": "private, no-store" };
 const integer = (value: string | null) => value && /^\d+$/.test(value) ? Number(value) : null;
+const ACTIVE_WINDOW_SECONDS = 90, ACTIVE_SUMMARY_LIMIT = 1000;
 
 export async function GET(request: Request) {
   const denied = await ownerAccessResponse(request);
@@ -32,7 +33,18 @@ export async function GET(request: Request) {
     const hasMore = list.length > 200;
     const events = list.slice(0,200);
     const last = events.at(-1) as { created_at?: number; id?: string } | undefined;
-    return Response.json({ events, hasMore, next: hasMore && last ? { beforeAt: last.created_at, beforeId: last.id } : null, retentionDays: 30, protectedAccountRetention:"indefinite", activeWindowSeconds: 90 }, { headers });
+    // The active count is computed here, not from the loaded pages: for each session, its latest event (same order
+    // as the list) among events in the window, kept when it says a test is active. A session whose latest event is
+    // older than the window is not active, so only events inside the window are read. Only the newest-page request
+    // computes it, and at most ACTIVE_SUMMARY_LIMIT timestamps are returned; no subject or session ID is returned.
+    let active: { latestAt: number[]; limited: boolean; asOf: number } | undefined;
+    if (beforeAt === null) {
+      const summary = await db.prepare(`SELECT created_at FROM (SELECT created_at,test_active,ROW_NUMBER() OVER (PARTITION BY subject_id,session_id ORDER BY created_at DESC,id DESC) AS latest
+        FROM activity_events WHERE created_at>=?) WHERE latest=1 AND test_active=1 ORDER BY created_at DESC LIMIT ${ACTIVE_SUMMARY_LIMIT + 1}`).bind(now - ACTIVE_WINDOW_SECONDS * 1000).all<{ created_at: number }>();
+      const latest = (summary.results || []).map(row => Number(row.created_at));
+      active = { latestAt: latest.slice(0, ACTIVE_SUMMARY_LIMIT), limited: latest.length > ACTIVE_SUMMARY_LIMIT, asOf: now };
+    }
+    return Response.json({ events, hasMore, next: hasMore && last ? { beforeAt: last.created_at, beforeId: last.id } : null, retentionDays: 30, protectedAccountRetention:"indefinite", activeWindowSeconds: ACTIVE_WINDOW_SECONDS, active }, { headers });
   } catch {
     return Response.json({ error: "Activity monitoring records could not be loaded." }, { status: 503, headers });
   }

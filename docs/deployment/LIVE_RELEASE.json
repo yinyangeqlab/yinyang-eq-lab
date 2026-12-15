@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "5af04ffd2135ad020450de2a8a5473b41705ada1",
+  "baselineCommit": "c7de9a1883ea2f110f57989e5bc2627deabfef4f",
   "cpuLimitMs": 5000,
   "documentationFiles": [
     {
@@ -7,19 +7,19 @@
       "sha256": "bf2fae56c0d9e5372dfea2875100e2cc4802f918a7f709e8d2050ebac7c7f085"
     }
   ],
-  "evidence": "docs/releases/update262-verification.json",
+  "evidence": "docs/releases/update263-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "release/update-262",
+    "branch": "release/update-263",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "c7de9a1883ea2f110f57989e5bc2627deabfef4f",
+    "implementationCommit": "edb60ddf3b9c9493a4b2f14a7ddbcd1760f6907a",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update262-publication.json",
+    "publicationEvidence": "docs/releases/update263-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publishedSourceCommit": "9d89911e3316c83c5b3ed56bbcacc3a2f9cb1da6",
+    "publishedSourceCommit": "6e575455852da2d786b1acaffd878ee86790bb62",
     "pushed": true,
-    "releaseTag": "update262",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update262",
+    "releaseTag": "update263",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update263",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -58,22 +58,22 @@
     "nextScheduledRunMayRefuseBaselineMismatch": false,
     "previousSchemaUpdate": 232,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 262,
-    "sourceBaselineVerifiedAt": "2026-12-14T08:11:17Z",
+    "sourceBaselineUpdate": 263,
+    "sourceBaselineVerifiedAt": "2026-12-14T10:29:50Z",
     "sourceOnlyHandoverPending": false,
-    "update262SourceOnlyHandover": {
+    "update263SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update262-recovery-verification.json",
+      "evidence": "docs/releases/update263-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "IEM Measurement Guide Revision 04 documents the Windows microphone enhancements comparison, adds the bench plot and PDF, and explains how to verify REW shared and exclusive input. The Version page links update261 to its GitHub release and exact source commit.",
+  "scope": "The remaining account and Tune pages (You, My data, Sync & devices, Personal EQ tuning, Guided tuning, Compare EQs, Peak & dip finder and the browser linking page) move onto the site's theme kit in dark and light; My data and You are regrouped; Compare EQs shows each side's EQ curve; headphone searches list your own headphones first with confirmed removal; Play buttons are one plain circle; tool pages get a compact footer; Escape and large-text fixes. The Version page links update262 to its GitHub release and exact source commit.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "release/update-262",
-  "sourceCommit": "c7de9a1883ea2f110f57989e5bc2627deabfef4f",
-  "update": 262,
-  "verifiedAt": "2026-12-14T07:17:10.722941Z",
+  "sourceBranch": "release/update-263",
+  "sourceCommit": "edb60ddf3b9c9493a4b2f14a7ddbcd1760f6907a",
+  "update": 263,
+  "verifiedAt": "2026-12-14T09:40:49.856007Z",
   "version": "0.2.0-beta.1"
 }

@@ -37,9 +37,9 @@ function mount(path,{globals={},imports={},audio,props={},queueFunctional=false}
  };
  const jsx=(type,props)=>{if(props?.ref&&typeof type==='string')props.ref.current=type==='audio'?audio:{focus(){},getBoundingClientRect:()=>({width:800,height:230})};return{type,props};};
  const storage=new Map();
- const window={location:{search:'',reload(){globals.onReload?.();}},addEventListener(n,fn){if(!events.has(n))events.set(n,new Set());events.get(n).add(fn);},removeEventListener(n,fn){events.get(n)?.delete(fn);},dispatchEvent(event){for(const fn of events.get(event.type)||[])fn(event);},setInterval(fn,delay){timers.push({fn,delay});return timers.length;},clearInterval(){}};
+ const window={location:{search:'',reload(){globals.onReload?.();}},addEventListener(n,fn){if(!events.has(n))events.set(n,new Set());events.get(n).add(fn);},removeEventListener(n,fn){events.get(n)?.delete(fn);},dispatchEvent(event){for(const fn of events.get(event.type)||[])fn(event);},setInterval(fn,delay){timers.push({fn,delay});return timers.length;},clearInterval(){},setTimeout(){return 0;},clearTimeout(){}};
  const TestEvent = class { constructor(type, init = {}) { this.type = type; this.detail = init.detail; } };
- const env={performance:{now:()=>Date.now()},Event:TestEvent,CustomEvent:TestEvent,document:{querySelector:()=>null,addEventListener:(n,fn)=>window.addEventListener(n,fn),removeEventListener:(n,fn)=>window.removeEventListener(n,fn)},console,Error,URL,Blob,AbortController,Date,JSON,URLSearchParams,queueMicrotask,setTimeout(){},clearTimeout(){},clearInterval(){},window,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},...globals};
+ const env={performance:{timeOrigin:0,now:()=>(globals.Date||Date).now()},Event:TestEvent,CustomEvent:TestEvent,document:{querySelector:()=>null,addEventListener:(n,fn)=>window.addEventListener(n,fn),removeEventListener:(n,fn)=>window.removeEventListener(n,fn)},console,Error,URL,Blob,AbortController,Date,JSON,URLSearchParams,queueMicrotask,setTimeout(){},clearTimeout(){},clearInterval(){},window,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},...globals};
  const cache=new Map();
  function load(file){if(cache.has(file))return cache.get(file);const mod={exports:{}};cache.set(file,mod.exports);const req=id=>{
   if(id==='react')return React;if(id==='react/jsx-runtime')return{jsx,jsxs:jsx,Fragment:'fragment'};if(id in imports)return imports[id];if(id.endsWith('.css'))return{};
@@ -49,6 +49,7 @@ function mount(path,{globals={},imports={},audio,props={},queueFunctional=false}
   if(id==='@/components/embed-common')return load('site/components/embed-common.ts');
   if(id==='@/components/playback-transport')return load('site/components/playback-transport.tsx');
   if(id==='@/components/admin-table')return load('site/components/admin-table.tsx');
+  if(id==='@/components/use-activity-history')return load('site/components/use-activity-history.ts');
   if(id==='@/components/site-help-actions')return{useSiteHelpActions:()=>null};
   if(id.startsWith('@/components/')||id==='next/link')return{default:id,useInvitesEnabled:()=>false,useConsentPrompt:()=>({ask:async fn=>fn(),prompt:null})};
   if(id==='lucide-react')return new Proxy({},{get:(_,k)=>String(k)});
@@ -296,7 +297,7 @@ function tuning({blocked=false,queueFunctional=false}={}){
 }
 {
  let now=100000;class ClockDate extends Date{static now(){return now;}}
- const h=mount('site/components/activity-monitoring-panel.tsx',{globals:{Date:ClockDate,fetch:async()=>({ok:true,json:async()=>({events:[{id:'fixture',subject_id:'synthetic',session_id:'fixture',test_active:1,created_at:100000,route:'/synthetic',event_type:'heartbeat',listener_label:'Fixture'}],next:null,hasMore:false,retentionDays:30,activeWindowSeconds:90})})}});await flush();h.render();check(text(h.tree).includes('1 session currently reporting'),'Fresh activity is initially marked active');now=191000;h.timers.filter(t=>t.delay===1000).forEach(t=>t.fn());h.render();check(text(h.tree).includes('0 sessions currently reporting'),'Activity ages out on a clock tick without a fetch or another user action');h.unmount();
+ const h=mount('site/components/activity-monitoring-panel.tsx',{globals:{Date:ClockDate,fetch:async()=>({ok:true,json:async()=>({events:[{id:'fixture',subject_id:'synthetic',session_id:'fixture',test_active:1,created_at:100000,route:'/synthetic',event_type:'heartbeat',listener_label:'Fixture'}],next:null,hasMore:false,retentionDays:30,activeWindowSeconds:90,active:{latestAt:[100000],limited:false,asOf:100000}})})}});await flush();h.render();check(text(h.tree).includes('1 session currently reporting'),'Fresh activity is initially marked active');now=191000;h.timers.filter(t=>t.delay===1000).forEach(t=>t.fn());h.render();check(text(h.tree).includes('0 sessions currently reporting'),'Activity ages out on a clock tick without a fetch or another user action');h.unmount();
 }
 {
  let now=100000;class ClockDate extends Date{static now(){return now;}}

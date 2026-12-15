@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "9d89911e3316c83c5b3ed56bbcacc3a2f9cb1da6",
-  "recordedLiveUpdate": 262,
+  "baseRevision": "6e575455852da2d786b1acaffd878ee86790bb62",
+  "recordedLiveUpdate": 263,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
     "node": "26.12.0",
@@ -72,7 +72,7 @@
     },
     {
       "path": "docs/HANDOFF.md",
-      "sha256": "5f2d5a18c4364981ff81f758a37d72e0e145114b85a27027c0dde5bd19a660ad",
+      "sha256": "a702f425198cc73a14e164e434b0990fb8e39db0c594cc4d456067338b252f5b",
       "executable": false
     },
     {
@@ -97,12 +97,12 @@
     },
     {
       "path": "docs/REBUILD.md",
-      "sha256": "316d414b539a3c1992b46cfc42d18eb04a13cb6d9dff4d28df984ba321e03446",
+      "sha256": "d9422e1908195a52b24a972faa739dbe4dd93c987eaecb37e436f43ff11cf4ab",
       "executable": false
     },
     {
       "path": "docs/RECOVERY.md",
-      "sha256": "2ff95795babb50616183020129500c31a0c0947bba53bb7c0ba702c5802d9cab",
+      "sha256": "edbda593a6b7cac2a2587e9ff68d318a4e94c9a2f9171f2016847790a823b15b",
       "executable": false
     },
     {
@@ -112,17 +112,17 @@
     },
     {
       "path": "docs/deployment/HOSTING_HANDOFF.md",
-      "sha256": "735c8673d1d9114baad2adfec85823259d02d0201ca14fef52f9c7f8196f5c77",
+      "sha256": "a1994aed11d0d44adf6a14fa947ea398d5c29708a8488eef219f92f3b6bf154f",
       "executable": false
     },
     {
       "path": "docs/deployment/LIVE_RELEASE.json",
-      "sha256": "0f4c7890ccea5b9bcab2682e6e5a9ded30e0033a6f6d11009129e4f33133936c",
+      "sha256": "b5df42cd7a0a6d801e4129cf94f67c06ebe10574011fbac953ae50081246936e",
       "executable": false
     },
     {
       "path": "docs/deployment/LIVE_STATE.md",
-      "sha256": "5c096c62a75e8ba564b1c777511ff123fbd3d3b999ce8f789ffc3e1c5a332e78",
+      "sha256": "e235ec124cade3f044da54deacf1d12f7b4903060dc82fc8b8ab283a505ac535",
       "executable": false
     },
     {
@@ -1801,6 +1801,21 @@
       "executable": false
     },
     {
+      "path": "docs/releases/update263-publication.json",
+      "sha256": "0abf0528501750784cce611eb795f255cf8974da5d61ec3dd9f0f838386df28c",
+      "executable": false
+    },
+    {
+      "path": "docs/releases/update263-recovery-verification.json",
+      "sha256": "34bf494102ed22a7f5aef1c7d3ea33ddcc2228b79b589cde8090b6bcf1ff2aef",
+      "executable": false
+    },
+    {
+      "path": "docs/releases/update263-verification.json",
+      "sha256": "83106ee64e3ab24143276d3054582b2c515d1116067edd7e4bf0bd6a9aae9734",
+      "executable": false
+    },
+    {
       "path": "docs/releases/update97-recovery-verification.json",
       "sha256": "7eb509e52dcd9a9a7b76f350479230dfb4da15653870a9129e7b7ddc72835c31",
       "executable": false
@@ -1821,6 +1836,16 @@
       "executable": false
     },
     {
+      "path": "docs/research/COMMUNITY_VALIDATION_PILOT_OPTIONS_2026-12-11.json",
+      "sha256": "7430d71ade78fa9221dcaa830fc53f559aab3f76ce779f24362c2f819d2bb94d",
+      "executable": false
+    },
+    {
+      "path": "docs/research/COMMUNITY_VALIDATION_POWER_SIMULATION_2026-12-11.json",
+      "sha256": "8ec494613b4706295d6d38a856a4edba36144b55ccf6602a84a575f84fbb728d",
+      "executable": false
+    },
+    {
       "path": "docs/research/COMMUNITY_VALIDATION_PROTOCOL_2026-10-19.md",
       "sha256": "b30913d0ccdadc4d797d158e8d99711f6e8f8958a82c147b6b10b10a481c6363",
       "executable": false
@@ -1831,13 +1856,18 @@
       "executable": false
     },
     {
+      "path": "docs/research/COMMUNITY_VALIDATION_STUDY_DRAFT_2026-12-11.md",
+      "sha256": "6047bc9806f3817d8a0b6918f7dc013e38113edffb649ee4778b1bd429f237c3",
+      "executable": false
+    },
+    {
       "path": "docs/research/README.md",
       "sha256": "09d188db86cac15c3a0135eb6a9249020774b3a146f032917b617fd1b2f8eb67",
       "executable": false
     },
     {
       "path": "docs/research/RESEARCH_PROTOCOL.md",
-      "sha256": "e1fd8dea96ff35d93449778007b3bdfc7b793b05f0285c8729f9e1c65ba44e85",
+      "sha256": "14852ca5eded6bc673c4ec28309217c2f796dac2a6e3f72a02f2434667463b3e",
       "executable": false
     },
     {
@@ -2003,6 +2033,91 @@
     {
       "path": "docs/reviews/2026-11-04-listening-controls.md",
       "sha256": "c3e750a0aa042fdbca88454067765d9635768a7c69a2565f224e4f58eef5ae32",
+      "executable": false
+    },
+    {
+      "path": "docs/reviews/2026-12-11-research-methodology-codex-review-handoff.md",
+      "sha256": "154179e94d40b84db1550feb3a7284ef4a44742eb606b37e81ae6d1c5278af19",
+      "executable": false
+    },
+    {
+      "path": "docs/reviews/2026-12-11-research-methodology-implementation.md",
+      "sha256": "8631d26c5b50b301c68c48572cf3ed14fe146b95857a4803ca41891c9f251623",
+      "executable": false
+    },
+    {
+      "path": "docs/reviews/2026-12-11-research-methodology-r2-codex-review-handoff.md",
+      "sha256": "363d9c8f73039dd6d17f1f38991232dceebdd1672cb2f95b818c20b4e6920dda",
+      "executable": false
+    },
+    {
+      "path": "docs/reviews/2026-12-11-research-methodology-r2-implementation.md",
+      "sha256": "5b719d5b4058d0f633b9767b7d0d036a03694e9ee6607102c45ddf11ad336421",
+      "executable": false
+    },
+    {
+      "path": "docs/reviews/2026-12-11-research-methodology-r3-codex-review-handoff.md",
+      "sha256": "2a9d3dbd9138430ed32e416694d4182dccf5f4fc6039e7a35f110b15d0c6405d",
+      "executable": false
+    },
+    {
+      "path": "docs/reviews/2026-12-11-research-methodology-r3-implementation.md",
+      "sha256": "e683997a8a8acbedbf53e0cbae9442f6157711b054e7cd8126a4b9ebca5cb01a",
+      "executable": false
+    },
+    {
+      "path": "docs/reviews/2026-12-12-research-methodology-r4-codex-review-handoff.md",
+      "sha256": "1da5500cd7235b973757788044a311dfe8acfd6289f7ee0b2d30e19211ef9e48",
+      "executable": false
+    },
+    {
+      "path": "docs/reviews/2026-12-12-research-methodology-r4-report-fixes.md",
+      "sha256": "299cbefab829827f469714679dcaa0281fd077c80ed3115373435e5eb3032cd3",
+      "executable": false
+    },
+    {
+      "path": "docs/reviews/2026-12-12-research-methodology-r5-codex-review-handoff.md",
+      "sha256": "81e40b063f02601f41dcc60785f49c21656b47a72cfee66ecae570daf79ddc0c",
+      "executable": false
+    },
+    {
+      "path": "docs/reviews/2026-12-12-research-methodology-r5-implementation.md",
+      "sha256": "f1484d6d2caeaeed092655a470b1c7f9083c6776d517f8de962946751f178e9e",
+      "executable": false
+    },
+    {
+      "path": "docs/reviews/2026-12-13-research-methodology-r6-codex-review-handoff.md",
+      "sha256": "984a69c13756588c8c26e61b5dca149fb98e340bf005f669b402c0c4a4e74ae1",
+      "executable": false
+    },
+    {
+      "path": "docs/reviews/2026-12-13-research-methodology-r6-implementation.md",
+      "sha256": "d95f8c558de238722ee968d1d422dd4e48ab3a17938e8f03f8a0793d811a6bd0",
+      "executable": false
+    },
+    {
+      "path": "docs/reviews/2026-12-13-research-methodology-r7-codex-review-handoff.md",
+      "sha256": "4eab90555721e9cd6c8a795d4cc1624d35040619aaa90b640c2c4ef2f4e96f6d",
+      "executable": false
+    },
+    {
+      "path": "docs/reviews/2026-12-13-research-methodology-r7-implementation.md",
+      "sha256": "2ebfc01a72facf20c122585d5cb433854eceb5fdf5e850ce235e0f51c7f758de",
+      "executable": false
+    },
+    {
+      "path": "docs/reviews/2026-12-13-research-methodology-r8-implementation.md",
+      "sha256": "fc12e969a858f50c1505000da76984698e49744f505b2f3755cf414c8dd31464",
+      "executable": false
+    },
+    {
+      "path": "docs/reviews/2026-12-13-research-methodology-r8-integration-review-handoff.md",
+      "sha256": "646514e3090b90ed697114b8d5161dcda8e914ef6e7e3e7fdf0a2ba90f04b74d",
+      "executable": false
+    },
+    {
+      "path": "docs/reviews/2026-12-13-research-methodology-r9-implementation.md",
+      "sha256": "3211f325dc78f7b13e87964c68b7295facf18509a029afafc1edaf16f7041883",
       "executable": false
     },
     {
@@ -6087,7 +6202,7 @@
     },
     {
       "path": "scripts/check-release.py",
-      "sha256": "396d48ca29197a2205d2ef3295804e1a2ac22e88d66b8ef4c896f04364b0be4c",
+      "sha256": "723d3a93c33cb21cbdf501fbf5e357456a79d8f3b8de160bad97f0936ee387ad",
       "executable": false
     },
     {
@@ -6112,7 +6227,7 @@
     },
     {
       "path": "scripts/check_preference_ranking.mjs",
-      "sha256": "01936770045ee6351042ae20c150690a9ce8f609fb36fcaf5974e01fd2827955",
+      "sha256": "6a5bf91b6b1dc44c0032aeddc9c087fdaa69317f4d7ff3c796604e13ecd95153",
       "executable": false
     },
     {
@@ -6132,7 +6247,7 @@
     },
     {
       "path": "scripts/check_ranking_api.mjs",
-      "sha256": "56503049f28d908fdf079ae393568a5c7ba2be7d5a906c80fbe48168ccac1824",
+      "sha256": "9857ee0e3fe2294a34af307d013d374dbf9a776bf669a721f8bbb3d9c19ed41f",
       "executable": false
     },
     {
@@ -6306,8 +6421,13 @@
       "executable": false
     },
     {
+      "path": "scripts/checks/application/check_activity_history.mjs",
+      "sha256": "5e929196d557e4071f2c3d34905f3c0a9fec490ffdf11c46c119c7c2aea402a1",
+      "executable": false
+    },
+    {
       "path": "scripts/checks/application/check_activity_monitoring.mjs",
-      "sha256": "ad7a129bb6ae81df8f7a9f8d111393e67e940860adb5bfb920dc5b4b5018aded",
+      "sha256": "cf1031b371f1771c78b01adb93f657c1ad84674bed71d90a8a58a2eb8e578674",
       "executable": false
     },
     {
@@ -6377,7 +6497,7 @@
     },
     {
       "path": "scripts/checks/application/check_main_workflows.mjs",
-      "sha256": "307b3e59ea250fbd9971bd6d5af4ff74f82a5b741ab40c240f073c14b394fdeb",
+      "sha256": "ee7f81e74287df3cfeece1ceb250add23949f18c64f293980537767a44bd6417",
       "executable": false
     },
     {
@@ -6731,8 +6851,18 @@
       "executable": false
     },
     {
+      "path": "scripts/checks/research/check_community_eligibility.mjs",
+      "sha256": "b54d0ee8cd7b65728eb02c27e00f9d8b452f51f81dace395b30c581db417cc6a",
+      "executable": false
+    },
+    {
       "path": "scripts/checks/research/check_community_estimator_calibration.mjs",
-      "sha256": "9126afa469141a72ea8a098010382ce8d2f306285d57a3f09080d029e9196681",
+      "sha256": "ce7ca9389cceafca097ee830dcecca71e80dcb77d77cbd94e1a42035da6d6fdf",
+      "executable": false
+    },
+    {
+      "path": "scripts/checks/research/check_community_estimator_intervals.mjs",
+      "sha256": "12fcd380f31e026c13ad5ca97c311f423835adc6e263c32d6705e043cce7df6c",
       "executable": false
     },
     {
@@ -6747,7 +6877,27 @@
     },
     {
       "path": "scripts/checks/research/check_community_reference.mjs",
-      "sha256": "50f5823a3c73682b7a1072425cce988e2f3ec96a152007a8b10e176625207363",
+      "sha256": "c273ac50fa9d636a0ef67d18bc41d89961e19814ac24ee4ec06a1d04d0de16e9",
+      "executable": false
+    },
+    {
+      "path": "scripts/checks/research/check_community_v2_analyses.mjs",
+      "sha256": "c3781b74d3d077106a222c10f6055c1ca5d2d6d0afb130bc95d5b4f9b80dcb8b",
+      "executable": false
+    },
+    {
+      "path": "scripts/checks/research/check_community_v2_coverage.mjs",
+      "sha256": "453be836e664b5d4b828ca1cdc3b55437ef64ac0b806fb0bf7b70abfeedeb0a9",
+      "executable": false
+    },
+    {
+      "path": "scripts/checks/research/check_community_v2_report.mjs",
+      "sha256": "60f283f59e315ac027cf296d069ce8bf0ed79aed27d4db208e85715d7b82f42e",
+      "executable": false
+    },
+    {
+      "path": "scripts/checks/research/check_community_v2_scope.mjs",
+      "sha256": "3feaba1e4e39c2996e6876893adb3b860bc7bee47425edff84e08cd5e2dffb69",
       "executable": false
     },
     {
@@ -6787,7 +6937,7 @@
     },
     {
       "path": "scripts/checks/research/check_ranking_view.mjs",
-      "sha256": "53b96f15886dbd23a7abab0c4a6b3e4380983e721f365d7a7da9b87779110acf",
+      "sha256": "818d3a9ed4c462cfd344de7bbcacc016e0bc09cff68c353fd8a15e86b87ac170",
       "executable": false
     },
     {
@@ -6803,6 +6953,11 @@
     {
       "path": "scripts/checks/research/check_run_headphone.mjs",
       "sha256": "ed6229d0753d09db8b85bbeefd8b81aa3ce332153fd58bab7d87b8a07ec75b97",
+      "executable": false
+    },
+    {
+      "path": "scripts/checks/research/check_validation_power_simulation.mjs",
+      "sha256": "cb33b6e2ad8f87d4f1f124d375deffb0a0a752df035b7c267b5bf1af4a71eb9d",
       "executable": false
     },
     {
@@ -6992,7 +7147,7 @@
     },
     {
       "path": "scripts/peqdb-source-allowlist.json",
-      "sha256": "09bbc7f040bc53786164ac3e180f3c96e44c78405e438115d26948a529643d5f",
+      "sha256": "61b181e997d9fc9fc83a4dd04ac6fb097e5b1fdd9ed7936fc1523058166b563c",
       "executable": false
     },
     {
@@ -7106,6 +7261,21 @@
       "executable": false
     },
     {
+      "path": "scripts/research/simulate_pilot_options.mjs",
+      "sha256": "ca977ee973c7d58d6f8a6356bb1a106b287162e795371a1291b6e14f0995d2ea",
+      "executable": false
+    },
+    {
+      "path": "scripts/research/simulate_validation_power.mjs",
+      "sha256": "8a9917d6586b6de1be1900e6c722dac0b0dd07727b48bd208d6170f3e6c3d7d8",
+      "executable": false
+    },
+    {
+      "path": "scripts/research/simulation_tables.mjs",
+      "sha256": "ecc5e8365a5d7d3c49442e244929a7d3a3124ea426fe8955936b145fe3e68b3d",
+      "executable": false
+    },
+    {
       "path": "scripts/run-framework.mjs",
       "sha256": "e316ae09330ac320bf00d2515b3706576869f498833594813ba317108956e2b2",
       "executable": false
@@ -7137,7 +7307,7 @@
     },
     {
       "path": "scripts/verification-registry.json",
-      "sha256": "61f26afdee6027a90617af15b5456a876d7830bb1823e4e07a8c22585eacf0f6",
+      "sha256": "0b8a7636a7c59f39357b1e7a5329c2200ab0ba4170e5209a6c59d87d314f1c3e",
       "executable": false
     },
     {
@@ -7312,7 +7482,7 @@
     },
     {
       "path": "site/app/api/activity/route.ts",
-      "sha256": "ea560718a4873f3e26549d3b47edeff5435d2d5c7d9f428b90fbef07ad583a0e",
+      "sha256": "72fd6d440b66487f25cdc2f2c167a9e89b871b44a2a9893dad0445563c1f6d1f",
       "executable": false
     },
     {
@@ -7327,7 +7497,7 @@
     },
     {
       "path": "site/app/api/community-preferences/route.ts",
-      "sha256": "d9f236ac702c30f9c4306fd09ea956a88ad445335c3b8dc034853b20e7406eaf",
+      "sha256": "052b9b812d2e978e0a9c328e146b2de89a9e5d7229655258ac793d5eb09b0bba",
       "executable": false
     },
     {
@@ -7477,7 +7647,7 @@
     },
     {
       "path": "site/app/api/owner-research/activity/route.ts",
-      "sha256": "5a9def7ce5446238e668736d39f3d389d390b6bf243d6167c0f68829c812d04a",
+      "sha256": "d88a614a7a758cca78632d24099ccd3494527d1f1c2c23c483633f0a68ff8049",
       "executable": false
     },
     {
@@ -7492,7 +7662,7 @@
     },
     {
       "path": "site/app/api/owner-research/community-pilot/route.ts",
-      "sha256": "c513630e18ba92db738dbb2db7c8dc8daa00fa8545cde328ed65b82554439a4f",
+      "sha256": "64574a4acb2ef83613142d2f1eb2a42662d8edaa16120cb71c00b84d418e4291",
       "executable": false
     },
     {
@@ -7617,7 +7787,7 @@
     },
     {
       "path": "site/app/api/targets/route.ts",
-      "sha256": "ea3bb1b82a2d528581795c3355a3acf90c2a6efa17c050caf32e3523a0c21df6",
+      "sha256": "0bef30945d090816a7ce217b2ee7323a1e40acbdca44932f736422b93e2e7cf6",
       "executable": false
     },
     {
@@ -7647,7 +7817,7 @@
     },
     {
       "path": "site/app/community-preferences/page.tsx",
-      "sha256": "b7b24d1d43b24daad6f3c43228a731917ab152765b378f6735208049855ab5f6",
+      "sha256": "f92532ad0c1389741327e9c3fece1580ffa8172f946b800c4c644ab081f11980",
       "executable": false
     },
     {
@@ -8187,12 +8357,12 @@
     },
     {
       "path": "site/app/shootout/rankings.css",
-      "sha256": "e52a91c3e5d676f6f70b12de10dd536c08a949981aa14214177792feed721870",
+      "sha256": "945c659970518a1599c2bf6263dcb7678467d76b2f17984a2a9975e01aaf5614",
       "executable": false
     },
     {
       "path": "site/app/shootout/shootout-view.tsx",
-      "sha256": "50492726bb0ba2a68e51f6eeb96ddb7695e52ff08654beb1892ea7fe51d98bd5",
+      "sha256": "31dc9d50daca4c4c60e50a6c9d4f1a821e48b1bc1d6f0c531d3b3ff426856954",
       "executable": false
     },
     {
@@ -8337,7 +8507,7 @@
     },
     {
       "path": "site/components/activity-monitoring-panel.tsx",
-      "sha256": "f600355d3bab80b34a2e7ecbfc8d319c54bdba1b896cfdb57e57d0dbae4f52b3",
+      "sha256": "6630d775f735dded3dfbffe9b800d3a755b00d3039e0db8e93a38cb53636a5fa",
       "executable": false
     },
     {
@@ -8737,7 +8907,7 @@
     },
     {
       "path": "site/components/listen/blind-open-listen.tsx",
-      "sha256": "3e1090748d560aecf73d3139dd4735c009d1818a2729f1cea85d4e0663843fcf",
+      "sha256": "e187fafc3124bd35697d8e676c77ed038f1fc9affc8b7eab62ab583482700312",
       "executable": false
     },
     {
@@ -8922,7 +9092,7 @@
     },
     {
       "path": "site/components/privacy-events.tsx",
-      "sha256": "e42d0ca369a2f72b06123f18812dae975d5638772d86fc1870ca2e09151ef984",
+      "sha256": "feb699ec4813c56b47b8d8d499a6fa53cd7b0bb3fb514859f82f0a22282cabf1",
       "executable": false
     },
     {
@@ -9511,8 +9681,13 @@
       "executable": false
     },
     {
+      "path": "site/components/use-activity-history.ts",
+      "sha256": "b529bfa18da3317d9f5215a0973f960e87cca5778ea543c3fa83ce35b2c607e3",
+      "executable": false
+    },
+    {
       "path": "site/components/use-blind-open-session.tsx",
-      "sha256": "67085b17402d3c965bf814a26bddb5cc5652aebed55665208c5eeafb795ddccf",
+      "sha256": "e31b821f66ca3319044d324dca0f134e35494e7aa34eb8000ba788a1afed396d",
       "executable": false
     },
     {
@@ -9533,6 +9708,11 @@
     {
       "path": "site/components/use-personal-session.tsx",
       "sha256": "1c1e58283d277606e35e096d7c9ea39a287d7fb74bd0a01c97f67a40ca2d5453",
+      "executable": false
+    },
+    {
+      "path": "site/components/use-running-test.ts",
+      "sha256": "7d07bf3fb11214e61a054a95a8dcb52e7419ced3149fa52dd816887d7127e726",
       "executable": false
     },
     {
@@ -10191,6 +10371,16 @@
       "executable": false
     },
     {
+      "path": "site/lib/activity-contract.ts",
+      "sha256": "fa28c4a1ef08dde1ceb407c5affa58e3061c35cbce9b460d1a1f81c93c5e6c07",
+      "executable": false
+    },
+    {
+      "path": "site/lib/activity-history.ts",
+      "sha256": "abf164b8e5f3e1ec1434b35483e329629a14464dfd3e204e3527af7538a6c763",
+      "executable": false
+    },
+    {
       "path": "site/lib/activity-monitoring.ts",
       "sha256": "bb26a043551b08377a625a70f5d436f10498e5a9e95bb8081495a7d89043e9db",
       "executable": false
@@ -10321,8 +10511,18 @@
       "executable": false
     },
     {
+      "path": "site/lib/community-eligibility.ts",
+      "sha256": "e442b5e37f02d603bf592e1dfcd3bc3fa1393a7160f0e784e37d2c8d80df96dd",
+      "executable": false
+    },
+    {
       "path": "site/lib/community-estimator.ts",
-      "sha256": "c4a25392180fae1293a2edab8cd3853a8de5cfc61de579b555994f0e73a25658",
+      "sha256": "72d4ab58de0cbd924980726b9ab10f1933d271209d2d7c68f78193d1420110b3",
+      "executable": false
+    },
+    {
+      "path": "site/lib/community-method.ts",
+      "sha256": "164c828f60899a3aec2b5ae78ad6201f621a70efb460d81c72a5277d87c648de",
       "executable": false
     },
     {
@@ -10332,17 +10532,22 @@
     },
     {
       "path": "site/lib/community-pilot.ts",
-      "sha256": "d6a9a3ce8dd35c59cd274e3ade544fef9a545deec9837607bff459d1a484987d",
+      "sha256": "c5524ba59861d700478dfa8bce12a10b67e28c4857e7e176b5af020db81b9bb0",
       "executable": false
     },
     {
       "path": "site/lib/community-reference.ts",
-      "sha256": "fa0beb7f65f8c47880d6704f797cee2a3b9413573fd4286f64de23404319ceb8",
+      "sha256": "9bdeb068c15586bf2fc135c4c6c3b7babb63687bbf676d2b1fca5ed2b8375b64",
       "executable": false
     },
     {
       "path": "site/lib/community-server.ts",
       "sha256": "a23ad5cf5deeff62e0a4ca4cdded4e3445ac67984f0e118da2a136d54d371abb",
+      "executable": false
+    },
+    {
+      "path": "site/lib/community-v2-analyses.ts",
+      "sha256": "c01b9b59f459264177aca28053223a0647d9109b6476781d1ef8933b6be30610",
       "executable": false
     },
     {
@@ -10802,7 +11007,7 @@
     },
     {
       "path": "site/lib/preference-ranking.ts",
-      "sha256": "0751ccb4211b1682a967dbd0a46563a0055d81d14472f2d944b596d2cba4c837",
+      "sha256": "d1398d5d3f810cca2a4eaed060e010fd73855252725982535758a4c6428e32a2",
       "executable": false
     },
     {
@@ -10841,6 +11046,11 @@
       "executable": false
     },
     {
+      "path": "site/lib/ranking-groups.ts",
+      "sha256": "8c2e64019e5e7d08ebacdcb5b40a15698fe846f66ab1dbb0f58aaa23b6d60080",
+      "executable": false
+    },
+    {
       "path": "site/lib/rate-penalty.ts",
       "sha256": "6d7d58f68c1081e1d1ca6acf306fa3477fb7410df7da6384d1dc26b47e1fad91",
       "executable": false
@@ -10852,12 +11062,12 @@
     },
     {
       "path": "site/lib/release-history.ts",
-      "sha256": "3f6236f451737c5efe65936b5910666a8734fb2c9eadbf80367f994ba5d295f0",
+      "sha256": "0ad57312d1a959cc2043d2c5af2ca93d7fbc913b90da064402a32fd9dce7d3c0",
       "executable": false
     },
     {
       "path": "site/lib/release-info.ts",
-      "sha256": "9c44a550ad272d7ed3d49e2aa8dc65fd415d9c71b076b97d0276049ac77c0a08",
+      "sha256": "8646b5be3035a942ae5ad42e677bee4d3691abd414452b832273aa00f35d3811",
       "executable": false
     },
     {

@@ -1,0 +1,181 @@
+{
+ "generated": "scripts/research/simulate_pilot_options.mjs",
+ "seed": 20261211,
+ "reps": 400,
+ "results": [
+  {
+   "scenario": "reference",
+   "enrolledPerArm": 150,
+   "reps": 400,
+   "h1Delta010": {
+    "estimate": 0.035,
+    "wilson95": [
+     0.02096129419797776,
+     0.057885139532918004
+    ]
+   },
+   "sdScoreableRate": {
+    "R": 0.03728078038224544,
+    "V": 0.040572126711412845
+   },
+   "meanScoreableRate": {
+    "R": 0.7497499999999998,
+    "V": 0.6001333333333333
+   },
+   "repeatAgreement": {
+    "mean": 0.5686496359651328,
+    "sd": 0.02369073428822769
+   },
+   "curve1V": {
+    "mean": 0.6565609763260473,
+    "sd": 0.021050277383489694
+   },
+   "hoeffdingRadiusAtMeanR": 0.30042536078582205
+  },
+  {
+   "scenario": "reference",
+   "enrolledPerArm": 200,
+   "reps": 400,
+   "h1Delta010": {
+    "estimate": 0.2275,
+    "wilson95": [
+     0.18912326740735153,
+     0.2710609330048401
+    ]
+   },
+   "sdScoreableRate": {
+    "R": 0.030833733825211797,
+    "V": 0.03583392492371711
+   },
+   "meanScoreableRate": {
+    "R": 0.7512124999999997,
+    "V": 0.5983000000000002
+   },
+   "repeatAgreement": {
+    "mean": 0.5692739349089923,
+    "sd": 0.019360743853102484
+   },
+   "curve1V": {
+    "mean": 0.6578237993394083,
+    "sd": 0.019065983463419908
+   },
+   "hoeffdingRadiusAtMeanR": 0.2599226088414309
+  },
+  {
+   "scenario": "reference",
+   "enrolledPerArm": 300,
+   "reps": 400,
+   "h1Delta010": {
+    "estimate": 0.6325,
+    "wilson95": [
+     0.5842006805216781,
+     0.6782785614797332
+    ]
+   },
+   "sdScoreableRate": {
+    "R": 0.025618920480875124,
+    "V": 0.02865928291766034
+   },
+   "meanScoreableRate": {
+    "R": 0.7477750000000001,
+    "V": 0.5974333333333329
+   },
+   "repeatAgreement": {
+    "mean": 0.5687129104714347,
+    "sd": 0.018682910837273546
+   },
+   "curve1V": {
+    "mean": 0.658693767654381,
+    "sd": 0.016146696018577843
+   },
+   "hoeffdingRadiusAtMeanR": 0.21271316031573426
+  },
+  {
+   "scenario": "strong-shared-selection",
+   "enrolledPerArm": 150,
+   "reps": 400,
+   "h1Delta010": {
+    "estimate": 0,
+    "wilson95": [
+     8.673617379884035e-19,
+     0.009512294334296508
+    ]
+   },
+   "sdScoreableRate": {
+    "R": 0.03983675963913687,
+    "V": 0.03883253106904865
+   },
+   "meanScoreableRate": {
+    "R": 0.6503333333333333,
+    "V": 0.4510666666666669
+   },
+   "repeatAgreement": {
+    "mean": 0.5535401791812921,
+    "sd": 0.028467543017877864
+   },
+   "curve1V": {
+    "mean": 0.5823342939277161,
+    "sd": 0.024921894728098495
+   },
+   "hoeffdingRadiusAtMeanR": 0.32257211464852736
+  },
+  {
+   "scenario": "strong-shared-selection",
+   "enrolledPerArm": 200,
+   "reps": 400,
+   "h1Delta010": {
+    "estimate": 0.0625,
+    "wilson95": [
+     0.04268914141220244,
+     0.09063411613030699
+    ]
+   },
+   "sdScoreableRate": {
+    "R": 0.03496564730171701,
+    "V": 0.034675905031077606
+   },
+   "meanScoreableRate": {
+    "R": 0.6510999999999995,
+    "V": 0.4503875000000004
+   },
+   "repeatAgreement": {
+    "mean": 0.5531811012445474,
+    "sd": 0.022923502243754088
+   },
+   "curve1V": {
+    "mean": 0.5846664874236519,
+    "sd": 0.020632294484603426
+   },
+   "hoeffdingRadiusAtMeanR": 0.2791911275262054
+  },
+  {
+   "scenario": "strong-shared-selection",
+   "enrolledPerArm": 300,
+   "reps": 400,
+   "h1Delta010": {
+    "estimate": 0.295,
+    "wilson95": [
+     0.25242899167233757,
+     0.341471049004724
+    ]
+   },
+   "sdScoreableRate": {
+    "R": 0.026968999396199168,
+    "V": 0.028619006786209905
+   },
+   "meanScoreableRate": {
+    "R": 0.6543833333333329,
+    "V": 0.4487416666666665
+   },
+   "repeatAgreement": {
+    "mean": 0.5558290031966738,
+    "sd": 0.019731458510684505
+   },
+   "curve1V": {
+    "mean": 0.5833291332831196,
+    "sd": 0.016930373826368125
+   },
+   "hoeffdingRadiusAtMeanR": 0.22738599685767708
+  }
+ ]
+}
