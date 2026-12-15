@@ -1,0 +1,183 @@
+{
+  "update": 264,
+  "sourceCommit": "e94ebbbcd53dfe0303903d9c7a1c0fd5973c049d",
+  "deploymentVerification": {
+    "at": "2026-12-15T03:37:30.894874Z",
+    "update": 264,
+    "revision": "e94ebbbcd53dfe0303903d9c7a1c0fd5973c049d",
+    "deploymentVerified": true,
+    "migrations": [],
+    "cpuMs": 5000,
+    "abuseBindings": 6,
+    "publicWorkerUrls": false,
+    "guardedRollout": true,
+    "maintenanceDisabled": true,
+    "ownerOnlyMaintenance": false,
+    "previousSourceVerified": "edb60ddf3b9c9493a4b2f14a7ddbcd1760f6907a",
+    "nonAppResourcesUnchanged": true,
+    "infrastructureDrift": false,
+    "productionAdminSessionUsed": false,
+    "newDataExport": false,
+    "matchingWorkerModules": 454,
+    "matchingHomepageAndSharedClientAssets": 60,
+    "versionHistoryEntries": 264,
+    "protectedRecordingAccessRetained": true,
+    "adminAccessProtectionVerified": true,
+    "affectedPagesVerified": true,
+    "previewAudioAssetsVerified": true,
+    "syncEntryPointsVerified": true,
+    "unauthenticatedSyncAccessRefused": true,
+    "publishedFitterSha256": "c7789fff5163b04b3756143e5012e187377a81bf1ab9717546005e33e5e71649",
+    "publishedFitterFilesVerified": 2,
+    "homepageStageFitChunkVerified": true,
+    "firstPlayFixChunk": "site-utility-links-C0SVOor7.js",
+    "firstPlayFixChunkVerified": true,
+    "syncQuietFixChunk": "account-auto-sync-RT2PCMyL.js",
+    "syncQuietFixChunkVerified": true,
+    "listenChunk": "listen-screen-Ci3ivz3g.js",
+    "listenChunkVerified": true,
+    "listenSessionCheckRefusedWithoutSession": true,
+    "songThumbsInListenChunkVerified": true,
+    "menuChunk": "site-nav-CWvoHCDe.js",
+    "guidedTuningMenuLinkVerified": true,
+    "guidedTuningChunk": "guided-tuning-NN3fagnZ.js",
+    "guidedTuningChunkVerified": true,
+    "personalZoomInListenChunkVerified": true,
+    "playButtonStylesheets": [
+      "page.CLyUs30S.css",
+      "play-button.yqSt9vsk.css"
+    ],
+    "guidedTuningPageGatedWithoutIdentity": true,
+    "engineSourceArchiveServedToCookielessClients": true,
+    "engineDownloadsWithoutIdentityVerified": 6,
+    "engineSourceArchiveRangeStatus": 200,
+    "unlistedVendorPathStillGated": true,
+    "update245To256VersionLinksVerified": true,
+    "update257And258LinksVerified": true,
+    "update259LinksVerified": true,
+    "update260LinksVerified": true,
+    "update261HomepageVerified": true,
+    "update261LinksVerified": true,
+    "update262GuideAssetsVerified": true,
+    "update262LinksVerified": true,
+    "update263LinksVerified": true,
+    "update263ChunksVerified": {
+      "tuningDockPlay": "editor-CVKeuzCi.js",
+      "myDataGroups": "page-BsUL69nk.js",
+      "compareEqCurves": "page-ByMtDNmW.js",
+      "finderLastAdvice": "page-BWIpnaR3.js",
+      "settingsMenuDownloads": "site-chrome-aWsb4X4F.js",
+      "headphoneSearchYours": "headphone-picker-XruOjJnT.js"
+    },
+    "tuningDockStylesheet": "editor.DrMaEBEY.css",
+    "myDataGroupsServerRendered": true,
+    "syncPageStyleAndCspVerified": true,
+    "syncPageStatus": 200,
+    "update264ChunksVerified": {
+      "leaderboardGroups": "shootout-view-C8rU9BKY.js",
+      "ownerActivityPanel": "page-Cs0YSZy1.js"
+    },
+    "communityPreferencesStatus": 401,
+    "communityPublicReadyFalseWhenServed": true,
+    "homepagePicturesServedSignedOut": 3,
+    "guidedShareChunk": "guided-tuning-aycMW2YX.js",
+    "ownerGuidedChunk": "page-Cs0YSZy1.js",
+    "update260ChunksVerified": true,
+    "tonePadChunk": "editor-CVKeuzCi.js",
+    "tonePadStylesheet": "editor.DrMaEBEY.css",
+    "tonePadVerified": true,
+    "guidedPrivacySectionVerified": true,
+    "guidedResearchRouteRefusedWithoutListener": true,
+    "ownerGuidedRouteProtected": true,
+    "update256ListenChunkMarkersVerified": true,
+    "revealCurrentChunks": [
+      "reveal-current-C7rjguUq.js"
+    ],
+    "shortcutRowChunks": [
+      "research-header-h7qlRKJY.js",
+      "shootout-view-C8rU9BKY.js"
+    ],
+    "update256ChunksVerified": true,
+    "privacyNoticeNewSentencesVerified": true,
+    "simplifiedLeaderboardChunks": [
+      "shootout-view-C8rU9BKY.js"
+    ],
+    "ownDownvoteSkipChunks": [
+      "aura-nav-link-CzrqGL5H.js",
+      "use-blind-open-session-DSv9ThlS.js"
+    ],
+    "headphoneNameChunks": [
+      "page-Cs0YSZy1.js",
+      "use-blind-open-session-DSv9ThlS.js"
+    ],
+    "ownerResearchHeadphoneChunks": [
+      "page-Cs0YSZy1.js"
+    ],
+    "browserNicknameChunks": [
+      "admin-table-CgTkuBMX.js"
+    ],
+    "update255ChunksVerified": true,
+    "miscellaneousPublicVerified": true,
+    "glossaryGuidesAndTermsVerified": true,
+    "glossaryChunk": "terms-reference-FmWy68xJ.js",
+    "glossaryChunkVerified": true,
+    "settingsMenuChunk": "site-chrome-aWsb4X4F.js",
+    "settingsMenuOneSyncLinkVerified": true,
+    "restoredMenuLinksVerified": true,
+    "footerOneSyncLinkVerified": true,
+    "publicPageFilesWithoutIdentityVerified": true,
+    "crawlerAndScannerRequestsGetNoIdentity": true,
+    "inAppFetchGetsNoIdentity": true,
+    "crossSiteArrivalBouncesWithoutIdentity": true,
+    "pageVisitIdentityCreationVerifiedLocallyOnly": true,
+    "update263VersionLinksVerified": true
+  },
+  "browserVerification": {
+    "productionAdminSessionUsed": false,
+    "authenticatedProductionChecks": [],
+    "liveVersionUpdate263LinksVerified": true,
+    "localPackagedPagesVerified": true,
+    "harness": "Packaged Worker and client of this exact build behind the real gate on 127.0.0.1:8785 (launch entry release-264-gate), disposable local database with every migration plus the synthetic seed seed-two-groups.sql (4 synthetic targets, 7 synthetic votes), development-only secrets. Signed out only; no admin session; no form submitted; stopped afterwards.",
+    "stagedTree": "b9ad4acc9e49a0c475521460bbb24068c8643d51",
+    "baseCommit": "edb60ddf3b9c9493a4b2f14a7ddbcd1760f6907a",
+    "versionPage": {
+      "update264": "first, title and two lines, no GitHub links",
+      "update263": [
+        "releases/tag/update263",
+        "commit/6e575455852da2d786b1acaffd878ee86790bb62",
+        "compare/9d89911..6e57545"
+      ]
+    },
+    "leaderboard": {
+      "route": "/shootout?tab=rankings",
+      "note": "These results form 2 separate groups ... places count only within each group",
+      "groups": 2,
+      "placesPerGroup": "01, 02 in each group"
+    },
+    "apis": {
+      "/api/research": "200, all.connected/components/placeRule present",
+      "/api/community-preferences": "200, publicReady false, method uniform-reference-fixed10-v2",
+      "/api/owner-research/activity": "403 signed out",
+      "/owner-research": "redirect signed out"
+    },
+    "width375": {
+      "overflow": 0,
+      "note": "only overhang is 'Peak and Dip challenge' inside the horizontally scrolling rankings-views tab row (overflow-x auto, from update255)"
+    },
+    "notChecked": [
+      "light theme",
+      "keyboard focus pass",
+      "owner activity panel in a browser (needs admin exception)",
+      "Safari",
+      "a phone"
+    ]
+  },
+  "candidateVerification": {
+    "sourceRevision": "e94ebbbcd53dfe0303903d9c7a1c0fd5973c049d",
+    "regressionSuitesPassed": 153,
+    "regressionSuitesFailed": 0,
+    "publicOnlyPackage": false,
+    "protectedRecordings": 224
+  },
+  "recoveryRegistrationPending": true
+}

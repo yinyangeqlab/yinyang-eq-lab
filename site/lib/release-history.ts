@@ -718,13 +718,18 @@ const update263Changes = [
   "Tool pages have a shorter footer, Escape closes deletion confirmations and headphone search sheets, and pages stay on screen with large text.",
 ] as const;
 
-export const candidateChanges = [
+const update264Changes = [
   "Target leaderboards give places only among targets that blind tests have compared with each other, so targets that were never compared, directly or through others, are no longer ranked against one another. Based on update263.",
   "The private research tools gain a registered analysis report and a steadier live activity panel. Community results stay off.",
 ] as const;
 
+export const candidateChanges = [
+  "When everything loaded in the private activity panel has expired, it now says activity returns after the next refresh, instead of pointing to a button that isn't there. Based on update264.",
+] as const;
+
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 264, date: "2026-12-14", title: "Leaderboard places within compared groups", changes: candidateChanges },
+  { update: 265, date: "2026-12-15", title: "Clearer message in the private activity panel", changes: candidateChanges },
+  { update: 264, date: "2026-12-14", title: "Leaderboard places within compared groups", changes: update264Changes, github: { commit: "46d1090714a7c1ae832f5f400d8f6664210ed3e9", releaseTag: "update264" } },
   { update: 263, date: "2026-12-14", title: "Account and Tune pages in the site's look", changes: update263Changes, github: { commit: "6e575455852da2d786b1acaffd878ee86790bb62", releaseTag: "update263" } },
   { update: 262, date: "2026-12-13", title: "IEM Measurement Guide Revision 04", changes: update262Changes, github: { commit: "9d89911e3316c83c5b3ed56bbcacc3a2f9cb1da6", releaseTag: "update262" } },
   { update: 261, date: "2026-12-13", title: "A homepage that explains what you can do here", changes: update261Changes, github: { commit: "bf6d9e92589f71613e01ddef9b0a89a0199a2c54", releaseTag: "update261" } },
