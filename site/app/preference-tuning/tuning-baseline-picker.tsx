@@ -15,7 +15,7 @@ import TuningTargetPicker from "./target-picker";
 import "./tuning-baseline.css";
 
 type StartingTarget = { id: string; name: string; points: Point[]; localOnly?: boolean };
-type TargetStart = { mode: "target"; measurement: HeadphoneMeasurement | null; target: StartingTarget | null };
+export type TargetStart = { mode: "target"; measurement: HeadphoneMeasurement | null; target: StartingTarget | null };
 export type TuningBaseline = { mode: "stock" } | TargetStart;
 /** restoreTargetId preselects a target by ID when the picker opens, for a resumed run; it is found once the catalog loads. */
 type Props = { value: TuningBaseline; onChange: (next: TuningBaseline) => void; disabled?: boolean; restoreTargetId?: string };
@@ -52,7 +52,8 @@ function savedMeasurements(): HeadphoneMeasurement[] {
   } catch { return []; }
 }
 
-function TargetSetup({ value, onChange, disabled, restoreTargetId }: { value: TargetStart; onChange: Props["onChange"]; disabled?: boolean; restoreTargetId?: string }) {
+/** Headphones and a target, chosen by search, suggestion or file. Guided uses it inside its starting sound; Quick AutoEQ uses it on its own. */
+export function TargetSetup({ value, onChange, disabled, restoreTargetId, headings = ["Headphone measurement", "Target"] }: { value: TargetStart; onChange: (next: TargetStart) => void; disabled?: boolean; restoreTargetId?: string; headings?: readonly [string, string] }) {
   const inputId = useId();
   const [rows, setRows] = useState<HeadphoneMeasurement[]>(savedMeasurements);
   const [type, setType] = useState<"ie" | "oe">(value.measurement?.type ?? "ie");
@@ -141,7 +142,7 @@ function TargetSetup({ value, onChange, disabled, restoreTargetId }: { value: Ta
   }
 
   return <div className="tuning-baseline-fields">
-    <h3>Headphone measurement</h3>
+    <h3>{headings[0]}</h3>
     <div className="shootout-content">
       <HeadphonePicker tuningSearch rows={rows} selectedId={value.measurement?.id ?? ""} headphoneType={type}
         onType={next => { if (next !== type) { setType(next); chooseMeasurement(null); } }}
@@ -159,7 +160,7 @@ function TargetSetup({ value, onChange, disabled, restoreTargetId }: { value: Ta
       }}/>
     </div>
     {value.measurement && <small>{value.measurement.name} · {value.measurement.rig || "Rig unknown"}</small>}
-    <h3>Target</h3>
+    <h3>{headings[1]}</h3>
     <div className="tuning-baseline-recommendations">
       {recommendedTuningTargets(type).filter(item => options.some(row => row.id === item.id)).map(item =>
         <button type="button" key={item.id} aria-pressed={targetId === item.id} onClick={() => chooseTarget(item.id)}>{item.name}</button>)}

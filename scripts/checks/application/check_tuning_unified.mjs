@@ -137,7 +137,7 @@ const setup=()=>h.find(n=>n.type==='@/components/sound-setup'), bass=()=>h.find(
 const responseCurve=()=>h.find(n=>typeof n.type==='function'&&n.type.name==='CurveChart').props;
 const rawOverlay=()=>responseCurve().overlays.find(row=>row.key==='raw').points;
 const lowEnd=points=>points[0][1]-interpolate(points,1000);
-h.render();bass().props.onChange({target:{value:'3'}});h.render();setup().props.onMode('saved');h.render();check(bass().props.value===0,'Saved mode starts with neutral additional tuning');
+h.render();h.find(n=>n.props?.['data-tab']==='sliders').props.onClick();h.render();bass().props.onChange({target:{value:'3'}});h.render();setup().props.onMode('saved');h.render();check(bass().props.value===0,'Saved mode starts with neutral additional tuning');
 setup().props.onPreset('saved');h.render();check(Math.abs(lowEnd(rawOverlay())-5)<1e-9,'Saved EQ switches the response from the previously chosen headphones to its linked measurement');bass().props.onChange({target:{value:'2'}});h.render();setup().props.onMode('target');h.render();check(bass().props.value===3,'Target tuning draft is preserved across mode switches');
 h.find(n=>n.type==='@/components/headphone-picker').props.onSelect(measurementB.id);h.render();
 setup().props.onMode('saved');h.render();check(bass().props.value===2,'Saved EQ tuning draft is preserved across mode switches');
@@ -158,7 +158,7 @@ check(setup().props.presetId==='saved' && bass().props.value===4,'Deleting the i
 setup().props.onMode('saved');h.render();check(bass().props.value===2 && h.button('Save as new EQ').props.disabled,'A missing saved baseline leaves its own draft accessible without enabling save');
 setup().props.onMode('target');h.render();
 const toneControl=(label)=>h.find(n=>n.props?.['aria-label']===label);
-toneControl('Editing view').props.children[1].props.onClick();h.render();
+h.find(n=>n.props?.['data-tab']==='filters').props.onClick();h.render();
 const subGain=()=>h.find(n=>typeof n.type==='function'&&n.type.name==='SignedGainInput'&&n.props.label==='Sub gain');
 check(subGain().props.value===0 && toneControl('Bass filter shape').props.value==='LSC','Older tuning drafts restore with neutral Sub and the original Bass shelf');
 subGain().props.onCommit(4);h.render();
@@ -185,14 +185,17 @@ const drags=[],focusedChanges=[];let starts=0,ends=0;
 const chartProps={...chartNode.props,mode:'filters',overlays:[{key:'raw',label:'Raw headphones',points:plot.raw,color:'#d6e0e7'},{key:'after',label:'Predicted after EQ',points:plot.after,color:'#8ee8ca'}],onDrag:(...args)=>drags.push(args),onFocusedChange:filter=>focusedChanges.push(filter),onDragStart:()=>starts++,onDragEnd:()=>ends++};
 
 let chart=chartNode.type(chartProps);
-check(collect(chart,n=>n.type==='path'&&n.props.stroke==='#d6e0e7').length===0,'Response overlays are off by default, retaining the original curve view');
+check(collect(chart,n=>n.type==='path'&&n.props.stroke==='#d6e0e7').length===1,'The measured headphones are on the graph from the start, so a fitted sound never looks like a flat line');
+collect(chart,n=>n.type==='input'&&n.props.type==='checkbox')[0].props.onChange({target:{checked:false}});
+chartHost.render();chart=chartNode.type(chartProps);
+check(collect(chart,n=>n.type==='path'&&n.props.stroke==='#d6e0e7').length===0,'Each response overlay can be turned off');
 const primary=collect(chart,n=>n.type==='path'&&n.props.strokeWidth==='3').map(n=>n.props.d);
 collect(chart,n=>n.type==='input'&&n.props.type==='checkbox')[0].props.onChange({target:{checked:true}});
 chartHost.render();chart=chartNode.type(chartProps);
 check(collect(chart,n=>n.type==='path'&&n.props.stroke==='#d6e0e7').length===1,'Raw overlay is added to the existing plot only when requested');
 const rawPath=collect(chart,n=>n.type==='path'&&n.props.stroke==='#d6e0e7')[0].props.d;
 check((rawPath.match(/[ML]/g)||[]).length===plot.raw.length,'Every detailed raw response vertex reaches the rendered overlay without sparse resampling');
-check(['B','EG','T'].every(label=>collect(chart,n=>n.type==='text'&&n.props.children===label).length===1),'Frequency markers use B, EG and T labels');
+check(['Bass','Ear gain','Treble'].every(label=>collect(chart,n=>n.type==='text'&&n.props.children===label&&!n.props.className).length===1),'Frequency markers are named in full');
 assert.deepEqual(collect(chart,n=>n.type==='path'&&n.props.strokeWidth==='3').map(n=>n.props.d),primary);checks++;
 const marker=collect(chart,n=>n.props?.['aria-label']==='Ear gain center')[0];marker.props.onKeyDown({key:'ArrowRight',preventDefault(){},stopPropagation(){}});marker.props.onKeyUp();
 check(drags.at(-1)[0]==='earHz' && drags.at(-1)[1]===2850,'Original frequency markers retain keyboard editing');
@@ -257,46 +260,41 @@ const toneCurve=()=>tones.find(n=>typeof n.type==='function'&&n.type.name==='Cur
 const toneGain=name=>tones.find(n=>n.type==='input'&&n.props.type==='range'&&n.props['aria-label']===name+' gain');
 const filterField=label=>tones.find(n=>n.type==='input'&&n.props['aria-label']===label);
 const toneSetup=()=>tones.find(n=>n.type==='@/components/sound-setup');
-const setEditorView=index=>{tones.find(n=>n.props?.['aria-label']==='Editing view').props.children[index].props.onClick();tones.render();};
+const setEditorView=tab=>{tones.find(n=>n.props?.['data-tab']===tab).props.onClick();tones.render();};
 const sliderHistory=()=>tones.find(n=>n.props?.['aria-label']==='Tuning history');
 const clickHistory=index=>{collect(sliderHistory(),n=>n.type==='button')[index].props.onClick();tones.render();};
 const commitFrequency=(label,value)=>{filterField(label).props.onBlur({currentTarget:{valueAsNumber:value,value:String(value)}});tones.render();};
 const toneRanges=()=>collect(tones.tree,n=>n.type==='input'&&n.props.className==='pt-tone-slider');
 tones.render();
-check(toneCurve().mode==='tone'&&toneRanges().length===3,'Tone starts with the three common adjustments');
-const toneToggle=()=>tones.find(n=>n.type==='button'&&n.props['aria-controls']==='pt-tone-bands');
-const toneChoices=()=>tones.find(n=>n.props?.['aria-label']==='Choose a tone band').props.children;
-const toggleTones=()=>{toneToggle().props.onClick();tones.render();};
-toggleTones();
-check(toneChoices().length===6&&toneRanges().length===1,'All six Tone bands share one visible slider');
-toneChoices()[0].props.onClick();tones.render();
-check(toneCurve().selectedGraphBand==='sub'&&toneGain('Sub').props.value===0,'Choosing a band selects the matching curve region and slider');
+check(toneCurve().mode==='tone' && toneRanges().length===0 && tones.find(n=>typeof n.type==='function'&&n.type.name==='PersonalToneMap'),'The right side opens on the wheel');
+setEditorView('sliders');
+check(toneRanges().length===6,'Sliders shows all six bands at once');
+toneGain('Sub').props.onFocus?.();
 toneGain('Sub').props.onChange({target:{value:'2'}});tones.render();
-check(!toneToggle().props.disabled,'A change outside the main three keeps the view toggle enabled');
-toggleTones();
-check(toneRanges().length===3&&toneCurve().settings.sub===2,'Returning to the main three preserves the extra gain');
-toggleTones();
-check(toneGain('Sub').props.value===2,'Reopening restores the selected band and its current gain');
-toggleTones();
+check(toneCurve().settings.sub===2 && toneCurve().selectedGraphBand==='sub','Changing a slider updates the curve and selects its region');
+for (const tab of ['music','sound','graph']) {
+  tones.find(n=>n.props?.['data-tab']===tab).props.onClick();tones.render();
+  check(tones.find(n=>n.props?.className==='pt-workspace').props['data-stage']===tab && toneGain('Sub').props.value===2,`Opening ${tab} on the left keeps the controls and their values on the right`);
+}
 check(toneGain('Bass').props['aria-valuetext'].includes('below 105 hertz') && toneGain('Treble').props['aria-valuetext'].includes('above 6500 hertz'),'Tone controls describe the actual shelf transitions');
 const bassSlider = () => toneGain('Bass').props;
 let capturedPointer;
 const dragInput = {
   min: '-12', max: '12', valueAsNumber: 0, focus() {},
-  getBoundingClientRect: () => ({ left: 40, width: 216 }),
+  getBoundingClientRect: () => ({ top: 40, bottom: 256, height: 216 }),
   setPointerCapture(id) { capturedPointer = id; },
 };
 const mouse = { pointerId: 7, isPrimary: true, pointerType: 'mouse', button: 0, currentTarget: dragInput, preventDefault() {} };
-bassSlider().onPointerDown({ ...mouse, clientX: 148 });
+bassSlider().onPointerDown({ ...mouse, clientY: 148 });
 check(capturedPointer === 7, 'A Tone drag captures its mouse pointer');
-for (const [clientX, gain] of [[300, 12], [198, 6], [0, -12], [98, -6]]) {
-  bassSlider().onPointerMove({ ...mouse, clientX });
+for (const [clientY, gain] of [[0, 12], [98, 6], [300, -12], [198, -6]]) {
+  bassSlider().onPointerMove({ ...mouse, clientY });
   tones.render();
   check(bassSlider().value === gain, `A held Tone drag clamps and reverses through both limits (${gain} dB)`);
 }
 bassSlider().onPointerUp(mouse);
 bassSlider().onLostPointerCapture(mouse);
-bassSlider().onPointerMove({ ...mouse, clientX: 148 });
+bassSlider().onPointerMove({ ...mouse, clientY: 148 });
 tones.render();
 check(bassSlider().value === -6, 'Tone stops changing after mouse release');
 clickHistory(0);
@@ -304,7 +302,7 @@ check(bassSlider().value === 0, 'One Undo restores the gain from before the enti
 
 toneGain('Bass').props.onKeyDown({key:'ArrowUp'});toneGain('Bass').props.onChange({target:{value:'3'}});toneGain('Bass').props.onKeyUp({key:'ArrowUp'});tones.render();
 check(toneCurve().settings.bass===3 && toneGain('Bass').props.value===3,'Gain changes update the same settings used by the curve');
-setEditorView(1);
+setEditorView('filters');
 const bassFrequency='Bass transition frequency';
 const earFrequency='Ear gain center frequency';
 const bassField=filterField(bassFrequency).props;
@@ -324,9 +322,9 @@ filterField(earFrequency).props.onKeyDown({key:'Escape',preventDefault(){stopped
 check(toneCurve().settings.earHz===2800 && stopped===2,'Escape discards the frequency draft without triggering other shortcuts');
 toneCurve().onDragStart();toneCurve().onDrag('earHz',3150);toneCurve().onDragEnd();tones.render();
 check(filterField(earFrequency).props.defaultValue===3150,'Graph placement updates the inline frequency');
-setEditorView(0);
+setEditorView('sliders');
 check(toneGain('Mids & ear gain').props['aria-valuetext'].includes('3150 hertz'),'The Tone view describes the same placement');
-setEditorView(1);
+setEditorView('filters');
 toneSetup().props.onMode('saved');tones.render();
 check(tones.find(n=>n.type==='fieldset'&&n.props.id==='pt-edit-controls').props.disabled===true,'Without a selected saved EQ, the Filters fields are disabled');
 toneSetup().props.onMode('stock');tones.render();
@@ -372,19 +370,17 @@ const controlsAudio={src:'',currentSrc:'',paused:true,duration:45,currentTime:0,
   if(this.paused) throw new DOMException('Playback was interrupted','AbortError');
 }};
 const controlsTracks=[{fileUrl:'/first-fixture.wav',title:'First fixture',artist:'Synthetic artist'},{fileUrl:'/second-fixture.wav',title:'Second fixture',artist:'Synthetic artist'}];
-const player=mount('site/app/preference-tuning/editor.tsx',{audio:controlsAudio,imports:{'@/lib/music-catalog':{listeningPool:controlsTracks},'@/lib/loudness':{analyzeTrack:async()=>({})},'@/components/playback-transport':{default:'fixture-transport',NowPlaying:'fixture-now-playing',PlaybackTime:'fixture-playback-time'}},globals:{AudioContext:ControlsAudioContext,AudioWorkletNode:ControlsWorklet,fetch:async()=>({ok:true,json:async()=>[],blob:async()=>new Blob()})}});
+const player=mount('site/app/preference-tuning/editor.tsx',{audio:controlsAudio,imports:{'@/lib/music-catalog':{listeningPool:controlsTracks},'@/lib/loudness':{analyzeTrack:async()=>({})},'@/components/playback-transport':{default:'fixture-transport',NowPlaying:'fixture-now-playing',PlaybackTime:'fixture-playback-time',playbackClock:String}},globals:{AudioContext:ControlsAudioContext,AudioWorkletNode:ControlsWorklet,fetch:async()=>({ok:true,json:async()=>[],blob:async()=>new Blob()})}});
 const flushPlayer=async()=>{for(let i=0;i<30;i++)await Promise.resolve();player.render();};
 const playControl=()=>player.find(n=>['Play music','Pause music'].includes(n.props?.['aria-label']));
 const trackLabel=()=>player.find(n=>n.props?.className==='pt-full-track').props.children.map(node=>node.props.children).join(' · ');
 const playerWave=()=>player.find(n=>n.type==='@/components/track-waveform').props;
 const curatedPickers=()=>collect(player.tree,n=>n.type==='@/components/music-track-picker');
-const bothPickersSelect=index=>curatedPickers().length===2 && curatedPickers().every(picker=>picker.props.selectedIndex===index);
+const pickerSelects=index=>curatedPickers().length===1 && curatedPickers().every(picker=>picker.props.selectedIndex===index);
 const dynamicsButtons=()=>collect(player.tree,n=>n.type==='button'&&/dynamics|dynamic range/i.test(n.props?.['aria-label']||''));
 const resetDynamics=()=>dynamicsButtons().find(n=>n.props['aria-label']==='Reset track dynamics');
-player.render();curatedPickers()[0].props.onSelect(0);await flushPlayer();
-player.find(n=>n.props?.['aria-controls']==='pt-playback-full').props.onClick();player.render();
-player.find(n=>n.props?.['aria-controls']==='pt-music-choices').props.onClick();player.render();
-check(trackLabel().startsWith('First fixture · Synthetic artist · Music library') && controlsAudio.src==='/first-fixture.wav' && bothPickersSelect(0),'Selecting a recording updates the current-song display, dropdown and single audio source together');
+player.render();player.find(n=>n.props?.['data-tab']==='music').props.onClick();player.render();curatedPickers()[0].props.onSelect(0);await flushPlayer();
+check(trackLabel().startsWith('First fixture · Synthetic artist · Music library') && controlsAudio.src==='/first-fixture.wav' && pickerSelects(0),'Selecting a recording updates the current-song display, dropdown and single audio source together');
 player.find(n=>n.type==='audio').props.onLoadedMetadata();player.render();playControl().props.onClick();await flushPlayer();
 check(!controlsAudio.paused && playControl().props['aria-label']==='Pause music','The media play event accepts the prepared Tuning audio and keeps playing');
 check(!playerWave().dynamicRangeDisabled && !resetDynamics(),'Ready playback has no dynamics reset when the original dynamics are unchanged');
@@ -397,10 +393,10 @@ check(playerWave().dynamicRange===0 && audioMessages.at(-1).amount===0 && !reset
 const another=player.button('Random song');
 check(collect(player.tree,n=>n.type==='button'&&n.props.onClick===another.props.onClick).length===1,'There is exactly one random library-song action');
 another.props.onClick();await flushPlayer();
-check(controlsAudio.src==='/second-fixture.wav' && trackLabel().startsWith('Second fixture · Synthetic artist · Music library') && playControl().props['aria-label']==='Pause music' && bothPickersSelect(1),'Random song updates the player, current-song display and dropdown without repeating the selected track');
+check(controlsAudio.src==='/second-fixture.wav' && trackLabel().startsWith('Second fixture · Synthetic artist · Music library') && playControl().props['aria-label']==='Pause music' && pickerSelects(1),'Random song updates the player, current-song display and dropdown without repeating the selected track');
 const localFixture=Object.assign(new Blob(['synthetic audio'],{type:'audio/wav'}),{name:'local-fixture.wav'});
 player.find(n=>n.type==='input'&&n.props.type==='file'&&!n.props.multiple&&n.props.accept.startsWith('audio/')).props.onChange({target:{files:[localFixture]}});await flushPlayer();
-check(bothPickersSelect(-1) && controlsAudio.src.startsWith('blob:') && trackLabel().startsWith('local-fixture.wav · File on your device'),'Loading a local file clears the library selection and identifies the local audio source');
+check(pickerSelects(-1) && controlsAudio.src.startsWith('blob:') && trackLabel().startsWith('local-fixture.wav · File on your device'),'Loading a local file clears the library selection and identifies the local audio source');
 player.unmount();
 
 
@@ -437,10 +433,9 @@ let draft=personal();await settle(draft);
 const mode=()=>draft.find(n=>n.type==='@/components/sound-setup').props;
 const circle=()=>draft.find(n=>typeof n.type==='function'&&n.type.name==='PersonalToneMap').props;
 const selection=()=>draft.find(n=>typeof n.type==='function'&&n.type.name==='TuningTargetPicker').props.selected;
-const toggleEq=()=>draft.find(n=>n.props?.['aria-label']==='Enable EQ').props;
 check(mode().mode==='stock','Fresh headphone-only tuning starts from stock');
-circle().onBegin();circle().onChange(3,-2);circle().onEnd();draft.render();
-draft.button('Save exact EQ').props.onClick();draft.render();
+circle().onBegin();circle().onChange({bass:3,ear:0,treble:-2});circle().onEnd();draft.render();
+draft.button('Save this EQ').props.onClick();draft.render();
 const savedKey='target-lab-library-eqs-v1';
 const exact=JSON.parse(personalStore.get(savedKey))[0];
 const downloadedPreamp=()=>Number(/^Preamp: ([-.\d]+) dB$/m.exec(downloads.at(-1)[1])[1]);
@@ -448,19 +443,19 @@ check(exact.filters.length===2&&exact.filters[0].gain===3&&exact.filters[1].gain
 draft.button('Download EQ TXT').props.onClick();
 check(downloads.at(-1)[1].includes('LSC Fc 105 Hz Gain 3 dB')&&downloads.at(-1)[1].includes('HSC Fc 6500 Hz Gain -2 dB'),'The exact TXT contains the same active shelf settings');
 check(Math.abs(downloadedPreamp()-exact.preamp)<1e-6,'Stock TXT and collection carry the same base-plus-tone headroom');
-circle().onChange(0,0);draft.render();draft.button('Save exact EQ').props.onClick();draft.button('Download EQ TXT').props.onClick();
+circle().onChange({bass:0,ear:0,treble:0});draft.render();draft.button('Save this EQ').props.onClick();draft.button('Download EQ TXT').props.onClick();
 check(downloadedPreamp()===-1.5 && JSON.parse(personalStore.get(savedKey))[0].preamp===downloadedPreamp(),'Unchanged stock preserves the same 1.5 dB headroom in both formats');
-circle().onChange(3,-2);draft.render();
-toggleEq().onChange({target:{checked:false}});draft.render();check(draft.button('Save exact EQ').props.disabled,'Bypass prevents saving an unheard live draft');
-toggleEq().onChange({target:{checked:true}});draft.render();
+circle().onChange({bass:3,ear:0,treble:-2});draft.render();
+draft.button('Original').props.onClick();draft.render();check(draft.button('Save this EQ').props.disabled,'Listening without the adjustments prevents saving an unheard live draft');
+draft.button('Your adjustments').props.onClick();draft.render();
 const full=Array.from({length:30},(_,i)=>({...exact,id:'full-'+i}));personalStore.set(savedKey,JSON.stringify(full));
-draft.button('Save exact EQ').props.onClick();check(JSON.parse(personalStore.get(savedKey)).at(-1).id==='full-29','An exact save never evicts an older preset at capacity');
+draft.button('Save this EQ').props.onClick();check(JSON.parse(personalStore.get(savedKey)).at(-1).id==='full-29','An exact save never evicts an older preset at capacity');
 mode().onMode('target');await settle(draft);
 const sample=Array.from({length:20},(_,i)=>[20*1000**(i/19),6-i/3].join(',')).join('\n');
 draft.find(n=>n.props?.['aria-label']==='Import a target CSV or TXT').props.onChange({currentTarget:{files:[{name:'fixture-tilt.csv',text:async()=>sample}]}});
 await settle(draft);const imported=selection().id;
 check(imported.startsWith('imported:'),'An imported curve gets a content identity');
-circle().onChange(-2,1);draft.render();draft.unmount();draft=personal();await settle(draft);
+circle().onChange({bass:-2,ear:0,treble:1});draft.render();draft.unmount();draft=personal();await settle(draft);
 check(mode().mode==='target'&&selection().id===imported&&circle().bass===-2,'Reload restores the imported baseline and its edits together');
 mode().onMode('stock');draft.render();check(circle().bass===3&&circle().treble===-2,'Stock and target drafts are independent across reloads');
 mode().onMode('target');draft.render();draft.unmount();personalStore.delete('yinyang-personal-imported-targets-v1');
@@ -474,7 +469,7 @@ personalStore.set('target-lab-active-measurement',measurementA.id);
 draft=personal();await settle(draft);
 const picker=()=>draft.find(n=>typeof n.type==='function'&&n.type.name==='TuningTargetPicker').props;
 const headphones=()=>draft.find(n=>n.type==='@/components/headphone-picker').props;
-picker().onSelect(pinnedId);circle().onChange(1,0);draft.render();draft.unmount();
+picker().onSelect(pinnedId);circle().onChange({bass:1,ear:0,treble:0});draft.render();draft.unmount();
 personalStore.set('target-lab-active-measurement',measurementB.id);
 draft=personal();await settle(draft);
 check(selection().id===pinnedId && headphones().selectedId===measurementA.id && circle().bass===1,'Target draft pins its chosen headphone even when the global active headphone changes');
@@ -482,7 +477,7 @@ draft.unmount();approvedCatalog=[{...originalCatalog,points:[[20,4],[1000,0],[20
 draft=personal();await settle(draft);check(circle().disabled && draft.button('Use updated target'),'A same-ID changed target blocks its old draft until explicitly accepted');
 draft.button('Use updated target').props.onClick();draft.render();check(!circle().disabled,'Explicit acceptance resumes the changed target draft');draft.unmount();
 personalStore.set('target-lab-measurements',JSON.stringify([{...measurementA,points:measurementB.points},measurementB]));
-draft=personal();await settle(draft);check(circle().disabled && draft.button('Save exact EQ').props.disabled,'A same-ID changed measurement cannot silently enter preview or an exact export');
+draft=personal();await settle(draft);check(circle().disabled && draft.button('Save this EQ').props.disabled,'A same-ID changed measurement cannot silently enter preview or an exact export');
 headphones().onSelect(measurementA.id);draft.render();check(!circle().disabled,'Reselecting the changed headphone accepts the new measurements');draft.unmount();
 catalogOk=false;draft=personal();await settle(draft);
 check(selection().id===pinnedId && draft.button('Retry catalog') && circle().disabled,'A failed catalog fetch keeps the original selection and offers retry');
@@ -493,7 +488,7 @@ const matchedRows=Array.from({length:20},(_,i)=>[20*1000**(i/20),i/10]);
 const match={leftPoints:matchedRows,rightPoints:matchedRows.map(([hz,db])=>[hz,-db]),channelMatchMode:'auto'};
 const longEq={...exact,id:'large-match',filters:Array.from({length:40},(_,i)=>({type:'PK',hz:100+i*50,q:1,gain:0})),preamp:-5,channelMatch:match};
 personalStore.clear();personalStore.set(savedKey,JSON.stringify([longEq]));draft=personal();await settle(draft);
-mode().onMode('saved');draft.render();mode().onPreset(longEq.id);draft.render();circle().onChange(2,0);draft.render();
+mode().onMode('saved');draft.render();mode().onPreset(longEq.id);draft.render();circle().onChange({bass:2,ear:0,treble:0});draft.render();
 draft.button('Save as new EQ').props.onClick();draft.render();
 check(JSON.parse(personalStore.get(savedKey)).length===1 && JSON.stringify(draft.tree).includes('41 filters'),'A 41-filter draft explains the collection cap without replacing an EQ');
 draft.button('Download EQ TXT').props.onClick();
@@ -504,12 +499,30 @@ check(wav.getUint16(22,true)===2 && wav.getUint32(24,true)===48000,'The matching
 draft.find(n=>n.props?.['aria-label']==='Enable channel match').props.onChange({target:{checked:false}});draft.render();draft.button('Download EQ TXT').props.onClick();
 check(!downloads.at(-1)[1].includes('Convolution:') && Math.abs(matchedPreamp-downloadedPreamp()-1.5)<1e-6,'Without matching, the TXT omits the FIR and its 1.5 dB compensation');
 draft.unmount();
-const mapModule=draft.load('site/app/preference-tuning/personal-tone-map.tsx');
-for(let bass=-6;bass<=6;bass+=.5)for(let treble=-6;treble<=6;treble+=.5){
-  const pos=mapModule.mapPosition(bass,treble),mapped=mapModule.mapGains(pos.x,pos.y);
-  assert.ok(Math.abs(pos.x)+Math.abs(pos.y)<=1+1e-9&&mapped.bass===bass&&mapped.treble===treble);
+// The wheel: every position gives its gains and every set of gains its position, and a marked target is really reached.
+const map=load('site/lib/tone-map.ts');
+for(let x=-1;x<=1;x+=.1)for(let y=-1;y<=1;y+=.1){
+  if(Math.hypot(x,y)>1)continue;
+  const back=map.toneSpot(map.toneGainsAt({x,y},0));
+  assert.ok(Math.abs(back.x-x)<.02&&Math.abs(back.y-y)<.02,`Wheel position ${x},${y} survives the trip through its gains`);
 }
 checks++;
+for(const spot of [{x:0,y:-1},{x:.87,y:.5},{x:-.87,y:.5}])for(const mood of [-3,0,3]){
+  const gains=map.toneGainsAt(spot,mood);
+  assert.ok(Math.abs(gains.bass)<=12&&Math.abs(gains.ear)<=10&&Math.abs(gains.treble)<=12);
+}
+check(map.toneGainsAt({x:0,y:0},0).ear===0&&map.toneGainsAt({x:0,y:-1},0).ear===map.RIM_DB,'The middle changes nothing and the top edge raises ear gain the full amount');
+const shapes={bass:{type:'LSC',hz:105,q:Math.SQRT1_2,gain:0},ear:{type:'PK',hz:2800,q:.9,gain:0},treble:{type:'HSC',hz:6500,q:Math.SQRT1_2,gain:0}};
+const wheelStart=Array.from({length:200},(_,i)=>[20*1000**(i/199),Math.sin(i/17)]);
+const asked={bass:5.2,ear:-2.4,treble:1.7};
+const response=load('site/lib/peq-preset.ts').presetFilterResponse;
+const wheelTarget=wheelStart.map(([hz,db])=>[hz,db+30+Object.entries(asked).reduce((sum,[key,gain])=>sum+response(hz,{...shapes[key],gain},48000),0)]);
+const pin=map.tonePin({id:'t',name:'Synthetic target',points:wheelTarget},wheelStart,shapes);
+check(pin.miss<.1&&Object.keys(asked).every(key=>Math.abs(pin.gains[key]-asked[key])<.15),'A target made of the three shapes is found exactly, whatever its overall level');
+const landed=map.toneGainsAt(map.toneSpot(pin.gains),0,[pin]);
+check(map.sameTone(landed,pin.gains,.11),'Dragging onto a mark gives the gains of that target');
+const ragged=map.tonePin({id:'r',name:'Ragged',points:wheelTarget.map(([hz,db],i)=>[hz,db+(i%2?3:-3)])},wheelStart,shapes);
+check(ragged.miss>1,'A target the three shapes cannot draw says how far off it stays');
 // The tuning picker searches both headphone families and reports index access separately from results.
 let indexAuthorized = false;
 const indexMeasurements = [

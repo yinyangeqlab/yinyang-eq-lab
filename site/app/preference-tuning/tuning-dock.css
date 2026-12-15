@@ -1,0 +1,96 @@
+/* The small Tuning player that stays on other pages while music keeps playing. Its rules moved here unchanged from style.css. */
+.pt-shell[hidden]{display:none !important}
+.music-panel-host.persistent.tuning-dock{z-index:40}
+.music-panel-host.persistent.tuning-dock.edge-collapsed .player-row{display:flex}
+.music-panel-host.persistent.tuning-dock.edge-expanded{width:min(430px,calc(100vw - 8px))}
+.music-panel-host.persistent.tuning-dock.edge-expanded .player-row{
+  display:grid;
+  grid-template-columns:42px minmax(0,1fr) auto;
+  grid-template-rows:auto minmax(42px,auto);
+}
+.tuning-dock .wf-time{display:none}
+.tuning-dock-details{grid-column:2;grid-row:2;min-width:0;display:grid;color:var(--workbench-ink)}
+.tuning-dock-details[hidden]{display:none}
+.tuning-dock-details strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tuning-dock-details span{display:flex;align-items:center;gap:4px;color:var(--workbench-muted);font-size:11px;font-variant-numeric:tabular-nums}
+.tuning-dock-details svg{flex:none}
+.tuning-dock-return{
+  grid-column:3;grid-row:2;display:inline-flex;align-items:center;justify-content:center;
+  min-height:42px;padding:0 8px;border:1px solid var(--workbench-blue-edge);
+  border-radius:8px;background:var(--workbench-soft);
+  color:var(--workbench-blue);font-size:11px;font-weight:700;text-decoration:none;white-space:nowrap;
+}
+.tuning-dock-return:hover{background:var(--workbench-blue-wash)}
+.tuning-dock-return:focus-visible{outline:2px solid var(--workbench-blue-ink);outline-offset:2px}
+.tuning-dock .deck-play:disabled{opacity:.5;cursor:default}
+/* The dock's Play is the site's one Play button (components/play-button.css). The older edge-panel rules in globals.css still place it;
+   these undo their square, tinted paint and drawn triangle. The extra .music-panel keeps them ahead of those rules in any load order. */
+.music-panel-host.persistent.tuning-dock .music-panel .player-row .deck-play.yy-playbtn{--play-size:42px;width:var(--play-size);height:var(--play-size);min-height:0;padding:0;border:0;border-radius:50%;background:var(--yy-text,#f1f3f7);color:var(--yy-bg,#090b10);box-shadow:none;font-size:inherit;text-indent:0}
+.music-panel-host.persistent.tuning-dock .music-panel .player-row .deck-play.yy-playbtn:hover:not(:disabled){border:0;background:var(--yy-text,#f1f3f7);color:var(--yy-bg,#090b10);box-shadow:none}
+.music-panel-host.persistent.tuning-dock .music-panel .player-row .deck-play.yy-playbtn::before{content:none}
+.music-panel-host.persistent.tuning-dock .music-panel .player-row .deck-play.yy-playbtn:focus-visible{outline:none;box-shadow:0 0 0 2px var(--yy-bg,#090b10),0 0 0 4px var(--yy-accent,#8ee6d4)}
+.tuning-dock-notice{grid-column:1/-1;margin:0;padding:0 8px 6px;color:var(--workbench-amber);font-size:11px}
+@media(max-width:720px){
+  .music-panel-host.persistent.tuning-dock{top:auto;bottom:max(6px,env(safe-area-inset-bottom))}
+  .music-panel-host.persistent.tuning-dock.edge-expanded .player-row .track-waveform.compact canvas{height:62px}
+  .music-panel-host.persistent.tuning-dock.edge-collapsed .edge-panel-toggle{width:44px;height:44px;top:9px;right:5px}
+  .tuning-dock-return{min-height:44px}
+  body:has(.service-warning-popup) .music-panel-host.persistent.tuning-dock{
+    top:calc(var(--site-topbar-height,56px) + 12px);bottom:auto;
+  }
+}
+
+/* ── Cross-page Tuning player: the shared edge panel keeps its bars, transport and waveform; details and actions are grouped beneath. ── */
+.tuning-dock-details{gap:3px}
+.tuning-dock-details strong{font-size:13px;line-height:1.25}
+.tuning-dock-details .tuning-dock-time{color:var(--workbench-ink);font-weight:700}
+.tuning-dock-actions{grid-column:1/-1;grid-row:3;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;margin-top:2px;padding:7px 8px 8px;border-top:1px solid var(--workbench-line)}
+.tuning-dock-group{display:flex;align-items:center;flex-wrap:wrap;gap:4px 7px;min-width:0}
+.tuning-dock-label{color:var(--workbench-muted);font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.tuning-dock-sound{min-width:0;overflow-wrap:anywhere;color:var(--workbench-ink);font-size:12px}
+.tuning-dock-compare{display:inline-flex;border:1px solid var(--workbench-blue-edge)}
+.tuning-dock-actions button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px;margin:0;padding:0 10px;border:1px solid var(--workbench-blue-edge);border-radius:8px;background:var(--workbench-soft);color:var(--workbench-blue);font-family:inherit;font-size:11px;font-weight:700;line-height:1.2;white-space:nowrap;cursor:pointer}
+.tuning-dock-compare button{border:0}
+.tuning-dock-actions button:hover{background:var(--workbench-blue-wash)}
+.tuning-dock-actions button[aria-pressed=true]{background:var(--workbench-blue-wash);color:var(--workbench-ink)}
+.tuning-dock-actions button:focus-visible{outline:2px solid var(--workbench-blue-ink);outline-offset:2px}
+.tuning-dock-compare button:focus-visible{outline-offset:-2px}
+@media(max-width:720px){
+  .tuning-dock-actions button{min-height:44px}
+  .tuning-dock-actions{padding-bottom:10px}
+}
+.music-panel-host.persistent.tuning-dock{
+  --pt-well:var(--workbench-page);
+  --pt-surface:var(--workbench-surface);
+  --pt-raised:var(--workbench-soft);
+  --pt-hover:var(--workbench-soft);
+  --pt-selected:var(--workbench-selected);
+  --pt-hair:var(--workbench-line);
+  --pt-line:var(--workbench-line);
+  --pt-line-strong:var(--workbench-teal-edge);
+  --pt-ink:var(--workbench-ink);
+  --pt-ink-2:var(--workbench-ink);
+  --pt-dim:var(--workbench-muted);
+  --pt-accent:var(--workbench-teal);
+  --pt-accent-fill:var(--workbench-teal);
+  --pt-focus:var(--workbench-teal-ink);
+  --pt-warn:var(--workbench-amber);
+  --pt-warn-edge:var(--workbench-amber-edge);
+  --pt-violet:var(--workbench-violet);
+  --pt-violet-edge:var(--workbench-violet-edge);
+  --pt-danger:light-dark(#a4281b, #f2b3a7);
+  --pt-danger-edge:light-dark(#c2594c, #8a4a41);
+  --pt-danger-wash:light-dark(#fbeae7, #2a1512);
+}
+:is(.pt-shell.alpha-tuning,.music-panel-host.persistent.tuning-dock) .track-waveform canvas[role="slider"]:is(:focus,:focus-visible){outline:0}
+:is(.pt-shell.alpha-tuning,.music-panel-host.persistent.tuning-dock) .track-waveform:has(canvas[role="slider"]:focus-visible){outline:2px solid var(--workbench-teal);outline-offset:-2px}
+@supports not selector(:has(*)){
+  :is(.pt-shell.alpha-tuning,.music-panel-host.persistent.tuning-dock) .track-waveform canvas[role="slider"]:focus-visible{outline:2px solid var(--workbench-teal);outline-offset:-2px}
+}
+.tuning-dock-return{gap:4px}
+.tuning-dock-compare{gap:2px;padding:2px;overflow:visible;border-radius:10px}
+.tuning-dock-compare button{border-radius:7px}
+.tuning-dock-compare button+button{border-left:0}
+.tuning-dock-actions button[aria-pressed=true]{box-shadow:none}
+.tuning-dock-actions .tuning-dock-loop{border-radius:10px}
+

@@ -2191,52 +2191,37 @@ button:disabled { opacity:.46; cursor:not-allowed; box-shadow:none; }
  left:calc(100% + 8px);right:auto;top:50%;bottom:auto;transform:translateY(-50%);
 }
 
+/* The full footer: four equal columns, or two by two when four would be cramped. Every row is the same height, and
+   the beta line, the columns and the licence text share one left edge. */
 footer.site-data-footer {
- display:block;padding:clamp(24px,3vw,40px) 24px;border-top:1px solid var(--yy-line,#253747);background:var(--yy-bg,#050c10);
- color:var(--yy-text-dim,#9dbcc5);font-size:14px;
+ display:block;padding:clamp(24px,3vw,44px) clamp(16px,3vw,48px);border-top:1px solid var(--yy-line,#253747);background:var(--yy-bg,#050c10);
+ color:var(--yy-text-dim,#9dbcc5);font-size:16px;
 }
-.site-footer-inner { max-width:1000px;margin-inline:auto;container:site-footer / inline-size; }
-.site-data-footer .site-beta-notice { margin:0 0 16px; }
-.site-footer-links {
- display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;
- margin-bottom:18px;padding:1px;
-}
-.site-footer-links>div {
- display:grid;justify-items:start;align-content:start;row-gap:2px;
- min-width:0;padding:clamp(10px,1.5vw,16px);
-}
-@container site-footer (520px <= width < 700px) {
- .site-footer-links { grid-template-columns:repeat(3,minmax(0,1fr)); }
- .site-footer-links>div:last-child { grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px; }
- .site-footer-links>div:last-child strong { grid-column:1/-1; }
-}
-@container site-footer (width < 520px) {
- .site-footer-links { grid-template-columns:repeat(2,minmax(0,1fr)); }
-}
-@container site-footer (width < 300px) {
- .site-footer-links { grid-template-columns:minmax(0,1fr); }
-}
-.site-footer-links strong { margin-bottom:5px;color:var(--yy-text,#e1eff2);font-weight:600; }
-.site-footer-links a { display:inline-flex;align-items:center;min-height:34px;text-decoration:none; }
-.site-footer-links a.site-footer-version { display:grid;align-content:center;gap:2px;padding-block:4px; }
-.site-footer-links small { color:var(--yy-text-dim,#8daab2);font-size:12px;line-height:1.45;overflow-wrap:anywhere; }
+.site-footer-inner { max-width:1240px;margin-inline:auto;container:site-footer / inline-size; }
+.site-data-footer .site-beta-notice { margin:0 0 22px; }
+.site-data-footer .site-beta-notice>:is(strong,p) { font-size:15px; }
+.site-footer-links { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px clamp(16px,4cqw,48px);margin-bottom:24px; }
+@container site-footer (width >= 820px) { .site-footer-links { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+@container site-footer (width < 280px) { .site-footer-links { grid-template-columns:minmax(0,1fr); } }
+.site-footer-links>div { display:grid;justify-items:start;align-content:start;min-width:0; }
+.site-footer-links strong { margin-bottom:4px;color:var(--yy-text,#e1eff2);font-weight:650;line-height:1.4; }
+.site-footer-links a { display:inline-flex;flex-wrap:wrap;align-items:center;gap:0 8px;min-height:36px;line-height:1.3;text-decoration:none; }
+.site-footer-links small { color:var(--yy-text-dim,#8daab2);font-size:14px;line-height:1.4;overflow-wrap:anywhere; }
 
 .site-data-footer :where(a) { color:var(--yy-text-dim,#9dbcc5);text-underline-offset:3px;overflow-wrap:anywhere; }
 .site-data-footer :where(a:hover) { color:var(--yy-text,#d1edf4);text-decoration:underline; }
 .site-data-footer a:focus-visible { outline:2px solid var(--yy-accent,#9bd8ff);outline-offset:4px;border-radius:2px; }
 .site-footer-meta {
- display:flex;align-items:flex-end;flex-wrap:wrap;gap:18px 26px;padding-top:18px;
- border-top:1px solid var(--yy-line,#21363e);
+ padding-top:18px;border-top:1px solid var(--yy-line,#21363e);
 }
-.site-footer-meta>div { flex:1 1 420px;min-width:0; }
-.site-data-footer .site-footer-license { margin:0;color:var(--yy-text-dim,#9dbcc5);font-size:12px;line-height:1.65;overflow-wrap:anywhere; }
+.site-data-footer .site-footer-license { margin:0;color:var(--yy-text-dim,#9dbcc5);max-width:110ch;font-size:14px;line-height:1.6;overflow-wrap:anywhere; }
 .site-footer-license+.site-footer-license { margin-top:6px; }
 /* Tool pages: one row of legal links and the licence line. */
 footer.site-data-footer[data-compact] { padding-block:18px; }
 .site-data-footer[data-compact] .site-beta-notice { margin:0 0 6px; }
 .site-footer-compact { display:flex;flex-wrap:wrap;gap:0 22px;margin:0 0 8px; }
 .site-footer-compact a { display:inline-flex;align-items:baseline;gap:6px;min-height:34px;padding-block:7px;text-decoration:none; }
-.site-footer-compact small { font-size:12px; }
+.site-footer-compact small { font-size:14px; }
 @media(pointer:coarse) {
  .site-footer-compact a { min-height:44px;padding-block:12px; }
  .site-footer-links a { min-height:44px; }

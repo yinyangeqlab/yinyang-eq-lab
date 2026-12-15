@@ -13,6 +13,7 @@ import { applyMotionPreference, applyThemePreference, readDisplayPreferences, su
 import { buildLabel } from "@/lib/release-info";
 import { revealCurrent } from "@/lib/reveal-current";
 import { SITE_TABS, siteTabFor, type SiteTabId } from "@/lib/site-nav";
+import { TUNE_TAB_ICONS } from "@/components/tune-tab-icons";
 
 const icons: Record<SiteTabId, LucideIcon> = { listen: Headphones, tune: SlidersHorizontal, library: Library, you: UserRound };
 
@@ -31,6 +32,7 @@ export default function AppShell({ children, helpControl, helpPanel, privateComp
 }) {
   const pathname = usePathname() || "/";
   const [modalOpen, setModalOpen] = useState(false);
+  const [syncSlot, setSyncSlot] = useState<HTMLElement | null>(null);
   const shell = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLElement>(null);
   const here = (href: string, search: string) => {
@@ -69,10 +71,10 @@ export default function AppShell({ children, helpControl, helpPanel, privateComp
 
   // Plain links: every section loads fresh, so a player never keeps running behind another page.
   const tabs = (className: string, label: string, search: string) => { const active = siteTabFor(pathname, search); return <nav className={className} aria-label={label} inert={modalOpen}>
-    {SITE_TABS.map(tab => { const Icon = icons[tab.id]; return <a key={tab.id} href={tab.href} aria-current={active === tab.id ? "page" : undefined}><Icon size={20} aria-hidden="true"/><span>{tab.label}</span></a>; })}
+    {SITE_TABS.map(tab => { const Icon = icons[tab.id]; return <a key={tab.id} data-tab={tab.id} href={tab.href} aria-current={active === tab.id ? "page" : undefined}><Icon size={22} aria-hidden="true"/><span>{tab.label}</span></a>; })}
   </nav>; };
   const subnav = (search: string) => { const section = SITE_TABS.find(tab => tab.id === siteTabFor(pathname, search)); return section && section.items.length > 0 && <nav className="yy-subnav" ref={revealCurrent} aria-label={`${section.label} pages`}>
-    {section.items.map(item => <a key={item.href} href={item.href} aria-current={here(item.href, search) ? "page" : undefined}>{item.label}</a>)}
+    {section.items.map(item => <a key={item.href} href={item.href} aria-current={here(item.href, search) ? "page" : undefined}>{TUNE_TAB_ICONS[item.href]}{item.label}</a>)}
   </nav>; };
   const withSearch = (render: (search: string) => ReactNode) => <Suspense fallback={render("")}><WithSearch>{render}</WithSearch></Suspense>;
 
@@ -87,11 +89,11 @@ export default function AppShell({ children, helpControl, helpPanel, privateComp
             <img src={`/brand-mark.svg?v=${buildLabel}`} alt="" width="28" height="28"/><span>YinYang EQ</span>
           </a>
           {withSearch(search => tabs("yy-tabs", "Sections", search))}
-          <div className="yy-bar-end"><SiteDataMenu pathname={pathname}/>{helpControl}</div>
+          <div className="yy-bar-end"><span className="yy-sync-slot" ref={setSyncSlot}/><SiteDataMenu pathname={pathname}/>{helpControl}</div>
         </div>
         {withSearch(subnav)}
       </header>
-      {!privateComparison && pathname !== "/account-sync" && <div className="alpha-sync-region" inert={modalOpen}><AccountAutoSync/></div>}
+      {!privateComparison && pathname !== "/account-sync" && <div className="alpha-sync-region" inert={modalOpen}><AccountAutoSync slot={syncSlot}/></div>}
       <div id="alpha-content" className="alpha-route-content" tabIndex={-1}>{helpPanel}{children}</div>
     </div>
     {withSearch(search => tabs("yy-tabbar", "Sections", search))}

@@ -1,10 +1,10 @@
 /** Per-browser display preferences. Not in the Sync allowlist; cleared with other yinyang-* site data. */
-export type DisplayPreferences = { motion: "auto" | "reduced"; welcomeFlights: boolean; singleKeyShortcuts: boolean; shortcutScope: "everywhere" | "player" | "off"; navigation: "sidebar" | "topbar"; siteTheme: "dark" | "light" };
+export type DisplayPreferences = { motion: "auto" | "reduced"; welcomeFlights: boolean; singleKeyShortcuts: boolean; shortcutScope: "everywhere" | "player" | "off"; siteTheme: "dark" | "light" };
 
 const KEY = "yinyang-display-preferences";
 export const DISPLAY_PREFERENCES_EVENT = "yinyang-display-preferences";
 let volatileSnapshot: string | null = null;
-const defaults: DisplayPreferences = { motion: "auto", welcomeFlights: false, singleKeyShortcuts: true, shortcutScope: "everywhere", navigation: "sidebar", siteTheme: "dark" };
+const defaults: DisplayPreferences = { motion: "auto", welcomeFlights: false, singleKeyShortcuts: true, shortcutScope: "everywhere", siteTheme: "dark" };
 
 /** Raw stored string; a stable primitive snapshot for useSyncExternalStore. */
 export function displayPreferencesSnapshot() {
@@ -19,7 +19,6 @@ export function parseDisplayPreferences(raw: string): DisplayPreferences {
       welcomeFlights: saved.welcomeFlights === true,
       singleKeyShortcuts: saved.singleKeyShortcuts !== false,
       shortcutScope: saved.shortcutScope === "player" || saved.shortcutScope === "off" ? saved.shortcutScope : "everywhere",
-      navigation: saved.navigation === "topbar" ? "topbar" : "sidebar",
       // The retired `theme` key stays ignored; only choices made with the restored picker apply.
       siteTheme: saved.siteTheme === "light" ? "light" : "dark",
     };

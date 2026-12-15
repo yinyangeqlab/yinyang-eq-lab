@@ -9,11 +9,16 @@ const wavePalette = {
   B: { left: ['#3a7197', '#59b8ff'], right: ['#486f99', '#90d2ff'] },
 };
 
+// The choice unlocks when Play is first pressed, so nobody picks a sound before hearing one. A sound is only
+// A or B until its button has been pressed. Then the button and the announcements name its EQ.
+const sideNames = { A: 'more bass, less treble', B: 'less bass, more treble' };
+
 /** Mount one listening desk and release its audio on route changes. */
 export function mountSample(root) {
   const listeners = new AbortController();
   const sides = ['A', 'B'];
   const buttons = [...root.querySelectorAll('[data-side]')];
+  const desk = root.querySelector('#sample');
   const transport = root.querySelector('#transport');
   const seek = root.querySelector('#seek');
   const canvas = root.querySelector('#sample .rail canvas');
@@ -31,10 +36,8 @@ export function mountSample(root) {
   const waveColumns = Object.fromEntries(sides.map(side =>
     [side, new Int8Array(Uint8Array.from(atob(sampleWaveform[side]), c => c.charCodeAt(0)).buffer)]));
   const layers = { key: '', rest: null, played: null };
-  // The reveal unlocks after each sound has played for at least a second.
-  const heardFor = 1;
-  const heard = new Set();
-  let sideSince = 0, revealJustUnlocked = false;
+  const named = new Set();
+  let revealJustUnlocked = false, choiceJustUnlocked = false;
   let selected = null;
   let context, output, decoded, startedAt = 0, offset = 0, ticket = 0, frame = 0;
   let voices = [];
@@ -49,22 +52,18 @@ export function mountSample(root) {
     transport.toggleAttribute('data-playing', active());
     for (const button of buttons) {
       const chosen = selected === button.dataset.side;
-      button.setAttribute('aria-pressed', String(chosen));
+      // Playing is not choosing: the sound that is on gets a mark, and only a pressed button counts as the choice.
+      button.toggleAttribute('data-sounding', chosen);
+      button.setAttribute('aria-pressed', String(chosen && named.has(button.dataset.side)));
+      button.toggleAttribute('data-named', named.has(button.dataset.side));
     }
     status.classList.toggle('sr-only', !errorMessage);
-    status.textContent = errorMessage ?? ((active() ? 'Playing Sound ' + selected + '.'
+    status.textContent = errorMessage ?? ((active() ? 'Playing ' + (named.has(selected) ? 'with ' + sideNames[selected] : 'sound ' + selected) + '.'
       : pending ? 'Loading preview.' : selected ? 'Preview paused.' : '')
-      + (revealJustUnlocked ? ' You’ve heard both sounds. Show what changed is below the sound buttons.' : ''));
+      + (choiceJustUnlocked && active() ? ' You can now choose Prefer A or Prefer B.' : '')
+      + (revealJustUnlocked ? ' Show what changed is below the sound buttons.' : ''));
     revealJustUnlocked = false;
-  }
-  function noteHeard() {
-    if (!active() || !selected || context.currentTime - sideSince < heardFor || heard.has(selected)) return;
-    heard.add(selected);
-    if (heard.size === sides.length && revealToggle?.hidden) {
-      revealToggle.hidden = false;
-      revealJustUnlocked = true;
-      renderControls();
-    }
+    if (active()) choiceJustUnlocked = false;
   }
   // Draw one side's rest and played waveforms once per size, then composite them each frame.
   function waveLayers(side, w, h, ratio) {
@@ -163,7 +162,6 @@ export function mountSample(root) {
     return lit;
   }
   function tick(now = performance.now()) {
-    noteHeard();
     updateLevels(now);
     paint();
     if (active()) frame = requestAnimationFrame(tick);
@@ -180,7 +178,6 @@ export function mountSample(root) {
   }
   function stopVoices() {
     if (!active()) return;
-    noteHeard();
     offset = current();
     const now = context.currentTime;
     for (const { source, gain } of voices) {
@@ -206,8 +203,15 @@ export function mountSample(root) {
     const step = now => { if (!active() && updateLevels(now) && ++frames < 90) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
+  function unlock() {
+    if (!desk.hasAttribute('data-locked')) return;
+    desk.removeAttribute('data-locked');
+    for (const control of [...buttons, seek]) control.disabled = false;
+    choiceJustUnlocked = true;
+  }
   async function play() {
     if (pending || active()) return;
+    unlock();
     const request = ++ticket;
     pending = true;
     selected ??= 'A';
@@ -227,7 +231,7 @@ export function mountSample(root) {
       const [, buffers] = await Promise.all([context.resume(), load()]);
       if (request !== ticket) return;
       length = buffers[0].duration;
-      startedAt = sideSince = context.currentTime;
+      startedAt = context.currentTime;
       voices = buffers.map((buffer, i) => {
         const source = context.createBufferSource(), gain = context.createGain();
         source.buffer = buffer;
@@ -244,15 +248,18 @@ export function mountSample(root) {
     } catch {
       if (request !== ticket) return;
       pause();
-      renderControls('The preview couldn’t play. Select either sound to try again.');
+      renderControls('The preview couldn’t play. Press play to try again.');
     }
   }
   function choose(side) {
-    noteHeard();
     selected = side;
+    named.add(side);
+    if (revealToggle?.hidden) {
+      revealToggle.hidden = false;
+      revealJustUnlocked = true;
+    }
     if (pending) { renderControls(); return; }
     if (!active()) { void play(); return; }
-    sideSince = context.currentTime;
     voices.forEach(({gain}, i) => {
       gain.gain.setTargetAtTime(sides[i] === side ? 1 : 0, context.currentTime, .013);
     });

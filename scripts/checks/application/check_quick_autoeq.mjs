@@ -1,0 +1,20 @@
+// Quick AutoEQ: the formats it offers, and the EQ text YYEQ PhoneEQ receives.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+const read = path => fs.readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
+const nav = read("site/lib/site-nav.ts"), quick = read("site/app/preference-tuning/quick-autoeq.tsx"), session = read("site/components/tuning-session.tsx");
+const link = read("site/components/phone-eq-link.tsx"), grants = read("site/app/api/companion/grants/route.ts"), formats = read("site/lib/platform-eq-export.ts");
+assert.match(nav, /label: "Tune", href: "\/preference-tuning\/quick"/, "Tune opens on Quick AutoEQ");
+assert.ok(nav.indexOf('"Quick AutoEQ"') < nav.indexOf('"Guided personal EQ"'), "Quick AutoEQ is the first Tune page");
+assert.match(session, /quick=\{quick\}/, "The quick page shares the editor, so music and the result carry over");
+assert.match(quick, /Object\.entries\(EXPORT_DESTINATIONS\)/, "Every export format is offered");
+for (const id of ["txt", "equalizerapo", "peace", "easy-effects-json", "easyeffects", "soundsource", "apomac", "qudelix", "phone-eq"]) assert.match(formats, new RegExp(`^  "?${id}"?: "`, "m"), `${id} is a format`);
+assert.match(quick, /contents: match \? "both" : "main"/, "A left and right match is included when the measurements have both sides");
+assert.match(quick, /onRecordedDownload: onDownload/, "Downloads go through the editor's agreement and record");
+assert.match(link, /navigator\.share\(\{ title: eq\.name, text: phoneEqText\(eq\) \}\)/, "PhoneEQ receives text, which is what its share target reads");
+const get = grants.slice(grants.indexOf("export async function GET"), grants.indexOf("export async function POST"));
+assert.match(get, /accountSyncIdentity\(request\)/, "Linked phones are shown only to their own account");
+assert.match(get, /g\.subject_id=\?/);
+assert.doesNotMatch(get, /SELECT[^`]*(challenge|session_hash AS|access_hash AS)/, "No link secret leaves the server");
+assert.doesNotMatch(get, /INSERT|UPDATE|DELETE/, "Looking for a phone changes nothing");
+console.log("PASS Quick AutoEQ: default Tune page, every format, channel match, recorded downloads, PhoneEQ text and private phone lookup.");

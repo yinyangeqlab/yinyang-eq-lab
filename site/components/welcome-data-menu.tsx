@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { Database, Image as ImageIcon, Keyboard, Laptop, Moon, Settings, ShieldCheck, Smartphone, Sun } from "lucide-react";
+import { Database, Image as ImageIcon, Keyboard, Laptop, Megaphone, Moon, Settings, ShieldCheck, Smartphone, Sun } from "lucide-react";
 import { displayPreferencesSnapshot, parseDisplayPreferences, subscribeDisplayPreferences, writeDisplayPreferences } from "@/lib/display-preferences";
+import { buildLabel } from "@/lib/release-info";
+import { markUpdateSeen, startUpdateNotice, subscribeUpdateNotice, updateIsNew } from "@/lib/update-notice";
 import "./welcome-data-menu.css";
 
 // The update242 settings button, grouped, with the coloured icon tiles of the earlier data menu.
@@ -16,6 +18,7 @@ const groups = [
     { href: "/privacy", label: "Privacy notice", Icon: ShieldCheck, color: "green" },
   ] },
   { heading: "Help", links: [
+    { href: "/version", label: "What\u2019s new", Icon: Megaphone, color: "mint" },
     { href: "/shortcuts", label: "Help & hotkeys", Icon: Keyboard, color: "amber" },
   ] },
   { heading: "Downloads", links: [
@@ -33,6 +36,8 @@ export default function SiteDataMenu({ pathname }: { pathname: string }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const preferences = parseDisplayPreferences(useSyncExternalStore(subscribeDisplayPreferences, displayPreferencesSnapshot, () => "{}"));
   const theme = preferences.siteTheme;
+  const fresh = useSyncExternalStore(subscribeUpdateNotice, updateIsNew, () => false);
+  useEffect(() => { if (pathname === "/version") markUpdateSeen(); else startUpdateNotice(); }, [pathname]);
 
   useEffect(() => {
     const details = menu.current;
@@ -56,12 +61,13 @@ export default function SiteDataMenu({ pathname }: { pathname: string }) {
     };
   }, [pathname]);
 
-  return <details ref={menu} className="site-settings-menu">
-    <summary aria-label="Settings" title="Settings" aria-controls="site-settings-panel"><Settings aria-hidden="true" /></summary>
+  // Closing the menu counts as having seen the update it announced.
+  return <details ref={menu} className="site-settings-menu" onToggle={event => { if (!event.currentTarget.open) markUpdateSeen(); }}>
+    <summary aria-label={fresh ? "Settings, new update" : "Settings"} title="Settings" aria-controls="site-settings-panel"><Settings aria-hidden="true" />{fresh && <span className="site-settings-dot" aria-hidden="true" />}</summary>
     <div id="site-settings-panel" className="site-settings-panel">
       {/* Per-browser, like the other display preferences; not part of account Sync. */}
-      <section aria-label="Theme">
-        <p className="site-settings-group" aria-hidden="true">Theme</p>
+      <section aria-label="Display">
+        <p className="site-settings-group" aria-hidden="true">Display</p>
         <fieldset className="site-theme-picker">
           <legend className="sr-only">Theme</legend>
           <div className="site-theme-options">
@@ -72,6 +78,9 @@ export default function SiteDataMenu({ pathname }: { pathname: string }) {
             </label>)}
           </div>
         </fieldset>
+        {/* The system's reduced-motion setting always applies, whatever is chosen here. */}
+        <label className="site-motion-option"><input type="checkbox" checked={preferences.motion === "reduced"}
+          onChange={event => writeDisplayPreferences({ motion: event.target.checked ? "reduced" : "auto" })} />Pause motion</label>
       </section>
       {groups.map(({ heading, links }) => <section key={heading} aria-label={heading}>
         <p className="site-settings-group" aria-hidden="true">{heading}</p>
@@ -80,6 +89,7 @@ export default function SiteDataMenu({ pathname }: { pathname: string }) {
             {/* Full document navigation keeps the listening pages' unsaved-work prompts. */}
             <a className="site-settings-link" href={href} aria-current={pathname === href ? "page" : undefined}>
               <Icon className="welcome-settings-link-icon" data-color={color} aria-hidden="true" />{label}
+              {href === "/version" && <small className="site-settings-update" data-new={fresh || undefined}>{fresh ? "New: " : ""}{buildLabel}</small>}
             </a>
           </li>)}
         </ul>

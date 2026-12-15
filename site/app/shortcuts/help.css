@@ -1,0 +1,56 @@
+/* Help & hotkeys page. The three report buttons stay in one row at every width, with no outline: a soft surface shows
+   they can be pressed. */
+.alpha-help-page { --help-panel: #13211f; }
+[data-site-theme="light"] .alpha-help-page { --help-panel: #e3ebea; }
+
+.alpha-help-page :is(p, li, dt, dd, .alpha-help-table, .alpha-display-preferences label span) { font-size: 16px; line-height: 1.6; }
+.alpha-help-page :is(.alpha-display-preferences label strong, .alpha-shortcut-scope-choice select) { font-size: 16px; }
+.alpha-help-page .alpha-help-table :is(th, td) { font-size: 16px; line-height: 1.5; }
+@media (max-width: 720px) { .alpha-help-page .alpha-help-table :is(th, td) { font-size: 15px; } }
+.alpha-help-page kbd { font-size: 14px; }
+.alpha-help-page .sound-guide { font-size: 16px; }
+.alpha-help-page .sound-guide ol { margin: 0 0 16px; padding-left: 1.6em; list-style: decimal; }
+.alpha-help-page .sound-guide p { margin-bottom: 12px; }
+
+.alpha-help-page .help-report { scroll-margin-top: 72px; }
+.alpha-help-page .help-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.alpha-help-page .help-actions li { display: grid; margin: 0; scroll-margin-top: 72px; }
+.alpha-help-page .help-action {
+  display: grid;
+  grid-template: "icon title" auto "icon text" 1fr / auto minmax(0, 1fr);
+  gap: 4px 14px;
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--help-panel);
+  color: var(--yy-text);
+  text-decoration: none;
+  transition: background-color .16s;
+}
+.alpha-help-page .help-action-icon { grid-area: icon; width: 26px; height: 26px; color: var(--yy-accent); }
+.alpha-help-page .help-action strong { grid-area: title; font-size: 18px; font-weight: 600; line-height: 1.4; color: var(--yy-text); }
+.alpha-help-page .help-action > span { grid-area: text; line-height: 1.5; color: color-mix(in srgb, var(--yy-text) 70%, var(--yy-text-dim)); }
+.alpha-help-page .help-action:hover { background: color-mix(in srgb, var(--yy-accent) 16%, var(--help-panel)); }
+.alpha-help-page .help-action:active { background: color-mix(in srgb, var(--yy-accent) 24%, var(--help-panel)); }
+.alpha-help-page .help-action:focus-visible { outline: 3px solid #ffe2a6; outline-offset: 3px; }
+[data-site-theme="light"] .alpha-help-page .help-action:focus-visible { outline-color: var(--yy-accent); }
+/* Narrow: the icon sits above its words. On phones the name alone fits, so the second line goes. */
+@media (max-width: 760px) {
+  .alpha-help-page .help-action { grid-template: "icon" auto "title" auto "text" 1fr / minmax(0, 1fr); gap: 8px; justify-items: center; padding: 16px 10px; text-align: center; }
+  .alpha-help-page .help-action strong { font-size: 16px; line-height: 1.35; }
+}
+@media (max-width: 560px) {
+  .alpha-help-page .help-actions { gap: 8px; }
+  .alpha-help-page .help-action { align-content: center; padding: 14px 6px; }
+  .alpha-help-page .help-action > span { display: none; }
+}
+.alpha-help-page .help-public { max-width: 73ch; margin: 18px 0 0; }
+.alpha-help-page .help-public strong { color: var(--yy-text); }
+
+.alpha-help-page .help-more { display: grid; margin: 0; }
+.alpha-help-page .help-more > div { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); gap: 4px 20px; align-items: center; padding: 6px 0; border-top: 1px solid var(--reading-rule); }
+.alpha-help-page .help-more > div:first-child { border-top: 0; }
+.alpha-help-page .help-more dt { font-weight: 600; color: var(--yy-text); }
+.alpha-help-page .help-more dd { display: flex; flex-wrap: wrap; gap: 0 22px; margin: 0; }
+.alpha-help-page .help-more a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; }
+@media (max-width: 640px) { .alpha-help-page .help-more > div { grid-template-columns: minmax(0, 1fr); padding: 12px 0 6px; } }
+@media (prefers-reduced-motion: reduce) { .alpha-help-page .help-action { transition: none; } }

@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "edb60ddf3b9c9493a4b2f14a7ddbcd1760f6907a",
+  "baselineCommit": "e94ebbbcd53dfe0303903d9c7a1c0fd5973c049d",
   "cpuLimitMs": 5000,
   "documentationFiles": [
     {
@@ -7,19 +7,19 @@
       "sha256": "bf2fae56c0d9e5372dfea2875100e2cc4802f918a7f709e8d2050ebac7c7f085"
     }
   ],
-  "evidence": "docs/releases/update264-verification.json",
+  "evidence": "docs/releases/update265-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "release/update-264",
+    "branch": "release/update-265",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "e94ebbbcd53dfe0303903d9c7a1c0fd5973c049d",
+    "implementationCommit": "0fdbf794ec80463e3116f7ca536b4077f8ec89a8",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update264-publication.json",
+    "publicationEvidence": "docs/releases/update265-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publishedSourceCommit": "46d1090714a7c1ae832f5f400d8f6664210ed3e9",
+    "publishedSourceCommit": "c7a4889c9cb4ee66c11715ad4c78950f8631a59b",
     "pushed": true,
-    "releaseTag": "update264",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update264",
+    "releaseTag": "update265",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update265",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -58,22 +58,22 @@
     "nextScheduledRunMayRefuseBaselineMismatch": false,
     "previousSchemaUpdate": 232,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 264,
-    "sourceBaselineVerifiedAt": "2026-12-15T05:04:11Z",
+    "sourceBaselineUpdate": 265,
+    "sourceBaselineVerifiedAt": "2026-12-15T13:15:53Z",
     "sourceOnlyHandoverPending": false,
-    "update264SourceOnlyHandover": {
+    "update265SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update264-recovery-verification.json",
+      "evidence": "docs/releases/update265-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "Target leaderboards give places only within groups of targets that blind tests have connected, with a note when results form separate groups. The private research tools gain eligibility-based Community evidence with a fixed method identity, the registered private v2 analyses report, a bounded activity summary with contiguous history and two-minute expiry, and a draft validation study. Community public results stay off (publicReady false). The Version page links update263 to its GitHub release and exact source commit.",
+  "scope": "When every event loaded in the owner activity panel has expired after a refresh reached its page limit, the panel says activity returns after the next successful refresh, instead of pointing to the absent older-activity button. Only the choice between two existing messages changed. The Version page links update264 to its GitHub release and exact source commit.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "release/update-264",
-  "sourceCommit": "e94ebbbcd53dfe0303903d9c7a1c0fd5973c049d",
-  "update": 264,
-  "verifiedAt": "2026-12-15T03:37:30.894874Z",
+  "sourceBranch": "release/update-265",
+  "sourceCommit": "0fdbf794ec80463e3116f7ca536b4077f8ec89a8",
+  "update": 265,
+  "verifiedAt": "2026-12-15T12:28:16.410916Z",
   "version": "0.2.0-beta.1"
 }

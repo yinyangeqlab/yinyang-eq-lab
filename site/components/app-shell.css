@@ -20,16 +20,33 @@
 
 /* min-width and overflow are a last resort: if the labels still outgrow the bar, the tabs scroll inside it
    instead of pushing the whole page sideways. */
-.yy-tabs { display: none; gap: var(--yy-space-1); margin-inline: auto; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 4px; margin-block: -4px; } /* the padding keeps the 4px focus ring inside the scroll box */
+.yy-tabs { display: none; gap: var(--yy-space-1); margin-inline: auto; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 12px; margin-block: -12px; } /* the padding keeps the focus ring and the hover glow inside the scroll box, which would cut them off square */
 .yy-tabs a { flex: none; }
-.yy-tabs a, .yy-tabbar a { display: flex; align-items: center; justify-content: center; gap: var(--yy-space-2); color: var(--yy-text-dim); text-decoration: none; font: 600 var(--yy-text-sm) / 1 var(--yy-font); }
+.yy-tabs a, .yy-tabbar a { display: flex; align-items: center; justify-content: center; gap: var(--yy-space-2); color: var(--yy-text-dim); text-decoration: none; font: 600 var(--yy-text-md) / 1 var(--yy-font); }
 .yy-tabs a { min-height: var(--yy-control); padding: 0 var(--yy-space-4); border-radius: var(--yy-radius-pill); }
-.yy-tabs a:hover { color: var(--yy-text); }
+/* Pointing at a section: a soft mint glow, and its icon moves once. */
+@media (hover: hover) {
+  /* Most of the light is inside the pill, so it keeps the pill's shape; the outer part fades out within the bar. */
+  .yy-tabs a { --tab-glow: inset 0 0 14px color-mix(in srgb, var(--yy-accent) 26%, transparent), 0 0 10px color-mix(in srgb, var(--yy-accent) 24%, transparent); }
+  .yy-tabs a:hover { color: var(--yy-accent); background: color-mix(in srgb, var(--yy-accent) 13%, transparent); box-shadow: var(--tab-glow); }
+  .yy-tabs a[aria-current="page"]:hover { box-shadow: inset 0 0 0 1px var(--yy-accent), var(--tab-glow); }
+}
+.yy-tabs a { transition: color .18s ease, background-color .18s ease, box-shadow .18s ease; }
+.yy-tabs a[data-tab="listen"] { --tab-move: rotate(-11deg) scale(1.12); }
+.yy-tabs a[data-tab="tune"] { --tab-move: translateX(3px) scale(1.12); }
+.yy-tabs a[data-tab="library"] { --tab-move: rotate(9deg) scale(1.12); }
+.yy-tabs a[data-tab="you"] { --tab-move: translateY(-3px) scale(1.12); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion=reduced]) .yy-tabs a:hover svg { animation: yy-tab-move .5s ease-in-out; }
+}
+@media (prefers-reduced-motion: reduce) { .yy-tabs a { transition: none; } }
+:root[data-motion=reduced] .yy-tabs a { transition: none; }
+@keyframes yy-tab-move { 45% { transform: var(--tab-move); } }
 .yy-tabs a[aria-current="page"] { background: var(--yy-glass-strong); color: var(--yy-text); box-shadow: inset 0 0 0 1px var(--yy-line-strong); }
 .yy-brand:focus-visible, .yy-tabs a:focus-visible, .yy-tabbar a:focus-visible, .yy-subnav a:focus-visible { outline: none; box-shadow: var(--yy-focus); }
 
 .yy-subnav { display: flex; gap: var(--yy-space-1); padding: 0 clamp(var(--yy-space-2), 3vw, var(--yy-space-8)) var(--yy-space-2); overflow-x: auto; scrollbar-width: none; }
-.yy-subnav a { flex: none; display: flex; align-items: center; min-height: 36px; padding: 0 var(--yy-space-3); border-radius: var(--yy-radius-pill); color: var(--yy-text-dim); text-decoration: none; font: 500 var(--yy-text-sm) / 1 var(--yy-font); }
+.yy-subnav a { flex: none; display: flex; align-items: center; gap: var(--yy-space-2); min-height: 36px; padding: 0 var(--yy-space-3); border-radius: var(--yy-radius-pill); color: var(--yy-text-dim); text-decoration: none; font: 500 var(--yy-text-sm) / 1 var(--yy-font); }
 .yy-subnav a[aria-current="page"] { color: var(--yy-text); background: var(--yy-glass-strong); box-shadow: inset 0 0 0 1px var(--yy-line-strong); font-weight: 650; }
 
 .yy-tabbar {
@@ -40,7 +57,7 @@
   backdrop-filter: blur(var(--yy-blur)); -webkit-backdrop-filter: blur(var(--yy-blur));
   font-family: var(--yy-font);
 }
-.yy-tabbar a { flex-direction: column; gap: 3px; min-height: 56px; font-size: var(--yy-text-xs); }
+.yy-tabbar a { flex-direction: column; gap: 3px; min-height: 56px; font-size: var(--yy-text-sm); }
 /* Colour alone does not mark the current section: it is also bolder and carries a bar along its top edge. */
 .yy-tabbar a[aria-current="page"] { color: var(--yy-accent); font-weight: 750; box-shadow: inset 0 3px 0 -1px var(--yy-accent); }
 
@@ -51,6 +68,26 @@
 }
 @media (width >= 45em) {
   .yy-tabs { display: flex; }
+  /* Equal space on both sides keeps the sections in the middle of the page, whatever the logo and buttons need. */
+  .yy-bar-row { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); }
+  .yy-brand { justify-self: start; }
+  .yy-subnav { justify-content: safe center; }
   .yy-tabbar { display: none; }
 }
+/* Between the phone layout and a full-width bar, the sections sit closer together. */
+@media (45em <= width < 56em) { .yy-tabs a { padding-inline: var(--yy-space-2); } }
+
+/* Account sync at a glance, beside Settings: a tick, turning arrows while it works, amber when it needs a look.
+   The strip under the bar appears only for that last one (account-auto-sync.tsx). */
+.yy-sync-slot { display: contents; }
+.yy-sync { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; color: var(--yy-text-dim); }
+.yy-sync svg { width: 20px; height: 20px; }
+.yy-sync:hover { color: var(--yy-accent); background: color-mix(in srgb, var(--yy-accent) 13%, transparent); }
+.yy-sync:focus-visible { outline: none; box-shadow: var(--yy-focus); }
+.yy-sync[data-state="attention"] { color: #ffc46b; }
+[data-site-theme="light"] .yy-sync[data-state="attention"] { color: #8a5a00; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion=reduced]) .yy-sync[data-state="working"] svg { animation: yy-sync-turn 1.4s linear infinite; }
+}
+@keyframes yy-sync-turn { to { transform: rotate(360deg); } }
 @media print { .yy-bar, .yy-tabbar { display: none !important; } }

@@ -723,12 +723,23 @@ const update264Changes = [
   "The private research tools gain a registered analysis report and a steadier live activity panel. Community results stay off.",
 ] as const;
 
-export const candidateChanges = [
+const update265Changes = [
   "When everything loaded in the private activity panel has expired, it now says activity returns after the next refresh, instead of pointing to a button that isn't there. Based on update264.",
 ] as const;
 
+export const candidateChanges = [
+  "Tune opens on the new Quick AutoEQ. Choose your headphones and a target sound, see your headphones, the target and the match on one graph, then save the EQ and download it for your app. The best of 20 fits is picked for you, and you can compare the others.",
+  "Quick AutoEQ makes a left and right channel match when your measurements have both sides. On Android, an EQ can open straight in YYEQ PhoneEQ. For YYEQ 5K, the page shows whether your phone is linked and how to load the EQ through Sync.",
+  "Advanced tuning (formerly Personal EQ tuning) is rebuilt to fit one computer screen. Graph, music and headphones are tabs on the left, the sound controls are tabs on the right, and the player stays along the bottom. Based on update265.",
+  "A new sound wheel changes bass, ear gain and treble together. Marks show how close those three controls can bring your starting sound to YinYang EQ, PEQdB Diamond and Harman.",
+  "In Advanced tuning, one switch at the top plays No EQ, AutoEQ or your adjustments. The graph shows your headphones and the AutoEQ from the start.",
+  "The Tune pages have their own animated icons.",
+  "The homepage has a clearer introduction, larger pictures of each tool and a player that fits more screen sizes. The top bar, footer and Help page are redesigned to match.",
+] as const;
+
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 265, date: "2026-12-15", title: "Clearer message in the private activity panel", changes: candidateChanges },
+  { update: 266, date: "2026-12-15", title: "Quick AutoEQ, and tuning on one screen", changes: candidateChanges },
+  { update: 265, date: "2026-12-15", title: "Clearer message in the private activity panel", changes: update265Changes, github: { commit: "c7a4889c9cb4ee66c11715ad4c78950f8631a59b", releaseTag: "update265" } },
   { update: 264, date: "2026-12-14", title: "Leaderboard places within compared groups", changes: update264Changes, github: { commit: "46d1090714a7c1ae832f5f400d8f6664210ed3e9", releaseTag: "update264" } },
   { update: 263, date: "2026-12-14", title: "Account and Tune pages in the site's look", changes: update263Changes, github: { commit: "6e575455852da2d786b1acaffd878ee86790bb62", releaseTag: "update263" } },
   { update: 262, date: "2026-12-13", title: "IEM Measurement Guide Revision 04", changes: update262Changes, github: { commit: "9d89911e3316c83c5b3ed56bbcacc3a2f9cb1da6", releaseTag: "update262" } },

@@ -370,17 +370,13 @@
 [data-site-theme="light"] .headphone-type-switch button.active {
   color: var(--workbench-ink);
 }
-[data-site-theme="light"] .account-sync-status.account-sync-status,
-[data-site-theme="light"] .account-sync-status.account-sync-status.is-matched {
+[data-site-theme="light"] .account-sync-status.account-sync-status {
   background: var(--workbench-soft);
   border-color: var(--workbench-line);
   color: var(--workbench-muted);
 }
-[data-site-theme="light"] .account-sync-status.account-sync-status :is(a, .sync-activity, .account-sync-check, .account-sync-dismiss) {
+[data-site-theme="light"] .account-sync-status.account-sync-status a {
   color: var(--workbench-teal);
-}
-[data-site-theme="light"] .account-sync-status.account-sync-status .account-sync-dismiss:hover {
-  background: var(--workbench-selected);
 }
 [data-site-theme="light"] :is(.vote-data-review-link, .saved-measurements-link) {
   background: var(--workbench-surface);
@@ -452,9 +448,12 @@
 }
 [data-site-theme="light"] :is(.site-settings-menu > summary, .site-settings-panel a) { color: var(--site-light-ink); }
 [data-site-theme="light"] :is(.site-settings-menu > summary:hover, .site-settings-menu[open] > summary, .site-settings-panel a:is(:hover, :focus-visible, [aria-current=page])) {
+  color: var(--site-light-accent);
   background: var(--site-light-hover);
 }
 [data-site-theme="light"] .site-settings-panel section + section { border-color: var(--site-light-line); }
+[data-site-theme="light"] .site-motion-option { color: var(--site-light-ink); }
+[data-site-theme="light"] .site-motion-option:hover { background: var(--site-light-hover); }
 [data-site-theme="light"] .site-theme-options { border-color: var(--site-light-line); }
 [data-site-theme="light"] .welcome-settings-link-icon { background: var(--workbench-teal-wash); color: var(--workbench-teal); }
 [data-site-theme="light"] .welcome-settings-link-icon[data-color=blue] { background: var(--workbench-blue-wash); color: var(--workbench-blue); }
@@ -525,8 +524,8 @@
 [data-site-theme="light"] .alpha-help-table th { color: var(--site-light-accent); }
 [data-site-theme="light"] .alpha-help-page kbd { border-color: #94acb0; background: var(--site-light-soft); color: var(--site-light-ink); }
 [data-site-theme="light"] .alpha-help-card { border-color: var(--site-light-line); background: var(--site-light-surface); }
-[data-site-theme="light"] .alpha-display-preferences :is(label, .alpha-navigation-style) { border-color: var(--site-light-line); }
-[data-site-theme="light"] .alpha-display-preferences :is(label strong, .alpha-navigation-style legend) { color: var(--site-light-ink); }
+[data-site-theme="light"] .alpha-display-preferences label { border-color: var(--site-light-line); }
+[data-site-theme="light"] .alpha-display-preferences label strong { color: var(--site-light-ink); }
 [data-site-theme="light"] .alpha-display-preferences label span { color: var(--site-light-muted); }
 [data-site-theme="light"] .alpha-display-preferences input { accent-color: var(--site-light-accent); }
 [data-site-theme="light"] .alpha-shortcut-scope-choice select { color-scheme: light; border-color: #7d969c; background: var(--site-light-surface); color: var(--site-light-ink); }

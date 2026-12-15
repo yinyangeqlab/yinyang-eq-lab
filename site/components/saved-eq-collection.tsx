@@ -3,6 +3,7 @@ import { blindEqHref } from "@/lib/blind-eq";
 import { PERSONAL_AREA_TITLE } from "@/lib/personal-area";
 import Link from "next/link";
 import CompanionPresetHistory from "./companion-preset-history";
+import { OpenInPhoneEq } from "./phone-eq-link";
 import LibraryEqUpload from "./library-eq-upload";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -101,6 +102,7 @@ export default function SavedEqCollection({ measurements, onUpdate, onSetAutomat
           <div className="saved-eq-actions">
             <Link className="saved-eq-try" aria-label={`Try ${eq.name} in Tuning`} href={`/preference-tuning#saved-eq=${encodeURIComponent(eq.id)}`} prefetch={false}>Try in Tuning</Link>
             <button type="button" onClick={() => act(() => downloadLocalFile("saved-eq.txt", `# ${eq.name.replace(/[\r\n]/g, " ")}\n# EQ only; channel match is a separate download.\nPreamp: ${eq.preamp} dB\n${eq.filters.map((f, i) => `Filter ${i + 1}: ON ${f.type || "PK"} Fc ${f.hz} Hz Gain ${f.gain} dB Q ${f.q}`).join("\n")}\n`, "text/plain"), "EQ settings downloaded.")}>Download EQ TXT</button>
+            <OpenInPhoneEq eq={{ name: eq.name, filters: eq.filters, preamp: eq.preamp, match: eq.channelMatch }}/>
             <button type="button" onClick={() => act(() => removeLibraryEq(eq.id), `EQ deleted from ${PERSONAL_AREA_TITLE}, Tuning and Music library.`)}>Delete EQ</button>
           </div>
           {eq.channelMatch && matchDownloads(eq.channelMatch, eq.name)}

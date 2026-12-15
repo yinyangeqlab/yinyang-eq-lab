@@ -2,6 +2,7 @@
 import {useEffect,useState} from 'react';
 import {setAccountSyncActivity} from '@/lib/account-sync-activity';
 import {SyncActivityIndicator,useAccountSyncActivity} from '@/components/account-sync-activity';
+import SyncStatusIcon from '@/components/sync-status-icon';
 import {usePathname} from 'next/navigation';
 import './account-auto-sync.css';
 import {readAccountState,writeAccountState} from '@/lib/account-sync-transfer.mjs';
@@ -10,11 +11,9 @@ import {accountDataDigest} from '@/lib/device-sync.mjs';
 import {captureAccountValues,applyAccountValues,mergeAccountValues,validateAccountValues} from '@/lib/account-sync.mjs';
 type State={segmented?:boolean;enabled?:boolean;devicePaused?:boolean;protectedAccount?:boolean;accountKey?:string;consent?:{stamp:string;monitoring:boolean};epoch:string;revision:number;initialized:boolean;values:Record<string,string>};
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
-export default function AccountAutoSync({inline=false}:{inline?:boolean}){
+export default function AccountAutoSync({inline=false,slot=null}:{inline?:boolean;slot?:HTMLElement|null}){
  const activity=useAccountSyncActivity();
- const pathname=usePathname(),[status,setStatus]=useState(''),[conflicts,setConflicts]=useState<string[]>([]),[refresh,setRefresh]=useState(false),[dismissed,setDismissed]=useState(false);
- // eslint-disable-next-line react-hooks/set-state-in-effect -- Bootstrap external browser/server state and expose loading or reset feedback before asynchronous completion.
- useEffect(()=>{try{setDismissed(sessionStorage.getItem('yinyang-hide-synced-notice')==='true');}catch{/* Hiding this notice remains available without session storage. */}},[]);
+ const pathname=usePathname(),[status,setStatus]=useState(''),[conflicts,setConflicts]=useState<string[]>([]),[refresh,setRefresh]=useState(false);
  useEffect(()=>{
  // Check, heartbeat and backoff times live in localStorage so page changes, refreshes and other tabs share them (not account-synced).
  const LAST_POLL_KEY='yinyang-account-sync-last-poll',LAST_REPORT_KEY='yinyang-account-sync-last-report',RETRY_KEY='yinyang-account-sync-retry-at';
@@ -102,6 +101,10 @@ if(stopped||localStorage.getItem('yinyang-account-sync-paused')==='true')return;
    <button type="button" disabled={active} onClick={()=>window.dispatchEvent(new Event('yinyang-sync-check-now'))}>Sync now</button>
   </div>
  </div>;
- if((!status&&!active)||(matched&&dismissed)||(!active&&status.startsWith('Sign in with')))return null;
- return <aside className={`account-sync-status${matched?" is-matched":""}`} aria-label="Account automatic sync">{matched&&<span className="account-sync-check" aria-hidden="true">✓</span>}<p role="status" aria-live="polite"><SyncActivityIndicator active={active}>{active?activity.message:matched?"Browser matches account":status}</SyncActivityIndicator></p>{conflicts.length>0&&<p>Conflicting data: {conflicts.map(key=>key.replace(/^target-lab-/, '').replaceAll('-',' ')).join(', ')}. <a href="/account-sync">Review account copies</a></p>}{status.startsWith("Automatic sync is paused")&&<button onClick={()=>{localStorage.removeItem("yinyang-account-sync-paused");window.location.reload();}}>Resume account sync</button>}{refresh&&<button onClick={()=>window.location.reload()}>Refresh saved data</button>}<a className="account-sync-settings" href="/account-sync" title="Sync settings and devices">{matched?"Sync settings":"Sync settings & devices"}</a>{matched&&<button className="account-sync-dismiss" type="button" aria-label="Hide up-to-date sync notice" title="Hide for this browser session; sync continues and warnings still appear" onClick={()=>{setDismissed(true);try{sessionStorage.setItem("yinyang-hide-synced-notice","true");}catch{}}}><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>}</aside>;
+ // The icon beside Settings carries the everyday state. The strip is only for something to read or do:
+ // a conflict, a pause, an error, or a page that needs a refresh. Progress messages stay with the icon.
+ const attention=conflicts.length>0||refresh||(!!status&&!matched&&!status.startsWith('Sign in with')&&!status.startsWith('✓')&&status!==activity.message);
+ if(!active&&!matched&&!attention)return null;
+ return <><SyncStatusIcon slot={slot} state={active?'working':attention?'attention':'matched'} message={active?activity.message:attention?status:'This browser matches your account'}/>
+ {attention&&<aside className="account-sync-status" aria-label="Account automatic sync"><p role="status" aria-live="polite">{status}</p>{conflicts.length>0&&<p>Conflicting data: {conflicts.map(key=>key.replace(/^target-lab-/, '').replaceAll('-',' ')).join(', ')}. <a href="/account-sync">Review account copies</a></p>}{status.startsWith("Automatic sync is paused")&&<button onClick={()=>{localStorage.removeItem("yinyang-account-sync-paused");window.location.reload();}}>Resume account sync</button>}{refresh&&<button onClick={()=>window.location.reload()}>Refresh saved data</button>}<a className="account-sync-settings" href="/account-sync" title="Sync settings and devices">Sync settings & devices</a></aside>}</>;
 }

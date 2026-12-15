@@ -31,6 +31,7 @@ function mount(path,{globals={},imports={},audio,props={},queueFunctional=false}
   useId(){const i=index++;if(!hooks[i])hooks[i]={value:"fixture-"+i};return hooks[i].value;},
   useRef(initial){const i=index++;if(!hooks[i])hooks[i]={current:initial};return hooks[i];},
   useMemo(fn,deps){const i=index++;if(!hooks[i]||deps.some((v,j)=>!Object.is(v,hooks[i].deps[j])))hooks[i]={value:fn(),deps};return hooks[i].value;},
+  useEffectEvent:fn=>fn,
   useCallback(fn,deps){const i=index++;if(!hooks[i]||deps.some((v,j)=>!Object.is(v,hooks[i].deps[j])))hooks[i]={value:fn,deps};return hooks[i].value;},
   useSyncExternalStore(_subscribe,getSnapshot){return getSnapshot();},
   useEffect(fn,deps){const i=index++;if(!hooks[i]||!deps||deps.some((v,j)=>!Object.is(v,hooks[i].deps[j]))){const cleanup=hooks[i]?.cleanup;hooks[i]={deps};effects.push(()=>{cleanup?.();hooks[i].cleanup=fn();});}},
@@ -67,8 +68,7 @@ function tuning({blocked=false,queueFunctional=false}={}){
  const audio={src:'',currentSrc:'',paused:true,duration:45,currentTime:0,load(){actions.push('load');},pause(){this.paused=true;},play(){this.paused=false;return play.promise;}};
  class AudioContext extends EventTarget {state='running';destination={};createGain=node;createBiquadFilter=node;createMediaElementSource(){actions.push('media-source');return node();}createAnalyser(){return{...node(),fftSize:0};}resume(){return Promise.resolve();}close(){this.state='closed';return Promise.resolve();}}
  const h=mount('site/app/preference-tuning/editor.tsx',{audio,queueFunctional,imports:{'@/lib/loudness':{analyzeTrack(file){const job=deferred();jobs.push({file,...job});return job.promise;}},'@/lib/music-catalog':{listeningPool:[{fileUrl:'/synthetic.wav',title:'Synthetic',artist:'Fixture'}]}},globals:{Element:PlaybackTarget,HTMLElement:PlaybackTarget,AudioContext,URL:{createObjectURL:f=>'blob:'+f.name,revokeObjectURL(){}},fetch:async url=>{if(url.startsWith('/api/'))return{ok:true,json:async()=>url==='/api/targets'?[]:{}};const job=deferred();requests.push(job);return job.promise;},...(blocked?{localStorage:{getItem(){throw Error('blocked');},setItem(){throw Error('blocked');}}}:{} )}});
- h.render();h.find(n=>n.props?.['aria-controls']==='pt-playback-full').props.onClick();h.render();
- h.find(n=>n.props?.['aria-controls']==='pt-music-choices').props.onClick();h.render();
+ h.render();h.find(n=>n.props?.['data-tab']==='music').props.onClick();h.render();
  return Object.assign(h,{audio,jobs,requests,play,actions,choose(name){h.find(n=>n.type==='input'&&n.props.type==='file'&&!n.props.multiple&&n.props.accept.startsWith('audio/')).props.onChange({target:{files:[{name}]}});h.render();},wave(){return h.find(n=>n.type==='@/components/track-waveform').props;}});
 }
 {
@@ -251,8 +251,8 @@ function tuning({blocked=false,queueFunctional=false}={}){
 {
  const h=tuning();await flush();h.render();h.choose('old.wav');h.choose('new.wav');h.jobs[1].resolve({id:'new'});await flush();h.render();h.jobs[0].resolve({id:'old'});await flush();h.render();check(h.wave().analysis.id==='new','Late waveform cannot replace the current local track');
  h.find(n=>n.type==='audio').props.onLoadedMetadata();h.render();check(h.wave().duration===45,'Metadata supplies duration');h.choose('third.wav');check(h.wave().duration===0,'Selecting another file clears the previous duration');
- h.jobs[2].reject(Error('bad format'));await flush();h.render();check(text(h.tree).includes('source waveform analysis is unavailable'),'Current decoder failure remains actionable');
- h.choose('fourth.wav');h.find(n=>n.props?.className==='pt-music-search').props.children.props.onSelect(0);h.render();h.jobs[3].reject(Error('stale'));await flush();h.render();check(!text(h.tree).includes('source waveform analysis is unavailable'),'Old local failure cannot replace a curated-track status');
+ h.jobs[2].reject(Error('bad format'));await flush();h.render();check(h.wave().placeholder.startsWith('No waveform for this track'),'A song whose waveform cannot be read says so where the waveform would be');
+ h.choose('fourth.wav');h.find(n=>n.props?.className==='pt-strip-search').props.children.props.onSelect(0);h.render();h.jobs[3].reject(Error('stale'));await flush();h.render();check(!h.wave().placeholder.startsWith('No waveform'),'Old local failure cannot replace a curated-track status');
  h.choose('fifth.wav');h.requests[0].resolve({ok:true,blob:async()=>new Blob()});await flush();h.render();check(h.jobs.length===5,'A retired curated fetch never starts decoding');
  h.jobs[4].resolve({id:'latest'});await flush();h.render();h.find(n=>['Play music','Pause music'].includes(n.props?.['aria-label'])).props.onClick();await flush();h.render();h.find(n=>['Play music','Pause music'].includes(n.props?.['aria-label'])).props.onClick();h.render();h.play.resolve();await flush();h.render();check(h.find(n=>['Play music','Pause music'].includes(n.props?.['aria-label'])).props['aria-label']==='Play music','Pending Play completion cannot undo Pause');h.unmount();
 }
@@ -293,7 +293,7 @@ function tuning({blocked=false,queueFunctional=false}={}){
  await flush();h.render();for(const input of all(h.tree,n=>n.type==='input'&&n.props.type==='checkbox'))input.props.onChange();h.render();h.button('Create shootout').props.onClick();await flush();h.render();check(text(h.tree).includes('Copy or bookmark the private results link before leaving'),'Creation warns when its private key is not saved');check(h.find(n=>n.type==='input'&&n.props['aria-label']==='Private results link').props.value.endsWith('#key=synthetic-key'),'Creation still exposes a recoverable private link when storage fails');h.unmount();
 }
 {
- const h=tuning({queueFunctional:true});await flush();h.render();const bass=()=>h.find(n=>n.type==='input'&&n.props['aria-label']==='Bass gain');bass().props.onChange({target:{value:'1'}});bass().props.onChange({target:{value:'5'}});h.render();h.button('Undo 2').props.onClick();h.render();check(bass().props.value===1,'Batched tuning edits capture each previous value before queued history updates');h.button('Undo 1').props.onClick();h.render();check(bass().props.value===0,'Undo restores the original value after batched edits');h.button('Redo 2').props.onClick();h.render();check(bass().props.value===1,'Redo keeps the correct next edit after batched changes');h.unmount();
+ const h=tuning({queueFunctional:true});await flush();h.render();h.find(n=>n.props?.['data-tab']==='sliders').props.onClick();h.render();const bass=()=>h.find(n=>n.type==='input'&&n.props['aria-label']==='Bass gain');bass().props.onChange({target:{value:'1'}});bass().props.onChange({target:{value:'5'}});h.render();h.button('Undo').props.onClick();h.render();check(bass().props.value===1,'Batched tuning edits capture each previous value before queued history updates');h.button('Undo').props.onClick();h.render();check(bass().props.value===0,'Undo restores the original value after batched edits');h.button('Redo').props.onClick();h.render();check(bass().props.value===1,'Redo keeps the correct next edit after batched changes');h.unmount();
 }
 {
  let now=100000;class ClockDate extends Date{static now(){return now;}}

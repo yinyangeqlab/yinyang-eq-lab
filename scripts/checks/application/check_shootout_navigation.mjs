@@ -28,7 +28,7 @@ function shell(pathname, search) {
     '@/components/account-auto-sync': { default: stub }, '@/components/welcome-data-menu': { default: stub },
     '@/lib/display-preferences': { applyMotionPreference() {}, applyThemePreference() {}, readDisplayPreferences: () => ({}), subscribeDisplayPreferences: () => () => {} },
     '@/lib/release-info': { buildLabel: 'test' }, '@/lib/site-nav': siteNav,
-    '@/lib/reveal-current': { revealCurrent() {} },
+    '@/lib/reveal-current': { revealCurrent() {} }, '@/components/tune-tab-icons': { TUNE_TAB_ICONS: {} },
   }).default;
   const React = require('react');
   return renderToStaticMarkup(React.createElement(AppShell, null, 'page'));

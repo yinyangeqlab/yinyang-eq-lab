@@ -1444,6 +1444,17 @@
       "scope": "Shared Guided tuning sessions on the owner research page: owner-only route, attribution, unreadable records, deletion totals, blind counts; fresh synthetic SQLite in the script"
     },
     {
+      "id": "quick-autoeq",
+      "path": "scripts/checks/application/check_quick_autoeq.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "application",
+      "scope": "Quick AutoEQ as Tune's first page, export formats, channel match, recorded downloads and the linked-phone lookup; source-level"
+    },
+    {
       "id": "play-button",
       "path": "scripts/checks/application/check_play_button.mjs",
       "runtime": "node",
@@ -1453,6 +1464,17 @@
       "requires": [],
       "owner": "application",
       "scope": "One mint circle Play button across the site: shared component, sizes, focus, and each player that uses it; source-level"
+    },
+    {
+      "id": "homepage",
+      "path": "scripts/checks/application/check_homepage.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "application",
+      "scope": "Homepage facts shared by two files (artwork and bar sizes, EQ names), play-first choice, whole-panel links and centred sections; source-level"
     },
     {
       "id": "restored-links",

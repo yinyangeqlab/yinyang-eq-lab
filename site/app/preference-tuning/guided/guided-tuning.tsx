@@ -268,7 +268,7 @@ export default function GuidedTuning() {
       source === "file" && !file && (resuming.sound.kind === "file" ? "Your audio file (" + resuming.sound.name + ")" : "An audio file"),
     ].filter((item): item is string => !!item);
     return <main className="gt">
-    <header className="gt-head"><h1>{resuming ? "Continue your last run" : "Guided tuning"}</h1><p>{resuming ? "Your run’s starting sound and passage are selected below. Check them, then continue where you left off." : "Shape bass, presence and treble by ear, then compare your EQ with the sound you started from."}</p></header>
+    <header className="gt-head"><h1>{resuming ? "Continue your last run" : "Guided personal EQ"}</h1><p>{resuming ? "Your run’s starting sound and passage are selected below. Check them, then continue where you left off." : "Shape bass, presence and treble by ear, then compare your EQ with the sound you started from."}</p></header>
     {saved && !resuming && <Surface className="gt-card"><h2>{saved.stage === "result" ? "Your last result" : "Continue your last run"}</h2>
       <p>{describe(saved.baseline)} · {soundName(saved.sound)}</p>
       <Button disabled={busy} onClick={()=>saved.stage === "result" ? void begin(saved) : openResume(saved)}>{saved.stage === "result" ? "Open saved result" : "Continue this run"}</Button></Surface>}
@@ -296,7 +296,7 @@ export default function GuidedTuning() {
   const storageStatus = storageError ? <p role="status">Browser storage is unavailable. Download your finished EQ before leaving.</p> : null;
   if (draft.stage==="tune") return <main className="gt">
     <header className="gt-head"><h1 ref={heading} tabIndex={-1}>{region.name}</h1><p>{region.listen}</p></header>
-    <p className="gt-quiet">{draft.pass===2?"Refinement":"Guided tuning"} · Band {i+1} of {REGIONS.length} · {describe(draft.baseline)}</p>
+    <p className="gt-quiet">{draft.pass===2?"Refinement":"Guided personal EQ"} · Band {i+1} of {REGIONS.length} · {describe(draft.baseline)}</p>
     <div className="gt-band-work"><BandSquare index={i} band={draft.bands[i]} onChange={edit}/>
       <section className="gt-audition"><PlayButton playing={playing} onClick={() => void togglePlay()}/>
         <div className="gt-comparators" role="group" aria-label="Sound to audition">
@@ -474,13 +474,13 @@ function Result({ draft, onChange, storageStatus, onReview, onRestart }: {
   const chosen = draft.chosen ?? "tuned", bands = chosen === "start" ? freshBands() : draft.bands;
   const filters = portableFilters(baseline, draft.bands, chosen);
   const target = baseline.target && !baseline.localOnly ? frequencyGrid().map((hz): Point=>[hz,curveAt(baseline.target!,hz)+responseAt(hz,guidedFilters(bands),baseline.sampleRate)]) : undefined;
-  const name = (chosen === "start" ? "Starting sound · " : "Guided tuning · ") + baseline.name;
+  const name = (chosen === "start" ? "Starting sound · " : "Guided personal EQ · ") + baseline.name;
   const neutral = baseline.mode === "stock" && guidedFilters(bands).length === 0, collectedId = draft.savedId;
   const appliedPreamp = baseline.preamp - GUIDED_HEADROOM_DB;
   function save() {
     try {
       const id = crypto.randomUUID();
-      saveLibraryEq({id,name,source:"Guided tuning",filters,preamp:appliedPreamp,measurementId:baseline.measurementId,headphone:baseline.headphone,
+      saveLibraryEq({id,name,source:"Guided personal EQ",filters,preamp:appliedPreamp,measurementId:baseline.measurementId,headphone:baseline.headphone,
         target:target ? {id:baseline.targetId,name:baseline.name,points:target} : undefined},{refuseIfFull:true});
       onChange({...draft,savedId:id}); setNote("Saved to My collection.");
     } catch(e) {setNote(e instanceof Error?e.message:"Could not save this EQ.");}

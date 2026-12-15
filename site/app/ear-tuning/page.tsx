@@ -412,7 +412,7 @@ export default function EarTuningPage() {
   return <><main className="ear-tool">
     <header className="ear-intro">
       <h1>Peak &amp; dip finder</h1>
-      <p className="ear-order"><strong>Use this last, not to start an EQ.</strong> Start with a target for your headphones in <Link href="/preference-tuning">Personal EQ tuning</Link> and adjust it there. Come here afterwards, only for a narrow resonance peak or sibilance you still hear.</p>
+      <p className="ear-order"><strong>Use this last, not to start an EQ.</strong> Start with a target for your headphones in <Link href="/preference-tuning">Advanced tuning</Link> and adjust it there. Come here afterwards, only for a narrow resonance peak or sibilance you still hear.</p>
       <p>Find a peak that sounds too strong, try a small cut and check it with music you know. Dips can be marked too, but treat them with caution.</p>
       <p><a href="/glossary/methodology#peak-dip-finder">Peak &amp; dip finder methodology</a></p>
       <div className="ear-safety">
@@ -452,7 +452,7 @@ export default function EarTuningPage() {
           <option value="">EQ response only</option>
           {measurements.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
         </select></label>
-        {!presets.length && !selectedPreset && <p>Save an EQ in <Link href="/preference-tuning">Preference Tuning</Link> or import a preset in the <Link href="/music-library">Music library</Link>.</p>}
+        {!presets.length && !selectedPreset && <p>Save an EQ in <Link href="/preference-tuning">Advanced tuning</Link> or import a preset in the <Link href="/music-library">Music library</Link>.</p>}
         {selectedPreset && <p>A headphone measurement lets you see how the EQ and your edits change its response.</p>}
       </div>}
       {mode === "target" && <div className="ear-base">

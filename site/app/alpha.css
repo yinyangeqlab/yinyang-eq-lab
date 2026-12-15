@@ -417,9 +417,6 @@
 }
 @media(prefers-reduced-motion:reduce){.alpha-guide-toggle .alpha-guide-chevron{transition:none}}
 :root[data-motion=reduced] .alpha-guide-toggle .alpha-guide-chevron{transition:none}
-.alpha-display-preferences .alpha-navigation-style{margin:0;padding:0 0 4px;border:0;border-bottom:1px solid #1d333b}
-.alpha-display-preferences .alpha-navigation-style legend{padding:8px 0 2px;color:#e8f2f5;font-size:15px;font-weight:700}
-.alpha-display-preferences .alpha-navigation-style input{border-radius:50%}
 /* Top bar style: the same destinations, icons and layout button, in a row under the site header.
    Phones keep the menu button, so this applies from 601px up. */
 @media(min-width:601px){

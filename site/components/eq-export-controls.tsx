@@ -32,6 +32,7 @@ const formatHelp: Partial<Record<ExportDestination, string>> = {
   easyeffects: "In the Easy Effects Equalizer, use Import APO for this shared stereo EQ.",
   soundsource: "In SoundSource, open Headphone EQ → Add Other Profile. This format supports Main EQ only. Mac import verification is pending.",
   apomac: "In APOMac, choose File → Import. Mac import verification is pending.",
+  "phone-eq": "In YYEQ PhoneEQ, import this TXT. It holds your EQ and, when included, the left and right match.",
   qudelix: "Import the USR file into Main EQ and the SPK file into Channel Match. Apply each file once. Values are rounded to device resolution. Device headroom adds to the exported preamp.",
 };
 
@@ -40,12 +41,12 @@ function signedDb(db: number) {
   return (rounded < 0 ? "−" : rounded > 0 ? "+" : "") + Math.abs(rounded).toFixed(1) + " dB";
 }
 
-export default function EqExportControls({ basename, fit, match, matchName, limits, onRecordedDownload, savesLocally }: Props) {
-  const [contents, setContents] = useState<ExportContents>(fit ? "main" : "match");
-  const [destination, setDestination] = useState<ExportDestination>(fit ? "txt" : "equalizerapo");
+/** Everything behind an export menu: the choices, the finished files or the reason there are none, and the download itself. */
+export function useEqExport({ basename, fit, match, limits, onRecordedDownload, start }: Pick<Props, "basename" | "fit" | "match" | "limits" | "onRecordedDownload"> & { start: { contents: ExportContents; destination: ExportDestination } }) {
+  const [contents, setContents] = useState(start.contents);
+  const [destination, setDestination] = useState(start.destination);
   const [model, setModel] = useState<QudelixModel>("5k");
   const [result, setResult] = useState<{ key: string; message: string; files?: EqExportFile[] }>();
-  const helpId = useId();
   const needMatch = usesMatch(contents);
   const matchResult = useMemo(() => {
     if (!needMatch || !match || !limits.channelBands) return {};
@@ -101,6 +102,13 @@ export default function EqExportControls({ basename, fit, match, matchName, limi
       setResult({ key: responseKey, message: error instanceof Error ? error.message : "Could not export this EQ." });
     }
   }
+  return { contents, changeContents, destination, setDestination, model, setModel, exported, issue, recorded, help, shown, counts, needMatch, download };
+}
+
+export default function EqExportControls({ basename, fit, match, matchName, limits, onRecordedDownload, savesLocally }: Props) {
+  const helpId = useId();
+  const { contents, changeContents, destination, setDestination, model, setModel, exported, issue, recorded, help, shown, counts, needMatch, download } =
+    useEqExport({ basename, fit, match, limits, onRecordedDownload, start: { contents: fit ? "main" : "match", destination: fit ? "txt" : "equalizerapo" } });
 
   return <div className="eq-export-controls" role="group" aria-label={fit ? "Export EQ" : "Export Channel Match"}>
     <div className="eq-results-actions">

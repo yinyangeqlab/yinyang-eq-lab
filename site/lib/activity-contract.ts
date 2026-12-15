@@ -9,6 +9,7 @@ export const ACTIVITY_ROUTES = ["/", "/home", "/listen", "/shootout", "/preferen
 /** Pages deliberately not recorded, and why. Anything not in ACTIVITY_ROUTES is not recorded. */
 export const ACTIVITY_EXCLUSIONS: Readonly<Record<string, string>> = {
   "/ear-tuning": "The browser listed it but the server never accepted it, so it was never recorded. Kept out rather than starting to collect it.",
+  "/preference-tuning/quick": "Added in update266; collecting visits here needs its own decision.",
   "/preference-tuning/guided": "Guided tuning is a local prototype; not recorded.",
   "/community-preferences": "Community has its own separate permission; not part of activity monitoring.",
   "/you": "Account and data pages beyond My data are not recorded.",

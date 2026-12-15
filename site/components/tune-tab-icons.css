@@ -1,0 +1,48 @@
+/* Icons for the four Tune pages. Bright colors for bass, ear gain and treble, and red and blue for sounds A and B. */
+.tune-icon {
+  --ti-bass: #65c9ff; --ti-ear: #b3a0ff; --ti-treble: #8ee6d4; --ti-warm: #ffb45e; --ti-a: #f56d78; --ti-b: #6aa7f5;
+  flex: none; overflow: visible; opacity: .82; transition: opacity var(--yy-fast) var(--yy-ease);
+}
+html[data-site-theme="light"] .tune-icon { --ti-bass: #145f9d; --ti-ear: #65429b; --ti-treble: #0f7a66; --ti-warm: #a14922; --ti-a: #c23a4c; --ti-b: #2b69b6; }
+a:is(:hover, :focus-visible, [aria-current="page"]) > .tune-icon { opacity: 1; }
+.tune-icon-rest { stroke: currentColor; stroke-width: 1.5; opacity: .45; }
+
+.tune-icon-rough { stroke: var(--ti-treble); }
+.tune-icon-spark { stroke: var(--ti-warm); transform-origin: 18.5px 4px; }
+.tune-icon-curve { stroke: var(--ti-ear); transform-origin: 12px 15px; }
+.tune-icon-dot { fill: var(--ti-ear); }
+.tune-icon-trail { stroke: currentColor; stroke-width: 1.6; stroke-dasharray: .1 3; opacity: .75; }
+.tune-icon-mark { stroke: var(--ti-warm); stroke-width: 2.4; transform-origin: 19px 4.8px; }
+.tune-icon-plane { fill: var(--ti-treble); transform: translate(9.7px, 14.9px) rotate(90deg); }
+.tune-icon-a { fill: var(--ti-a); }
+.tune-icon-b { fill: var(--ti-b); }
+.tune-icon-lens { stroke: var(--ti-warm); }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Twice on the page you are on, then still (under five seconds in all). */
+  :root:not([data-motion=reduced]) a[aria-current="page"] > .tune-icon { --ti-runs: 2; }
+  :root:not([data-motion=reduced]) a:is(:hover, :focus-visible) > .tune-icon { --ti-runs: infinite; }
+  :root:not([data-motion=reduced]) a:is(:hover, :focus-visible, [aria-current="page"]) > .tune-icon .tune-icon-rough { animation: ti-snap 2.4s ease-in-out var(--ti-runs); }
+  :root:not([data-motion=reduced]) a:is(:hover, :focus-visible, [aria-current="page"]) > .tune-icon .tune-icon-spark { animation: ti-spark 2.4s ease-in-out var(--ti-runs); }
+  :root:not([data-motion=reduced]) a:is(:hover, :focus-visible, [aria-current="page"]) > .tune-icon .tune-icon-curve { animation: ti-pull 2.4s ease-in-out var(--ti-runs), ti-band-stroke 2.4s ease-in-out var(--ti-runs); }
+  :root:not([data-motion=reduced]) a:is(:hover, :focus-visible, [aria-current="page"]) > .tune-icon .tune-icon-dot { animation: ti-pull-dot 2.4s ease-in-out var(--ti-runs), ti-band-fill 2.4s ease-in-out var(--ti-runs); }
+  :root:not([data-motion=reduced]) a:is(:hover, :focus-visible, [aria-current="page"]) > .tune-icon .tune-icon-plane { animation: ti-fly 2.4s linear var(--ti-runs); }
+  :root:not([data-motion=reduced]) a:is(:hover, :focus-visible, [aria-current="page"]) > .tune-icon .tune-icon-mark { animation: ti-mark 2.4s ease-in-out var(--ti-runs); }
+  :root:not([data-motion=reduced]) a:is(:hover, :focus-visible, [aria-current="page"]) > .tune-icon .tune-icon-a { animation: ti-swap-a 2.4s ease-in-out var(--ti-runs); }
+  :root:not([data-motion=reduced]) a:is(:hover, :focus-visible, [aria-current="page"]) > .tune-icon .tune-icon-b { animation: ti-swap-b 2.4s ease-in-out var(--ti-runs); }
+  :root:not([data-motion=reduced]) a:is(:hover, :focus-visible, [aria-current="page"]) > .tune-icon .tune-icon-lens { animation: ti-find 2.4s ease-in-out var(--ti-runs); }
+}
+/* The dot sits on the top of the curve, so both use the same steps: 8 units of height times the scale. */
+@keyframes ti-pull { 0%, 100% { transform: scaleY(1); } 30% { transform: scaleY(-.75); } 65% { transform: scaleY(.35); } }
+@keyframes ti-pull-dot { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(14px); } 65% { transform: translateY(5.2px); } }
+@keyframes ti-band-stroke { 0%, 100% { stroke: var(--ti-ear); } 30% { stroke: var(--ti-bass); } 65% { stroke: var(--ti-treble); } }
+@keyframes ti-band-fill { 0%, 100% { fill: var(--ti-ear); } 30% { fill: var(--ti-bass); } 65% { fill: var(--ti-treble); } }
+/* The plane follows the dotted trail (points and headings read off the same curve), and the X answers when it lands. */
+@keyframes ti-fly { 0%, 8% { transform: translate(3.0px, 20.5px) rotate(5deg); fill: var(--ti-treble); } 14.5% { transform: translate(3.8px, 17.2px) rotate(27deg); } 21.0% { transform: translate(5.3px, 15.5px) rotate(60deg); } 27.5% { transform: translate(7.4px, 15.0px) rotate(84deg); } 34.0% { transform: translate(9.7px, 14.9px) rotate(90deg); } 40.5% { transform: translate(12.0px, 14.8px) rotate(82deg); } 47.0% { transform: translate(14.2px, 14.1px) rotate(60deg); } 53.5% { transform: translate(16.0px, 12.2px) rotate(30deg); } 60% { transform: translate(17.2px, 8.6px) rotate(10deg); opacity: 1; fill: var(--ti-bass); } 68%, 88% { transform: translate(17.2px, 8.6px) rotate(10deg); opacity: 0; } 89% { transform: translate(3.0px, 20.5px) rotate(5deg); opacity: 0; } 100% { transform: translate(3.0px, 20.5px) rotate(5deg); opacity: 1; } }
+@keyframes ti-mark { 0%, 56%, 100% { transform: scale(1); stroke: var(--ti-warm); } 66% { transform: scale(1.45); stroke: var(--ti-treble); } 76% { transform: scale(1.1); stroke: var(--ti-treble); } }
+@keyframes ti-swap-a { 0%, 10%, 100% { transform: translate(0, 0); } 28% { transform: translate(4.5px, -5px); } 45%, 60% { transform: translate(9px, 0); } 78% { transform: translate(4.5px, 5px); } }
+@keyframes ti-swap-b { 0%, 10%, 100% { transform: translate(0, 0); } 28% { transform: translate(-4.5px, 5px); } 45%, 60% { transform: translate(-9px, 0); } 78% { transform: translate(-4.5px, -5px); } }
+@keyframes ti-find { 0%, 15%, 100% { transform: translate(0, 0); stroke: var(--ti-warm); } 50%, 65% { transform: translate(8px, 12px); stroke: var(--ti-bass); } }
+/* A jagged line settles onto the target, then the spark answers. Both paths hold the same commands, so they blend. */
+@keyframes ti-snap { 0%, 12% { d: path("M2 11c5 12 4-14 10 3s6-12 10 5"); stroke: var(--ti-a); } 55%, 88% { d: path("M2 16c5 0 5-8 10-8s5 8 10 8"); stroke: var(--ti-treble); } 100% { d: path("M2 11c5 12 4-14 10 3s6-12 10 5"); stroke: var(--ti-a); } }
+@keyframes ti-spark { 0%, 45% { transform: scale(0); } 62% { transform: scale(1.35) rotate(45deg); } 74%, 92% { transform: scale(1); } 100% { transform: scale(0); } }

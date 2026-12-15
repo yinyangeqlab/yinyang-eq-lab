@@ -1,0 +1,180 @@
+{
+  "update": 265,
+  "sourceCommit": "0fdbf794ec80463e3116f7ca536b4077f8ec89a8",
+  "deploymentVerification": {
+    "at": "2026-12-15T12:28:16.410916Z",
+    "update": 265,
+    "revision": "0fdbf794ec80463e3116f7ca536b4077f8ec89a8",
+    "deploymentVerified": true,
+    "migrations": [],
+    "cpuMs": 5000,
+    "abuseBindings": 6,
+    "publicWorkerUrls": false,
+    "guardedRollout": true,
+    "maintenanceDisabled": true,
+    "ownerOnlyMaintenance": false,
+    "previousSourceVerified": "e94ebbbcd53dfe0303903d9c7a1c0fd5973c049d",
+    "nonAppResourcesUnchanged": true,
+    "infrastructureDrift": false,
+    "productionAdminSessionUsed": false,
+    "newDataExport": false,
+    "matchingWorkerModules": 454,
+    "matchingHomepageAndSharedClientAssets": 60,
+    "versionHistoryEntries": 265,
+    "protectedRecordingAccessRetained": true,
+    "adminAccessProtectionVerified": true,
+    "affectedPagesVerified": true,
+    "previewAudioAssetsVerified": true,
+    "syncEntryPointsVerified": true,
+    "unauthenticatedSyncAccessRefused": true,
+    "publishedFitterSha256": "c7789fff5163b04b3756143e5012e187377a81bf1ab9717546005e33e5e71649",
+    "publishedFitterFilesVerified": 2,
+    "homepageStageFitChunkVerified": true,
+    "firstPlayFixChunk": "site-utility-links-C0SVOor7.js",
+    "firstPlayFixChunkVerified": true,
+    "syncQuietFixChunk": "account-auto-sync-BeiUYy3q.js",
+    "syncQuietFixChunkVerified": true,
+    "listenChunk": "listen-screen-5hNzbNV4.js",
+    "listenChunkVerified": true,
+    "listenSessionCheckRefusedWithoutSession": true,
+    "songThumbsInListenChunkVerified": true,
+    "menuChunk": "site-nav-CWvoHCDe.js",
+    "guidedTuningMenuLinkVerified": true,
+    "guidedTuningChunk": "guided-tuning-NN3fagnZ.js",
+    "guidedTuningChunkVerified": true,
+    "personalZoomInListenChunkVerified": true,
+    "playButtonStylesheets": [
+      "page.CLyUs30S.css",
+      "play-button.yqSt9vsk.css"
+    ],
+    "guidedTuningPageGatedWithoutIdentity": true,
+    "engineSourceArchiveServedToCookielessClients": true,
+    "engineDownloadsWithoutIdentityVerified": 6,
+    "engineSourceArchiveRangeStatus": 200,
+    "unlistedVendorPathStillGated": true,
+    "update245To256VersionLinksVerified": true,
+    "update257And258LinksVerified": true,
+    "update259LinksVerified": true,
+    "update260LinksVerified": true,
+    "update261HomepageVerified": true,
+    "update261LinksVerified": true,
+    "update262GuideAssetsVerified": true,
+    "update262LinksVerified": true,
+    "update263LinksVerified": true,
+    "update264LinksVerified": true,
+    "update263ChunksVerified": {
+      "tuningDockPlay": "editor-BKCJwrmk.js",
+      "myDataGroups": "page-BsUL69nk.js",
+      "compareEqCurves": "page-ByMtDNmW.js",
+      "finderLastAdvice": "page-BzT-39zZ.js",
+      "settingsMenuDownloads": "site-chrome-omoFoe1J.js",
+      "headphoneSearchYours": "headphone-picker-XruOjJnT.js"
+    },
+    "tuningDockStylesheet": "editor.DrMaEBEY.css",
+    "myDataGroupsServerRendered": true,
+    "syncPageStyleAndCspVerified": true,
+    "syncPageStatus": 200,
+    "update264ChunksVerified": {
+      "leaderboardGroups": "shootout-view-JZ8k9xkE.js",
+      "ownerActivityPanel": "page-cWh15Y37.js"
+    },
+    "communityPreferencesStatus": 401,
+    "communityPublicReadyFalseWhenServed": true,
+    "update265ActivityPanelChunk": "page-cWh15Y37.js",
+    "homepagePicturesServedSignedOut": 3,
+    "guidedShareChunk": "guided-tuning-BO27PwRo.js",
+    "ownerGuidedChunk": "page-cWh15Y37.js",
+    "update260ChunksVerified": true,
+    "tonePadChunk": "editor-BKCJwrmk.js",
+    "tonePadStylesheet": "editor.DrMaEBEY.css",
+    "tonePadVerified": true,
+    "guidedPrivacySectionVerified": true,
+    "guidedResearchRouteRefusedWithoutListener": true,
+    "ownerGuidedRouteProtected": true,
+    "update256ListenChunkMarkersVerified": true,
+    "revealCurrentChunks": [
+      "reveal-current-C7rjguUq.js"
+    ],
+    "shortcutRowChunks": [
+      "research-header-h7qlRKJY.js",
+      "shootout-view-JZ8k9xkE.js"
+    ],
+    "update256ChunksVerified": true,
+    "privacyNoticeNewSentencesVerified": true,
+    "simplifiedLeaderboardChunks": [
+      "shootout-view-JZ8k9xkE.js"
+    ],
+    "ownDownvoteSkipChunks": [
+      "aura-nav-link-CzrqGL5H.js",
+      "use-blind-open-session-Bqb5wK-C.js"
+    ],
+    "headphoneNameChunks": [
+      "page-cWh15Y37.js",
+      "use-blind-open-session-Bqb5wK-C.js"
+    ],
+    "ownerResearchHeadphoneChunks": [
+      "page-cWh15Y37.js"
+    ],
+    "browserNicknameChunks": [
+      "admin-table-CgTkuBMX.js"
+    ],
+    "update255ChunksVerified": true,
+    "miscellaneousPublicVerified": true,
+    "glossaryGuidesAndTermsVerified": true,
+    "glossaryChunk": "terms-reference-FmWy68xJ.js",
+    "glossaryChunkVerified": true,
+    "settingsMenuChunk": "site-chrome-omoFoe1J.js",
+    "settingsMenuOneSyncLinkVerified": true,
+    "restoredMenuLinksVerified": true,
+    "footerOneSyncLinkVerified": true,
+    "publicPageFilesWithoutIdentityVerified": true,
+    "crawlerAndScannerRequestsGetNoIdentity": true,
+    "inAppFetchGetsNoIdentity": true,
+    "crossSiteArrivalBouncesWithoutIdentity": true,
+    "pageVisitIdentityCreationVerifiedLocallyOnly": true,
+    "update264VersionLinksVerified": true
+  },
+  "browserVerification": {
+    "productionAdminSessionUsed": false,
+    "authenticatedProductionChecks": [],
+    "liveVersionUpdate264LinksVerified": true,
+    "localPackagedPagesVerified": true,
+    "harness": "Packaged Worker and client of this exact build behind the real gate on 127.0.0.1:8786 (launch entry release-265-gate), empty disposable local database with every migration, development-only secrets. Signed out only; no admin session; no form submitted; stopped afterwards.",
+    "stagedTree": "6e5fc0e65cf0cac2c652375763824cf389163093",
+    "baseCommit": "e5f1cb153d9571901fb0937d7258628f2c651329",
+    "versionPage": {
+      "update265": "first, title and one line, no GitHub links",
+      "update264": [
+        "releases/tag/update264",
+        "commit/46d1090714a7c1ae832f5f400d8f6664210ed3e9",
+        "compare/6e57545..46d1090"
+      ]
+    },
+    "activityPanelChunk": "_next/static/chunks/page-cWh15Y37.js served 200, byte-identical to dist, contains the events.length > 0 condition for both notices",
+    "apis": {
+      "/api/owner-research/activity": "403 signed out",
+      "/owner-research": "redirect signed out",
+      "/api/community-preferences": "401 without a browser session; publicReady not observed here",
+      "/api/research": "401 without a browser session"
+    },
+    "width375": {
+      "route": "/version",
+      "overflow": 0
+    },
+    "notChecked": [
+      "owner activity panel in a browser (needs admin exception)",
+      "light theme",
+      "keyboard focus pass",
+      "Safari",
+      "a phone"
+    ]
+  },
+  "candidateVerification": {
+    "sourceRevision": "0fdbf794ec80463e3116f7ca536b4077f8ec89a8",
+    "regressionSuitesPassed": 153,
+    "regressionSuitesFailed": 0,
+    "publicOnlyPackage": false,
+    "protectedRecordings": 224
+  },
+  "recoveryRegistrationPending": true
+}

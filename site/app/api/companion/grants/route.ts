@@ -6,6 +6,19 @@ import {profileFailure,profileHeaders} from '@/lib/profile-api';
 import {readJsonObject,RequestInputError} from '@/lib/request-json';
 import {readSyncId} from '@/lib/sync-recovery-store';
 
+/** Which linked phones can read this account's saved EQs now. It names the browser that approved each one, and nothing about the phone. */
+export async function GET(request:Request) {
+  try {
+    const account=await accountSyncIdentity(request);
+    const enabled=account.deviceSyncEnabled && (await accountSyncPermission(env.DB!,account.subject_id)).enabled;
+    const rows=enabled ? (await env.DB!.prepare(`SELECT s.label AS browser FROM companion_library_grants g
+      JOIN account_device_status s ON s.id=g.device_id AND s.session_hash=g.access_hash
+      WHERE g.subject_id=? AND g.session_hash!='' AND s.sync_enabled=1 AND (g.expires_at=0 OR g.expires_at>?) LIMIT 20`)
+      .bind(account.subject_id,Date.now()).all<{browser:string}>()).results : [];
+    return Response.json({linked:rows},{headers:profileHeaders});
+  } catch(e){return profileFailure(e);}
+}
+
 // Only an approved browser can issue a grant. The secret never leaves the phone during approval.
 export async function POST(request:Request) {
   try {

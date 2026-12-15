@@ -113,6 +113,7 @@ assert.throws(() => channelMatchIirPreset(custom, 1), /exceeds/);
 assert.throws(() => build("equalizerapo", "both", { match: undefined }), /Add paired/);
 assert.throws(() => build("soundsource", "both"), /Main EQ only/);
 assert.throws(() => build("easyeffects", "match"), /Main EQ only/);
+assert.equal(build("phone-eq", "both").files[0].text, build("equalizerapo", "both").files[0].text, "PhoneEQ reads the Equalizer APO text, left and right included");
 assert.equal(recordedEqFormat("equalizerapo", "both"), undefined);
 assert.equal(recordedEqFormat("equalizerapo", "main"), "equalizerapo");
 assert.equal(recordedEqFormat("easy-effects-json", "main"), undefined);

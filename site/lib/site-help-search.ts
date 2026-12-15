@@ -28,7 +28,7 @@ const index = helpTopics.map(topic => {
 
 const explicitPages = [
   [/\b(?:personal tournament|personal shootout)\b/i, "/shootout/personal"],
-  [/\b(?:preference tuning|tuning lab|in tuning)\b/i, "/preference-tuning"],
+  [/\b(?:preference tuning|personal eq tuning|advanced tuning(?: adjustments)?|tuning lab|in tuning)\b/i, "/preference-tuning"],
   [/\b(?:my data|data choices)\b/i, "/my-data"],
   [/\b(?:blind eq comparison|blind eq|eq comparison)\b/i, "/eq-compare"],
   [/\b(?:listening pool|music library)\b/i, "/music-library"],

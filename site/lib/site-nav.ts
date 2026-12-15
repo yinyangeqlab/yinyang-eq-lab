@@ -22,9 +22,10 @@ export function listenModeFor(value: string | null | undefined): ListenMode {
 
 export const SITE_TABS: readonly SiteTab[] = [
   { id: "listen", label: "Listen", href: "/listen", items: [] },
-  { id: "tune", label: "Tune", href: "/preference-tuning", items: [
-    { label: "Personal EQ tuning", href: "/preference-tuning" },
-    { label: "Guided tuning", href: "/preference-tuning/guided" },
+  { id: "tune", label: "Tune", href: "/preference-tuning/quick", items: [
+    { label: "Quick AutoEQ", href: "/preference-tuning/quick" },
+    { label: "Guided personal EQ", href: "/preference-tuning/guided" },
+    { label: "Advanced tuning", href: "/preference-tuning" },
     { label: "Compare EQs", href: BLIND_EQ_COMPARE_PATH },
     { label: "Peak & dip finder", href: "/ear-tuning" },
   ] },

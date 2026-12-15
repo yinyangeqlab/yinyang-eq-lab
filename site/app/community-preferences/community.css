@@ -16,3 +16,37 @@
 .community-progress{margin:14px 0 0;color:#dce9e8}
 .community-picks{margin:18px 0 8px}.community-picks h3{margin:0 0 6px;font-size:18px;color:#e1f4f3}.community-picks h3:focus-visible{outline:2px solid #b5eee4;outline-offset:3px}.community-picks>p{font-size:14px}
 .community-pick-list{display:grid;gap:0;margin:8px 0;padding:0;list-style:none;counter-reset:pick}.community-pick-list li{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;padding:8px 0;border-top:1px solid #2c4c48;counter-increment:pick}.community-pick-list strong{font-weight:600;color:#e1f4f3;overflow-wrap:anywhere}.community-pick-list strong::before{content:counter(pick) ". ";color:#9bc8c1;font-weight:400}.community-pick-list span{font-size:14px;color:#b5cdca}
+
+/* The page's button look must not reach the drag handles on the waveform: it covers the sound picture. */
+.community-content .wf-passage :is(.wf-move, .wf-edge) { min-height: 0; padding: 0; border: 0; background: transparent; color: var(--workbench-teal-ink); }
+.community-content .wf-passage button:is(.wf-move, .wf-edge):hover:not(:disabled) { box-shadow: none; }
+.community-content .wf-passage .wf-move { border-radius: inherit; cursor: grab; }
+.community-content .wf-passage .wf-edge { border-radius: 0; cursor: ew-resize; }
+
+/* Light theme. Same surfaces as the other light pages (site-light.css). :where() keeps the general button, select, link
+   and paragraph rules no stronger than the dark ones above, so the player's own controls still win over them. */
+[data-site-theme="light"] .community-page { background: var(--site-light-page); color: var(--site-light-ink); }
+[data-site-theme="light"] :where(.community-content) p { color: var(--site-light-muted); }
+[data-site-theme="light"] :where(.community-content) a { color: var(--site-light-accent); }
+[data-site-theme="light"] :is(.community-panel, .community-page .personal-research-settings) { border-color: var(--site-light-line); background: var(--site-light-surface); }
+[data-site-theme="light"] :where(.community-content) button { border-color: #7d969c; background: var(--site-light-surface); color: var(--site-light-ink); }
+[data-site-theme="light"] .community-content button:not(.yy-playbtn, .wf-move, .wf-edge):hover:not(:disabled) { border-color: var(--site-light-accent); box-shadow: 0 0 0 1px var(--site-light-accent); }
+[data-site-theme="light"] :where(.community-content) button:disabled { opacity: .6; }
+[data-site-theme="light"] .community-content :is(button, select):focus-visible,
+[data-site-theme="light"] :is(.community-permission summary, .community-reference-help summary, .community-picks h3):focus-visible { outline-color: var(--site-light-accent); }
+[data-site-theme="light"] .community-content select { color-scheme: light; border-color: #7d969c; background: var(--site-light-surface); color: var(--site-light-ink); }
+[data-site-theme="light"] .community-content select :is(option, optgroup) { background-color: var(--site-light-surface); color: var(--site-light-ink); }
+[data-site-theme="light"] .community-listen button[aria-pressed=true] { border-color: var(--site-light-accent); background: var(--workbench-teal-wash); box-shadow: 0 0 0 1px var(--site-light-accent); }
+[data-site-theme="light"] .community-match-status { border-color: var(--site-light-line); background: var(--site-light-soft); color: var(--site-light-ink); }
+[data-site-theme="light"] .community-match-status.complete { border-color: var(--workbench-green-edge); background: var(--workbench-green-wash); color: var(--site-light-ink); }
+[data-site-theme="light"] .community-match-status progress { accent-color: var(--site-light-accent); }
+[data-site-theme="light"] .community-content .community-pilot-notice { border-color: var(--workbench-amber-edge); background: var(--workbench-amber-wash); color: var(--site-light-ink); }
+[data-site-theme="light"] .community-example { border-color: var(--workbench-amber-edge); }
+[data-site-theme="light"] .community-reference-help summary { color: var(--site-light-accent); }
+[data-site-theme="light"] .community-permission { border-color: var(--workbench-teal-edge); background: var(--workbench-teal-wash); }
+[data-site-theme="light"] .community-permission :is(p, details p, summary) { color: var(--site-light-ink); }
+[data-site-theme="light"] :is(.community-progress, .community-picks h3, .community-pick-list strong) { color: var(--site-light-ink); }
+[data-site-theme="light"] .community-pick-list li { border-color: var(--site-light-line); }
+[data-site-theme="light"] .community-pick-list span,
+[data-site-theme="light"] .community-pick-list strong::before { color: var(--site-light-muted); }
+[data-site-theme="light"] .community-page .passage-times { color: var(--site-light-muted); }

@@ -37,14 +37,12 @@ export default function SiteDataFooter({ pathname }: { pathname?: string | null 
           <strong>Project</strong>
           <a href="/about">About us</a>
           <a href="/android">Android apps</a>
-          <a className="site-footer-version" href="/version">
-            Version &amp; release notes
-            <small>{buildLabel}</small>
-          </a>
+          <a href="/version">What&rsquo;s new <small>{buildLabel}</small></a>
           <a href={repositoryUrl} target="_blank" rel="noopener noreferrer">Source code on GitHub</a>
         </div>
         <div>
-          <strong>Contact</strong>
+          <strong>Help &amp; contact</strong>
+          <a href="/shortcuts">Help &amp; hotkeys</a>
           <a href="mailto:yinyangeqlab@gmail.com">Email Yin Yang EQ Lab</a>
           <a href={bugReportUrl} target="_blank" rel="noopener noreferrer">Report a bug on GitHub</a>
           <small>Bug reports are public. Leave out personal data.</small>

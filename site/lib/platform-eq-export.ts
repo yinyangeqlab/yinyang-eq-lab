@@ -17,7 +17,8 @@ export const EXPORT_DESTINATIONS = {
   easyeffects: "Easy Effects APO TXT (Linux)",
   soundsource: "SoundSource (macOS)",
   apomac: "APOMac (macOS 15+)",
-  qudelix: "Qudelix (hardware)",
+  qudelix: "Qudelix 5K and 5K Plus (YYEQ 5K)",
+  "phone-eq": "YYEQ PhoneEQ (Android)",
 } as const;
 export type ExportDestination = keyof typeof EXPORT_DESTINATIONS;
 export type QudelixModel = "5k" | "5k-plus";
@@ -314,6 +315,9 @@ export function buildPlatformEq(selection: ExportSelection, basename: string) {
     case "peace":
     case "apomac":
       files = [file("-equalizerapo.txt", apoText(main, ears))];
+      break;
+    case "phone-eq":
+      files = [file("-phone-eq.txt", apoText(main, ears))];
       break;
     case "soundsource":
       files = [file("-soundsource.txt", [

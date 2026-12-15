@@ -31,7 +31,7 @@ export const helpTopics: readonly HelpTopic[] = [
   {
     id: "eq-support", title: "What EQ does the site support?", href: tuning, targets: [".sound-mode", ".pt-sound-bar"],
     terms: "does this support eq; eq support; does this have eq; equalizer; parametric equalization; use equalizer; apply eq; what eq can i use; use peq; can i use eq; supported eq formats",
-    steps: ["Yes. You can make parametric EQ from a target and a headphone measurement in Preference Tuning, play a saved EQ in the Listening Pool, or A/B two presets in Compare EQs.", "Open the Headphones / Target bar in Preference Tuning to choose Target or Saved EQ."],
+    steps: ["Yes. You can make parametric EQ from a target and a headphone measurement in Advanced tuning, play a saved EQ in the Listening Pool, or A/B two presets in Compare EQs.", "Open the Headphones / Target bar in Advanced tuning to choose Target or Saved EQ."],
   },
   {
     id: "start", title: "Start a Personal Tournament", href: personal, targets: [".starter-start-button", ".personal-session-bar", "#tournament-entry"],
@@ -76,7 +76,7 @@ export const helpTopics: readonly HelpTopic[] = [
   {
     id: "personal-results", title: "See your personal ranking and finalist curves", href: personal, targets: [".personal-result-curves > summary", ".personal-session-bar > button", ".starter-start-button"],
     terms: "how can i see my results; see targets i heard; reveal curves; see finalist target curves; show winner; reveal target names; find favorite; view shortlist; see ranking of my targets; podium; see graph of finalists; curves for the sounds that reached the end; see what i picked; personal tournament results",
-    steps: ["Select Pause & see results in the current session. Your ranking shows your current favorite or close contenders. Open View finalist target curves to see the curves after the blind comparisons.", "Use Check top … on different music when the run is ready, or explore more comparisons. Fine-tune my favorite opens Preference Tuning with that target."],
+    steps: ["Select Pause & see results in the current session. Your ranking shows your current favorite or close contenders. Open View finalist target curves to see the curves after the blind comparisons.", "Use Check top … on different music when the run is ready, or explore more comparisons. Fine-tune my favorite opens Advanced tuning with that target."],
   },
   {
     id: "resume", title: "Resume, undo, export or delete a saved run", href: personal, targets: [".personal-resume", ".personal-journey", ".personal-saved-setups > summary"],
@@ -91,7 +91,7 @@ export const helpTopics: readonly HelpTopic[] = [
   {
     id: "tuning-headphones", title: "Choose headphones or load a saved EQ in Tuning", href: tuning, targets: ["#tuning-headphones .measurement-picker", ".pt-sound-bar"],
     terms: "headphones in tuning; find headphone measurement in tuning; headphones missing in tuning; select a headphone for target; no headphones chosen; load saved eq in tuning; audition a saved preset; listen with a saved preset; work without measurement; why is eq disabled",
-    steps: ["Open the Headphones / Target bar. In Target mode, choose an existing headphone measurement, browse the database or add your own. Make my EQ also opens the picker when the measurement is missing.", "Switch to Saved EQ to play an existing preset. A saved preset can still work if its linked measurement is missing. That measurement is needed for headphone-response overlays."],
+    steps: ["Open Headphones. In Target mode, choose an existing headphone measurement, browse the database or add your own. Generate My EQ also opens the picker when the measurement is missing.", "Switch to Saved EQ to play an existing preset. A saved preset can still work if its linked measurement is missing. That measurement is needed for headphone-response overlays."],
   },
   {
     id: "target-picker", title: "Find, sort or import a starting target", href: tuning, targets: ["#tuning-target-search", ".pt-sound-bar"],
@@ -102,47 +102,47 @@ export const helpTopics: readonly HelpTopic[] = [
     id: "bass-masks-vocals", title: "Bring vocals out of heavy bass", href: tuning,
     targets: ["input[aria-label='Bass gain']", "[aria-label='Editing view']", "#tuning-curve"],
     terms: "bass is drowning out vocals; bass overpowers vocals; low end buries the voice; voice is muffled when bass hits; bass overwhelms the singing; bass makes voices hard to hear; kick drum hides the singer; kick makes the singer sound far back; singer disappears behind the kick",
-    steps: ["Try a small bass cut in Preference Tuning. Open Tone and lower the Bass slider by 0.5–1 dB. Replay the same line of a song. If the voice is still buried, lower Bass another small step.",
-      "Switch between Your tuning and Starting sound to hear whether the words are clearer. Keep the setting that brings the voice forward without making the song sound thin."],
+    steps: ["Try a small bass cut in Advanced tuning. Open Sliders and lower the Bass slider by 0.5–1 dB. Replay the same line of a song. If the voice is still buried, lower Bass another small step.",
+      "Switch between AutoEQ and Your adjustments to hear whether the words are clearer. Keep the setting that brings the voice forward without making the song sound thin."],
   },
   {
     id: "treble-harsh", title: "Soften sharp treble and sibilance", href: tuning,
     targets: ["input[aria-label='Treble gain']", "[aria-label='Editing view']", "#tuning-curve"],
     terms: "piercing s and t sounds; harsh treble; sibilance; sharp hi-hat sounds; hi hats sound too sharp; tame cymbals; vocals sound hissy",
-    steps: ["In Preference Tuning, open Tone and lower Treble by 0.5–1 dB. Replay the same line or cymbal hit, then switch between Your tuning and Starting sound to check whether the sharpness eased.",
+    steps: ["In Advanced tuning, open Sliders and lower Treble by 0.5–1 dB. Replay the same line or cymbal hit, then switch between AutoEQ and Your adjustments to check whether the sharpness eased.",
       "If that makes the whole track sound dull, undo the broad change. Use Filters for a smaller, narrower cut and compare again."],
   },
   {
     id: "tune", title: "Adjust bass, mids, treble and individual filters", href: tuning, targets: ["[aria-label='Editing view']", "#tuning-curve"],
     terms: "tune by ear; more bass; change bass mids treble; reduce harsh treble; tune warmth; change filter frequency gain q; add peak dip; narrow correction; parametric filters; how to eq; edit peq; bell shelf; undo tuning; reset tuning; adjust sound",
-    steps: ["Use Tone for broad changes. Use Filters to adjust frequency, gain and Q or add a narrow correction. You can also move editable handles on the graph.", "If controls are locked while a different sound is playing, return to Your tuning. Undo reverses an edit. Reset opens a confirmation before restoring the starting settings."],
+    steps: ["Use Wheel to shape the whole sound or Sliders for one part at a time. Use Filters to adjust frequency, gain and Q or add a narrow correction. You can also move editable handles on the graph.", "If controls are locked while a different sound is playing, return to Your adjustments. Undo reverses an edit. Reset opens a confirmation before restoring the starting settings."],
   },
   {
     id: "tuning-compare", title: "A/B your tuning against the starting sound", href: tuning, targets: [".pt-compare-start", "[aria-label='Tuning snapshots']", "#tuning-curve"],
-    terms: "compare your tuning to original; original vs adjusted; start vs tuning; before after; a b compare my tuning; toggle bypass; hear changes; compare snapshot; listen to snapshot; ab original target; your tuning starting sound",
-    steps: ["Load music and use Your tuning and Starting sound in the player. Loop a passage if you want to hear the same section again.", "Save a snapshot to keep an adjustment for comparison. The EQ checkbox bypasses the starting EQ and your tuning, while channel match has its own switch."],
+    terms: "compare your tuning to original; original vs adjusted; autoeq vs my adjustments; turn eq off; no eq; start vs tuning; before after; a b compare my tuning; toggle bypass; hear changes; compare snapshot; listen to snapshot; ab original target; your tuning starting sound",
+    steps: ["Load music and use No EQ, AutoEQ and Your adjustments at the top of the page. Loop a passage if you want to hear the same section again.", "Save a snapshot to keep an adjustment for comparison. No EQ bypasses the AutoEQ and your adjustments, while channel match has its own switch."],
   },
   {
     id: "snapshots", title: "Save and compare tuning snapshots", href: tuning, targets: ["[aria-label='Tuning snapshots']", ".pt-compare-start", "#tuning-headphones"],
     terms: "how to save snapshot; where are snapshots; save current sound for later; keep this version while trying another; store tuning adjustment; compare tuning versions; snapshot missing; rename snapshot; apply snapshot; replace snapshot",
-    steps: ["In Tune by ear, use an available slot under Tuning snapshots to keep a copy of your current edits. Select a saved slot to hear it, or open its controls to rename, apply, replace or remove it.", "Snapshots belong to the current starting sound and headphone setup. Return to that setup to find them. Select Your tuning to continue editing."],
+    steps: ["In Tune by ear, use an available slot under Tuning snapshots to keep a copy of your current edits. Select a saved slot to hear it, or open its controls to rename, apply, replace or remove it.", "Snapshots belong to the current starting sound and headphone setup. Return to that setup to find them. Select Your adjustments to continue editing."],
   },
   {
-    id: "tuning-loudness", title: "Match the loudness of EQ versions in Tuning", href: tuning, targets: [".pt-listening-checks label:first-child input", "#tuning-curve"],
+    id: "tuning-loudness", title: "Match the loudness of EQ versions in Tuning", href: tuning, targets: [".pt-loudness-toggle", "#tuning-curve"],
     terms: "match loudness; normalization in preference tuning; normalize eq; volume matching in tuning; loudness normalization; normalization; normalisation; equalize volume; match volume between eqs; playback level; loudness; level match",
-    steps: ["Yes. Under Listening options, enable Match loudness. It estimates playback levels from the current track and turns louder versions down when comparing your tuning, the starting sound and snapshots.", "This changes listening levels. Your tuning and exported filters stay as saved."],
+    steps: ["Yes. Open Music and turn on Match loudness beside the volume. It estimates playback levels from the current track and turns louder versions down when comparing your tuning, the starting sound and snapshots.", "This changes listening levels. Your tuning and exported filters stay as saved."],
   },
   {
     id: "tuning-playback", title: "Play music, loop, or adjust dynamics in Tuning", href: tuning, targets: [".pt-music-toggle", "[aria-label='Listen and compare']"],
     terms: "choose music tuning; tuning use own song; load a track; add audio folder; waveform; dynamics slider; compression expansion; music preview; why tuning isnt playing",
-    steps: ["Use Choose music to select a library song or a file or folder from your device. If the folder picker shows Load track, select it to load the track.", "The Dynamics control becomes available when the loaded track has been analyzed. Use the playback volume control to set a comfortable level."],
+    steps: ["Open Music to choose a library song or a file or folder from your device. If the folder picker shows Load track, select it to load the track.", "The Dynamics control becomes available when the loaded track has been analyzed. Use the playback volume control to set a comfortable level."],
   },
   {
-    id: "tuning-loop", title: "Loop a passage in Preference Tuning", href: tuning,
+    id: "tuning-loop", title: "Loop a passage in Advanced tuning", href: tuning,
     targets: [".pt-loop-toggle:not(:disabled)", ".pt-strip-expand", ".pt-music-toggle"],
     terms: "loop a part; repeat a chorus; replay a verse; repeat a section in tuning; loop start and end; repetitive playback",
-    steps: ["Load a track in Preference Tuning, then turn on Loop in the player. Open Show waveform to see the Start and End fields and set the part you want to repeat.",
-      "Switch between Your tuning and Starting sound while the same passage repeats. Turn Loop off to resume normal playback."],
+    steps: ["Load a track in Advanced tuning, then open Music and turn on Loop. Use the Start and End fields to set the part you want to repeat.",
+      "Switch between AutoEQ and Your adjustments while the same passage repeats. Turn Loop off to resume normal playback."],
   },
   {
     id: "graphs", title: "Show measurement, target and EQ response graphs", href: tuning, targets: [".pt-response-overlays", ".pt-axis-button", "#tuning-curve"],
@@ -152,7 +152,7 @@ export const helpTopics: readonly HelpTopic[] = [
   {
     id: "make-eq", title: "Make, save or download EQ settings", href: tuning, targets: [".pt-finalize-button", ".pt-sound-bar"],
     terms: "download eq; export eq to device; how do i get this eq onto my device; make my eq; generate eq; save eq preset; equalizer apo peace; export easyeffects; qudelix 5k; make eq button unavailable; no eq results; peq txt export",
-    steps: ["Choose Target and a headphone measurement, adjust your sound, then select Make my EQ. Open EQ results and pick a fitting to listen to, save, or download for a compatible app.", "For Peace or Equalizer APO, download the Equalizer APO TXT, which includes the preamp. EasyEffects can also import that file. The Qudelix 5K download gives settings to enter manually."],
+    steps: ["The quickest way is Quick AutoEQ in Tune: choose your headphones and a sound, select Generate AutoEQ, then Save and download. To adjust the sound first, open Export in Advanced tuning and select Generate My EQ. In EQ results, pick a fitting to listen to, save, or download for a compatible app.", "For Peace or Equalizer APO, download the Equalizer APO TXT, which includes the preamp. EasyEffects can also import that file. For YYEQ 5K, save the EQ and refresh Sync in the app. On Android, YYEQ PhoneEQ opens it straight from the browser."],
   },
   {
     id: "tuning-channels", title: "Use and export channel matching in Tuning", href: tuning, targets: ["#tuning-channel-match", ".pt-sound-bar"],
@@ -162,7 +162,7 @@ export const helpTopics: readonly HelpTopic[] = [
   {
     id: "curve-export", title: "Download the original or adjusted target curve", href: tuning, targets: [".pt-export-downloads", ".pt-sound-bar"],
     terms: "download target; export preference target; download original target; target csv txt; save target curve file; download adjusted curve; export frequency spl; target file download; actual points of the curve in spreadsheet; get the adjusted curve as a table",
-    steps: ["In Target mode, use Download original target for the starting curve or Download preference target for the adjusted curve. Choose CSV or TXT from its menu.", "For EQ filters you can load into a compatible player or device, use Make my EQ with a headphone measurement."],
+    steps: ["In Target mode, open Export and use Download original target for the starting curve or Download preference target for the adjusted curve. Choose CSV or TXT from its menu.", "For EQ filters you can load into a compatible player or device, use Generate My EQ with a headphone measurement."],
   },
   {
     id: "saved-measurements", title: "See saved headphone measurements", href: "/shootout?tab=measurements", targets: ["#saved-measurements", ".alpha-collection-heading h1"],
@@ -237,7 +237,7 @@ export const helpTopics: readonly HelpTopic[] = [
   {
     id: "open-loudness", title: "Set track normalization in Open Comparison", href: "/shootout?mode=open", targets: [".shootout-view[data-mode='open'] select[aria-label='Track loudness target']", ".shootout-view[data-mode='open'] .shootout-setup-toggle"],
     terms: "normalization in open comparison; open comparison loudness; normalization; normalisation; loudness normalization; normalize open comparison track; adjust lufs in open; how do i make the volumes even",
-    steps: ["In Open Comparison, use Track loudness target in the listening setup. Choose −14, −16, or −18 LUFS, or Normalization off.", "Blind tests use a fixed −16 LUFS source target. Preference Tuning has a separate option to match levels between EQ versions."],
+    steps: ["In Open Comparison, use Track loudness target in the listening setup. Choose −14, −16, or −18 LUFS, or Normalization off.", "Blind tests use a fixed −16 LUFS source target. Advanced tuning has a separate option to match levels between EQ versions."],
   },
   {
     id: "research-loudness", title: "Understand locked loudness in blind tests", href: "/shootout?mode=blind", targets: [".shootout-view:not([data-mode='open']) .loudness-locked-value", ".shootout-view:not([data-mode='open']) .shootout-setup-toggle"],
@@ -267,7 +267,7 @@ export const helpTopics: readonly HelpTopic[] = [
   {
     id: "ear-tuning", title: "Practice finding peaks and dips by ear", href: "/ear-tuning",
     terms: "ear training; find peaks and dips; practice frequency recognition; train ears; ear tuning; learn frequency bands",
-    steps: ["Open Ear Tuning for guided practice with frequency regions, peaks and dips. Use Preference Tuning when you want to change a target or saved EQ for your own listening."],
+    steps: ["Open Ear Tuning for guided practice with frequency regions, peaks and dips. Use Advanced tuning when you want to change a target or saved EQ for your own listening."],
   },
   {
     id: "glossary", title: "Look up EQ and listening terms", href: "/glossary",

@@ -3,13 +3,17 @@ import type { Point } from "./curves";
 
 export type TuningTargetOption = { id: string; name: string; creator: string; points: Point[]; privateCopy?: boolean };
 const diamond = { id: "f4024bf1-87f3-4702-abdd-633dbd947da7", name: "PEQdB Diamond" };
+const yinyang = { id: "fefbaa8f-563f-4c1b-ace9-74b299afa2fe", name: "YinYang EQ II" };
 const harman = {
   ie: { id: "2fb53ce2-3011-4021-aa26-f724771ff571", name: "Harman IE 2019" },
   oe: { id: "4b82f50a-5bf3-484a-ac85-8d4f30a17e0b", name: "Harman OE 2018" },
 };
 
+/** The target Quick AutoEQ starts on. */
+export const FIRST_TARGET_ID = yinyang.id;
+
 export function recommendedTuningTargets(type: "ie" | "oe") {
-  return [harman[type], diamond];
+  return [yinyang, harman[type], diamond];
 }
 
 export function tuningTargetOptions(approved: TuningTargetOption[], storage?: Pick<Storage, "getItem">): TuningTargetOption[] {

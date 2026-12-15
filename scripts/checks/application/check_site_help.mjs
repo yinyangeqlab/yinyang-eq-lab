@@ -99,8 +99,8 @@ const permanent = searchSiteHelp("Can I normalize a recording by changing its vo
 assert.match(permanent.clarification, /during playback/);
 assert.equal(permanent.tryModel, false);
 const bassAnswer = searchSiteHelp("the bass is drowning out the vocals", tuning).answer;
-assert.match(bassAnswer.steps[0], /Preference Tuning.*Tone.*lower the Bass slider.*0.5–1 dB/);
-assert.match(bassAnswer.steps[1], /Your tuning and Starting sound/);
+assert.match(bassAnswer.steps[0], /Advanced tuning.*Sliders.*lower the Bass slider.*0.5–1 dB/);
+assert.match(bassAnswer.steps[1], /AutoEQ and Your adjustments/);
 assert.equal(bassAnswer.targets[0], "input[aria-label='Bass gain']");
 assert.equal(new Set(guide.helpTopics.map(topic => topic.id)).size, guide.helpTopics.length);
 for (const topic of guide.helpTopics) {
@@ -177,7 +177,7 @@ for (const entry of guide.helpTopics) {
   }
 }
 assert.deepEqual(Array.from(walkthroughSteps(topic("bass-masks-vocals")), step => step.target), [
-  "[aria-label='Editing view'] button[title='Broad gain changes by ear']", "input[aria-label='Bass gain']", ".pt-compare",
+  "[data-tab='sliders']", "input[aria-label='Bass gain']", ".pt-compare",
 ]);
 assert.deepEqual(Array.from(guide.helpTopics.flatMap(entry => walkthroughSteps(entry)
   .filter(step => step.action).map(step => [entry.id, step.action, step.target]))),
