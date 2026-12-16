@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "9e58f15126ec412562d813c8f8895e0e8d13ac1e",
+  "baselineCommit": "9f90219a480988e19430d99a4d2fab13df118b08",
   "cpuLimitMs": 5000,
   "documentationFiles": [
     {
@@ -7,19 +7,19 @@
       "sha256": "bf2fae56c0d9e5372dfea2875100e2cc4802f918a7f709e8d2050ebac7c7f085"
     }
   ],
-  "evidence": "docs/releases/update270-verification.json",
+  "evidence": "docs/releases/update271-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "release/update-270",
+    "branch": "release/update-271",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "9f90219a480988e19430d99a4d2fab13df118b08",
+    "implementationCommit": "656211d51d86b9b5d3e6cbe9c0d357f25c0b7ac1",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update270-publication.json",
+    "publicationEvidence": "docs/releases/update271-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publishedSourceCommit": "fdbf36ec7c6b9b640ef0efef99d1254e44138719",
+    "publishedSourceCommit": "d4823b726bd3f4ba283e42015e2459ac20de64fc",
     "pushed": true,
-    "releaseTag": "update270",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update270",
+    "releaseTag": "update271",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update271",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -49,31 +49,42 @@
     "dailyWorkflowActive": true,
     "hostedValidationPassed": true,
     "hostedValidationPending": false,
-    "latestDataSnapshotUnchanged": true,
+    "latestDataSnapshotUnchanged": false,
     "latestHostedRunMode": "validate-only",
     "matchingCurrentReleaseBaseline": true,
-    "metadataOnlyHandoverVerified": true,
-    "metadataValidationPassed": true,
-    "newDataExport": false,
+    "matchingPostMigrationDataSnapshot": true,
+    "newDataExport": true,
     "nextScheduledRunMayRefuseBaselineMismatch": false,
     "previousSchemaUpdate": 232,
+    "releaseMetadataHandover": {
+      "dataExportPerformed": true,
+      "evidence": "docs/releases/update271-recovery-verification.json",
+      "fullReconstructionVerified": true,
+      "hostedValidationPassed": true,
+      "independentDownloadDecryptionVerified": true,
+      "matchingPreparedSourceCommit": "656211d51d86b9b5d3e6cbe9c0d357f25c0b7ac1",
+      "newDataSnapshots": 1,
+      "registered": true,
+      "update": 271
+    },
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 270,
-    "sourceBaselineVerifiedAt": "2026-12-16T12:04:51Z",
+    "sourceBaselineUpdate": 271,
+    "sourceBaselineVerifiedAt": "2026-12-16T13:08:52Z",
     "sourceOnlyHandoverPending": false,
-    "update270SourceOnlyHandover": {
-      "databaseExport": false,
-      "evidence": "docs/releases/update270-recovery-verification.json",
-      "metadataOnly": true,
-      "newDataSnapshots": 0,
+    "update271PostMigrationRecovery": {
+      "databaseExport": true,
+      "evidence": "docs/releases/update271-recovery-verification.json",
+      "exportedBeforeProductionMigration": true,
+      "metadataOnly": false,
+      "preMigrationBackupCreatedAt": "2026-12-16T12:22:22.496142+00:00",
       "registrationPending": false
     }
   },
-  "scope": "Recommended now picks the EQ with the lowest RMS error within the Main EQ limit. Recommended for Qudelix 5K Plus picks the lowest error that also leaves room for Channel Match. Best fit in Quick AutoEQ follows the same rule. The Version page links update269 to its GitHub release and exact source commit.",
+  "scope": "Sync & devices lists every phone linked to the account, and each one can be disconnected on its own. YYEQ PhoneEQ can link with lasting access that only reads saved EQs, ready for the next PhoneEQ update. A disconnected link code cannot be approved again. The Privacy notice describes linked Android apps. The Version page links update270 to its GitHub release and exact source commit.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "release/update-270",
-  "sourceCommit": "9f90219a480988e19430d99a4d2fab13df118b08",
-  "update": 270,
-  "verifiedAt": "2026-12-16T10:13:02.318360Z",
+  "sourceBranch": "release/update-271",
+  "sourceCommit": "656211d51d86b9b5d3e6cbe9c0d357f25c0b7ac1",
+  "update": 271,
+  "verifiedAt": "2026-12-16T12:26:10.578575Z",
   "version": "0.2.0-beta.1"
 }
