@@ -1,6 +1,7 @@
 // Paints the homepage's night sky and its two coasts, once per size. The shader in night-scene.ts animates them.
 //
-// The peaks are drawn with brush strokes, far range first. Everything is seeded, so the same size always
+// Each skyline is an EQ curve: a bass shelf at the edge of the page, bells, and a treble roll-off towards the
+// middle. The rock under it is drawn with brush strokes, far range first. Everything is seeded, so the same size always
 // gives the same picture. A is the red coast on the left; B is the blue one, drawn mirrored on the right.
 
 /** Where things stand, in CSS pixels from the top left of the artwork. */
@@ -26,7 +27,7 @@ export type ScenePaint = {
   skyline: Point[];
 };
 
-type Peak = { x: number; h: number; w: number; lean: number; i: number };
+type Peak = { x: number; h: number; w: number; i: number };
 
 const dice = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const hash = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
@@ -39,21 +40,29 @@ const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(
 const rgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(",");
 
 const SIDES = ["A", "B"] as const;
-// [place from the page edge (0) to the middle (1), height, half-width] for each peak, far range first.
-const PEAKS: Record<"A" | "B", [number, number, number][][]> = {
+// One EQ curve for each range, far range first, measured from the page edge (0) to the middle (1). It rests at a level,
+// [height, where the treble starts to fall, how far the fall takes]; the bass shelf adds [height, corner, width of its
+// slope] and each bell [centre, gain, width]. The far red range is a listening target: raised bass, a dip, the ear's
+// own broad peak near 3 kHz and a falling treble. The far blue one is a brighter tuning.
+type Curve = { level: [number, number, number]; shelf: [number, number, number]; bells: [number, number, number][] };
+const CURVES: Record<"A" | "B", Curve[]> = {
   A: [
-    [[.05, .62, .20], [.225, 1, .25], [.40, .60, .17], [.54, .34, .14], [.655, .16, .10]],
-    [[-.03, .78, .23], [.125, .50, .17], [.29, .40, .17], [.44, .20, .13], [.555, .09, .09]],
-    [[.02, .42, .24], [.205, .23, .18], [.36, .11, .14]],
-    [[-.04, .21, .22], [.10, .10, .16], [.22, .04, .12]],
+    { level: [.36, .40, .42], shelf: [.30, .05, .17], bells: [[.385, .68, .105], [.225, -.07, .05], [.590, .16, .042], [.685, .07, .028]] },
+    { level: [.27, .16, .50], shelf: [.12, .0, .10], bells: [[.135, .26, .062], [.235, -.07, .030], [.365, .17, .075], [.505, .06, .035]] },
+    { level: [.10, .20, .36], shelf: [.22, .03, .17], bells: [[.270, .12, .060], [.400, .045, .040]] },
+    { level: [.05, .10, .30], shelf: [.13, .05, .20], bells: [] },
   ],
   B: [
-    [[.0, .66, .19], [.14, .72, .16], [.285, .97, .22], [.45, .52, .16], [.58, .28, .13], [.68, .12, .09]],
-    [[.05, .74, .22], [.23, .44, .17], [.375, .30, .15], [.50, .13, .11]],
-    [[-.03, .47, .24], [.14, .27, .18], [.30, .13, .15]],
-    [[.0, .18, .20], [.15, .09, .15], [.26, .035, .11]],
+    { level: [.34, .36, .46], shelf: [.20, .0, .13], bells: [[.130, .14, .050], [.315, .70, .082], [.215, -.05, .030], [.480, .30, .062], [.635, .14, .040]] },
+    { level: [.22, .14, .48], shelf: [.34, .03, .16], bells: [[.205, .14, .040], [.395, .24, .078], [.540, .05, .032]] },
+    { level: [.12, .14, .36], shelf: [.12, .0, .10], bells: [[.105, .16, .058], [.320, .10, .060]] },
+    { level: [.05, .08, .28], shelf: [.11, .07, .20], bells: [] },
   ],
 };
+const fall = (u: number, from: number, width: number) => { const t = clamp((u - from) / width, 0, 1); return 1 - t * t * (3 - 2 * t); };
+const gainAt = ({ level, shelf, bells }: Curve, u: number) => Math.max(0, bells.reduce(
+  (sum, [centre, gain, width]) => sum + gain / Math.pow(1 + ((u - centre) / width) ** 2, 1.3),
+  level[0] * fall(u, level[1], level[2]) + shelf[0] * fall(u, shelf[1], shelf[2])));
 // Summit, body, lit face, shaded face and mist of each range.
 const TONES: Record<"A" | "B", [string, string, string, string, string][]> = {
   A: [
@@ -70,13 +79,15 @@ const TONES: Record<"A" | "B", [string, string, string, string, string][]> = {
   ],
 };
 
-/** Paints one range per step, so the caller can let the page breathe in between. */
+/** Paints in slices of a few milliseconds, so the caller can let the page breathe in between. */
 export function* paintNightScene({ width: W, horizon, rise, cx }: SceneLayout, scale: number): Generator<void, ScenePaint, void> {
   const tall = Math.ceil(horizon + rise * .16) + 2;
-  const make = (): [HTMLCanvasElement, CanvasRenderingContext2D] => {
+  const make = (wide = W): [HTMLCanvasElement, CanvasRenderingContext2D] => {
     const canvas = document.createElement("canvas");
-    canvas.width = Math.round(W * scale); canvas.height = Math.round(tall * scale);
-    const context = canvas.getContext("2d");
+    canvas.width = Math.round(wide * scale); canvas.height = Math.round(tall * scale);
+    // "willReadFrequently" keeps the canvas on the processor. Thousands of soft strokes kept a laptop's graphics chip
+    // busy for over eight seconds; the processor needs less than one.
+    const context = canvas.getContext("2d", { willReadFrequently: true });
     if (!context) throw new Error("Decorative painting unavailable");
     context.scale(scale, scale); context.lineCap = "round"; context.lineJoin = "round";
     return [canvas, context];
@@ -97,47 +108,38 @@ export function* paintNightScene({ width: W, horizon, rise, cx }: SceneLayout, s
     s.beginPath(); s.arc(x, y, size, 0, 7); s.fill();
   }
 
-  const [land, g] = make(), [lines, e] = make();
+  yield;
+  const [land, g] = make(), [lines, e] = make(), [picture, q] = make(cx + 2);
   e.fillStyle = "#000"; e.fillRect(0, 0, W, tall);
   const outlineStep = 12, tops = { A: [] as number[], B: [] as number[] };
 
-  for (const name of SIDES) for (const [layer, peaks] of PEAKS[name].entries()) {
+  for (const name of SIDES) for (const [layer, curve] of CURVES[name].entries()) {
     yield;
     const [top, body, light, shade, mist] = TONES[name][layer];
-    const [picture, q] = make();
+    q.globalCompositeOperation = "source-over"; q.clearRect(0, 0, cx + 2, tall);
     const r = dice(name === "A" ? 901 + layer * 77 : 5003 + layer * 131), seed = (name === "A" ? 0 : 40) + layer * 9;
-    if (name === "B") { q.translate(W, 0); q.scale(-1, 1); }
 
-    // Each summit gets four lower shoulders, so a range reads as broken rock and not as a row of cones.
-    const big: Peak[] = peaks.map(([u, h, w], i) => ({ x: u * cx, h: h * rise, w: w * rise * (.92 + r() * .16), lean: (r() - .5) * .45, i }));
-    const all = big.slice();
-    for (const p of big) for (const [offset, k] of [[-.95, .60], [-.42, .86], [.50, .80], [1.05, .52]]) {
-      const t = offset + (r() - .5) * .34;
-      all.push({ x: p.x + t * p.w, h: p.h * (k + (r() - .5) * .16), w: p.w * (.46 + r() * .26), lean: (r() - .5) * .5, i: p.i });
-    }
-    // Steep walls, a rounded crown and a flared foot.
-    const peakAt = (p: Peak, x: number) => {
-      let k = (x - p.x) / p.w; k *= k > 0 ? 1 + p.lean : 1 - p.lean;
-      const a = Math.abs(k);
-      return p.h * Math.pow(Math.max(0, 1 - a / 2.15), 1.28 + .25 * Math.min(1, a));
-    };
-    const step = 1.5, n = Math.ceil(cx / step) + 2, crest: number[] = [], owner: Peak[] = [];
+    // The curve itself, with just enough of a broken edge to be rock.
+    const step = 1.5, n = Math.ceil(cx / step) + 2, crest: number[] = [];
     for (let i = 0; i < n; i++) {
-      const x = i * step, u = x / cx;
-      let best = 0, id = all[0];
-      for (const p of all) { const v = peakAt(p, x); if (v > best) { best = v; id = p; } }
-      const end = clamp((.80 - u) / (W < 700 ? .42 : .10), 0, 1);
-      best *= end * end * (3 - 2 * end);
-      // Worn ledges and a broken edge, stronger on big peaks.
-      const crag = 1 - Math.abs(rough(x / (31 * small) + seed * 2));
-      best += Math.min(best, rise * .5) * (.13 * (crag - .72) + .065 * rough(x / (13 * small) + seed) + .030 * rough(x / (4.5 * small) + seed * 3));
-      crest.push(Math.max(0, best)); owner.push(id);
+      const x = i * step, u = x / cx, end = clamp((.82 - u) / .16, 0, 1);
+      const height = gainAt(curve, u) * rise * end * end * (3 - 2 * end);
+      crest.push(Math.max(0, height + Math.min(height, rise * .3) * (.022 * rough(x / (13 * small) + seed) + .016 * rough(x / (4.5 * small) + seed * 3))));
+    }
+    // Every bell is a summit, and so is the shelf. Lower shoulders between them break the rock up.
+    const heightOf = (u: number) => crest[clamp(Math.round(u * cx / step), 0, n - 1)];
+    const big: Peak[] = [[curve.shelf[1] + .02, 0, curve.shelf[2] * .42], ...curve.bells.filter(([, gain]) => gain > 0)].map(([u, , w], i) =>
+      ({ x: u * cx, h: heightOf(u), w: clamp(w * cx * 1.5, rise * .14, rise * .34) * (.92 + r() * .16), i }));
+    const all = big.slice();
+    for (const p of big) for (const offset of [-.95, -.42, .50, 1.05]) {
+      const x = p.x + (offset + (r() - .5) * .34) * p.w;
+      if (x > 0 && x < cx) all.push({ x, h: heightOf(x / cx), w: p.w * (.46 + r() * .26), i: p.i });
     }
     const heightAt = (x: number) => {
       const f = Math.min(n - 2, Math.max(0, x / step)), i = Math.floor(f);
       return crest[i] + (crest[i + 1] - crest[i]) * (f - i);
     };
-    const ownerAt = (x: number) => owner[clamp(Math.round(x / step), 0, n - 1)];
+    const ownerAt = (x: number) => all.reduce((best, p) => Math.abs(x - p.x) / p.w < Math.abs(x - best.x) / best.w ? p : best);
 
     // The worn crest moves a summit a little: climb to the highest point near where it was planned.
     const summitOf = (p: Peak) => {
@@ -232,6 +234,7 @@ export function* paintNightScene({ width: W, horizon, rise, cx }: SceneLayout, s
     // Dry-brush strokes run down the rock, gathered into folds.
     const strokes = Math.round(cx * rise / [62, 58, 75, 120][layer] / (small * small) * (W < 700 ? .5 : 1));
     for (let i = 0; i < strokes; i++) {
+      if (i % 120 === 0) yield;
       const x = r() * cx, h = heightAt(x);
       if (h < rise * .035) continue;
       const v = Math.pow(r(), 1.25) * .86, y = horizon - h * (1 - v), p = ownerAt(x), k = (x - p.x) / p.w;
@@ -250,6 +253,7 @@ export function* paintNightScene({ width: W, horizon, rise, cx }: SceneLayout, s
       }
     }
 
+    yield;
     // Rock spurs from every summit down to its foot, each with a lit and a shaded face.
     const r2 = dice(name === "A" ? 311 + layer * 53 : 7717 + layer * 59);
     if (layer < 3) all.forEach((p, index) => {
@@ -277,13 +281,14 @@ export function* paintNightScene({ width: W, horizon, rise, cx }: SceneLayout, s
       }
     });
 
+    yield;
     // The line picture. Nearer rock hides what is behind it.
     e.save();
     if (name === "B") { e.translate(W, 0); e.scale(-1, 1); }
     e.globalCompositeOperation = "source-over"; e.fillStyle = "#000"; outline(e); e.fill();
     if (layer < 3) {
       e.globalCompositeOperation = "lighten";
-      const draw = (points: Point[], strength: number, fade: "end" | "down") => {
+      const draw = function* (points: Point[], strength: number, fade: "end" | "down") {
         e.beginPath();
         points.forEach(([x, y], j) => {
           if (!j) { e.moveTo(x, y); return; }
@@ -300,6 +305,7 @@ export function* paintNightScene({ width: W, horizon, rise, cx }: SceneLayout, s
         };
         // Wide soft strokes under a fine bright one.
         for (let j = 0; j < 12; j++) {
+          if (j % 4 === 3) yield;
           const f = 1 - j / 11;
           e.lineWidth = (2 + 30 * f * f) * small;
           e.strokeStyle = ink(0, Math.round(225 * strength * Math.pow(1 - f, 1.7) + 6 * strength)); e.stroke();
@@ -315,15 +321,16 @@ export function* paintNightScene({ width: W, horizon, rise, cx }: SceneLayout, s
         line = line.map((_, i) => { const a = Math.max(0, i - reach), b = Math.min(n - 1, i + reach); return (sum[b + 1] - sum[a]) / (b - a + 1); });
       }
       let run: Point[] = [];
-      const flush = () => { if (run.length > 8) draw(run, [.80, .95, .80][layer], "end"); run = []; };
-      for (let i = 0; i < n; i += 2) { if (line[i] > rise * .018) run.push([i * step, horizon - line[i] + 1.2 * small]); else flush(); }
-      flush();
+      const flush = function* () { if (run.length > 8) yield* draw(run, [.80, .95, .80][layer], "end"); run = []; };
+      for (let i = 0; i < n; i += 2) { if (line[i] > rise * .018) run.push([i * step, horizon - line[i] + 1.2 * small]); else yield* flush(); }
+      yield* flush();
       // One more comes down the main ridge of each peak, exactly where its lit face meets its shadowed one.
       outline(e); e.clip();
-      for (const { edge, height } of ridges) if (height > rise * .16) draw(edge, [.62, .72, .6][layer] * Math.min(1, .45 + height / rise), "down");
+      for (const { edge, height } of ridges) if (height > rise * .16) yield* draw(edge, [.62, .72, .6][layer] * Math.min(1, .45 + height / rise), "down");
     }
     e.restore();
 
+    yield;
     // The shadowed faces once more over the brushwork, so each peak keeps one clear light side and one dark.
     shadows.forEach(shadow => shadow());
     // Scrub and small trees: dabs along crowns and ledges.
@@ -346,8 +353,12 @@ export function* paintNightScene({ width: W, horizon, rise, cx }: SceneLayout, s
     // Mist pools at the foot, and brushed bands of it drift in front of the range.
     const M = rgb(mist), pool = q.createLinearGradient(0, horizon - rise * [.50, .34, .18, .06][layer], 0, horizon);
     pool.addColorStop(0, `rgba(${M},0)`); pool.addColorStop(1, `rgba(${M},${[.96, .92, .8, .5][layer]})`);
-    q.fillStyle = pool; q.fillRect(0, 0, W, tall);
-    g.drawImage(picture, 0, 0, W, tall);
+    q.fillStyle = pool; q.fillRect(0, 0, cx + 2, tall);
+    g.save();
+    if (name === "B") { g.translate(W, 0); g.scale(-1, 1); }
+    g.drawImage(picture, 0, 0, cx + 2, tall);
+    g.restore();
+    yield;
     g.globalCompositeOperation = "source-atop";
     if (layer < 3) for (let i = 0; i < 64; i++) {
       const u = Math.pow(r(), .85), x = u * cx * .80, y = horizon - rise * [.20, .12, .05][layer] * (1 - u * .75) * (.25 + r() * 1.1);

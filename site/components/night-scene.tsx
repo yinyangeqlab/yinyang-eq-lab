@@ -40,7 +40,7 @@ export default function NightScene({ hero, moving, covered, showFlights, audio }
       const room = above - below, phone = width < 700;
       const radius = Math.max(40, Math.min(room * .335, width * (phone ? .2 : .16), Math.max(158, height * .2)));
       const horizon = Math.min(height - 40, above - room * .13);
-      const rise = Math.min(horizon * .70, width * (phone ? .60 : .36));
+      const rise = Math.min(horizon * .70, width * (phone ? .44 : .36));
       return { width, height, horizon, cx: width / 2, cy: horizon - radius * .93, radius, rise, ratio: (window.devicePixelRatio || 1) * zoom };
     };
     const fail = () => { container.dataset.state = "still"; setPlace(null); };

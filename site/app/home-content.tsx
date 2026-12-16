@@ -136,8 +136,8 @@ export default function FirstListenHome() {
             first choice. The red one is the bass tilt and the blue one the treble tilt, as rendered by
             scripts/build/first-listen-excerpt.py; keep the words and the audio in step. */}
         <div className="channels" role="group" aria-label="Listen with either EQ setting">
-          <button type="button" data-side="A" aria-pressed="false" disabled><span className="side-pick">Prefer A</span><span className="side-eq"><span>More bass /</span> <span>less treble</span></span></button>
-          <button type="button" data-side="B" aria-pressed="false" disabled><span className="side-pick">Prefer B</span><span className="side-eq"><span>Less bass /</span> <span>more treble</span></span></button>
+          <button type="button" data-side="A" aria-pressed="false" disabled><span className="side-pick">Prefer A</span><span className="side-eq"><span>More Bass /</span> <span>Less Treble</span></span></button>
+          <button type="button" data-side="B" aria-pressed="false" disabled><span className="side-pick">Prefer B</span><span className="side-eq"><span>Less Bass /</span> <span>More Treble</span></span></button>
         </div>
         <div className="now-playing">
           <button id="transport" className="yy-playbtn" data-size="lg" aria-label="Play sample" title="Play sample"><span className="play-icon" aria-hidden="true"></span></button>

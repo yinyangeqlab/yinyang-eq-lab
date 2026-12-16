@@ -1,8 +1,12 @@
 import { paintNightScene, type SceneLayout, type ScenePaint } from "./night-scene-paint";
 
 // The homepage's animated night scene. The sky, mountains and their lines are painted once per size
-// (night-scene-paint.ts). Two shaders then draw each frame: the aurora, small and soft in a pass of its own,
-// and the scene, which adds the yin-yang, the water and whatever the music is doing.
+// (night-scene-paint.ts). For each frame the scene shader adds the yin-yang, the water and whatever the music is doing.
+// The aurora is slow and soft, so it is drawn small, six times a second, and the scene fades from one drawing to the
+// next.
+//
+// This runs behind the first page people see, often on a laptop's battery. Keep it cheap: no loops or layered noise
+// for every pixel (both are looked up from small textures), and no wide areas drawn more than once.
 
 /** Levels the homepage A/B preview publishes; spectrum holds 64 bands, 0 to 255, bass first. */
 export type NightSceneAudio = { left: number; right: number; kick: number; spectrum: Uint8Array };
@@ -116,34 +120,28 @@ void main() {
 const SCENE = `#version 300 es
 precision highp float;
 uniform vec2 size;
-uniform float scale, horizon, cx, cy, R, rise, clock, lit, kick, tall;
+uniform float scale, horizon, cx, cy, R, rise, clock, lit, kick, tall, fade;
 uniform vec2 share;
-uniform sampler2D bands, sky, land, lines, aurora;
+// How far the rings of the last four kicks have travelled; 0 for none.
+uniform vec4 rings;
+uniform sampler2D bands, grain, sky, land, lines, aurora, auroraNext;
 out vec4 ink;
+// Where the ripples start on the water, at the foot of the yin-yang.
+const float SOURCE = 30.;
 const vec3 RED = vec3(.851, .314, .373), BLUE = vec3(.314, .502, .855);
 float sat(float v) {
  return clamp(v, 0., 1.);
 }
-float hash(vec2 p) {
- p = fract(p*vec2(123.34, 456.21));
- p += dot(p, p+45.32);
- return fract(p.x*p.y);
-}
-float val(vec2 p) {
- vec2 i = floor(p), f = fract(p);
- f = f*f*(3.-2.*f);
- return mix(mix(hash(i), hash(i+vec2(1, 0)), f.x), mix(hash(i+vec2(0, 1)), hash(i+vec2(1, 1)), f.x), f.y);
-}
+// Brushwork: three layers of noise, ready-made (see grain below).
 float paint(vec2 p) {
- return val(p)*.55+val(p*2.07+11.)*.29+val(p*4.1+5.)*.16;
+ return textureLod(grain, p/24., 0.).r;
 }
 // How loud the song is at one place in its range, bass (0) to treble (1), and that smoothed over its neighbours.
 float loud(float u) {
- return sat(texture(bands, vec2(mix(.5/64., 63.5/64., sat(u)), .5)).r*1.05);
+ return texture(bands, vec2(mix(.5/64., 63.5/64., sat(u)), .5)).r;
 }
 float energy(float u) {
- float near = (loud(u-.05)+loud(u-.02)+loud(u+.02)+loud(u+.05))*.25, all = (loud(.06)+loud(.25)+loud(.5)+loud(.75))*.25;
- return near*.74+all*.34;
+ return texture(bands, vec2(mix(.5/64., 63.5/64., sat(u)), .5)).g*1.1;
 }
 float dimL() {
  return 1.-lit*(1.-share.x)*.62;
@@ -163,7 +161,8 @@ vec3 disc(vec2 m, float aa) {
  return c*(1.04-.17*(n.y*.8+n.x*.25))*(.955+.09*paint(n*vec2(2.2, 3.4)+4.));
 }
 vec3 northern(vec2 p) {
- vec3 light = texture(aurora, vec2(p.x/size.x, 1.-p.y/horizon)).rgb;
+ vec2 at = vec2(p.x/size.x, 1.-p.y/horizon);
+ vec3 light = mix(texture(aurora, at).rgb, texture(auroraNext, at).rgb, fade);
  float all = lit*energy(p.x/size.x);
  vec2 t = (p-vec2(cx, horizon*.20))/vec2(min(size.x*.52, 330.), horizon*.24);
  return light*(.76+.20*all+.06*kick)*(1.-.62*smoothstep(1.35, .5, length(t)));
@@ -181,8 +180,7 @@ vec4 rock(vec2 p) {
  float lift = 1.+lit*mine*(.10*energy(left?u:1.-u)+.10*kick);
  return vec4(l.rgb/l.a*lift*(1.-lit*(1.-mine)*.60), l.a);
 }
-vec3 view(vec2 p, float aa) {
- vec4 r = rock(p);
+vec3 view(vec2 p, vec4 r, float aa) {
  if (r.a>.997) return r.rgb;
  vec2 uv = spot(p);
  float o = smoothstep(aa, -aa, length(p-vec2(cx, cy))-R);
@@ -201,61 +199,55 @@ void main() {
  vec2 p = vec2(gl_FragCoord.x, size.y*scale-gl_FragCoord.y)/scale;
  float small = size.x<700.?.62:1., aa = .7/scale+.35;
  vec3 col;
+ vec4 r = rock(p);
  bool left = p.x<cx;
- if (p.y<horizon)col = view(p, aa);
+ if (p.y<horizon)col = view(p, r, aa);
+ else if (r.a>.997)col = r.rgb;
  else {
-  // Painted water: a soft mirror of the scene, broken into curling brush marks.
-  float deep = size.y-horizon, q = (p.y-horizon)/deep, far = 1./(q+.10), side = smoothstep(cx-R*.6, cx+R*.6, p.x), dim = mix(dimL(), dimR(), side), beat = loud(p.x/size.x)*lit;
+  // Painted water: a soft mirror of the scene. "w" is the place on the surface, flat and in perspective, so
+  // everything that happens there stretches and shrinks with it.
+  float deep = size.y-horizon, q = (p.y-horizon)/deep, far = 1./(q+.10), side = smoothstep(cx-R*.6, cx+R*.6, p.x), dim = mix(dimL(), dimR(), side);
+  float dx = abs(p.x-cx)/(size.x*.5), on = mix(share.x, share.y, side), e = energy(left?1.-dx:dx)*on*lit;
   vec2 w = vec2((p.x-cx)*far*.0065/small, far*5.2);
   float roll = paint(w*vec2(.55, 1.)+vec2(clock*.05, -clock*.16)), fine = paint(w*vec2(1.5, 2.3)+vec2(-clock*.09, clock*.12)+roll*1.6);
-  float push = (roll-.5)*(12.+110.*q)*small*(1.+.7*beat);
-  vec2 m = vec2(p.x+push, horizon-(p.y-horizon)*(.95+.25*q)-abs(fine-.5)*(5.+36.*q));
+  // Sound moves the surface: ripples spread from the yin-yang, and every kick sends a ring of its own.
+  vec2 from = w-vec2(0., SOURCE);
+  float r0 = length(from)+(roll-.5)*2.2, near = smoothstep(.015, .16, q), swell = .5+.5*sin(r0*.46-clock*1.1);
+  float tone = r0*2.1-clock*3.2, slope = (cos(tone)*.68+cos(tone*2.37+roll*4.)*.32)*(.25+.75*swell*swell)*mix(.42, .05+1.25*e, lit);
+  for (int i = 0; i<4; i++) {
+   float x = r0-rings[i];
+   if (rings[i]>0. && abs(x)<3.2)slope += cos(x*1.9)*exp(-x*x*.55)*on*lit*smoothstep(34., 8., rings[i]);
+  }
+  slope *= near;
+  // The moving surface bends the reflection.
+  float push = (roll-.5)*(12.+110.*q)*small+slope*from.x/r0*(10.+60.*q)*small;
+  vec2 m = vec2(p.x+push, horizon-(p.y-horizon)*(.95+.25*q)-abs(fine-.5)*(5.+36.*q)+slope*(5.+34.*q)*small);
   m.y = clamp(m.y, 2., horizon-1.);
-  float murk = sat(.12+q*.95);
-  vec3 mirror = murk>.93?vec3(.05, .09, .12):view(m, aa+2.+14.*q), deepc = mix(vec3(.085, .12, .185), vec3(.035, .052, .088), sat(q*1.5));
+  float murk = sat(.12+q*.95-.22*slope);
+  vec3 mirror = murk>.93?vec3(.05, .09, .12):view(m, rock(m), aa+2.+14.*q), deepc = mix(vec3(.085, .12, .185), vec3(.035, .052, .088), sat(q*1.5));
   vec3 tint = mix(RED*.55+vec3(.10, .10, .14), BLUE*.6+vec3(.08, .12, .16), side)*dim;
   col = mix(mirror*.78, deepc*mix(1., dim, .5), murk);
-  // Long curling highlights, as if drawn with the side of a brush.
-  float curl = abs(fract(roll*3.4+fine*.55)-.5), mark = smoothstep(.085, .02, curl)*smoothstep(.40, .62, fine)*smoothstep(0., .05, q);
-  col = mix(col, tint*1.25+.05*dim, mark*(.30+.35*beat)*mix(.75, 1., q));
-  col = mix(col, deepc*.62, smoothstep(.10, .02, abs(curl-.22))*smoothstep(.5, .7, 1.-fine)*.40);
   float path = smoothstep(R*1.1, R*.25, abs(p.x-cx+push*.5))*smoothstep(.50, .66, fine)*(1.-q*.45);
   col = mix(col, mix(RED*(1.-lit*share.y*.62), BLUE*(1.-lit*share.x*.62), smoothstep(-R*.25, R*.25, p.x-cx+push)), path*.62);
-  // Streams of sound: bundles of waves that leave the yin-yang and flow through the sea, swelling with the music.
-  {
-   float dx = abs(p.x-cx)/(size.x*.5), blend = smoothstep(cx-R*.9, cx+R*.9, p.x), on = mix(share.x, share.y, blend), e = mix(energy(1.-dx)*share.x, energy(dx)*share.y, blend)*lit;
-   vec3 hot = mix(vec3(1., .36, .41), vec3(.36, .64, 1.), side), pale = mix(vec3(1., .86, .83), vec3(.86, .95, 1.), side);
-   float y = p.y-horizon;
-   for (int i = 0; i<5; i++) {
-    float n = float(i), q0 = pow((n+.75)/5.2, 1.65), size_ = (3.+46.*q0)*small, k = (.030/(.22+q0*1.25))/small;
-    float bow = deep*(q0+.05*sin(p.x*.0045/small+n*1.9+clock*.22)*(.3+q0));
-    if (abs(y-bow)>size_*1.75+26.*small)continue;
-    for (int j = 0; j<3; j++) {
-     float m = float(j), ph = n*2.3+m*1.15, x = abs(p.x-cx);
-     float flow = abs(x)*k-clock*(1.5+.25*n)*mix(.45, 1., lit);
-     float wave = sin(flow+ph)*.62+sin(flow*1.93-ph*1.7+clock*.7)*.26+sin(flow*3.7+ph*2.+m)*.16*(.4+e);
-     float pack = .35+.65*pow(.5+.5*sin(abs(x)*k*.23-clock*.9+n*1.7), 1.5);
-     float h = size_*(.16+1.05*e+.25*e*kick)*pack*(1.-.22*m), v = y-bow-wave*h;
-     float slope = h*k*(.62*cos(flow+ph)+.50*cos(flow*1.93-ph*1.7+clock*.7)), dist = abs(v)/sqrt(1.+slope*slope);
-     float thick = (.55+1.2*q0)*small, g = .62*mix(.15+.10*pack, on*(.07+1.0*e)*(.35+.65*pack)+(1.-on)*.02, lit)*(1.-.24*m)*smoothstep(1.5, 7., y);
-     col += hot*(exp(-dist/(2.6*thick+1.))*.30+exp(-dist/(11.*thick+2.))*.13)*g;
-     col = mix(col, mix(hot, pale, sat(.05+.35*e)), smoothstep(thick+.6, thick*.3, dist)*sat(g*1.05));
-    }
-   }
-  }
+  // Wave faces turned to the light take its colour; the far side of each wave falls into shade.
+  vec3 glow = mix(vec3(1., .25, .27), vec3(.30, .57, 1.), side);
+  float face = max(0., slope), chop = (roll-.5)*.9+(fine-.5)*1.1;
+  col *= 1.-.45*sat(-slope);
+  col += (glow*.40+mirror*.45)*dim*face*(.25+.75*face)*(.45+.55*smoothstep(-.25, .30, chop))*mix(1., 1.35, lit*on);
+  // Glitter: small facets of the same surface that happen to face the light. They ride on the waves and go out behind them.
+  float facet = textureLod(grain, (w*vec2(2.5, 3.9)+vec2(clock*.11, -clock*.35)+roll*.9)/24.*1.7, 0.).r+textureLod(grain, (w*vec2(3.3, 4.7)+vec2(-clock*.17, -clock*.22)+7.)/24.*1.7, 0.).r;
+  float tilt = facet*.5+slope*.095+chop*.05, spark = smoothstep(.605, .675, tilt)*near, flash = smoothstep(.695, .775, tilt)*near;
+  col += mix(glow, mirror*2.2, .30)*dim*spark*mix(.40, .25+.80*e, lit)+mix(glow, vec3(1., .97, .95), .45)*dim*flash*mix(.50, .25+.75*e, lit);
   // Mist where sea meets land.
   col = mix(col, mix(vec3(.40, .27, .33), vec3(.27, .37, .48), side)*dim*.9, exp(-q*26.)*.55);
- }
- // The land comes down past the waterline near the viewer, with a soft wash of foam where they meet.
- if (p.y>=horizon) {
-  vec4 r = rock(p);
+  // The land comes down past the waterline near the viewer.
   col = mix(col, r.rgb, r.a);
  }
  // Lines lie on the land. The music bends them and lights them where its energy is.
  if (p.y<tall-2.) {
   float mine = left?share.x:share.y, X = abs(p.x-cx)/rise, U = abs(p.x-cx)/cx, e = energy(left?U:1.-U)*lit*mine;
   float bend = (sin(X*21.-clock*7.5)*.62+sin(X*47.-clock*14.)*.30*(.4+e)+sin(X*8.+clock*2.6)*.4)*rise*(.0016+.013*e*(.75+.5*kick)), sway = sin((horizon-p.y)/rise*24.+clock*6.)*rise*(.0010+.008*e);
-  vec3 w = textureLod(lines, spot(p+vec2(sway, bend)), 0.).rgb*mix(.7, 1., rock(p).a);
+  vec3 w = textureLod(lines, spot(p+vec2(sway, bend)), 0.).rgb*mix(.7, 1., r.a);
   float run = pow(.5+.5*sin(X*5.5-clock*4.2), 2.), front = mod(clock, 9.)/5.5, ring = front<1.2?exp(-pow(U-front, 2.)/.014)*(1.-front*.45):0.;
   float power = mix(.46+.42*ring, mine*(.22+.95*e*(.65+.5*run)+.12*kick)+(1.-mine)*.06, lit);
   vec3 hot = left?vec3(1., .25, .29):vec3(.25, .60, 1.), pale = left?vec3(1., .64, .60):vec3(.64, .87, 1.);
@@ -266,11 +258,40 @@ void main() {
  ink = vec4(col, 1.);
 }`;
 
-const TEXTURES = ["bands", "sky", "land", "lines", "aurora"] as const;
-const UNIFORMS = ["size", "scale", "horizon", "cx", "cy", "R", "rise", "tall", "clock", "lit", "kick", "share"] as const;
+const TEXTURES = ["bands", "grain", "sky", "land", "lines", "aurora", "auroraNext"] as const;
+const UNIFORMS = ["size", "scale", "horizon", "cx", "cy", "R", "rise", "tall", "clock", "lit", "kick", "share", "fade", "rings", "aurora", "auroraNext"] as const;
 // The moment shown before anything moves, and the steady level its lines rest at when motion is off.
 const OPENING = 2.2, STILL_LEVEL = 60;
-const MAX_SCALE = 1.5, MAX_PIXELS = 2_600_000;
+const MAX_SCALE = 1.25, MAX_PIXELS = 1_600_000;
+const AURORA_WIDTH = 560, AURORA_STEP = 1 / 6;
+const RING_SPEED = 13;
+const GRAIN = 384, GRAIN_CELLS = 24;
+// What to drop when the device can't keep up: canvas size, then frames a second at rest and with music.
+const EFFORT = [[1, 20, 30], [.75, 20, 30], [.55, 12, 20], [.55, 0, 12]] as const;
+// Too slow: this many screen refreshes in a row that average longer than this (milliseconds). A gap of UNSEEN or more
+// means a covered window, which browsers refresh about once a second, and says nothing about speed.
+const SLICE = 8, SLOW_RUN = 24, SLOW = 42, UNSEEN = 700;
+// After this many quick runs in a row, try the next step up again; only this often, so it can't swing back and forth.
+const QUICK = 24, QUICK_RUNS = 25, RETRIES = 2;
+
+// Soft brush noise in three sizes, made to repeat without a seam.
+function paintGrain() {
+  const cells = GRAIN_CELLS * 4, grid = new Float32Array(cells * cells * 3), pixels = new Uint8Array(GRAIN * GRAIN);
+  for (let i = 0; i < grid.length; i++) { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; grid[i] = v - Math.floor(v); }
+  for (const [layer, weight] of [.55, .29, .16].entries()) {
+    const count = GRAIN_CELLS << layer, size = GRAIN / count, from = layer * cells * cells;
+    for (let y = 0; y < GRAIN; y++) {
+      const row = Math.floor(y / size), fy = y / size - row, v = fy * fy * (3 - 2 * fy), next = (row + 1) % count;
+      for (let x = 0; x < GRAIN; x++) {
+        const column = Math.floor(x / size), fx = x / size - column, u = fx * fx * (3 - 2 * fx), right = (column + 1) % count;
+        const top = grid[from + row * cells + column] * (1 - u) + grid[from + row * cells + right] * u;
+        const low = grid[from + next * cells + column] * (1 - u) + grid[from + next * cells + right] * u;
+        pixels[y * GRAIN + x] += 255 * weight * (top * (1 - v) + low * v);
+      }
+    }
+  }
+  return pixels;
+}
 
 export function createNightScene(canvas: HTMLCanvasElement, { audio, getLayout, onReady }: {
   audio: NightSceneAudio;
@@ -281,76 +302,111 @@ export function createNightScene(canvas: HTMLCanvasElement, { audio, getLayout, 
 }): NightScene | null {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "low-power" });
   if (!gl) return null;
-  const programs: WebGLProgram[] = [], textures: WebGLTexture[] = [];
-  const auroraTarget = gl.createFramebuffer();
+  const programs: WebGLProgram[] = [], textures: WebGLTexture[] = [], targets = [gl.createFramebuffer(), gl.createFramebuffer()];
   // A lost context takes its textures and programs with it; the restored one gets a new engine.
   let lost = false;
   canvas.addEventListener("webglcontextlost", () => { lost = true; }, { once: true });
   const release = () => {
     if (lost) return;
-    gl.deleteFramebuffer(auroraTarget);
+    targets.forEach(target => gl.deleteFramebuffer(target));
     textures.forEach(texture => gl.deleteTexture(texture));
     programs.forEach(program => gl.deleteProgram(program));
   };
-  const compile = (fragment: string) => {
+  // Only starts the work: browsers compile in the background until someone asks for the result (see ready).
+  const background = gl.getExtension("KHR_parallel_shader_compile");
+  const compile = (vertex: string, fragment: string) => {
     const program = gl.createProgram();
     programs.push(program);
-    for (const [kind, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, fragment]] as const) {
+    for (const [kind, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
       const shader = gl.createShader(kind);
-      if (!shader) throw new Error("Decorative shader unavailable");
+      if (!shader) continue;
       gl.shaderSource(shader, source); gl.compileShader(shader); gl.attachShader(program, shader); gl.deleteShader(shader);
     }
     gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error("Decorative shader unavailable");
     return program;
   };
-
-  let scene: WebGLProgram, aurora: WebGLProgram;
-  try { aurora = compile(AURORA); scene = compile(SCENE); } catch { release(); return null; }
-  const at = Object.fromEntries(UNIFORMS.map(name => [name, gl.getUniformLocation(scene, name)])) as Record<typeof UNIFORMS[number], WebGLUniformLocation | null>;
-  const auroraAt = { size: gl.getUniformLocation(aurora, "size"), span: gl.getUniformLocation(aurora, "span"), clock: gl.getUniformLocation(aurora, "clock") };
-  const unit = (name: typeof TEXTURES[number]) => gl.TEXTURE0 + TEXTURES.indexOf(name);
-  gl.useProgram(scene);
-  for (const name of TEXTURES) {
-    const texture = gl.createTexture();
-    textures.push(texture);
-    gl.activeTexture(unit(name)); gl.bindTexture(gl.TEXTURE_2D, texture);
+  const aurora = compile(VERTEX, AURORA), scene = compile(VERTEX, SCENE);
+  // Asking for a result too early freezes the page until the graphics driver has finished, so first ask whether it has.
+  const ready = () => !background || gl.isContextLost() || programs.every(program => gl.getProgramParameter(program, background.COMPLETION_STATUS_KHR));
+  const places = <Name extends string>(program: WebGLProgram, names: readonly Name[]) =>
+    Object.fromEntries(names.map(name => [name, gl.getUniformLocation(program, name)])) as Record<Name, WebGLUniformLocation | null>;
+  const slot = (name: typeof TEXTURES[number]) => TEXTURES.indexOf(name);
+  const select = (name: typeof TEXTURES[number]) => gl.activeTexture(gl.TEXTURE0 + slot(name));
+  const smooth = (wrap: number) => {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.uniform1i(gl.getUniformLocation(scene, name), TEXTURES.indexOf(name));
-  }
-  const auroraTexture = textures[TEXTURES.indexOf("aurora")];
-  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-  gl.activeTexture(unit("bands"));
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 64, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array(64));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+  };
+  const begin = () => {
+    if (programs.some(program => !gl.getProgramParameter(program, gl.LINK_STATUS))) throw new Error("Decorative shader unavailable");
+    for (const name of TEXTURES) {
+      const texture = gl.createTexture(), wrap = name === "grain" ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+      textures.push(texture);
+      select(name); gl.bindTexture(gl.TEXTURE_2D, texture);
+      smooth(wrap);
+      gl.useProgram(scene); gl.uniform1i(gl.getUniformLocation(scene, name), slot(name));
+    }
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    select("bands"); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, 64, 1, 0, gl.RG, gl.UNSIGNED_BYTE, bands);
+    select("grain"); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, GRAIN, GRAIN, 0, gl.RED, gl.UNSIGNED_BYTE, paintGrain());
+    return { scene: places(scene, UNIFORMS), aurora: places(aurora, ["size", "span", "clock"]) };
+  };
+  let at: ReturnType<typeof begin> | null = null;
 
-  const stillBands = new Uint8Array(64).fill(STILL_LEVEL);
+  // Two numbers for each band: how loud it is, and that smoothed over its neighbours and the whole song.
+  const bands = new Uint8Array(128), LEVEL = 255;
+  const hear = (spectrum: Uint8Array | null) => {
+    const loud = (u: number) => Math.min(1, (spectrum ? spectrum[Math.min(63, Math.max(0, Math.round(u * 63)))] : STILL_LEVEL) / LEVEL * 1.05);
+    const all = (loud(.06) + loud(.25) + loud(.5) + loud(.75)) / 4;
+    for (let i = 0; i < 64; i++) {
+      const u = i / 63, near = (loud(u - .05) + loud(u - .02) + loud(u + .02) + loud(u + .05)) / 4;
+      bands[i * 2] = loud(u) * LEVEL; bands[i * 2 + 1] = Math.min(1, (near * .74 + all * .34) / 1.1) * LEVEL;
+    }
+    select("bands"); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 64, 1, gl.RG, gl.UNSIGNED_BYTE, bands);
+  };
+
   let mode: NightSceneMode = "off", disposed = false;
   let layout: SceneLayout | null = null, key = "", auroraSize: [number, number] = [0, 0];
   let frame = 0, nap = 0, painting = 0, last = 0, clock = OPENING, drawn = "";
+  // The aurora is drawn for two moments, a step apart: "from" holds the earlier one. NaN: neither is drawn yet.
+  let from = 0, moment = Number.NaN;
+  const kicks = [-99, -99, -99, -99];
+  let fullScale = 1, effort = 0, seen = 0, slowFor = 0, refreshes = 0, quickRuns = 0, retries = RETRIES;
   const listening = () => audio.left + audio.right > .002;
+  // At the last step there is no movement left at rest.
+  const resting = () => mode === "still" || (EFFORT[effort][1] === 0 && !listening());
 
-  const draw = () => {
-    if (!layout || disposed || gl.isContextLost()) return;
-    const { width, height, horizon } = layout, moving = mode === "moving";
-    const lit = listening() ? Math.min(1, audio.left + audio.right) : 0;
-    const blue = lit ? audio.right / (audio.left + audio.right) : 0;
-    if (lit) {
-      gl.activeTexture(unit("bands"));
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 64, 1, gl.RED, gl.UNSIGNED_BYTE, moving ? audio.spectrum.subarray(0, 64) : stillBands);
-    }
-    // The aurora texture can't stay bound while it is being drawn into.
-    gl.activeTexture(unit("aurora")); gl.bindTexture(gl.TEXTURE_2D, null);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, auroraTarget); gl.viewport(0, 0, ...auroraSize); gl.useProgram(aurora);
-    gl.uniform2f(auroraAt.size, ...auroraSize);
-    gl.uniform1f(auroraAt.span, width / Math.min(2.35 * horizon, width * 1.5));
-    gl.uniform1f(auroraAt.clock, clock);
+  const fit = () => {
+    if (!layout || !at) return;
+    const scale = fullScale * EFFORT[effort][0];
+    canvas.width = Math.round(layout.width * scale); canvas.height = Math.round(layout.height * scale);
+    gl.useProgram(scene); gl.uniform1f(at.scene.scale, scale);
+  };
+  const drawAurora = (into: number, time: number) => {
+    if (!layout || !at) return;
+    const { width, horizon } = layout;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, targets[into]); gl.viewport(0, 0, ...auroraSize); gl.useProgram(aurora);
+    gl.uniform2f(at.aurora.size, ...auroraSize);
+    gl.uniform1f(at.aurora.span, width / Math.min(2.35 * horizon, width * 1.5));
+    gl.uniform1f(at.aurora.clock, time);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, auroraTexture);
-    gl.viewport(0, 0, canvas.width, canvas.height); gl.useProgram(scene);
-    gl.uniform2f(at.size, width, height);
-    gl.uniform1f(at.clock, clock); gl.uniform1f(at.lit, lit); gl.uniform1f(at.kick, moving ? lit * audio.kick : 0);
-    gl.uniform2f(at.share, 1 - blue, blue);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  };
+  const draw = () => {
+    if (!layout || !at || disposed || gl.isContextLost()) return;
+    const moving = mode === "moving";
+    const lit = listening() ? Math.min(1, audio.left + audio.right) : 0;
+    const blue = lit ? audio.right / (audio.left + audio.right) : 0, kick = moving ? lit * audio.kick : 0;
+    if (lit) hear(moving ? audio.spectrum : null);
+    if (!(clock >= moment && clock < moment + 2 * AURORA_STEP)) { moment = clock; drawAurora(from, moment); drawAurora(1 - from, moment + AURORA_STEP); }
+    else if (clock >= moment + AURORA_STEP) { moment += AURORA_STEP; from = 1 - from; drawAurora(1 - from, moment + AURORA_STEP); }
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.useProgram(scene);
+    gl.uniform1i(at.scene.aurora, slot(from ? "auroraNext" : "aurora")); gl.uniform1i(at.scene.auroraNext, slot(from ? "aurora" : "auroraNext"));
+    gl.uniform1f(at.scene.fade, (clock - moment) / AURORA_STEP);
+    gl.uniform1f(at.scene.clock, clock); gl.uniform1f(at.scene.lit, lit); gl.uniform1f(at.scene.kick, kick); gl.uniform2f(at.scene.share, 1 - blue, blue);
+    // A new kick starts a ring, unless one has only just left.
+    if (kick > .55 && clock - kicks[0] > .22) { kicks.pop(); kicks.unshift(clock); }
+    gl.uniform4fv(at.scene.rings, kicks.map(start => lit ? Math.min(40, (clock - start) * RING_SPEED + .5) : 0));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     drawn = `${lit.toFixed(3)} ${blue.toFixed(3)}`;
   };
@@ -358,17 +414,32 @@ export function createNightScene(canvas: HTMLCanvasElement, { audio, getLayout, 
   const schedule = () => {
     cancelAnimationFrame(frame); clearTimeout(nap); frame = 0; nap = 0;
     if (disposed || mode === "off" || !layout) return;
-    // With motion off there is nothing to draw until a sound starts, so only look for one a few times a second.
-    if (mode === "still" && !listening() && drawn.startsWith("0.000")) nap = window.setTimeout(schedule, 200);
+    // With nothing moving there is nothing to draw until a sound starts, so only look for one a few times a second.
+    if (resting() && !listening() && drawn.startsWith("0.000")) { seen = 0; nap = window.setTimeout(schedule, 200); }
     else frame = requestAnimationFrame(tick);
   };
+  // Step down when the screen keeps refreshing late.
+  const watch = (now: number) => {
+    const late = seen ? now - seen : 0;
+    seen = now;
+    if (late >= UNSEEN) { slowFor = 0; refreshes = 0; }
+    if (!late || late >= UNSEEN) return;
+    slowFor += late; refreshes++;
+    if (refreshes < SLOW_RUN) return;
+    const average = slowFor / refreshes;
+    quickRuns = average < QUICK ? quickRuns + 1 : 0;
+    if (average > SLOW && effort < EFFORT.length - 1) { effort++; fit(); drawn = ""; }
+    else if (quickRuns >= QUICK_RUNS && effort && retries) { effort--; retries--; quickRuns = 0; fit(); drawn = ""; }
+    slowFor = 0; refreshes = 0;
+  };
   const tick = (now: number) => {
-    // 30 frames a second at rest; the display rate (up to 60) while it follows the music.
-    if (now - last >= (listening() ? 1000 / 60 : 1000 / 30) - 2) {
-      if (mode === "moving") clock += Math.min(now - last, 100) / 1000;
+    watch(now);
+    if (now - last >= 1000 / (EFFORT[effort][listening() ? 2 : 1] || 12) - 4) {
+      const still = resting();
+      if (!still) clock += Math.min(now - last, 100) / 1000;
       last = now;
       const lit = listening() ? Math.min(1, audio.left + audio.right) : 0;
-      if (mode === "moving" || drawn !== `${lit.toFixed(3)} ${(lit ? audio.right / (audio.left + audio.right) : 0).toFixed(3)}`) draw();
+      if (!still || drawn !== `${lit.toFixed(3)} ${(lit ? audio.right / (audio.left + audio.right) : 0).toFixed(3)}`) draw();
     }
     schedule();
   };
@@ -382,40 +453,64 @@ export function createNightScene(canvas: HTMLCanvasElement, { audio, getLayout, 
     if (nextKey === key) return;
     key = nextKey;
     clearTimeout(painting);
+    textures.splice(TEXTURES.length).forEach(texture => gl.deleteTexture(texture));
     const { ratio, ...size } = next;
     const scale = Math.min(ratio, MAX_SCALE, Math.sqrt(MAX_PIXELS / (size.width * size.height)));
     const steps = paintNightScene(size, scale);
-    const work = () => {
-      if (disposed) return;
-      let step;
-      try { step = steps.next(); } catch { onReady(null); return; }
-      if (!step.done) { painting = window.setTimeout(work, 0); return; }
-      const paint = step.value;
-      canvas.width = Math.round(size.width * scale); canvas.height = Math.round(size.height * scale);
-      auroraSize = [Math.min(1100, Math.round(size.width * .62)), 0];
-      auroraSize[1] = Math.max(1, Math.round(size.horizon * auroraSize[0] / size.width));
-      gl.activeTexture(unit("aurora"));
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB10_A2, ...auroraSize, 0, gl.RGBA, gl.UNSIGNED_INT_2_10_10_10_REV, null);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, auroraTarget);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, auroraTexture, 0);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    // The paintings go to the graphics chip one at a time, in textures of their own until all three are there.
+    const PAINTINGS = ["sky", "land", "lines"] as const, sent: WebGLTexture[] = [];
+    const send = (paint: ScenePaint) => {
+      at ??= begin();
+      const texture = gl.createTexture(), name = PAINTINGS[sent.length];
+      sent.push(texture); textures.push(texture);
+      gl.activeTexture(gl.TEXTURE0 + TEXTURES.length); gl.bindTexture(gl.TEXTURE_2D, texture);
+      smooth(gl.CLAMP_TO_EDGE);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-      for (const name of ["sky", "land", "lines"] as const) {
-        gl.activeTexture(unit(name)); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, paint[name]);
-      }
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, paint[name]);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    };
+    const show = (paint: ScenePaint) => {
+      at ??= begin();
+      layout = size; fullScale = scale; moment = Number.NaN;
+      auroraSize = [Math.min(AURORA_WIDTH, Math.round(size.width * .62)), 0];
+      auroraSize[1] = Math.max(1, Math.round(size.horizon * auroraSize[0] / size.width));
+      for (const [i, name] of (["aurora", "auroraNext"] as const).entries()) {
+        select(name); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB10_A2, ...auroraSize, 0, gl.RGBA, gl.UNSIGNED_INT_2_10_10_10_REV, null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, targets[i]);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, textures[slot(name)], 0);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      for (const [i, name] of PAINTINGS.entries()) {
+        select(name); gl.bindTexture(gl.TEXTURE_2D, sent[i]);
+        gl.deleteTexture(textures[slot(name)]); textures[slot(name)] = sent[i];
+      }
+      textures.length = TEXTURES.length;
       gl.useProgram(scene);
-      gl.uniform1f(at.scale, scale); gl.uniform1f(at.horizon, size.horizon); gl.uniform1f(at.cx, size.cx); gl.uniform1f(at.cy, size.cy);
-      gl.uniform1f(at.R, size.radius); gl.uniform1f(at.rise, size.rise); gl.uniform1f(at.tall, paint.tall);
-      layout = size;
-      draw(); schedule();
+      gl.uniform2f(at.scene.size, size.width, size.height); gl.uniform1f(at.scene.horizon, size.horizon);
+      gl.uniform1f(at.scene.cx, size.cx); gl.uniform1f(at.scene.cy, size.cy); gl.uniform1f(at.scene.R, size.radius);
+      gl.uniform1f(at.scene.rise, size.rise); gl.uniform1f(at.scene.tall, paint.tall);
+      fit(); draw(); seen = 0; schedule();
       onReady({ layout: size, paint });
+    };
+    // Each turn paints for a few milliseconds, sends one picture or waits for the shaders.
+    let paint: ScenePaint | null = null;
+    const work = () => {
+      if (disposed || gl.isContextLost()) return;
+      try {
+        const start = performance.now();
+        while (!paint && performance.now() - start < SLICE) { const step = steps.next(); if (step.done) paint = step.value; }
+        if (paint && ready()) {
+          if (sent.length === PAINTINGS.length) { show(paint); return; }
+          send(paint);
+        }
+        painting = window.setTimeout(work, paint && !ready() ? 30 : 0);
+      } catch { onReady(null); }
     };
     work();
   };
 
   return {
-    setMode: value => { mode = value; last = performance.now(); drawn = ""; if (value !== "off") draw(); schedule(); },
+    setMode: value => { mode = value; last = performance.now(); seen = 0; drawn = ""; if (value !== "off") draw(); schedule(); },
     relayout,
     dispose: () => {
       disposed = true;

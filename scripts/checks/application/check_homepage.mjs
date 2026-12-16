@@ -14,7 +14,7 @@ const measured = [...scene.matchAll(/querySelector\("\.([\w-]+)"\)/g)].map(match
 assert.deepEqual(measured, ["intro", "player", "sample-head"]);
 for (const name of measured) assert.match(home, new RegExp(`className="(?:[^"]* )?${name}[ "]`), `the first screen has .${name}`);
 // The music reaches the shader as 64 bands.
-assert.match(levels, /LIVE_BANDS = 64;/); assert.match(engine, /gl\.R8, 64, 1, /); assert.match(engine, /mix\(\.5\/64\., 63\.5\/64\./);
+assert.match(levels, /LIVE_BANDS = 64;/); assert.match(engine, /gl\.RG8, 64, 1, /); assert.match(engine, /mix\(\.5\/64\., 63\.5\/64\./);
 // Without WebGL 2 the page shows a still of the scene.
 assert.match(scene, /dataset\.state = "still"/); assert.match(css, /\[data-state="still"\] \{[^}]*night-scene\.webp/);
 

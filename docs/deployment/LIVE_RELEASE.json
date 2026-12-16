@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "059470147af70772b1e6ad74c75caf6bc3f185fc",
+  "baselineCommit": "79b96bd60d9220b77cd6557d94bcd4a86bc40b30",
   "cpuLimitMs": 5000,
   "documentationFiles": [
     {
@@ -7,19 +7,19 @@
       "sha256": "bf2fae56c0d9e5372dfea2875100e2cc4802f918a7f709e8d2050ebac7c7f085"
     }
   ],
-  "evidence": "docs/releases/update267-verification.json",
+  "evidence": "docs/releases/update268-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "release/update-267",
+    "branch": "release/update-268",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "79b96bd60d9220b77cd6557d94bcd4a86bc40b30",
+    "implementationCommit": "084e97f6bbeb18d39e6b1b1f2fa724cf90c47cf9",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update267-publication.json",
+    "publicationEvidence": "docs/releases/update268-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publishedSourceCommit": "4023aef419dea6f6f40ffaf717954cc98a06c515",
+    "publishedSourceCommit": "9e26726572d05b0a463f5e74d64f40e0589d5da5",
     "pushed": true,
-    "releaseTag": "update267",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update267",
+    "releaseTag": "update268",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update268",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -58,22 +58,22 @@
     "nextScheduledRunMayRefuseBaselineMismatch": false,
     "previousSchemaUpdate": 232,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 267,
-    "sourceBaselineVerifiedAt": "2026-12-16T01:00:14Z",
+    "sourceBaselineUpdate": 268,
+    "sourceBaselineVerifiedAt": "2026-12-16T04:59:25Z",
     "sourceOnlyHandoverPending": false,
-    "update267SourceOnlyHandover": {
+    "update268SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update267-recovery-verification.json",
+      "evidence": "docs/releases/update268-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "The homepage has new artwork: painted mountains, a yin-yang, northern lights and open water. While the sample plays, lines along the mountains and streams in the water follow the music, and the side being heard lights up while the other dims. The song, artist and license are stacked in the player above a slim position bar. The private activity panel explains an empty table after a very slow refresh. The Version page links update266 to its GitHub release and exact source commit.",
+  "scope": "Before the private activity panel has its first answer from the server, it says that activity is loading, or that none is loaded, instead of saying that nothing was recorded. The Version page links update267 to its GitHub release and exact source commit.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "release/update-267",
-  "sourceCommit": "79b96bd60d9220b77cd6557d94bcd4a86bc40b30",
-  "update": 267,
-  "verifiedAt": "2026-12-16T00:19:11.480161Z",
+  "sourceBranch": "release/update-268",
+  "sourceCommit": "084e97f6bbeb18d39e6b1b1f2fa724cf90c47cf9",
+  "update": 268,
+  "verifiedAt": "2026-12-16T04:08:06.417616Z",
   "version": "0.2.0-beta.1"
 }
