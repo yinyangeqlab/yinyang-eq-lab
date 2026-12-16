@@ -2338,7 +2338,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
             </section>
         {soundMode === "target" && <section className="pt-finalize" id="tuning-export" aria-label="Make EQ settings" hidden={shown !== "export"} tabIndex={-1}>
           <div className="pt-finalize-intro">
-            <div><h2>Save &amp; export EQ</h2><p>Create settings for this site’s music library or a compatible EQ app. The recommendation favors a close match with fewer filters within your device limit.</p></div>
+            <div><h2>Save &amp; export EQ</h2><p>Create settings for this site’s music library or a compatible EQ app. The recommendation is the closest match within your device limit.</p></div>
             <div className="pt-finalize-action">
               <button ref={finalizeButton} type="button" className="pt-finalize-button"
                 disabled={finalizing || missingTarget || !sourceCurves.ready} aria-describedby={!measurement?.points?.length ? "pt-finalize-requirement" : undefined}

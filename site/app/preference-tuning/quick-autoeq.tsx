@@ -27,8 +27,8 @@ import "./quick-autoeq.css";
 /** The fits ranked as Export ranks them: measured error at the best overall level, closest first, and the one to suggest. */
 export function rankQuickFits(variants: FinalizedVariant[], raw: Point[], target: Point[], limit: number) {
   const fits = variants.map(fit => ({ ...fit, rms: levelMatchedExportFit(raw, target, fit.filters).rms })).sort((a, b) => a.rms - b.rms);
-  const { recommended, best } = fitsWithinBandLimit(fits, limit);
-  return { fits, best: recommended ?? best ?? fits[0] };
+  const { best } = fitsWithinBandLimit(fits, limit);
+  return { fits, best: best ?? fits[0] };
 }
 
 type Result = {
@@ -155,7 +155,7 @@ function QuickSave({ fit, result, onSave, onDownload, disclosure }: { fit: Final
 function OtherFits({ fits, best, chosen, limit, onPick }: { fits: FinalizedVariant[]; best: FinalizedVariant; chosen: FinalizedVariant; limit: number; onPick: Props["onPick"] }) {
   const closest = fits[0].rms, furthest = Math.max(closest + .5, ...fits.map(fit => fit.rms));
   return <details className="qa-fits"><summary>Compare all {fits.length} fits</summary>
-    <p className="qa-note">Each one aims for the same sound with a different method or number of filters. A lower number is closer to the target. The best fit is the closest one your {limit}-filter limit allows, or a near tie with fewer filters.</p>
+    <p className="qa-note">Each one aims for the same sound with a different method or number of filters. A lower number is closer to the target. The best fit is the closest one your {limit}-filter limit allows.</p>
     <div role="group" aria-label="All fits">{FIT_BANDS.map(bands => <div key={bands} className="qa-fit-group"><h3>{bands} bands</h3>{fits.filter(fit => fit.bands === bands).map(fit =>
       <button type="button" key={candidateKey(fit)} aria-pressed={candidateKey(fit) === candidateKey(chosen)} onClick={() => onPick(fit)}>
         <span>{fitterLabel(fit).split(" · ").slice(0, -1).join(" · ")}{candidateKey(fit) === candidateKey(best) && <b>Best fit</b>}{isPeqdbMethod(fit.method) && fit.engine !== "peqdb" && <small>Backup method used</small>}</span>

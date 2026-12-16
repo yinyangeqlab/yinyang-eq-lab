@@ -1,3 +1,4 @@
+import type { ChannelMatch } from "./channel-balance";
 import { peqCoefficients, response, type PeqFilter } from "./autoeq";
 import type { ChannelMatchPreset } from "./peq-preset";
 import { exportEasyEffects, exportPeq, type FinalizedVariant } from "./preference-finalize";
@@ -41,6 +42,9 @@ export type EqExportFile = {
 };
 type RecordedEqFormat = "txt" | "equalizerapo" | "easyeffects";
 
+const QUDELIX_PLUS_BANDS = 30;
+const QUDELIX_PLUS_MATCH_BANDS = 20;
+
 const RATES = [44100, 48000, 88200, 96000];
 const MIN_MARGIN_DB = 0.5;
 const MAIN_EQ_MARGIN_DB = 2;
@@ -76,9 +80,9 @@ export function platformEqIssue({ contents, destination, model, fit, match, main
   const channelCount = Math.max(0, ...(ears?.map(channel => channel.filters.length) ?? []));
   if (destination === "qudelix") {
     const modelName = model === "5k" ? "Qudelix 5K" : "Qudelix 5K Plus";
-    const matchLimit = model === "5k" ? 10 : 20;
+    const matchLimit = model === "5k" ? 10 : QUDELIX_PLUS_MATCH_BANDS;
     if (channelCount > matchLimit) return modelName + " supports up to " + matchLimit + " Channel Match filters per side.";
-    const sharedLimit = model === "5k" ? 10 : 30 - channelCount;
+    const sharedLimit = model === "5k" ? 10 : QUDELIX_PLUS_BANDS - channelCount;
     if (count > sharedLimit) {
       return modelName + " can use up to " + sharedLimit + " Main EQ filters with this selection. Choose a smaller fit.";
     }
@@ -98,6 +102,15 @@ export function platformEqIssue({ contents, destination, model, fit, match, main
     .some(filter => filter.hz < 10 || filter.hz > 24000 || Math.abs(filter.gain) > 36 || filter.q < 0 || filter.q > 100)) {
     return "A filter is outside the Easy Effects frequency, gain, or Q range.";
   }
+}
+
+/** Whether the 5K Plus can hold this Main EQ beside Channel Match. Without an uploaded preset, the listener's Channel Match limit is kept free. */
+export function fitsQudelixPlus(fit: FinalizedVariant, limits: { mainBands: number; channelBands: number }, match?: ChannelMatch) {
+  const uploaded = limits.channelBands && match?.channelMatchMode === "custom" ? match.channelMatchPreset : undefined;
+  const matchBands = uploaded ? Math.max(...uploaded.channels.map(channel => channel.filters.length))
+    : Math.min(QUDELIX_PLUS_MATCH_BANDS, limits.channelBands);
+  return matchBands <= QUDELIX_PLUS_MATCH_BANDS && fit.filters.length + matchBands <= QUDELIX_PLUS_BANDS &&
+    !platformEqIssue({ contents: "main", destination: "qudelix", model: "5k-plus", fit, mainLimit: limits.mainBands });
 }
 
 function numeric(value: number) {

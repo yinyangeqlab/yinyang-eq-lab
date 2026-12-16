@@ -4,10 +4,10 @@ import { graphColor } from "@/lib/graph-theme";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type {Point} from "@/lib/curves";
 import {eqResponse} from "@/lib/eq-response";
-import {candidateKey,CLOSE_FIT_RMS_DB,fitsWithinBandLimit,recommendCandidates} from "@/lib/eq-recommendation";
+import {candidateKey,fitsWithinBandLimit,recommendCandidates} from "@/lib/eq-recommendation";
 import {FIT_BANDS, fitterLabel, isPeqdbMethod, type FitBands} from "@/lib/fitter-settings";
 import { levelMatchedExportFit, type FinalizedVariant } from "@/lib/preference-finalize";
-import type { EqExportFile } from "@/lib/platform-eq-export";
+import { fitsQudelixPlus, type EqExportFile } from "@/lib/platform-eq-export";
 import EqExportControls from "./eq-export-controls";
 import { MAX_MAIN_EQ_BANDS, type EqDeviceLimits } from "@/lib/use-generated-eq-results";
 import { MAX_CHANNEL_MATCH_BANDS } from "@/lib/channel-match-export";
@@ -188,7 +188,9 @@ export default function EqCandidateResults({ variants: generatedVariants, raw, t
  }, [tuning, generatedVariants, raw, target]);
  const variants = scored.fits;
  const winners = useMemo(() => FIT_BANDS.map(bands => ({ bands, best: fitsWithinBandLimit(variants, bands).best })), [variants]);
- const { best: deviceBest, recommended } = useMemo(() => fitsWithinBandLimit(variants, limits.mainBands), [variants, limits.mainBands]);
+ const recommended = useMemo(() => fitsWithinBandLimit(variants, limits.mainBands).best, [variants, limits.mainBands]);
+ const qudelixFit = useMemo(() => fitsWithinBandLimit(variants.filter(fit => fitsQudelixPlus(fit, limits, availableMatch)), limits.mainBands).best,
+   [variants, limits, availableMatch]);
  const overall = winners.at(-1)?.best;
  const lowerBoost = useMemo(() => {
    if (!tuning) return null;
@@ -200,7 +202,7 @@ export default function EqCandidateResults({ variants: generatedVariants, raw, t
  const [comparisonBands, setComparisonBands] = useState<FitBands>();
  const smoothingHeading = useId();
  const smoothingBandLabel = useId();
- const quickPair = deviceBest && lowerBoost ? [deviceBest, lowerBoost] : null;
+ const quickPair = recommended && lowerBoost ? [recommended, lowerBoost] : null;
  const candidates = useMemo(() => lowerBoost?.reducedBoost ? [...variants, lowerBoost] : variants, [lowerBoost, variants]);
  const active = candidates.find(fit => candidateKey(fit) === selected) ?? recommended ?? overall;
  const levelMatched = tuning && (alignment?.enabled ?? true);
@@ -245,12 +247,15 @@ export default function EqCandidateResults({ variants: generatedVariants, raw, t
      onChoose={fit => { setSelected(candidateKey(fit)); setComparison(null); }}
    />}
    {recommended ? <div className="eq-recommendation-explanation">
-     <strong>Recommended for up to {limits.mainBands} bands</strong>
-     <button type="button" className="eq-device-recommendation" aria-pressed={active === recommended} onClick={() => setSelected(candidateKey(recommended))}>
-       <b>{fitterLabel(recommended)}</b>
-       {fitMetrics(recommended)}
-     </button>
-     {recommended !== deviceBest && <p>This fit uses fewer filters and is within {CLOSE_FIT_RMS_DB.toFixed(2)} dB RMS of the lowest error for your device.</p>}
+     {([["Recommended", recommended], ["Recommended for Qudelix 5K Plus", qudelixFit]] as const).map(([label, fit]) => fit && <div key={label} role="group" aria-label={label}>
+       <strong>{label}</strong>
+       <button type="button" className="eq-device-recommendation" aria-pressed={active === fit} onClick={() => setSelected(candidateKey(fit))}>
+         <b>{fitterLabel(fit)}</b>
+         {fitMetrics(fit)}
+       </button>
+     </div>)}
+     {!qudelixFit ? <p>No generated fit works on the Qudelix 5K Plus with these limits.</p>
+       : limits.channelBands > 0 && <p>The Qudelix choice is the closest fit that leaves room for Channel Match.</p>}
    </div> : <p className="eq-results-caveat">No generated fit uses {limits.mainBands} filters or fewer.</p>}
    <div className="eq-candidate-grid eq-limit-winners" role="group" aria-label="Lowest RMS by band limit">
      {winners.map(({ bands, best }) => best ? <button
@@ -278,7 +283,7 @@ export default function EqCandidateResults({ variants: generatedVariants, raw, t
      <summary>Compare all fits</summary>
      <div className="eq-results-audition">
        <button type="button" onClick={() => openComparison("all")}>Listen to {variants.length} generated EQs</button>
-       <p>Choose Tie if both fits sound the same to you. If there’s no clear preference, use the recommended fit for your device.</p>
+       <p>Choose Tie if both fits sound the same to you. If there’s no clear preference, use the recommended fit.</p>
      </div>
      <div className="eq-candidate-grid" role="group" aria-label="All generated fits">
        {variants.map(fit => <button

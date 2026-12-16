@@ -93,8 +93,16 @@ const withFilters = (fit, count) => ({ ...fit, filters: Array.from({ length: cou
 const fits = [withFilters(fewer, 10), withFilters({ ...closer, bands: 15 }, 15), withFilters({ ...closer, rms: .26 }, 20), withFilters({ ...narrow, rms: .22 }, 30)];
 check(fitsWithinBandLimit(fits, 10).best === fits[0], "Device limit excludes every fit over ten filters");
 check(fitsWithinBandLimit(fits, 15).best === fits[1], "Band-limit winners use strict numerical RMS");
-check(fitsWithinBandLimit(fits, 20).best === fits[2] && fitsWithinBandLimit(fits, 20).recommended === fits[0], "A close simpler fit gets the device default without changing its lowest-RMS winner");
-check(fitsWithinBandLimit(fits, 30).best === fits[3] && fitsWithinBandLimit(fits, 30).recommended === fits[1], "The overall winner is independent of the near-tie recommendation");
+check(fitsWithinBandLimit(fits, 20).best === fits[2], "A close simpler fit does not replace the lowest RMS");
+check(fitsWithinBandLimit(fits, 30).best === fits[3], "The full limit recommends the lowest RMS overall");
+const { fitsQudelixPlus } = load('site/lib/platform-eq-export.ts');
+const plusBest = (channelBands, match, mainBands = 30) => fitsWithinBandLimit(fits.filter(fit => fitsQudelixPlus(fit, { mainBands, channelBands }, match)), mainBands).best;
+const uploadedMatch = (left, right) => ({ channelMatchMode: "custom", channelMatchPreset: { channels: [left, right].map(count => ({ preampDb: 0, filters: Array(count).fill({ type: "PK", hz: 1000, gain: 1, q: 1 }) })) } });
+check(plusBest(10) === fits[2], "The 5K Plus choice leaves ten Channel Match bands free");
+check(plusBest(0) === fits[3] && plusBest(20) === fits[0], "The 5K Plus choice follows the Channel Match limit");
+check(plusBest(10, undefined, 15) === fits[1], "The 5K Plus choice stays within the Main EQ limit");
+check(plusBest(10, uploadedMatch(4, 15)) === fits[1], "An uploaded match reserves its longer side");
+check(!plusBest(32, uploadedMatch(21, 0)), "An uploaded match over the 5K Plus bank has no compatible fit");
 const short = withFilters(narrow, 12);
 check(fitsWithinBandLimit([...fits, short], 15).best === short, "The export's actual filter count determines compatibility");
 check(!fitsWithinBandLimit(fits, 5).best, "No compatible fit is distinct from the overall winner");

@@ -748,15 +748,22 @@ const update268Changes = [
   "Before the private activity panel has its first answer from the server, it now says that activity is loading, or that none is loaded, instead of saying that nothing was recorded. Based on update267.",
 ] as const;
 
-export const candidateChanges = [
+const update269Changes = [
   "The homepage artwork appears much sooner and asks far less of the graphics chip. If a device still can't keep up, the artwork lowers its own quality. Based on update268.",
   "The mountains are shaped like EQ curves: a listening target on the red side and a brighter tuning on the blue side.",
   "Music moves the water itself. Ripples spread from the yin-yang and strong beats send out rings that bend the reflections.",
   "The two homepage sample buttons capitalize their names: More Bass / Less Treble and Less Bass / More Treble.",
 ] as const;
 
+export const candidateChanges = [
+  "Recommended now always picks the EQ with the lowest error that fits your Main EQ limit. Based on update269.",
+  "Recommended for Qudelix 5K Plus replaces the old band-count suggestion. It picks the lowest error that still leaves room for Channel Match.",
+  "Best fit in Quick AutoEQ follows the same lowest-error rule.",
+] as const;
+
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 269, date: "2026-12-15", title: "A lighter homepage with water the music moves", changes: candidateChanges },
+  { update: 270, date: "2026-12-16", title: "Clearer EQ recommendations", changes: candidateChanges },
+  { update: 269, date: "2026-12-15", title: "A lighter homepage with water the music moves", changes: update269Changes, github: { commit: "bafc55bfdb8a265c6193a206de8a3b0bcae9d481", releaseTag: "update269" } },
   { update: 268, date: "2026-12-15", title: "Clearer first load in the private activity panel", changes: update268Changes, github: { commit: "9e26726572d05b0a463f5e74d64f40e0589d5da5", releaseTag: "update268" } },
   { update: 267, date: "2026-12-15", title: "New homepage artwork that follows the music", changes: update267Changes, github: { commit: "4023aef419dea6f6f40ffaf717954cc98a06c515", releaseTag: "update267" } },
   { update: 266, date: "2026-12-15", title: "Quick AutoEQ, and tuning on one screen", changes: update266Changes, github: { commit: "4ac7cb559fd0a06e6c1db613796bea05def09234", releaseTag: "update266" } },

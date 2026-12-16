@@ -2,7 +2,6 @@ import { Link2 } from "lucide-react";
 import EqFitterRankings from "@/components/eq-fitter-rankings";
 import EqCatalogBenchmark from "@/components/eq-catalog-benchmark";
 import snapshot from "@/data/eq-fitter-rankings.json";
-import { CLOSE_FIT_RMS_DB } from "@/lib/eq-recommendation";
 import { fitterNames } from "@/lib/fitter-settings";
 import { EQ_FITTER_CHART, FITTER_GUIDE_PATH } from "@/lib/share-pages.mjs";
 
@@ -18,10 +17,10 @@ export default function EqFittingGuide() {
   return <section id="eq-fitting" className="eq-fitting-guide" aria-labelledby="eq-fitting-title">
     <SectionHeading id="eq-fitting-title" title="Which fit should I use?" />
     <ul>
-      <li><strong>Start with Recommended.</strong> Set your Main EQ and Channel Match limits in <a href="/preference-tuning">Advanced tuning</a>. Among compatible Main EQ fits, the recommendation favors fewer filters when they come within {CLOSE_FIT_RMS_DB.toFixed(2)} dB RMS of the closest fit. Treat that window as a ranking preference. Use level-matched listening to decide if the difference matters to you.</li>
+      <li><strong>Start with Recommended.</strong> Set your Main EQ and Channel Match limits in <a href="/preference-tuning">Advanced tuning</a>. Recommended is the fit with the lowest RMS error within your Main EQ limit. Recommended for Qudelix 5K Plus is the lowest that also leaves room for Channel Match. Use level-matched listening to decide if the difference matters to you.</li>
       <li><strong>Try Lower boost when headroom matters.</strong> Peak boost is the largest gain from the combined filters. A +6 dB peak needs about −6 dB of preamp just to offset that boost. Use the exported preamp and leave room for any other EQ you apply. A gentler fit can help if a large bass boost sounds strained or makes playback too quiet once you lower the preamp.</li>
       <li><strong>Check where the error is.</strong> Use the response plot to see whether the fit overshoots a peak, leaves a dip, or misses a broad stretch of bass or mids. A higher RMS may come from leaving a sharp treble feature alone. Check whether that feature stays in the same place when you reseat the earphone before correcting it.</li>
-      <li id="listening-preference"><strong>Compare at the same playback level.</strong> Listen for the changes that matter to you. If both fits sound the same, use Recommended. It can take fewer filters to get the result you want.</li>
+      <li id="listening-preference"><strong>Compare at the same playback level.</strong> Listen for the changes that matter to you. If both fits sound the same, use Recommended.</li>
     </ul>
     <p><a href="#benchmark">See the benchmark results</a> · <a href="#benchmark-by-headphone">Find your headphones or IEMs</a> · <a href="#peqdb-optimizer">What the fitter names mean</a></p>
 
