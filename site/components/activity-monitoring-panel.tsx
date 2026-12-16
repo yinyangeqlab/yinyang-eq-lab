@@ -7,12 +7,16 @@ import { activeCountText, CONFIRM_MS, MAX_CATCH_UP_PAGES, rowStatus, type Activi
 const eventNames:Record<string,string> = { page_view:"Page visit", heartbeat:"Active page heartbeat", shootout_tab:"Tournament tab", test_started:"Test started", test_ended:"Test ended" };
 
 export default function ActivityMonitoringPanel() {
-  const { events, hasMore, latest, windowSeconds, serverNow, error, loading, loadOlder, liveCount, countLimited, countAsOf, refreshFailed, historyReset, historyCleared } = useActivityHistory();
+  const { events, hasMore, latest, windowSeconds, serverNow, error, loading, loadOlder, liveCount, countLimited, countAsOf, refreshFailed, answered, historyReset, historyCleared } = useActivityHistory();
   // Aged on the server's clock, as the count is, so a device clock that is off does not change the status.
   const eventStatus = (row: ActivityEvent) => rowStatus(row, latest, serverNow, windowSeconds);
   // The reset notice says to load older activity, which is possible only while the rows the reset kept are loaded.
   // Once they have all expired, the notice for cleared rows says how activity returns (Codex R9 review).
   const showReset = historyReset && events.length > 0;
+  // Only an answer from the server can say nothing was recorded, not a first load that is running or has failed.
+  const emptyText = !answered && !refreshFailed ? "Loading activity…"
+    : !answered || historyCleared ? "No activity is loaded right now."
+    : "No opted-in activity recorded yet.";
   return <section id="activity-monitoring" aria-label="Opted-in activity monitoring">
     <h2>Opted-in test activity</h2>
     <p>{activeCountText({ liveCount, countLimited, countAsOf, refreshFailed, windowSeconds })} Open pages send a heartbeat every 30 seconds while visible, and a hidden tab sends none, so a comparison hidden or paused in the last {windowSeconds} seconds can still be counted. This does not prove someone is listening. Logged routes and Tournament tabs are visible below.</p>
@@ -24,7 +28,7 @@ export default function ActivityMonitoringPanel() {
     <p>Status uses the newest event loaded below for each session, so it can differ from the count above when a later event is not loaded.</p>
     {hasMore && <p>Filters search loaded activity. Load older activity to expand the search.</p>}
     <AdminTable label="Opted-in activity" rows={events} rowKey={row => row.id} initialSort={{ key: "date", descending: true }}
-      empty={historyCleared ? "No activity is loaded right now." : "No opted-in activity recorded yet."} columns={[
+      empty={emptyText} columns={[
         adminDate<ActivityEvent>("Time", row => row.created_at),
         { key: "tester", label: "Tester", value: row => row.listener_label, search: row => row.subject_id },
         { key: "status", label: "Status", value: eventStatus },

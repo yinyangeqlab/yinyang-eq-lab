@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "0fdbf794ec80463e3116f7ca536b4077f8ec89a8",
+  "baselineCommit": "059470147af70772b1e6ad74c75caf6bc3f185fc",
   "cpuLimitMs": 5000,
   "documentationFiles": [
     {
@@ -7,19 +7,19 @@
       "sha256": "bf2fae56c0d9e5372dfea2875100e2cc4802f918a7f709e8d2050ebac7c7f085"
     }
   ],
-  "evidence": "docs/releases/update266-verification.json",
+  "evidence": "docs/releases/update267-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "release/update-266",
+    "branch": "release/update-267",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "059470147af70772b1e6ad74c75caf6bc3f185fc",
+    "implementationCommit": "79b96bd60d9220b77cd6557d94bcd4a86bc40b30",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update266-publication.json",
+    "publicationEvidence": "docs/releases/update267-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publishedSourceCommit": "4ac7cb559fd0a06e6c1db613796bea05def09234",
+    "publishedSourceCommit": "4023aef419dea6f6f40ffaf717954cc98a06c515",
     "pushed": true,
-    "releaseTag": "update266",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update266",
+    "releaseTag": "update267",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update267",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -58,22 +58,22 @@
     "nextScheduledRunMayRefuseBaselineMismatch": false,
     "previousSchemaUpdate": 232,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 266,
-    "sourceBaselineVerifiedAt": "2026-12-15T15:58:05Z",
+    "sourceBaselineUpdate": 267,
+    "sourceBaselineVerifiedAt": "2026-12-16T01:00:14Z",
     "sourceOnlyHandoverPending": false,
-    "update266SourceOnlyHandover": {
+    "update267SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update266-recovery-verification.json",
+      "evidence": "docs/releases/update267-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "Tune opens on Quick AutoEQ: choose headphones and a target, see the measurement, target and match on one graph, then save and download the best of 20 fits in any export format, with channel match when the measurement has both sides. Advanced tuning (formerly Personal EQ tuning) fits one computer screen with a sound wheel and one switch for No EQ, AutoEQ and Your adjustments. The homepage, top bar, footer and Help page are redesigned to match. A signed-in account can see whether it has a linked YYEQ 5K phone. The Version page links update265 to its GitHub release and exact source commit.",
+  "scope": "The homepage has new artwork: painted mountains, a yin-yang, northern lights and open water. While the sample plays, lines along the mountains and streams in the water follow the music, and the side being heard lights up while the other dims. The song, artist and license are stacked in the player above a slim position bar. The private activity panel explains an empty table after a very slow refresh. The Version page links update266 to its GitHub release and exact source commit.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "release/update-266",
-  "sourceCommit": "059470147af70772b1e6ad74c75caf6bc3f185fc",
-  "update": 266,
-  "verifiedAt": "2026-12-15T15:15:35.166081Z",
+  "sourceBranch": "release/update-267",
+  "sourceCommit": "79b96bd60d9220b77cd6557d94bcd4a86bc40b30",
+  "update": 267,
+  "verifiedAt": "2026-12-16T00:19:11.480161Z",
   "version": "0.2.0-beta.1"
 }

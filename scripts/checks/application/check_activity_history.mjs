@@ -6,7 +6,8 @@
 // tab-return wait (sections 12 to 15). Codex R7 review: the notice after a discarded older page (section 15) and a
 // mixed-confirmation refresh (section 16). Codex R8 review: an older page accepted and pruned in the same call
 // (section 17). Codex R9 review: the reset notice after the reset history expired (section 18). Codex review of
-// update265: a refresh slow enough to clear its own rows (section 19).
+// update265: a refresh slow enough to clear its own rows (section 19). Owner request after update267: the table's
+// text before anything has loaded (section 20).
 // Behavioral checks with the real owner route on in-memory SQLite with every migration, the real reconciliation
 // module, the real hook and the real PrivacyEvents component mounted in React. Synthetic data only.
 import assert from 'node:assert/strict';
@@ -712,7 +713,7 @@ const cursorOf = state => { const last = state.events.at(-1); return last ? { be
     return { reset: html.includes(RESET), cleared: html.includes(CLEARED), afterRefresh: html.includes(AFTER_REFRESH), saysLoadOlder: html.replace(/<button.*?<\/button>/gs, '').includes(OLDER), button: new RegExp(`<button[^>]*>${OLDER}</button>`).test(html) };
   };
   // The table's own text must not say that nothing was recorded while the notice says activity will come back.
-  const tableText = state => ['No activity is loaded right now.', 'No opted-in activity recorded yet.'].filter(text => render(state).includes(text));
+  const tableText = state => ['Loading activity…', 'No activity is loaded right now.', 'No opted-in activity recorded yet.'].filter(text => render(state).includes(text));
   measured.expiredReset = {};
   for (const path of ['late older page', 'display tick']) {
     clear(); const now = Date.now();
@@ -787,8 +788,39 @@ const cursorOf = state => { const last = state.events.at(-1); return last ? { be
     }
     await m.unmount();
   }
+
+  // 20. The table's text before the server has answered. update267 said that nothing was recorded while the first load
+  //     was still running, and under the error when it failed, although nothing had been checked.
+  measured.firstLoad = {};
+  for (const recorded of [0, 3]) {
+    clear(); startSessions(recorded, Date.now() - 10_000, 10);
+    const pending = []; let fail = true;
+    const answer = async () => { await React.act(async () => { const { cursor, resolve, reject } = pending.shift(); if (fail) reject(new Error('Activity monitoring records could not be loaded.')); else resolve(await fetchPage(cursor)); }); await settle(0); };
+    const m = await mountHook(cursor => new Promise((resolve, reject) => pending.push({ cursor, resolve, reject })));
+    const seen = measured.firstLoad[recorded] = {};
+    seen.loading = tableText(m.box.state);
+    assert.deepEqual(seen.loading, ['Loading activity…'], 'The first load has not answered yet');
+    await answer();
+    assert.deepEqual([m.box.state.refreshFailed, m.box.state.error], [true, 'Activity monitoring records could not be loaded.'], 'The first load failed');
+    seen.failed = tableText(m.box.state);
+    assert.deepEqual(seen.failed, ['No activity is loaded right now.'], 'A failed first load does not say nothing was recorded');
+    await React.act(async () => { m.poll(); });
+    assert.deepEqual([pending.length, m.box.state.error], [1, ''], 'The retry is running and the error is gone');
+    seen.retrying = tableText(m.box.state);
+    assert.deepEqual(seen.retrying, ['No activity is loaded right now.'], 'nor does the retry');
+    fail = false; await answer();
+    assert.deepEqual([m.box.state.events.length, m.box.state.refreshFailed], [recorded, false], 'The retry answered');
+    seen.loaded = tableText(m.box.state);
+    assert.deepEqual(seen.loaded, recorded ? [] : ['No opted-in activity recorded yet.'], 'Only an answer from the server can say nothing was recorded');
+    if (!recorded) {
+      fail = true; await React.act(async () => { m.poll(); }); await answer();
+      assert.equal(m.box.state.refreshFailed, true, 'A later refresh failed');
+      assert.deepEqual(tableText(m.box.state), ['No opted-in activity recorded yet.'], 'The last answer stands, with the error above the table');
+    }
+    await m.unmount();
+  }
 }
 
 if (process.env.PROBE === '1') console.log(JSON.stringify(plain(measured), null, 1));
-console.log('PASS activity history (Codex R4 low finding; Codex R5 findings): the active count comes from a bounded server summary aged from its first page; refreshes read through to loaded history (Codex\'s end-event case now 200, R4 showed 201), keep the older cursor, drop disconnected history past the page limit, clear rows the server has not returned within CONFIRM_MS (opt-out and erasure), use the server clock for row status, time out stalled pages, run one request at a time, survive duplicate timestamps, and say when a refresh failed or the count is capped; the tab-return heartbeat waits for the Listen screen\'s report; expired rows leave the screen on a display tick while refreshes fail or are in flight, late responses do not restore them, and the periodic heartbeat waits during a tab-return resume (Codex R6 review); a discarded older page keeps the rows, cursor and notice, and a refresh held across a mixed-confirmation expiry returns only the fetched rows and cursor (Codex R7 review); an older page pruned with the rows above it in the same call is not reported as added and keeps the notice (Codex R8 review); once a reset history has expired, the panel points to the next refresh instead of the absent older-activity button (Codex R9 review); a refresh slow enough to clear its own rows keeps the expiry notice until the next refresh (Codex review of update265).');
+console.log('PASS activity history (Codex R4 low finding; Codex R5 findings): the active count comes from a bounded server summary aged from its first page; refreshes read through to loaded history (Codex\'s end-event case now 200, R4 showed 201), keep the older cursor, drop disconnected history past the page limit, clear rows the server has not returned within CONFIRM_MS (opt-out and erasure), use the server clock for row status, time out stalled pages, run one request at a time, survive duplicate timestamps, and say when a refresh failed or the count is capped; the tab-return heartbeat waits for the Listen screen\'s report; expired rows leave the screen on a display tick while refreshes fail or are in flight, late responses do not restore them, and the periodic heartbeat waits during a tab-return resume (Codex R6 review); a discarded older page keeps the rows, cursor and notice, and a refresh held across a mixed-confirmation expiry returns only the fetched rows and cursor (Codex R7 review); an older page pruned with the rows above it in the same call is not reported as added and keeps the notice (Codex R8 review); once a reset history has expired, the panel points to the next refresh instead of the absent older-activity button (Codex R9 review); a refresh slow enough to clear its own rows keeps the expiry notice until the next refresh (Codex review of update265); the table says nothing was recorded only after the server has answered, not while the first load runs or after it fails.');
 sql.close();

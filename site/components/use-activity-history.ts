@@ -30,6 +30,8 @@ export function useActivityHistory(load: FetchActivityPage = fetchPage, { now = 
   const [windowSeconds, setWindowSeconds] = useState(90);
   const [error, setError] = useState("");
   const [refreshFailed, setRefreshFailed] = useState(false);
+  /** Whether the server has answered a refresh yet; until then an empty list says nothing about what is recorded. */
+  const [answered, setAnswered] = useState(false);
   const [historyReset, setHistoryReset] = useState(false);
   const [historyCleared, setHistoryCleared] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -85,6 +87,7 @@ export function useActivityHistory(load: FetchActivityPage = fetchPage, { now = 
         // refresh slow enough to clear its own rows leaves no cursor, but the server still has them (Codex, update265).
         setHistoryCleared(cleared => result.cleared || (cleared && result.history.hasMore));
         setRefreshFailed(false);
+        setAnswered(true);
         setClock(now());
       } catch (cause) { if (mounted.current) setRefreshFailed(true); throw cause; }
     });
@@ -114,6 +117,6 @@ export function useActivityHistory(load: FetchActivityPage = fetchPage, { now = 
     events: history.events, hasMore: history.hasMore, latest, windowSeconds, clock, error, loading, loadOlder, refresh,
     serverNow: serverClock(summary, clock),
     liveCount: activeCount(summary, windowSeconds, clock), countLimited: summary?.limited ?? false, countAsOf: summary?.asOf ?? null,
-    refreshFailed, historyReset, historyCleared,
+    refreshFailed, answered, historyReset, historyCleared,
   };
 }

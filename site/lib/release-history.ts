@@ -737,15 +737,20 @@ const update266Changes = [
   "The homepage has a clearer introduction, larger pictures of each tool and a player that fits more screen sizes. The top bar, footer and Help page are redesigned to match.",
 ] as const;
 
-export const candidateChanges = [
+const update267Changes = [
   "The homepage has new artwork: painted mountains, a yin-yang, northern lights and open water, drawn to fit any screen. Based on update266.",
   "While the sample plays, lines along the mountains and streams in the water move with the music. The side you are hearing lights up and the other side dims.",
   "The song, artist and license are stacked in the homepage player, above a slim position bar that replaces the waveform.",
   "When a very slow refresh empties the private activity panel, the panel now says why and when activity returns.",
 ] as const;
 
+export const candidateChanges = [
+  "Before the private activity panel has its first answer from the server, it now says that activity is loading, or that none is loaded, instead of saying that nothing was recorded. Based on update267.",
+] as const;
+
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 267, date: "2026-12-15", title: "New homepage artwork that follows the music", changes: candidateChanges },
+  { update: 268, date: "2026-12-15", title: "Clearer first load in the private activity panel", changes: candidateChanges },
+  { update: 267, date: "2026-12-15", title: "New homepage artwork that follows the music", changes: update267Changes, github: { commit: "4023aef419dea6f6f40ffaf717954cc98a06c515", releaseTag: "update267" } },
   { update: 266, date: "2026-12-15", title: "Quick AutoEQ, and tuning on one screen", changes: update266Changes, github: { commit: "4ac7cb559fd0a06e6c1db613796bea05def09234", releaseTag: "update266" } },
   { update: 265, date: "2026-12-15", title: "Clearer message in the private activity panel", changes: update265Changes, github: { commit: "c7a4889c9cb4ee66c11715ad4c78950f8631a59b", releaseTag: "update265" } },
   { update: 264, date: "2026-12-14", title: "Leaderboard places within compared groups", changes: update264Changes, github: { commit: "46d1090714a7c1ae832f5f400d8f6664210ed3e9", releaseTag: "update264" } },
