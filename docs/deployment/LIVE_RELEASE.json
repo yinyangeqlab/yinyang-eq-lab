@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "e94ebbbcd53dfe0303903d9c7a1c0fd5973c049d",
+  "baselineCommit": "0fdbf794ec80463e3116f7ca536b4077f8ec89a8",
   "cpuLimitMs": 5000,
   "documentationFiles": [
     {
@@ -7,19 +7,19 @@
       "sha256": "bf2fae56c0d9e5372dfea2875100e2cc4802f918a7f709e8d2050ebac7c7f085"
     }
   ],
-  "evidence": "docs/releases/update265-verification.json",
+  "evidence": "docs/releases/update266-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "release/update-265",
+    "branch": "release/update-266",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "0fdbf794ec80463e3116f7ca536b4077f8ec89a8",
+    "implementationCommit": "059470147af70772b1e6ad74c75caf6bc3f185fc",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update265-publication.json",
+    "publicationEvidence": "docs/releases/update266-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publishedSourceCommit": "c7a4889c9cb4ee66c11715ad4c78950f8631a59b",
+    "publishedSourceCommit": "4ac7cb559fd0a06e6c1db613796bea05def09234",
     "pushed": true,
-    "releaseTag": "update265",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update265",
+    "releaseTag": "update266",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update266",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -58,22 +58,22 @@
     "nextScheduledRunMayRefuseBaselineMismatch": false,
     "previousSchemaUpdate": 232,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 265,
-    "sourceBaselineVerifiedAt": "2026-12-15T13:15:53Z",
+    "sourceBaselineUpdate": 266,
+    "sourceBaselineVerifiedAt": "2026-12-15T15:58:05Z",
     "sourceOnlyHandoverPending": false,
-    "update265SourceOnlyHandover": {
+    "update266SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update265-recovery-verification.json",
+      "evidence": "docs/releases/update266-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "When every event loaded in the owner activity panel has expired after a refresh reached its page limit, the panel says activity returns after the next successful refresh, instead of pointing to the absent older-activity button. Only the choice between two existing messages changed. The Version page links update264 to its GitHub release and exact source commit.",
+  "scope": "Tune opens on Quick AutoEQ: choose headphones and a target, see the measurement, target and match on one graph, then save and download the best of 20 fits in any export format, with channel match when the measurement has both sides. Advanced tuning (formerly Personal EQ tuning) fits one computer screen with a sound wheel and one switch for No EQ, AutoEQ and Your adjustments. The homepage, top bar, footer and Help page are redesigned to match. A signed-in account can see whether it has a linked YYEQ 5K phone. The Version page links update265 to its GitHub release and exact source commit.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "release/update-265",
-  "sourceCommit": "0fdbf794ec80463e3116f7ca536b4077f8ec89a8",
-  "update": 265,
-  "verifiedAt": "2026-12-15T12:28:16.410916Z",
+  "sourceBranch": "release/update-266",
+  "sourceCommit": "059470147af70772b1e6ad74c75caf6bc3f185fc",
+  "update": 266,
+  "verifiedAt": "2026-12-15T15:15:35.166081Z",
   "version": "0.2.0-beta.1"
 }

@@ -727,7 +727,7 @@ const update265Changes = [
   "When everything loaded in the private activity panel has expired, it now says activity returns after the next refresh, instead of pointing to a button that isn't there. Based on update264.",
 ] as const;
 
-export const candidateChanges = [
+const update266Changes = [
   "Tune opens on the new Quick AutoEQ. Choose your headphones and a target sound, see your headphones, the target and the match on one graph, then save the EQ and download it for your app. The best of 20 fits is picked for you, and you can compare the others.",
   "Quick AutoEQ makes a left and right channel match when your measurements have both sides. On Android, an EQ can open straight in YYEQ PhoneEQ. For YYEQ 5K, the page shows whether your phone is linked and how to load the EQ through Sync.",
   "Advanced tuning (formerly Personal EQ tuning) is rebuilt to fit one computer screen. Graph, music and headphones are tabs on the left, the sound controls are tabs on the right, and the player stays along the bottom. Based on update265.",
@@ -737,8 +737,16 @@ export const candidateChanges = [
   "The homepage has a clearer introduction, larger pictures of each tool and a player that fits more screen sizes. The top bar, footer and Help page are redesigned to match.",
 ] as const;
 
+export const candidateChanges = [
+  "The homepage has new artwork: painted mountains, a yin-yang, northern lights and open water, drawn to fit any screen. Based on update266.",
+  "While the sample plays, lines along the mountains and streams in the water move with the music. The side you are hearing lights up and the other side dims.",
+  "The song, artist and license are stacked in the homepage player, above a slim position bar that replaces the waveform.",
+  "When a very slow refresh empties the private activity panel, the panel now says why and when activity returns.",
+] as const;
+
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 266, date: "2026-12-15", title: "Quick AutoEQ, and tuning on one screen", changes: candidateChanges },
+  { update: 267, date: "2026-12-15", title: "New homepage artwork that follows the music", changes: candidateChanges },
+  { update: 266, date: "2026-12-15", title: "Quick AutoEQ, and tuning on one screen", changes: update266Changes, github: { commit: "4ac7cb559fd0a06e6c1db613796bea05def09234", releaseTag: "update266" } },
   { update: 265, date: "2026-12-15", title: "Clearer message in the private activity panel", changes: update265Changes, github: { commit: "c7a4889c9cb4ee66c11715ad4c78950f8631a59b", releaseTag: "update265" } },
   { update: 264, date: "2026-12-14", title: "Leaderboard places within compared groups", changes: update264Changes, github: { commit: "46d1090714a7c1ae832f5f400d8f6664210ed3e9", releaseTag: "update264" } },
   { update: 263, date: "2026-12-14", title: "Account and Tune pages in the site's look", changes: update263Changes, github: { commit: "6e575455852da2d786b1acaffd878ee86790bb62", releaseTag: "update263" } },

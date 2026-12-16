@@ -1,0 +1,172 @@
+{
+  "update": 266,
+  "sourceCommit": "059470147af70772b1e6ad74c75caf6bc3f185fc",
+  "deploymentVerification": {
+    "at": "2026-12-15T15:15:35.166081Z",
+    "update": 266,
+    "revision": "059470147af70772b1e6ad74c75caf6bc3f185fc",
+    "deploymentVerified": true,
+    "migrations": [],
+    "cpuMs": 5000,
+    "abuseBindings": 6,
+    "publicWorkerUrls": false,
+    "guardedRollout": true,
+    "maintenanceDisabled": true,
+    "ownerOnlyMaintenance": false,
+    "previousSourceVerified": "0fdbf794ec80463e3116f7ca536b4077f8ec89a8",
+    "nonAppResourcesUnchanged": true,
+    "infrastructureDrift": false,
+    "productionAdminSessionUsed": false,
+    "newDataExport": false,
+    "matchingWorkerModules": 457,
+    "matchingHomepageAndSharedClientAssets": 62,
+    "versionHistoryEntries": 266,
+    "protectedRecordingAccessRetained": true,
+    "adminAccessProtectionVerified": true,
+    "affectedPagesVerified": true,
+    "previewAudioAssetsVerified": true,
+    "syncEntryPointsVerified": true,
+    "unauthenticatedSyncAccessRefused": true,
+    "publishedFitterSha256": "c7789fff5163b04b3756143e5012e187377a81bf1ab9717546005e33e5e71649",
+    "publishedFitterFilesVerified": 2,
+    "homepageOffersChunkVerified": true,
+    "firstPlayFixChunk": "site-utility-links-whGj7z26.js",
+    "firstPlayFixChunkVerified": true,
+    "syncQuietFixChunk": "account-auto-sync-COPxJIaM.js",
+    "syncQuietFixChunkVerified": true,
+    "listenChunk": "listen-screen-DC1hPbDG.js",
+    "listenChunkVerified": true,
+    "listenSessionCheckRefusedWithoutSession": true,
+    "songThumbsInListenChunkVerified": true,
+    "menuChunk": "site-nav-CP1ZpSJ5.js",
+    "guidedTuningMenuLinkVerified": true,
+    "guidedTuningChunk": "guided-tuning-NN3fagnZ.js",
+    "guidedTuningChunkVerified": true,
+    "personalZoomInListenChunkVerified": true,
+    "playButtonStylesheets": [
+      "page.CLyUs30S.css",
+      "play-button.yqSt9vsk.css"
+    ],
+    "guidedTuningPageGatedWithoutIdentity": true,
+    "engineSourceArchiveServedToCookielessClients": true,
+    "engineDownloadsWithoutIdentityVerified": 6,
+    "engineSourceArchiveRangeStatus": 200,
+    "unlistedVendorPathStillGated": true,
+    "update245To256VersionLinksVerified": true,
+    "update257And258LinksVerified": true,
+    "update259LinksVerified": true,
+    "update260LinksVerified": true,
+    "update261HomepageVerified": true,
+    "update261LinksVerified": true,
+    "update262GuideAssetsVerified": true,
+    "update262LinksVerified": true,
+    "update263LinksVerified": true,
+    "update264LinksVerified": true,
+    "update265LinksVerified": true,
+    "update263ChunksVerified": {
+      "tuningDockPlay": "editor-BaHfV7q7.js",
+      "myDataGroups": "page-BsUL69nk.js",
+      "compareEqCurves": "page-ByMtDNmW.js",
+      "finderLastAdvice": "page-I1i3uuOo.js",
+      "settingsMenuDownloads": "site-chrome-BtprjlJ1.js",
+      "headphoneSearchYours": "headphone-picker-XruOjJnT.js"
+    },
+    "tuningDockStylesheet": "editor.mwJeUyPf.css",
+    "myDataGroupsServerRendered": true,
+    "syncPageStyleAndCspVerified": true,
+    "syncPageStatus": 200,
+    "update264ChunksVerified": {
+      "leaderboardGroups": "shootout-view-BPSSocB3.js",
+      "ownerActivityPanel": "page-DFbtuYrc.js"
+    },
+    "communityPreferencesStatus": 401,
+    "communityPublicReadyFalseWhenServed": true,
+    "update265ActivityPanelChunk": "page-DFbtuYrc.js",
+    "homepagePicturesServedSignedOut": 3,
+    "guidedShareChunk": "guided-tuning-BRfE0LaZ.js",
+    "ownerGuidedChunk": "page-DFbtuYrc.js",
+    "update260ChunksVerified": true,
+    "tuningChunk": "editor-BaHfV7q7.js",
+    "tuningStylesheet": "editor.mwJeUyPf.css",
+    "quickAutoEqAndSoundWheelVerified": true,
+    "linkedPhoneLookupRefusedWithoutAccount": true,
+    "guidedPrivacySectionVerified": true,
+    "guidedResearchRouteRefusedWithoutListener": true,
+    "ownerGuidedRouteProtected": true,
+    "update256ListenChunkMarkersVerified": true,
+    "revealCurrentChunks": [
+      "reveal-current-C7rjguUq.js"
+    ],
+    "shortcutRowChunks": [
+      "research-header-CqxCNMFo.js",
+      "shootout-view-BPSSocB3.js"
+    ],
+    "update256ChunksVerified": true,
+    "privacyNoticeNewSentencesVerified": true,
+    "simplifiedLeaderboardChunks": [
+      "shootout-view-BPSSocB3.js"
+    ],
+    "ownDownvoteSkipChunks": [
+      "aura-nav-link-D_21syWi.js",
+      "use-blind-open-session-87RIRS58.js"
+    ],
+    "headphoneNameChunks": [
+      "page-DFbtuYrc.js",
+      "use-blind-open-session-87RIRS58.js"
+    ],
+    "ownerResearchHeadphoneChunks": [
+      "page-DFbtuYrc.js"
+    ],
+    "browserNicknameChunks": [
+      "admin-table-CgTkuBMX.js"
+    ],
+    "update255ChunksVerified": true,
+    "miscellaneousPublicVerified": true,
+    "glossaryGuidesAndTermsVerified": true,
+    "glossaryChunk": "terms-reference-Cz29UxV3.js",
+    "glossaryChunkVerified": true,
+    "settingsMenuChunk": "site-chrome-BtprjlJ1.js",
+    "settingsMenuOneSyncLinkVerified": true,
+    "restoredMenuLinksVerified": true,
+    "footerOneSyncLinkVerified": true,
+    "publicPageFilesWithoutIdentityVerified": true,
+    "crawlerAndScannerRequestsGetNoIdentity": true,
+    "inAppFetchGetsNoIdentity": true,
+    "crossSiteArrivalBouncesWithoutIdentity": true,
+    "pageVisitIdentityCreationVerifiedLocallyOnly": true,
+    "update265VersionLinksVerified": true
+  },
+  "browserVerification": {
+    "productionAdminSessionUsed": false,
+    "authenticatedProductionChecks": [],
+    "liveVersionUpdate265LinksVerified": true,
+    "localPackagedPagesVerified": true,
+    "harness": "Packaged Worker and client of this exact build behind the real gate on 127.0.0.1:8786, disposable local database with every migration, development-only secrets. Signed-out browser identities only; no admin session; stopped afterwards. Targets in the Quick AutoEQ pass were public stand-in curves served by the test.",
+    "stagedTree": "6cd1b27026c2ef0ea04ea7b53ec14948a90e3bb2",
+    "baseCommit": "0fdbf794ec80463e3116f7ca536b4077f8ec89a8",
+    "versionPage": {
+      "update266": "first, title and its lines, no GitHub links",
+      "update265": [
+        "releases/tag/update265",
+        "commit/c7a4889c9cb4ee66c11715ad4c78950f8631a59b",
+        "compare/46d1090..c7a4889"
+      ]
+    },
+    "quickAutoEq": "1440x810 and 390x844: choose headphones and target, agreement shown, Not now returns safely, Agree continues, 20 fits, save and Equalizer APO download; no page or console errors",
+    "notChecked": [
+      "Safari and Firefox",
+      "a phone",
+      "physical audio",
+      "live Account Sync and phone apps",
+      "live YinYang and Diamond curves before deployment"
+    ]
+  },
+  "candidateVerification": {
+    "sourceRevision": "059470147af70772b1e6ad74c75caf6bc3f185fc",
+    "regressionSuitesPassed": 155,
+    "regressionSuitesFailed": 0,
+    "publicOnlyPackage": false,
+    "protectedRecordings": 224
+  },
+  "recoveryRegistrationPending": true
+}

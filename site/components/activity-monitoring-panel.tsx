@@ -24,7 +24,7 @@ export default function ActivityMonitoringPanel() {
     <p>Status uses the newest event loaded below for each session, so it can differ from the count above when a later event is not loaded.</p>
     {hasMore && <p>Filters search loaded activity. Load older activity to expand the search.</p>}
     <AdminTable label="Opted-in activity" rows={events} rowKey={row => row.id} initialSort={{ key: "date", descending: true }}
-      empty="No opted-in activity recorded yet." columns={[
+      empty={historyCleared ? "No activity is loaded right now." : "No opted-in activity recorded yet."} columns={[
         adminDate<ActivityEvent>("Time", row => row.created_at),
         { key: "tester", label: "Tester", value: row => row.listener_label, search: row => row.subject_id },
         { key: "status", label: "Status", value: eventStatus },

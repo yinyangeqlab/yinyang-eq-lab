@@ -81,8 +81,9 @@ export function useActivityHistory(load: FetchActivityPage = fetchPage, { now = 
         setSummary(result.page.active ? { ...result.page.active, receivedAt: result.receivedAt } : null);
         setWindowSeconds(result.page.activeWindowSeconds);
         setHistoryReset(result.reset);
-        // Cleared rows stay off screen until older activity is loaded again; with nothing older, nothing is hidden.
-        setHistoryCleared(cleared => (cleared || result.cleared) && result.history.hasMore);
+        // Cleared rows stay off screen until older activity is loaded again; with nothing older, nothing is hidden. A
+        // refresh slow enough to clear its own rows leaves no cursor, but the server still has them (Codex, update265).
+        setHistoryCleared(cleared => result.cleared || (cleared && result.history.hasMore));
         setRefreshFailed(false);
         setClock(now());
       } catch (cause) { if (mounted.current) setRefreshFailed(true); throw cause; }

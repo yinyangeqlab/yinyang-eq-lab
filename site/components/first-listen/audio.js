@@ -1,14 +1,6 @@
 import { sampleWaveform } from './sample-waveform.js';
 import { LIVE_BANDS, liveLevels } from './live-levels.js';
 
-// The listening pages' stereo waveform: left channel in the top lane, right in the bottom,
-// one min/max line per pixel. Rest and played colours match components/track-waveform.tsx;
-// Sound A uses its red palette and Sound B its blue one.
-const wavePalette = {
-  A: { left: ['#ba6575', '#ff8997'], right: ['#a66a7b', '#ffadba'] },
-  B: { left: ['#3a7197', '#59b8ff'], right: ['#486f99', '#90d2ff'] },
-};
-
 // The choice unlocks when Play is first pressed, so nobody picks a sound before hearing one. A sound is only
 // A or B until its button has been pressed. Then the button and the announcements name its EQ.
 const sideNames = { A: 'more bass, less treble', B: 'less bass, more treble' };
@@ -21,8 +13,8 @@ export function mountSample(root) {
   const desk = root.querySelector('#sample');
   const transport = root.querySelector('#transport');
   const seek = root.querySelector('#seek');
-  const canvas = root.querySelector('#sample .rail canvas');
-  // Levels for the artwork's ridge lines (see live-levels.js): each band's level plus its hits
+  const bar = root.querySelector('#sample .rail-bar');
+  // Levels for the artwork (see live-levels.js): each band's level plus its hits
   // above a recent average, and a sharp rise in the deep bass as the kick.
   const bandLevels = new Float32Array(LIVE_BANDS), bandAverage = new Float32Array(LIVE_BANDS);
   let analyser, spectrum, lastLevelAt = 0, lastKickAt = -1e9, primed = false;
@@ -31,11 +23,8 @@ export function mountSample(root) {
   const status = root.querySelector('#sample-status');
   const revealToggle = root.querySelector('#sample-reveal-toggle');
   const reveal = root.querySelector('#sample-reveal');
-  // The generated duration draws the bar before audio loads; the decoded clip's own length takes over once it plays.
+  // The generated duration sizes the bar before audio loads; the decoded clip's own length takes over once it plays.
   let length = sampleWaveform.duration;
-  const waveColumns = Object.fromEntries(sides.map(side =>
-    [side, new Int8Array(Uint8Array.from(atob(sampleWaveform[side]), c => c.charCodeAt(0)).buffer)]));
-  const layers = { key: '', rest: null, played: null };
   const named = new Set();
   let revealJustUnlocked = false, choiceJustUnlocked = false;
   let selected = null;
@@ -61,39 +50,9 @@ export function mountSample(root) {
     status.textContent = errorMessage ?? ((active() ? 'Playing ' + (named.has(selected) ? 'with ' + sideNames[selected] : 'sound ' + selected) + '.'
       : pending ? 'Loading preview.' : selected ? 'Preview paused.' : '')
       + (choiceJustUnlocked && active() ? ' You can now choose Prefer A or Prefer B.' : '')
-      + (revealJustUnlocked ? ' Show what changed is below the sound buttons.' : ''));
+      + (revealJustUnlocked ? ' Show what changed is above the sound buttons.' : ''));
     revealJustUnlocked = false;
     if (active()) choiceJustUnlocked = false;
-  }
-  // Draw one side's rest and played waveforms once per size, then composite them each frame.
-  function waveLayers(side, w, h, ratio) {
-    const key = side + ':' + w + 'x' + h;
-    if (layers.key === key) return layers;
-    const data = waveColumns[side], count = data.length / 4;
-    const draw = played => {
-      const layer = document.createElement('canvas');
-      layer.width = w; layer.height = h;
-      const g = layer.getContext('2d');
-      g.fillStyle = '#071522'; g.fillRect(0, 0, w, h);
-      for (const [lane, center, offset] of [['left', .25, 0], ['right', .75, 2]]) {
-        g.beginPath();
-        for (let x = 0; x < w; x++) {
-          const from = Math.floor(x / w * count), to = Math.max(from + 1, Math.ceil((x + 1) / w * count));
-          let low = 127, high = -127;
-          for (let i = from; i < to; i++) { low = Math.min(low, data[i * 4 + offset]); high = Math.max(high, data[i * 4 + offset + 1]); }
-          const top = h * (center - high / 127 * .21), bottom = Math.max(top + 1, h * (center - low / 127 * .21));
-          g.moveTo(x + .5, top); g.lineTo(x + .5, bottom);
-        }
-        g.strokeStyle = wavePalette[side][lane][played ? 1 : 0]; g.lineWidth = 1; g.stroke();
-      }
-      g.strokeStyle = 'rgba(194, 203, 210, .82)'; g.lineWidth = ratio;
-      for (const center of [.25, .75]) {
-        const y = Math.round(h * center) + .5;
-        g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
-      }
-      return layer;
-    };
-    return Object.assign(layers, { key, rest: draw(false), played: draw(true) });
   }
   function paint() {
     const t = current();
@@ -102,18 +61,7 @@ export function mountSample(root) {
     if (clock.textContent !== label) clock.textContent = label;
     seek.value = String(t);
     seek.setAttribute('aria-valuetext', seconds + ' of ' + Math.round(length) + ' seconds');
-    const ratio = Math.min(devicePixelRatio || 1, 2);
-    const w = Math.round(canvas.clientWidth * ratio), h = Math.round(canvas.clientHeight * ratio);
-    if (!w || !h) return;
-    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-    const g = canvas.getContext('2d');
-    const { rest, played } = waveLayers(selected ?? 'A', w, h, ratio);
-    const x = Math.round(w * t / length);
-    g.drawImage(rest, 0, 0);
-    if (x > 0) g.drawImage(played, 0, 0, x, h, 0, 0, x, h);
-    // The playhead follows the audio clock on a fixed baseline, as on the listening pages.
-    g.fillStyle = '#f4f9fa';
-    g.fillRect(Math.max(0, Math.min(w - 2 * ratio, x - ratio)), 0, 2 * ratio, h);
+    bar.style.setProperty('--played', String(Math.min(1, t / length)));
   }
   // Publish the side playing, its per-band excitement and its kick for the artwork's ridge lines.
   // Returns whether anything is still lit, so the levels can settle after playback stops.
@@ -290,11 +238,8 @@ export function mountSample(root) {
   }, options);
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }, options);
   window.addEventListener('pagehide', pause, options);
-  const size = new ResizeObserver(() => paint());
-  size.observe(canvas);
   return () => {
     listeners.abort();
-    size.disconnect();
     pause();
     // The levels outlive this desk, so leave the artwork at rest.
     Object.assign(liveLevels, { left: 0, right: 0, kick: 0 });

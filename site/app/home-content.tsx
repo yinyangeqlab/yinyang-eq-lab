@@ -10,7 +10,7 @@ import '@/components/play-button.css';
 import '@/components/first-listen/home.css';
 import '@/components/first-listen/tool-motion.css';
 import { ArrowDown, Pause, Play, Sparkles } from 'lucide-react';
-import WelcomeLandscape from '@/components/welcome-landscape';
+import NightScene from '@/components/night-scene';
 import { displayPreferencesSnapshot, parseDisplayPreferences, subscribeDisplayPreferences, writeDisplayPreferences } from '@/lib/display-preferences';
 import '@/app/welcome.css';
 
@@ -32,15 +32,8 @@ const offers: readonly Offer[] = [
 
 const sampleLength = '0:' + String(Math.round(sampleWaveform.duration)).padStart(2, '0');
 const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
-// Match the panoramic artwork breakpoint in first-listen/home.css.
-const panoramaQuery = '(min-width: 1600px) and (min-aspect-ratio: 9/4)';
 function subscribeMotion(change: () => void) {
   const media = matchMedia(reducedMotionQuery);
-  media.addEventListener('change', change);
-  return () => media.removeEventListener('change', change);
-}
-function subscribePanorama(change: () => void) {
-  const media = matchMedia(panoramaQuery);
   media.addEventListener('change', change);
   return () => media.removeEventListener('change', change);
 }
@@ -55,7 +48,6 @@ function useSceneMotion() {
 // It rests once the first screen has scrolled away, so a covered picture costs no battery.
 function FrozenScene({ hero }: { hero: RefObject<HTMLElement | null> }) {
   const { flights, running } = useSceneMotion();
-  const panorama = useSyncExternalStore(subscribePanorama, () => matchMedia(panoramaQuery).matches, () => false);
   const [covered, setCovered] = useState(false);
   useEffect(() => {
     if (!hero.current) return;
@@ -65,11 +57,9 @@ function FrozenScene({ hero }: { hero: RefObject<HTMLElement | null> }) {
   }, [hero]);
   return <div className="scene-track"><div className="scene-pin">
     <section id="scene" className="landscape" aria-label="Animated YinYang EQ landscape">
-      <WelcomeLandscape running={running && !covered} showFlights={flights} preserveStillSky panorama={panorama} audio={liveLevels} />
+      {/* The side that is playing lights up and its lines and water follow the music; the other side dims. */}
+      <NightScene hero={hero} moving={running} covered={covered} showFlights={flights} audio={liveLevels} />
     </section>
-    {/* The side that is playing lights up and its ridge lines follow the music; the other side dims. */}
-    <span className="stage-glow" data-glow="A" aria-hidden="true" />
-    <span className="stage-glow" data-glow="B" aria-hidden="true" />
   </div></div>;
 }
 
@@ -121,10 +111,10 @@ export default function FirstListenHome() {
   return <main ref={root} id="first-listen-home" className="home-page">
   <FrozenScene hero={hero} />
   <section ref={hero} className="first" aria-labelledby="home-title">
-    <SceneControls />
     <div className="first-copy">
+      <SceneControls />
       <div className="intro">
-        <h1 id="home-title">Find your <span>sound</span></h1>
+        <h1 id="home-title">Find your sound</h1>
         <p className="lead">Compare tunings by ear with music, then turn your favorite into an EQ for your own headphones or IEMs</p>
       </div>
       {/* Locked until Play is first pressed: everything but Play is dimmed, so nobody picks a sound before hearing one.
@@ -133,6 +123,13 @@ export default function FirstListenHome() {
         <div className="sample-head">
           <h2 id="sample-title">Try it: which do you prefer?</h2>
           <p>Press play, then choose. Start at a comfortable volume.</p>
+          {/* Appears once a sound button has been pressed; audio.js unhides it. Its space is kept from the start. */}
+          <button type="button" id="sample-reveal-toggle" className="sample-reveal-toggle" aria-expanded="false" aria-controls="sample-reveal" hidden>Show what changed</button>
+        </div>
+        {/* Opens above the heading, so the buttons stay where they are. */}
+        <div id="sample-reveal" className="sample-reveal" hidden>
+          <p>Same song at the same loudness. Only the EQ changed, by up to 3.5 dB in the bass and treble. A personal tournament finds the balance you prefer.</p>
+          <a className="sample-next" href={listenHref("personal")}>Set up a personal tournament</a>
         </div>
         <p className="sr-only" id="sample-status" role="status" />
         {/* A button names its EQ only once it has been pressed (audio.js sets data-named), so the name can't sway the
@@ -142,20 +139,18 @@ export default function FirstListenHome() {
           <button type="button" data-side="A" aria-pressed="false" disabled><span className="side-pick">Prefer A</span><span className="side-eq"><span>More bass /</span> <span>less treble</span></span></button>
           <button type="button" data-side="B" aria-pressed="false" disabled><span className="side-pick">Prefer B</span><span className="side-eq"><span>Less bass /</span> <span>more treble</span></span></button>
         </div>
-        <div className="timeline">
-          <button id="transport" className="yy-playbtn" data-size="md" aria-label="Play sample" title="Play sample"><span className="play-icon" aria-hidden="true"></span></button>
-          <div className="rail"><canvas aria-hidden="true"></canvas><input id="seek" type="range" aria-label="Sample position" aria-valuetext="0 seconds" min="0" max={(sampleWaveform.duration - .01).toFixed(2)} step="0.01" defaultValue="0" disabled /></div>
-          <span className="time"><span id="clock">0:00</span> / {sampleLength}</span>
-        </div>
-        <div className="sample-foot">
-          {/* Library excerpts carry their licence credit; the synthetic sample has none. */}
-          {sampleCredit ? <p className="sample-credit">Song: <a href={sampleCredit.sourceUrl}>{sampleCredit.title}</a> by {sampleCredit.artist}, <a href={sampleCredit.licenseUrl} rel="license">{sampleCredit.license}</a>. Excerpt with EQ applied.</p> : null}
-          {/* Appears once a sound button has been pressed; audio.js unhides it. Its space is kept from the start. */}
-          <button type="button" id="sample-reveal-toggle" className="sample-reveal-toggle" aria-expanded="false" aria-controls="sample-reveal" hidden>Show what changed</button>
-        </div>
-        <div id="sample-reveal" className="sample-reveal" hidden>
-          <p>Same song at the same loudness. Only the EQ changed, by up to 3.5 dB in the bass and treble. A personal tournament finds the balance you prefer.</p>
-          <a className="sample-next" href={listenHref("personal")}>Set up a personal tournament</a>
+        <div className="now-playing">
+          <button id="transport" className="yy-playbtn" data-size="lg" aria-label="Play sample" title="Play sample"><span className="play-icon" aria-hidden="true"></span></button>
+          <div className="track">
+            <p className="song">{sampleCredit ? <a href={sampleCredit.sourceUrl}>{sampleCredit.title}</a> : 'Sample'}</p>
+            <span className="time"><span id="clock">0:00</span> / {sampleLength}</span>
+            {/* Library excerpts carry their licence credit; the synthetic sample has none. */}
+            {sampleCredit ? <>
+              <p className="artist">{sampleCredit.artist}</p>
+              <p className="license"><a href={sampleCredit.licenseUrl} rel="license">{sampleCredit.license}</a> · Excerpt, EQ applied</p>
+            </> : null}
+            <div className="rail"><span className="rail-bar" aria-hidden="true"><i /></span><input id="seek" type="range" aria-label="Sample position" aria-valuetext="0 seconds" min="0" max={(sampleWaveform.duration - .01).toFixed(2)} step="0.01" defaultValue="0" disabled /></div>
+          </div>
         </div>
       </section>
     </div>

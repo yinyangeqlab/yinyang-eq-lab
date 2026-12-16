@@ -131,211 +131,102 @@
   --view-h: calc(100svh / var(--display-scale, 1) - var(--bar) - var(--tabs));
   --vh: calc(1svh / var(--display-scale, 1));
   --pin-h: calc(100lvh / var(--display-scale, 1) - var(--bar));
-  /* The artwork's height. It fills the window, but a tall, narrow one stops near the page width, so a
-     phone still shows the red and blue ridges beside the yin-yang and not only the yin-yang. */
-  --art-limit: 90cqw;
-  --art-h: min(var(--pin-h), var(--art-limit));
-  --art-full: max(var(--art-h), 100cqw * 758 / 1400);
-  /* Sizes on the first screen, and their sum: how tall the headline, its line and the player are together. */
-  --h1: clamp(42px, min(5.2cqw, 7.2 * var(--vh)), 120px);
-  --lead: clamp(19px, min(1.55cqw, 3.1 * var(--vh)), 36px);
-  --lead-lines: 1;
-  --copy-gap: clamp(12px, min(1.6cqw, 2.2 * var(--vh)), 32px);
-  --pad: clamp(12px, 1.3cqw, 20px);
-  --sample-text: clamp(16px, min(1.1cqw, 2.4 * var(--vh)), 25px);
-  --head-h: calc(1.35 * 1.25 * var(--sample-text));
-  --button-h: 56px;
-  --rail-h: clamp(44px, min(3.6cqw, 6.2 * var(--vh)), 72px);
+  /* Sizes on the first screen. They follow the window's height as well as its width, so the artwork always has room. */
+  --h1: clamp(42px, min(5cqw, 7.6 * var(--vh)), 116px);
+  --lead: clamp(17px, min(1.45cqw, 2.7 * var(--vh)), 34px);
+  --pad: clamp(14px, 1.25cqw, 24px);
+  --sample-text: clamp(16px, min(1.05cqw, 2.2 * var(--vh)), 24px);
+  --button-h: 52px;
   --toggle-h: 36px;
-  --foot-h: var(--toggle-h);
-  --copy-h: calc(1.04 * var(--h1) + 8px + 1.4 * var(--lead) * var(--lead-lines) + 2 * var(--copy-gap)
-    + 2 * var(--pad) + var(--head-h) + 30px + var(--button-h) + var(--rail-h) + var(--foot-h));
+  /* The least height between the headline and the player, where the yin-yang rises. */
+  --art-room: clamp(150px, 25 * var(--vh), 420px);
   /* The strip that ends the first screen: "What you can do here". */
   --next-h: clamp(52px, min(3.4cqw, 8 * var(--vh)), 96px);
-  /* Height left over once the yin-yang (9% to 44% of the artwork), the words, the player and the strip have theirs. */
-  --spare: calc(var(--view-h) - var(--next-h) - var(--copy-h) - .45 * var(--art-full));
-  /* The headline starts under the yin-yang, and half of any spare height goes above it. When height is short the
-     artwork moves up instead, by as much as the sky above the yin-yang allows. */
-  --art-window: max(.335 * var(--art-full), .45 * var(--art-full) + min(var(--spare), .5 * var(--spare)));
-  --art-shift: clamp(0px, .45 * var(--art-full) - var(--art-window), .08 * var(--art-full));
   position: relative;
   padding-bottom: 0;
   background: var(--night);
 }
 @media (width < 45em) { #first-listen-home.home-page { --bar: 49px; --tabs: calc(56px + env(safe-area-inset-bottom)); } }
-@media (width >= 37.5em) { #first-listen-home.home-page { --art-limit: 105cqw; } }
-/* Phones: the line under the headline, the player's heading and its credit wrap. */
-@media (width < 37.5em) { #first-listen-home.home-page { --lead-lines: 3; --foot-h: calc(46px + var(--toggle-h)); } }
+/* Phones: tighter edges and a smaller gap for the artwork, so the whole player fits above the strip. */
+@media (width < 37.5em) { #first-listen-home.home-page { --art-room: clamp(116px, 20 * var(--vh), 420px); } }
 @media (pointer: coarse) { #first-listen-home.home-page { --toggle-h: 44px; } }
-/* Below this the player's note drops under its heading. */
-@media (width < 78em) { #first-listen-home.home-page { --head-h: calc(1.35 * 2.25 * var(--sample-text)); } }
 
 #first-listen-home .scene-track { position: absolute; inset: 0; z-index: 0; }
 #first-listen-home .scene-pin { position: sticky; top: var(--bar); height: min(100%, var(--pin-h)); overflow: hidden; }
-/* The whole 1400 x 758 picture, wide enough to cover the page and anchored to the top so the yin-yang is never cut.
-   A window wider than the picture crops the water at the bottom; a narrower one crops both sides evenly. */
-#first-listen-home .landscape {
-  position: absolute;
-  top: calc(-1 * var(--art-shift));
-  left: 50%;
-  width: max(100%, var(--art-h) * 1400 / 758);
-  aspect-ratio: 1400 / 758;
-  transform: translateX(-50%);
-  container-type: inline-size;
-  isolation: isolate;
-  overflow: hidden;
-}
-/* Where the picture ends above the fold (tall windows), the water fades into the page. */
-#first-listen-home .landscape::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  z-index: 2;
-  height: 24%;
-  background: linear-gradient(to bottom, transparent, var(--night));
-  pointer-events: none;
-}
-#first-listen-home .landscape .welcome-art {
-  --welcome-art-anchor: 0%;
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  aspect-ratio: auto;
-  filter: none;
-}
-#first-listen-home .landscape .welcome-landscape-image { width: 100%; height: 100%; object-fit: cover; }
-#first-listen-home .landscape .welcome-art[data-panorama] .welcome-landscape-image { opacity: 1; }
-#first-listen-home .landscape .welcome-art[data-panorama] .welcome-landscape-canvas { visibility: hidden; }
-/* The flights and their ridge mask were drawn for the 2:1 crop, which starts a quarter of the way into the spare height. */
-#first-listen-home .landscape .welcome-landscape-flights {
-  inset-block: calc((100cqw * 758 / 1400 - 50cqw) * .25) auto;
-  height: 50cqw;
-}
-/* Ultrawide screens use the 3:1 panorama instead. Match panoramaQuery in home-content.tsx. */
-@media (min-width: 1600px) and (min-aspect-ratio: 9/4) {
-  #first-listen-home.home-page {
-    --spare: calc(var(--view-h) - var(--next-h) - var(--copy-h) - .47 * var(--view-h));
-    --art-window: max(.38 * var(--view-h), .47 * var(--view-h) + min(var(--spare), .5 * var(--spare)));
-    --art-shift: 0px;
-  }
-  #first-listen-home .landscape {
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    aspect-ratio: auto;
-    transform: none;
-    container-type: size;
-  }
-  #first-listen-home .landscape::after { content: none; }
-  #first-listen-home .landscape .welcome-art {
-    --welcome-art-anchor: 53%;
-    background: #0b1928 url("./landscape-panorama.webp") center var(--welcome-art-anchor) / cover no-repeat;
-  }
-  #first-listen-home .landscape .welcome-landscape-image { visibility: hidden; }
-  #first-listen-home .landscape .welcome-art:not([data-panorama][data-rendered=true])::before {
-    content: "";
-    position: absolute;
-    top: 28%;
-    left: 50%;
-    width: 53cqh;
-    aspect-ratio: 1;
-    transform: translate(-50%, -50%);
-    background: url("/brand-mark.svg") center / contain no-repeat;
-  }
-  #first-listen-home .landscape .welcome-landscape-canvas { visibility: hidden; }
-  #first-listen-home .landscape .welcome-art[data-panorama] .welcome-landscape-canvas { visibility: visible; }
-  #first-listen-home .landscape .welcome-landscape-flights {
-    inset: 17% auto auto 50%;
-    width: 210cqh;
-    height: 105cqh;
-    transform: translate(-50%, -15%);
-  }
-}
+/* The scene is drawn for the exact size of the window (night-scene.tsx), so nothing is cropped or stretched. */
+#first-listen-home .landscape { position: absolute; inset: 0; isolation: isolate; }
+#first-listen-home .night-scene { position: absolute; inset: 0; z-index: 0; overflow: hidden; background: linear-gradient(#050a16, #081627 24%, #0d2936 46%, #16303a 58%, #0a121b 72%, var(--night)); }
+#first-listen-home .night-scene-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .5s ease; }
+#first-listen-home .night-scene[data-state="live"] .night-scene-canvas { opacity: 1; }
+/* A browser that can't draw the scene gets a still of it. */
+#first-listen-home .night-scene[data-state="still"] { background: var(--night) url("./night-scene.webp") center 62% / cover no-repeat; }
+@media (width < 37.5em) { #first-listen-home .night-scene[data-state="still"] { background-position: center top; background-size: auto 80%; } }
+/* Flying carpets pass behind the mountains and the yin-yang; night-scene.tsx cuts their sky to fit. */
+#first-listen-home .night-scene-sky { position: absolute; inset: 0; }
+/* .welcome-art (welcome.css) animates the carpets; its box and background are not wanted here. */
+#first-listen-home .night-scene-plate { position: absolute; margin: 0; overflow: visible; aspect-ratio: auto; background: none; filter: none; container-type: size; }
+#first-listen-home .night-scene .welcome-landscape-flights { clip-path: none; mask-image: none; }
+@media (prefers-reduced-motion: reduce) { #first-listen-home .night-scene-canvas { transition: none; } }
 /* With reduced motion the picture scrolls away with the page instead of staying behind it. */
 @media (prefers-reduced-motion: reduce) { #first-listen-home .scene-pin { position: relative; top: 0; } }
 
-/* The side that is playing lights up and the other side of the landscape dims: red mountains for the bass
-   side on the left, blue for the treble side on the right. Paused, the art returns to normal. The ridge lines
-   on that side also follow the music (welcome-landscape.ts). */
-#first-listen-home .stage-glow {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity .45s ease;
-}
-#first-listen-home .stage-glow[data-glow="A"] { background: linear-gradient(to right, rgb(255 110 130 / .16), transparent 42%, rgb(2 5 8 / .5) 68%, rgb(2 5 8 / .62)); }
-#first-listen-home .stage-glow[data-glow="B"] { background: linear-gradient(to left, rgb(90 170 255 / .16), transparent 42%, rgb(2 5 8 / .5) 68%, rgb(2 5 8 / .62)); }
-#first-listen-home:has(#transport[data-playing]):has([data-side="A"][data-sounding]) .stage-glow[data-glow="A"],
-#first-listen-home:has(#transport[data-playing]):has([data-side="B"][data-sounding]) .stage-glow[data-glow="B"] { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { #first-listen-home .stage-glow { transition: none; } }
-:root[data-motion=reduced] #first-listen-home .stage-glow { transition: none; }
-
-/* First screen: the yin-yang, the headline, the player and, along the bottom edge of the window, the line that leads
+/* First screen: the headline, the yin-yang, the player on the water and, along the bottom edge of the window, the line that leads
    to the panels. The panels themselves start below the fold at every window size and zoom level.
    The palette stays night in both themes. */
 #first-listen-home .first {
   --fg: #edf7f5; --soft: #b2c4c9; --rule: #2c3d45; --mint: #9ee9df; --base: #03070a;
-  /* Interior samples from the 1400 x 758 homepage still, brand-landscape-crimson.webp: red at (635,166), blue at
-     (747,146). The animated scene adds moving light and mist. */
-  --sound-a: #da4f60;
-  --sound-b: #2b69b6;
+  /* The mountains' red and blue, deep enough for white text. */
+  --sound-a: #b53d4e;
+  --sound-b: #355fb0;
+  /* The Play button keeps its light circle in the light theme too. */
+  --yy-text: #f1f3f7; --yy-bg: #090b10; --yy-accent: #8ee6d4;
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-rows: var(--art-window) auto;
-  align-content: start;
-  /* The shade behind the words is wider than a phone; it must not make the page scroll sideways. */
-  overflow-x: clip;
   min-height: calc(var(--view-h) - var(--next-h));
-  padding: 0 clamp(12px, 3cqw, 48px) var(--copy-gap);
+  padding: clamp(18px, 4.6 * var(--vh), 64px) clamp(12px, 3cqw, 48px) clamp(14px, 3.6 * var(--vh), 48px);
   color: var(--fg);
   color-scheme: dark;
 }
+@media (width < 37.5em) { #first-listen-home .first { padding-block: 20px 14px; } }
 #first-listen-home .first-copy {
-  grid-row: 2;
-  position: relative;
   display: grid;
+  grid-template: auto minmax(var(--art-room), 1fr) auto / minmax(0, 1fr);
   justify-items: center;
-  align-content: start;
-  gap: var(--copy-gap);
   min-width: 0;
 }
-#first-listen-home .intro { position: relative; text-align: center; }
-/* Moving water and light sit behind these words, so they get a wide dark shade and a dark outline of their own. */
-#first-listen-home .intro::before {
-  content: "";
-  position: absolute;
-  inset: calc(-.1 * var(--h1)) -64px -18px;
-  z-index: -1;
-  border-radius: 40px;
-  background: rgb(3 7 10 / .86);
-  filter: blur(22px);
-  pointer-events: none;
-}
-#first-listen-home .intro :is(h1, .lead) { text-shadow: 0 0 2px #03070a, 0 1px 3px #03070a, 0 0 16px rgb(3 7 10 / .9); }
-#first-listen-home .intro h1 { font-size: var(--h1); font-weight: 600; letter-spacing: -.037em; line-height: 1.04; text-wrap: balance; }
-#first-listen-home .intro h1 span { color: var(--mint); }
-#first-listen-home .lead { max-width: 84ch; margin: 8px auto 0; color: #fff; font-size: var(--lead); font-weight: 600; line-height: 1.4; text-wrap: balance; }
+#first-listen-home .intro { text-align: center; text-shadow: 0 1px 4px rgb(3 7 10 / .55); }
+#first-listen-home .intro :is(h1, .lead) { text-shadow: inherit; }
+#first-listen-home .intro h1 { font-size: var(--h1); font-weight: 600; letter-spacing: -.02em; line-height: 1.02; text-wrap: balance; }
+#first-listen-home .lead { max-width: 34em; margin: 12px auto 0; color: #dde2e0; font-size: var(--lead); line-height: 1.4; text-wrap: balance; }
 
 /* The player keeps the proportions of a player: the full width of a phone, then a compact panel that grows again
    only on ultrawide and 4K screens. */
 #first-listen-home .player.stage {
-  width: min(100%, clamp(480px, 56cqw, 920px));
+  grid-row: 3;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, clamp(600px, 54cqw, 860px));
   padding: var(--pad);
-  border: 1px solid var(--rule);
-  border-radius: 14px;
-  background: var(--base);
+  border: 1px solid #2b343b;
+  border-radius: 10px;
+  background: #0d1318;
 }
 @container first-listen (min-width: 2000px) { #first-listen-home .player.stage { width: clamp(920px, 48cqw, 1120px); } }
-#first-listen-home .sample-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 18px; margin-bottom: 10px; }
-#first-listen-home .sample-head h2 { font-size: calc(1.25 * var(--sample-text)); font-weight: 600; line-height: 1.35; }
-#first-listen-home .sample-head p { color: #d5e1e4; font-size: var(--sample-text); line-height: 1.35; }
+/* Heading and note on the left; "Show what changed" keeps its place on the right until the first choice. */
+#first-listen-home .sample-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; margin-bottom: 14px; }
+#first-listen-home .sample-head h2 { font-size: calc(1.36 * var(--sample-text)); font-weight: 600; line-height: 1.2; letter-spacing: -.005em; }
+#first-listen-home .sample-head p { margin-top: 3px; color: #b8c1c4; font-size: var(--sample-text); line-height: 1.35; }
+#first-listen-home .sample-head h2 { grid-area: 1 / 1; }
+#first-listen-home .sample-head p { grid-area: 2 / 1; }
+#first-listen-home .sample-reveal-toggle { grid-area: 1 / 2 / span 2; }
+/* On a phone the button takes the note's place, which has done its job by then. */
+@media (width < 37.5em) {
+  #first-listen-home .sample-head { grid-template-columns: minmax(0, 1fr); }
+  #first-listen-home .sample-head :is(p, .sample-reveal-toggle) { grid-area: 2 / 1; }
+  #first-listen-home .sample-reveal-toggle { justify-self: start; }
+  #first-listen-home .sample-head:has(.sample-reveal-toggle:not([hidden])) p { visibility: hidden; }
+}
 #first-listen-home .channels { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 #first-listen-home .channels button {
   display: grid;
@@ -349,8 +240,8 @@
   filter: none;
   box-shadow: none;
   transition: none;
-  color: #14080c;
-  font-size: calc(1.15 * var(--sample-text));
+  color: #fff;
+  font-size: calc(1.12 * var(--sample-text));
   font-weight: 600;
   line-height: 1.15;
 }
@@ -360,7 +251,7 @@
 #first-listen-home .channels .side-eq span { white-space: nowrap; }
 #first-listen-home .channels [data-named] .side-pick { visibility: hidden; }
 #first-listen-home .channels [data-named] .side-eq { visibility: visible; }
-#first-listen-home .channels [data-side="B"] { --channel-fill: var(--sound-b); color: white; }
+#first-listen-home .channels [data-side="B"] { --channel-fill: var(--sound-b); }
 #first-listen-home .channels button[data-sounding] { border-color: rgb(237 247 245 / .75); }
 #first-listen-home .channels button[aria-pressed="true"],
 #first-listen-home .channels button:active {
@@ -370,40 +261,47 @@
   transform: none;
 }
 /* Before the first press of Play, only Play is lit. The words stay readable: they say what to do and to mind the volume. */
-#first-listen-home .player.stage :is(.sample-head, .channels, .rail, .time, .sample-foot) { transition: opacity .35s ease; }
-#first-listen-home .player[data-locked] :is(.sample-head, .time, .sample-foot) { opacity: .68; }
-#first-listen-home .player[data-locked] .rail { opacity: .3; }
+#first-listen-home .player.stage :is(.sample-head, .channels, .track) { transition: opacity .35s ease; }
+#first-listen-home .player[data-locked] :is(.sample-head, .track) { opacity: .78; }
 #first-listen-home .player[data-locked] .rail input { cursor: not-allowed; }
 #first-listen-home .channels button:disabled { background: #1d272b; color: #8b999e; cursor: not-allowed; }
 #first-listen-home .player[data-locked] #transport { box-shadow: 0 0 0 4px rgb(158 233 223 / .4), 0 0 26px 6px rgb(158 233 223 / .5); }
-@media (prefers-reduced-motion: reduce) { #first-listen-home .player.stage :is(.sample-head, .channels, .rail, .time, .sample-foot) { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #first-listen-home .player.stage :is(.sample-head, .channels, .track) { transition: none; } }
 #first-listen-home #sample-status:not(.sr-only) { margin-bottom: 10px; color: #ffcdaf; font-size: var(--sample-text); }
-/* The playback bar is the listening pages' stereo waveform: left channel in the top lane, right in the bottom.
-   audio.js draws it on the same dark ground as components/track-waveform.tsx. */
-#first-listen-home .timeline { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; margin-top: 12px; }
+/* What is playing: the song's name first, then who made it, then the small print, over a slim position bar. */
+#first-listen-home .now-playing { display: flex; align-items: center; gap: 16px; margin-top: 16px; }
+#first-listen-home .track {
+  flex: 1;
+  display: grid;
+  grid-template: "song time" auto "artist license" auto "rail rail" auto / minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 12px;
+  min-width: 0;
+}
+@media (width < 37.5em) { #first-listen-home .track { grid-template: "song song" auto "artist time" auto "license license" auto "rail rail" auto / minmax(0, 1fr) auto; } #first-listen-home .license.license { justify-self: start; } }
+#first-listen-home .song { grid-area: song; font-size: calc(1.25 * var(--sample-text)); font-weight: 600; line-height: 1.25; }
+#first-listen-home .artist { grid-area: artist; color: #c8cfd1; font-size: var(--sample-text); }
+#first-listen-home .license { grid-area: license; justify-self: end; color: #a0abaf; font-size: calc(.875 * var(--sample-text)); }
+#first-listen-home :is(.song, .license) a { text-decoration: underline; text-decoration-color: rgb(200 207 209 / .4); text-decoration-thickness: 1px; text-underline-offset: .2em; }
+#first-listen-home :is(.song, .license) a:hover { color: var(--fg); text-decoration-color: currentColor; }
 /* #transport is the shared PlayButton circle (components/play-button.css); only its CSS-drawn icon is set here. */
-#first-listen-home .play-icon { display: inline-block; width: 0; height: 0; border-top: 6px solid transparent; border-bottom: 6px solid transparent; border-left: 9px solid currentColor; transform: translateX(1px); }
-#first-listen-home #transport[data-playing] .play-icon { width: 10px; height: 13px; border: 0; border-inline: 3px solid currentColor; transform: none; }
-#first-listen-home .rail { position: relative; height: var(--rail-h); border-radius: 6px; }
-#first-listen-home .rail:focus-within { outline: 3px solid #ffe2a6; outline-offset: 2px; }
-#first-listen-home .rail canvas, #first-listen-home .rail input { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-#first-listen-home .rail canvas { border-radius: 6px; }
-#first-listen-home .rail input { appearance: none; margin: 0; opacity: 0; cursor: pointer; }
-#first-listen-home .time { display: flex; align-items: center; gap: 5px; color: #d5e1e4; font-size: var(--sample-text); font-variant-numeric: tabular-nums; letter-spacing: .025em; white-space: nowrap; }
-#first-listen-home .time span { color: var(--fg); }
-#first-listen-home .sample-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 14px; margin-top: 6px; }
-/* Licence credit for a library song excerpt. */
-#first-listen-home .sample-credit { flex: 1 1 220px; color: #d5e1e4; font-size: max(16px, .9 * var(--sample-text)); line-height: 1.4; }
-#first-listen-home .sample-credit a { text-decoration: underline; text-underline-offset: 2px; }
-#first-listen-home .sample-credit a:hover { color: var(--fg); }
+#first-listen-home .play-icon { display: inline-block; width: 0; height: 0; border-block: 10px solid transparent; border-left: 16px solid currentColor; transform: translateX(2px); }
+#first-listen-home #transport[data-playing] .play-icon { width: 17px; height: 20px; border: 0; border-inline: 5px solid currentColor; transform: none; }
+/* The bar is slim; the strip you can press and drag is taller. */
+#first-listen-home .rail { grid-area: rail; position: relative; height: 24px; margin-bottom: -8px; border-radius: 6px; }
+#first-listen-home .rail-bar { position: absolute; inset: calc(50% - 2.5px) 0 auto; height: 5px; overflow: hidden; border-radius: 3px; background: #2b343b; }
+#first-listen-home .rail:has(:focus-visible) .rail-bar { outline: 3px solid #ffe2a6; outline-offset: 3px; }
+#first-listen-home .rail-bar i { display: block; height: 100%; background: #e6e4dc; transform: scaleX(var(--played, 0)); transform-origin: left; }
+#first-listen-home .rail input { position: absolute; inset: 0; width: 100%; height: 100%; appearance: none; margin: 0; opacity: 0; cursor: pointer; }
+#first-listen-home .time { grid-area: time; justify-self: end; color: #c8cfd1; font-size: var(--sample-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 #first-listen-home .sample-reveal-toggle {
   min-height: var(--toggle-h);
-  padding: 2px 16px;
-  border: 2px solid var(--mint);
+  padding: 2px 14px;
+  border: 1px solid #6fbfb4;
   border-radius: 999px;
-  background: rgb(158 233 223 / .14);
+  background: rgb(158 233 223 / .10);
   color: #d9fff8;
-  font-size: calc(1.05 * var(--sample-text));
+  font-size: var(--sample-text);
   font-weight: 600;
   line-height: 1.2;
 }
@@ -415,11 +313,15 @@
   :root:not([data-motion=reduced]) #first-listen-home .sample-reveal-toggle:not([hidden]) { animation: reveal-glow 1s ease-in-out 2; }
 }
 @keyframes reveal-glow { 50% { background-color: rgb(158 233 223 / .5); box-shadow: 0 0 0 5px rgb(158 233 223 / .3), 0 0 30px 8px rgb(158 233 223 / .6); } }
-#first-listen-home .sample-reveal { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--rule); }
+/* It opens at the top of the player, which grows upwards over the artwork, so nothing moves under the pointer. */
+#first-listen-home .sample-reveal { order: -1; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid #2b343b; }
+#first-listen-home .first-copy:has(.sample-reveal:not([hidden])) { --art-room: 16px; }
+@media (width >= 37.5em) { #first-listen-home .sample-reveal:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 20px; } }
 #first-listen-home .sample-reveal p { max-width: 64ch; color: #d5e1e4; font-size: calc(1.05 * var(--sample-text)); line-height: 1.45; }
-#first-listen-home .sample-next { display: inline-flex; align-items: center; min-height: 44px; margin-top: 10px; padding: .55em 1em; border-radius: 6px; background: var(--mint); color: #0a2529; font-size: calc(1.05 * var(--sample-text)); font-weight: 600; }
+#first-listen-home .sample-next { display: inline-flex; align-items: center; min-height: 44px; padding: .55em 1em; border-radius: 6px; background: var(--mint); color: #0a2529; font-size: calc(1.05 * var(--sample-text)); font-weight: 600; }
+@media (width < 37.5em) { #first-listen-home .sample-next { margin-top: 10px; } }
 #first-listen-home .sample-next:hover { background: #cefff4; }
-[data-site-theme="light"] #first-listen-home .first :is(:focus-visible, .rail:focus-within) { outline-color: #ffe2a6; }
+[data-site-theme="light"] #first-listen-home .first :focus-visible { outline-color: #ffe2a6; }
 
 /* Artwork controls: two small icons in the artwork's corner (flying carpets, pause), faint until you
    point at the art or tab to them. Touch screens, with no hover, keep them a little more visible. */
@@ -450,6 +352,8 @@
 #first-listen-home .scene-corner button:is(:hover, :focus-visible):enabled { background: rgb(4 10 14 / .8); }
 #first-listen-home .scene-corner button[aria-pressed="true"] { color: #ffe2a6; }
 #first-listen-home .scene-corner button:disabled { opacity: .45; cursor: default; }
+/* On a phone the headline reaches that corner, so they sit at the water's edge, just above the player. */
+@media (width < 37.5em) { #first-listen-home .scene-corner { position: relative; inset: auto; grid-area: 2 / 1; align-self: end; justify-self: end; margin: -40px 0 6px; } #first-listen-home .first-copy:has(.sample-reveal:not([hidden])) .scene-corner { visibility: hidden; } }
 @media (hover: none) {
   #first-listen-home .scene-corner { opacity: .75; }
   #first-listen-home .scene-corner button { width: 40px; height: 40px; }
@@ -457,7 +361,7 @@
 @media (prefers-reduced-motion: reduce) { #first-listen-home .scene-corner { transition: none; } }
 
 /* It stays at the bottom edge while the first screen is taller than the window, then scrolls with the page. Very short
-   windows (a phone on its side, a small laptop at 200% zoom, the smallest phones) need the room, so there it keeps its place in the page. */
+   windows (a phone on its side, a small laptop at 200% zoom, a phone whose browser bars are showing) need the room, so there it keeps its place in the page. */
 #first-listen-home .home-next {
   position: relative;
   z-index: 2;
@@ -469,7 +373,7 @@
   line-height: 1.1;
   letter-spacing: -.015em;
 }
-@media (height >= 36em) {
+@media (height >= 36em) and (width >= 45em), (height >= 44em) {
   #first-listen-home .home-next { position: sticky; bottom: var(--tabs); }
   /* Tabbing to a control scrolls it clear of the strip. */
   #first-listen-home .first :is(a, button, input) { scroll-margin-bottom: calc(var(--next-h) + var(--tabs) + 12px); }

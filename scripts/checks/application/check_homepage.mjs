@@ -8,8 +8,15 @@ const shell = read("components/app-shell.css"), shellSource = read("components/a
 // The artwork is pinned under the top bar, so both sides must use the same bar height (plus its 1px border).
 assert.match(shell, /\.yy-bar-row \{[^}]*min-height: 56px/); assert.match(css, /--bar: 57px;/);
 assert.match(shell, /@media \(width < 45em\) \{[\s\S]*?\.yy-bar-row \{ min-height: 48px; \}/); assert.match(css, /@media \(width < 45em\) \{[^}]*--bar: 49px;/);
-const panorama = home.match(/const panoramaQuery = '([^']+)'/)[1];
-assert.ok(css.includes(`@media ${panorama} {`), "the ultrawide artwork switches at the same size in the component and the stylesheet");
+// The scene arranges itself around the first screen, so the parts it measures must exist under those names.
+const scene = read("components/night-scene.tsx"), engine = read("lib/night-scene.ts"), levels = read("components/first-listen/live-levels.js");
+const measured = [...scene.matchAll(/querySelector\("\.([\w-]+)"\)/g)].map(match => match[1]);
+assert.deepEqual(measured, ["intro", "player", "sample-head"]);
+for (const name of measured) assert.match(home, new RegExp(`className="(?:[^"]* )?${name}[ "]`), `the first screen has .${name}`);
+// The music reaches the shader as 64 bands.
+assert.match(levels, /LIVE_BANDS = 64;/); assert.match(engine, /gl\.R8, 64, 1, /); assert.match(engine, /mix\(\.5\/64\., 63\.5\/64\./);
+// Without WebGL 2 the page shows a still of the scene.
+assert.match(scene, /dataset\.state = "still"/); assert.match(css, /\[data-state="still"\] \{[^}]*night-scene\.webp/);
 
 // Play first, then choose: the controls start locked and play() unlocks them.
 assert.match(home, /id="sample" data-locked=""/);
@@ -30,4 +37,4 @@ assert.match(css, /min-height: calc\(var\(--view-h\) - var\(--next-h\)\);/);
 // The sections sit in the middle of the page: equal space either side of them.
 assert.match(shell, /grid-template-columns: minmax\(max-content, 1fr\) auto minmax\(max-content, 1fr\);/);
 assert.ok(shellSource.includes("<AccountAutoSync slot={syncSlot}/>"), "account sync shows its state beside Settings");
-console.log("Homepage passed: pinned artwork sizes, play-first choice, EQ names, whole-panel links, next-section strip and centred sections.");
+console.log("Homepage passed: pinned artwork sizes, scene measurements and music bands, play-first choice, EQ names, whole-panel links, next-section strip and centred sections.");

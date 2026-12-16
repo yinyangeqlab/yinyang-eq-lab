@@ -37,7 +37,7 @@ assert.doesNotMatch(transportCss, /\.unified-play\{[^}]*min-width/, "no leftover
 
 const home = read("site/app/home-content.tsx");
 assert.match(home, /import '@\/components\/play-button\.css';/);
-assert.match(home, /<button id="transport" className="yy-playbtn" data-size="md" aria-label="Play sample"/);
+assert.match(home, /<button id="transport" className="yy-playbtn" data-size="lg" aria-label="Play sample"/);
 const homeCss = read("site/components/first-listen/home.css");
 assert.doesNotMatch(homeCss, /#transport\{width:44px/, "old outlined homepage circle removed");
 assert.doesNotMatch(homeCss, /#transport, \.sample-reveal-toggle/, "light-theme outline rules no longer target Play");
