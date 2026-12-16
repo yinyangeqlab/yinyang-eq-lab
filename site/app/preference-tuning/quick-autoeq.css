@@ -82,3 +82,11 @@
 #tuning-page .qa-panel .tuning-curve-file { position: relative; justify-self: start; min-height: 44px; padding: 0 var(--yy-space-4); border-radius: var(--yy-radius-pill); background: var(--yy-glass-strong); color: var(--yy-text); font-weight: 600; cursor: pointer; overflow: hidden; }
 #tuning-page .qa-panel .tuning-curve-file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 #tuning-page .qa-panel .tuning-curve-file:focus-within { outline: 2px solid var(--yy-accent); outline-offset: 2px; }
+/* Left and right files, for a channel match. */
+#tuning-page .qa-panel .tuning-pair-upload { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-2); color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
+#tuning-page .qa-panel .tuning-pair-upload > span, #tuning-page .qa-panel .tuning-pair-upload > small { flex: 1 1 100%; }
+#tuning-page .qa-panel .tuning-pair-upload label { flex: 1 1 8rem; position: relative; justify-content: center; color: var(--yy-text); cursor: pointer; }
+#tuning-page .qa-panel .tuning-pair-upload label:focus-within { outline: 2px solid var(--yy-accent); outline-offset: 2px; }
+#tuning-page .qa-panel .tuning-pair-upload label[data-added] { color: var(--yy-accent); }
+#tuning-page .qa-panel .tuning-pair-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+#tuning-page .qa-shown { display: grid; gap: var(--yy-space-2); }

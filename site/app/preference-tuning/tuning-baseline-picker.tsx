@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import HeadphonePicker from "@/components/headphone-picker";
 import AutoEqCurveStatus from "@/components/autoeq-curve-status";
 import { importCatalogEntry } from "@/lib/public-measurements";
+import { averageChannels } from "@/lib/channel-balance";
 import { parseCurve, type Point } from "@/lib/curves";
 import type { HeadphoneMeasurement } from "@/lib/measurement";
 import { navigateFresh } from "@/lib/browser-navigation";
@@ -36,6 +37,24 @@ async function readCurveFile(file: File) {
   return parseCurve(await file.text());
 }
 
+type Side = "left" | "right";
+type SideFile = { name: string; points: Point[] };
+const baseName = (name: string) => name.replace(/\.(txt|csv)$/i, "");
+const SIDE_WORDS: Record<Side, RegExp> = { left: /(^|[^a-z])(l|left|lch)(?=[^a-z]|$)/i, right: /(^|[^a-z])(r|right|rch)(?=[^a-z]|$)/i };
+/** Left or right, when a file name says one and not the other, as in "Model L.csv" or "model_right.txt". */
+export function sideFromName(name: string): Side | undefined {
+  const base = baseName(name), left = SIDE_WORDS.left.test(base), right = SIDE_WORDS.right.test(base);
+  return left === right ? undefined : left ? "left" : "right";
+}
+/** One headphone from a left and a right file: their average is what is fitted, and the two sides make the channel match. */
+export function pairedMeasurement(left: SideFile, right: SideFile, type: "ie" | "oe"): HeadphoneMeasurement {
+  const strip = (name: string) => baseName(name).replace(SIDE_WORDS[sideFromName(name) ?? "left"], "$1").replace(/[\s_\-.()[\]]+$/, "").replace(/^[\s_\-.()[\]]+/, "").trim();
+  const name = (strip(left.name) || strip(right.name) || baseName(left.name)).slice(0, 80);
+  return { id: crypto.randomUUID(), name, device: name, type, rig: "Rig unknown", fit: "", notes: "", source: `${left.name}, ${right.name}`.slice(0, 500), origin: "upload",
+    points: averageChannels(left.points, right.points), leftPoints: left.points, rightPoints: right.points, leftFileName: left.name.slice(0, 180), rightFileName: right.name.slice(0, 180),
+    channelMatchMode: "auto", createdAt: Date.now() };
+}
+
 function browserStorage() {
   try { return window.localStorage; } catch { return undefined; }
 }
@@ -53,7 +72,8 @@ function savedMeasurements(): HeadphoneMeasurement[] {
 }
 
 /** Headphones and a target, chosen by search, suggestion or file. Guided uses it inside its starting sound; Quick AutoEQ uses it on its own. */
-export function TargetSetup({ value, onChange, disabled, restoreTargetId, headings = ["Headphone measurement", "Target"] }: { value: TargetStart; onChange: (next: TargetStart) => void; disabled?: boolean; restoreTargetId?: string; headings?: readonly [string, string] }) {
+/** pairedUpload also takes a left and a right file, so the result can carry a channel match. */
+export function TargetSetup({ value, onChange, disabled, restoreTargetId, headings = ["Headphone measurement", "Target"], pairedUpload = false }: { value: TargetStart; onChange: (next: TargetStart) => void; disabled?: boolean; restoreTargetId?: string; headings?: readonly [string, string]; pairedUpload?: boolean }) {
   const inputId = useId();
   const [rows, setRows] = useState<HeadphoneMeasurement[]>(savedMeasurements);
   const [type, setType] = useState<"ie" | "oe">(value.measurement?.type ?? "ie");
@@ -63,6 +83,7 @@ export function TargetSetup({ value, onChange, disabled, restoreTargetId, headin
   const [catalogError, setCatalogError] = useState(false);
   const [retry, setRetry] = useState(0);
   const [fileError, setFileError] = useState("");
+  const [sides, setSides] = useState<Partial<Record<Side, SideFile>>>({});
   const measureInput = useRef<HTMLInputElement>(null);
   const measureRequest = useRef(0), targetRequest = useRef(0);
   const mounted = useRef(false);
@@ -125,9 +146,49 @@ export function TargetSetup({ value, onChange, disabled, restoreTargetId, headin
     } catch (reason) {
       if (!mounted.current || request !== measureRequest.current) return;
       if (catalog) throw reason;
+      setSides({});
       setFileError(reason instanceof Error ? reason.message : "Could not load the measurement.");
     }
   }
+  /** One file is used for both ears. Two files named for their sides, or a left and a right added one at a time, are paired. */
+  function importMeasurementFiles(files: File[]) {
+    if (files.length === 1) {
+      const [file] = files;
+      setSides({});
+      void loadMeasurement(async () => {
+        const points = await readCurveFile(file);
+        const name = baseName(file.name);
+        return { id: crypto.randomUUID(), name, device: name, type, rig: "Rig unknown", fit: "", notes: "", source: file.name, origin: "upload", points, createdAt: Date.now() };
+      });
+      return;
+    }
+    const named = files.map(file => ({ file, side: sideFromName(file.name) }));
+    const left = named.find(item => item.side === "left")?.file, right = named.find(item => item.side === "right")?.file;
+    if (files.length !== 2 || !left || !right) {
+      setFileError("Choose one file for both ears, or two files whose names say L and R. You can also add the Left and Right files one at a time.");
+      return;
+    }
+    void loadPair(left, right);
+  }
+  function loadPair(left: File, right: File) {
+    return loadMeasurement(async () => {
+      const [l, r] = await Promise.all([readCurveFile(left), readCurveFile(right)]);
+      setSides({});
+      return pairedMeasurement({ name: left.name, points: l }, { name: right.name, points: r }, type);
+    });
+  }
+  async function addSide(side: Side, file: File) {
+    setFileError("");
+    try {
+      const next = { ...sides, [side]: { name: file.name, points: await readCurveFile(file) } };
+      if (!mounted.current) return;
+      setSides(next);
+      if (next.left && next.right) void loadMeasurement(async () => { setSides({}); return pairedMeasurement(next.left!, next.right!, type); });
+    } catch (reason) {
+      if (mounted.current) setFileError(reason instanceof Error ? reason.message : "Could not read the measurement.");
+    }
+  }
+
   async function importTarget(file: File) {
     const request = ++targetRequest.current;
     setFileError(""); setTargetId(""); onChange({ ...value, target: null });
@@ -150,15 +211,21 @@ export function TargetSetup({ value, onChange, disabled, restoreTargetId, headin
         onImport={entry => loadMeasurement(() => importCatalogEntry(entry), true)} onUpload={() => measureInput.current?.click()}
         onEdit={() => navigateFresh("/shootout?tab=measurements")} canEdit={row => savedMeasurements().some(saved => saved.id === row.id)}
         onDelete={removeMeasurement}/>
-      <input ref={measureInput} hidden type="file" accept=".txt,.csv,text/plain,text/csv" aria-label="Import a headphone measurement" onChange={event => {
-        const file = event.target.files?.[0]; event.target.value = "";
-        if (file) void loadMeasurement(async () => {
-          const points = await readCurveFile(file);
-          const name = file.name.replace(/\.(txt|csv)$/i, "");
-          return { id: crypto.randomUUID(), name, device: name, type, rig: "Rig unknown", fit: "", notes: "", source: file.name, origin: "upload", points, createdAt: Date.now() };
-        });
+      <input ref={measureInput} hidden type="file" multiple={pairedUpload} accept=".txt,.csv,text/plain,text/csv" aria-label="Import a headphone measurement" onChange={event => {
+        const files = [...event.target.files ?? []]; event.target.value = "";
+        if (files.length) importMeasurementFiles(files);
       }}/>
     </div>
+    {pairedUpload && <div className="tuning-pair-upload" role="group" aria-label="Separate left and right measurement files">
+      <span>Measured each side? Add both files for a channel match.</span>
+      {(["left", "right"] as const).map(side => <label key={side} className="pt-btn" data-added={sides[side] ? "true" : undefined}>
+        {sides[side] ? `${side === "left" ? "Left" : "Right"} ✓` : `Add ${side === "left" ? "Left" : "Right"} file`}
+        <input type="file" accept=".txt,.csv,text/plain,text/csv" aria-label={`${side === "left" ? "Left" : "Right"} measurement file`} disabled={disabled} onChange={event => {
+          const file = event.target.files?.[0]; event.target.value = ""; if (file) void addSide(side, file);
+        }}/></label>)}
+      {(sides.left || sides.right) && <small role="status">{sides.left ? `Left: ${sides.left.name}. Now add the Right file.` : `Right: ${sides.right!.name}. Now add the Left file.`}</small>}
+      {value.measurement?.leftPoints?.length && value.measurement.rightPoints?.length ? <small>{value.measurement.name} has left and right sides, so a channel match is made.</small> : null}
+    </div>}
     {value.measurement && <small>{value.measurement.name} · {value.measurement.rig || "Rig unknown"}</small>}
     <h3>{headings[1]}</h3>
     <div className="tuning-baseline-recommendations">
