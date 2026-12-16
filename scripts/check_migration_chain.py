@@ -31,6 +31,7 @@ manual = {
     "0050_joint_ranked_guards.sql": "7af9c99c8cfeb75fd926a33e972543870cdad576a2d9422af07250607ab77bcc",
     "0051_privacy_session_expiry_index.sql": "1e3cec014d59341c34f14c672b863219875cbecb89a3f29caa2fb3973f2d7016",
     "0052_guided_tuning_research.sql": "1f81e23d7008674066f847d232645476c7b8dc58f4e2707a9bb874a2c0d739da",
+    "0053_companion_link_names.sql": "175bf152bec62c68f2e64e0ce75f0bb5cbc76395cbae8a726859c1a0459802a1",
 }
 assert [p.name for p in paths[journaled:]] == list(manual), "Unreviewed manual migration suffix"
 for path in paths[journaled:]:
@@ -47,6 +48,8 @@ db = sqlite3.connect(":memory:")
 db.execute("PRAGMA foreign_keys = ON")
 legacy_payload = json.dumps({"year": 2026, "methodology": "bounded-geometric-v1", "pairs": []})
 session_fixture = [("before", "subject", 999), ("cutoff", "subject", 1000), ("active", "subject", 1001)]
+# Existing links: lasting with ranks, dated, and a refusal.
+link_fixture = [("a", "s", "x", "h", "v", 0, 1), ("b", "s", "x", "h", "v", 1800000000000, 0), ("c", "s", "cancel", "", "v", 1800000000000, 0)]
 for path in paths:
     if path.name == "0022_small_study_retention.sql":
         db.execute("INSERT INTO statistics_archive VALUES (?,?,?)", (2026,"bounded-geometric-v1",legacy_payload))
@@ -54,7 +57,18 @@ for path in paths:
         db.executemany("INSERT INTO privacy_sessions VALUES (?,?,?)", session_fixture)
         db.executemany("INSERT INTO browser_ownership_codes VALUES (?,?,?)",
                        [("cutoff", "expired-code", 1001), ("active", "active-code", 1001)])
+    if path.name == "0053_companion_link_names.sql":
+        db.execute("PRAGMA foreign_keys = OFF")
+        db.executemany("INSERT INTO companion_library_grants VALUES (?,?,?,?,?,?,?)", link_fixture)
+        db.commit()
     db.executescript(path.read_text())
+    if path.name == "0053_companion_link_names.sql":
+        assert db.execute("SELECT * FROM companion_library_grants ORDER BY challenge").fetchall() == [(*row, "", 0) for row in link_fixture]
+        # The previous release names its columns, so it can still add links after this migration.
+        db.execute("INSERT INTO companion_library_grants(challenge,subject_id,access_hash,session_hash,device_id,expires_at,personal_ranks) VALUES('d','s','a','h','v',0,0)")
+        db.execute("DELETE FROM companion_library_grants")
+        db.commit()
+        db.execute("PRAGMA foreign_keys = ON")
     if path.stem == journal["entries"][-1]["tag"]:
         check_columns({name: table["columns"] for name, table in snapshot["tables"].items()})
 assert db.execute("SELECT payload FROM statistics_archive WHERE year=2026").fetchone()[0] == legacy_payload

@@ -12,9 +12,11 @@ for (const id of ["txt", "equalizerapo", "peace", "easy-effects-json", "easyeffe
 assert.match(quick, /contents: match \? "both" : "main"/, "A left and right match is included when the measurements have both sides");
 assert.match(quick, /onRecordedDownload: onDownload/, "Downloads go through the editor's agreement and record");
 assert.match(link, /navigator\.share\(\{ title: eq\.name, text: phoneEqText\(eq\) \}\)/, "PhoneEQ receives text, which is what its share target reads");
+assert.match(link, /status\.syncing \? status\.linked\.filter\(phone => phone\.app === app && phone\.active\)/, "A linked YYEQ 5K never counts as a linked PhoneEQ");
+assert.match(grants, /const links=[^;]*WHERE g\.subject_id=\?/, "A phone list holds one account");
 const get = grants.slice(grants.indexOf("export async function GET"), grants.indexOf("export async function POST"));
 assert.match(get, /accountSyncIdentity\(request\)/, "Linked phones are shown only to their own account");
-assert.match(get, /g\.subject_id=\?/);
-assert.doesNotMatch(get, /SELECT[^`]*(challenge|session_hash AS|access_hash AS)/, "No link secret leaves the server");
+assert.match(get, /links\(account\.subject_id\)/);
+assert.doesNotMatch(get, /challenge[,:}]|\.\.\.row|access_hash|session_hash/, "No link credential leaves the server");
 assert.doesNotMatch(get, /INSERT|UPDATE|DELETE/, "Looking for a phone changes nothing");
 console.log("PASS Quick AutoEQ: default Tune page, every format, channel match, recorded downloads, PhoneEQ text and private phone lookup.");

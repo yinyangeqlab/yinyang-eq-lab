@@ -1,5 +1,5 @@
 import {env} from 'cloudflare:workers';
-import {companionAccess,companionKey} from '@/lib/companion-access';
+import {companionAccess,companionKey,disconnectLinks} from '@/lib/companion-access';
 import {history} from '@/lib/companion-backups';
 import {saveLibraryEntry} from '@/lib/companion-save';
 import {readJsonObject} from '@/lib/request-json';
@@ -8,6 +8,7 @@ import {segmentedHead} from '@/lib/account-sync-segments';
 import {digest} from '@/lib/device-sync.mjs';
 import {profileFailure,profileHeaders} from '@/lib/profile-api';
 import {RequestInputError} from '@/lib/request-json';
+import {phoneEqText} from '@/lib/phone-eq-text';
 import {PERSONAL_KEY} from '@/lib/personal-shootout';
 import {companionPersonalRankings} from '@/lib/companion-personal-ranks';
 
@@ -19,16 +20,22 @@ import type {HeadphoneMeasurement} from '@/lib/measurement';
 const keys=['target-lab-library-eqs-v1','target-lab-measurements'] as const;
 const denied=()=>new RequestInputError('Link your companion from an approved browser with Sync enabled.',403);
 function reply(data:unknown){return Response.json(data,{headers:{...profileHeaders,Vary:'Authorization'}});}
+/** PhoneEQ gets finished text with the website's gain. An EQ it cannot play keeps its place in the list, with no text. */
+function phonePreset({name,filters,preamp,channelMatch}:LibraryEq){
+  const eq={name,filters,preamp};
+  if(channelMatch)try{return {text:phoneEqText({...eq,match:channelMatch}),channelMatch:true};}catch{/* The main EQ still plays without its match. */}
+  try{return {text:phoneEqText(eq),channelMatch:false,...(channelMatch && {matchOmitted:true})};}catch{return {text:null};}
+}
 export async function DELETE(request:Request){try{
-  await env.DB!.prepare("DELETE FROM companion_library_grants WHERE challenge=? AND session_hash!=''").bind(await companionKey(request)).run();
+  await disconnectLinks(env.DB!,'challenge=?',[await companionKey(request)]);
   return reply({ok:true});
 }catch(e){return profileFailure(e);}}
 export async function GET(request:Request){try{
   const db=env.DB!,challenge=await companionKey(request);
   const account=await companionAccess(db,challenge);
   if(!account){
-    // A refusal reserves the challenge until its link expires, without a usable session.
-    const cancelled=await db.prepare("SELECT 1 AS cancelled FROM companion_library_grants WHERE challenge=? AND session_hash='' AND expires_at>?")
+    // A refusal reserves the challenge until its link expires, without a usable session. A disconnected link's marker is an ordinary refusal.
+    const cancelled=await db.prepare("SELECT 1 AS cancelled FROM companion_library_grants WHERE challenge=? AND session_hash='' AND access_hash='cancel' AND expires_at>?")
       .bind(challenge,Date.now()).first<{cancelled:number}>();
     if(cancelled)return Response.json({decision:'cancel'},{status:410,headers:{...profileHeaders,Vary:'Authorization'}});
     throw denied();
@@ -36,6 +43,9 @@ export async function GET(request:Request){try{
   const writable=!!account.writable;
   const url=new URL(request.url);
   const personal=url.searchParams.get('view')==='personal-ranks';
+  // A PhoneEQ link reads saved EQs and nothing else.
+  const phoneEq=!!account.phoneEq;
+  if(phoneEq && (personal || url.searchParams.has('history')))throw denied();
   if(personal && !account.personalRanks)return reply({personalRankings:[],requiresApproval:true});
   if(url.searchParams.has('history')){
     if(!writable)throw denied();
@@ -44,8 +54,11 @@ export async function GET(request:Request){try{
   }
   const row=await readAccountSync(db,{...account,protectedAccount:!!account.slug},writable);
   if(personal && !row?.initialized)return reply({personalRankings:[]});
-  if(!row?.initialized)return reply({eqs:[],measurements:[],writable,epoch:row?.epoch,revision:row?.revision});
-  const params=url.searchParams,offset=personal?0:Number(params.get('offset')||0),limit=personal?8:2;
+  const params=url.searchParams;
+  // An app that already holds this revision needs no library download.
+  if(!personal && row && params.get('known')===`${row.epoch}.${row.revision}`)return reply({unchanged:true,epoch:row.epoch,revision:row.revision,...(phoneEq && {app:'phone-eq'})});
+  if(!row?.initialized)return reply({eqs:[],...(phoneEq ? {app:'phone-eq'} : {measurements:[],writable}),epoch:row?.epoch,revision:row?.revision,...(phoneEq && {next:null})});
+  const offset=personal?0:Number(params.get('offset')||0),limit=personal?8:2;
   if(!Number.isSafeInteger(offset)||offset<0)throw new RequestInputError('Invalid page.',400);
   if(offset && (params.get('epoch')!==row.epoch || params.get('revision')!==String(row.revision)))
     throw new RequestInputError('Your collection changed. Refresh again.',409);
@@ -88,11 +101,18 @@ export async function GET(request:Request){try{
     await verifyFresh();
     return reply({personalRankings});
   }
+  if(phoneEq){
+    const eqs=(await selected(keys[0])).map((e:LibraryEq)=>({id:e.id,name:e.name,updatedAt:e.updatedAt??e.createdAt,...phonePreset(e)}));
+    await verifyFresh();
+    return reply({app:'phone-eq',eqs,epoch:row.epoch,revision:row.revision,next:more?offset+limit:null});
+  }
   // Expose audio data only. Keep notes, research IDs, votes and listening history outside this response.
   const filters=(rows:PeqFilter[])=>rows.map(({type,hz,gain,q})=>({type,hz,gain,q}));
   const match=(m:ChannelMatch | undefined)=>m && ({leftPoints:m.leftPoints,rightPoints:m.rightPoints,leftLevelDb:m.leftLevelDb,rightLevelDb:m.rightLevelDb,
     channelMatchMode:m.channelMatchMode,channelMatchPreset:m.channelMatchPreset && {channels:m.channelMatchPreset.channels.map(c=>({preampDb:c.preampDb,filters:filters(c.filters)}))}});
-  const eqs=(await selected(keys[0])).map((e:LibraryEq)=>({id:e.id,name:e.name,filters:filters(e.filters),preamp:e.preamp,measurementId:e.measurementId,
+  // YYEQ 5K asks for PhoneEQ text only when it offers Open in PhoneEQ. Older versions never ask.
+  const withPhoneEq=params.get('include')==='phone-eq';
+  const eqs=(await selected(keys[0])).map((e:LibraryEq)=>({...(withPhoneEq && {phoneEq:phonePreset(e)}),id:e.id,name:e.name,filters:filters(e.filters),preamp:e.preamp,measurementId:e.measurementId,
     target:e.target && {name:e.target.name,points:e.target.points},channelMatch:match(e.channelMatch)}));
   const measurements=(await selected(keys[1])).map((m:HeadphoneMeasurement)=>({id:m.id,name:m.name,device:m.device,type:m.type,points:m.points,...match(m)}));
   await verifyFresh();

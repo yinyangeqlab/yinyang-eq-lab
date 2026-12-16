@@ -52,6 +52,8 @@ const result = await build({
     contents: `export * as setup from './app/api/my-profile/sync-recovery/route';
       export * as recover from './app/api/sync-recovery/route';
       export * as grants from './app/api/companion/grants/route';
+      export * as library from './app/api/companion/library/route';
+      export {phoneEqText} from './lib/phone-eq-text';
       export {companionAccess} from './lib/companion-access';`,
     resolveDir: resolve('site'),
   },
@@ -71,7 +73,7 @@ const compiled = { exports: {} };
 new Function('module', 'exports', 'require', 'fixtureDb', 'fixtureIdentity', result.outputFiles[0].text)(
   compiled, compiled.exports, createRequire(import.meta.url), d1, identity,
 );
-const { setup, recover, grants, companionAccess } = compiled.exports;
+const { setup, recover, grants, library, phoneEqText, companionAccess } = compiled.exports;
 
 const cookies = (access, data) => `__Host-yinyangeq_tester=${access}; __Host-yinyangeq_data=${data}`;
 const issuedCookies = response => response.headers.getSetCookie().slice(0, 2).map(value => value.split(';')[0]).join('; ');
@@ -146,6 +148,150 @@ assert.equal(sql.prepare('SELECT count(*) AS total FROM private_tester_devices W
 assert.equal(sql.prepare('SELECT session_hash FROM private_tester_invites WHERE id=?').get('open-fixture').session_hash, null);
 const newBrowser = issuedCookies(replacementBrowser);
 const codeAfterReplacement = (await replacementBrowser.json()).replacementCode;
+
+// A PhoneEQ link lasts, and reads saved EQs only.
+const phoneSecret = hash('fixture-phone-eq'), editorSecret = hash('fixture-editor');
+const readLibrary = (secret, query = '', init = {}) => library[init.method ?? 'GET'](new Request(base + '/api/companion/library' + query, { ...init, headers: { Authorization: 'Bearer ' + secret } }));
+const flat = level => Array.from({ length: 20 }, (_, i) => [20 * 1000 ** (i / 19), level + (i > 12 ? level / 40 : 0)]);
+const savedEqs = [
+  { id: 'main', name: 'Main only', filters: [{ type: 'PK', hz: 1000, gain: 3, q: 1 }], preamp: -4, createdAt: 5 },
+  { id: 'paired', name: 'With match', filters: [{ type: 'LSC', hz: 100, gain: -2, q: .7 }], preamp: 0, updatedAt: 9, measurementId: 'private-measurement',
+    channelMatch: { leftPoints: flat(80), rightPoints: flat(78) } },
+  { id: 'broken', name: 'Broken match', filters: [{ type: 'PK', hz: 500, gain: 1, q: 1 }], preamp: -2, channelMatch: { channelMatchMode: 'custom' } },
+];
+const storeEqs = (eqs, revision) => sql.prepare("UPDATE account_browser_sync SET payload=?,revision=? WHERE subject_id='browser:fixture'")
+  .run(JSON.stringify({ 'target-lab-library-eqs-v1': JSON.stringify(eqs), 'target-lab-measurements': JSON.stringify([{ id: 'private-measurement', name: 'Private', points: [[20, 0]] }]) }), revision);
+storeEqs(savedEqs, 7);
+for (const [secret, access] of [[phoneSecret, 'read-eqs-v1'], [editorSecret, 'edit-library-ranks-v2']])
+  assert.equal((await post(grants.POST, '/api/companion/grants', { action: 'approve', challenge: hash(secret), issued: Date.now(), access }, newBrowser)).status, 200);
+const firstPage = await (await readLibrary(phoneSecret)).json();
+assert.deepEqual(Object.keys(firstPage).sort(), ['app', 'epoch', 'eqs', 'next', 'revision'], 'measurements and write access stay out of a PhoneEQ reply');
+assert.equal(firstPage.app, 'phone-eq');
+assert.equal(firstPage.next, 2);
+const pageTwo = `?offset=2&epoch=${firstPage.epoch}&revision=${firstPage.revision}`;
+const lastPage = await (await readLibrary(phoneSecret, pageTwo)).json();
+assert.equal(lastPage.next, null);
+const [main, paired, broken] = [...firstPage.eqs, ...lastPage.eqs];
+assert.deepEqual(main, { id: 'main', name: 'Main only', updatedAt: 5, text: phoneEqText(savedEqs[0]), channelMatch: false });
+assert.equal(paired.text, phoneEqText({ ...savedEqs[1], match: savedEqs[1].channelMatch }), 'the app gets the same text as Open in PhoneEQ');
+assert.match(paired.text, /Channel: L[^]*Channel: R/);
+assert.equal(paired.channelMatch, true);
+assert.ok(!JSON.stringify(firstPage).includes('private-measurement'));
+assert.equal(broken.matchOmitted, true, 'an unusable match leaves the main EQ playable');
+assert.equal(broken.text, phoneEqText({ ...savedEqs[2], match: undefined }));
+const known = `?known=${firstPage.epoch}.${firstPage.revision}`;
+for (const secret of [phoneSecret, editorSecret]) assert.equal((await (await readLibrary(secret, known)).json()).unchanged, true);
+storeEqs(savedEqs.slice(0, 1), 8);
+assert.equal((await (await readLibrary(phoneSecret, known)).json()).eqs.length, 1, 'a changed library is sent again');
+assert.equal((await readLibrary(phoneSecret, pageTwo)).status, 409, 'a page from an older revision is refused');
+for (const query of ['?view=personal-ranks', '?history=0']) assert.equal((await readLibrary(phoneSecret, query)).status, 403);
+for (const action of ['eq', 'measurement', 'backup'])
+  assert.equal((await readLibrary(phoneSecret, '', { method: 'POST', body: JSON.stringify({ action, name: 'x', epoch: 'preserved-epoch', revision: 8, filters: [], preamp: 0 }) })).status, 403, 'a PhoneEQ link cannot write');
+assert.equal(sql.prepare("SELECT revision FROM account_browser_sync WHERE subject_id='browser:fixture'").get().revision, 8);
+const editorPage = await (await readLibrary(editorSecret)).json();
+assert.equal(editorPage.writable, true);
+assert.equal(editorPage.measurements.length, 1, 'YYEQ 5K links keep their access');
+assert.equal('phoneEq' in editorPage.eqs[0], false, 'older YYEQ 5K versions get the same reply as before');
+assert.deepEqual((await (await readLibrary(editorSecret, '?include=phone-eq')).json()).eqs[0].phoneEq, { text: phoneEqText(savedEqs[0]), channelMatch: false });
+const listLinks = async cookie => (await (await grants.GET(new Request(base + '/api/companion/grants', { headers: { Cookie: cookie } }))).json()).linked.map(row => row.app).sort();
+assert.deepEqual(await listLinks(newBrowser), ['phone-eq', 'qudelix']);
+assert.deepEqual(await listLinks(other), []);
+sql.exec("UPDATE account_sync_permissions SET enabled=0 WHERE subject_id='browser:fixture'");
+assert.equal((await readLibrary(phoneSecret)).status, 403, 'turning Sync off stops the app');
+sql.exec("UPDATE account_sync_permissions SET enabled=1 WHERE subject_id='browser:fixture'");
+assert.equal((await readLibrary(phoneSecret, '', { method: 'DELETE' })).status, 200);
+assert.equal((await readLibrary(phoneSecret)).status, 403, 'the app can disconnect itself');
+assert.deepEqual(await listLinks(newBrowser), ['qudelix'], 'disconnecting PhoneEQ leaves YYEQ 5K linked');
+
+assert.equal((await post(grants.POST, '/api/companion/grants', { action: 'approve', challenge: hash(phoneSecret), issued: Date.now(), access: 'read-eqs-v1' }, newBrowser)).status, 409, 'a link the app disconnected cannot be approved again');
+
+// Each phone is listed and disconnected on its own, from any of the account's browsers.
+const phoneList = async cookie => (await grants.GET(new Request(base + '/api/companion/grants', { headers: { Cookie: cookie } }))).json();
+const link = (secret, cookie, fields) => post(grants.POST, '/api/companion/grants', { action: 'approve', challenge: hash(secret), issued: Date.now(), ...fields }, cookie);
+const drop = (id, cookie) => post(grants.POST, '/api/companion/grants', { action: 'disconnect-phone', id }, cookie);
+const secondAccess = randomBytes(32).toString('base64url'), secondData = randomBytes(32).toString('base64url');
+sql.prepare('INSERT INTO privacy_sessions(token_hash,subject_id,expires_at) VALUES(?,?,?)').run(hash(secondData), 'browser:fixture', (now + 7200) * 1000);
+sql.prepare('INSERT INTO private_tester_devices VALUES(?,?,?,?,?)').run(hash(secondAccess), 'open-fixture', hash(secondData), now, now + 7200);
+sql.prepare('INSERT INTO account_device_status(id,session_hash,label) VALUES(?,?,?)').run('second-browser', hash(secondAccess), 'Laptop');
+const secondBrowser = cookies(secondAccess, secondData);
+const [galaxy, pixel, tablet, stranger, dated] = ['galaxy', 'pixel', 'tablet', 'stranger', 'dated'].map(name => hash('fixture-' + name));
+assert.equal((await link(galaxy, newBrowser, { access: 'read-eqs-v1', name: ' Galaxy ' })).status, 200);
+assert.equal((await link(pixel, newBrowser, { access: 'read-eqs-v1', name: 'Pixel' })).status, 200);
+assert.equal((await link(tablet, secondBrowser, { access: 'edit-library-v1', name: 'Tablet' })).status, 200);
+assert.equal((await link(stranger, other, { access: 'read-eqs-v1', name: 'Stranger' })).status, 200);
+for (const name of ['x'.repeat(41), 'a\nb', 'a\u202Eb', 7]) assert.equal((await link(hash('refused'), newBrowser, { access: 'read-eqs-v1', name })).status, 400);
+// Links from before names and dates: a lasting one and an older 30-day, read-only one.
+sql.prepare("UPDATE companion_library_grants SET name='',linked_at=0 WHERE challenge=?").run(hash(editorSecret));
+assert.equal((await link(dated, newBrowser, {})).status, 200);
+sql.prepare("UPDATE companion_library_grants SET name='',linked_at=0 WHERE challenge=?").run(hash(dated));
+const datedPage = await (await readLibrary(dated)).json();
+assert.equal(datedPage.writable, false, 'an older dated link keeps its read-only library');
+assert.equal(datedPage.measurements.length, 1);
+const listed = await phoneList(newBrowser);
+assert.deepEqual(listed.linked.map(phone => phone.name).sort(), ['', '', 'Galaxy', 'Pixel', 'Tablet']);
+assert.deepEqual([listed.more, listed.syncing], [false, true]);
+const named = name => listed.linked.find(phone => phone.name === name);
+assert.deepEqual(Object.keys(named('Galaxy')).sort(), ['active', 'app', 'browser', 'id', 'linkedAt', 'name']);
+assert.ok(Math.abs(named('Galaxy').linkedAt - Date.now()) < 60000);
+assert.deepEqual([named('Tablet').app, named('Tablet').browser], ['qudelix', 'Laptop']);
+assert.ok(listed.linked.filter(phone => !phone.name).every(phone => phone.linkedAt === null && phone.app === 'qudelix'));
+for (const secret of [galaxy, pixel, tablet, dated]) for (const hidden of [secret, hash(secret)]) assert.ok(!JSON.stringify(listed).includes(hidden), 'the list holds no credential');
+const strangerId = (await phoneList(other)).linked[0].id;
+assert.equal((await drop(strangerId, newBrowser)).status, 404, 'another account’s phone cannot be removed');
+assert.equal((await drop(named('Galaxy').id, other)).status, 404);
+assert.equal((await readLibrary(stranger)).status, 200);
+for (const id of [undefined, '', hash(galaxy)]) assert.equal((await drop(id, newBrowser)).status, 404);
+assert.equal((await post(grants.POST, '/api/companion/grants', { action: 'disconnect-phone', id: named('Galaxy').id }, newBrowser, 'https://different.test')).status, 403);
+assert.equal((await drop(named('Galaxy').id, secondBrowser)).status, 200, 'any browser on the account can remove a phone');
+assert.equal((await readLibrary(galaxy)).status, 403);
+assert.equal((await readLibrary(pixel)).status, 200, 'the other phone from the same browser still reads');
+assert.equal((await drop(named('Galaxy').id, secondBrowser)).status, 404, 'a repeated disconnect changes nothing');
+assert.equal((await link(galaxy, newBrowser, { access: 'read-eqs-v1', issued: Date.now() - 700000 })).status, 400, 'an old approval link cannot bring it back');
+sql.exec("UPDATE account_device_status SET sync_enabled=0 WHERE id='second-browser'");
+assert.equal((await phoneList(newBrowser)).linked.find(phone => phone.name === 'Tablet').active, false, 'a paused phone stays in the list');
+assert.equal((await drop(named('Tablet').id, newBrowser)).status, 200, 'and can still be removed');
+assert.equal((await drop(listed.linked.find(phone => !phone.name).id, newBrowser)).status, 200, 'older links can be removed');
+assert.equal((await phoneList(newBrowser)).linked.length, 2);
+
+// A disconnected link stays used up until its approval window has passed, however it was removed and whichever browser approved it.
+const row = secret => sql.prepare('SELECT * FROM companion_library_grants WHERE challenge=?').get(hash(secret));
+const age = (secret, fields) => sql.prepare(`UPDATE companion_library_grants SET ${fields} WHERE challenge=?`).run(hash(secret));
+const linkedId = async name => (await phoneList(newBrowser)).linked.find(phone => phone.name === name).id;
+sql.exec("UPDATE account_device_status SET sync_enabled=1 WHERE id='second-browser'");
+const removals = {
+  app: async secret => readLibrary(secret, '', { method: 'DELETE' }),
+  phone: async (secret, name) => drop(await linkedId(name), newBrowser),
+  browser: async () => post(grants.POST, '/api/companion/grants', { action: 'disconnect' }, secondBrowser),
+};
+for (const [how, remove] of Object.entries(removals)) for (const access of ['read-eqs-v1', 'edit-library-v1', 'edit-library-ranks-v2', 'dated']) {
+  const secret = hash(`fixture-again-${how}-${access}`), name = `${how} ${access}`, before = (await phoneList(newBrowser)).linked.length;
+  const issued = Date.now() + 59000, again = cookie => link(secret, cookie, { access, name, issued });
+  assert.equal((await again(secondBrowser)).status, 200);
+  assert.equal((await readLibrary(secret)).status, 200);
+  assert.equal((await remove(secret, name)).status, 200);
+  assert.equal((await phoneList(newBrowser)).linked.length, before, 'the marker is not listed');
+  for (const cookie of [secondBrowser, newBrowser, other]) assert.equal((await again(cookie)).status, 409, `${name} cannot be approved again`);
+  assert.equal((await readLibrary(secret)).status, 403, 'a disconnected link is refused, not reported as cancelled');
+  assert.equal((await readLibrary(secret, '', { method: 'DELETE' })).status, 200, 'disconnecting twice is harmless');
+  const marker = row(secret);
+  assert.deepEqual([marker.session_hash, marker.name, marker.linked_at, marker.personal_ranks], ['', '', 0, 0]);
+  assert.ok(marker.expires_at > issued + 600000, 'the marker outlasts the approval window');
+  age(secret, 'expires_at=1');
+}
+// Expired markers go at the next link or disconnect on any account. A link past its window leaves none, and an undated one does.
+const [settled, undated, refused] = ['settled', 'undated', 'refused-link'].map(name => hash('fixture-' + name));
+for (const secret of [settled, undated]) assert.equal((await link(secret, newBrowser, { access: 'edit-library-v1' })).status, 200);
+assert.equal(sql.prepare("SELECT count(*) AS n FROM companion_library_grants WHERE expires_at=1").get().n, 0);
+age(settled, `linked_at=${Date.now() - 13 * 60000}`); age(undated, 'linked_at=0');
+for (const secret of [settled, undated]) assert.equal((await readLibrary(secret, '', { method: 'DELETE' })).status, 200);
+assert.equal(row(settled), undefined, 'an older link is deleted outright');
+assert.equal((await link(undated, newBrowser, { access: 'edit-library-v1' })).status, 409);
+assert.equal((await post(grants.POST, '/api/companion/grants', { action: 'cancel', challenge: hash(refused), issued: Date.now() }, newBrowser)).status, 200);
+assert.equal((await readLibrary(refused)).status, 410, 'a cancelled request still says so');
+assert.equal((await readLibrary(refused, '', { method: 'DELETE' })).status, 200);
+assert.equal((await readLibrary(refused)).status, 410);
+sql.prepare('DELETE FROM private_tester_devices WHERE session_hash=?').run(hash(secondAccess));
+sql.prepare('DELETE FROM privacy_sessions WHERE token_hash=?').run(hash(secondData));
 
 // A generated, disposable ES256 credential exercises the actual WebAuthn verifier.
 const pair = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
@@ -225,4 +371,4 @@ sql.exec("DELETE FROM privacy_accounts WHERE subject_id='browser:fixture'");
 assert.equal(sql.prepare('SELECT 1 FROM sync_recovery_accounts WHERE sync_id=?').get(syncId), undefined);
 assert.equal(sql.prepare('SELECT 1 FROM sync_recovery_passkeys WHERE credential_id=?').get(id), undefined);
 
-console.log('PASS migrated Sync ID, atomic one-use recovery and credentials, signed WebAuthn, loader isolation, account-bound companion approval, revocation, expiry, consent, and erasure.');
+console.log('PASS migrated Sync ID, atomic one-use recovery and credentials, signed WebAuthn, loader isolation, account-bound companion approval, read-only PhoneEQ links, per-phone disconnect, revocation, expiry, consent, and erasure.');

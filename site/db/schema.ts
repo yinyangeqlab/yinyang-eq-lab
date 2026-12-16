@@ -555,6 +555,8 @@ export const companionLibraryGrants = sqliteTable("companion_library_grants", {
   deviceId: text("device_id").notNull().references(()=>accountDeviceStatus.id,{onDelete:"cascade"}),
   expiresAt: integer("expires_at").notNull(),
   personalRanks: integer("personal_ranks").notNull().default(0),
+  name: text("name").notNull().default(""),
+  linkedAt: integer("linked_at").notNull().default(0),
 }, table => [index("companion_grants_subject").on(table.subjectId, table.expiresAt),
   check("companion_personal_ranks_scope",sql`${table.personalRanks} IN (0, 1)`)]);
 

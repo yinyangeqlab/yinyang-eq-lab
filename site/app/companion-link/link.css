@@ -15,3 +15,14 @@
 .companion-approval :focus-visible {outline:none;box-shadow:var(--yy-focus)}
 .companion-approval footer,.companion-approval details {border-top:1px solid var(--yy-line);margin-top:1.6rem;padding-top:1rem}
 .companion-approval small {display:block;margin-top:.3rem;color:var(--yy-text-dim)}
+.companion-approval .approval-name {display:block;margin-top:1.4rem;font-weight:600}
+.companion-approval .approval-name span,.companion-approval .approval-name small {font-weight:400}
+.companion-approval .approval-name input {display:block;box-sizing:border-box;width:100%;min-height:48px;margin-top:.4rem;padding:var(--yy-space-2) var(--yy-space-3);border:1px solid var(--yy-line);border-radius:var(--yy-radius-md,.75rem);background:var(--yy-glass-strong);color:var(--yy-text);font:inherit}
+.companion-approval .linked-phones {border-top:1px solid var(--yy-line);margin-top:1.6rem;padding-top:1rem}
+.companion-approval .linked-phones h2 {margin:0;font:600 var(--yy-text-lg)/1.2 var(--yy-font)}
+.companion-approval .linked-phones ul {list-style:none;margin:0;padding:0}
+.companion-approval .linked-phones li {padding:var(--yy-space-3) 0;border-bottom:1px solid var(--yy-line)}
+.companion-approval .linked-phone {display:flex;align-items:center;justify-content:space-between;gap:var(--yy-space-3)}
+.companion-approval .linked-phone>div {min-width:0;overflow-wrap:anywhere}
+.companion-approval .linked-phone button {flex:none}
+.companion-approval .linked-phone-confirm .approval-actions {margin:.8rem 0 0}

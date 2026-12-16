@@ -23,7 +23,7 @@ export default function Page() {
       <h2 id="sync-connect-title">Connect a device</h2>
       <div className="sync-connect-list">
         <a href="/sync">Link another browser</a>
-        <a href="/companion-link">Android Companion</a>
+        <a href="/companion-link">Linked phones</a>
       </div>
     </nav>
     <div className="sync-options">
