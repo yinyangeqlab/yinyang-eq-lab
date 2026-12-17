@@ -774,13 +774,16 @@ const update272Changes = [
 ] as const;
 
 export const candidateChanges = [
+  "Quick AutoEQ uses one EQ on/off switch to compare the original sound with the fitted EQ and channel correction.",
+  "The Qudelix EQ and Channel Match downloads share one filter budget. YYEQ 5K hardware and PhoneEQ system EQ are easier to distinguish.",
+  "Quick AutoEQ waits for both files when you start a paired upload.",
   "The player stays clear of the sound wheel, sliders, filters and Save controls. The seek bar appears once a track is ready.",
   "Choose an editing tool to bring its controls into view. On short landscape screens, the player scrolls with the page.",
   "In Quick AutoEQ, headphone search stays clear of Generate. When your EQ is ready, the download buttons come into view.",
 ] as const;
 
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 273, date: "2026-12-16", title: "More room for tuning on phones", changes: candidateChanges },
+  { update: 273, date: "2026-12-16", title: "Quick AutoEQ exports and more room for tuning", changes: candidateChanges },
   { update: 272, date: "2026-12-16", title: "Quick AutoEQ channel matching", changes: update272Changes },
   { update: 271, date: "2026-12-16", title: "See and disconnect your linked phones", changes: update271Changes, github: { commit: "d4823b726bd3f4ba283e42015e2459ac20de64fc", releaseTag: "update271" } },
   { update: 270, date: "2026-12-16", title: "Clearer EQ recommendations", changes: update270Changes, github: { commit: "fdbf36ec7c6b9b640ef0efef99d1254e44138719", releaseTag: "update270" } },

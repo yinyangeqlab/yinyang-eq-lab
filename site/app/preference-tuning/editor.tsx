@@ -1151,6 +1151,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   const tweaksChanged = filters.some(filter => Math.abs(filter.gain) > .0001);
   const eqAvailable = !unavailableSound && sourceCurves.ready;
   const eqOn = !bypass && eqAvailable;
+  const playbackMatch = matchEnabled && (!quick || eqOn) ? activeMatch : undefined;
   // Snapshots belong to one starting sound: the target (by id and curve content) with its headphone measurement, or one saved EQ.
   const targetPrint = useMemo(() => curveFingerprint(normalized), [normalized]);
   const snapshotScope = soundMode === "saved" ? savedEq ? `eq:${savedEq.id}` : null : soundMode === "stock" ? `stock:${measurement?.id ?? "none"}` : missingTarget ? null : `target:${target.id}:${targetPrint}:${measurement?.id ?? "none"}`;
@@ -1206,11 +1207,11 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
       soundMode === "saved" ? savedEq?.filters ?? [] : soundMode === "stock" ? [] : fit?.filters ?? [], added, previewRate,
       soundMode === "saved" ? "1khz" : "shootout", eqOn, CURVE_VIEW.anchor, {
         referenceRaw: measurement?.points,
-        channelMatch: matchEnabled ? activeMatch : undefined,
+        channelMatch: playbackMatch,
         alignPrediction: axis.alignPrediction,
         preampDb: basePreamp + 20 * Math.log10(previewGain(added, previewRate)),
       });
-  }, [responseRaw, measurement, normalized, savedEq, fit, heardFilters, previewRate, soundMode, eqOn, toneOn, matchEnabled, activeMatch, axis.alignPrediction, basePreamp]);
+  }, [responseRaw, measurement, normalized, savedEq, fit, heardFilters, previewRate, soundMode, eqOn, toneOn, playbackMatch, axis.alignPrediction, basePreamp]);
   const responseReady = !preparingEq && (soundMode === "stock" || (soundMode === "saved" ? !!savedEq : !!fit));
   const responseOverlays: CurveOverlay[] = [
     { key: "raw", label: "Raw headphones", points: responsePlot.raw, color: graphColor("#d6e0e7", "#425a6b") },
@@ -1406,7 +1407,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     output.gain.value = 0;
     const fitStage = replaceEqStage(context, input, toneInput, []);
     const tone = replaceEqStage(context, toneInput, toneOutput, activeFilters);
-    const balance = replaceEqStage(context, toneOutput, output, [], undefined, matchEnabled ? activeMatch : undefined);
+    const balance = replaceEqStage(context, toneOutput, output, [], undefined, playbackMatch);
     const spectrum = context.createAnalyser(); spectrum.fftSize = 8192; spectrum.smoothingTimeConstant = .78;
     const volumeGain = context.createGain(); volumeGain.gain.value = volume;
     // Loudness matching has its own gain after the EQ output and live spectrum, before volume. It stays at 1 unless matching turns a sound down.
@@ -1432,12 +1433,12 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     graph.current = { context, input, level, levelValue: 1, levelKey: "", taps, toneInput, toneOutput, tone, toneKey: JSON.stringify(activeFilters), toneGain: previewGain(activeFilters, context.sampleRate), toneChangedAt: 0, fit: fitStage, balance, output, spectrum, stopInterruptions, volumeGain, media: source };
     setAnalyser(spectrum);
     return graph.current;
-  }, [heardFilters, toneOn, volume, matchEnabled, activeMatch, setMessage]);
+  }, [heardFilters, toneOn, volume, playbackMatch, setMessage]);
   useEffect(() => {
     const current = graph.current;
     if (!current) return;
-    current.balance = replaceEqStage(current.context, current.toneOutput, current.output, [], current.balance, matchEnabled ? activeMatch : undefined);
-  }, [matchEnabled, activeMatch]);
+    current.balance = replaceEqStage(current.context, current.toneOutput, current.output, [], current.balance, playbackMatch);
+  }, [playbackMatch]);
   const preparePreviewFit = useCallback(async (current: AudioGraph) => {
     const raw = measurement?.points;
     const key = previewFitKey(soundMode, savedEq, measurement, normalized, fitter, current.context.sampleRate);
@@ -2155,13 +2156,17 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   const playerNote = !audioUrl ? curatedMusic.length ? "" : "Open Music to play an audio file or folder from your device."
     : preparingEq ? "Generating AutoEQ…"
     : duration > 0 ? "" : "Loading track…";
-  const channelMatchOn = !!activeMatch && matchEnabled;
+  const channelMatchOn = !!playbackMatch;
   const bypassLabel = channelMatchOn ? "EQ off" : "EQ off · original sound";
   const listenNote = <p className="pt-listen-note pt-visually-hidden" id="pt-listening-status" role="status">{!eqAvailable ? "" : !eqOn ? (channelMatchOn ? "EQ is off. Channel match is on." : "EQ is off. You’re hearing the original sound.") : comparing ? `Hearing ${startLabel}. Your adjustments are paused.` : auditionSlot ? `Hearing ${heardLabel}. Editing is paused; your adjustments are unchanged.` : tweaksChanged ? "Hearing your adjustments." : `Hearing ${startLabel}. No adjustments yet.`}</p>;
   const hasAdjustments = tweaksChanged || snapshots.length > 0;
   function hear(key: "live" | "start") { setBypass(false); listenTo(key); }
   /** Which sound plays: nothing, the AutoEQ (or whatever was started from), or that plus the listener's own changes. */
-  const compareSwitch = <div className="pt-compare" role="group" aria-label="Which sound you hear" aria-describedby="pt-listening-status">
+  const compareSwitch = quick ? <div className="qa-listening-toggle">
+    <button type="button" className="pt-btn qa-eq-toggle" role="switch" aria-label="EQ" aria-checked={eqOn} aria-describedby="pt-listening-status" disabled={!eqAvailable}
+      onClick={() => eqOn ? setBypass(true) : hear(hasAdjustments ? "start" : "live")}>EQ {eqOn ? "on" : "off"}</button>
+    {listenNote}
+  </div> : <div className="pt-compare" role="group" aria-label="Which sound you hear" aria-describedby="pt-listening-status">
     {soundMode !== "stock" && <button type="button" aria-pressed={eqAvailable && !eqOn} disabled={!eqAvailable} title="Your headphones without any EQ. Channel match has its own switch." onClick={() => setBypass(true)}>No EQ</button>}
     <button type="button" className="pt-compare-start" disabled={!eqAvailable} aria-pressed={eqAvailable && (eqOn ? comparing || heardKey === "live" && !tweaksChanged : soundMode === "stock")} title={soundMode === "target" ? "The automatic match to your target, without your own changes" : "Where you started, without your own changes"} onClick={() => hear(hasAdjustments ? "start" : "live")}>{startLabel}</button>
     {!quick && <button type="button" disabled={!eqAvailable || !hasAdjustments} aria-pressed={eqOn && heardKey === "live" && tweaksChanged} title={hasAdjustments ? `${startLabel} plus your own changes` : "Move the wheel, a slider or the graph first"} onClick={() => hear("live")}>Your adjustments</button>}

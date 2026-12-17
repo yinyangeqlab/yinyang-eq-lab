@@ -2,7 +2,9 @@
 #tuning-page .qa-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-1) var(--yy-space-6); min-height: 48px; }
 #tuning-page .qa-top h1 { color: var(--yy-text); font: 700 1.5rem / 1.15 var(--yy-font); letter-spacing: 0; }
 #tuning-page .qa-top > p { color: var(--yy-text-dim); }
-#tuning-page .qa-top .pt-compare { margin-inline-start: auto; }
+#tuning-page .qa-listening-toggle { margin-inline-start: auto; }
+#tuning-page .qa-listening-toggle .qa-eq-toggle { min-height: 44px; min-width: 6.5rem; justify-content: center; }
+#tuning-page .qa-listening-toggle .qa-eq-toggle[aria-checked="true"] { background: var(--yy-accent); color: var(--yy-accent-ink); }
 #tuning-page .qa-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(20rem, 27rem); gap: var(--yy-space-8); min-height: 0; }
 #tuning-page .qa-graph { display: flex; flex-direction: column; gap: var(--yy-space-2); min-width: 0; min-height: 0; }
 #tuning-page .qa-plot { position: relative; flex: 1; min-height: 14rem; }
@@ -66,7 +68,6 @@
   #tuning-page .qa-panel { overflow: visible; }
   #tuning-page .qa-result { margin: 0; }
   #tuning-page .qa-go { bottom: var(--yy-tabbar, 0px); z-index: 3; }
-  #tuning-page .qa-top .pt-compare { flex: 1 1 100%; margin: 0; }
 }
 @media (max-width: 40rem) {
   /* The lit tab already shows the page name. */

@@ -20,7 +20,7 @@ function load(filename) {
   return loadedModule.exports;
 }
 
-const { buildPlatformEq, exportPeakDb, platformEqIssue, recordedEqFormat } = load("site/lib/platform-eq-export.ts");
+const { buildPlatformEq, buildQuickQudelixExport, exportPeakDb, platformEqIssue, recordedEqFormat } = load("site/lib/platform-eq-export.ts");
 const { response } = load("site/lib/autoeq.ts");
 const { channelMatchIirPreset, channelMatchIirText } = load("site/lib/channel-match-export.ts");
 const { parseChannelMatchPreset } = load("site/lib/peq-preset.ts");
@@ -207,6 +207,35 @@ const layeredPreamp = [...layered.files[1].text.matchAll(/CH: ([01])\r\nPreamp: 
 assert.equal(layeredPreamp.length, 2);
 equal(layeredPreamp[1] - layeredPreamp[0], 1);
 assert.equal(platformEqIssue({ ...settings, contents: "match", destination: "qudelix", mainLimit: 1 }), undefined);
+const mainTwenty = { ...mainThirty, filters: mainThirty.filters.slice(0, 20), bands: 20 };
+const mainTen = { ...mainThirty, filters: mainThirty.filters.slice(0, 10), bands: 10 };
+const tenPerEar = { channelMatchMode: "custom", channelMatchPreset: { channels: [
+  { preampDb: -2, filters: Array.from({ length: 10 }, (_, i) => pk(200 + i * 80, -1, 1)) },
+  { preampDb: -1, filters: Array.from({ length: 10 }, (_, i) => pk(240 + i * 80, -1, 1)) },
+] } };
+const quickSettings = { preferred: mainThirty, ranked: [mainThirty, mainTwenty, mainTen], model: "5k-plus", limits: { mainBands: 30, channelBands: 32 }, basename: "quick-autoeq" };
+const plusPair = buildQuickQudelixExport({ ...quickSettings, match: tenPerEar });
+assert.equal(plusPair.fit, mainTwenty, "The 30-band preference leaves no room for the pair; choose the compatible 20-band fit");
+assert.match(plusPair.mainFile.filename, /20band-.*-5k-plus-usr\.txt$/);
+assert.equal(plusPair.mainFile.text.match(/Filter \d+: ON/g).length, 10);
+assert.equal(plusPair.matchFile.text.match(/Filter \d+: ON/g).length, 40, "Each SPK bank holds 10 shared filters and 10 independent filters");
+assert.equal(plusPair.matchIssue, undefined);
+assert.match(plusPair.matchFile.filename, /20band-.*-5k-plus-spk\.txt$/);
+const classicPair = buildQuickQudelixExport({ ...quickSettings, model: "5k", match: tenPerEar });
+assert.equal(classicPair.fit, mainTen);
+assert.equal(classicPair.matchFile.text.match(/Filter \d+: ON/g).length, 20);
+const plusSingle = buildQuickQudelixExport(quickSettings);
+assert.equal(plusSingle.fit, mainThirty);
+assert.equal(plusSingle.matchFile, undefined);
+const autoPair = buildQuickQudelixExport({ ...quickSettings, match: {
+  leftPoints: points, rightPoints: points.map(([hz, db], index) => [hz, db + Math.sin(index / 4)]),
+} });
+assert.equal(autoPair.matchIssue, undefined, "An automatic match uses the device limit even with a website limit of 32");
+assert.ok(autoPair.matchFile.text.match(/Filter \d+: ON/g).length > 0);
+const phonePreset = build("phone-eq", "both", { fit: mainThirty }).files[0].text;
+assert.equal(apoChannels(phonePreset)[0].filters.length, 32);
+assert.doesNotMatch(phonePreset, /^TYPE:/m, "PhoneEQ text does not contain the Qudelix-only header");
+
 const qudelixLimit = { ...fit, preamp: -24, filters: [pk(1000, 11.5, 1), pk(1000, 11.8, 1)] };
 const withinLimit = build("qudelix", "main", { fit: qudelixLimit });
 equal(withinLimit.headroomDb, 0.7, 1e-6);

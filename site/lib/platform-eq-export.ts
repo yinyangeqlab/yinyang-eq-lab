@@ -1,4 +1,5 @@
 import type { ChannelMatch } from "./channel-balance";
+import { channelMatchIirPreset } from "./channel-match-export";
 import { peqCoefficients, response, type PeqFilter } from "./autoeq";
 import type { ChannelMatchPreset } from "./peq-preset";
 import { exportEasyEffects, exportPeq, type FinalizedVariant } from "./preference-finalize";
@@ -44,6 +45,7 @@ type RecordedEqFormat = "txt" | "equalizerapo" | "easyeffects";
 
 const QUDELIX_PLUS_BANDS = 30;
 const QUDELIX_PLUS_MATCH_BANDS = 20;
+const qudelixMatchLimit = (model: QudelixModel) => model === "5k" ? 10 : QUDELIX_PLUS_MATCH_BANDS;
 
 const RATES = [44100, 48000, 88200, 96000];
 const MIN_MARGIN_DB = 0.5;
@@ -80,7 +82,7 @@ export function platformEqIssue({ contents, destination, model, fit, match, main
   const channelCount = Math.max(0, ...(ears?.map(channel => channel.filters.length) ?? []));
   if (destination === "qudelix") {
     const modelName = model === "5k" ? "Qudelix 5K" : "Qudelix 5K Plus";
-    const matchLimit = model === "5k" ? 10 : QUDELIX_PLUS_MATCH_BANDS;
+    const matchLimit = qudelixMatchLimit(model);
     if (channelCount > matchLimit) return modelName + " supports up to " + matchLimit + " Channel Match filters per side.";
     const sharedLimit = model === "5k" ? 10 : QUDELIX_PLUS_BANDS - channelCount;
     if (count > sharedLimit) {
@@ -345,7 +347,7 @@ export function buildPlatformEq(selection: ExportSelection, basename: string) {
       const modelSuffix = "-qudelix-" + model;
       const layered = !!ears;
       const mainSlots = model === "5k" || layered ? 10 : 30;
-      const matchSlots = model === "5k" ? 10 : 20;
+      const matchSlots = qudelixMatchLimit(model);
       files = [];
       if (main) {
         const overflow = main.filters.slice(mainSlots);
@@ -367,4 +369,40 @@ export function buildPlatformEq(selection: ExportSelection, basename: string) {
     files, attenuationDb, recoveredDb, mainPreampDb: main?.preampDb, gainAt1kHz,
     headroomDb: -peakBefore + attenuationDb - recoveredDb,
   };
+}
+
+/** Both Qudelix files share a single allocation, including room for channel correction on the 5K Plus. */
+export function buildQuickQudelixExport({ preferred, ranked, match, limits, model, basename }: {
+  preferred: FinalizedVariant;
+  ranked: readonly FinalizedVariant[];
+  match?: ChannelMatch;
+  limits: { mainBands: number; channelBands: number };
+  model: QudelixModel;
+  basename: string;
+}): { fit?: FinalizedVariant; mainFile?: EqExportFile; matchFile?: EqExportFile; issue?: string; matchIssue?: string } {
+  let preset: ChannelMatchPreset | undefined;
+  let matchIssue: string | undefined;
+  if (match && !limits.channelBands) matchIssue = "Set the Channel Match limit above zero in Advanced tuning to export it.";
+  if (match && limits.channelBands) {
+    try {
+      preset = channelMatchIirPreset(match, Math.min(limits.channelBands, qudelixMatchLimit(model)));
+    } catch (reason) {
+      matchIssue = reason instanceof Error ? reason.message : "Could not prepare Channel Match.";
+    }
+  }
+  const selection = {
+    destination: "qudelix" as const,
+    contents: preset ? "both" as const : "main" as const,
+    model,
+    match: preset,
+    mainLimit: limits.mainBands,
+  };
+  const fit = [preferred, ...ranked].find(candidate => !platformEqIssue({ ...selection, fit: candidate }));
+  if (!fit) return { matchIssue, issue: platformEqIssue({ ...selection, fit: preferred }) ?? "No compatible Qudelix fit is available." };
+  try {
+    const { files: [mainFile, matchFile] } = buildPlatformEq({ ...selection, fit }, `${basename}-${fit.bands}band-${fit.method}`);
+    return { fit, mainFile, matchFile, matchIssue };
+  } catch (reason) {
+    return { matchIssue, issue: reason instanceof Error ? reason.message : "Could not prepare the Qudelix files." };
+  }
 }
