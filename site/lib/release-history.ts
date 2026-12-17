@@ -789,13 +789,21 @@ const update274Changes = [
   "The methodology and measurement guides explain how to check whether channel correction holds up across reseats. The benchmark guide explains what its Main EQ scores measure.",
 ] as const;
 
-export const candidateChanges = [
+const update275Changes = [
   "The Version page links update272 to its GitHub release and source commit.",
   "The update272 and update273 entries show that the Qudelix 5K and 5K Plus export fix shipped in update273.",
 ] as const;
 
+export const candidateChanges = [
+  "Link previews use the homepage night scene. The homepage card shows the landscape and headline.",
+  "Guided personal EQ gets its own card, Quick AutoEQ shows a benchmark fit, and Advanced tuning shows how the sound wheel changes the curve.",
+  "The EQ fitter benchmark preview now features All-Band Fit.",
+  "The wallpaper page keeps existing downloads under Legacy wallpapers and says new wallpapers are coming soon.",
+] as const;
+
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 275, date: "2026-12-17", title: "Update272 links and Qudelix release history", changes: candidateChanges },
+  { update: 276, date: "2026-12-17", title: "New link previews and legacy wallpapers", changes: candidateChanges },
+  { update: 275, date: "2026-12-17", title: "Update272 links and Qudelix release history", changes: update275Changes, github: { commit: "a3c3bef0c51bc36eaa78890ee832d6bce13f29d4", releaseTag: "update275" } },
   { update: 274, date: "2026-12-16", title: "Compact tuning controls and channel matching", changes: update274Changes, github: { commit: "f719c75a7207fd4956d7d6088ac908d7c8a5d83c", releaseTag: "update274" } },
   { update: 273, date: "2026-12-16", title: "Quick AutoEQ exports and more room for tuning", changes: update273Changes, github: { commit: "e250e0489fd19539e93eb4083c8fa0ee362a249a", releaseTag: "update273" } },
   { update: 272, date: "2026-12-16", title: "Quick AutoEQ channel matching", changes: update272Changes, github: { commit: "c4cef5b89c2997f01a9109cb3fdf33e09c00c142", releaseTag: "update272" } },

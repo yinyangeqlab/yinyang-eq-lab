@@ -115,9 +115,9 @@ function WallpaperGallery() {
     ?? editions.find(item => item.artwork === artwork) ?? wallpaperEditions[0];
   const previewSize = layout.sizes[1];
 
-  return <section className="welcome-wallpapers" aria-labelledby="wallpapers-title">
+  return <section className="welcome-wallpapers" aria-labelledby="legacy-wallpapers-title">
     <div className="welcome-section-head">
-      <h2 id="wallpapers-title">Wallpaper downloads</h2>
+      <h3 id="legacy-wallpapers-title">Legacy wallpaper downloads</h3>
       <p className="welcome-wallpaper-usage">
         <a href={wallpaperUsagePath}>Personal use only</a>. Use in products, services, or advertising requires written permission.
       </p>
@@ -148,7 +148,7 @@ function WallpaperGallery() {
       <div className="welcome-wallpaper-grid"
         style={{ "--wallpaper-preview-ratio": previewSize.width / previewSize.height } as CSSProperties}>
         {wallpaperScenesFor(edition).map(scene => <article key={scene.title} className="welcome-wallpaper-card">
-          <h3>{scene.title}</h3>
+          <h4>{scene.title}</h4>
           <WallpaperPreview key={scene.id + previewSize.id} scene={scene} size={previewSize}/>
           <WallpaperDownload scene={scene} layout={layout} sizes={sizes}/>
         </article>)}
@@ -172,16 +172,19 @@ export default function WelcomeWallpapers() {
     window.addEventListener("hashchange", openFromLink);
     return () => window.removeEventListener("hashchange", openFromLink);
   }, []);
-  return <details ref={disclosure} id="wallpapers" className="welcome-wallpaper-disclosure"
-    onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary className="welcome-wallpaper-toggle">
-      <img className="wallpaper-swatch" src={wallpaperUrl(wallpaperFilename("landscape", "1080p", "jpg"))} alt="" width="180" height="88" loading="lazy"/>
-      <span className="wallpaper-summary-copy">
-        <strong>Background art wallpapers</strong>
-        <span>Thought this would make a good wallpaper? We’re way ahead of you. Grab a free copy for your phone or desktop and flaunt a little YinYang EQ spirit.</span>
-      </span>
-      <span className="wallpaper-toggle-action" aria-hidden="true"><span>{open ? "Hide wallpapers" : "Show wallpapers"}</span><ChevronDown size={20}/></span>
-    </summary>
-    {open && <WallpaperGallery/>}
-  </details>;
+  return <section id="wallpapers" className="wallpaper-collection" aria-labelledby="wallpaper-collection-title">
+    <div className="wallpaper-collection-heading">
+      <h2 id="wallpaper-collection-title">Wallpapers</h2>
+      <p>New wallpapers coming soon.</p>
+    </div>
+    <details ref={disclosure} className="welcome-wallpaper-disclosure"
+      onToggle={event => setOpen(event.currentTarget.open)}>
+      <summary className="welcome-wallpaper-toggle">
+        <img className="wallpaper-swatch" src={wallpaperUrl(wallpaperFilename("landscape", "1080p", "jpg"))} alt="" width="180" height="88" loading="lazy"/>
+        <span className="wallpaper-summary-copy"><strong>Legacy wallpapers</strong></span>
+        <span className="wallpaper-toggle-action" aria-hidden="true"><span>{open ? "Hide wallpapers" : "Show wallpapers"}</span><ChevronDown size={20}/></span>
+      </summary>
+      {open && <WallpaperGallery/>}
+    </details>
+  </section>;
 }

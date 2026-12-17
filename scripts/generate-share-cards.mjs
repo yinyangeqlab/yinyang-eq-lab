@@ -1,17 +1,19 @@
 // Renders the static share cards and provides the same artwork to the motion generator.
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { SHARE_IMAGE_SIZE, previewTitle, sharePreviewCards, sharePageFor } from "../site/lib/share-pages.mjs";
+import { build } from "esbuild";
+import { SHARE_IMAGE_SIZE, previewTitle, sharePages, sharePreviewCards, sharePageFor } from "../site/lib/share-pages.mjs";
 
 const root = new URL("../", import.meta.url);
 const out = new URL("public/share/", root);
 const W = 1200, H = 630; // Coordinates for the artwork, independent of output size.
-const TEAL = "#80e2d1", RED = "#ff8691", BLUE = "#86b5ff", TEXT = "#f0f7fa", MUTED = "#b9cdd6";
-const FONT = "DejaVu Sans, sans-serif";
+const TEAL = "#9ee9df", RED = "#ff8691", BLUE = "#86b5ff", TEXT = "#edf7f5", MUTED = "#b2c4c9";
+const FONT = "Barlow, DejaVu Sans, sans-serif";
 const graph = { x: 32, y: 35, width: 334, height: 97 };
-const restPhase = .16;
+const restPhase = .33;
+const fixturePath = process.env.YYEQ_SHARE_BENCHMARK_FIXTURES;
 const esc = value => String(value).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
 const source = name => fileURLToPath(new URL("public/" + name, root));
 
@@ -48,7 +50,137 @@ function compare(progress) {
     + badge(48, 39, "A", RED) + badge(352, 39, "B", BLUE);
 }
 
+let audioMath;
+async function loadAudioMath() {
+  audioMath ??= build({
+    stdin: {
+      contents: `export { fitJointEq } from "./site/lib/joint-fit";
+        export { at, fitGrid } from "./site/lib/peqdb-engine";
+        export { toneGainsAt, TONE_WORDS } from "./site/lib/tone-map";
+        export { presetFilterResponse } from "./site/lib/peq-preset";`,
+      resolveDir: fileURLToPath(root),
+    },
+    bundle: true, write: false, platform: "node", format: "esm",
+  }).then(({ outputFiles }) => import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString("base64")}`));
+  return audioMath;
+}
+
+const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
+
+async function quickFitMotif() {
+  const { at, fitGrid, fitJointEq, presetFilterResponse } = await loadAudioMath();
+  const { name, targetName, points, target } = JSON.parse(await readFile(fixturePath, "utf8")).find(row => row.name === "Moondrop Blessing 2");
+  const bands = 15, rate = 48000, upperHz = 10_000;
+  const filters = fitJointEq(points, target, rate, bands);
+  const predict = hz => at(points, hz) + filters.reduce((sum, filter) => sum + presetFilterResponse(hz, filter, rate), 0);
+  const offset = mean(fitGrid.map(hz => predict(hz) - at(target, hz)));
+  const inputOffset = mean(fitGrid.map(hz => at(points, hz) - at(target, hz)));
+  const rms = Math.sqrt(mean(fitGrid.filter(hz => hz <= upperHz).map(hz => (predict(hz) - offset - at(target, hz)) ** 2)));
+  const scores = (await readFile(new URL("public/eq-fitting/eq-fitter-web-scores.csv", root), "utf8")).split("\n");
+  const row = scores.map(line => line.split(",")).find(fields => fields[2] === name && fields[6] === `YinYang Joint Fit ${bands}`);
+  if (!row || Math.abs(rms - Number(row[8])) >= .00002) throw new Error("Quick AutoEQ artwork must match the published benchmark case.");
+  const snapshot = JSON.parse(await readFile(new URL("site/data/eq-fitter-rankings.json", root), "utf8"));
+  const ranked = snapshot.scores.filter(item => item.budget === bands)
+    .sort((a, b) => a.medians.rms_20Hz_to_10kHz_db - b.medians.rms_20Hz_to_10kHz_db);
+  const rank = ranked.findIndex(item => item.fitter === row[6]) + 1;
+  const freq = t => 20 * (upperHz / 20) ** t;
+  const targetMid = at(target, 1000);
+  const y = spl => 142 - (spl - targetMid) * 4;
+  return () => `
+    <text x="26" y="40" fill="${TEXT}" font-size="30" font-weight="700">${esc(name)}</text>
+    <text x="26" y="67" fill="${MUTED}" font-size="22">${esc(targetName)} · ${bands} bands</text>
+    <g transform="translate(0 35)">
+      <path d="M32 97H366 M32 129H366 M32 161H366" stroke="#2c3d45" stroke-width="1"/>
+      ${plot(t => y(at(points, freq(t)) - inputOffset), "#97afbb", 2, .8)}
+      ${plot(t => y(predict(freq(t)) - offset), TEAL, 5)}
+      <g stroke-dasharray="1 7">${plot(t => y(at(target, freq(t))), TEXT, 2)}</g>
+    </g>
+    <text x="26" y="270" fill="${TEAL}" font-size="37" font-weight="700">${rms.toFixed(2)} dB RMS</text>
+    <text x="26" y="295" fill="${MUTED}" font-size="19">20 Hz–10 kHz · One benchmark case</text>
+    <text x="26" y="328" fill="${TEXT}" font-size="18">All-Band Fit · #${rank} median RMS at ${bands} bands</text>
+    <path d="M26 220h16" stroke="#97afbb" stroke-width="2"/>
+    <text x="49" y="225" fill="${MUTED}" font-size="17">Before EQ</text>
+    <path d="M144 220h16" stroke="${TEAL}" stroke-width="3"/>
+    <text x="167" y="225" fill="${TEAL}" font-size="17">After EQ</text>
+    <path d="M251 220h16" stroke="${TEXT}" stroke-width="2" stroke-dasharray="1 5"/>
+    <text x="274" y="225" fill="${TEXT}" font-size="17">Target</text>`;
+}
+
+const wheelColors = ["#eaa959", "#cfd757", "#60d19f", "#45baca", "#5287de", "#d75b9d"];
+function wheelRim(x, y, radius) {
+  return Array.from({ length: 96 }, (_, index) => {
+    const colorIndex = index / 16;
+    const from = wheelColors[Math.floor(colorIndex)], to = wheelColors[(Math.floor(colorIndex) + 1) % wheelColors.length];
+    const blend = colorIndex % 1;
+    const color = [1, 3, 5].map(offset => Math.round(parseInt(from.slice(offset, offset + 2), 16) * (1 - blend)
+      + parseInt(to.slice(offset, offset + 2), 16) * blend));
+    const point = step => {
+      const angle = step * Math.PI * 2 / 96;
+      return `${x + Math.sin(angle) * radius},${y - Math.cos(angle) * radius}`;
+    };
+    return `<path d="M${x},${y} L${point(index)} A${radius},${radius} 0 0,1 ${point(index + 1.02)} Z" fill="rgb(${color.join(",")})"/>`;
+  }).join("");
+}
+
+async function soundWheelMotif() {
+  const { toneGainsAt, TONE_WORDS, presetFilterResponse } = await loadAudioMath();
+  const x = 104, y = 104, radius = 96;
+  const wheel = `<defs><radialGradient id="wheel-shade"><stop offset=".06" stop-color="#0c0e14"/>
+    <stop offset=".32" stop-color="#0c0e14" stop-opacity=".8"/><stop offset=".76" stop-color="#0c0e14" stop-opacity="0"/>
+    </radialGradient></defs>${wheelRim(x, y, radius)}<circle cx="${x}" cy="${y}" r="${radius}" fill="url(#wheel-shade)"/>
+    ${TONE_WORDS.map((word, index) => {
+      const angle = index * Math.PI / 3;
+      return `<text x="${x + 72 * Math.sin(angle)}" y="${y - 75 * Math.cos(angle) + 5}" text-anchor="middle"
+        font-size="16" font-weight="700" fill="${TEXT}" stroke="#0c0e14" stroke-width="2.5" paint-order="stroke">${word}</text>`;
+    }).join("")}`;
+  const base = t => 85 - 18 * gaussian(t, .08, .24) - 39 * gaussian(t, .76, .22) + 20 * gaussian(t, .99, .12);
+  const shapes = { bass: { type: "LSC", hz: 105, q: Math.SQRT1_2 }, ear: { type: "PK", hz: 2800, q: .9 }, treble: { type: "HSC", hz: 6500, q: Math.SQRT1_2 } };
+  return progress => {
+    const spot = { x: -.54 * progress, y: .50 * progress };
+    const gains = toneGainsAt(spot, 0);
+    const adjusted = t => base(t) - 4.1 * Object.entries(shapes).reduce((sum, [key, shape]) =>
+      sum + presetFilterResponse(20 * 1000 ** t, { ...shape, gain: gains[key] }, 48000), 0);
+    return `${wheel}
+      <path d="M${x} ${y}l-49 45" stroke="${TEXT}" stroke-opacity=".70" stroke-width="2" stroke-dasharray="3 5"/>
+      <circle cx="${x}" cy="${y}" r="5" fill="none" stroke="${TEXT}" opacity=".7"/>
+      <circle cx="${x + spot.x * 82}" cy="${y + spot.y * 82}" r="10" fill="${TEXT}" stroke="#0b0d12" stroke-width="4"/>
+      <g transform="translate(209 5)">
+        <path d="M32 58H366 M32 86H366 M32 114H366" stroke="#2c3d45" stroke-width="1"/>
+        ${plot(base, "#a2b1bc", 3, .8)}
+        ${plot(adjusted, TEAL, 5)}
+        <text x="33" y="151" fill="${MUTED}" font-size="22">Starting target</text>
+        <text x="197" y="151" fill="${TEAL}" font-size="22">Adjusted target</text>
+      </g>`;
+  };
+}
+
+async function benchmarkMotif() {
+  const snapshot = JSON.parse(await readFile(new URL("site/data/eq-fitter-rankings.json", root), "utf8"));
+  const rows = snapshot.scores.filter(row => /^YinYang Joint Fit \d+$/.test(row.fitter))
+    .sort((a, b) => a.budget - b.budget);
+  if (rows.map(row => row.budget).join(",") !== "10,15,20,30") {
+    throw new Error("Expected four All-Band Fit results in the benchmark snapshot.");
+  }
+  return () => `
+    <text x="24" y="36" fill="${TEAL}" font-size="25" font-weight="700">Target fit error</text>
+    <text x="24" y="60" fill="${MUTED}" font-size="15">Median RMS to 10 kHz (dB) · ${snapshot.fixtureCount} pairs</text>
+    ${rows.map(({ budget, medians }, index) => {
+      const x = 24 + index * 93;
+      return `<text x="${x}" y="105" fill="${TEXT}" font-size="22" font-weight="700">${medians.rms_20Hz_to_10kHz_db.toFixed(3)}</text>
+        <text x="${x}" y="130" fill="${MUTED}" font-size="15">${budget} bands</text>`;
+    }).join("")}`;
+}
+
 const motifs = {
+  guided() {
+    const response = t => 92 - 33 * gaussian(t, .15, .20) + 15 * gaussian(t, .5, .17) - 27 * gaussian(t, .84, .15);
+    const regions = [["Bass", .15, RED], ["Presence", .5, TEAL], ["Treble", .84, BLUE]];
+    return baseline + plot(response, TEXT, 4) + regions.map(([label, position, color]) => {
+      const x = xAt(position);
+      return marker(x, response(position), color)
+        + `<text x="${x}" y="132" text-anchor="middle" fill="${MUTED}" font-size="17">${label}</text>`;
+    }).join("");
+  },
   modes(progress) {
     return ["TOURNAMENT", "BLIND", "OPEN"].map((label, i) => {
       const x = 28 + i * 117;
@@ -65,12 +197,6 @@ const motifs = {
     return baseline + plot(response, TEAL) + marker(xAt(.30), response(.30), RED)
       + marker(xAt(.68), response(.68), BLUE)
       + `<path d="M${x} 24V132" stroke="${TEAL}" stroke-width="2" opacity=".70"/>` + marker(x, y, TEXT);
-  },
-  tuning(progress) {
-    const response = t => 104 - 30 * gaussian(t, .12, .18)
-      - (39 + 18 * progress) * gaussian(t, .57, .19) + 8 * gaussian(t, .82, .13);
-    return baseline + plot(response, TEAL) + marker(xAt(.12), response(.12), BLUE)
-      + marker(xAt(.57), response(.57), RED) + marker(xAt(.82), response(.82), BLUE);
   },
   blind: compare,
   embed: compare,
@@ -118,10 +244,11 @@ const motifs = {
       fill="none" stroke="${BLUE}" stroke-width="4" opacity="${.55 + .45 * progress}"/>`;
   },
   history(progress) {
-    return `<path d="M64 84H335" stroke="${TEAL}" stroke-opacity=".44" stroke-width="4"/>`
-      + [76, 157, 240, 322].map((x, i) => `<path d="M${x} 103v13" stroke="${MUTED}" stroke-opacity=".46" stroke-width="3"/>`
-        + marker(x, 84, [RED, MUTED, BLUE, TEAL][i])).join("")
-      + marker(76 + 246 * progress, 84, TEXT);
+    return [308, 216, 265].map((width, index) => {
+      const y = 33 + index * 42;
+      return `<path d="M46 ${y}h${width}" stroke="${MUTED}" stroke-opacity=".28" stroke-width="8"/>
+        <path d="M46 ${y}h${width * (.16 + .65 * progress / (index + 1))}" stroke="${TEAL}" stroke-width="8"/>`;
+    }).join("");
   },
   privacy(progress) {
     return `<path d="M199 24l58 22v36c0 25-20 47-58 63-38-16-58-38-58-63V46Z"
@@ -144,28 +271,31 @@ function svg(size, body) {
 }
 
 function textArt(page, size) {
+  if (page.kind === "home") return svg(size, `
+    <defs><linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#070e12" stop-opacity=".62"/><stop offset=".4" stop-color="#070e12" stop-opacity="0"/>
+    </linearGradient></defs>
+    <rect width="${W}" height="${H}" fill="url(#sky)"/>
+    <text x="600" y="148" text-anchor="middle" font-size="82" font-weight="700" fill="${TEXT}">Find your sound</text>`);
   const title = page.private ? "Private page" : previewTitle(page);
-  const kicker = page.private ? "PRIVATE LINK" : page.kicker;
   const tagline = page.private ? "Open YinYang EQ to continue." : page.tagline;
-  const titleSize = title.length > 22 ? 58 : 67;
-  const lines = wrap(title, titleSize, 550, .62);
-  const titleY = 234;
-  const copyY = titleY + (lines.length - 1) * titleSize * 1.11 + 58;
+  const wide = page.kind === "soundWheel";
+  const titleSize = wide ? 68 : 78;
+  const lines = wrap(title, titleSize, wide ? 475 : 605, .54);
+  const titleY = 260 - (lines.length - 1) * 28;
+  const copyY = titleY + (lines.length - 1) * titleSize * 1.04 + 60;
   return svg(size, `
     <defs>
-      <linearGradient id="shade"><stop stop-color="#050b10" stop-opacity=".95"/>
-        <stop offset=".36" stop-color="#050b10" stop-opacity=".77"/><stop offset=".58" stop-color="#050b10" stop-opacity=".10"/>
-        <stop offset="1" stop-color="#050b10" stop-opacity="0"/></linearGradient>
-      <linearGradient id="floor" x2="0" y2="1"><stop offset=".54" stop-color="#050b10" stop-opacity="0"/>
-        <stop offset="1" stop-color="#050b10" stop-opacity=".57"/></linearGradient>
+      <linearGradient id="shade"><stop stop-color="#070e12" stop-opacity=".97"/>
+        <stop offset=".27" stop-color="#070e12" stop-opacity=".86"/><stop offset=".62" stop-color="#070e12" stop-opacity=".18"/>
+        <stop offset="1" stop-color="#070e12" stop-opacity="0"/></linearGradient>
+      <linearGradient id="floor" x2="0" y2="1"><stop offset=".52" stop-color="#070e12" stop-opacity="0"/>
+        <stop offset="1" stop-color="#070e12" stop-opacity=".78"/></linearGradient>
     </defs>
     <rect width="${W}" height="${H}" fill="url(#shade)"/><rect width="${W}" height="${H}" fill="url(#floor)"/>
-    <text x="159" y="84" font-weight="700" font-size="25" letter-spacing="2" fill="${TEXT}">YINYANG <tspan fill="${TEAL}">EQ</tspan></text>
-    <text x="76" y="155" font-size="21" font-weight="700" letter-spacing="3" fill="${TEAL}">${esc(kicker)}</text>
-    ${lines.map((line, i) => `<text x="72" y="${titleY + i * titleSize * 1.11}" font-weight="800" font-size="${titleSize}" fill="${TEXT}">${esc(line)}</text>`).join("")}
-    ${wrap(tagline, 32, 515).map((line, i) => `<text x="76" y="${copyY + i * 42}" font-size="32" fill="${MUTED}">${esc(line)}</text>`).join("")}
-    <path d="M91 543H174" stroke="${TEAL}" stroke-width="2" opacity=".52"/>
-    <circle cx="77" cy="543" r="6" fill="${RED}"/><circle cx="188" cy="543" r="6" fill="${BLUE}"/>
+    <text x="150" y="88" font-weight="600" font-size="32" fill="${TEXT}">YinYang EQ</text>
+    ${lines.map((line, i) => `<text x="66" y="${titleY + i * titleSize * 1.04}" font-weight="700" font-size="${titleSize}" fill="${TEXT}">${esc(line)}</text>`).join("")}
+    ${wrap(tagline, 38, wide ? 460 : 495).map((line, i) => `<text x="69" y="${copyY + i * 45}" font-size="38" fill="${MUTED}">${esc(line)}</text>`).join("")}
   `);
 }
 
@@ -175,29 +305,32 @@ export function encodeShareStill(frame) {
 }
 
 export async function prepareShareCard(page, size = SHARE_IMAGE_SIZE) {
-  // Frame the orb in the right half so it stays bright and clear of the headline.
-  const sceneScale = size.width / W;
+  // Use the same still artwork that the homepage shows with reduced motion.
   if (!scenes.has(size.width)) {
-    scenes.set(size.width, sharp(source("brand-landscape-crimson.webp")).resize({ width: Math.round(1530 * sceneScale) })
-      .extract({ left: 0, top: Math.round(15 * sceneScale), ...size }).toBuffer());
+    scenes.set(size.width, sharp(fileURLToPath(new URL("site/components/first-listen/night-scene.webp", root)))
+      .resize(size.width, size.height, { fit: "cover" }).toBuffer());
   }
   const logo = await sharp(source("brand-header.svg"))
     .resize(Math.round(92 * size.width / W)).png().toBuffer();
   const { data: background, info } = await sharp(await scenes.get(size.width)).composite([
     { input: textArt(page, size) },
-    { input: logo, left: Math.round(62 * size.width / W), top: Math.round(42 * size.height / H) },
+    ...(page.kind === "home" ? [] : [{ input: logo, left: Math.round(55 * size.width / W), top: Math.round(47 * size.height / H) }]),
   ]).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const detail = {
+    benchmark: { render: benchmarkMotif, x: 640, y: 338, zoom: 1.23, panelWidth: 396, panelHeight: 155 },
+    quickFit: { render: quickFitMotif, x: 652, y: 152, zoom: 1.19, panelWidth: 396, panelHeight: 352 },
+    soundWheel: { render: soundWheelMotif, x: 516, y: 335, zoom: 1.04, panelWidth: 604, panelHeight: 219 },
+  }[page.kind];
+  const motif = detail ? await detail.render() : motifs[page.kind];
+  const { x, y, zoom, panelWidth, panelHeight } = detail ?? { x: 676, y: 343, zoom: 1.16, panelWidth: 396, panelHeight: 163 };
   return (phase = restPhase) => {
     const frame = sharp(background, { raw: info });
-    const motif = motifs[page.kind];
     if (!motif) return frame;
     const progress = .5 - .5 * Math.cos(phase * Math.PI * 2);
     return frame.composite([{ input: svg(size, `
-      <g transform="translate(692 382) scale(1.10)" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="1" y="1" width="396" height="163" rx="23" fill="#07141e" fill-opacity=".90" stroke="#8dcedc" stroke-opacity=".61" stroke-width="2"/>
+      <g transform="translate(${x} ${y}) scale(${zoom})" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="1" y="1" width="${panelWidth}" height="${panelHeight}" rx="15" fill="#112029" fill-opacity=".96" stroke="#526871" stroke-width="1.4"/>
         ${motif(progress, phase)}
-        <path d="M23 152H375" fill="none" stroke="#8dcedc" stroke-opacity=".36" stroke-width="1.25"
-          stroke-dasharray="26 326" stroke-dashoffset="${-352 * (phase % 1)}"/>
       </g>`) }]);
   };
 }
@@ -205,12 +338,20 @@ export async function prepareShareCard(page, size = SHARE_IMAGE_SIZE) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   await mkdir(out, { recursive: true });
   // The legacy Discover image URL now points to the Rankings artwork.
-  const pages = [...sharePreviewCards, { ...sharePageFor("/discover"), slug: "discover" }].filter(page => !page.image);
+  const pages = [
+    ...sharePreviewCards,
+    ...sharePages.filter(page => page.stillOnly),
+    { ...sharePageFor("/discover"), slug: "discover" },
+  ].filter(page => !page.image || page.image.path === `/share/${page.slug}.jpg`);
   const slug = process.argv.find(arg => arg.startsWith("--slug="))?.slice(7);
   if (slug && !pages.some(page => page.slug === slug)) throw new Error("Unknown generated share-card slug.");
   const done = new Set();
   for (const page of pages) {
     if (done.has(page.slug) || (slug && page.slug !== slug)) continue;
+    if (page.kind === "quickFit" && !fixturePath) {
+      if (slug) throw new Error("Set YYEQ_SHARE_BENCHMARK_FIXTURES to the reviewed public benchmark fixtures.json.");
+      continue;
+    }
     done.add(page.slug);
     const render = await prepareShareCard(page);
     const jpg = await encodeShareStill(render());

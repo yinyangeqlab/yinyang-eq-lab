@@ -17,16 +17,16 @@ export const EQ_FITTER_CHART = {
 export const SHARE_IMAGE_SIZE = { width: 2400, height: 1260 };
 export const SHARE_MOTION_SIZE = { width: 1920, height: 1008 };
 export const SHARE_MOTION_FPS = 60;
+export const SHARE_MOTION_SECONDS = 3.6;
 // Bump when the generated artwork changes so unfurlers fetch the new images.
-const SHARE_ART_REVISION = "20261110-hd";
+const SHARE_ART_REVISION = "20261217-night";
 
-const WELCOME_IMAGE = { path: "/share/welcome.jpg", ...SHARE_IMAGE_SIZE, alt: "Red and cobalt yin-yang over red and blue mountain ridges and ocean waves" };
+const WELCOME_IMAGE = { path: "/share/welcome.jpg", ...SHARE_IMAGE_SIZE, alt: "A red and blue yin-yang over mountains and water beneath a night aurora" };
 
-const musicLibraryPage = { path: "/music-library", slug: "music-library", kind: "library", kicker: "MUSIC FOR COMPARISONS", title: "Music library | YinYang EQ", description: "Explore music used under open licenses or with artist permission, find recordings, or suggest a song.", tagline: "The music behind every comparison." };
+const musicLibraryPage = { path: "/music-library", slug: "music-library", kind: "library", title: "Music library | YinYang EQ", description: "Explore music used under open licenses or with artist permission, find recordings, or suggest a song.", tagline: "The music behind every comparison." };
 const songSuggestions = {
   ...musicLibraryPage,
   slug: "song-suggestions",
-  kicker: "LISTENING POOL",
   title: "Song Suggestions | YinYang EQ",
   description: "Suggest a song for the Listening Pool and explore tracks other listeners have suggested.",
   tagline: "Suggest the next song to compare.",
@@ -40,20 +40,20 @@ const factsArtwork = {
 };
 
 export const sharePages = [
-  { path: "/listen", slug: "listen", kind: "modes", kicker: "LISTENING MODES", title: "Headphone EQ Listening Tests | YinYang EQ", ogTitle: "Listen", description: "Compare headphone EQ by ear. Build a personal ranking, try a blind test, or choose two settings for an open comparison.", tagline: "Three ways to compare headphone targets." },
-  { path: "/software-licenses", slug: "software-licenses", kind: "version", kicker: "OPEN SOURCE", title: "Software Licenses | YinYang EQ", description: "Open-source software credits, licenses and corresponding source for YinYang EQ.", tagline: "Licenses, credits and source code." },
-  { path: "/eq-compare", noIndex: true, slug: "eq-compare", kind: "blind", kicker: "A/B LISTENING", title: "Compare EQs | YinYang EQ", description: "Switch between two EQ presets on one song with your headphones. Hide the names to listen blind.", tagline: "Hear two EQ presets on the same song." },
-  { path: "/", slug: "welcome", title: "Compare and Tune Headphone EQ | YinYang EQ", ogTitle: SITE_NAME, description: "Hear two headphone EQ settings on the same song, compare presets in blind listening tests, and tune bass, mids, and treble to find the sound you prefer.", image: WELCOME_IMAGE },
-  { path: "/shootout", slug: "shootout", kind: "blind", kicker: "BLIND LISTENING", title: "Listen & Results | YinYang EQ", ogTitle: "Hear Hidden Targets, Side By Side", description: "Hear two hidden headphone targets on the same music, pick the one you prefer, and see how listeners rank them.", tagline: "Hear two hidden targets on the same music." },
-  { path: "/shootout/personal", slug: "personal", kind: "bracket", kicker: "YOUR EARS. YOUR FAVORITES.", title: "Personal Tournament | YinYang EQ", description: "Find your favorite headphone target with a blind tournament that adapts to your choices. Choices stay local by default.", tagline: "A blind bracket that adapts to your choices." },
-  { path: "/preference-tuning", slug: "preference-tuning", kind: "tuning", kicker: "TUNING LAB", title: "Advanced tuning | YinYang EQ", ogTitle: "Advanced tuning", description: "Choose a target, drag its curve, and hear your changes with your own music.", tagline: "Drag the curve. Hear it on your own music." },
-  { path: "/ear-tuning", slug: "ear-tuning", kind: "finder", kicker: "EAR TRAINING & EQ", title: "Peak & dip finder | YinYang EQ", description: "Practice hearing peaks and dips, then use tones, pink noise or music to find and adjust them on your headphones.", tagline: "Hear the difference. Find the frequency." },
-  { path: "/community-preferences", slug: "community", kind: "community", kicker: "PROSPECTIVE RESEARCH PILOT", title: "Community Preferences | YinYang EQ", description: "Patterns from Personal Tournaments, checked against a separate randomized reference sample.", tagline: "What do listeners prefer? A careful pilot." },
+  { path: "/listen", slug: "listen", kind: "modes", title: "Headphone EQ Listening Tests | YinYang EQ", ogTitle: "Listen", description: "Compare headphone EQ by ear. Build a personal ranking, try a blind test, or choose two settings for an open comparison.", tagline: "Three ways to compare headphone targets." },
+  { path: "/software-licenses", slug: "software-licenses", kind: "version", title: "Software Licenses | YinYang EQ", description: "Open-source software credits, licenses and corresponding source for YinYang EQ.", tagline: "Licenses, credits and source code." },
+  { path: "/eq-compare", noIndex: true, slug: "eq-compare", kind: "blind", title: "Compare EQs | YinYang EQ", description: "Switch between two EQ presets on one song with your headphones. Hide the names to listen blind.", tagline: "Hear two EQ presets on the same song." },
+  { path: "/", slug: "welcome", kind: "home", stillOnly: true, title: "Compare and Tune Headphone EQ | YinYang EQ", ogTitle: SITE_NAME, description: "Hear two headphone EQ settings on the same song, compare presets in blind listening tests, and tune bass, mids, and treble to find the sound you prefer.", image: WELCOME_IMAGE },
+  { path: "/shootout", slug: "shootout", kind: "blind", title: "Listen & Results | YinYang EQ", ogTitle: "Hear Hidden Targets, Side By Side", description: "Hear two hidden headphone targets on the same music, pick the one you prefer, and see how listeners rank them.", tagline: "Hear two hidden targets on the same music." },
+  { path: "/shootout/personal", slug: "personal", kind: "bracket", title: "Personal Tournament | YinYang EQ", description: "Find your favorite headphone target with a blind tournament that adapts to your choices. Choices stay local by default.", tagline: "A blind bracket that adapts to your choices." },
+  { path: "/preference-tuning", slug: "preference-tuning", kind: "soundWheel", imageAlt: "A sound wheel next to the starting and adjusted target curves. Moving toward Deep raises the bass.", title: "Advanced tuning | YinYang EQ", ogTitle: "Advanced tuning", description: "Move around the sound wheel to shape your target curve, and hear the changes with your own music.", tagline: "Move the sound wheel. Hear your target change." },
+  { path: "/ear-tuning", slug: "ear-tuning", kind: "finder", title: "Peak & dip finder | YinYang EQ", description: "Practice hearing peaks and dips, then use tones, pink noise or music to find and adjust them on your headphones.", tagline: "Hear the difference. Find the frequency." },
+  { path: "/community-preferences", slug: "community", kind: "community", title: "Community Preferences | YinYang EQ", description: "Patterns from Personal Tournaments, checked against a separate randomized reference sample.", tagline: "What do listeners prefer? A careful pilot." },
   musicLibraryPage,
-  { path: "/curve-credits", slug: "curve-credits", kind: "credits", kicker: "ATTRIBUTION", title: "Targets & Credits | YinYang EQ", ogTitle: "Targets & Credits", description: "Creators, sources and reuse notes for every built-in target curve.", tagline: "Creators, sources and reuse notes." },
-  { path: "/privacy", slug: "privacy", kind: "privacy", kicker: "PRIVACY & PARTICIPATION", title: "Privacy notice | YinYang EQ", description: "How YinYang EQ handles comparison data, what you can choose to share, and how to withdraw or delete it.", tagline: "What is kept, what is shared, your choices." },
+  { path: "/curve-credits", slug: "curve-credits", kind: "credits", title: "Targets & Credits | YinYang EQ", ogTitle: "Targets & Credits", description: "Creators, sources and reuse notes for every built-in target curve.", tagline: "Creators, sources and reuse notes." },
+  { path: "/privacy", slug: "privacy", kind: "privacy", title: "Privacy notice | YinYang EQ", description: "How YinYang EQ handles comparison data, what you can choose to share, and how to withdraw or delete it.", tagline: "What is kept, what is shared, your choices." },
   { path: "/terms", slug: "terms", title: "Terms of use | YinYang EQ", description: "Your rights in what you share, how research choices and rankings work, and how YinYang EQ updates the site.", image: WELCOME_IMAGE, artworkSlug: "welcome" },
-  { path: "/glossary", slug: "glossary-guides", kind: "book", image: factsArtwork.image, kicker: "QUICK REFERENCE", title: "Headphone EQ Glossary and Guides | YinYang EQ", ogTitle: "Glossary", description: "Look up headphone EQ and listening terms, then explore guides to measuring IEMs, fitting EQ, and checking common audio claims.", tagline: "Look up listening and EQ terms." },
+  { path: "/glossary", slug: "glossary-guides", kind: "book", image: factsArtwork.image, title: "Headphone EQ Glossary and Guides | YinYang EQ", ogTitle: "Glossary", description: "Look up headphone EQ and listening terms, then explore guides to measuring IEMs, fitting EQ, and checking common audio claims.", tagline: "Look up listening and EQ terms." },
   {
     path: "/glossary/iem-measurement", slug: "iem-measurement", title: "Your first IEM measurement with a 711 coupler | YinYang EQ",
     description: "Learn to measure in-ear monitors with a 711 coupler and Room EQ Wizard, with annotated screenshots, AKG comparison plots, and a technical handbook.",
@@ -68,16 +68,21 @@ export const sharePages = [
     ...factsArtwork, path: audioFactPath(fact.slug), slug: `audio-fact-${fact.slug}`,
     title: `${fact.title} | YinYang EQ`, description: fact.answer,
   })),
-  { path: FITTER_GUIDE_PATH, slug: "eq-fitter-benchmark", title: "EQ fitter benchmark | YinYang EQ", description: "Rank Auto EQ fitters at 10, 15, 20 and 30 bands by curve-fit error and peak boost.", image: EQ_FITTER_CHART },
+  {
+    path: FITTER_GUIDE_PATH, slug: "eq-fitter-benchmark-all-band", kind: "benchmark", stillOnly: true,
+    title: "EQ fitter benchmark | YinYang EQ",
+    description: "Compare All-Band Fit and other Auto EQ fitters by curve-fit error and peak boost at 10, 15, 20 and 30 bands.",
+    tagline: "Featuring All-Band Fit.",
+  },
   { path: "/miscellaneous", slug: "miscellaneous", image: WELCOME_IMAGE, artworkSlug: "welcome", title: "Miscellaneous | YinYang EQ", description: "YinYang EQ apps for Android and free background art wallpapers for your phone or desktop." },
-  { path: "/shortcuts", slug: "shortcuts", kind: "keys", kicker: "PLAYBACK CONTROLS", title: "Help & hotkeys | YinYang EQ", description: "Playback hotkeys and display preferences for comparisons.", tagline: "Playback hotkeys for every comparison." },
+  { path: "/shortcuts", slug: "shortcuts", kind: "keys", title: "Help & hotkeys | YinYang EQ", description: "Playback hotkeys and display preferences for comparisons.", tagline: "Playback hotkeys for every comparison." },
   companionTrailers.landscape,
   companionTrailers.portrait,
   { path: "/android", slug: "android", title: "YinYang EQ for Android | Phone EQ and Qudelix 5K Companion", ogTitle: "YinYang EQ for Android", description: "Build presets in the Qudelix 5K Companion and apply system-wide EQ to Android media and games with YinYang Phone EQ and Shizuku.", image: { path: "/share/q5k-dual-spotlight.jpg", width: 1200, height: 630, alt: "The Qudelix 5K and 5K Plus share a teal spotlight." } },
-  { path: "/about", slug: "about", kind: "journal", kicker: "THE LISTENING LAB", title: "About us | YinYang EQ", description: "YinYang EQ is a listening lab for anyone curious about how their headphones sound. Compare, tune and find a sound you enjoy.", tagline: "Find what sounds right to you." },
-  { path: "/version", slug: "version", kind: "history", kicker: "RELEASE HISTORY", title: "About this version | YinYang EQ", description: "Release information, source code and bug reporting for YinYang EQ.", tagline: "Release notes, source and bug reports." },
-  { path: "/listeners/yinyangeq", slug: "journal", kind: "journal", kicker: "PUBLIC LISTENING JOURNAL", title: "YinYangEQ listening journal | YinYang EQ", description: "Tests, listening notes and gear the account owner chose to publish.", tagline: "Tests, notes and gear, published by choice." },
-  { path: "/share-shootout", slug: "share-shootout", kind: "embed", kicker: "SHAREABLE SHOOTOUT", title: "Create a shareable shootout | YinYang EQ", ogTitle: "Create a shareable blind shootout", description: "Pick two to four targets, share one link, and collect anonymous blind A/B votes. You decide whether to share the results.", tagline: "One link. Anonymous blind votes. Your data." },
+  { path: "/about", slug: "about", kind: "journal", title: "About us | YinYang EQ", description: "YinYang EQ is a listening lab for anyone curious about how their headphones sound. Compare, tune and find a sound you enjoy.", tagline: "Find what sounds right to you." },
+  { path: "/version", slug: "version", kind: "history", title: "About this version | YinYang EQ", description: "Release information, source code and bug reporting for YinYang EQ.", tagline: "Release notes, source and bug reports." },
+  { path: "/listeners/yinyangeq", slug: "journal", kind: "journal", title: "YinYangEQ listening journal | YinYang EQ", description: "Tests, listening notes and gear the account owner chose to publish.", tagline: "Tests, notes and gear, published by choice." },
+  { path: "/share-shootout", slug: "share-shootout", kind: "embed", title: "Create a shareable shootout | YinYang EQ", ogTitle: "Create a shareable blind shootout", description: "Pick two to four targets, share one link, and collect anonymous blind A/B votes. You decide whether to share the results.", tagline: "One link. Anonymous blind votes. Your data." },
   { path: "/my-data", slug: "private", title: "My data | YinYang EQ", description: "Review, export or delete the data saved for this browser.", private: true },
   { path: "/participation", slug: "private", title: "Participation Choices | YinYang EQ", description: "Review and change how your comparison data is used.", private: true },
   { path: "/companion-link", slug: "private", title: "Companion sync | YinYang EQ", description: "Private account page.", private: true },
@@ -90,8 +95,19 @@ export const sharePages = [
   { path: "/pair", slug: "private", title: "Link A Browser | YinYang EQ", description: "Private account page.", private: true },
   { path: "/devices", slug: "private", title: "Devices | YinYang EQ", description: "Private account page.", private: true },
   { path: "/access", slug: "private", title: "Sign In | YinYang EQ", description: "Private page.", private: true },
-  { path: "/preference-tuning/quick", slug: "preference-tuning", artworkSlug: "preference-tuning", image: { path: "/share/preference-tuning.jpg", ...SHARE_IMAGE_SIZE, alt: "Advanced tuning" }, kind: "tuning", kicker: "TUNING LAB", title: "Quick AutoEQ | YinYang EQ", ogTitle: "Quick AutoEQ", description: "Choose your headphones and a target sound. AutoEQ matches them, and you can hear it, save it or adjust it.", tagline: "Your headphones, matched to the sound you choose." },
-  { path: "/preference-tuning/guided", slug: "private", title: "Guided personal EQ | YinYang EQ", description: "Private page.", private: true },
+  {
+    path: "/preference-tuning/quick", slug: "quick-autoeq", kind: "quickFit", stillOnly: true,
+    title: "Quick AutoEQ | YinYang EQ",
+    imageAlt: "Moondrop Blessing 2 fitted to Harman in-ear 2019 with 15 bands, at 0.05 dB RMS error from 20 Hz to 10 kHz.",
+    description: "Choose your headphones and a target sound. AutoEQ matches them, and you can hear it, save it or adjust it.",
+    tagline: "Match your headphones to a target sound.",
+  },
+  {
+    path: "/preference-tuning/guided", slug: "guided-personal-eq", kind: "guided", stillOnly: true, noIndex: true,
+    title: "Guided personal EQ | YinYang EQ",
+    description: "Shape bass, presence and treble by ear, then compare your EQ with the sound you started from.",
+    tagline: "Tune by ear, one region at a time.",
+  },
   { path: "/test-history", slug: "private", title: "Private Page | YinYang EQ", description: "Private page.", private: true },
   { path: "/owner-research", slug: "private", title: "Private Research Admin | YinYang EQ", ogTitle: "Private Page | YinYang EQ", description: "Private page.", private: true },
   { path: "/admin-login", slug: "private", title: "Private Page | YinYang EQ", description: "Private page.", private: true },
@@ -103,15 +119,15 @@ const aliases = { "/android/download": "/android", "/q5k4android": "/android", "
 
 // Shootout tabs and modes are query parameters on one route.
 const shootoutVariants = [
-  { query: ["mode", "blind"], slug: "blind-research", kind: "blind", kicker: "BLIND RESEARCH", title: "Blind Research | YinYang EQ", description: "Compare hidden targets across a broad, non-elimination pool. Eligible comparisons contribute to Research Rankings.", tagline: "Hidden targets. A broad, fair pool." },
-  { query: ["mode", "open"], slug: "open-comparison", kind: "open", kicker: "OPEN COMPARISON", title: "Open Comparison | YinYang EQ", description: "Choose two named targets yourself, revisit a favorite, or explore your own private curves.", tagline: "Pick two named targets and compare." },
-  { query: ["tab", "rankings"], slug: "rankings", kind: "ranking", kicker: "RESEARCH RANKINGS", title: "Research Rankings | YinYang EQ", description: "View eligible blind-comparison results and how the scores work. Rankings describe target preferences; no listener skill score is inferred.", tagline: "Preferences for target curves, not listener scores." },
+  { query: ["mode", "blind"], slug: "blind-research", kind: "blind", title: "Blind Research | YinYang EQ", description: "Compare hidden targets across a broad, non-elimination pool. Eligible comparisons contribute to Research Rankings.", tagline: "Hidden targets. A broad, fair pool." },
+  { query: ["mode", "open"], slug: "open-comparison", kind: "open", title: "Open Comparison | YinYang EQ", description: "Choose two named targets yourself, revisit a favorite, or explore your own private curves.", tagline: "Pick two named targets and compare." },
+  { query: ["tab", "rankings"], slug: "rankings", kind: "ranking", title: "Research Rankings | YinYang EQ", description: "View eligible blind-comparison results and how the scores work. Rankings describe target preferences; no listener skill score is inferred.", tagline: "Preferences for target curves, not listener scores." },
 ];
 const privateShootoutTabs = new Set(["measurements", "profile", "eqs", "upload"]);
 
 export const privateShareCard = { path: "/my-data", slug: "private", kind: "privacy", title: "Private Page | YinYang EQ", description: "Private page.", private: true };
 export const sharedShootoutCard = {
-  path: "/share-shootout", slug: "shared-shootout", kind: "embed", kicker: "SHARED LISTENING",
+  path: "/share-shootout", slug: "shared-shootout", kind: "embed",
   title: "Blind shootout | YinYang EQ", description: "Compare hidden headphone targets and pick the sound you prefer.",
   tagline: "Same song, two sounds, your choice.",
 };
@@ -171,20 +187,17 @@ export function previewTitle(page) {
 }
 
 export function shareImageUrl(page) {
-  const image = page.image ?? { path: `/share/${page.slug}.jpg`, ...SHARE_IMAGE_SIZE, alt: previewTitle(page) };
+  const image = page.image ?? { path: `/share/${page.slug}.jpg`, ...SHARE_IMAGE_SIZE, alt: page.imageAlt ?? previewTitle(page) };
   return { url: `${SITE_ORIGIN}${image.path}?v=${SHARE_ART_REVISION}`, width: image.width, height: image.height, alt: image.alt };
 }
 
 export function shareAnimationUrl(page) {
   const artwork = page.artworkSlug ?? page.slug;
-  const welcome = artwork === "welcome";
-  if (!page.private && !page.kind && !welcome) return null;
-  // The full-scene Welcome loop benefits from AV1 temporal compression.
-  const format = welcome ? "avif" : "webp";
+  if (page.stillOnly || (!page.private && !page.kind)) return null;
   return {
-    url: `${SITE_ORIGIN}/share/${artwork}-motion.${format}?v=${SHARE_ART_REVISION}`,
+    url: `${SITE_ORIGIN}/share/${artwork}-motion.webp?v=${SHARE_ART_REVISION}`,
     ...SHARE_MOTION_SIZE,
-    type: `image/${format}`, alt: shareImageUrl(page).alt,
+    type: "image/webp", alt: shareImageUrl(page).alt,
   };
 }
 

@@ -1,9 +1,14 @@
-# Current release — update274 Compact tuning controls and channel matching
+# Current release — update275 Update272 links and Qudelix release history
 
 <!-- release-state:start -->
-Recorded deployment: **update274**, source `007a4951a7fa97e3bdb619539147f6b352499202`.
+Recorded deployment: **update275**, source `8f12a72e70877dca667c317dccda9e4e62033b61`.
 Current maintenance, publication and recovery status: [LIVE_STATE.md](LIVE_STATE.md).
 <!-- release-state:end -->
+
+The Version page links update272 to its GitHub release and source commit and records that the Qudelix export fix shipped in update273. Matching encrypted source recovery and hosted validation passed. [Deployment verification](../releases/update275-verification.json) · [Recovery verification](../releases/update275-recovery-verification.json) · [GitHub release](https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update275)
+
+## Previous release records
+# Current release — update274 Compact tuning controls and channel matching
 
 Quick AutoEQ can favor closer channel matching on the 5K Plus when the target fit is similar. Tuning controls are more compact. The guides explain the evidence for channel matching and the scope of the EQ benchmarks. Matching encrypted source recovery and hosted validation passed. [Deployment verification](../releases/update274-verification.json) · [Recovery verification](../releases/update274-recovery-verification.json) · [GitHub release](https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update274)
 

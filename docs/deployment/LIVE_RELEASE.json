@@ -1,34 +1,34 @@
 {
-  "baselineCommit": "21345ac29d29c9bae909e69325681cb2d3957bf9",
+  "baselineCommit": "007a4951a7fa97e3bdb619539147f6b352499202",
   "cpuLimitMs": 5000,
   "documentationFiles": [
     {
-      "path": "docs/releases/update274-verification.json",
-      "sha256": "b676a63889a380a2254ba8e81997b3cdcd7ca3ac27106068771bc13284e9dfb8"
+      "path": "docs/releases/update275-verification.json",
+      "sha256": "f5bad268f049158768a11a7d53f8037803d37189f28105d0220b1371859b07a6"
     },
     {
-      "path": "docs/releases/update274-recovery-verification.json",
-      "sha256": "b7761fb49694e352eaddab835d592f25a3dfa7d6fa1b582d24482a3a707fc88d"
+      "path": "docs/releases/update275-recovery-verification.json",
+      "sha256": "c5485a101d7c6fd1e31fce4fc22e6c43f01df17d80a3ee7e11b02d5a7d851d39"
     },
     {
-      "path": "docs/releases/update274-publication.json",
-      "sha256": "e24c29d98bd38e3dba7716d940bf62407eca3cc98b567df5302d71ac3648cce6"
+      "path": "docs/releases/update275-publication.json",
+      "sha256": "29e912c9481c2f68d7dc9f05db76e46b2910209f5347ecfdad73398fabab20c3"
     }
   ],
-  "evidence": "docs/releases/update274-verification.json",
+  "evidence": "docs/releases/update275-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "release/update-274",
+    "branch": "release/update-275",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "007a4951a7fa97e3bdb619539147f6b352499202",
+    "implementationCommit": "8f12a72e70877dca667c317dccda9e4e62033b61",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update274-publication.json",
+    "publicationEvidence": "docs/releases/update275-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publicationTag": "update274",
-    "publishedSourceCommit": "f719c75a7207fd4956d7d6088ac908d7c8a5d83c",
+    "publicationTag": "update275",
+    "publishedSourceCommit": "a3c3bef0c51bc36eaa78890ee832d6bce13f29d4",
     "pushed": true,
-    "releaseTag": "update274",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update274",
+    "releaseTag": "update275",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update275",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -67,22 +67,22 @@
     "nextScheduledRunMayRefuseBaselineMismatch": false,
     "previousSchemaUpdate": 271,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 274,
-    "sourceBaselineVerifiedAt": "2026-12-17T04:42:32Z",
+    "sourceBaselineUpdate": 275,
+    "sourceBaselineVerifiedAt": "2026-12-17T22:56:23Z",
     "sourceOnlyHandoverPending": false,
-    "update274SourceOnlyHandover": {
+    "update275SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update274-recovery-verification.json",
+      "evidence": "docs/releases/update275-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "Quick AutoEQ can favor closer channel matching on the 5K Plus when the target fit is similar. Tuning controls are more compact. The guides explain the evidence for channel matching and the scope of the EQ benchmarks.",
+  "scope": "The Version page links update272 to its GitHub release and source commit. The release history identifies update273 as the update that fixed Quick AutoEQ exports for the Qudelix 5K and 5K Plus.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "release/update-274",
-  "sourceCommit": "007a4951a7fa97e3bdb619539147f6b352499202",
-  "update": 274,
-  "verifiedAt": "2026-12-17T04:01:09.798098Z",
+  "sourceBranch": "release/update-275",
+  "sourceCommit": "8f12a72e70877dca667c317dccda9e4e62033b61",
+  "update": 275,
+  "verifiedAt": "2026-12-17T22:10:12.095955Z",
   "version": "0.2.0-beta.1"
 }

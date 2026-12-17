@@ -1,9 +1,11 @@
 export type SharePage = {
   path: string; slug: string; title: string; description: string;
-  ogTitle?: string; kind?: string; kicker?: string; tagline?: string; private?: boolean; noIndex?: boolean;
+  ogTitle?: string; kind?: string; tagline?: string; private?: boolean; noIndex?: boolean;
   image?: { path: string; width: number; height: number; alt: string };
   video?: { path: string; width: number; height: number };
   artworkSlug?: string;
+  imageAlt?: string;
+  stillOnly?: boolean;
   canonicalPath?: string;
   canonicalSearch?: string;
 };
@@ -15,6 +17,7 @@ export const EQ_FITTER_CHART: NonNullable<SharePage["image"]>;
 export const SHARE_IMAGE_SIZE: { width: number; height: number };
 export const SHARE_MOTION_SIZE: typeof SHARE_IMAGE_SIZE;
 export const SHARE_MOTION_FPS: number;
+export const SHARE_MOTION_SECONDS: number;
 export const sharePages: SharePage[];
 export const sharePreviewCards: SharePage[];
 export const privateShareCard: SharePage;

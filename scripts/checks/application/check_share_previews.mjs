@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { isPublicAsset, publicAssetBypassPatterns, serveCompanionTrailer } from '../../../infra/pulumi/public-assets.mjs';
-import { FITTER_GUIDE_PATH, EQ_FITTER_CHART, SHARE_MOTION_FPS, LISTENING_METHODOLOGY_PATH, sharePages, sharePreviewCards, sharePageFor, shareHtml, shareImageUrl, shareAnimationUrl, shareMetadataFields, isUnfurlCrawler, isPublicAudioFactRoute, previewTitle } from '../../../site/lib/share-pages.mjs';
+import { FITTER_GUIDE_PATH, EQ_FITTER_CHART, SHARE_MOTION_FPS, SHARE_MOTION_SECONDS, LISTENING_METHODOLOGY_PATH, sharePages, sharePreviewCards, sharePageFor, shareHtml, shareImageUrl, shareAnimationUrl, shareMetadataFields, isUnfurlCrawler, isPublicAudioFactRoute, previewTitle } from '../../../site/lib/share-pages.mjs';
 
 // Every page route in app/ has its own preview entry (or is a documented alias / dynamic route).
 const routes = [];
@@ -24,7 +24,7 @@ assert.equal(sharePageFor('/nope'), null);
 // Cards exist, are the documented size class, and stay within public asset rules.
 const publicImages = sharePages.filter(page => !page.private && !page.artworkSlug).map(page => shareImageUrl(page).url);
 for (const page of sharePages.filter(page => page.artworkSlug)) {
-  const artwork = sharePreviewCards.find(card => card.slug === page.artworkSlug);
+  const artwork = sharePages.find(card => card.slug === page.artworkSlug);
   assert.ok(artwork, `Unrecognized shared artwork for ${page.path}`);
   assert.deepEqual(shareImageUrl(page), shareImageUrl(artwork));
   assert.deepEqual(shareAnimationUrl(page), shareAnimationUrl(artwork));
@@ -94,43 +94,6 @@ assert.equal(isPublicAsset('/share/card.gif'), false);
 assert.equal(isPublicAsset('/share/card.webp'), false);
 assert.equal(isPublicAsset('/share/../private-motion.avif'), false);
 
-function avifTrack(bytes) {
-  // Read the generated AVIF's timed image track. The bundled Sharp decoder
-  // only supports still AVIFs.
-  function box(type, start = 0, end = bytes.length) {
-    for (let offset = start; offset + 8 <= end;) {
-      const length = bytes.readUInt32BE(offset);
-      assert.ok(length >= 8 && offset + length <= end, 'Invalid AVIF box');
-      if (bytes.toString('ascii', offset + 4, offset + 8) === type) return [offset + 8, offset + length];
-      offset += length;
-    }
-    throw Error(`Missing AVIF box ${type}`);
-  }
-  const [brand, brandEnd] = box('ftyp');
-  assert.equal(bytes.toString('ascii', brand, brandEnd).includes('avis'), true);
-  const track = box('trak', ...box('moov'));
-  const [, trackHeaderEnd] = box('tkhd', ...track);
-  const width = bytes.readUInt32BE(trackHeaderEnd - 8) / 65536;
-  const height = bytes.readUInt32BE(trackHeaderEnd - 4) / 65536;
-  const media = box('mdia', ...track);
-  const [header] = box('mdhd', ...media);
-  const timescale = bytes.readUInt32BE(header + (bytes[header] === 1 ? 20 : 12));
-  const sampleTable = box('stbl', ...box('minf', ...media));
-  const [sampleDescription, sampleDescriptionEnd] = box('stsd', ...sampleTable);
-  const [sampleEntry, sampleEntryEnd] = box('av01', sampleDescription + 8, sampleDescriptionEnd);
-  const [configuration] = box('av1C', sampleEntry + 78, sampleEntryEnd);
-  const depthFlags = bytes[configuration + 2];
-  const bitDepth = depthFlags & 0x40 ? (depthFlags & 0x20 ? 12 : 10) : 8;
-  const [timing, timingEnd] = box('stts', ...sampleTable);
-  let frames = 0, duration = 0;
-  for (let offset = timing + 8; offset + 8 <= timingEnd; offset += 8) {
-    const count = bytes.readUInt32BE(offset);
-    frames += count;
-    duration += count * bytes.readUInt32BE(offset + 4);
-  }
-  return { width, height, bitDepth, frames, fps: frames * timescale / duration };
-}
-
 const openGraphImages = html => [...html.matchAll(/property="og:image" content="([^"]+)"/g)].map(match => match[1]);
 assert.equal(new Set(sharePreviewCards.map(page => page.slug)).size, sharePreviewCards.length);
 for (const page of sharePreviewCards) {
@@ -140,23 +103,22 @@ for (const page of sharePreviewCards) {
   assert.ok(isPublicAsset(path));
   const card = new URL(`../../../public${path}`, import.meta.url);
   assert.ok(statSync(card).size < 5 * 1024 * 1024, `${page.slug} exceeds the share-card size budget`);
-  if (motion.type === 'image/avif') {
-    const { width, height, bitDepth, frames, fps } = avifTrack(readFileSync(card));
-    assert.deepEqual([width, height, bitDepth], [motion.width, motion.height, 10]);
-    assert.ok(frames > SHARE_MOTION_FPS);
-    assert.ok(Math.abs(fps - SHARE_MOTION_FPS) < 0.1, `${page.slug} is ${fps} fps`);
-  } else {
-    const metadata = await sharp(fileURLToPath(card)).metadata();
-    assert.deepEqual([metadata.format, metadata.width, metadata.height], ['webp', motion.width, motion.height]);
-    assert.ok(metadata.pages > 1 && metadata.loop === 0, `${page.slug} must loop multiple frames`);
-    assert.ok(metadata.delay.length === metadata.pages && metadata.delay.every(delay => delay >= 16), `${page.slug} must time every frame`);
-    const duration = metadata.delay.reduce((sum, delay) => sum + delay, 0);
-    const fps = metadata.pages * 1000 / duration;
-    assert.ok(Math.abs(fps - SHARE_MOTION_FPS) < 0.1, `${page.slug} is ${fps.toFixed(2)} fps`);
-    const firstFrame = await sharp(fileURLToPath(card), { page: 0 }).resize(128, 68).raw().toBuffer();
-    const otherFrame = await sharp(fileURLToPath(card), { page: Math.floor(metadata.pages * .45) }).resize(128, 68).raw().toBuffer();
-    assert.ok(!firstFrame.equals(otherFrame), `${page.slug} frames must visibly change`);
+  const metadata = await sharp(fileURLToPath(card)).metadata();
+  assert.deepEqual([metadata.format, metadata.width, metadata.height], ['webp', motion.width, motion.height]);
+  assert.ok(metadata.pages > 1 && metadata.loop === 0, `${page.slug} must loop multiple frames`);
+  assert.ok(metadata.delay.length === metadata.pages && metadata.delay.every(delay => delay >= 16), `${page.slug} must time every frame`);
+  // WebP can coalesce consecutive identical rendered frames into one hold.
+  const frameMs = 1000 / SHARE_MOTION_FPS;
+  let duration = 0;
+  for (const delay of metadata.delay) {
+    duration += delay;
+    const tick = Math.round(duration / frameMs);
+    assert.ok(Math.abs(duration - tick * frameMs) <= 1.1, `${page.slug} frame is off the 60 Hz timeline`);
   }
+  assert.ok(Math.abs(duration - SHARE_MOTION_SECONDS * 1000) <= 1.1, `${page.slug} has the wrong loop duration`);
+  const firstFrame = await sharp(fileURLToPath(card), { page: 0 }).resize(128, 68).raw().toBuffer();
+  const otherFrame = await sharp(fileURLToPath(card), { page: Math.floor(metadata.pages * .45) }).resize(128, 68).raw().toBuffer();
+  assert.ok(!firstFrame.equals(otherFrame), `${page.slug} frames must visibly change`);
   const still = shareImageUrl(page);
   const stillMetadata = await sharp(fileURLToPath(new URL('../../../public' + new URL(still.url).pathname, import.meta.url))).metadata();
   assert.deepEqual([stillMetadata.format, stillMetadata.width, stillMetadata.height], ['jpeg', still.width, still.height]);
@@ -207,14 +169,41 @@ for (const agent of ['Slackbot-LinkExpanding 1.0', 'Twitterbot/1.0', 'facebookex
   const response = await run('/ear-tuning', { headers: { 'User-Agent': agent } });
   assert.deepEqual(openGraphImages(await response.text()), [shareImageUrl(sharePageFor('/ear-tuning')).url]);
 }
-const guide = sharePageFor(FITTER_GUIDE_PATH);
-assert.equal(previewTitle(guide), 'EQ fitter benchmark');
-assert.equal(shareAnimationUrl(guide), null, 'The original benchmark chart is the still preview');
-const guidePreview = await (await run(`${FITTER_GUIDE_PATH}#frequency-ranges`, { headers: discord })).text();
-assert.deepEqual(openGraphImages(guidePreview), [shareImageUrl(guide).url]);
-assert.equal(new URL(openGraphImages(guidePreview)[0]).pathname, EQ_FITTER_CHART.path);
-assert.ok(guidePreview.includes(`property="og:url" content="https://yinyangeq.com${FITTER_GUIDE_PATH}"`));
-assert.deepEqual(shareMetadataFields(FITTER_GUIDE_PATH).openGraph.images, [shareImageUrl(guide)]);
+const refreshedPreviews = [
+  ['/', 'YinYang EQ', '/share/welcome.jpg'],
+  [FITTER_GUIDE_PATH, 'EQ fitter benchmark', '/share/eq-fitter-benchmark-all-band.jpg'],
+  ['/preference-tuning/guided', 'Guided personal EQ', '/share/guided-personal-eq.jpg'],
+  ['/preference-tuning/quick', 'Quick AutoEQ', '/share/quick-autoeq.jpg'],
+];
+for (const [path, title, assetPath] of refreshedPreviews) {
+  const page = sharePageFor(path);
+  const image = shareImageUrl(page);
+  assert.equal(previewTitle(page), title);
+  assert.equal(shareAnimationUrl(page), null);
+  assert.equal(new URL(image.url).pathname, assetPath);
+  const filename = fileURLToPath(new URL('../../../public' + assetPath, import.meta.url));
+  const jpeg = await sharp(filename).metadata();
+  assert.deepEqual([jpeg.format, jpeg.width, jpeg.height], ['jpeg', image.width, image.height]);
+  assert.ok(statSync(filename).size < 5 * 1024 * 1024);
+  const metadata = shareMetadataFields(path);
+  assert.deepEqual(metadata.openGraph.images, [image]);
+  assert.deepEqual(metadata.twitter.images, [image.url]);
+  for (const headers of [discord, { 'User-Agent': 'Slackbot-LinkExpanding 1.0' }]) {
+    const response = await run(path + '?run=fixture-secret', { headers });
+    const html = await response.text();
+    assert.equal(response.status, 200);
+    assert.equal(forwarded, null);
+    assert.equal(response.headers.get('X-Robots-Tag'), page.noIndex ? 'noindex, nofollow' : null);
+    assert.deepEqual(openGraphImages(html), [image.url]);
+    assert.ok(html.includes(`property="og:url" content="https://yinyangeq.com${path}"`));
+    assert.doesNotMatch(html, /fixture-secret/);
+  }
+}
+assert.ok(existsSync(new URL('../../../public' + EQ_FITTER_CHART.path, import.meta.url)), 'The historical chart is still linked by the guide');
+const guidedPath = '/preference-tuning/guided';
+assert.deepEqual(shareMetadataFields(guidedPath).robots, { index: false, follow: false });
+assert.equal(await run(guidedPath), null, 'Ordinary Guided personal EQ visits follow the normal access path');
+assert.equal(await run(guidedPath, { method: 'POST', headers: discord }), null);
 for (const method of ['GET', 'HEAD']) assert.equal((await run(FITTER_GUIDE_PATH, { method })).status, 200);
 assert.equal(await run(FITTER_GUIDE_PATH, { method: 'POST' }), null, 'Only read requests bypass admission for the guide');
 assert.equal(await run(`${FITTER_GUIDE_PATH}/private`), null, 'Only the standalone guide path is public');
@@ -249,7 +238,6 @@ for (const headers of [discord, { 'User-Agent': 'Slackbot-LinkExpanding 1.0' }, 
 }
 
 assert.match(await (await run('/shootout?tab=rankings', { headers: discord })).text(), /rankings-motion\.webp/);
-assert.match(await (await run('/', { headers: discord })).text(), /welcome-motion\.avif/);
 assert.equal((await run('/preference-tuning', { method: 'HEAD', headers: discord })).status, 200);
 assert.equal(await run('/preference-tuning', { method: 'POST', headers: discord }), null, 'crawler shortcut is read-only');
 assert.equal(await run('/preference-tuning'), null, 'ordinary visitors still hit the gate');
