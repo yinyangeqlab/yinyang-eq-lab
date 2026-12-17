@@ -9,7 +9,14 @@ assert.ok(nav.indexOf('"Quick AutoEQ"') < nav.indexOf('"Guided personal EQ"'), "
 assert.match(session, /quick=\{quick\}/, "The quick page shares the editor, so music and the result carry over");
 assert.match(quick, /Object\.entries\(EXPORT_DESTINATIONS\)/, "Every export format is offered");
 for (const id of ["txt", "equalizerapo", "peace", "easy-effects-json", "easyeffects", "soundsource", "apomac", "qudelix", "phone-eq"]) assert.match(formats, new RegExp(`^  "?${id}"?: "`, "m"), `${id} is a format`);
-assert.match(quick, /contents: match \? "both" : "main"/, "A left and right match is included when the measurements have both sides");
+assert.match(quick, /start: \{ contents: "main"/, "Download EQ holds the EQ alone, in every format");
+assert.match(quick, /start: \{ contents: "match"/, "Download Channel Match holds the left and right match alone");
+assert.match(quick, />Download EQ</, "There is a Download EQ button");
+assert.match(quick, />Download Channel Match</, "There is a Download Channel Match button");
+assert.match(quick, /pairedUpload/, "Quick AutoEQ takes a left and a right file as well as one file");
+const picker = read("site/app/preference-tuning/tuning-baseline-picker.tsx");
+assert.match(picker, /leftPoints: left\.points, rightPoints: right\.points/, "Paired files keep both sides for the channel match");
+assert.match(picker, /points: averageChannels\(left\.points, right\.points\)/, "The EQ is fitted to the average of the two sides");
 assert.match(quick, /onRecordedDownload: onDownload/, "Downloads go through the editor's agreement and record");
 assert.match(link, /navigator\.share\(\{ title: eq\.name, text: phoneEqText\(eq\) \}\)/, "PhoneEQ receives text, which is what its share target reads");
 assert.match(link, /status\.syncing \? status\.linked\.filter\(phone => phone\.app === app && phone\.active\)/, "A linked YYEQ 5K never counts as a linked PhoneEQ");
@@ -19,4 +26,4 @@ assert.match(get, /accountSyncIdentity\(request\)/, "Linked phones are shown onl
 assert.match(get, /links\(account\.subject_id\)/);
 assert.doesNotMatch(get, /challenge[,:}]|\.\.\.row|access_hash|session_hash/, "No link credential leaves the server");
 assert.doesNotMatch(get, /INSERT|UPDATE|DELETE/, "Looking for a phone changes nothing");
-console.log("PASS Quick AutoEQ: default Tune page, every format, channel match, recorded downloads, PhoneEQ text and private phone lookup.");
+console.log("PASS Quick AutoEQ: default Tune page, every format, left and right files, separate EQ and Channel Match downloads, recorded downloads, PhoneEQ text and private phone lookup.");

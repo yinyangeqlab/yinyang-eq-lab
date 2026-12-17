@@ -41,7 +41,7 @@ html[data-site-theme="light"] .pt-wheel-word { color: #10141d; text-shadow: 0 0 
 .pt-wheel-gains [data-part="ear"] dt { color: light-dark(#8a5200, #ffb45e); }
 .pt-wheel-gains [data-part="treble"] dt { color: light-dark(#1f6b45, #6fe6b0); }
 @media (max-width: 40rem) {
-  .pt-wheel { grid-template: "disc words" auto "disc targets" 1fr "gains gains" auto "lift lift" auto / minmax(0, 1.3fr) minmax(0, 1fr); gap: var(--yy-space-2) var(--yy-space-3); align-items: start; }
+  .pt-wheel { grid-template: "disc words" auto "disc targets" 1fr "gains gains" auto "lift lift" auto / minmax(0, min(50%, 10rem)) minmax(0, 1fr); gap: var(--yy-space-2) var(--yy-space-3); align-items: start; }
   .pt-wheel-disc { grid-area: disc; width: 100%; }
   .pt-wheel .pt-wheel-words { grid-area: words; justify-items: start; text-align: start; }
   .pt-wheel :is(.pt-wheel-targets, .pt-wheel-note) { grid-area: targets; }

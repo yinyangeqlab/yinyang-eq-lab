@@ -761,15 +761,28 @@ const update270Changes = [
   "Best fit in Quick AutoEQ follows the same lowest-error rule.",
 ] as const;
 
-export const candidateChanges = [
+const update271Changes = [
   "You can now see every phone linked to your account and disconnect any one of them. Open Sync & devices, then Linked phones. Based on update270.",
   "The site is ready for YYEQ PhoneEQ to show your saved EQs by itself. That needs a PhoneEQ update, which is still to come.",
   "A link code can't be approved again after its phone has been disconnected.",
   "The Privacy notice has a new section about linked Android apps.",
 ] as const;
 
+const update272Changes = [
+  "Quick AutoEQ accepts one headphone measurement or separate left and right files.",
+  "With both channels measured, download the EQ and Channel Match as separate files.",
+] as const;
+
+export const candidateChanges = [
+  "The player stays clear of the sound wheel, sliders, filters and Save controls. The seek bar appears once a track is ready.",
+  "Choose an editing tool to bring its controls into view. On short landscape screens, the player scrolls with the page.",
+  "In Quick AutoEQ, headphone search stays clear of Generate. When your EQ is ready, the download buttons come into view.",
+] as const;
+
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 271, date: "2026-12-16", title: "See and disconnect your linked phones", changes: candidateChanges },
+  { update: 273, date: "2026-12-16", title: "More room for tuning on phones", changes: candidateChanges },
+  { update: 272, date: "2026-12-16", title: "Quick AutoEQ channel matching", changes: update272Changes },
+  { update: 271, date: "2026-12-16", title: "See and disconnect your linked phones", changes: update271Changes, github: { commit: "d4823b726bd3f4ba283e42015e2459ac20de64fc", releaseTag: "update271" } },
   { update: 270, date: "2026-12-16", title: "Clearer EQ recommendations", changes: update270Changes, github: { commit: "fdbf36ec7c6b9b640ef0efef99d1254e44138719", releaseTag: "update270" } },
   { update: 269, date: "2026-12-15", title: "A lighter homepage with water the music moves", changes: update269Changes, github: { commit: "bafc55bfdb8a265c6193a206de8a3b0bcae9d481", releaseTag: "update269" } },
   { update: 268, date: "2026-12-15", title: "Clearer first load in the private activity panel", changes: update268Changes, github: { commit: "9e26726572d05b0a463f5e74d64f40e0589d5da5", releaseTag: "update268" } },

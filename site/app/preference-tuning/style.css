@@ -195,7 +195,7 @@
 #tuning-page .pt-note-actions { display: flex; flex-wrap: wrap; gap: var(--yy-space-1) var(--yy-space-4); margin-top: var(--yy-space-1); }
 
 /* The player sits along the bottom, where the small Tuning player sits on every other page */
-#tuning-page .pt-dock { position: relative; display: grid; gap: var(--yy-space-2); min-width: 0; padding: var(--yy-space-2) var(--yy-space-3) var(--yy-space-2) var(--yy-space-2); border-radius: var(--yy-radius-lg); background: color-mix(in srgb, var(--yy-bg) 91%, var(--yy-text)); }
+#tuning-page .pt-dock { flex: none; display: grid; gap: var(--yy-space-2); min-width: 0; padding: var(--yy-space-2) var(--yy-space-3) var(--yy-space-2) var(--yy-space-2); border-radius: var(--yy-radius-lg); background: color-mix(in srgb, var(--yy-bg) 91%, var(--yy-text)); }
 #tuning-page .pt-transport { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--yy-space-2) var(--yy-space-4); }
 #tuning-page .pt-transport-play { --play-size: 52px; }
 #tuning-page .pt-now { min-width: 0; }
@@ -204,8 +204,10 @@
 #tuning-page .pt-strip-seek { display: flex; align-items: center; gap: var(--yy-space-3); }
 #tuning-page .pt-strip-time { flex: none; color: var(--yy-text-dim); font-size: var(--yy-text-sm); font-variant-numeric: tabular-nums; }
 #tuning-page .pt-strip-time:empty { display: none; }
-#tuning-page .pt-strip-seek .pt-scrub { height: 24px; }
+#tuning-page .pt-strip-seek[hidden] { display: none; }
+#tuning-page .pt-strip-seek .pt-scrub { height: 24px; min-width: 0; }
 #tuning-page .pt-now-line > :is(.pt-player-note, .pt-loudness-status) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tuning-page .pt-now-line > .pt-player-note[data-error="true"] { flex: none; max-width: 100%; white-space: normal; }
 #tuning-page .pt-playback-tools { display: flex; flex-direction: column; gap: var(--yy-space-3); }
 #tuning-page .pt-player-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-2) var(--yy-space-4); }
 #tuning-page .pt-strip-search { flex: 1 1 14rem; min-width: 0; max-width: 30rem; }
@@ -347,31 +349,37 @@
   #tuning-page .pt-content { height: calc(100dvh / var(--display-scale, 1) - var(--pt-top)); }
   #tuning-page .pt-workspace { height: 100%; grid-template-rows: minmax(0, 1fr); }
   #tuning-page .pt-chart-surface { min-height: 0; }
-  #tuning-page .pt-tone-controls { container: pt-panel / size; }
+  #tuning-page .pt-tone-controls { container: pt-panel / size; overflow: hidden auto; scrollbar-width: thin; }
+  #tuning-page .pt-tone-controls .pt-wheel { min-height: 17rem; }
   #tuning-page :is(.pt-filter-editors, .pt-keep, .pt-finalize, .pt-sound-setup, .pt-playback-tools) { overflow: hidden auto; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-width: thin; }
-  #tuning-page .pt-faders { min-height: 0; }
+  #tuning-page .pt-faders { min-height: 19rem; }
 }
 @media (max-width: 74rem) { #tuning-page button.pt-tool.pt-random { width: 44px; padding: 0; gap: 0; font-size: 0; } #tuning-page .pt-transport { column-gap: var(--yy-space-3); } }
-/* News floats just above the player, so it never pushes the graph or covers the buttons at the top. */
-#tuning-page .pt-dock > .pt-message { position: absolute; inset-block-end: calc(100% + var(--yy-space-2)); inset-inline-start: 0; z-index: 5; max-width: min(32rem, 100%); min-height: 48px; margin: 0; border-radius: var(--yy-radius-lg); background: var(--yy-menu); box-shadow: 0 10px 30px rgb(0 0 0 / .4); }
-/* One column: the left side on top, its controls under the graph, and the player held at the bottom of the screen. Music, Headphones and Export use the whole screen. */
+/* Player and notices get real rows. A tall notice can scroll without taking over the editor. */
+#tuning-page .pt-dock > .pt-message { max-height: 6rem; overflow: auto; overflow-wrap: anywhere; background: var(--yy-menu); border-radius: var(--yy-radius-md); }
+/* One column: the graph and the controls scroll together between A/B and the player.
+   In short landscape windows let the whole page scroll instead of trapping a few lines. */
+@media (max-width: 61.99rem) and (min-height: 28rem) {
+  #tuning-page .pt-content { height: calc(100dvh / var(--display-scale, 1) - var(--pt-top) - var(--yy-tabbar, 0px) - 1px); }
+  #tuning-page .pt-content > :is(.pt-desk, .qa-body) {
+    min-height: 10rem; overflow: auto; scrollbar-width: thin; scroll-padding-block: var(--yy-space-3);
+    /* Keep focus outlines inside the scrollport. */
+    margin-inline: calc(-1 * var(--yy-space-2)); padding: var(--yy-space-1) var(--yy-space-2) var(--yy-space-2);
+  }
+  #tuning-page .qa-body > * { flex: none; }
+}
 @media (max-width: 61.99rem) {
-  /* Room to scroll the last buttons clear of a message. */
-  #tuning-page .pt-dock:has(> .pt-message) { margin-top: 6rem; }
+  #tuning-page .pt-now-line:has(> .pt-player-note[data-error="true"]) > .pt-strip-now { display: none; }
+  /* The same problem occurs before Generate, when its disabled button covers the search field. */
+  #tuning-page .pt-content .qa-go { position: static; }
   #tuning-page .pt-workspace { grid-template-columns: minmax(0, 1fr); gap: var(--yy-space-3); }
   #tuning-page .pt-workspace:not([data-stage="graph"]) > .pt-panel { display: none; }
   #tuning-page .pt-chart-surface { flex: none; height: clamp(12rem, 30dvh, 24rem); }
   #tuning-page .pt-panel { width: 100%; max-width: 44rem; margin-inline: auto; }
-  #tuning-page .pt-dock { position: sticky; bottom: var(--yy-tabbar, 0px); z-index: 20; margin-inline: calc(-1 * var(--yy-space-2)); border-radius: var(--yy-radius-lg) var(--yy-radius-lg) 0 0; box-shadow: 0 -10px 30px rgb(0 0 0 / .35); }
+  #tuning-page .pt-dock { margin-inline: calc(-1 * var(--yy-space-2)); padding: var(--yy-space-1) var(--yy-space-2); border-radius: var(--yy-radius-md); }
+  #tuning-page .pt-transport-play { --play-size: 44px; }
   #tuning-page .pt-faders { min-height: 16rem; }
-  #tuning-page .pt-content { min-height: calc(100dvh / var(--display-scale, 1) - var(--pt-top) - var(--yy-tabbar, 0px)); }
   #tuning-page :is(.pt-playback-tools, .pt-sound-setup, .pt-finalize) { padding-bottom: var(--yy-space-4); }
-}
-/* Tall enough, one column fits one screen too. */
-@media (max-width: 61.99rem) and (min-height: 50rem) {
-  #tuning-page .pt-desk { display: grid; }
-  #tuning-page .pt-workspace[data-stage="graph"] { grid-template-rows: minmax(0, 1fr) auto; }
-  #tuning-page .pt-chart-surface { flex: 1 1 11rem; height: auto; min-height: 11rem; }
 }
 @media (max-width: 40rem) {
   #tuning-page .pt-content { gap: var(--yy-space-2); padding-block: var(--yy-space-2) 0; position: relative; }
@@ -396,7 +404,7 @@
   #tuning-page .pt-workspace:not([data-stage="graph"]) .pt-editor-actions, #tuning-page .pt-graph-footer > p { display: none; }
   #tuning-page .pt-graph-keys { grid-area: 4 / 1 / auto / -1; justify-content: center; }
   #tuning-page .pt-axis-button { grid-area: 2 / 3; }
-  #tuning-page .pt-chart-surface { grid-area: 3 / 1 / auto / -1; height: clamp(10rem, 23dvh, 18rem); }
+  #tuning-page .pt-chart-surface { grid-area: 3 / 1 / auto / -1; min-height: 0; height: clamp(10rem, 20dvh, 18rem); }
   #tuning-page .pt-graph-keys { gap: 0 var(--yy-space-4); }
   #tuning-page .pt-legend { gap: 0 var(--yy-space-2); }
   #tuning-page .pt-legend span { gap: var(--yy-space-1); }
@@ -404,7 +412,6 @@
   #tuning-page .pt-stage > :is(.pt-playback-tools, .pt-sound-setup, .pt-finalize):not([hidden]) { grid-area: 2 / 1 / auto / -1; padding-top: var(--yy-space-3); }
   /* The player is one row: play, the song with its position, another song. */
   #tuning-page .pt-transport { gap: var(--yy-space-3); }
-  #tuning-page .pt-transport-play { --play-size: 48px; }
   #tuning-page .pt-compare button { padding-inline: var(--yy-space-1); white-space: normal; }
   #tuning-page .pt-now-line:has(> :is(.pt-player-note, .pt-loudness-status)) > .pt-strip-now { display: none; }
   #tuning-page .pt-now-line > .pt-player-note { white-space: normal; }
@@ -418,8 +425,14 @@
   #tuning-page :is(.pt-tone-zero-button, .pt-sign-button) { min-height: 44px; }
   #tuning-page .pt-fx-remove { width: 40px; height: 44px; }
   #tuning-page input[type="range"]:not(.pt-tone-slider) { height: 44px; }
-  #tuning-page .pt-strip-seek .pt-scrub { height: 30px; }
   #tuning-page :is(.pt-range-toggle, .pt-match-switch, .pt-response-overlays label, .pt-help-details > summary) { min-height: 44px; }
+}
+/* Enlarged text on a narrow phone. Keep Save and the audio retry action readable. */
+@container (width < 18rem) {
+  #tuning-page .pt-view-switch { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: var(--yy-radius-lg); }
+  #tuning-page .pt-view-switch button { overflow-wrap: anywhere; }
+  #tuning-page .pt-transport:has([data-error="true"]) .pt-now { grid-row: 1; grid-column: 1 / -1; }
+  #tuning-page .pt-transport:has([data-error="true"]) .pt-random { grid-column: 3; }
 }
 @media (prefers-reduced-motion: reduce) { #tuning-page :is(.pt-tone-controls, .pt-filter-editors, .pt-keep, .pt-stage > *) { animation: none !important; } }
 html[data-motion="reduced"] #tuning-page :is(.pt-tone-controls, .pt-filter-editors, .pt-keep, .pt-stage > *) { animation: none !important; }

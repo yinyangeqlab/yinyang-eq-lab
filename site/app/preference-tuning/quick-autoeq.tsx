@@ -116,36 +116,43 @@ function QuickGraph({ curves, working }: { curves: Curves | null; working: React
 }
 
 const MAIN_NAME = "quick-autoeq";
+/** Plain TXT formats hold one EQ for both ears, so their Channel Match comes as an Equalizer APO TXT, which keeps the two sides. */
+const matchFormat = (destination: ExportDestination): ExportDestination => supportsContents(destination, "match") ? destination : "equalizerapo";
+/** Two downloads from one format choice: the EQ, and the left and right Channel Match when the headphones have both sides. */
 function QuickSave({ fit, result, onSave, onDownload, disclosure }: { fit: FinalizedVariant; result: Result; onSave: Props["onSave"]; onDownload: Props["onDownload"]; disclosure: string }) {
   const { match, limits, headphones, targetName } = result, saved = result.isSaved(fit), id = useId();
-  const file = useEqExport({ basename: `${MAIN_NAME}-${fit.bands}band-${fit.method}`, fit, match, limits, onRecordedDownload: onDownload, start: { contents: match ? "both" : "main", destination: "equalizerapo" } });
-  const { destination, contents, issue, shown } = file, phone = destination === "phone-eq" || destination === "qudelix";
-  // Plain TXT formats hold one EQ for both ears. Choosing one leaves the match out, and says so below.
-  function chooseFormat(next: ExportDestination) {
-    if (!supportsContents(next, contents)) file.changeContents("main");
-    else if (match && supportsContents(next, "both") && !supportsContents(destination, "both")) file.changeContents("both");
-    file.setDestination(next);
-  }
+  const eq = useEqExport({ basename: `${MAIN_NAME}-${fit.bands}band-${fit.method}`, fit, match, limits, onRecordedDownload: onDownload, start: { contents: "main", destination: "equalizerapo" } });
+  const pair = useEqExport({ basename: MAIN_NAME, fit, match, limits, start: { contents: "match", destination: "equalizerapo" } });
+  const { destination } = eq, phone = destination === "phone-eq" || destination === "qudelix";
+  const matchIssue = match ? pair.issue : "Channel Match needs a left and a right measurement. Choose Change, then add your Left and Right files.";
+  function chooseFormat(next: ExportDestination) { eq.setDestination(next); pair.setDestination(matchFormat(next)); }
+  function chooseModel(next: QudelixModel) { eq.setModel(next); pair.setModel(next); }
   return <div className="qa-save">
     <label className="qa-field"><span>Format</span><select value={destination} aria-describedby={`${id}-help`} onChange={event => chooseFormat(event.target.value as ExportDestination)}>
       {(Object.entries(EXPORT_DESTINATIONS) as [ExportDestination, string][]).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
     </select></label>
-    {destination === "qudelix" && <label className="qa-field"><span>Model</span><select value={file.model} onChange={event => file.setModel(event.target.value as QudelixModel)}><option value="5k">Qudelix 5K</option><option value="5k-plus">Qudelix 5K Plus</option></select></label>}
-    {match && (supportsContents(destination, "both")
-      ? <label className="qa-check"><input type="checkbox" checked={contents === "both"} onChange={event => file.changeContents(event.target.checked ? "both" : "main")}/><span><strong>Channel match</strong> Evens out your left and right sides.</span></label>
-      : <p className="qa-note">This format holds one EQ for both ears, so the channel match is left out. It is still saved in {PERSONAL_AREA_TITLE}.</p>)}
+    {destination === "qudelix" && <label className="qa-field"><span>Model</span><select value={eq.model} onChange={event => chooseModel(event.target.value as QudelixModel)}><option value="5k">Qudelix 5K</option><option value="5k-plus">Qudelix 5K Plus</option></select></label>}
     <div className="qa-actions">
-      <button type="button" className="pt-btn pt-primary" disabled={!!issue} onClick={() => { if (!saved) onSave(fit); file.download(); }}><Download size={18} aria-hidden="true"/>{saved ? "Download" : "Save and download"}</button>
-      {saved ? null : <button type="button" className="pt-btn" onClick={() => onSave(fit)}>Save only</button>}
-      {destination === "phone-eq" && <OpenInPhoneEq className="pt-btn" eq={{ name: `${headphones} → ${targetName}`, filters: fit.filters, preamp: fit.preamp, match: contents === "both" ? match : undefined }} onShared={() => { if (!saved) onSave(fit); }}/>}
+      <button type="button" className="pt-btn pt-primary" disabled={!!eq.issue} onClick={() => { if (!saved) onSave(fit); eq.download(); }}><Download size={18} aria-hidden="true"/>Download EQ</button>
+      <button type="button" className="pt-btn" disabled={!!matchIssue} aria-describedby={`${id}-match`} onClick={pair.download}><Download size={18} aria-hidden="true"/>Download Channel Match</button>
     </div>
-    {issue && <p className="qa-note" role="status">{issue}</p>}
+    <p className="qa-note" id={`${id}-match`}>{matchIssue ? matchIssue
+      : supportsContents(destination, "match") ? <><strong>Channel Match</strong> evens out your left and right sides. Use it alongside the EQ.</>
+      : <><strong>Channel Match</strong> evens out your left and right sides. This format holds one EQ for both ears, so Channel Match downloads as an Equalizer APO TXT.</>}</p>
+    <div className="qa-actions">
+      {saved ? null : <button type="button" className="pt-btn" onClick={() => onSave(fit)}>Save only</button>}
+      {destination === "phone-eq" && <OpenInPhoneEq className="pt-btn" eq={{ name: `${headphones} → ${targetName}`, filters: fit.filters, preamp: fit.preamp, match }} onShared={() => { if (!saved) onSave(fit); }}/>}
+    </div>
+    {eq.issue && <p className="qa-note" role="status">{eq.issue}</p>}
     {saved && <p className="pt-saved-note" role="status"><Check size={18} aria-hidden="true"/><span>Saved as <strong>{saved}</strong>. <Link href="/shootout?tab=eqs" prefetch={false}>Open {PERSONAL_AREA_TITLE}</Link></span></p>}
-    {shown && <p className="qa-note" role="status">{shown.message}</p>}
-    {shown?.files && <div className="qa-actions">{shown.files.map(item => <a key={item.filename} className="pt-btn" download={item.filename} href={`data:${item.mime};charset=utf-8,${encodeURIComponent(item.text)}`}>{item.label}</a>)}</div>}
+    {[eq.shown, pair.shown].map((shown, i) => shown && <div key={i} className="qa-shown">
+      <p className="qa-note" role="status">{shown.message}</p>
+      {shown.files && <div className="qa-actions">{shown.files.map(item => <a key={item.filename} className="pt-btn" download={item.filename} href={`data:${item.mime};charset=utf-8,${encodeURIComponent(item.text)}`}>{item.label}</a>)}</div>}
+    </div>)}
     {phone && <PhoneAppStatus app={destination} saved={!!saved}/>}
-    <details className="qa-more"><summary>How to use this file, and what is kept</summary>
-      <p id={`${id}-help`}>{file.help ?? "Import this TXT in your EQ app."}</p>
+    <details className="qa-more"><summary>How to use these files, and what is kept</summary>
+      <p id={`${id}-help`}>{eq.help ?? "Import this TXT in your EQ app."}</p>
+      {match && <p>Load the Channel Match file as well as the EQ: the EQ shapes the sound, and Channel Match corrects the difference between your left and right sides.</p>}
       <p>Saving puts the EQ in {PERSONAL_AREA_TITLE} in this browser. If you turned on <a href="/account-sync">Sync</a>, your other devices get it too.</p>
       <p>{disclosure}</p>
     </details>
@@ -208,7 +215,7 @@ export default function QuickAutoEq({ ready, headphones, targetId, busy, progres
           <OtherFits fits={ranked.fits} best={ranked.best} chosen={chosen} limit={result.limits.mainBands} onPick={onPick}/>
           <Link href={advancedHref} prefetch={false} className="pt-btn qa-adjust"><SlidersHorizontal size={16} aria-hidden="true"/>Adjust to my taste in Advanced tuning</Link>
         </div> : <>
-          {ready && <TargetSetup value={choice} onChange={setChoice} disabled={busy} headings={["1. Your headphones", "2. The sound you want"]} restoreTargetId={targetId !== "flat" ? targetId : FIRST_TARGET_ID}/>}
+          {ready && <TargetSetup value={choice} onChange={setChoice} disabled={busy} headings={["1. Your headphones", "2. The sound you want"]} pairedUpload restoreTargetId={targetId !== "flat" ? targetId : FIRST_TARGET_ID}/>}
           <div className="qa-go">
             <button type="button" className="pt-btn pt-primary" disabled={busy || !measurement || !target} onClick={() => { if (measurement && target) onGenerate(measurement, target); }}><Sparkles size={18} aria-hidden="true"/>{busy ? "Generating…" : "Generate AutoEQ"}</button>
             <p className="qa-note">{message || (!measurement ? "Choose your headphones first." : !target ? "Choose a target sound." : replacesEdits ? "This replaces your adjustments in Advanced tuning. Undo there brings them back." : "Next: save it, download it or try other fits.")}</p>

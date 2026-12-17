@@ -260,13 +260,20 @@ const toneCurve=()=>tones.find(n=>typeof n.type==='function'&&n.type.name==='Cur
 const toneGain=name=>tones.find(n=>n.type==='input'&&n.props.type==='range'&&n.props['aria-label']===name+' gain');
 const filterField=label=>tones.find(n=>n.type==='input'&&n.props['aria-label']===label);
 const toneSetup=()=>tones.find(n=>n.type==='@/components/sound-setup');
-const setEditorView=tab=>{tones.find(n=>n.props?.['data-tab']===tab).props.onClick();tones.render();};
+const setEditorView=tab=>{
+  tones.find(n=>n.props?.['data-tab']===tab).props.onClick();tones.render();
+  const controls = tones.find(n=>n.props?.['data-tab']===tab).props['aria-controls'];
+  check(!!controls && collect(tones.tree,n=>n.props?.id===controls && !n.props.hidden).length===1, tab+' references one visible editing panel');
+};
 const sliderHistory=()=>tones.find(n=>n.props?.['aria-label']==='Tuning history');
 const clickHistory=index=>{collect(sliderHistory(),n=>n.type==='button')[index].props.onClick();tones.render();};
 const commitFrequency=(label,value)=>{filterField(label).props.onBlur({currentTarget:{valueAsNumber:value,value:String(value)}});tones.render();};
 const toneRanges=()=>collect(tones.tree,n=>n.type==='input'&&n.props.className==='pt-tone-slider');
 tones.render();
 check(toneCurve().mode==='tone' && toneRanges().length===0 && tones.find(n=>typeof n.type==='function'&&n.type.name==='PersonalToneMap'),'The right side opens on the wheel');
+check(tones.find(n=>n.props?.className==='pt-strip-seek').props.hidden,'The idle player leaves out the unavailable seek row');
+setEditorView('save');
+setEditorView('wheel');
 setEditorView('sliders');
 check(toneRanges().length===6,'Sliders shows all six bands at once');
 toneGain('Sub').props.onFocus?.();

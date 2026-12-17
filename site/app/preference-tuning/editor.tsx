@@ -1250,6 +1250,16 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   const startQuickFits = useEffectEvent(() => { if (finalized) playBestFit(finalized.variants); else void finalizeCurve(); });
   const quickReady = quickActive && sourceCurves.ready && !missingTarget && !!measurement?.points?.length;
   useEffect(() => { if (quickReady && quickWaiting.current) { quickWaiting.current = false; startQuickFits(); } }, [quickReady, quickRun]);
+  // Results replace the form inside the same scroll area. Start at the EQ and its downloads.
+  const quickResult = quick && quickActive && !!finalized && !!measurement;
+  useEffect(() => {
+    if (!quickResult) return;
+    const body = document.querySelector<HTMLElement>("#tuning-page .qa-body");
+    const result = body?.querySelector<HTMLElement>(".qa-result");
+    if (body && result && body.scrollHeight > body.clientHeight) {
+      body.scrollTop += result.getBoundingClientRect().top - body.getBoundingClientRect().top;
+    }
+  }, [quickResult]);
   const variantKey = (variant: FinalizedVariant) => JSON.stringify([finalizeKey, candidateKey(variant), !!variant.reducedBoost, matchEnabled]);
   /** Saves one generated fit, with its left and right match, to My collection. Sync carries the collection when it is on. */
   function saveVariant(variant: FinalizedVariant) {
@@ -1790,11 +1800,11 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     setAudition(LIVE_AUDITION);
     noteSnapshot(`Applied snapshot ${row.slot} to your tuning. Undo brings back the previous tuning.`);
   }
-  // Focus the name of a snapshot that was just saved.
+  // Saving opens the naming row below the button. Allow focus to bring it above the player.
   useEffect(() => {
     if (!namingSlot) return;
     const field = document.getElementById(`pt-snapshot-name-${namingSlot}`);
-    if (field instanceof HTMLInputElement) { field.focus({ preventScroll: true }); field.select(); }
+    if (field instanceof HTMLInputElement) { field.focus(); field.select(); }
   }, [namingSlot]);
   function openInstructions(topic: GuideTopic | null, opener: HTMLElement | null) {
     instructionsOpener.current = opener;
@@ -2022,6 +2032,20 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     window.addEventListener("hashchange", openFromHash);
     return () => window.removeEventListener("hashchange", openFromHash);
   }, [visible, route]);
+  // On one-column screens the graph and controls share a scroll area. Bring the selected
+  // controls into it without moving the page, the player or keyboard focus.
+  function showPanel(next: PanelTab) {
+    setPanel(next);
+    const desk = document.querySelector<HTMLElement>("#tuning-page .pt-desk");
+    if (!desk) return;
+    requestAnimationFrame(() => {
+      const card = desk.querySelector<HTMLElement>(".pt-edit-card");
+      if (!card || desk.scrollHeight <= desk.clientHeight) return;
+      const view = desk.getBoundingClientRect(), controls = card.getBoundingClientRect();
+      const distance = Math.min(controls.top - view.top - 4, controls.bottom - view.bottom + 4);
+      if (distance > 0) desk.scrollTop += distance;
+    });
+  }
   function openExport() {
     setStage("export");
     requestAnimationFrame(() => document.getElementById("tuning-export")?.focus());
@@ -2149,12 +2173,12 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
       title={playing ? "Pause music" : audioUrl ? "Play music" : "Play music · starts a random library song"}
       onClick={() => { if (!audioUrl) playRandomCurated(); else if (media.current?.paused) void play(); else stop(); }}/>
     <div className="pt-now">
-      <div className="pt-now-line"><p className="pt-strip-now" title={audioUrl ? `${audioName} · ${trackSource}` : undefined}>{audioUrl ? audioName : "Press play for a random song"}</p>
+      <div className="pt-now-line"><p className="pt-strip-now" title={audioUrl ? `${audioName} · ${trackSource}` : undefined}>{audioUrl ? audioName : "Play a random song"}</p>
         {trackError ? <p className="pt-player-note" role="alert" data-error="true">{trackError} <button type="button" className="pt-link-button" onClick={quick ? playRandomCurated : chooseAnotherTrack}>{quick ? "Play another song" : "Choose another track"}</button></p>
           : !eqAvailable ? <p className="pt-player-note" role="status">{unavailableReason || "Load the selected target before listening."}</p>
           : playerNote ? <p className="pt-player-note" role="status">{playerNote}</p>
           : matchLoudness && <p className="pt-loudness-status" role="status">Match loudness · {loudnessStatus}</p>}</div>
-      <div className="pt-strip-seek">
+      <div className="pt-strip-seek" hidden={!audioUrl || !(duration > 0)}>
         <input className="pt-scrub" type="range" min={0} max={duration > 0 ? duration : 1} step={.1} value={duration > 0 ? Math.min(position, duration) : 0} disabled={!audioUrl || !(duration > 0)} aria-label="Seek in track" aria-valuetext={duration > 0 ? `${playbackClock(position)} of ${playbackClock(duration)}` : "No track loaded"} style={scrubStyle} onChange={event => seekPlayback(Number(event.target.value))}/>
         <span className="pt-strip-time">{duration > 0 ? `${playbackClock(position)} / ${playbackClock(duration)}` : ""}</span>
       </div>
@@ -2402,7 +2426,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
             {editLocked && <p className="pt-limit-note pt-lock-note" role="status">Editing is paused while {heardLabel} plays, so the snapshot and your tuning both stay as they are. <span className="pt-note-actions"><button type="button" className="pt-link-button" onClick={() => listenTo("live")}>Back to your adjustments</button><button type="button" className="pt-link-button" onClick={() => auditionSlot && applySnapshot(auditionSlot)}>Apply to tuning</button></span></p>}
             <section className="pt-panel-block pt-edit-card" id="tuning-edit" aria-label="Edit EQ">
               <div className="pt-view-switch" role="group" aria-label="Editing view">
-                {PANEL_TABS.map(tab => <button type="button" key={tab.id} data-tab={tab.id} aria-pressed={panel === tab.id} aria-controls="pt-edit-controls" title={tab.title} onClick={() => setPanel(tab.id)}>{tab.label}{tab.id === "filters" && settings.focused.length > 0 && <span aria-hidden="true">{settings.focused.length}</span>}</button>)}
+                {PANEL_TABS.map(tab => <button type="button" key={tab.id} data-tab={tab.id} aria-pressed={panel === tab.id} aria-controls={tab.id === "save" ? "tuning-saved" : panel === "save" ? undefined : "pt-edit-controls"} title={tab.title} onClick={() => showPanel(tab.id)}>{tab.label}{tab.id === "filters" && settings.focused.length > 0 && <span aria-hidden="true">{settings.focused.length}</span>}</button>)}
               </div>
             {panel === "wheel" && <fieldset className="pt-tone-controls" id="pt-edit-controls">
               <legend className="pt-visually-hidden">Sound wheel</legend>

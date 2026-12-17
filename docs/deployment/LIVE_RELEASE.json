@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "9e58f15126ec412562d813c8f8895e0e8d13ac1e",
+  "baselineCommit": "656211d51d86b9b5d3e6cbe9c0d357f25c0b7ac1",
   "cpuLimitMs": 5000,
   "documentationFiles": [
     {
@@ -7,19 +7,15 @@
       "sha256": "bf2fae56c0d9e5372dfea2875100e2cc4802f918a7f709e8d2050ebac7c7f085"
     }
   ],
-  "evidence": "docs/releases/update270-verification.json",
+  "evidence": "docs/releases/update272-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "release/update-270",
+    "branch": "release/update-272",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "9f90219a480988e19430d99a4d2fab13df118b08",
-    "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update270-publication.json",
+    "implementationCommit": "c8eda41a9cb366bd05579b4560479d980d46a853",
+    "publicationAuthorized": false,
     "publicationSeparateFromDeployment": true,
-    "publishedSourceCommit": "fdbf36ec7c6b9b640ef0efef99d1254e44138719",
-    "pushed": true,
-    "releaseTag": "update270",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update270",
+    "pushed": false,
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -56,24 +52,24 @@
     "metadataValidationPassed": true,
     "newDataExport": false,
     "nextScheduledRunMayRefuseBaselineMismatch": false,
-    "previousSchemaUpdate": 232,
+    "previousSchemaUpdate": 271,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 270,
-    "sourceBaselineVerifiedAt": "2026-12-16T12:04:51Z",
+    "sourceBaselineUpdate": 272,
+    "sourceBaselineVerifiedAt": "2026-12-17T00:39:23Z",
     "sourceOnlyHandoverPending": false,
-    "update270SourceOnlyHandover": {
+    "update272SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update270-recovery-verification.json",
+      "evidence": "docs/releases/update272-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "Recommended now picks the EQ with the lowest RMS error within the Main EQ limit. Recommended for Qudelix 5K Plus picks the lowest error that also leaves room for Channel Match. Best fit in Quick AutoEQ follows the same rule. The Version page links update269 to its GitHub release and exact source commit.",
+  "scope": "Quick AutoEQ accepts one headphone measurement or separate left and right files. With both sides measured, EQ and Channel Match download as separate files.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "release/update-270",
-  "sourceCommit": "9f90219a480988e19430d99a4d2fab13df118b08",
-  "update": 270,
-  "verifiedAt": "2026-12-16T10:13:02.318360Z",
+  "sourceBranch": "release/update-272",
+  "sourceCommit": "c8eda41a9cb366bd05579b4560479d980d46a853",
+  "update": 272,
+  "verifiedAt": "2026-12-16T23:36:36.068045Z",
   "version": "0.2.0-beta.1"
 }
