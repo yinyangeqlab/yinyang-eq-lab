@@ -1,9 +1,14 @@
-# Current release — update273 Quick AutoEQ exports and more room for tuning
+# Current release — update274 Compact tuning controls and channel matching
 
 <!-- release-state:start -->
-Recorded deployment: **update273**, source `21345ac29d29c9bae909e69325681cb2d3957bf9`.
+Recorded deployment: **update274**, source `007a4951a7fa97e3bdb619539147f6b352499202`.
 Current maintenance, publication and recovery status: [LIVE_STATE.md](LIVE_STATE.md).
 <!-- release-state:end -->
+
+Quick AutoEQ can favor closer channel matching on the 5K Plus when the target fit is similar. Tuning controls are more compact. The guides explain the evidence for channel matching and the scope of the EQ benchmarks. Matching encrypted source recovery and hosted validation passed. [Deployment verification](../releases/update274-verification.json) · [Recovery verification](../releases/update274-recovery-verification.json) · [GitHub release](https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update274)
+
+## Previous release records
+# Current release — update273 Quick AutoEQ exports and more room for tuning
 
 Update273 keeps the player clear of tuning controls and fixes paired Quick AutoEQ downloads. [Deployment verification](../releases/update273-quick-autoeq-verification.json) · [Recovery verification](../releases/update273-quick-autoeq-recovery-verification.json) · [GitHub release](https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update273)
 

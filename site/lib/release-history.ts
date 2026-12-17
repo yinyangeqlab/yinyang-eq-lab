@@ -771,27 +771,34 @@ const update271Changes = [
 const update272Changes = [
   "Quick AutoEQ accepts one headphone measurement or separate left and right files.",
   "With both channels measured, download the EQ and Channel Match as separate files.",
+  "The Quick AutoEQ export fix for Qudelix 5K and 5K Plus shipped in update273.",
 ] as const;
 
 const update273Changes = [
   "Quick AutoEQ uses one EQ on/off switch to compare the original sound with the fitted EQ and channel correction.",
-  "The Qudelix EQ and Channel Match downloads share one filter budget. YYEQ 5K hardware and PhoneEQ system EQ are easier to distinguish.",
+  "Fixed Quick AutoEQ exports for Qudelix 5K and 5K Plus. Main EQ and Channel Match now share one filter budget. YYEQ 5K hardware and PhoneEQ system EQ are easier to distinguish.",
   "Quick AutoEQ waits for both files when you start a paired upload.",
   "The player stays clear of the sound wheel, sliders, filters and Save controls. The seek bar appears once a track is ready.",
   "Choose an editing tool to bring its controls into view. On short landscape screens, the player scrolls with the page.",
   "In Quick AutoEQ, headphone search stays clear of Generate. When your EQ is ready, the download buttons come into view.",
 ] as const;
 
-export const candidateChanges = [
+const update274Changes = [
   "Quick AutoEQ can favor stronger left/right matching on a Qudelix 5K Plus when the difference in target fit is small.",
   "The EQ switch and Tune buttons take up less space. Saved headphone selection uses a checkmark.",
   "The methodology and measurement guides explain how to check whether channel correction holds up across reseats. The benchmark guide explains what its Main EQ scores measure.",
 ] as const;
 
+export const candidateChanges = [
+  "The Version page links update272 to its GitHub release and source commit.",
+  "The update272 and update273 entries show that the Qudelix 5K and 5K Plus export fix shipped in update273.",
+] as const;
+
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 274, date: "2026-12-16", title: "Compact tuning controls and channel matching", changes: candidateChanges },
+  { update: 275, date: "2026-12-17", title: "Update272 links and Qudelix release history", changes: candidateChanges },
+  { update: 274, date: "2026-12-16", title: "Compact tuning controls and channel matching", changes: update274Changes, github: { commit: "f719c75a7207fd4956d7d6088ac908d7c8a5d83c", releaseTag: "update274" } },
   { update: 273, date: "2026-12-16", title: "Quick AutoEQ exports and more room for tuning", changes: update273Changes, github: { commit: "e250e0489fd19539e93eb4083c8fa0ee362a249a", releaseTag: "update273" } },
-  { update: 272, date: "2026-12-16", title: "Quick AutoEQ channel matching", changes: update272Changes },
+  { update: 272, date: "2026-12-16", title: "Quick AutoEQ channel matching", changes: update272Changes, github: { commit: "c4cef5b89c2997f01a9109cb3fdf33e09c00c142", releaseTag: "update272" } },
   { update: 271, date: "2026-12-16", title: "See and disconnect your linked phones", changes: update271Changes, github: { commit: "d4823b726bd3f4ba283e42015e2459ac20de64fc", releaseTag: "update271" } },
   { update: 270, date: "2026-12-16", title: "Clearer EQ recommendations", changes: update270Changes, github: { commit: "fdbf36ec7c6b9b640ef0efef99d1254e44138719", releaseTag: "update270" } },
   { update: 269, date: "2026-12-15", title: "A lighter homepage with water the music moves", changes: update269Changes, github: { commit: "bafc55bfdb8a265c6193a206de8a3b0bcae9d481", releaseTag: "update269" } },
