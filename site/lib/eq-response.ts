@@ -16,7 +16,7 @@ export function measurementResponsePoints(measurement: Pick<HeadphoneMeasurement
   return frequencies.map(hz => [hz, (at(left, hz) + at(right, hz)) / 2]);
 }
 
-function interpolate(points: Point[]) {
+export function interpolate(points: Point[]) {
   return (hz: number) => {
     if (hz <= points[0][0]) return points[0][1];
     if (hz >= points[points.length - 1][0]) return points[points.length - 1][1];
@@ -27,7 +27,7 @@ function interpolate(points: Point[]) {
   };
 }
 
-function filterResponse(filters: PeqFilter[], rate: number) {
+export function filterResponse(filters: PeqFilter[], rate: number) {
   // These are the same coefficients installed by replaceEqStage. Calculate them
   // once, rather than for every display point during each slider movement.
   const coefficients = filters.map(filter => peqCoefficients(filter, rate));

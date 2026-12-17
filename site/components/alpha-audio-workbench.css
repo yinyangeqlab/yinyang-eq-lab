@@ -306,7 +306,7 @@
  .shell.alpha-listening .measurement-picker .headphone-type-switch{justify-self:start}
  .shell.alpha-listening .measurement-picker .headphone-search{grid-column:1/-1}
  .shell.alpha-listening .measurement-picker .headphone-search input{font-size:16px}
- .shell.alpha-listening .measurement-picker .add-measurement-button{grid-column:1/-1;width:100%;min-height:40px;font-size:11px}
+ .shell.alpha-listening .measurement-picker .add-measurement-button{grid-column:1/-1;width:fit-content;min-height:40px;font-size:11px}
  .shell.alpha-listening .tournament-modes .tournament-mode{min-height:58px;padding:10px;font-size:12px}
  .shell.alpha-listening .pair-picker{gap:9px;margin:10px 0}
  .shell.alpha-listening .alpha-target-fields{gap:8px}

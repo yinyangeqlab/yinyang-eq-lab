@@ -17,11 +17,10 @@
 .gt-field { display: grid; gap: var(--yy-space-1); font-size: var(--yy-text-sm); color: var(--yy-text-dim); min-width: 0; }
 .gt-field .yy-select { width: 100%; min-width: 0; }
 .gt-pair { display: flex; gap: var(--yy-space-2); flex-wrap: wrap; }
-.gt-pair .yy-button { flex: 1 1 8rem; }
+.gt-pair .yy-button { flex: 1 1 8rem; max-width: 13rem; }
 .gt-file { color: var(--yy-text); font: inherit; max-width: 100%; }
 .gt-actions { display: flex; flex-wrap: wrap; gap: var(--yy-space-2); }
-.gt-actions .yy-button { flex: 1 1 9rem; }
-.gt-actions .yy-button[data-weight="quiet"] { flex-basis: 100%; }
+.gt-actions .yy-button { flex: 0 1 auto; }
 
 /* Graph */
 .gt-graph { margin: 0; min-width: 0; }

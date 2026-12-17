@@ -80,9 +80,9 @@
 .alpha-account .account-group { margin: var(--yy-space-8) 0 0; padding: 0; border: 0; border-radius: 0; background: none; }
 .alpha-account .account-group > h2 { margin: 0 0 var(--yy-space-1); }
 .alpha-account .account-group > .account-group-note { margin: 0 0 var(--yy-space-3); }
-.alpha-account .account-policy-note { padding: var(--yy-space-3) var(--yy-space-4); border-left: 2px solid var(--yy-accent); border-radius: 0 var(--yy-radius-sm) var(--yy-radius-sm) 0; background: var(--yy-glass); }
+.alpha-account .account-policy-note { padding: var(--yy-space-3) var(--yy-space-4); border-radius: var(--yy-radius-sm); background: var(--yy-glass); }
 .alpha-account .account-scope-note { margin: var(--yy-space-3) 0 0; color: var(--yy-text-dim); font-size: var(--yy-text-xs); }
-.alpha-account .data-notice { padding: var(--yy-space-3) var(--yy-space-4); border: 0; border-left: 2px solid #e6b96d; border-radius: 0 var(--yy-radius-sm) var(--yy-radius-sm) 0; background: var(--yy-glass); color: var(--yy-text); }
+.alpha-account .data-notice { padding: var(--yy-space-3) var(--yy-space-4); border: 0; border-radius: var(--yy-radius-sm); background: var(--yy-glass); color: var(--yy-text); }
 
 /* Fields */
 .alpha-account label { font-size: var(--yy-text-sm); line-height: 1.5; }

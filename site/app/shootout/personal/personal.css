@@ -88,7 +88,7 @@
 .personal-shortlist-heading>strong{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
 .personal-shootout .personal-shortlist-heading .personal-place{display:inline-flex;margin:0;font-size:14px}
 .personal-shootout .personal-shortlist>li>span{margin:6px 0 0 45px}
-.personal-shootout .personal-fine-tune-callout{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;margin:12px 0 0;padding:12px 14px;border:1px solid var(--workbench-amber-edge);border-left:3px solid var(--workbench-amber-edge);border-radius:8px;background:linear-gradient(115deg,var(--workbench-amber-wash),var(--workbench-surface));color:var(--workbench-amber)}
+.personal-shootout .personal-fine-tune-callout{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;margin:12px 0 0;padding:12px 14px;border:1px solid var(--workbench-amber-edge);border-radius:8px;background:linear-gradient(115deg,var(--workbench-amber-wash),var(--workbench-surface));color:var(--workbench-amber)}
 .personal-shootout .personal-fine-tune-callout>div{min-width:0;flex:1}
 .personal-shootout .personal-fine-tune-callout h3{margin:0;font-size:16px;line-height:1.4;color:var(--workbench-amber)}
 .personal-shootout .personal-fine-tune-callout p{color:var(--workbench-amber);max-width:65ch;margin:4px 0 0;font-size:13px;line-height:1.5}

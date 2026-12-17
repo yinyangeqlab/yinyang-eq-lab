@@ -70,6 +70,12 @@ export type EqDeviceLimits = { mainBands: number; channelBands: number };
 const DEVICE_LIMITS_KEY = "yinyang-eq-device-limits-v1";
 const defaultDeviceLimits: EqDeviceLimits = { mainBands: 20, channelBands: 10 };
 
+// Only the generic fallback object is automatic. A saved 20/10 choice is still an explicit cap.
+const automaticPlusLimits: EqDeviceLimits = { mainBands: MAX_MAIN_EQ_BANDS, channelBands: 20 };
+export function quickPlusLimits(limits: EqDeviceLimits) {
+  return limits === defaultDeviceLimits ? automaticPlusLimits : limits;
+}
+
 export function readEqDeviceLimits(): EqDeviceLimits {
   try {
     const limits: EqDeviceLimits = JSON.parse(localStorage.getItem(DEVICE_LIMITS_KEY) || "null");

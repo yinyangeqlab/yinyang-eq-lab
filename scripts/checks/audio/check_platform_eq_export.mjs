@@ -232,6 +232,62 @@ const autoPair = buildQuickQudelixExport({ ...quickSettings, match: {
 } });
 assert.equal(autoPair.matchIssue, undefined, "An automatic match uses the device limit even with a website limit of 32");
 assert.ok(autoPair.matchFile.text.match(/Filter \d+: ON/g).length > 0);
+
+// Main EQ and automatic Channel Match share a budget. Check the rounded *pair*, not just the displayed Main score.
+const flatTarget = Array.from({ length: 241 }, (_, i) => [20 * 1000 ** (i / 240), 0]);
+const candidate = (bands, gain) => ({
+  ...fit, bands, filters: Array.from({ length: bands }, (_, i) => pk(i ? 400 + i * 140 : 160, i ? 0 : gain, 1)),
+});
+const common30 = candidate(30, 5), common20 = candidate(20, 4.9), common15 = candidate(15, 4.8), common10 = candidate(10, 4.7);
+const paired = (difference, extra = {}) => {
+  const side = sign => flatTarget.map(([hz], i) => [hz, -response(hz, common30.filters[0]) + sign * difference(hz, i)]);
+  return buildQuickQudelixExport({
+    ...quickSettings, preferred: common30, ranked: [common30, common20, common15, common10], target: flatTarget,
+    match: { leftPoints: side(1), rightPoints: side(-1) }, ...extra,
+  });
+};
+const matched = paired(() => 0);
+assert.equal(matched.fit, common30, "Identical ears can use all 30 filters for the shared response");
+assert.equal(matched.score.count, 0);
+assert.equal(matched.score.mismatch, 0);
+assert.ok(matched.score.rms < .01);
+const simpleGap = hz => response(hz, pk(160, 3, 1.2));
+const simple = paired(simpleGap);
+assert.equal(simple.fit, common20, "Spend spare slots on Main when only a simple channel correction is needed");
+assert.ok(simple.score.count > 0 && simple.score.count <= 10);
+const smallTrebleGap = hz => response(hz, pk(8000, 0.15, 1));
+const bestTarget = paired(smallTrebleGap, { ranked: [common30] });
+const closeTarget = candidate(20, 4.8);
+const preferredBalance = paired(smallTrebleGap, { ranked: [common30, closeTarget] });
+assert.equal(preferredBalance.fit, closeTarget, "Prefer more matching when it substantially improves a region at little cost to the target");
+assert.equal(preferredBalance.balancePreferred, true);
+assert.ok(preferredBalance.score.count > 0 && preferredBalance.score.rms > bestTarget.score.rms);
+assert.ok(preferredBalance.score.rms - bestTarget.score.rms <= 0.02);
+assert.ok(bestTarget.score.worstOctave - preferredBalance.score.worstOctave >= 0.1);
+const costlyTarget = candidate(20, 4.5);
+assert.equal(paired(smallTrebleGap, { ranked: [common30, costlyTarget] }).fit, common30,
+  "Keep the closest target fit when the channel improvement costs too much");
+assert.equal(paired(hz => response(hz, pk(8000, 0.03, 1)), { ranked: [common30, closeTarget] }).fit, common30,
+  "Keep the closest target fit when the channel improvement is too small");
+const complexGap = (_, i) => 3 * Math.sin(i / 3) + 2 * Math.sin(i / 1.7);
+const complex = paired(complexGap);
+assert.equal(complex.fit, common10, "A complex imbalance merits more slots for channel correction");
+assert.ok(complex.score.count > 15 && complex.score.count <= 20);
+const limited = paired(complexGap, { limits: { mainBands: 20, channelBands: 10 } });
+assert.ok(limited.score.count <= 10 && limited.fit.filters.length <= 20);
+assert.ok(complex.score.rms < limited.score.rms && complex.score.mismatch < limited.score.mismatch);
+const fixed = paired(complexGap, { preferred: common15, manual: true });
+assert.equal(fixed.fit, common15);
+assert.ok(fixed.score.count <= 15);
+const levelOnly = paired(() => 0, { match: { leftPoints: flatTarget, rightPoints: flatTarget, leftLevelDb: 3, rightLevelDb: -2 } });
+assert.ok(levelOnly.score.mismatch < 1e-6, "The two preamps compensate the original level difference even with no match filters");
+assert.match(levelOnly.matchFile.text, /CH: 0\r\nPreamp:/);
+const noMatch = paired(complexGap, { limits: { mainBands: 30, channelBands: 0 } });
+assert.ok(noMatch.mainFile && !noMatch.matchFile && noMatch.matchIssue);
+assert.equal(buildQuickQudelixExport({ ...quickSettings, match: tenPerEar, target: flatTarget }).matchFile.text, plusPair.matchFile.text, "Never refit an uploaded match");
+assert.equal(paired(complexGap, { model: "5k" }).fit, common10, "Classic 5K keeps its independent ten-band banks");
+
+
 const phonePreset = build("phone-eq", "both", { fit: mainThirty }).files[0].text;
 assert.equal(apoChannels(phonePreset)[0].filters.length, 32);
 assert.doesNotMatch(phonePreset, /^TYPE:/m, "PhoneEQ text does not contain the Qudelix-only header");

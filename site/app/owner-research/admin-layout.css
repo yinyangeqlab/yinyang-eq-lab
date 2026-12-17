@@ -12,7 +12,7 @@
 .admin-segment-data { min-width:170px; max-width:350px; }
 .admin-segment-data summary { cursor:pointer; color:#b8e4dc; }
 .admin-segment-data pre { max-height:170px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; font-size:11px; margin-top:8px; }
-.archive-explainer { border-left:3px solid #72cabe; padding:16px 20px; margin:20px 0; background:#102422; line-height:1.65; }
+.archive-explainer { padding:16px 20px; margin:20px 0; background:#102422; line-height:1.65; }
 .archive-explainer h3 { font-size:18px; margin-bottom:8px; color:#d3f1eb; }
 .archive-explainer ol { list-style:decimal; padding-left:24px; margin:12px 0; }
 .archive-explainer li { margin:7px 0; }

@@ -21,7 +21,7 @@
 .pt-wheel-dot[data-on-mark] { background: none; border-color: #fff; border-width: 4px; box-shadow: 0 0 0 2px #0b0d12, inset 0 0 0 2px #0b0d12; }
 .pt-wheel-mark { position: absolute; display: grid; width: 22px; height: 22px; margin: -11px 0 0 -11px; color: #fff; pointer-events: none; }
 .pt-wheel-targets { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--yy-space-1); }
-.pt-wheel-targets button { display: inline-flex; align-items: center; gap: var(--yy-space-2); min-height: 38px; padding: 0 var(--yy-space-3) 0 var(--yy-space-2); border: 0; border-radius: var(--yy-radius-pill); background: none; color: var(--yy-text-dim); font: 600 var(--yy-text-sm) / 1.2 var(--yy-font); cursor: pointer; }
+.pt-wheel-targets button { display: inline-flex; align-items: center; gap: var(--yy-space-2); min-height: 38px; padding: 0 var(--yy-space-3) 0 var(--yy-space-2); border: 0; border-radius: var(--yy-radius-sm); background: none; color: var(--yy-text-dim); font: 600 var(--yy-text-sm) / 1.2 var(--yy-font); cursor: pointer; }
 .pt-wheel-targets button:hover { background: var(--yy-glass-strong); color: var(--yy-text); }
 .pt-wheel-targets button[aria-pressed="true"] { background: color-mix(in srgb, var(--yy-accent) 22%, transparent); color: var(--yy-text); }
 .pt-wheel-targets svg { flex: none; width: 20px; height: 20px; }

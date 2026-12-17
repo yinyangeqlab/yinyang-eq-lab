@@ -17,7 +17,7 @@ export default function EqFittingGuide() {
   return <section id="eq-fitting" className="eq-fitting-guide" aria-labelledby="eq-fitting-title">
     <SectionHeading id="eq-fitting-title" title="Which fit should I use?" />
     <ul>
-      <li><strong>Start with Recommended.</strong> Set your Main EQ and Channel Match limits in <a href="/preference-tuning">Advanced tuning</a>. Recommended is the fit with the lowest RMS error within your Main EQ limit. Recommended for Qudelix 5K Plus is the lowest that also leaves room for Channel Match. Use level-matched listening to decide if the difference matters to you.</li>
+      <li><strong>Start with Recommended.</strong> Set your Main EQ and Channel Match limits in <a href="/preference-tuning">Advanced tuning</a>. Recommended is the fit with the lowest RMS error within your Main EQ limit. With paired measurements on a Qudelix 5K Plus, Main EQ and Channel Match share the filter budget. <a href="/glossary/methodology#channel-matching">See how to assess channel matching</a>. Use level-matched listening to decide if the difference matters to you.</li>
       <li><strong>Try Lower boost when headroom matters.</strong> Peak boost is the largest gain from the combined filters. A +6 dB peak needs about −6 dB of preamp just to offset that boost. Use the exported preamp and leave room for any other EQ you apply. A gentler fit can help if a large bass boost sounds strained or makes playback too quiet once you lower the preamp.</li>
       <li><strong>Check where the error is.</strong> Use the response plot to see whether the fit overshoots a peak, leaves a dip, or misses a broad stretch of bass or mids. A higher RMS may come from leaving a sharp treble feature alone. Check whether that feature stays in the same place when you reseat the earphone before correcting it.</li>
       <li id="listening-preference"><strong>Compare at the same playback level.</strong> Listen for the changes that matter to you. If both fits sound the same, use Recommended.</li>
@@ -25,8 +25,8 @@ export default function EqFittingGuide() {
     <p><a href="#benchmark">See the benchmark results</a> · <a href="#benchmark-by-headphone">Find your headphones or IEMs</a> · <a href="#peqdb-optimizer">What the fitter names mean</a></p>
 
     <SectionHeading id="benchmark" title="Benchmark results" />
-    <p>We compared {toolCount} browser-based tools on seven measurement–target pairs at 48 kHz, with four in-ear and three over-ear. Each ranking uses the same pairs at the selected filter limit.</p>
-    <p><strong>YinYang All-Band Fit led all seven error measures at 10, 15, 20 and 30 bands.</strong> Several fits used less peak boost. <a href="#eq-fitting-title">Choose a fit for your device</a>.</p>
+    <p>We compared {toolCount} browser-based tools on seven measurement–target pairs at 48 kHz, with four in-ear and three over-ear. Each ranking uses the same pairs at the selected filter limit. These scores compare Main EQ curve fitting. Paired Channel Match and how it shares a device’s filter budget require a separate test.</p>
+    <p><strong>YinYang All-Band Fit had the lowest median on all seven error measures at 10, 15, 20 and 30 bands.</strong> Several fits used less peak boost. <a href="#eq-fitting-title">Choose a fit for your device</a>.</p>
     <EqFitterRankings />
     <p><a href="/eq-fitting/eq-fitter-web-scores.csv">Download per-case scores (CSV)</a></p>
 

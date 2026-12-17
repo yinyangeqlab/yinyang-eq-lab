@@ -264,7 +264,6 @@
 .ranking-groups-note {
   margin: 0 0 12px;
   padding: 10px 12px;
-  border-left: 3px solid light-dark(var(--workbench-teal), #65beaf);
   background: light-dark(var(--workbench-soft), #10222a);
   color: light-dark(var(--workbench-ink), #c1d1da);
   font-size: .875rem;

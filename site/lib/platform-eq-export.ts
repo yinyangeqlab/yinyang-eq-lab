@@ -1,8 +1,10 @@
+import type { Point } from "./curves";
 import type { ChannelMatch } from "./channel-balance";
+import { filterResponse, interpolate } from "./eq-response";
 import { channelMatchIirPreset } from "./channel-match-export";
 import { peqCoefficients, response, type PeqFilter } from "./autoeq";
 import type { ChannelMatchPreset } from "./peq-preset";
-import { exportEasyEffects, exportPeq, type FinalizedVariant } from "./preference-finalize";
+import { exportEasyEffects, exportPeq, weightAt, type FinalizedVariant } from "./preference-finalize";
 
 export const EXPORT_CONTENTS = {
   main: "Main EQ only",
@@ -371,15 +373,80 @@ export function buildPlatformEq(selection: ExportSelection, basename: string) {
   };
 }
 
+type PairScore = { fit: FinalizedVariant; count: number; rms: number; mismatch: number; worstOctave: number };
+
+// Prefer a clear improvement across a frequency region when the cost to
+// the target fit is small. These are fit tolerances, not audibility thresholds.
+const MAX_TARGET_TRADEOFF_DB = 0.02;
+const MIN_OCTAVE_IMPROVEMENT_DB = 0.1;
+
+/**
+ * The automatic matcher adds one filter at a time without revisiting earlier bands.
+ * Score its prefixes on both measured ears, including device rounding and relative
+ * preamps. Only a single common level may be discarded when comparing shapes.
+ */
+function rankPlusPairs(fits: readonly FinalizedVariant[], match: ChannelMatch, preset: ChannelMatchPreset, target: Point[], mainLimit: number) {
+  const ears = preset.channels.map(quantize);
+  const grid = Array.from({ length: 2001 }, (_, i) => 20 * 1000 ** (i / 2000));
+  const octavePoints = Math.round(Math.log(2) / Math.log(grid[1] / grid[0])) + 1;
+  const weights = grid.map(weightAt);
+  const total = weights.reduce((sum, w) => sum + w, 0);
+  const goal = grid.map(interpolate(target));
+  const residuals = [match.leftPoints!, match.rightPoints!].map((points, side) => {
+    const level = (side ? match.rightLevelDb : match.leftLevelDb) ?? 0;
+    const measured = interpolate(points);
+    return grid.map((hz, i) => measured(hz) + level + ears[side].preampDb - goal[i]);
+  });
+  const candidates = fits.filter(fit => fit.filters.length && !platformEqIssue({
+    destination: "qudelix", model: "5k-plus", contents: "main", mainLimit, fit,
+  })).map(fit => {
+    const { filters } = quantize({ filters: fit.filters, preampDb: fit.preamp });
+    return { fit, gains: grid.map(filterResponse(filters, 48000)) };
+  });
+  const scores: PairScore[] = [];
+  const [left, right] = residuals;
+  const countLimit = Math.max(...ears.map(ear => ear.filters.length));
+  for (let count = 0; count <= countLimit; count++) {
+    if (count) ears.forEach((ear, side) => {
+      const filter = ear.filters[count - 1];
+      if (!filter) return;
+      const gain = filterResponse([filter], 48000);
+      grid.forEach((hz, i) => { residuals[side][i] += gain(hz); });
+    });
+    // Mean squared error across both ears = error of their mean + one quarter of the L/R mean square.
+    const center = left.map((db, i) => (db + right[i]) / 2);
+    const squaredGap = left.map((db, i) => (db - right[i]) ** 2);
+    const gapSquared = squaredGap.reduce((sum, value, i) => sum + weights[i] * value, 0) / total;
+    let octaveSum = 0;
+    let worstOctaveSum = 0;
+    for (let i = 0; i < squaredGap.length; i++) {
+      octaveSum += squaredGap[i];
+      if (i >= octavePoints) octaveSum -= squaredGap[i - octavePoints];
+      if (i >= octavePoints - 1) worstOctaveSum = Math.max(worstOctaveSum, octaveSum);
+    }
+    const worstOctave = Math.sqrt(worstOctaveSum / octavePoints);
+    for (const { fit, gains } of candidates) {
+      if (fit.filters.length + count > QUDELIX_PLUS_BANDS) continue;
+      const offset = center.reduce((sum, db, i) => sum + weights[i] * (db + gains[i]), 0) / total;
+      const error = center.reduce((sum, db, i) => sum + weights[i] * (db + gains[i] - offset) ** 2, 0) / total;
+      scores.push({ fit, count, rms: Math.sqrt(error + gapSquared / 4), mismatch: Math.sqrt(gapSquared), worstOctave });
+    }
+  }
+  return scores.sort((a, b) => a.rms - b.rms || a.mismatch - b.mismatch || a.count - b.count);
+}
+
+
 /** Both Qudelix files share a single allocation, including room for channel correction on the 5K Plus. */
-export function buildQuickQudelixExport({ preferred, ranked, match, limits, model, basename }: {
+export function buildQuickQudelixExport({ preferred, ranked, match, target, manual, limits, model, basename }: {
   preferred: FinalizedVariant;
+  target?: Point[];
+  manual?: boolean;
   ranked: readonly FinalizedVariant[];
   match?: ChannelMatch;
   limits: { mainBands: number; channelBands: number };
   model: QudelixModel;
   basename: string;
-}): { fit?: FinalizedVariant; mainFile?: EqExportFile; matchFile?: EqExportFile; issue?: string; matchIssue?: string } {
+}): { fit?: FinalizedVariant; mainFile?: EqExportFile; matchFile?: EqExportFile; score?: PairScore; balancePreferred?: boolean; issue?: string; matchIssue?: string } {
   let preset: ChannelMatchPreset | undefined;
   let matchIssue: string | undefined;
   if (match && !limits.channelBands) matchIssue = "Set the Channel Match limit above zero in Advanced tuning to export it.";
@@ -397,6 +464,32 @@ export function buildQuickQudelixExport({ preferred, ranked, match, limits, mode
     match: preset,
     mainLimit: limits.mainBands,
   };
+  if (model === "5k-plus" && preset && match && match.channelMatchMode !== "custom" && target?.length) {
+    const scores = rankPlusPairs(manual ? [preferred] : ranked, match, preset, target, limits.mainBands);
+    let issue: string | undefined;
+    let bestTarget: { fit: FinalizedVariant; mainFile: EqExportFile; matchFile: EqExportFile; score: PairScore } | undefined;
+    for (const score of scores) {
+      if (bestTarget) {
+        if (score.rms - bestTarget.score.rms > MAX_TARGET_TRADEOFF_DB) break;
+        if (score.mismatch >= bestTarget.score.mismatch ||
+          bestTarget.score.worstOctave - score.worstOctave < MIN_OCTAVE_IMPROVEMENT_DB) continue;
+      }
+      const { fit, count } = score;
+      const trim = (ear: ChannelMatchPreset["channels"][number]) => ({ ...ear, filters: ear.filters.slice(0, count) });
+      const pair: ChannelMatchPreset = { channels: [trim(preset.channels[0]), trim(preset.channels[1])] };
+      try {
+        const { files: [mainFile, matchFile] } = buildPlatformEq({ ...selection, fit, match: pair }, `${basename}-${fit.bands}band-${fit.method}`);
+        const result = { fit, mainFile, matchFile, score };
+        if (bestTarget) return { ...result, balancePreferred: true };
+        bestTarget = result;
+      } catch (reason) {
+        // Try the next closest allocation if a bank cannot supply the required headroom.
+        issue ??= reason instanceof Error ? reason.message : "Could not prepare the Qudelix files.";
+      }
+    }
+    if (bestTarget) return bestTarget;
+    return { issue: issue ?? platformEqIssue({ ...selection, contents: "main", fit: preferred }) ?? "No compatible Qudelix fit is available." };
+  }
   const fit = [preferred, ...ranked].find(candidate => !platformEqIssue({ ...selection, fit: candidate }));
   if (!fit) return { matchIssue, issue: platformEqIssue({ ...selection, fit: preferred }) ?? "No compatible Qudelix fit is available." };
   try {

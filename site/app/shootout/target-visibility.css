@@ -10,14 +10,13 @@
 .upload-form fieldset.target-visibility strong{color:var(--workbench-ink);font-size:14px}
 .upload-form fieldset.target-visibility small{color:var(--workbench-muted);font-size:12px;line-height:1.45}
 .upload-form .target-visibility-badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:rgba(140,240,224,.2);color:var(--workbench-teal-ink);font:800 10.5px/1.4 inherit;font-style:normal;letter-spacing:.08em;text-transform:uppercase;vertical-align:1px}
-.upload-form .target-visibility-summary{margin:2px 0 0;padding:8px 12px;border:1px solid var(--workbench-line);border-left-width:4px;border-radius:9px;background:light-dark(color-mix(in srgb, var(--workbench-soft) 25%, transparent), rgba(40,70,80,.25));color:var(--workbench-teal-ink);font-size:13px;line-height:1.45}
+.upload-form .target-visibility-summary{margin:2px 0 0;padding:8px 12px;border:1px solid var(--workbench-line);border-radius:9px;background:light-dark(color-mix(in srgb, var(--workbench-soft) 25%, transparent), rgba(40,70,80,.25));color:var(--workbench-teal-ink);font-size:13px;line-height:1.45}
 .upload-form .target-visibility-summary[data-choice=public]{border-color:var(--workbench-teal-edge);background:rgba(40,140,110,.18);color:var(--workbench-teal-ink)}
 
 .target-share-permission {
   max-width: 46ch;
   margin: 6px 0 8px;
   padding: 8px 10px;
-  border-inline-start: 2px solid var(--workbench-teal-edge);
   border-radius: 4px;
   background: var(--workbench-soft);
   color: var(--workbench-muted);

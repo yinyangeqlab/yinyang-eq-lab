@@ -22,10 +22,10 @@
 #tuning-page .pt-content[hidden] { display: none; }
 #tuning-page .pt-visually-hidden, .pt-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
-/* Buttons: pills with one height. The one that keeps your work is the only filled one. */
+/* Buttons use the same corners as the input fields. The one that keeps your work is the only filled one. */
 #tuning-page :is(.pt-btn, .pt-tool, .pt-instructions-button, .pt-axis-button, .pt-history button, .pt-chip-toggle, .pt-reset, .pt-match-formats button, .pt-download-button, .pt-finalize-button, .pt-import, .pt-fx-add button, .pt-loop-bounds button, .pt-zoom button, .pt-slot) {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--yy-space-2); flex: none;
-  min-height: 40px; padding: 0 var(--yy-space-4); border: 0; border-radius: var(--yy-radius-pill); background: var(--yy-glass-strong); color: var(--yy-text);
+  min-height: 40px; padding: 0 var(--yy-space-4); border: 0; border-radius: var(--yy-radius-sm); background: var(--yy-glass-strong); color: var(--yy-text);
   font: 600 var(--yy-text-sm) / 1.2 var(--yy-font); text-decoration: none; white-space: nowrap; cursor: pointer; transition: background var(--yy-fast) var(--yy-ease), color var(--yy-fast) var(--yy-ease);
 }
 #tuning-page :is(.pt-btn, .pt-tool, .pt-instructions-button, .pt-axis-button, .pt-history button, .pt-chip-toggle, .pt-reset, .pt-match-formats button, .pt-download-button, .pt-import, .pt-fx-add button, .pt-loop-bounds button, .pt-zoom button, .pt-slot):hover { background: color-mix(in srgb, var(--yy-accent) 20%, transparent); }
@@ -94,7 +94,7 @@
 #tuning-page .headphone-type-switch .headphone-type-active-shape, #tuning-page .headphone-type-switch button svg { display: none; }
 #tuning-page .sound-setup .measurement-picker .headphone-type-switch button { min-height: 34px; height: auto; border: 0; border-radius: var(--yy-radius-pill); background: none; box-shadow: none; clip-path: none; color: var(--yy-text-dim); font: 600 var(--yy-text-sm) / 1.2 var(--yy-font); text-shadow: none; }
 #tuning-page .sound-setup .measurement-picker .headphone-type-switch button:is([aria-pressed="true"], [aria-checked="true"], [data-active="true"]) { background: var(--yy-glass-strong); color: var(--yy-text); box-shadow: inset 0 0 0 1px var(--yy-line-strong); }
-#tuning-page .sound-setup .measurement-picker > .add-measurement-button { min-height: 40px; padding: 0 var(--yy-space-4); border: 0; border-radius: var(--yy-radius-pill); background: var(--yy-glass-strong); color: var(--yy-text); font: 600 var(--yy-text-sm) / 1.2 var(--yy-font); }
+#tuning-page .sound-setup .measurement-picker > .add-measurement-button { min-height: 40px; padding: 0 var(--yy-space-4); border: 0; border-radius: var(--yy-radius-sm); background: var(--yy-glass-strong); color: var(--yy-text); font: 600 var(--yy-text-sm) / 1.2 var(--yy-font); }
 #tuning-page .pt-headphones { padding: 0; background: none; }
 #tuning-page .pt-target-shortcuts, #tuning-page .pt-target-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-2); margin-block: var(--yy-space-2); }
 #tuning-page .pt-manager { margin-top: var(--yy-space-4); }
@@ -324,7 +324,7 @@
 #tuning-page :is(.pt-reset-dialog, .pt-instructions-dialog) { width: min(28rem, 100%); padding: var(--yy-space-6); border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-lg); background: var(--yy-menu); box-shadow: var(--yy-shadow); }
 #tuning-page .pt-reset-dialog p { margin-top: var(--yy-space-2); color: var(--yy-text-dim); }
 #tuning-page .pt-reset-actions { display: flex; flex-wrap: wrap; gap: var(--yy-space-2); margin-top: var(--yy-space-6); }
-#tuning-page .pt-reset-actions button { flex: 1 1 10rem; min-height: var(--yy-control); padding: 0 var(--yy-space-4); border: 0; border-radius: var(--yy-radius-pill); background: var(--yy-glass-strong); color: var(--yy-text); font: 600 var(--yy-text-md) / 1 var(--yy-font); cursor: pointer; }
+#tuning-page .pt-reset-actions button { flex: 0 1 auto; min-height: var(--yy-control); padding: 0 var(--yy-space-4); border: 0; border-radius: var(--yy-radius-sm); background: var(--yy-glass-strong); color: var(--yy-text); font: 600 var(--yy-text-md) / 1 var(--yy-font); cursor: pointer; }
 #tuning-page .pt-reset-actions .pt-reset-confirm { background: var(--yy-accent); color: var(--yy-accent-ink); }
 #tuning-page .pt-instructions-dialog { display: flex; flex-direction: column; width: min(56rem, 100%); max-height: min(54rem, calc(100dvh - 2rem)); padding: 0; overflow: hidden; }
 #tuning-page .pt-instructions-header { display: flex; align-items: start; justify-content: space-between; gap: var(--yy-space-4); padding: var(--yy-space-6) var(--yy-space-6) var(--yy-space-3); }
@@ -337,7 +337,7 @@
 #tuning-page .pt-guide :is(li, p) strong { color: var(--yy-text); }
 #tuning-page .pt-guide-examples > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--yy-space-2) var(--yy-space-6); }
 #tuning-page .pt-guide-index { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--yy-space-2); }
-#tuning-page .pt-guide-index button { min-height: 40px; padding: 0 var(--yy-space-4); border: 0; border-radius: var(--yy-radius-pill); background: var(--yy-glass-strong); color: var(--yy-text); font: 600 var(--yy-text-sm) / 1 var(--yy-font); cursor: pointer; }
+#tuning-page .pt-guide-index button { min-height: 40px; padding: 0 var(--yy-space-4); border: 0; border-radius: var(--yy-radius-sm); background: var(--yy-glass-strong); color: var(--yy-text); font: 600 var(--yy-text-sm) / 1 var(--yy-font); cursor: pointer; }
 #tuning-page .pt-guide-topics details { border-top: 1px solid var(--yy-line); scroll-margin-top: var(--yy-space-2); }
 #tuning-page .pt-guide-topics summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--yy-space-3); min-height: 48px; padding-block: var(--yy-space-3); cursor: pointer; }
 #tuning-page .pt-guide-topics summary span { color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
@@ -417,7 +417,7 @@
   #tuning-page .pt-now-line > .pt-player-note { white-space: normal; }
   #tuning-page .pt-strip-search { flex-basis: 100%; max-width: none; }
   #tuning-page .pt-loop-row .pt-zoom { margin-inline-start: 0; }
-  #tuning-page .pt-personal-exact-actions .pt-btn { flex: 1 1 10rem; }
+  #tuning-page .pt-personal-exact-actions .pt-btn { flex: 0 1 auto; }
 }
 @media (pointer: coarse), (max-width: 40rem) {
   #tuning-page :is(.pt-btn, .pt-tool, .pt-instructions-button, .pt-axis-button, .pt-history button, .pt-chip-toggle, .pt-zoom button, .pt-slot, .pt-compare button, .pt-view-switch button, .sound-mode button, .pt-link-button, .pt-fx-add button) { min-height: 44px; }
@@ -450,5 +450,5 @@ html[data-motion="reduced"] #tuning-page :is(.pt-tone-controls, .pt-filter-edito
 .pt-axis-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-1) var(--yy-space-4); margin-top: var(--yy-space-3); }
 .pt-axis-actions label { display: inline-flex; align-items: center; gap: var(--yy-space-2); min-height: 44px; }
 .pt-axis-actions input { width: 18px; height: 18px; accent-color: var(--yy-accent); }
-.pt-axis-actions button { min-height: 40px; padding: 0 var(--yy-space-4); border: 0; border-radius: var(--yy-radius-pill); background: var(--yy-glass-strong); color: var(--yy-text); font: 600 var(--yy-text-sm) / 1 var(--yy-font); cursor: pointer; }
+.pt-axis-actions button { min-height: 40px; padding: 0 var(--yy-space-4); border: 0; border-radius: var(--yy-radius-sm); background: var(--yy-glass-strong); color: var(--yy-text); font: 600 var(--yy-text-sm) / 1 var(--yy-font); cursor: pointer; }
 .pt-axis-panel :focus-visible { outline: 2px solid var(--yy-accent); outline-offset: 2px; }

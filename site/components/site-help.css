@@ -125,7 +125,7 @@
 .site-help-input-row input::placeholder { color: var(--help-muted); }
 .site-help-results { min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; padding: 4px; margin-inline: -4px; }
 .site-help-answer p { margin: 0 0 8px; }
-.site-help-status { padding: 8px 10px; border-inline-start: 2px solid var(--help-accent); background: var(--help-input); }
+.site-help-status { padding: 8px 10px; background: var(--help-input); }
 .site-help-actions :is(button, a), .site-help-input-row button {
   display: inline-flex;
   align-items: center;

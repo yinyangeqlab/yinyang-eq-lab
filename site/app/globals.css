@@ -210,7 +210,7 @@ h1 { font-size: clamp(36px, 5vw, 62px); letter-spacing: -.055em; margin: 0 0 10p
 .drop-zone { margin-top: 9px; display: flex; align-items: center; flex-direction: column; gap: 7px; border: 1px dashed #447287; border-radius: 6px; padding: 28px; color: #5dd9cb; font-size: 28px; cursor: pointer; }
 .drop-zone strong { color: #dff5f2; font-size: 14px; }
 .drop-zone small { color: #809cad; font-size: 11px; }
-.upload-form .primary { width: 100%; }
+.upload-form .primary { width: fit-content; max-width: 100%; justify-self: start; }
 .format-card h2 { font-size: 26px; margin: 15px 0; }
 .format-card p { color: #93aabd; font-size: 13px; line-height: 1.65; }
 .format-card pre { color: #67d9cb; background: #050505; border: 1px solid #284454; padding: 20px; border-radius: 6px; line-height: 1.8; overflow: auto; font-size: 12px; }
@@ -297,7 +297,7 @@ footer span:first-child { color: #8da9b7; font-weight: 800; letter-spacing: .12e
 .card-bottom { min-height:103px; }
 .vote-zone { margin-top:auto; padding:35px 23px 27px; border-top:1px solid #262626; display:flex; flex-direction:column; align-items:center; gap:15px; }
 .vote-zone span { color:#8099a9; font-size:10px; font-weight:800; letter-spacing:.16em; }
-.vote-zone .vote-button { width:min(100%,180px); min-height:42px; border:0; border-radius:999px; background:#55d5c5; color:#092329; font-weight:800; font-size:14px; line-height:1; box-shadow:0 4px 12px rgba(0,0,0,.12); }
+.vote-zone .vote-button { width:min(100%,180px); min-height:42px; border:0; border-radius:10px; background:#55d5c5; color:#092329; font-weight:800; font-size:14px; line-height:1; box-shadow:0 4px 12px rgba(0,0,0,.12); }
 .card:nth-child(2) .vote-zone .vote-button { background:#e7b46d; }
 .vote-zone .vote-button:focus-visible, .spoiler-toggle:focus-visible { outline:3px solid #fff; outline-offset:3px; }
 @media(max-width:780px) { .card-bottom { min-height:0; } .vote-zone { padding-top:32px; } }
@@ -330,7 +330,7 @@ footer span:first-child { color: #8da9b7; font-weight: 800; letter-spacing: .12e
 .shootout-content .card-bottom small { margin-top:2px; }
 .shootout-content .card-actions .listen-button { padding:8px 11px; min-height:36px; }
 .shootout-content .vote-zone { padding:12px; }
-.shootout-content .vote-zone .vote-button { width:min(100%,180px); min-height:42px; font-size:14px; line-height:1; border-radius:999px; }
+.shootout-content .vote-zone .vote-button { width:min(100%,180px); min-height:42px; font-size:14px; line-height:1; border-radius:10px; }
 .shootout-content .music-panel { margin:9px 0 0; }
 .shootout-content .music-header { margin-bottom:8px; }
 .shootout-content .music-header p,
@@ -387,7 +387,7 @@ footer span:first-child { color: #8da9b7; font-weight: 800; letter-spacing: .12e
   gap:8px;
   min-height:38px;
   padding:6px 14px;
-  border-radius:11px 4px 11px 4px;
+  border-radius:10px;
   font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
   font-size:14px;
   font-weight:800;
@@ -478,7 +478,7 @@ button:disabled { opacity:.46; cursor:not-allowed; box-shadow:none; }
 .shootout-controls button:not(:disabled):hover { transform:translateY(-1px); }
 .shootout-controls .single-listen { flex:none; min-width:88px; padding:8px 13px; border:1px solid var(--workbench-teal-edge); border-radius:8px; background:var(--workbench-soft); color:var(--workbench-teal-ink); }
 .shootout-controls .single-listen:hover { background:var(--workbench-selected); box-shadow:0 0 13px #64d9c255; }
-.shootout-content .shootout-controls .randomize-button { flex:none; display:flex; align-items:center; gap:6px; min-width:0; padding:5px 11px; border:1px solid var(--workbench-violet-edge); border-radius:999px; letter-spacing:0; }
+.shootout-content .shootout-controls .randomize-button { flex:none; display:flex; align-items:center; gap:6px; min-width:0; padding:5px 11px; border:1px solid var(--workbench-violet-edge); border-radius:10px; letter-spacing:0; }
 .shootout-content .shootout-controls .randomize-button .action-icon { font-size:22px; line-height:1; }
 .shootout-content .shootout-controls .randomize-button:hover { background:var(--workbench-soft); border-color:var(--workbench-violet-edge); box-shadow:0 0 13px #d896cf55; }
 .listen-card { cursor:pointer; outline:none; transition:border-color .16s ease, box-shadow .16s ease; }
@@ -887,7 +887,7 @@ button:disabled { opacity:.46; cursor:not-allowed; box-shadow:none; }
 .shootout-content .shootout-heading-aside .loudness-lock-status small { font-size:9px;font-weight:400;letter-spacing:.02em; }
 .shootout-view[data-mode="open"] .listen-progress { display:none; }
 .shootout-content .measurement-picker label { color:var(--workbench-teal); font-size:12px; font-weight:800; }
-.shootout-content .measurement-picker select { border:0; border-radius:5px; background:var(--workbench-soft); color:var(--workbench-ink); font-size:14px; font-weight:800; box-shadow:inset 3px 0 #63c6e7; color-scheme:inherit; }
+.shootout-content .measurement-picker select { border:0; border-radius:5px; background:var(--workbench-soft); color:var(--workbench-ink); font-size:14px; font-weight:800; color-scheme:inherit; }
 .shootout-content .measurement-picker select:focus-visible { outline:2px solid var(--workbench-teal); outline-offset:2px; }
 
 /* Compact headphone chooser: type is the research cohort, measurement tunes playback. */
@@ -915,7 +915,6 @@ button:disabled { opacity:.46; cursor:not-allowed; box-shadow:none; }
 .measurement-picker .headphone-search-results>strong:first-child { padding-top:6px; }
 .measurement-picker .headphone-search-results>button,.measurement-picker .headphone-search-results .saved-search-row>button:first-child { display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-width:0;min-height:44px;margin:0;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:var(--workbench-ink);font:inherit;text-align:left;box-shadow:none;cursor:pointer; }
 .measurement-picker .headphone-search-results>button:hover,.measurement-picker .headphone-search-results .saved-search-row>button:first-child:hover { background:var(--workbench-soft); }
-.measurement-picker .headphone-search-results>button[aria-pressed=true],.measurement-picker .headphone-search-results .saved-search-row>button:first-child[aria-pressed=true] { background:var(--workbench-soft);box-shadow:inset 3px 0 0 var(--workbench-teal); }
 .measurement-picker .headphone-search-results button:disabled { opacity:.55;cursor:progress; }
 .measurement-picker .headphone-search-results button:focus-visible { outline:2px solid var(--workbench-teal);outline-offset:-2px; }
 .measurement-picker .headphone-search-results b { display:block;max-width:100%;font-size:14px;font-weight:650;line-height:1.3;color:inherit;overflow-wrap:anywhere; }
@@ -926,8 +925,8 @@ button:disabled { opacity:.46; cursor:not-allowed; box-shadow:none; }
 .measurement-picker .headphone-search-results .saved-search-row:hover { background:var(--workbench-soft); }
 .measurement-picker .headphone-search-results .saved-search-row>button:first-child { flex:1 1 auto; }
 .measurement-picker .headphone-search-results .saved-search-row>button:first-child:hover { background:transparent; }
-.measurement-picker .headphone-search-results .saved-search-row:has(>button[aria-pressed=true]) { background:var(--workbench-soft);box-shadow:inset 3px 0 0 var(--workbench-teal); }
-.measurement-picker .headphone-search-results .saved-search-row>button:first-child[aria-pressed=true] { background:transparent;box-shadow:none; }
+.measurement-picker .headphone-search-results .saved-search-row:has(>button[aria-pressed=true]) { background:var(--workbench-soft); }
+.measurement-picker .headphone-search-results .saved-search-row b svg { display:inline-block;margin-inline-start:6px;vertical-align:middle;color:var(--workbench-teal-ink); }
 .measurement-picker .headphone-search-results .saved-search-row .search-row-action { flex:none;display:grid;place-items:center;width:36px;height:36px;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:8px;background:transparent;color:var(--workbench-muted);font-size:17px;line-height:1;box-shadow:none;cursor:pointer; }
 .measurement-picker .headphone-search-results .saved-search-row .search-row-action:hover { background:var(--workbench-surface);color:var(--workbench-ink); }
 .measurement-picker .headphone-search-results .saved-search-row .search-row-action svg { display:block;flex:none; }
@@ -940,7 +939,7 @@ button:disabled { opacity:.46; cursor:not-allowed; box-shadow:none; }
 :is(.measurement-picker,.quick-picker,.measurement-collection,.private-list) dialog.measurement-remove-dialog h2 { margin:0 0 8px;color:inherit;font:700 1.125rem/1.25 var(--yy-font,system-ui,sans-serif);letter-spacing:0;text-transform:none;overflow-wrap:anywhere; }
 :is(.measurement-picker,.quick-picker,.measurement-collection,.private-list) dialog.measurement-remove-dialog p { display:block;margin:0 0 18px;color:var(--yy-text-dim,var(--workbench-muted));font-size:.875rem;line-height:1.5; }
 :is(.measurement-picker,.quick-picker,.measurement-collection,.private-list) dialog.measurement-remove-dialog .measurement-remove-actions { display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px; }
-:is(.measurement-picker,.quick-picker,.measurement-collection,.private-list) dialog.measurement-remove-dialog .measurement-remove-actions button { width:auto;min-width:0;min-height:44px;margin:0;padding:0 18px;border:1px solid var(--yy-line-strong,var(--workbench-line));border-radius:999px;background:transparent;color:var(--yy-text,var(--workbench-ink));font:600 .875rem/1 var(--yy-font,system-ui,sans-serif);box-shadow:none;cursor:pointer; }
+:is(.measurement-picker,.quick-picker,.measurement-collection,.private-list) dialog.measurement-remove-dialog .measurement-remove-actions button { width:auto;min-width:0;min-height:44px;margin:0;padding:0 18px;border:1px solid var(--yy-line-strong,var(--workbench-line));border-radius:10px;background:transparent;color:var(--yy-text,var(--workbench-ink));font:600 .875rem/1 var(--yy-font,system-ui,sans-serif);box-shadow:none;cursor:pointer; }
 :is(.measurement-picker,.quick-picker,.measurement-collection,.private-list) dialog.measurement-remove-dialog .measurement-remove-actions button:hover { background:var(--yy-glass-strong,var(--workbench-soft)); }
 :is(.measurement-picker,.quick-picker,.measurement-collection,.private-list) dialog.measurement-remove-dialog .measurement-remove-actions button[data-danger] { border-color:var(--yy-danger,#ff8a8a);color:var(--yy-danger,#ff8a8a); }
 :is(.measurement-picker,.quick-picker,.measurement-collection,.private-list) dialog.measurement-remove-dialog .measurement-remove-actions button[data-danger]:hover { background:color-mix(in srgb,var(--yy-danger,#ff8a8a) 14%,transparent); }
@@ -1673,7 +1672,7 @@ button:disabled { opacity:.46; cursor:not-allowed; box-shadow:none; }
   .upload-form .channel-match-settings>p{clear:both}
   .upload-form .primary{height:auto;min-height:50px;padding:12px;font-size:14px;white-space:normal;line-height:1.3}
   .upload-form input[type=file]{max-width:100%;font-size:11px}
-  .shootout-content .measurement-picker .add-measurement-button{width:100%;min-width:0;max-width:100%;white-space:normal;line-height:1.2;text-align:left}
+  .shootout-content .measurement-picker .add-measurement-button{width:fit-content;min-width:0;max-width:100%;white-space:normal;line-height:1.2;text-align:left}
 }
 @media(max-width:360px){
   .topbar .owner-link,.topbar .vote-data-review-link{font-size:10px;letter-spacing:0;white-space:nowrap}
@@ -2084,7 +2083,7 @@ button:disabled { opacity:.46; cursor:not-allowed; box-shadow:none; }
     padding-inline:max(28px,calc((100% - 1600px)/2 + 28px));
   }
 }
-@media(max-width:520px) { .shootout-content .shootout-controls .continue-button { width:100%; min-width:0; justify-content:space-between; margin:5px 0 0; padding-left:16px; } }
+@media(max-width:520px) { .shootout-content .shootout-controls .continue-button { max-width:100%; min-width:0; margin-top:5px; } }
 @media(prefers-reduced-motion:reduce) {
  .shootout-content .shootout-controls .continue-button,.shootout-content .continue-arrow { transition:none; }
  .shootout-content .shootout-controls .continue-button:hover:not(:disabled),.shootout-content .continue-button:hover:not(:disabled) .continue-arrow { transform:none; }

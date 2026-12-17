@@ -20,7 +20,7 @@ import { PERSONAL_AREA_TITLE } from "@/lib/personal-area";
 import { buildQuickQudelixExport, EXPORT_DESTINATIONS, supportsContents, type EqExportFile, type ExportDestination, type QudelixModel } from "@/lib/platform-eq-export";
 import { levelMatchedExportFit, type FinalizedVariant } from "@/lib/preference-finalize";
 import { FIRST_TARGET_ID } from "@/lib/tuning-target-options";
-import type { EqDeviceLimits } from "@/lib/use-generated-eq-results";
+import { quickPlusLimits, type EqDeviceLimits } from "@/lib/use-generated-eq-results";
 import { BANDS, SHORT_REGION } from "./regions";
 import { TargetSetup, type TargetStart } from "./tuning-baseline-picker";
 import "./quick-autoeq.css";
@@ -69,16 +69,27 @@ function QuickGraph({ curves, working }: { curves: Curves | null; working: React
   useEffect(() => {
     const node = box.current;
     if (!node) return;
-    const observer = new ResizeObserver(() => { if (node.clientWidth && node.clientHeight) setSize({ width: node.clientWidth, height: node.clientHeight }); });
+    // Size the viewBox in units of the graph's 13px type, so larger text also gets more space between ticks.
+    const observer = new ResizeObserver(() => {
+      if (!node.clientWidth || !node.clientHeight) return;
+      const scale = parseFloat(getComputedStyle(node).fontSize) / 13;
+      setSize({ width: node.clientWidth / scale, height: node.clientHeight / scale });
+    });
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  const narrow = width < 520, shown = ORDER.filter(key => curves?.[key]?.length);
+  const narrow = width < 520, stagger = width < 375, shown = ORDER.filter(key => curves?.[key]?.length);
   const levels = shown.flatMap(key => inRange(curves![key]!).map(([, db]) => db));
   // At least 30 dB tall, so a small difference never looks like a big one.
   const high = Math.ceil(Math.max(90, ...levels) / 5) * 5, low = Math.max(high - 60, Math.floor(Math.min(60, ...levels) / 5) * 5);
   const reach = Math.max(6, Math.ceil(Math.max(0, ...inRange(curves?.change ?? []).map(([, db]) => Math.abs(db))) / 3) * 3);
-  const left = 40, right = width - 12, top = 26, bottom = height - 22;
+  const left = 40, right = width - 12, top = stagger ? 40 : 26, bottom = height - 22;
+  const frequencyTicks = TICKS.filter(([hz]) => {
+    if (hz === 500 || hz === 10000) return !narrow;
+    if (hz === 5000) return width >= 285;
+    if (hz === 100) return width >= 200;
+    return true;
+  });
   const stripHeight = Math.round((bottom - top) * .24), plotBottom = bottom - stripHeight - 30, stripTop = bottom - stripHeight, zero = stripTop + stripHeight / 2;
   const x = (hz: number) => left + (right - left) * Math.log(hz / 20) / Math.log(1000);
   const y = (db: number) => top + (plotBottom - top) * (high - db) / (high - low);
@@ -94,19 +105,22 @@ function QuickGraph({ curves, working }: { curves: Curves | null; working: React
           <linearGradient id="qa-colors" gradientUnits="userSpaceOnUse" x1={left} x2={right} y1="0" y2="0">{BANDS.map(band => <stop key={band.name} offset={(x(Math.sqrt(band.low * Math.min(20000, band.high))) - left) / (right - left)} stopColor={graphColor(band.color, band.lightColor)}/>)}</linearGradient>
           <clipPath id="qa-clip"><rect x={left} y={top} width={right - left} height={Math.max(0, plotBottom - top)}/></clipPath>
         </defs>
-        {BANDS.map(band => { const from = x(band.low), to = x(Math.min(20000, band.high)); return <g key={band.name}>
+        {BANDS.map((band, i) => { const from = x(band.low), to = x(Math.min(20000, band.high));
+          const showLabel = width >= 235 || i % 2 === 1;
+          const upperRow = stagger && (width < 235 ? i === 3 : i % 2 === 0);
+          return <g key={band.name}>
           {band.low > 20 && <line x1={from} x2={from} y1={top} y2={bottom} className="qa-grid"/>}
-          <text className="qa-region" x={(from + to) / 2} y={top - 10} textAnchor="middle" style={{ fill: graphColor(band.color, band.lightColor) }}>{narrow ? SHORT_REGION[band.name] ?? band.name : band.name}</text></g>; })}
+          {showLabel && <text className="qa-region" x={(from + to) / 2} y={top - (upperRow ? 24 : 10)} textAnchor="middle" style={{ fill: graphColor(band.color, band.lightColor) }}>{narrow ? SHORT_REGION[band.name] ?? band.name : band.name}</text>}</g>; })}
         {ticks.map(db => <g key={db}><line x1={left} x2={right} y1={y(db)} y2={y(db)} className="qa-grid"/><text x={left - 7} y={y(db) + 4} textAnchor="end">{db}</text></g>)}
-        {TICKS.filter(([hz]) => !narrow || hz !== 500 && hz !== 10000).map(([hz, label]) => <text key={hz} x={x(hz)} y={bottom + 18} textAnchor={hz === 20 ? "start" : hz === 20000 ? "end" : "middle"}>{label}{hz === 20000 ? " Hz" : ""}</text>)}
+        {frequencyTicks.map(([hz, label]) => <text key={hz} x={x(hz)} y={bottom + 18} textAnchor={hz === 20 ? "start" : hz === 20000 ? "end" : "middle"}>{label}{hz === 20000 ? " Hz" : ""}</text>)}
         <text x={left + 6} y={top + 16}>dB</text>
         <g clipPath="url(#qa-clip)">{shown.map(key => <path key={key} className={`qa-line qa-line-${key}`} d={path(curves![key]!, y)} pathLength={key === "after" ? 1 : undefined} fill="none" stroke={CURVES[key].color} strokeWidth={CURVES[key].width} strokeDasharray={CURVES[key].dash} strokeLinecap="round" strokeLinejoin="round"/>)}</g>
-        <text x={left} y={stripTop - 8} className="qa-strip-title">{narrow ? "What AutoEQ changes" : "What AutoEQ turns up and down"}</text>
+        <text x={left} y={stripTop - 8} className="qa-strip-title">{width < 200 ? "EQ change" : narrow ? "What AutoEQ changes" : "What AutoEQ turns up and down"}</text>
         <line x1={left} x2={right} y1={zero} y2={zero} className="qa-zero"/>
         {[reach, 0, -reach].map(db => <text key={db} x={left - 7} y={change(db) + (db > 0 ? 8 : db < 0 ? 0 : 4)} textAnchor="end">{db > 0 ? "+" : db < 0 ? "−" : ""}{Math.abs(db)}</text>)}
         {changeLine && <><path d={`${changeLine}L${right} ${zero}L${left} ${zero}Z`} fill="url(#qa-colors)" fillOpacity=".35"/><path d={changeLine} fill="none" stroke="url(#qa-colors)" strokeWidth="2"/></>}
       </svg>
-      {!shown.length && <p className="qa-empty">Choose your headphones to see how they sound now</p>}
+      {!shown.length && <p className="qa-empty">Choose your headphones to see their response</p>}
       {working}
     </div>
     <ul className="qa-legend">{shown.map(key => <li key={key}><svg width="34" height="8" aria-hidden="true">
@@ -120,15 +134,15 @@ const MAIN_NAME = "quick-autoeq";
 /** Plain TXT formats hold one EQ for both ears, so their Channel Match comes as an Equalizer APO TXT, which keeps the two sides. */
 const matchFormat = (destination: ExportDestination): ExportDestination => supportsContents(destination, "match") ? destination : "equalizerapo";
 /** Qudelix's Main EQ and Channel Match files are two banks of one preset. */
-function QuickSave({ fit, ranked, result, onSave, onDownload, disclosure }: { fit: FinalizedVariant; ranked: FinalizedVariant[]; result: Result; onSave: Props["onSave"]; onDownload: Props["onDownload"]; disclosure: string }) {
+function QuickSave({ fit, qudelix, onDevice, result, onSave, onDownload, disclosure }: {
+  fit: FinalizedVariant; qudelix?: ReturnType<typeof buildQuickQudelixExport>; onDevice: (model?: QudelixModel) => void;
+  result: Result; onSave: Props["onSave"]; onDownload: Props["onDownload"]; disclosure: string;
+}) {
   const { match, limits, headphones, targetName } = result, id = useId();
   const eq = useEqExport({ basename: `${MAIN_NAME}-${fit.bands}band-${fit.method}`, fit, match, limits, onRecordedDownload: onDownload, start: { contents: "main", destination: "equalizerapo" } });
   const { destination, model } = eq;
   const canOpenPhoneEq = useAndroidShare();
   const pair = useEqExport({ basename: MAIN_NAME, match: destination === "qudelix" ? undefined : match, limits, start: { contents: "match", destination: "equalizerapo" } });
-  const qudelix = useMemo(() => destination === "qudelix"
-    ? buildQuickQudelixExport({ preferred: fit, ranked, match, limits, model, basename: MAIN_NAME })
-    : undefined, [destination, fit, ranked, match, limits, model]);
   const phone = destination === "phone-eq" || destination === "qudelix";
   const saveFit = qudelix?.fit ?? fit;
   const saved = result.isSaved(saveFit);
@@ -136,6 +150,7 @@ function QuickSave({ fit, ranked, result, onSave, onDownload, disclosure }: { fi
   const matchIssue = !match ? "Channel Match needs a left and a right measurement. Choose Change, then add both files."
     : qudelix ? qudelix.matchIssue ?? qudelix.issue : pair.issue;
   function chooseFormat(next: ExportDestination) {
+    onDevice(next === "qudelix" ? model : undefined);
     eq.setDestination(next);
     pair.setDestination(matchFormat(next));
   }
@@ -155,8 +170,8 @@ function QuickSave({ fit, ranked, result, onSave, onDownload, disclosure }: { fi
       {(Object.entries(EXPORT_DESTINATIONS) as [ExportDestination, string][]).map(([value, name]) => <option key={value} value={value}>{value === "qudelix" ? "YYEQ 5K (Qudelix hardware)" : value === "phone-eq" ? "YYEQ PhoneEQ (Android system EQ)" : name}</option>)}
     </select></label>
     {qudelix && <>
-      <label className="qa-field"><span>Model</span><select value={model} onChange={event => eq.setModel(event.target.value as QudelixModel)}><option value="5k">Qudelix 5K</option><option value="5k-plus">Qudelix 5K Plus</option></select></label>
-      <p className="qa-note">Use these files in <strong>YYEQ 5K</strong> for your Qudelix. For system-wide Android EQ, choose <strong>YYEQ PhoneEQ</strong> above.</p>
+      <label className="qa-field"><span>Model</span><select value={model} onChange={event => { const next = event.target.value as QudelixModel; eq.setModel(next); onDevice(next); }}><option value="5k">Qudelix 5K</option><option value="5k-plus">Qudelix 5K Plus</option></select></label>
+      {!qudelix.score && <p className="qa-note">Use these files in <strong>YYEQ 5K</strong> for your Qudelix. For system-wide Android EQ, choose <strong>YYEQ PhoneEQ</strong> above.</p>}
       {qudelix.fit && qudelix.fit !== fit && <p className="qa-note">This export uses the best compatible {qudelix.fit.filters.length}-band fit for the selected model{qudelix.matchFile ? " with room for Channel Match" : ""}.</p>}
     </>}
     <div className="qa-actions">
@@ -164,6 +179,7 @@ function QuickSave({ fit, ranked, result, onSave, onDownload, disclosure }: { fi
       <button type="button" className="pt-btn" disabled={!!matchIssue} aria-describedby={`${id}-match`} onClick={downloadMatch}><Download size={18} aria-hidden="true"/>Download Channel Match</button>
     </div>
     <p className="qa-note" id={`${id}-match`}>{matchIssue ? matchIssue
+      : qudelix?.score ? <>Import both files in <strong>YYEQ 5K</strong>. USR holds {Math.min(10, fit.filters.length)} Main filters. SPK holds {fit.filters.length > 10 && <>the other {fit.filters.length - 10} Main filters and </>}{qudelix.score.count} matching filters per ear.</>
       : qudelix ? <>Import the EQ into <strong>Main EQ (USR)</strong> and Channel Match into <strong>Channel Match (SPK)</strong>. Use both files for this fit.</>
       : destination === "phone-eq" ? <>Use <strong>Open in PhoneEQ</strong> to send the EQ and Channel Match together as one preset{canOpenPhoneEq ? "." : " from your Android phone."}</>
       : supportsContents(destination, "match") ? <><strong>Channel Match</strong> evens out your left and right sides. Use it alongside the EQ.</>
@@ -180,6 +196,7 @@ function QuickSave({ fit, ranked, result, onSave, onDownload, disclosure }: { fi
     </div>)}
     {phone && <PhoneAppStatus app={destination} saved={!!saved}/>}
     <details className="qa-more"><summary>How to use these files, and what is kept</summary>
+      {qudelix?.score && <p>The 5K Plus has 30 slots per ear. We compare both ears with the target at 48 kHz after rounding the filters. Both ears share one volume adjustment. The scores show RMS error in dB. The first 10 Main filters go in USR. Any remaining Main filters go in both sides of SPK alongside Channel Match.</p>}
       <p id={`${id}-help`}>{eq.help ?? "Import this TXT in your EQ app."}</p>
       <p>Saving puts the EQ in {PERSONAL_AREA_TITLE} in this browser. If you turned on <a href="/account-sync">Sync</a>, your other devices get it too.</p>
       <p>{disclosure}</p>
@@ -190,10 +207,10 @@ function QuickSave({ fit, ranked, result, onSave, onDownload, disclosure }: { fi
 function OtherFits({ fits, best, chosen, limit, onPick }: { fits: FinalizedVariant[]; best: FinalizedVariant; chosen: FinalizedVariant; limit: number; onPick: Props["onPick"] }) {
   const closest = fits[0].rms, furthest = Math.max(closest + .5, ...fits.map(fit => fit.rms));
   return <details className="qa-fits"><summary>Compare all {fits.length} fits</summary>
-    <p className="qa-note">Each one aims for the same sound with a different method or number of filters. A lower number is closer to the target. The best fit is the closest one your {limit}-filter limit allows.</p>
+    <p className="qa-note">These scores compare Main EQ alone, before device rounding and Channel Match. Your Main EQ limit is {limit} filters.</p>
     <div role="group" aria-label="All fits">{FIT_BANDS.map(bands => <div key={bands} className="qa-fit-group"><h3>{bands} bands</h3>{fits.filter(fit => fit.bands === bands).map(fit =>
       <button type="button" key={candidateKey(fit)} aria-pressed={candidateKey(fit) === candidateKey(chosen)} onClick={() => onPick(fit)}>
-        <span>{fitterLabel(fit).split(" · ").slice(0, -1).join(" · ")}{candidateKey(fit) === candidateKey(best) && <b>Best fit</b>}{isPeqdbMethod(fit.method) && fit.engine !== "peqdb" && <small>Backup method used</small>}</span>
+        <span>{fitterLabel(fit).split(" · ").slice(0, -1).join(" · ")}{candidateKey(fit) === candidateKey(best) && <b>Best Main EQ</b>}{isPeqdbMethod(fit.method) && fit.engine !== "peqdb" && <small>Backup method used</small>}</span>
         <i aria-hidden="true" style={{ inlineSize: `${Math.round(100 * fit.rms / furthest)}%` }}/><em>{fit.rms.toFixed(2)} dB</em>
       </button>)}</div>)}</div>
   </details>;
@@ -217,31 +234,52 @@ export default function QuickAutoEq({ ready, headphones, targetId, busy, progres
     return () => request.abort();
   }, [measurement, target]);
   const previewed = preview?.measurement === measurement && preview?.target === target ? preview : null;
-  const ranked = useMemo(() => result && rankQuickFits(result.variants, result.raw, result.target, result.limits.mainBands), [result]);
-  const chosen = ranked && (ranked.fits.find(fit => fit.method === result!.fitter.method && fit.bands === result!.fitter.bands) ?? ranked.best);
+  const { variants, raw, target: goal, limits: savedLimits, match } = result ?? {};
+  const [device, setDevice] = useState<QudelixModel>();
+  const limits = device === "5k-plus" && savedLimits && match && match.channelMatchMode !== "custom"
+    ? quickPlusLimits(savedLimits) : savedLimits;
+  const ranked = useMemo(() => variants && raw && goal && limits && rankQuickFits(variants, raw, goal, limits.mainBands),
+    [variants, raw, goal, limits]);
+  const [manualKey, setManualKey] = useState<string>();
+  const manual = manualKey ? ranked?.fits.find(fit => candidateKey(fit) === manualKey) : undefined;
+  const preferred = manual ?? ranked?.best;
+  const qudelix = useMemo(() => device && ranked && preferred && limits
+    ? buildQuickQudelixExport({ preferred, ranked: ranked.fits, manual: !!manual, target: goal, match, limits, model: device, basename: MAIN_NAME })
+    : undefined, [device, ranked, preferred, manual, goal, match, limits]);
+  const score = qudelix?.score;
+  const chosen = score?.fit ?? preferred;
+  // Selecting a model can also change the Main fit. Keep the editor's audition on the displayed method and size.
+  useEffect(() => {
+    if (chosen && result && (chosen.method !== result.fitter.method || chosen.bands !== result.fitter.bands)) onPick(chosen);
+  }, [chosen, result, onPick]);
   const curves = useMemo<Curves | null>(() => result && chosen ? curvesFor(result.raw, result.target, chosen.filters)
     : measurement?.points.length ? curvesFor(measurement.points, target?.points, previewed?.filters) : null, [result, chosen, measurement, target, previewed]);
-  const before = useMemo(() => result ? levelMatchedExportFit(result.raw, result.target, []).rms : 0, [result]);
+  const before = useMemo(() => raw && goal ? levelMatchedExportFit(raw, goal, []).rms : 0, [raw, goal]);
   const heading = useRef<HTMLHeadingElement>(null), done = !!result;
   useEffect(() => { if (done) heading.current?.focus({ preventScroll: true }); }, [done]);
   const fitting = !result && !!measurement && !!target && !previewed;
   return <div className="pt-content qa-page">
     <header className="qa-top">
       <h1>Quick AutoEQ</h1>
-      <p>AutoEQ matches your headphones to the sound you choose.</p>
+      <p>{result ? "Listen with or without EQ." : "AutoEQ matches your headphones to the sound you choose."}</p>
       {result && compare}
     </header>
     <div className="qa-body">
       <QuickGraph curves={curves} working={busy ? <div className="pt-generating" role="status"><span>Generating AutoEQ · fit {Math.min(progress + 1, WEB_FIT_CANDIDATE_COUNT)} of {WEB_FIT_CANDIDATE_COUNT}</span><progress className="pt-finalize-progress" max={WEB_FIT_CANDIDATE_COUNT} value={progress} aria-label="Generating AutoEQ"/></div>
         : fitting ? <div className="pt-generating" role="status"><span>Drawing your AutoEQ…</span><i aria-hidden="true"/></div> : null}/>
       <section className="qa-panel" aria-label={result ? "Your AutoEQ" : "Set up AutoEQ"}>
-        {result && ranked && chosen ? <div className="qa-result">
+        {result && ranked && chosen && limits ? <div className="qa-result">
           <h2 ref={heading} tabIndex={-1}>Your AutoEQ is ready</h2>
-          <p className="qa-pair"><strong>{result.headphones}</strong> matched to <strong>{result.targetName}</strong> <button type="button" className="pt-link-button" onClick={onChange}>Change</button></p>
-          <p className="qa-fit"><strong>{candidateKey(chosen) === candidateKey(ranked.best) ? "Best fit" : "Your pick"}</strong> {fitterLabel(chosen)}. Typical distance from the target: {before.toFixed(1)} dB before, <b>{chosen.rms.toFixed(2)} dB with AutoEQ</b>.
-            {candidateKey(chosen) !== candidateKey(ranked.best) && <> <button type="button" className="pt-link-button" onClick={() => onPick(ranked.best)}>Back to best fit</button></>}</p>
-          <QuickSave key={result.match ? "match" : "main"} fit={chosen} ranked={ranked.fits} result={result} onSave={onSave} onDownload={onDownload} disclosure={disclosure}/>
-          <OtherFits fits={ranked.fits} best={ranked.best} chosen={chosen} limit={result.limits.mainBands} onPick={onPick}/>
+          <p className="qa-pair"><strong>{result.headphones}</strong> matched to <strong>{result.targetName}</strong> <button type="button" className="pt-link-button" onClick={() => { setDevice(undefined); setManualKey(undefined); onChange(); }}>Change</button></p>
+          <p className="qa-fit" role="status">
+            <strong>{manual ? "Your pick" : qudelix?.balancePreferred ? "Better channel balance" : score ? "Best 5K Plus fit" : "Best fit"}</strong> ·{" "}
+            {score ? <>{chosen.filters.length} Main + {score.count} Channel Match filters per ear.{" "}
+              <b>{score.rms.toFixed(2)} dB</b> from target · {score.mismatch.toFixed(2)} dB between ears.</>
+              : <>{fitterLabel(chosen)}. Typical distance from the target: {before.toFixed(1)} dB before, <b>{chosen.rms.toFixed(2)} dB with AutoEQ</b>.</>}
+            {manual && <> <button type="button" className="pt-link-button" onClick={() => setManualKey(undefined)}>Back to best fit</button></>}
+          </p>
+          <QuickSave key={result.match ? "match" : "main"} fit={chosen} qudelix={qudelix} onDevice={setDevice} result={result} onSave={onSave} onDownload={onDownload} disclosure={disclosure}/>
+          <OtherFits fits={ranked.fits} best={ranked.best} chosen={chosen} limit={limits.mainBands} onPick={fit => setManualKey(candidateKey(fit))}/>
           <Link href={advancedHref} prefetch={false} className="pt-btn qa-adjust"><SlidersHorizontal size={16} aria-hidden="true"/>Adjust to my taste in Advanced tuning</Link>
         </div> : <>
           {ready && <TargetSetup value={choice} onChange={setChoice} disabled={busy} headings={["1. Your headphones", "2. The sound you want"]} pairedUpload onPairPendingChange={setPairPending} restoreTargetId={targetId !== "flat" ? targetId : FIRST_TARGET_ID}/>}

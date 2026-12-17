@@ -1,9 +1,14 @@
-# Current release — update261 A homepage that explains what you can do here
+# Current release — update273 Quick AutoEQ exports and more room for tuning
 
 <!-- release-state:start -->
-Recorded deployment: **update272**, source `c8eda41a9cb366bd05579b4560479d980d46a853`.
+Recorded deployment: **update273**, source `21345ac29d29c9bae909e69325681cb2d3957bf9`.
 Current maintenance, publication and recovery status: [LIVE_STATE.md](LIVE_STATE.md).
 <!-- release-state:end -->
+
+Update273 keeps the player clear of tuning controls and fixes paired Quick AutoEQ downloads. [Deployment verification](../releases/update273-quick-autoeq-verification.json) · [Recovery verification](../releases/update273-quick-autoeq-recovery-verification.json) · [GitHub release](https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update273)
+
+## Previous release records
+# Current release — update261 A homepage that explains what you can do here
 
 Below the sample, the homepage explains the site in four parts: find your baseline sound, turn it into an EQ, measure your own IEMs and take it to Android, each with a picture and a link. The Version page links update260 to its GitHub release and exact source commit. Matching encrypted source recovery and hosted validation passed. The existing database recovery point was retained. [Recovery verification](../releases/update261-recovery-verification.json) [Deployment verification](../releases/update261-verification.json)
 [GitHub release](https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update261), [verified public source](https://github.com/yinyangeqlab/yinyang-eq-lab/commit/bf6d9e92589f71613e01ddef9b0a89a0199a2c54), and [publication verification](../releases/update261-publication.json). The Version page shows these links after the next deployment.

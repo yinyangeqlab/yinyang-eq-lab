@@ -11,7 +11,7 @@
 .my-data .data-manage-choices { margin: 0 0 var(--yy-space-3); }
 .my-data .data-links { display: flex; flex-wrap: wrap; gap: var(--yy-space-1) var(--yy-space-4); margin: var(--yy-space-3) 0; }
 .my-data .data-links a { display: inline-grid; align-items: center; min-height: var(--yy-control); }
-.my-data .data-result { padding: var(--yy-space-3) var(--yy-space-4); border-left: 2px solid var(--yy-accent); border-radius: 0 var(--yy-radius-sm) var(--yy-radius-sm) 0; background: var(--yy-glass); color: var(--yy-text); }
+.my-data .data-result { padding: var(--yy-space-3) var(--yy-space-4); border-radius: var(--yy-radius-sm); background: var(--yy-glass); color: var(--yy-text); }
 .my-data .data-saved-choices dd[data-choice-state="on"] { color: var(--yy-accent); font-weight: 600; }
 .my-data .data-saved-choices dd[data-choice-state="off"] { color: var(--yy-text-faint); }
 .my-data .data-saved-choices dd[data-choice-state="partial"] { color: #e6b96d; }

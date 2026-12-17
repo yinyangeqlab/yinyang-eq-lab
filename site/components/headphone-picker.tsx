@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, X } from "lucide-react";
+import { Check, Pencil, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { isImportedMeasurement, type HeadphoneMeasurement } from "@/lib/measurement";
 import type { CatalogMeasurement } from "@/lib/public-measurements";
@@ -111,7 +111,7 @@ export default function HeadphonePicker({ rows, selectedId, headphoneType, onTyp
   const savedResults = rows.length > 0 && <>
     <strong>Your headphones</strong>
     {ownRows.length ? ownRows.map(row => <div className="saved-search-row" key={row.id}>
-      <button type="button" data-measurement-option aria-pressed={row.id === selectedId} onClick={() => { onSelect(row.id); closeResults(); }}><b>{row.name}</b><small>{row.type === "ie" ? "In-Ear" : "Over-Ear"} · {sourceLabel(row)} · {row.rig}</small></button>
+      <button type="button" data-measurement-option aria-pressed={row.id === selectedId} onClick={() => { onSelect(row.id); closeResults(); }}><b>{row.name}{row.id === selectedId && <Check size={16} aria-hidden="true"/>}</b><small>{row.type === "ie" ? "In-Ear" : "Over-Ear"} · {sourceLabel(row)} · {row.rig}</small></button>
       {onEdit && (!canEdit || canEdit(row)) && <button type="button" className="search-row-action" aria-label={`Edit ${row.name}`} title="Edit" onClick={() => { setOpen(false); onEdit(row.id); }}><Pencil size={16} aria-hidden="true"/></button>}
       {onDelete && <button type="button" className="search-row-action" aria-label={`Remove ${row.name}`} title="Remove" onClick={() => setRemoving(row)}><X size={17} aria-hidden="true"/></button>}
     </div>) : <p>None of your headphones match.</p>}

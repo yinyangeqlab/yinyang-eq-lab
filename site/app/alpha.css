@@ -48,7 +48,6 @@
 :is(.alpha-destination,.alpha-secondary-navigation a):is(.is-current,[aria-current=page]){
  background:color-mix(in srgb,var(--alpha-color) 14%,transparent);
  border-color:color-mix(in srgb,var(--alpha-marker,var(--alpha-color)) 37%,transparent);
- box-shadow:inset 2px 0 var(--alpha-marker,var(--alpha-color));
 }
 :is(.alpha-destination,.alpha-secondary-navigation a):is(:hover,:focus-visible){
  background:color-mix(in srgb,var(--alpha-color) 10%,transparent);

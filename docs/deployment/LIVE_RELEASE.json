@@ -1,21 +1,42 @@
 {
-  "baselineCommit": "656211d51d86b9b5d3e6cbe9c0d357f25c0b7ac1",
+  "baselineCommit": "e15e8c300ad4e6c07e58fd1fb1e56d5dd187287f",
   "cpuLimitMs": 5000,
+  "deploymentRefresh": {
+    "previousEvidence": "docs/releases/update273-verification.json",
+    "slug": "quick-autoeq"
+  },
   "documentationFiles": [
     {
-      "path": "docs/releases/update237-verification.json",
-      "sha256": "bf2fae56c0d9e5372dfea2875100e2cc4802f918a7f709e8d2050ebac7c7f085"
+      "path": "docs/releases/update273-verification.json",
+      "sha256": "6c7527d218c6395f77ae719ee7f45f8370851bf7cd901362075c971c2f3d5c01"
+    },
+    {
+      "path": "docs/releases/update273-quick-autoeq-verification.json",
+      "sha256": "b553fb8a6f8816fd377a23bb38807e149d2c6d56889893c18de79431fd6bdd7e"
+    },
+    {
+      "path": "docs/releases/update273-quick-autoeq-recovery-verification.json",
+      "sha256": "7a68d52075ee40295054f00301c77380fa51bb7f366bf24f072fce9f11b94fd1"
+    },
+    {
+      "path": "docs/releases/update273-publication.json",
+      "sha256": "19ee70db4cdaf33b8893e2cf5ef0d558fc7002c29ea9774797b9a2a8f073e8dd"
     }
   ],
-  "evidence": "docs/releases/update272-verification.json",
+  "evidence": "docs/releases/update273-quick-autoeq-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "release/update-272",
+    "branch": "release/update-273-combined",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "c8eda41a9cb366bd05579b4560479d980d46a853",
-    "publicationAuthorized": false,
+    "implementationCommit": "21345ac29d29c9bae909e69325681cb2d3957bf9",
+    "publicationAuthorized": true,
+    "publicationEvidence": "docs/releases/update273-publication.json",
     "publicationSeparateFromDeployment": true,
-    "pushed": false,
+    "publicationTag": "update273",
+    "publishedSourceCommit": "e250e0489fd19539e93eb4083c8fa0ee362a249a",
+    "pushed": true,
+    "releaseTag": "update273",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update273",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -54,22 +75,22 @@
     "nextScheduledRunMayRefuseBaselineMismatch": false,
     "previousSchemaUpdate": 271,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 272,
-    "sourceBaselineVerifiedAt": "2026-12-17T00:39:23Z",
+    "sourceBaselineUpdate": 273,
+    "sourceBaselineVerifiedAt": "2026-12-17T02:27:50Z",
     "sourceOnlyHandoverPending": false,
-    "update272SourceOnlyHandover": {
+    "update273SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update272-recovery-verification.json",
+      "evidence": "docs/releases/update273-quick-autoeq-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "Quick AutoEQ accepts one headphone measurement or separate left and right files. With both sides measured, EQ and Channel Match download as separate files.",
+  "scope": "The Tuning player stays clear of controls and downloads. Quick AutoEQ uses one playback toggle, keeps both sides of paired measurements, and allocates Qudelix Main EQ and Channel Match together.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "release/update-272",
-  "sourceCommit": "c8eda41a9cb366bd05579b4560479d980d46a853",
-  "update": 272,
-  "verifiedAt": "2026-12-16T23:36:36.068045Z",
+  "sourceBranch": "release/update-273-combined",
+  "sourceCommit": "21345ac29d29c9bae909e69325681cb2d3957bf9",
+  "update": 273,
+  "verifiedAt": "2026-12-17T01:47:24.652151Z",
   "version": "0.2.0-beta.1"
 }

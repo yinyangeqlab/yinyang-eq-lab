@@ -29,6 +29,7 @@
 .yy-listen-body { display: grid; gap: var(--listen-gap); flex: 1; align-content: start; width: 100%; max-width: 76rem; margin-inline: auto; }
 .yy-stage, .yy-play-area { display: flex; flex-direction: column; gap: var(--listen-gap); min-width: 0; }
 .yy-panel { display: flex; flex-direction: column; gap: var(--yy-space-3); padding: var(--yy-space-4); align-self: start; }
+.yy-panel > .yy-button[data-wide="true"], .yy-sheet > .yy-button[data-wide="true"] { width: fit-content; align-self: flex-start; }
 .yy-panel h2 { font-size: var(--yy-text-md); }
 @media (min-width: 960px) {
   .yy-listen-body[data-has-panel] { grid-template-columns: minmax(0, 1fr) 19rem; }
@@ -92,7 +93,7 @@
 
 /* Ballot */
 .yy-ballot-area { display: flex; flex-direction: column; align-items: center; gap: var(--yy-space-2); }
-.yy-ballot { display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--yy-space-2); width: 100%; }
+.yy-ballot { max-width: 32rem; display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--yy-space-2); width: 100%; }
 .yy-ballot .yy-button { min-height: 56px; font-size: var(--yy-text-md); }
 .yy-ballot .yy-ballot-tie { min-width: 5.5rem; }
 .yy-ballot-reason { display: inline-flex; align-items: center; gap: var(--yy-space-1); }
@@ -125,7 +126,7 @@
 .yy-picklist { display: grid; gap: 2px; max-height: 14rem; overflow: auto; border: 1px solid var(--yy-line); border-radius: var(--yy-radius-md); padding: var(--yy-space-1); }
 .yy-picklist button { display: flex; justify-content: space-between; gap: var(--yy-space-3); min-height: var(--yy-control); align-items: center; padding: 0 var(--yy-space-3); border: 0; border-radius: var(--yy-radius-sm); background: transparent; color: var(--yy-text); font: 500 var(--yy-text-sm) / 1.2 var(--yy-font); text-align: left; cursor: pointer; }
 .yy-picklist button small { color: var(--yy-text-dim); }
-.yy-picklist button[aria-pressed="true"] { background: var(--yy-glass-strong); box-shadow: inset 3px 0 0 var(--yy-accent); }
+.yy-picklist button[aria-pressed="true"] { background: var(--yy-glass-strong); font-weight: 700; }
 .yy-sheet .yy-row { padding-inline: 0; }
 .yy-sheet .yy-row-end { flex: 0 1 auto; min-width: 0; }
 .yy-sheet .yy-select { max-width: min(60vw, 16rem); }

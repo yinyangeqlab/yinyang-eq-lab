@@ -18,9 +18,9 @@
 .yy-button {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--yy-space-2);
   min-height: var(--yy-control); padding: 0 var(--yy-space-4);
-  border: 1px solid var(--yy-line); border-radius: var(--yy-radius-pill);
+  border: 1px solid var(--yy-line); border-radius: var(--yy-radius-sm);
   background: var(--yy-glass-strong); color: var(--yy-text);
-  font: 600 var(--yy-text-md) / 1 var(--yy-font); white-space: nowrap; cursor: pointer;
+  font: 600 var(--yy-text-md) / 1.2 var(--yy-font); max-width: 100%; overflow-wrap: anywhere; text-align: center; cursor: pointer;
   transition: background var(--yy-fast) var(--yy-ease), border-color var(--yy-fast) var(--yy-ease), transform var(--yy-fast) var(--yy-ease);
 }
 .yy-button:hover { border-color: var(--yy-line-strong); }

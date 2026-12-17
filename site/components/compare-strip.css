@@ -117,7 +117,7 @@
 
 /* Requirement banner: the reason voting is locked is the most visible line in the card. */
 .compare-group .compare-strip-status{align-items:stretch}
-.compare-group .compare-strip-message{flex:1 1 300px;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--workbench-line);border-left-width:4px;border-radius:9px;background:rgba(150,110,30,.18);color:var(--workbench-amber);font-size:13.5px;line-height:1.35}
+.compare-group .compare-strip-message{flex:1 1 300px;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--workbench-line);border-radius:9px;background:rgba(150,110,30,.18);color:var(--workbench-amber);font-size:13.5px;line-height:1.35}
 .compare-group .is-ready .compare-strip-message{border-color:var(--workbench-teal-edge);background:rgba(40,140,110,.18);color:var(--workbench-teal-ink)}
 .compare-group .is-optional .compare-strip-message{border-color:var(--workbench-line);background:light-dark(color-mix(in srgb, var(--workbench-soft) 25%, transparent), rgba(40,70,80,.25));color:var(--workbench-teal-ink)}
 .compare-group .compare-strip-icon{width:30px;height:30px;border:0;background:rgba(240,200,120,.2);color:var(--workbench-amber);font-size:0}
