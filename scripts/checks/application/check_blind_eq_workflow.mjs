@@ -48,17 +48,21 @@ function mount(path, imports, globals, props) {
     switch(side) { switches.push(side); }
     close() { this.pause(); }
   }
+  const playbackEvents = new EventTarget();
   const { ComparisonAudio } = load('site/app/eq-compare/audio.ts', id => {
     if (id === '@/lib/blind-eq') return model;
-    if (id === '@/lib/blind-eq-audio') return { BlindEqPlayer: Player };
+    if (id === '@/lib/blind-eq-audio') return { BlindEqPlayer: Player, EQ_COMPARISON_PLAY_EVENT: "comparison-play" };
     if (id === '@/lib/loudness') return load('site/lib/loudness.ts', () => ({}));
     if (id === './levels') return {
       measureComparison: async (...args) => { measured.push(args); return [{peak:.2,loudness:-20},{peak:.3,loudness:-18}]; },
       comparisonLevels: (_measured, target) => { applied.push(target); return { gains:[.7,.8], headroomDb:0 }; }
     };
     throw Error(id);
-  }, { window: { dispatchEvent() {} }, document: { hidden: false }, Event });
+  }, { window: playbackEvents, document: { hidden: false }, Event });
   const audio = new ComparisonAudio({ file: new Blob(['tone']) }, (...args) => loaded.push(args));
+  playbackEvents.addEventListener("comparison-play", event => {
+    if (!audio.ownsPlaybackEvent(event)) audio.stop();
+  });
   const a = audio.play(0, eqs, correction, -14), b = audio.play(1, eqs, correction, -14);
   pending.resolve(buffer);
   await Promise.all([a,b]);
@@ -69,6 +73,7 @@ function mount(path, imports, globals, props) {
   const waveform = loaded[0][1].waveform;
   check(waveform.rmsL[0] === samples[0] && waveform.rmsR[0] === samples[0], 'Compare exposes the same source RMS on both mono channels');
   check(waveform.clip[0] === 0 && waveform.clip[2] === 3, 'Compare marks flattened source peaks for both mono channels');
+  check(!audio.ownsPlaybackEvent(new Event("comparison-play")), "Other players still interrupt comparison playback");
   audio.player.time = .64;
   await audio.play(0, eqs, correction, -14);
   check(switches[0] === 0 && starts.length === 1 && audio.player.time === .64, 'Switching EQs preserves the playhead');

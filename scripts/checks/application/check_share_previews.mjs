@@ -173,6 +173,11 @@ for (const agent of ['Slackbot-LinkExpanding 1.0', 'Twitterbot/1.0', 'facebookex
   assert.deepEqual(openGraphImages(await response.text()), [shareImageUrl(sharePageFor('/ear-tuning')).url]);
 }
 const refreshedPreviews = [
+  ['/terms', 'Terms of use', '/share/terms.jpg'],
+  ['/wallpapers', 'Wallpapers', '/share/wallpapers.jpg'],
+  ['/miscellaneous', 'Miscellaneous', '/share/miscellaneous.jpg'],
+  ['/glossary/audio-facts', 'Audio fact checks', '/share/audio-facts.jpg'],
+  ['/glossary/methodology', 'Listening and EQ methodology', '/share/listening-methodology.jpg'],
   ['/', 'YinYang EQ', '/share/welcome.jpg'],
   [FITTER_GUIDE_PATH, 'EQ fitter benchmark', '/share/eq-fitter-benchmark-all-band.jpg'],
   ['/preference-tuning/guided', 'Guided personal EQ', '/share/guided-personal-eq.jpg'],

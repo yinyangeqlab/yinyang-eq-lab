@@ -13,6 +13,7 @@ import { listeningPool } from "@/lib/music-catalog";
 import { parseMeasurement } from "@/lib/measurement";
 import { measurementChannelMatch, loadLibraryEqs, type LibraryEq } from "@/lib/music-library-eq";
 import { savedEqToBlindPreset, type EqPreset } from "@/lib/blind-eq";
+import { EQ_COMPARISON_PLAY_EVENT } from "@/lib/blind-eq-audio";
 import { eqCurveSpan } from "@/lib/eq-curve";
 import EqCurve from "./eq-curve";
 import ComparePicker, { type Device, type Loaded, type Picker } from "./picker";
@@ -102,11 +103,15 @@ export default function EqCompare() {
     const hidden = () => { if (document.hidden) { playRequest.current++; audio.current?.stop(); } };
     document.addEventListener("visibilitychange", hidden);
     const leaving = () => { requests.current++; audio.current?.stop(); };
+    const otherPlayback = (event: Event) => {
+      if (audio.current?.ownsPlaybackEvent(event)) return;
+      leaving();
+    };
     window.addEventListener("pagehide", leaving);
-    window.addEventListener("yinyang:eq-comparison-play", leaving);
+    window.addEventListener(EQ_COMPARISON_PLAY_EVENT, otherPlayback);
     return () => {
       clearInterval(timer); document.removeEventListener("visibilitychange", hidden); window.removeEventListener("pagehide", leaving);
-      window.removeEventListener("yinyang:eq-comparison-play", leaving);
+      window.removeEventListener(EQ_COMPARISON_PLAY_EVENT, otherPlayback);
       requests.current++; audio.current?.close(); audio.current = null;
     };
   }, []);
@@ -200,10 +205,6 @@ export default function EqCompare() {
     <p className="quick-intro">Load an EQ on each side. Tap A or B to switch while the song plays. Each card shows its EQ curve.</p>
     <div className="quick-setup">
       <button id="quick-headphones" className="quick-device" onClick={() => setPicker({ kind: "headphones" })}><Headphones size={19}/><span>{device?.name || "Choose headphones"}</span><ChevronDown size={15}/></button>
-      <button className="quick-blind" aria-pressed={blind} disabled={!slots[0] || !slots[1]} onClick={toggleBlind}>
-        {blind ? <Eye size={18} aria-hidden="true"/> : <EyeClosed size={18} aria-hidden="true"/>}
-        {blind ? "Reveal EQs" : "Listen blind"}
-      </button>
     </div>
     <div className="quick-levels">
       <label htmlFor="eq-match-levels">Match loudness</label>
@@ -231,6 +232,13 @@ export default function EqCompare() {
             </button>}
         </section>;
       })}
+    </div>
+    <div className="quick-blind-row">
+      <button className="quick-blind" aria-describedby="blind-help" aria-pressed={blind} disabled={!slots[0] || !slots[1]} onClick={toggleBlind}>
+        {blind ? <Eye size={21} aria-hidden="true"/> : <EyeClosed size={21} aria-hidden="true"/>}
+        {blind ? "Reveal EQs" : "Listen blind"}
+      </button>
+      <span id="blind-help">{blind ? "EQ names and curves are hidden." : !slots[0] || !slots[1] ? "Load both EQs to listen blind." : "Shuffle A and B and hide both curves."}</span>
     </div>
     <section className="quick-bar" aria-label="Shared song player">
       <div className="quick-transport">

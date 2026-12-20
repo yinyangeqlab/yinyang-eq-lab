@@ -819,6 +819,13 @@ const update277Changes = [
 ] as const;
 
 export const candidateChanges = [
+  "Music plays again in Compare EQs. Listen blind is easier to find just below A and B.",
+  "Edit up to 30 manual bands in Advanced tuning. Change frequency, gain, Q and filter shape, or add and remove bands.",
+  "Pick the AutoEQ fitter and band limit separately when tuning to a target. Compare the raw measurement, target and adjusted response on the graph.",
+  "Jukebox has a simpler track view. Shared links now show more of each tool, and the homepage skips unused images with reduced motion.",
+] as const;
+
+const update278Changes = [
   "Quick AutoEQ has separate choices for searching measurements, importing a single file, or importing matched left and right files. All four target sort labels fit on narrow screens.",
   "Jukebox brings music browsing, song votes and playback together. Guided personal EQ includes the picker in setup, and supported waveforms show RMS and optional clipping markers.",
   "The homepage and link previews are refreshed, with Light and Monochrome themes and clearer navigation between related pages.",
@@ -827,7 +834,8 @@ export const candidateChanges = [
 ] as const;
 
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 278, date: "2026-12-20", title: "Jukebox and a clearer Quick AutoEQ", changes: candidateChanges },
+  { update: 279, date: "2026-12-20", title: "Compare EQs playback and 30-band tuning", changes: candidateChanges },
+  { update: 278, date: "2026-12-20", title: "Jukebox and a clearer Quick AutoEQ", changes: update278Changes, github: { commit: "fafc5e4a8b293b38fc8498dc7135bc47e217e648", releaseTag: "update278" } },
   { update: 277, date: "2026-12-19", title: "Clearer EQ results and a new Guided tuning", changes: update277Changes, github: { commit: "c7a92cfe9c71b8fa63ec85c229cbf89844334d12", releaseTag: "update277" } },
   { update: 276, date: "2026-12-17", title: "New link previews and legacy wallpapers", changes: update276Changes, github: { commit: "e8bb93f88ef629329c2b413e7691d54cacb42cb3", releaseTag: "update276" } },
   { update: 275, date: "2026-12-17", title: "Update272 links and Qudelix release history", changes: update275Changes, github: { commit: "a3c3bef0c51bc36eaa78890ee832d6bce13f29d4", releaseTag: "update275" } },

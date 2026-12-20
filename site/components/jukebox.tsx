@@ -373,7 +373,7 @@ export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,
           })}</div>
           <button type="button" aria-label="Song details on hover or press and hold" title="Song details on hover or press and hold" aria-pressed={tips} onClick={()=>{clearTimeout(timer.current);show(null);setTips(!tips);
             try{localStorage.setItem("yy-jukebox-details",tips?"off":"on");}catch{/* session only */}}}><Info/></button>
-          <button type="button" aria-label="Waveform covers" title="Waveform covers" aria-pressed={wave} onClick={()=>setWave(!wave)}>
+          <button type="button" aria-label="Waveform covers" title="Show waveforms on all covers. Missing artwork always uses a waveform." aria-pressed={wave} onClick={()=>setWave(!wave)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M12 3v3.5M12 17.5V21M3 12h3.5M17.5 12H21M5.6 5.6l2.5 2.5M15.9 15.9l2.5 2.5M5.6 18.4l2.5-2.5M15.9 8.1l2.5-2.5"/></svg>
           </button>
         </div>
@@ -384,7 +384,7 @@ export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,
                 setGridSize(size);
                 try{localStorage.setItem(gridKey,size);}catch{/* session only */}
               }}><span>{size.charAt(0)}<span>{size.slice(1)}</span></span></button>)}
-          </div> : !wave && <small className="jb-note">Missing artwork uses a waveform.</small>}
+          </div> : null}
           {allowFiles&&<><input type="file" hidden multiple ref={input} accept="audio/*,.flac,.wav,.mp3,.m4a,.opus" onChange={e=>{void importFiles(Array.from(e.target.files??[]));e.target.value=""}}/>
             <button type="button" className="jb-add" onClick={()=>input.current?.click()}><Plus/>Add your music</button></>}
         </div>
@@ -633,7 +633,7 @@ function Transport({output,cancelBrowse,onWave,song,request,mode,setMode,order,c
         {range?clock(range.start)+"–"+clock(range.end):"Highlight passage"}
       </button>
     </div>
-    <TrackWaveform showLevelKey compact hideHeading hideZoom playing={playing} getPlaybackPosition={()=>audio.current?.currentTime??position}
+    <TrackWaveform deferDetail showLevelKey compact hideHeading hideZoom playing={playing} getPlaybackPosition={()=>audio.current?.currentTime??position}
       sourceUrl={song.fileUrl} analysis={song.fileUrl?curatedWaveform(song.fileUrl):analysis}
       duration={duration} position={position} onSeek={seek} dynamicRange={amount} onDynamicRangeChange={adjust}
       zoom={zoom} onZoom={magnify} maxZoom={max} passage={range} passageActive={loop} resizablePassage
@@ -658,9 +658,9 @@ function Transport({output,cancelBrowse,onWave,song,request,mode,setMode,order,c
         <span>Zoom {zoom}×</span>
         <button type="button" aria-label="Zoom in" disabled={zoom>=max} onClick={()=>magnify(zoom*2)}><Plus/></button>
       </div>
-      <div className="jb-switch" title={ready?"Jukebox playback only":"Play to enable dynamics"}>
+      <div className="jb-switch" role="group" aria-label="Playback dynamics" title={ready?"Jukebox playback only":"Play to enable dynamics"}>
         <DynamicsStep up={false} disabled={!ready||amount<=-1} step={()=>adjust(amount-.1)}/>
-        <button type="button" disabled={!amount} onClick={()=>adjust(0)}>Dynamics {Math.round(amount*100)}%</button>
+        <button type="button" disabled={!amount} aria-label={`Dynamics ${Math.round(amount*100)}%, reset to zero`} title="Reset playback dynamics" onClick={()=>adjust(0)}>Dynamics {Math.round(amount*100)}%</button>
         <DynamicsStep up disabled={!ready||amount>=1} step={()=>adjust(amount+.1)}/>
       </div>
     </div>

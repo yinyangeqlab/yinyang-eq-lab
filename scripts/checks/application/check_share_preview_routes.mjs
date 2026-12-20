@@ -31,8 +31,8 @@ const queryDestinations = new Map([
   ["/shootout?tab=profile", ["private", "Private Page"]],
   ["/shootout?tab=eqs", ["private", "Private Page"]],
   ["/shootout?tab=upload", ["private", "Private Page"]],
-  ["/shootout?tab=music", ["song-suggestions", "Song Suggestions"]],
-  ["/music-library?view=suggestions", ["song-suggestions", "Song Suggestions"]],
+  ["/shootout?tab=music", ["song-suggestions", "Song suggestions"]],
+  ["/music-library?view=suggestions", ["song-suggestions", "Song suggestions"]],
 ]);
 
 function cardFor(href) {

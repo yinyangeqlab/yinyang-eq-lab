@@ -29,7 +29,7 @@ import { useEqDeviceLimits, useGeneratedEqResults } from "@/lib/use-generated-eq
 import { generateEqCandidates } from "@/lib/eq-candidates";
 import FitterControls from "@/components/fitter-controls";
 import { useFitterSettings } from "@/lib/use-fitter-settings";
-import { JOINT_FITTER, WEB_FIT_CANDIDATE_COUNT, fitterLabel, type FitterSettings } from "@/lib/fitter-settings";
+import { FIT_BANDS, FIT_METHODS, JOINT_FITTER, WEB_FIT_CANDIDATE_COUNT, fitterLabel, fitterNames, type FitterSettings } from "@/lib/fitter-settings";
 import type { AutoEqFit } from "@/lib/autoeq-fit";
 import { replaceEqStage, safeGain, watchAudioInterruptions, type EqStage } from "@/lib/eq-playback";
 import { peakBoost, type FinalizedVariant } from "@/lib/preference-finalize";
@@ -105,13 +105,14 @@ function previewFitKey(
 
 type GainKey = "sub" | "bass" | "body" | "ear" | "air" | "treble";
 type FilterType = PresetFilter["type"];
-type FocusedFilter = Pick<PresetFilter, "hz" | "gain" | "q">;
+type FocusedFilter = Pick<PresetFilter, "hz" | "gain" | "q"> & { type?: FilterType };
 type DragPreview = { delta: number } & ({ filter: FocusedFilter } | { bandIndex: number });
-type Settings = Record<GainKey | `${GainKey}Q`, number> & Record<`${GainKey}Type`, FilterType> & { bassHz: number; earHz: number; trebleHz: number; focused: FocusedFilter[] };
+type Settings = Record<GainKey | `${GainKey}Q`, number> & Record<`${GainKey}Type`, FilterType> & Record<`${GainKey}Hz`, number> & { removed: number; focused: FocusedFilter[] };
 const SHELF_MAX_Q = Math.SQRT1_2;
 const FOCUSED_Q = 4;
-const FOCUSED_FILTER_LIMIT = 4;
+const BAND_LIMIT = 30;
 const defaults: Settings = {
+  removed: 0, subHz: 40, bodyHz: 320, airHz: 6500,
   sub: 0, bass: 0, ear: 0, treble: 0, body: 0, air: 0, bassHz: 105, earHz: 2800, trebleHz: 6500,
   subType: "PK", bassType: "LSC", bodyType: "PK", earType: "PK", airType: "PK", trebleType: "HSC",
   subQ: 1.5, bassQ: SHELF_MAX_Q, bodyQ: .8, earQ: .9, airQ: 1.5, trebleQ: SHELF_MAX_Q,
@@ -132,14 +133,17 @@ const stockTarget: Target = { id: "stock", name: "Stock headphones", creator: ""
 const fallback: Target = { id: "flat", name: "Flat reference", creator: "Reference", points: [[20, 0], [20000, 0]] };
 type EditSnapshot = { settings: Settings; selected: string; expanded: boolean };
 type PlacementKey = "bassHz" | "earHz" | "trebleHz";
-const GAIN_CONTROLS: { key: GainKey; limit: number; hint: string; placement?: PlacementKey; fixed?: number }[] = [
-  { key: "sub", limit: 12, hint: "Deep rumble and the lowest bass notes", fixed: 40 },
+const GAIN_CONTROLS: { key: GainKey; limit: number; hint: string; placement?: PlacementKey }[] = [
+  { key: "sub", limit: 12, hint: "Deep rumble and the lowest bass notes" },
   { key: "bass", limit: BASS_GAIN_LIMIT, hint: "Weight and drum impact", placement: "bassHz" },
-  { key: "body", limit: 6, hint: "Fullness in voices and instruments", fixed: 320 },
+  { key: "body", limit: 6, hint: "Fullness in voices and instruments" },
   { key: "ear", limit: 10, hint: "Vocal presence", placement: "earHz" },
-  { key: "air", limit: 6, hint: "Crisp sounds and sharp “s” sounds", fixed: 6500 },
+  { key: "air", limit: 6, hint: "Crisp sounds and sharp “s” sounds" },
   { key: "treble", limit: 12, hint: "Cymbal detail", placement: "trebleHz" },
 ];
+const FOCUSED_FILTER_LIMIT = BAND_LIMIT - GAIN_CONTROLS.length;
+const FIT_CHOICES = [JOINT_FITTER.method, ...FIT_METHODS] as const;
+const removedBand = (settings: Settings, index: number) => Boolean(settings.removed & (1 << index));
 /** Tone is the everyday view: broad gains. Filters is the exact view: shape, frequency, Q and narrow corrections. */
 type EditorView = "tone" | "filters";
 /** The large side: what you look at. */
@@ -284,9 +288,9 @@ function ToneGainField({ name, value, limit, disabled, onSelect, onCommit, onSte
   </label><SignButton name={`${name} gain`} disabled={disabled} buttonRef={sign} onFlip={flip} onLeave={next => { if (next !== field.current && field.current) commit(field.current); }}/></span>;
 }
 const PLACEMENTS = {
-  bassHz: { band: "Bass", gain: "bass", tag: "Bass", min: 60, max: 250, step: 5 },
-  earHz: { band: "Ear gain", gain: "ear", tag: "Ear gain", min: 1500, max: 4500, step: 50 },
-  trebleHz: { band: "Treble", gain: "treble", tag: "Treble", min: 3500, max: 10000, step: 100 },
+  bassHz: { band: "Bass", gain: "bass", tag: "Bass", min: 20, max: 20000, step: 5 },
+  earHz: { band: "Ear gain", gain: "ear", tag: "Ear gain", min: 20, max: 20000, step: 50 },
+  trebleHz: { band: "Treble", gain: "treble", tag: "Treble", min: 20, max: 20000, step: 100 },
 } as const;
 const FILTER_SHAPE = { PK: "Peak", LSC: "Low shelf", HSC: "High shelf" } as const;
 const FILTER_RELATION = { PK: "Around", LSC: "Below", HSC: "Above" } as const;
@@ -310,10 +314,10 @@ const at = (points: Point[], hz: number) => {
   return y0 + (y1 - y0) * Math.log(hz / a) / Math.log(b / a);
 };
 const filtersFor = (s: Settings): PresetFilter[] => [
-  ...GAIN_CONTROLS.map(({ key, placement, fixed }) => ({
-    type: s[`${key}Type`], hz: placement ? s[placement] : fixed!, gain: s[key], q: s[`${key}Q`],
+  ...GAIN_CONTROLS.map(({ key }) => ({
+    type: s[`${key}Type`], hz: s[`${key}Hz`], gain: s[key], q: s[`${key}Q`],
   })),
-  ...s.focused.map(filter => ({ ...filter, type: "PK" as const })),
+  ...s.focused.map(filter => ({ ...filter, type: filter.type ?? "PK" })),
 ];
 const audibleToneFilters = (filters: PresetFilter[], enabled: boolean, rate: number) => enabled
   ? filters.filter(filter => filter.gain !== 0).map(filter => ({ ...filter, hz: Math.min(filter.hz, rate * .49) }))
@@ -337,7 +341,7 @@ const previewGain = (filters: PresetFilter[], rate: number) => {
 type CurveOverlay = { key: "raw" | "after" | "target"; label: string; points?: Point[]; color: string; dash?: string };
 function CurveChart({ mode, points, baselineLabel, relativeDb = false, curveBase, overlays = [], saved = false, editable = true, idleNote, settings, expanded, axis, sampleRate = 48000, analyser, playing, fitterControls, onBandSelect, selectedGraphBand, selectedFocusHz, onFocusSelection, onGraphBandChange, onWheelQ, onFocusedChange, onDragStart, onDrag, onDragEnd }: { mode: EditorView; points: Point[]; baselineLabel?: string; relativeDb?: boolean; curveBase?: Point[]; overlays?: CurveOverlay[]; saved?: boolean; editable?: boolean; idleNote?: string; settings: Settings; expanded: boolean; axis: AxisView; sampleRate?: number; analyser: AnalyserNode | null; playing: boolean; fitterControls?: import("react").ReactNode; onBandSelect: (index: number) => void; selectedGraphBand: GainKey | null; selectedFocusHz: number | null; onFocusSelection: (hz: number | null) => void; onGraphBandChange: (key: GainKey | null) => void; onWheelQ: (key: GainKey, delta: number) => void; onFocusedChange: (filter: FocusedFilter) => void; onDragStart: () => void; onDrag: (key: keyof Settings, value: number) => void; onDragEnd: () => void }) {
   const surface = useRef<HTMLDivElement>(null);
-  const [comparison, setComparison] = useState({ raw: true, after: true, target: false });
+  const [comparison, setComparison] = useState({ raw: true, after: true, target: true });
   const [size, setSize] = useState({ width: 800, height: 230 });
   const selectedRegionIndex = editable && selectedGraphBand ? GAIN_CONTROLS.findIndex(control => control.key === selectedGraphBand) : -1;
   const selectedRegion = selectedRegionIndex < 0 ? null : BANDS[selectedRegionIndex];
@@ -390,13 +394,29 @@ function CurveChart({ mode, points, baselineLabel, relativeDb = false, curveBase
   ])].filter(hz => hz >= 20 && hz <= MAX_VIEW_HZ).sort((a, b) => a - b), [curveBase, points, settings.focused, sampleRate]);
   const baseAt = useCallback((hz: number) => curveBase ? at(curveBase, hz) : at(points, hz) - at(points, 1000) + CURVE_VIEW.anchor, [curveBase, points]);
   const base = useMemo(() => frequencies.map(baseAt), [frequencies, baseAt]);
-  const visibleOverlays = overlays.filter(row => comparison[row.key] && row.points?.length);
+  const visibleOverlays = useMemo(() => overlays.filter(row => comparison[row.key] && row.points?.length), [overlays, comparison]);
   const adjusted = useMemo(() => frequencies.map((hz, i) => base[i] + filters.reduce((sum, filter) => sum + presetFilterResponse(hz, filter, sampleRate), 0)), [base, filters, frequencies, sampleRate]);
-  const visible = frequencies.flatMap((hz, i) => hz >= axis.freqMin && hz <= axis.freqMax ? [base[i], adjusted[i]] : []);
-  const measured = [...(visible.length ? visible : [...base, ...adjusted]), ...visibleOverlays.flatMap(row => [at(row.points!, axis.freqMin), at(row.points!, axis.freqMax), ...row.points!.filter(([hz]) => hz >= axis.freqMin && hz <= axis.freqMax).map(([, db]) => db)])];
+  const [lowest, highest] = useMemo(() => {
+    let low = Infinity, high = -Infinity;
+    function include(value: number) {
+      low = Math.min(low, value);
+      high = Math.max(high, value);
+    }
+    frequencies.forEach((hz, i) => {
+      if (hz >= axis.freqMin && hz <= axis.freqMax) { include(base[i]); include(adjusted[i]); }
+    });
+    if (low === Infinity) { base.forEach(include); adjusted.forEach(include); }
+    for (const row of visibleOverlays) {
+      const points = row.points!;
+      include(at(points, axis.freqMin));
+      include(at(points, axis.freqMax));
+      for (const [hz, db] of points) if (hz >= axis.freqMin && hz <= axis.freqMax) include(db);
+    }
+    return [low, high];
+  }, [frequencies, base, adjusted, axis.freqMin, axis.freqMax, visibleOverlays]);
   // A graph of changes has 0 dB in the middle, so a boost and a cut of the same size look the same.
-  const viewMin = axis.autoDb ? Math.min(relativeDb ? CURVE_VIEW.anchor - 15 : CURVE_VIEW.min, Math.floor((Math.min(...measured) - 2) / 5) * 5) : axis.dbMin;
-  const viewMax = axis.autoDb ? Math.max(relativeDb ? CURVE_VIEW.anchor + 15 : CURVE_VIEW.max, Math.ceil((Math.max(...measured) + 2) / 5) * 5) : axis.dbMax;
+  const viewMin = axis.autoDb ? Math.min(relativeDb ? CURVE_VIEW.anchor - 15 : CURVE_VIEW.min, Math.floor((lowest - 2) / 5) * 5) : axis.dbMin;
+  const viewMax = axis.autoDb ? Math.max(relativeDb ? CURVE_VIEW.anchor + 15 : CURVE_VIEW.max, Math.ceil((highest + 2) / 5) * 5) : axis.dbMax;
   const unitOffset = relativeDb ? CURVE_VIEW.anchor : 0;
   const plotLeft = 48, plotRight = size.width - 17, plotBottom = size.height - 38;
   const plotWidth = plotRight - plotLeft;
@@ -408,6 +428,7 @@ function CurveChart({ mode, points, baselineLabel, relativeDb = false, curveBase
   const plot = { left: plotLeft, right: plotRight, top: 25 + Math.max(0, ...regionLabels.map(label => label.row)) * 16, bottom: plotBottom };
   const plotHeight = plot.bottom - plot.top;
   const y = useCallback((db: number) => plot.top + (viewMax - db) * plotHeight / (viewMax - viewMin), [plot.top, plotHeight, viewMin, viewMax]);
+  const overlayPaths = useMemo(() => visibleOverlays.map(row => <path key={row.key} d={row.points!.map(([hz, db], index) => `${index ? "L" : "M"}${x(hz).toFixed(2)} ${y(db).toFixed(2)}`).join(" ")} clipPath="url(#pt-plot-clip)" fill="none" stroke={row.color} className={`pt-overlay pt-overlay-${row.key}`} strokeWidth={row.key === "after" ? "3" : "1.8"} strokeDasharray={row.dash} strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>), [visibleOverlays, x, y]);
   const tickStep = viewMax - viewMin > 55 ? 10 : 5;
   const ticks = Array.from({ length: Math.floor((viewMax - viewMin) / tickStep) + 1 }, (_, i) => viewMin + i * tickStep);
   const standardTicks = (size.width < 650 ? [20, 100, 500, 2000, 10000, 20000] : [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000]).filter(hz => hz > axis.freqMin && hz < axis.freqMax);
@@ -419,11 +440,11 @@ function CurveChart({ mode, points, baselineLabel, relativeDb = false, curveBase
   }, [path, base, adjusted, frequencies, x, y]);
   const adjustedAt = (hz: number) => baseAt(hz) + filters.reduce((sum, filter) => sum + presetFilterResponse(hz, filter, sampleRate), 0);
   const placementMarkers = [
-    { key: "bassHz" as const, min: 60, max: 250, step: 5, name: placementName("bassHz", settings), tag: "Bass", hz: settings.bassHz, color: graphColor(BANDS[1].color, BANDS[1].lightColor) },
-    { key: "earHz" as const, min: 1500, max: 4500, step: 50, name: placementName("earHz", settings), tag: "Ear gain", hz: settings.earHz, color: graphColor(BANDS[3].color, BANDS[3].lightColor) },
-    { key: "trebleHz" as const, min: 3500, max: 10000, step: 100, name: placementName("trebleHz", settings), tag: "Treble", hz: settings.trebleHz, color: graphColor(BANDS[5].color, BANDS[5].lightColor) },
+    { key: "bassHz" as const, min: 20, max: 20000, step: 5, name: placementName("bassHz", settings), tag: "Bass", hz: settings.bassHz, color: graphColor(BANDS[1].color, BANDS[1].lightColor) },
+    { key: "earHz" as const, min: 20, max: 20000, step: 50, name: placementName("earHz", settings), tag: "Ear gain", hz: settings.earHz, color: graphColor(BANDS[3].color, BANDS[3].lightColor) },
+    { key: "trebleHz" as const, min: 20, max: 20000, step: 100, name: placementName("trebleHz", settings), tag: "Treble", hz: settings.trebleHz, color: graphColor(BANDS[5].color, BANDS[5].lightColor) },
   ];
-  const visibleMarkers = placementMarkers.filter(marker => marker.hz >= axis.freqMin && marker.hz <= axis.freqMax).map(marker => ({ ...marker, x: x(marker.hz), y: Math.max(plot.top + 3, Math.min(plot.bottom - 3, y(adjustedAt(marker.hz)))), width: marker.tag.length * 7.2 + 14 }));
+  const visibleMarkers = placementMarkers.filter(marker => !removedBand(settings, GAIN_CONTROLS.findIndex(row => row.placement === marker.key)) && marker.hz >= axis.freqMin && marker.hz <= axis.freqMax).map(marker => ({ ...marker, x: x(marker.hz), y: Math.max(plot.top + 3, Math.min(plot.bottom - 3, y(adjustedAt(marker.hz)))), width: marker.tag.length * 7.2 + 14 }));
   const markerLabels = placeMarkerLabels(visibleMarkers, { left: plot.left, right: plot.right, top: plot.top, bottom: plot.bottom });
   function pointerFrequency(event: ReactPointerEvent<SVGRectElement>) {
     const bounds = event.currentTarget.ownerSVGElement!.getBoundingClientRect();
@@ -462,7 +483,7 @@ function CurveChart({ mode, points, baselineLabel, relativeDb = false, curveBase
   const formatRange = (edges: [number, number]) => edges.map(hz => formatHzWithUnit(Number(hz.toPrecision(3)))).join("–");
   const hoverHz = hover || dragPreview ? focusPreview?.hz ?? hover?.hz : undefined;
   const focusFull = focusPreview && settings.focused.length >= FOCUSED_FILTER_LIMIT && !settings.focused.some(filter => filter.hz === focusPreview.hz);
-  return <div className="pt-chart-wrap"><div className="pt-chart-surface" id="pt-response-graph" ref={surface} onPointerLeave={() => setHover(null)} style={{ width: `${axis.width}%`, height: axis.height || undefined }}><svg viewBox={`0 0 ${size.width} ${size.height}`} role="group" aria-label={`${baselineLabel ?? (saved ? "Saved EQ settings" : "Starting target")} in gray and region colored adjusted curve with optional headphone response overlays, plotted from ${axis.freqMin} to ${axis.freqMax} hertz and ${viewMin - unitOffset} to ${viewMax - unitOffset} dB`}>
+  return <div className="pt-chart-wrap"><div className="pt-chart-surface" id="pt-response-graph" ref={surface} onPointerLeave={() => setHover(null)} style={{ width: `${axis.width}%`, height: axis.height || undefined }}><svg viewBox={`0 0 ${size.width} ${size.height}`} role="group" aria-label={`${baselineLabel ?? (saved ? "Saved EQ settings" : "Starting target")} in gray and region colored adjusted curve with ${visibleOverlays.map(row => row.label).join(", ") || "no additional curves"}, plotted from ${axis.freqMin} to ${axis.freqMax} hertz and ${viewMin - unitOffset} to ${viewMax - unitOffset} dB`}>
     <defs><clipPath id="pt-plot-clip"><rect x={plot.left} y={plot.top} width={plotWidth} height={plotHeight} /></clipPath>
       <linearGradient id="pt-curve-colors" gradientUnits="userSpaceOnUse" x1={plot.left} x2={plot.right} y1="0" y2="0">{visibleBands.map(b => <stop key={b.name} offset={Math.max(0, Math.min(1, (x(Math.sqrt(b.low * b.high)) - plot.left) / plotWidth))} stopColor={graphColor(b.color, b.lightColor)}/>)}</linearGradient>
     </defs>
@@ -481,7 +502,7 @@ function CurveChart({ mode, points, baselineLabel, relativeDb = false, curveBase
     {ticks.map(db => <g key={db}><line className="pt-grid-line" x1={plot.left} x2={plot.right} y1={y(db)} y2={y(db)} stroke={db === CURVE_VIEW.anchor ? "rgba(160,185,190,.30)" : db % 10 === 0 ? "rgba(130,160,175,.16)" : "rgba(130,160,175,.10)"} strokeWidth={db === CURVE_VIEW.anchor ? .8 : db % 10 === 0 ? .7 : .6} vectorEffect="non-scaling-stroke" /><text x={plot.left - 9} y={y(db) + 3.5} textAnchor="end" fill={graphColor("#a8afbd", "#4a5262")} fontSize="12">{db - unitOffset}</text></g>)}
     {BANDS.slice(1).filter(b => b.low > axis.freqMin && b.low < axis.freqMax).map(b => <line className="pt-region-grid-line" key={b.name} x1={x(b.low)} x2={x(b.low)} y1={plot.top} y2={plot.bottom} stroke="rgba(130,160,175,.14)" strokeWidth=".65" vectorEffect="non-scaling-stroke"/>)}
     {/* Under the line being edited, so its colors stay in view where the two agree. */}
-    {visibleOverlays.map(row => <path key={row.key} d={row.points!.map(([hz, db], index) => `${index ? "L" : "M"}${x(hz).toFixed(2)} ${y(db).toFixed(2)}`).join(" ")} clipPath="url(#pt-plot-clip)" fill="none" stroke={row.color} className={`pt-overlay pt-overlay-${row.key}`} strokeWidth={row.key === "after" ? "3" : "1.8"} strokeDasharray={row.dash} strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>)}
+    {overlayPaths}
     <path d={paths.base} clipPath="url(#pt-plot-clip)" fill="none" stroke={graphColor("#8a999c", "#56656d")} strokeWidth="2" strokeDasharray={saved ? undefined : "1 5"} strokeLinecap="round" />
     {visibleBands.map((b, index) => <g key={b.name}><text className="pt-region-label" x={regionLabels[index].x} y={16 + regionLabels[index].row * 16} textAnchor="middle" fill={graphColor(b.color, b.lightColor)} fontSize="12.5" fontWeight="650">{regionName(b.name)}</text></g>)}
     <path className="pt-curve-change" d={paths.change} clipPath="url(#pt-plot-clip)" fill="url(#pt-curve-colors)" fillOpacity=".24"/>
@@ -598,7 +619,7 @@ function CurveChart({ mode, points, baselineLabel, relativeDb = false, curveBase
       ? "Pull the curve up or down anywhere. Move a named dot sideways to shift where it works."
       : "Drag at a frequency to add a narrow cut or boost, or drag a white point to adjust it. The dashed area shows changes of at least 0.1 dB. Scroll over the graph to change the selected band’s Q."}<span> Shift-drag {mode === "tone" ? "adds a narrow correction" : "moves the whole region"}.</span></p>}
     {mode === "filters" && selectedRegion && selectedGraphBand && <p className="pt-wheel-band" role="status">Scroll adjusts {BANDS[selectedRegionIndex].name} Q · {Number(settings[`${selectedGraphBand}Q`].toFixed(4))}</p>}
-    <div className="pt-graph-keys"><div className="pt-legend"><span><i className={saved ? "baseline saved" : "baseline"}/>{baselineLabel ?? (saved ? "Saved EQ" : "Starting target")}</span><span><i className="adjusted"/>Your curve</span></div>{overlays.some(row => row.points?.length) && <div className="pt-response-overlays" role="group" aria-label="Optional response overlays">{overlays.map(row => <label key={row.key}><input type="checkbox" checked={comparison[row.key]} disabled={!row.points?.length} onChange={event => setComparison(state => ({ ...state, [row.key]: event.target.checked }))}/><i style={{ background: row.color }}/>{row.label}</label>)}</div>}</div>
+    <div className="pt-graph-keys"><div className="pt-legend"><span><i className={saved ? "baseline saved" : "baseline"}/>{baselineLabel ?? (saved ? "Saved EQ" : "Starting target")}</span><span><i className="adjusted"/>Your curve</span></div>{overlays.some(row => row.points?.length) && <div className="pt-response-overlays" role="group" aria-label="Response curves">{overlays.filter(row => row.points?.length).map(row => <label key={row.key}><input type="checkbox" checked={comparison[row.key]} disabled={!row.points?.length} onChange={event => setComparison(state => ({ ...state, [row.key]: event.target.checked }))}/><i aria-hidden="true" style={{ borderTop: `3px ${row.key === "raw" ? "dashed" : row.key === "target" ? "dotted" : "solid"} ${row.color}` }}/>{row.label}</label>)}</div>}</div>
     {fitterControls}
   </div></div>;
 }
@@ -612,9 +633,14 @@ function LiveSpectrum({ analyser, playing, size, plot, freqMin, freqMax }: { ana
     pen.setTransform(ratio, 0, 0, ratio, 0, 0);
     pen.clearRect(0, 0, size.width, size.height);
     if (!analyser || !playing) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let lastDraw = -Infinity;
     let frame = 0;
     const data = new Uint8Array(analyser.frequencyBinCount);
-    const draw = () => {
+    const draw = (now: number) => {
+      frame = requestAnimationFrame(draw);
+      if (now - lastDraw < 1000 / 30 - 1) return;
+      lastDraw = now;
       const light = document.documentElement.dataset.siteTheme === "light";
       analyser.getByteFrequencyData(data); pen.clearRect(0, 0, size.width, size.height);
       for (let layer = 2; layer >= 0; layer--) for (const band of BANDS) {
@@ -637,9 +663,19 @@ function LiveSpectrum({ analyser, playing, size, plot, freqMin, freqMax }: { ana
         pen.shadowBlur = 0;
         pen.lineTo(right, plot.bottom); pen.closePath(); pen.fillStyle = tone + ["24", "15", "0b"][layer]; pen.fill();
       }
-      frame = requestAnimationFrame(draw);
     };
-    draw(); return () => { cancelAnimationFrame(frame); pen.clearRect(0, 0, size.width, size.height); };
+    const refresh = () => {
+      cancelAnimationFrame(frame);
+      pen.clearRect(0, 0, size.width, size.height);
+      if (!motion.matches) frame = requestAnimationFrame(draw);
+    };
+    motion.addEventListener("change", refresh);
+    refresh();
+    return () => {
+      motion.removeEventListener("change", refresh);
+      cancelAnimationFrame(frame);
+      pen.clearRect(0, 0, size.width, size.height);
+    };
   }, [analyser, playing, size.width, size.height, plot.left, plot.right, plot.top, plot.bottom, freqMin, freqMax]);
   return <canvas ref={canvas} className="pt-spectrum" aria-label="Live music spectrum across the labeled frequency regions" role="img"/>;
 }
@@ -660,7 +696,10 @@ function validSnapshotSettings(value: unknown): Settings | null {
   const raw = value as Record<string, unknown>;
   const within = (entry: unknown, min: number, max: number) => typeof entry === "number" && Number.isFinite(entry) && entry >= min && entry <= max ? entry : null;
   const settings: Settings = { ...defaults, focused: [] };
-  for (const { key, placement } of GAIN_CONTROLS) {
+  const removed = raw.removed ?? 0;
+  if (typeof removed !== "number" || !Number.isInteger(removed) || removed < 0 || removed >= 1 << GAIN_CONTROLS.length) return null;
+  settings.removed = removed;
+  for (const [index, { key, placement }] of GAIN_CONTROLS.entries()) {
     const typeKey = `${key}Type` as const, qKey = `${key}Q` as const;
     const type = raw[typeKey];
     if (typeof type !== "string" || !Object.hasOwn(FILTER_SHAPE, type)) return null;
@@ -668,21 +707,22 @@ function validSnapshotSettings(value: unknown): Settings | null {
     const gain = within(raw[key], -EXPANDED_GAIN_LIMIT, EXPANDED_GAIN_LIMIT), q = within(raw[qKey], .1, maxQ(shape) + 1e-9);
     if (gain === null || q === null) return null;
     settings[key] = gain; settings[typeKey] = shape; settings[qKey] = boundedQ(q, shape);
-    if (placement) {
-      const hz = within(raw[placement], PLACEMENTS[placement].min, PLACEMENTS[placement].max);
-      if (hz === null) return null;
-      settings[placement] = hz;
-    }
+    const freqKey = `${key}Hz` as const;
+    const hz = within(!placement && raw[freqKey] === undefined ? defaults[freqKey] : raw[freqKey], 20, 20000);
+    if (hz === null || (removedBand(settings, index) && gain !== 0)) return null;
+    settings[freqKey] = hz;
   }
   if (!Array.isArray(raw.focused) || raw.focused.length > FOCUSED_FILTER_LIMIT) return null;
   for (const item of raw.focused as unknown[]) {
     if (!item || typeof item !== "object") return null;
     const row = item as Record<string, unknown>;
-    const hz = within(row.hz, 20, 20000), gain = within(row.gain, -EXPANDED_GAIN_LIMIT, EXPANDED_GAIN_LIMIT), q = within(row.q, .1, 20);
-    if (hz === null || gain === null || gain === 0 || q === null || settings.focused.some(filter => filter.hz === hz)) return null;
-    settings.focused.push({ hz, gain, q });
+    const type = row.type ?? "PK";
+    if (typeof type !== "string" || !Object.hasOwn(FILTER_SHAPE, type)) return null;
+    const hz = within(row.hz, 20, 20000), gain = within(row.gain, -EXPANDED_GAIN_LIMIT, EXPANDED_GAIN_LIMIT), q = within(row.q, .1, maxQ(type as FilterType) + 1e-9);
+    if (hz === null || gain === null || q === null || settings.focused.some(filter => filter.hz === hz)) return null;
+    settings.focused.push({ hz, gain, q, type: type as FilterType });
   }
-  settings.focused.sort((a, b) => a.hz - b.hz);
+
   return settings;
 }
 /** Reads the snapshot store. Missing, legacy or damaged data reads as empty; unavailable storage throws nothing. */
@@ -794,7 +834,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   const [matchExportOpen, setMatchExportOpen] = useState(false);
   if (advancedVisible && !advancedOpened) setAdvancedOpened(true);
   if (advancedVisible && stage === "music" && !musicOpened) setMusicOpened(true);
-  const [newFocus, setNewFocus] = useState({ hz: "", gain: "-3", q: String(FOCUSED_Q) });
+  const addBandButton = useRef<HTMLButtonElement>(null);
   /** The sound being auditioned. "start" mutes only the added tuning, keeping the target fit or saved EQ; a slot plays a saved snapshot without touching the live draft. */
   const [audition, setAudition] = useState<Audition>(LIVE_AUDITION);
   /** Last snapshot action, shown beside the snapshots of the starting sound it happened on. */
@@ -947,6 +987,10 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   }, []);
   const applyEdit = useCallback((next: EditSnapshot, groupWithLast = false) => {
     const previous = editRef.current;
+    // A wheel or slider gesture that changes a removed band brings that band back.
+    let removed = next.settings.removed;
+    GAIN_CONTROLS.forEach(({ key }, i) => { if (next.settings[key] !== 0) removed &= ~(1 << i); });
+    if (removed !== next.settings.removed) next = { ...next, settings: { ...next.settings, removed } };
     if (sameEdit(next, previous)) return;
     if (!gestureRef.current && !groupWithLast) { setPast(rows => [...rows, previous]); setFuture([]); }
     showEdit(next);
@@ -967,12 +1011,12 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
 
       const saved = JSON.parse(savedText || "{}");
       const restoredSettings: Settings = { ...defaults, ...saved.settings };
-      restoredSettings.focused = Array.isArray(saved.settings?.focused) ? saved.settings.focused.filter((filter: FocusedFilter) =>
-        filter && Number.isFinite(filter.hz) && filter.hz >= 20 && filter.hz <= 20000 && Number.isFinite(filter.gain) &&
-        filter.gain !== 0 && Math.abs(filter.gain) <= EXPANDED_GAIN_LIMIT && Number.isFinite(filter.q) && filter.q >= .1 && filter.q <= 20,
-      ).slice(0, FOCUSED_FILTER_LIMIT).map(({ hz, gain, q }: FocusedFilter) => ({ hz, gain, q })) : [];
-      restoredSettings.focused = [...new Map(restoredSettings.focused.map(filter => [filter.hz, filter])).values()].sort((a, b) => a.hz - b.hz);
+      const validated = validSnapshotSettings(restoredSettings);
+      restoredSettings.focused = validated?.focused ?? [];
+      restoredSettings.removed = validated?.removed ?? 0;
       for (const { key } of GAIN_CONTROLS) {
+        const hzKey = `${key}Hz` as const;
+        if (!Number.isFinite(restoredSettings[hzKey]) || restoredSettings[hzKey] < 20 || restoredSettings[hzKey] > 20000) restoredSettings[hzKey] = defaults[hzKey];
         const typeKey = `${key}Type` as const, qKey = `${key}Q` as const;
         if (!Object.hasOwn(FILTER_SHAPE, restoredSettings[typeKey])) restoredSettings[typeKey] = defaults[typeKey];
         const q = restoredSettings[qKey];
@@ -1162,7 +1206,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   const comparing = audition.key === "start" && canCompare;
   /** What is audible right now. Editing is paused only while a snapshot plays. */
   const heardKey: Audition["key"] = comparing ? "start" : auditionSlot ? auditionSlot.slot : "live";
-  const toneOn = eqOn && audition.key !== "start";
+  const toneOn = eqOn && !comparing;
   const heardFilters = useMemo(() => auditionSlot ? filtersFor(auditionSlot.settings) : filters, [auditionSlot, filters]);
   /** Every sound offered for comparison, for loudness matching. With EQ off they are all the original sound. */
   const loudnessOptions = useMemo(() => [
@@ -1216,11 +1260,11 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
       });
   }, [showGraph, responseRaw, measurement, normalized, savedEq, fit, heardFilters, previewRate, soundMode, eqOn, toneOn, playbackMatch, axis.alignPrediction, basePreamp]);
   const responseReady = !preparingEq && (soundMode === "stock" || (soundMode === "saved" ? !!savedEq : !!fit));
-  const responseOverlays: CurveOverlay[] = responsePlot ? [
-    { key: "raw", label: "Raw headphones", points: responsePlot.raw, color: graphColor("#d6e0e7", "#425a6b") },
+  const responseOverlays = useMemo<CurveOverlay[]>(() => responsePlot ? [
+    { key: "raw", label: "Raw measurement", dash: "7 4", points: responsePlot.raw, color: graphColor("#d6e0e7", "#425a6b") },
     { key: "after", label: "Predicted EQ", points: responseReady ? responsePlot.after : undefined, color: graphColor("#a4ffe4", "#086751") },
     ...(soundMode === "saved" ? [{ key: "target" as const, label: "Saved target", points: responsePlot.target, color: graphColor("#aeb7be", "#68727a"), dash: "1 5" }] : []),
-  ] : [];
+  ] : [], [responsePlot, responseReady, soundMode]);
   const preferenceCurve = useMemo<Point[]>(() => {
     const frequencies = [...new Set([
       ...Array.from({ length: 241 }, (_, i) => 20 * 1000 ** (i / 240)),
@@ -1755,15 +1799,19 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     const qKey = `${key}Q` as const;
     applyEdit({ ...editRef.current, settings: { ...settings, [`${key}Type`]: type, [qKey]: boundedQ(settings[qKey], type) } });
   }
-  function changeFocusedFilter(filter: FocusedFilter) {
+  function changeFocusedFilter(filter: FocusedFilter, keepZero = false) {
     const current = editRef.current;
-    const existing = current.settings.focused.find(item => item.hz === filter.hz);
-    if (!existing && filter.gain !== 0 && current.settings.focused.length >= FOCUSED_FILTER_LIMIT) return;
-    const focused = current.settings.focused.filter(item => item.hz !== filter.hz);
-    if (filter.gain !== 0) focused.push(filter);
-    else if (selectedFocusHz === filter.hz) setSelectedFocusHz(null);
-    focused.sort((a, b) => a.hz - b.hz);
-    applyEdit({ ...current, settings: { ...current.settings, focused } });
+    const rows = current.settings.focused;
+    const index = rows.findIndex(item => item.hz === filter.hz);
+    if (index === -1 && rows.length >= FOCUSED_FILTER_LIMIT) return;
+    const focused = rows.slice();
+    if (!keepZero && filter.gain === 0) {
+      if (index === -1) return;
+      focused.splice(index, 1);
+      if (selectedFocusHz === filter.hz) setSelectedFocusHz(null);
+    } else if (index === -1) focused.push(filter);
+    else focused[index] = filter;
+    set("focused", focused);
   }
   function toggleExpanded() {
     const next = !editRef.current.expanded;
@@ -1925,7 +1973,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     if (id === presetId) return;
     showEdit({ ...editRef.current, settings: { ...defaults } }); modeDrafts.current.saved = { ...defaults }; setPast([]); setFuture([]);
   }, [showEdit, presets, presetId, pinInput, setMessage]);
-  const exactIssue = unavailableReason || (!eqOn ? "You’re hearing No EQ. Choose the sound you want to keep first." : heardKey !== "live" || audition.key === "start"
+  const exactIssue = unavailableReason || (!eqOn ? "Turn EQ on to hear the sound you want to save." : heardKey !== "live"
     ? "Choose Your adjustments to save these edits." : soundMode === "target" && (preparingEq || !fit)
     ? "Wait for the selected headphone fit before saving." : "");
   /** Everything that decides the saved filters, so the Saved note goes away as soon as the sound changes. */
@@ -1984,29 +2032,46 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     setSelectedFocusHz(hz);
     if (hz !== null) setSelectedGraphBand(null);
   }
-  function commitPlacement(key: PlacementKey, value: number) {
-    const placement = PLACEMENTS[key];
-    if (!Number.isFinite(value) || value < placement.min || value > placement.max) return;
-    set(key, Math.round(value / placement.step) * placement.step);
-  }
   const focusedGainLimit = expanded ? EXPANDED_GAIN_LIMIT : 12;
-  const focusedFull = settings.focused.length >= FOCUSED_FILTER_LIMIT;
-  function addFocusedFilter() {
-    const hz = Math.round(Number(newFocus.hz)), gain = Number(newFocus.gain), q = Number(newFocus.q);
-    if (!newFocus.hz.trim() || ![hz, gain, q].every(Number.isFinite) || hz < 20 || hz > 20000) return;
-    if (gain === 0) { setMessage("Enter a gain other than 0 dB. Negative values cut; positive values boost."); return; }
-    if (focusedFull && !editRef.current.settings.focused.some(filter => filter.hz === hz)) return;
-    changeFocusedFilter({ hz, gain: Math.max(-focusedGainLimit, Math.min(focusedGainLimit, gain)), q: boundedQ(q, "PK") });
-    selectFocusedFilter(hz);
-    setNewFocus(current => ({ ...current, hz: "" })); setMessage("");
+  const bandCount = GAIN_CONTROLS.filter((_, i) => !removedBand(settings, i)).length + settings.focused.length;
+  function removeBand(index: number) {
+    const current = editRef.current;
+    const { key } = GAIN_CONTROLS[index];
+    const next = { ...current.settings, [key]: 0, removed: current.settings.removed | (1 << index) };
+    next[`${key}Hz`] = defaults[`${key}Hz`];
+    next[`${key}Q`] = defaults[`${key}Q`];
+    next[`${key}Type`] = defaults[`${key}Type`];
+    applyEdit({ ...current, settings: next });
+    setSelectedGraphBand(null);
+    addBandButton.current?.focus({ preventScroll: true });
+  }
+  function addBand() {
+    const current = editRef.current.settings;
+    const slot = GAIN_CONTROLS.findIndex((_, index) => removedBand(current, index));
+    if (slot >= 0) {
+      set("removed", current.removed & ~(1 << slot));
+      selectBand(slot);
+    } else {
+      if (current.focused.length >= FOCUSED_FILTER_LIMIT) return;
+      let hz = 1000;
+      while (current.focused.some(row => row.hz === hz)) hz += 100;
+      changeFocusedFilter({ type: "PK", hz, gain: 0, q: 1 }, true);
+      selectFocusedFilter(hz);
+    }
+    requestAnimationFrame(() => {
+      const field = document.querySelector<HTMLInputElement>(".pt-fx-row[data-active=true] input[data-hz]");
+      field?.focus();
+      field?.select();
+    });
   }
   function moveFocusedFilter(filter: FocusedFilter, value: number) {
     if (!Number.isFinite(value)) return;
-    const hz = Math.round(Math.max(20, Math.min(20000, value)));
+    if (value < 20 || value > 20000) return;
+    const hz = value;
     const current = editRef.current;
     if (hz === filter.hz) return;
-    if (current.settings.focused.some(item => item.hz === hz)) { setMessage(`There is already a narrow correction at ${hz} Hz.`); return; }
-    const focused = current.settings.focused.map(item => item.hz === filter.hz ? { ...item, hz } : item).sort((a, b) => a.hz - b.hz);
+    if (current.settings.focused.some(item => item.hz === hz)) { setMessage(`There is already an added band at ${hz} Hz.`); return; }
+    const focused = current.settings.focused.map(item => item.hz === filter.hz ? { ...item, hz } : item);
     selectFocusedFilter(hz);
     applyEdit({ ...current, settings: { ...current.settings, focused } });
   }
@@ -2042,6 +2107,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     if (!visible) return;
     const openFromHash = () => {
       const hash = window.location.hash;
+      if (hash === "#filters") { setStage("graph"); setPanel("filters"); return; }
       if (hash === "#saved-eq-listening") {
         setStage("music");
         requestAnimationFrame(() => document.getElementById("saved-eq-listening")?.scrollIntoView({ block: "start" }));
@@ -2191,10 +2257,21 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     <button type="button" className="pt-btn qa-eq-toggle" role="switch" aria-label="EQ" aria-checked={eqOn} aria-describedby="pt-listening-status" disabled={!eqAvailable}
       onClick={() => eqOn ? setBypass(true) : hear(hasAdjustments ? "start" : "live")}>EQ {eqOn ? "on" : "off"}</button>
     {listenNote}
-  </div> : <div className="pt-compare" role="group" aria-label="Which sound you hear" aria-describedby="pt-listening-status">
-    {soundMode !== "stock" && <button type="button" aria-pressed={eqAvailable && !eqOn} disabled={!eqAvailable} title="Your headphones without any EQ. Channel match has its own switch." onClick={() => setBypass(true)}>No EQ</button>}
-    <button type="button" className="pt-compare-start" disabled={!eqAvailable} aria-pressed={eqAvailable && (eqOn ? comparing || heardKey === "live" && !tweaksChanged : soundMode === "stock")} title={soundMode === "target" ? "The automatic match to your target, without your own changes" : "Where you started, without your own changes"} onClick={() => hear(hasAdjustments ? "start" : "live")}>{startLabel}</button>
-    {!quick && <button type="button" disabled={!eqAvailable || !hasAdjustments} aria-pressed={eqOn && heardKey === "live" && tweaksChanged} title={hasAdjustments ? `${startLabel} plus your own changes` : "Move the wheel, a slider or the graph first"} onClick={() => hear("live")}>Your adjustments</button>}
+  </div> : <div className="pt-monitor" role="group" aria-label="Which sound you hear" aria-describedby="pt-listening-status">
+    <div className="pt-switches">
+      <button type="button" className="pt-btn" role="switch" aria-label="EQ" aria-checked={eqOn}
+        disabled={!eqAvailable} onClick={() => setBypass(eqOn)}>EQ {eqOn ? "on" : "off"}</button>
+      {activeMatch && <label className="pt-match-switch">
+        <input type="checkbox" role="switch" aria-label="Enable channel match" checked={matchEnabled}
+          onChange={event => setMatchEnabled(event.target.checked)}/>Channel match {matchEnabled ? "on" : "off"}
+      </label>}
+    </div>
+    {hasAdjustments && <div className="pt-compare">
+      <button type="button" className="pt-compare-start" disabled={!eqAvailable} aria-pressed={eqOn && comparing}
+        onClick={() => hear("start")}>{startLabel}</button>
+      <button type="button" disabled={!eqAvailable} aria-pressed={eqOn && heardKey === "live"}
+        onClick={() => hear("live")}>Your adjustments</button>
+    </div>}
     {listenNote}
   </div>;
   const transport = <div className={`pt-transport pt-strip${playing ? " is-playing" : ""}`} id="tuning-listen" role="group" aria-label="Player">
@@ -2307,7 +2384,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
           <details className="pt-help-details pt-curve-help"><summary>About the curves on this graph</summary>
           <div className="pt-response-note">
             {!measurement ? <p>{soundMode === "saved" ? "Choose a saved EQ with a linked headphone measurement to see the headphone curves." : "Choose a headphone measurement to see the headphone curves."}</p> : <>
-              <p><strong>Raw headphones</strong> shows the measurement before EQ.</p>
+              <p><strong>Raw measurement</strong> shows the measurement before EQ.</p>
               <p><strong>Predicted EQ</strong> {preparingEq ? "will appear when the filters are ready." : "estimates the result on your headphones and follows the EQ switch."}</p>
               {matchEnabled && activeMatch && <p>The prediction includes channel matching. Paired measurements show the left and right average.</p>}
               <p>Alignment shifts the prediction to the target’s midrange level on the graph. Turn it off to show the EQ gain relative to the raw headphones.</p>
@@ -2522,8 +2599,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
               {activeMatch ? <>
                 {matchHeadphone && <strong>{matchHeadphone}</strong>}
                 <span>{channelMatchSource(activeMatch)}</span>
-                <label className="pt-match-switch"><input type="checkbox" aria-label="Enable channel match" checked={matchEnabled}
-                  onChange={event => setMatchEnabled(event.target.checked)}/>{matchEnabled ? "On" : "Off"}</label>
+                <span>{matchEnabled ? "On" : "Off"} · Change at the top of Advanced tuning</span>
               </> : <>
                 <span>Evens out the left and right sides. It needs separate left and right measurements, or a match preset.</span>
                 <button type="button" className="pt-link-button" onClick={() => openSetup(true)}>Choose headphones</button>
@@ -2556,7 +2632,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
             {editLocked && <p className="pt-limit-note pt-lock-note" role="status">Editing is paused while {heardLabel} plays, so the snapshot and your tuning both stay as they are. <span className="pt-note-actions"><button type="button" className="pt-link-button" onClick={() => listenTo("live")}>Back to your adjustments</button><button type="button" className="pt-link-button" onClick={() => auditionSlot && applySnapshot(auditionSlot)}>Apply to tuning</button></span></p>}
             <section className="pt-panel-block pt-edit-card" id="tuning-edit" aria-label="Edit EQ">
               <div className="pt-view-switch" role="group" aria-label="Editing view">
-                {PANEL_TABS.map(tab => <button type="button" key={tab.id} data-tab={tab.id} aria-pressed={panel === tab.id} aria-controls="pt-edit-controls" title={tab.title} onClick={() => showPanel(tab.id)}><tab.icon size={16} aria-hidden="true"/>{tab.label}{tab.id === "filters" && settings.focused.length > 0 && <span aria-hidden="true">{settings.focused.length}</span>}</button>)}
+                {PANEL_TABS.map(tab => <button type="button" key={tab.id} data-tab={tab.id} aria-pressed={panel === tab.id} aria-controls="pt-edit-controls" title={tab.title} onClick={() => showPanel(tab.id)}><tab.icon size={16} aria-hidden="true"/>{tab.label}{tab.id === "filters" && settings.focused.length > 0 && <span aria-hidden="true">{bandCount}</span>}</button>)}
               </div>
             {panel === "wheel" && <fieldset className="pt-tone-controls" id="pt-edit-controls">
               <legend className="pt-visually-hidden">Sound wheel</legend>
@@ -2596,66 +2672,74 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
             </fieldset>}
             {panel === "filters" && <fieldset className="pt-filter-editors" id="pt-edit-controls" disabled={controlsDisabled}>
               <legend className="pt-visually-hidden">Edit tuning filters</legend>
-              <div className="pt-panel-title"><h3>Band filters</h3><label className="pt-range-toggle" title="Allow every gain to reach ±20 dB"><input type="checkbox" checked={expanded} disabled={editLocked} onChange={toggleExpanded}/>±20 dB range</label></div>
+              {soundMode === "target" && <div className="pt-fit-choice">
+                <label>AutoEQ fitter
+                  <select aria-label="AutoEQ fitter" value={fitter.method} onChange={event => {
+                    const method = FIT_CHOICES.find(item => item === event.target.value);
+                    if (method) setFitter({ ...fitter, method });
+                  }}>
+                    {FIT_CHOICES.map(method => <option key={method} value={method}>{fitterNames[method]}</option>)}
+                  </select>
+                </label>
+                <label>Band limit
+                  <select aria-label="AutoEQ band limit" value={fitter.bands} onChange={event => {
+                    const bands = FIT_BANDS.find(item => item === Number(event.target.value));
+                    if (bands) setFitter({ ...fitter, bands });
+                  }}>
+                    {FIT_BANDS.map(bands => <option key={bands}>{bands}</option>)}
+                  </select>
+                </label>
+              </div>}
+              <div className="pt-panel-title"><h3>PEQ · {bandCount}/{BAND_LIMIT}</h3><label className="pt-range-toggle"><input type="checkbox" checked={expanded} onChange={toggleExpanded}/>±20 dB</label>
+                <button type="button" className="pt-btn" ref={addBandButton} disabled={bandCount >= BAND_LIMIT} onClick={addBand}>Add band</button>
+              </div>
               <div className="pt-fx">
                 <div className="pt-fx-head" aria-hidden="true"><span>Band</span><span>Shape</span><span>Hz</span><span>Q</span><span>dB</span></div>
-                {GAIN_CONTROLS.map((control, index) => {
-                  const band = BANDS[index], filter = filters[index], name = BANDS[index].name, shape = filter.type, placement = control.placement;
+                {filters.map((filter, index) => {
+                  const control = GAIN_CONTROLS[index];
+                  if (control && removedBand(settings, index)) return null;
+                  const band = BANDS[index], name = band?.name ?? `Band ${index + 1}`;
+                  const shape = filter.type;
                   const shownQ = Number(filter.q.toFixed(4));
-                  const limit = expanded ? EXPANDED_GAIN_LIMIT : control.limit;
-                  return <div className="pt-fx-row pt-fx-band" key={control.key} data-active={selectedGraphBand === control.key} onFocus={() => selectBand(index)}>
-                    <div className="pt-fx-name"><strong style={{ color: graphColor(band.color, band.lightColor) }}>{name}</strong></div>
-                    <select aria-label={`${name} filter shape`} value={shape} onChange={event => changeFilterType(control.key, event.target.value as FilterType)}>
+                  const hzLabel = control?.placement ? placementName(control.placement, settings) : name;
+                  const active = control ? selectedGraphBand === control.key : selectedFocusHz === filter.hz;
+                  return <div className="pt-fx-row" key={control?.key ?? index} data-active={active}
+                    onFocus={() => control ? selectBand(index) : selectFocusedFilter(filter.hz)}>
+                    <strong title={name} style={{ color: band ? graphColor(band.color, band.lightColor) : undefined }}>{band ? SHORT_REGION[name] ?? name : index + 1}</strong>
+                    <select aria-label={`${name} filter shape`} value={shape} onChange={event => {
+                      const type = event.target.value as FilterType;
+                      if (control) changeFilterType(control.key, type);
+                      else changeFocusedFilter({ ...filter, type, q: boundedQ(filter.q, type) }, true);
+                    }}>
                       {(Object.keys(FILTER_SHAPE) as FilterType[]).map(type => <option key={type} value={type}>{FILTER_SHAPE[type]}</option>)}
                     </select>
-                    <div className="pt-fx-field"><span aria-hidden="true">Hz</span>{placement ? <input key={filter.hz} aria-label={`${placementName(placement, settings)} frequency`} title={`${PLACEMENTS[placement].min}–${PLACEMENTS[placement].max} Hz`} type="number" inputMode="decimal" min={PLACEMENTS[placement].min} max={PLACEMENTS[placement].max} step={PLACEMENTS[placement].step} defaultValue={filter.hz}
-                      onKeyDown={finishNumberEdit}
-                      onBlur={event => {
+                    <input key={`hz${filter.hz}`} data-hz="" aria-label={`${hzLabel} frequency`} title="20–20000 Hz" type="number" inputMode="decimal" min={20} max={20000} step="any" defaultValue={filter.hz}
+                      onKeyDown={finishNumberEdit} onBlur={event => {
                         const value = event.currentTarget.valueAsNumber;
                         event.currentTarget.value = String(filter.hz);
-                        commitPlacement(placement, value);
-                      }}/> : <span className="pt-fx-fixed" title={shape === "PK" ? "Fixed center frequency" : "Fixed shelf transition"}>{formatHz(filter.hz)}</span>}</div>
-                    <div className="pt-fx-field"><span aria-hidden="true">Q</span><input key={`q${filter.q}`} aria-label={`${name} Q`} type="number" inputMode="decimal" min=".1" max={maxQ(shape)} step="any" defaultValue={shownQ}
-                      onKeyDown={finishNumberEdit}
-                      onBlur={event => {
+                        if (!Number.isFinite(value) || value < 20 || value > 20000 || value === filter.hz) return;
+                        if (control) set(`${control.key}Hz`, value);
+                        else moveFocusedFilter(filter, value);
+                      }}/>
+                    <input key={`q${filter.q}`} aria-label={`${name} Q`} type="number" inputMode="decimal" min=".1" max={maxQ(shape)} step="any" defaultValue={shownQ}
+                      onKeyDown={finishNumberEdit} onBlur={event => {
                         const value = event.currentTarget.valueAsNumber;
                         event.currentTarget.value = String(shownQ);
-                        if (Number.isFinite(value) && value !== shownQ) set(`${control.key}Q`, boundedQ(value, shape));
-                      }}/></div>
-                    <div className="pt-fx-field"><span aria-hidden="true">dB</span><SignedGainInput label={`${name} gain`} value={settings[control.key]} limit={limit} step=".5" onCommit={gain => set(control.key, gain)}/></div>
+                        if (!Number.isFinite(value) || value === shownQ) return;
+                        const q = boundedQ(value, shape);
+                        if (control) set(`${control.key}Q`, q);
+                        else changeFocusedFilter({ ...filter, q }, true);
+                      }}/>
+                    <SignedGainInput label={`${name} gain`} value={filter.gain} limit={expanded ? EXPANDED_GAIN_LIMIT : control?.limit ?? focusedGainLimit} step="any"
+                      onCommit={gain => control ? set(control.key, gain) : changeFocusedFilter({ ...filter, gain }, true)}/>
+                    <button type="button" className="pt-fx-remove" aria-label={`Remove ${name}`} title={`Remove ${name}`} onClick={() => {
+                      if (control) removeBand(index);
+                      else { changeFocusedFilter({ ...filter, gain: 0 }); addBandButton.current?.focus({ preventScroll: true }); }
+                    }}><X size={16} aria-hidden="true"/></button>
                   </div>;
                 })}
               </div>
-              <div className="pt-panel-title"><h3>Narrow corrections</h3><span>{settings.focused.length} of {FOCUSED_FILTER_LIMIT} used</span></div>
-              {settings.focused.length > 0 && <section className="pt-fx" aria-label="Focused peak and dip edits">
-                {settings.focused.map(filter => <div className="pt-fx-row" key={filter.hz} data-active={selectedFocusHz === filter.hz} onFocus={() => selectFocusedFilter(filter.hz)}>
-                  <div className="pt-fx-name"><strong>{formatHzWithUnit(filter.hz)}</strong><button type="button" className="pt-fx-remove" aria-label={`Remove focused edit at ${filter.hz} Hz`} title="Remove this correction" onClick={() => changeFocusedFilter({ ...filter, gain: 0 })}><X size={14}/></button></div>
-                  <span className="pt-fx-fixed">Peak</span>
-                  <input type="number" inputMode="decimal" aria-label={`Focused ${filter.hz} Hz frequency`} defaultValue={filter.hz} min="20" max="20000" step="1"
-                    onKeyDown={finishNumberEdit}
-                    onBlur={event => {
-                      const value = event.currentTarget.valueAsNumber;
-                      event.currentTarget.value = String(filter.hz);
-                      moveFocusedFilter(filter, value);
-                    }}/>
-                  <input key={`q${filter.q}`} type="number" inputMode="decimal" aria-label={`Focused ${filter.hz} Hz Q`} defaultValue={filter.q} min=".1" max="20" step=".1"
-                    onKeyDown={finishNumberEdit}
-                    onBlur={event => {
-                      const value = event.currentTarget.valueAsNumber;
-                      event.currentTarget.value = String(filter.q);
-                      if (Number.isFinite(value)) changeFocusedFilter({ ...filter, q: boundedQ(value, "PK") });
-                    }}/>
-                  <SignedGainInput label={`Focused ${filter.hz} Hz gain`} value={filter.gain} limit={focusedGainLimit} step=".1" onCommit={gain => changeFocusedFilter({ ...filter, gain })}/>
-                </div>)}
-              </section>}
-              <form className="pt-fx-add" aria-label="Add a narrow correction" onSubmit={event => { event.preventDefault(); addFocusedFilter(); }}>
-                <label>Frequency (Hz)<input type="number" inputMode="decimal" required min="20" max="20000" step="1" placeholder="e.g. 6200" value={newFocus.hz} onChange={event => setNewFocus(current => ({ ...current, hz: event.target.value }))}/></label>
-                <div className="pt-fx-add-gain"><label>Gain (dB)<input type="number" inputMode="decimal" required min={-focusedGainLimit} max={focusedGainLimit} step=".1" value={newFocus.gain} onChange={event => setNewFocus(current => ({ ...current, gain: event.target.value }))}/></label><SignButton name="new correction gain" onFlip={() => setNewFocus(current => ({ ...current, gain: String(Math.max(-focusedGainLimit, Math.min(focusedGainLimit, flippedGain(current.gain.trim() ? Number(current.gain) : 0)))) }))}/></div>
-                <label>Q<input type="number" inputMode="decimal" required min=".1" max="20" step=".1" value={newFocus.q} onChange={event => setNewFocus(current => ({ ...current, q: event.target.value }))}/></label>
-                <button type="submit" disabled={focusedFull}>Add</button>
-              </form>
-              <p className="pt-fx-note">{focusedFull ? `All ${FOCUSED_FILTER_LIMIT} corrections are in use. Remove one to add another.` : "Negative gain cuts a peak. Higher Q makes it narrower. You can also drag down at the peak on the graph."}</p>
-              <details className="pt-help-details"><summary>Shape and Q help</summary><p><strong>Peak</strong> adjusts around a center frequency. <strong>Low shelf</strong> adjusts below a transition and <strong>high shelf</strong> adjusts above it. Higher <strong>Q</strong> narrows a peak or makes a shelf transition steeper. Shelf Q tops out around 0.707 for a smooth transition. Bass, Mids &amp; ear gain and Treble can move in frequency here or with the named dots on the graph.</p></details>
+              <details className="pt-help-details"><summary>Shape and Q help</summary><p>Peak adjusts around a frequency. Low shelf changes the sound below it and High shelf above it. Q controls width or slope, up to 20 for peaks and 0.707 for shelves. Changing a removed slider brings its band back.</p></details>
             </fieldset>}
 
             </section>

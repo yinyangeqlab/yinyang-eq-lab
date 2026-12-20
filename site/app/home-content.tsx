@@ -55,6 +55,17 @@ function useSceneMotion() {
   return { flights: preferences.welcomeFlights, systemReduced, running: !systemReduced && preferences.motion !== 'reduced' };
 }
 
+// Only the first guide photo is visible without motion. The phone images, by
+// contrast, remain visible side by side even when their rotation is paused.
+function GuideSlides() {
+  const { running } = useSceneMotion();
+  if (!running) return null;
+  return <>
+    <OfferImage src="/sample-assets/guide-figure-16.webp" fallback="/guides/iem-measurement/figure-16.jpg"/>
+    <OfferImage src="/sample-assets/guide-figure-04.webp" fallback="/guides/iem-measurement/figure-04.webp"/>
+  </>;
+}
+
 // The live artwork fills the width of the page and stays in place while the page scrolls over it (home.css pins it).
 // It rests once the first screen has scrolled away, so a covered picture costs no battery.
 function FrozenScene({ hero }: { hero: RefObject<HTMLElement | null> }) {
@@ -219,8 +230,7 @@ export default function FirstListenHome() {
               <GroveArt />
             </div> : id === "measure" ? <div className="offer-slides">
               <OfferImage src="/sample-assets/guide-figure-02.webp" fallback="/guides/iem-measurement/figure-02.webp"/>
-              {showSlides && <OfferImage src="/sample-assets/guide-figure-16.webp" fallback="/guides/iem-measurement/figure-16.jpg"/>}
-              {showSlides && <OfferImage src="/sample-assets/guide-figure-04.webp" fallback="/guides/iem-measurement/figure-04.webp"/>}
+              {showSlides && <GuideSlides/>}
             </div> : <div className="offer-phones">
               <OfferImage src="/android/screens/phone-eq/home.webp"/>
               {showSlides && <OfferImage src="/android/screens/phone-eq/create-eq.webp"/>}

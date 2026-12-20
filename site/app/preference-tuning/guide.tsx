@@ -53,17 +53,17 @@ const TOPICS: Topic[] = [
       ["Start and End fields", "Type a time in seconds, to one decimal. A valid time applies as you type. Anything else is dropped when you leave the field. The length is shown beside them."],
       ["Start here / End here", "Moves that edge to the playhead. If that would cross the other edge, the loop keeps its length and moves instead."],
       ["Clear loop", "Removes the loop and plays on normally. Loading another track also clears it."],
-      ["While comparing", "The loop keeps repeating when you switch between No EQ, AutoEQ, Your adjustments and snapshots, so each switch plays the same moment. It also carries on in the player shown on other pages."],
+      ["While comparing", "The loop keeps repeating when you switch between EQ off, AutoEQ, Your adjustments and snapshots, so each switch plays the same moment. It also carries on in the player shown on other pages."],
     ],
   },
   {
-    id: "compare", title: "No EQ, AutoEQ and Your adjustments", where: "The switch at the top of the page",
+    id: "compare", title: "EQ off, AutoEQ and Your adjustments", where: "The switch at the top of the page",
     rows: [
       ["Your adjustments", "Plays the AutoEQ plus every adjustment you have made. This is the sound the graph’s colored curve describes and the one you edit."],
-      ["AutoEQ", "Plays the AutoEQ without your adjustments, at the same place in the music. With a saved EQ this button reads Saved EQ, and with stock headphones it reads Original. Your adjustments becomes available once you have changed something. Making an edit switches back to it."],
+      ["AutoEQ", "Plays the AutoEQ without your adjustments, at the same place in the music. With a saved EQ this button reads Saved EQ, and with stock headphones it reads Original. Both buttons appear when you make an adjustment or have a snapshot. Making an edit switches back to it."],
       ["Match loudness", "Open Music to find this button beside the volume. Turns the louder sounds down to the level of the quietest one among AutoEQ, Your adjustments and your snapshots, so a level difference does not pass for a better sound. The estimate comes from the music that is playing and needs about a second of it. It never makes anything louder, never changes your tuning, the graph or exports, and starts again when the track, loop or starting sound changes."],
-      ["No EQ", "Bypasses the AutoEQ or saved EQ and your adjustments. Channel match and playback dynamics have their own controls. Choose AutoEQ or Your adjustments to hear the EQ again."],
-      ["Channel match on / off", "In Save & export, under Channel match. Applies the left and right balance correction for your headphones, from paired measurements or an uploaded preset. It is unavailable when the selected headphones have no channel match."],
+      ["EQ off", "Bypasses the AutoEQ or saved EQ and your adjustments. Channel match and playback dynamics have their own controls. Turn EQ back on to resume the sound you selected."],
+      ["Channel match on / off", "Beside the EQ switch when a match is available. Applies the left and right balance correction for your headphones, from paired measurements or an uploaded preset. It is unavailable when the selected headphones have no channel match."],
       ["Compare Channel Match fits", "In Save & export, open Channel match, then Compare Channel Match fits. Recommended starts with the closest left/right fit. It accepts a small increase in mismatch only when the correction saves at least 1.5 dB of peak boost. You can also select lowest RMS error, lowest peak boost, or lowest combined score for parametric downloads. Quick AutoEQ uses Recommended automatically."],
       ["Channel match downloads", "In Save & export, under Channel match. Download EQ TXT (IIR) gives editable left and right parametric EQ settings. For an automatic match it approximates the correction. Download WAV (FIR) gives a 48 kHz stereo impulse to load into a convolver, which applies the channel correction and adds about 85 ms of delay. Saved channel matches links to the ones you have kept."],
     ],
@@ -111,7 +111,7 @@ const TOPICS: Topic[] = [
       ["Shift-drag", "Swaps the two behaviors: with Sliders open it adds a narrow correction, with Filters open it moves the whole region. On touch screens, switch between Sliders and Filters instead."],
       ["Selection", "Pressing or dragging on the graph selects that band: its region is tinted and marked with a colored bar. Choosing a band or a correction in the controls selects it on the graph too."],
       ["Mouse wheel (Filters only)", "With a band selected, scrolling over the graph changes that band’s Q. The line “Scroll adjusts … Q” shows the value. With another tab open, or with nothing selected, the wheel scrolls the page as usual."],
-      ["Bass, Ear gain and Treble dots", "Move the frequency of Bass (60–250 Hz), Mids & ear gain (1.5–4.5 kHz) and Treble (3.5–10 kHz). Drag a dot sideways, or focus it and use the ←, →, Home and End keys."],
+      ["Bass, Ear gain and Treble dots", "Move Bass, Ear gain or Treble between 20 Hz and 20 kHz. Drag a dot sideways, or focus it and use the ←, →, Home and End keys."],
       ["Readout under the graph", "Names the band or frequency under the pointer, then “≥0.1 dB change” with the frequency range over which that filter changes the level by at least 0.1 dB, its Q, its gain, and its effect at the pointer. The dashed area on the graph marks the same range. “Under 0.1 dB change across this view” means the filter changes the level by less than 0.1 dB throughout the visible range."],
       ["While a snapshot plays", "The graph cannot be edited and says so in the readout."],
     ],
@@ -119,12 +119,12 @@ const TOPICS: Topic[] = [
   {
     id: "filters", title: "Filter shapes, frequency, Q and narrow corrections", where: "Filters, on the right",
     rows: [
-      ["Band filters", "One row for each of the six bands. Changes apply when you press Enter or leave a field. Escape cancels what you typed."],
+      ["Band filters", "Start with six bands and edit up to 30. In Target mode, the AutoEQ menu changes the starting fit and keeps these adjustments. Changes apply when you press Enter or leave a field. Escape cancels what you typed."],
       ["Shape", "Peak raises or lowers a region around a center frequency. Low shelf changes everything below its transition frequency. High shelf changes everything above it."],
-      ["Hz", "Bass, Mids & ear gain and Treble can move in frequency, here or with the named dots on the graph. Sub (40 Hz), Low mids (320 Hz) and Sharpness (6.5 kHz) are fixed."],
+      ["Hz", "Type any frequency from 20 to 20000 Hz for any band."],
       ["Q", "Higher Q narrows a peak, up to 20, or makes a shelf’s transition steeper. Shelf Q stops at about 0.707 so the transition stays smooth."],
       ["dB and ±", "The band’s gain, the same value as its slider. ± switches between boost and cut."],
-      ["Narrow corrections", "Up to four extra peaks for a single resonance or sharp note. Each row has its frequency, Q, gain and a remove (✕) button. To add one, enter Frequency (Hz), Gain (dB) and Q, then Add. Use negative gain to cut. Choose a gain other than 0 dB and add one correction per frequency."],
+      ["Add band", "Adds a neutral band at 0 dB. Choose Peak, Low shelf or High shelf. Remove any row with ×. Add band restores missing slider bands first. Use Undo to recover their earlier values."],
       ["Shape and Q help", "The same shape and Q explanation, kept beside the fields."],
     ],
   },
@@ -140,8 +140,8 @@ const TOPICS: Topic[] = [
     rows: [
       ["Starting target / Saved EQ (gray)", "The sound you started from. Your adjustments add to it."],
       ["Your curve (colored)", "Your adjusted sound, with the same color for each region as its slider. The graph leaves out playback volume and headroom."],
-      ["Live spectrum", "The moving shapes while music plays show where the music has energy, in the same region colors."],
-      ["Raw headphones", "Overlay: the headphone measurement before any EQ."],
+      ["Live spectrum", "Unless reduced motion is on, the moving shapes while music plays show where the music has energy, in the same region colors."],
+      ["Raw measurement", "The dashed line shows the headphone measurement before EQ."],
       ["Predicted EQ", "The overlay estimates the result on your headphones for what you are hearing now. It follows the EQ switch, channel match and the sound being compared."],
       ["Saved target", "Overlay, with a saved EQ only: the target stored with that EQ, when it has one."],
       ["Align prediction to target", "Shifts the prediction to the target’s midrange level so you can compare shapes. Turn it off to see the level offset from the EQ filters and their gain settings. This affects the graph only."],
@@ -150,11 +150,11 @@ const TOPICS: Topic[] = [
     ],
   },
   {
-    id: "fit", title: "Advanced EQ settings", where: "Save & export",
+    id: "fit", title: "Advanced EQ settings", where: "Filters or Save & export",
     rows: [
       ["The line above it", "Names the fit in use for the AutoEQ. “Preparing fit” means a new fit is being calculated. Press Play when it is ready. With a saved EQ it describes the stored filters instead, and nothing can be changed."],
-      ["Method", "How the headphone EQ for a target is calculated. Fixed bands keeps filters at set frequencies and fits their gains: predictable and easy to enter by hand. Movable bands also places each filter’s frequency and width where it helps most, so the same number of bands follows the target more closely. The PEQdB bounded optimizer searches frequency, gain and Q together within limits that keep the filters practical for real equalizers."],
-      ["Bands", "How many filters the fit may use. Start with 10 bands. Try more if narrow peaks or dips still need correcting and your EQ app can use the additional filters."],
+      ["AutoEQ fitter", "Choose a target to fit. Preset Frequencies uses a fixed grid. Sequential Fit places one filter at a time. All-Band Fit adjusts every filter together. PEQdB can work with the original response or smooth it first."],
+      ["Band limit", "Allow up to 10, 15, 20 or 30 filters for the target fit. Any manual PEQ bands you add are separate and can increase the total in your export."],
       ["Use this as my default", "Keeps the selected method and band count for new sessions in this browser. Uncheck it to return to the site default."],
     ],
   },
@@ -242,7 +242,7 @@ export default function TuningGuide({ topic }: { topic?: GuideTopic | null }) {
         </ol></div>
         <div><h4>One sharp “s” sound</h4><ol>
           <li>Open <strong>Filters</strong>.</li>
-          <li>Under Narrow corrections enter Frequency 6500, Gain −3 and Q 4, then <strong>Add</strong>. Or drag down on the graph near 6.5 kHz.</li>
+          <li>Choose <strong>Add band</strong>, then set 6500 Hz, −3 dB and Q 4. Or drag down on the graph near 6.5 kHz.</li>
           <li>Turn on <strong>Match loudness</strong> and compare with <strong>AutoEQ</strong>.</li>
         </ol></div>
       </div>

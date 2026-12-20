@@ -240,12 +240,22 @@ const motifs = {
       width="${300 * (value + (i % 2 ? -1 : 1) * progress * .05)}" height="19" rx="9"
       fill="${[TEAL, BLUE, BLUE, RED][i]}" opacity="${1 - i * .12}"/>`).join("");
   },
-  library(progress, phase) {
-    return Array.from({ length: 19 }, (_, i) => {
+  library(progress) {
+    return [BLUE, TEAL, RED].map((color, i) => {
+      const x = 129 - i * 47;
+      return `<g transform="translate(${x} 24)">
+        <rect width="115" height="115" rx="9" fill="#09131b" stroke="${color}" stroke-width="3"/>
+        ${Array.from({ length: 30 }, (_, j) => `<path transform="rotate(${12*j} 58 58)" d="M58 35V${12 + 9*Math.sin(j*1.6+progress*3)}" stroke="${color}" stroke-width="4"/>`).join("")}
+        <circle cx="58" cy="58" r="15" fill="${color}"/><circle cx="58" cy="58" r="4" fill="#09131b"/></g>`;
+    }).join("") + `<circle cx="316" cy="82" r="42" fill="${TEAL}"/><path d="M305 62 L335 82 L305 102Z" fill="#09131b"/>`;
+  },
+  suggestions(progress, phase) {
+    return `<circle cx="327" cy="82" r="36" fill="${TEAL}"/><path d="M310 82H344 M327 65V99" stroke="#09131b" stroke-width="7"/>` + `<g transform="scale(.75 1)">${
+    Array.from({ length: 19 }, (_, i) => {
       const envelope = 12 + 68 * gaussian(i, 9, 6.3);
       const h = envelope * (.55 + .45 * Math.sin(phase * Math.PI * 2 + i * 1.7) ** 2);
       return `<rect x="${37 + i * 17}" y="${82 - h / 2}" width="8" height="${h}" rx="4" fill="${i < 9 ? RED : BLUE}"/>`;
-    }).join("");
+    }).join("")}</g>`;
   },
   community(progress) {
     return baseline + [.42, .73, .32, .63, .51].map((value, i) => {
@@ -293,6 +303,189 @@ function svg(size, body) {
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${size.width}" height="${size.height}" viewBox="0 0 ${W} ${H}" font-family="${FONT}">${body}</svg>`);
 }
 
+const headlines = {
+  "listen": [
+    "Listen",
+    "Switch sounds on the same song. Pick your favorite by ear."
+  ],
+  "software-licenses": [
+    "Software licenses",
+    "See the code behind your EQ."
+  ],
+  "eq-compare": [
+    "Compare EQs",
+    "Two presets. One passage. Which sounds better?"
+  ],
+  "shootout": [
+    "Target shootout",
+    "Hear two hidden tunings. Pick one to reveal the curves."
+  ],
+  "personal": [
+    "Personal tournament",
+    "Build your own ranking, one matchup at a time."
+  ],
+  "preference-tuning": [
+    "Advanced tuning",
+    "Shape the curve by ear. Fine-tune up to 30 bands."
+  ],
+  "ear-tuning": [
+    "Peak & dip finder",
+    "Find the frequency behind a harsh or hollow sound."
+  ],
+  "community": [
+    "Community preferences",
+    "See which tunings listeners choose in blind tests."
+  ],
+  "music-library": [
+    "Jukebox",
+    "Browse by cover. Loop a passage. Listen with your EQ."
+  ],
+  "curve-credits": [
+    "Targets & credits",
+    "Meet the creators behind the curves."
+  ],
+  "privacy": [
+    "Privacy notice",
+    "Choose what stays local and what you share."
+  ],
+  "terms": [
+    "Terms of use",
+    "Your music, your presets and your rights."
+  ],
+  "glossary-guides": [
+    "EQ glossary",
+    "From gain to Q, learn what each control changes."
+  ],
+  "audio-facts": [
+    "Audio fact checks",
+    "What does the evidence say about headphone sound?"
+  ],
+  "listening-methodology": [
+    "How we test",
+    "Follow a measurement from target fit to blind vote."
+  ],
+  "eq-fitter-benchmark-all-band": [
+    "EQ fitter benchmark",
+    "See how closely each method matches the target."
+  ],
+  "shortcuts": [
+    "Playback keys",
+    "Switch between sounds without leaving the music."
+  ],
+  "about": [
+    "About the lab",
+    "A listening lab for finding your own sound."
+  ],
+  "version": [
+    "Release notes",
+    "See what changed in the lab."
+  ],
+  "journal": [
+    "Listening journal",
+    "Explore published listening notes and gear."
+  ],
+  "share-shootout": [
+    "Create a shootout",
+    "Pick two to four targets and share a blind test."
+  ],
+  "blind-research": [
+    "Blind research",
+    "Vote by ear before the targets are revealed."
+  ],
+  "open-comparison": [
+    "Open comparison",
+    "Choose both targets and hear the difference."
+  ],
+  "rankings": [
+    "Research rankings",
+    "See how targets fare in blind comparisons."
+  ],
+  "song-suggestions": [
+    "Suggest a song",
+    "What track brings out the difference?"
+  ],
+  "shared-shootout": [
+    "Blind shootout",
+    "Put on headphones and choose A or B."
+  ],
+  "private": [
+    "Private page",
+    "Open YinYang EQ to continue."
+  ],
+  "guided-personal-eq": [
+    "Guided personal EQ",
+    "Move the wheel. Compare blind. Keep your favorite."
+  ],
+  "quick-autoeq": [
+    "Quick AutoEQ",
+    "Match your headphones to a target in seconds."
+  ]
+};
+// Large product demonstrations. The generic blind player uses no target data.
+const label = (x,y,text,size=22,color=TEXT,weight=600) =>
+  `<text x="${x}" y="${y}" font-weight="${weight}" font-size="${size}" fill="${color}">${esc(text)}</text>`;
+const box = (x,y,w,h,fill,r=12) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`;
+const reviewRows = {
+  privacy: ["Your choices","Listening history","Research participation","Sync & devices"],
+  private: ["Private page","Your account","Saved EQs","Listening history"],
+  terms: ["Terms of use","Music and permissions","Sharing your EQ","Research choices"],
+  "software-licenses": ["Open source","PEQdB","Licenses","Source code"],
+  version: ["YinYang EQ","Release notes","Source code","Report a bug"],
+  "glossary-guides": ["EQ glossary","Gain  ·  Level in dB","Q  ·  Filter width","Hz  ·  Frequency"],
+  "audio-facts": ["Audio fact checks","Headphones & targets","Digital audio","Loudness & listening"],
+  "listening-methodology": ["Listening tests","Match the target","Compare A and B","Review the votes"],
+  "curve-credits": ["Target curves","Creator","Measurement source","Reuse notes"],
+  shortcuts: ["Playback keys","Space     Play or pause","A / B       Switch sound","← / →      Seek"],
+  journal: ["Listening journal","Listening notes","Comparisons","Equipment"],
+  about: ["YinYang EQ","Listen blind","Create an EQ","Measure your IEMs"],
+  community: ["Community preferences","Personal tournaments","Randomized sample","How to read the results"],
+  rankings: ["Research rankings","Blind comparisons","Target preferences","How scores work"],
+};
+function wave(progress,offset=0) {
+  return Array.from({length:76},(_,i)=>{
+    const height=8+64*(.2+.8*Math.sin(i*.17+offset)**2)*(.38+.62*Math.cos(i*2.32)**2);
+    return box(26+i*5,83-height/2,3.5,height,i<12+progress*49?TEAL:"#607481",1.75);
+  }).join("");
+}
+function demo(page,progress,phase) {
+  const rows=reviewRows[page.slug];
+  if(rows) {
+    const art = page.slug === "glossary-guides" ? motifs.finder : page.slug === "audio-facts" ? motifs.guided : motifs[page.kind];
+    return label(24,41,rows[0],24)+`<g transform="translate(44 44) scale(.86)">${art(progress,phase)}</g>`+
+      rows.slice(1).map((text,i)=>box(20,191+52*i,390,46,i===0?"#22353c":"#1c212d",8)+label(36,222+52*i,text,20,i===0?TEAL:TEXT)).join("");
+  }
+  if(page.kind==="library"||page.kind==="suggestions"){
+    return label(22,40,page.kind==="library"?"Jukebox":"Song suggestions",26)+
+      `<g transform="translate(16 51)">${motifs[page.kind](progress,phase)}</g>
+       <g transform="translate(0 169) scale(1 .76)">${wave(progress,1)}</g>`+
+      box(22,288,385,51,TEAL,24)+label(95,321,page.kind==="library"?"▶   Play with EQ":"＋  Suggest a song",22,"#102124");
+  }
+  if(page.kind==="finder")return label(24,42,"Peak & dip finder",26)+
+    `<g transform="translate(0 56) scale(1.08)">${motifs.finder(progress)}</g>`+
+    label(26,254,"20 Hz",17,MUTED)+label(342,254,"20 kHz",17,MUTED)+box(22,286,385,50,"#233345")+label(52,319,"Tone       Pink noise       Music",20);
+  if(page.kind==="bracket")return label(24,42,"Personal tournament",26)+
+    `<g transform="translate(0 60) scale(1.09)">${motifs.bracket(progress)}</g>`+label(23,266,"Which do you prefer?",21)+choices(progress);
+  if(page.slug==="share-shootout")return label(24,42,"Create a blind test",26)+
+    ["Target 1","Target 2","Add target"].map((name,i)=>box(22,70+i*62,386,52,"#1c2532")+label(42,104+i*62,name,22)+label(364,104+i*62,i===2?"+":"✓",25,TEAL)).join("")+
+    box(22,286,386,52,TEAL,26)+label(154,320,"Share link",23,"#102124")+`<circle cx="${120+progress*5}" cy="312" r="6" fill="#102124"/>`;
+  if (page.kind === "open" || page.slug === "eq-compare" || page.slug === "listen") {
+    const [title, art, caption] = page.slug === "listen" ? ["Listen", motifs.modes, "Choose a listening mode"]
+      : page.slug === "eq-compare" ? ["Compare EQs", compare, "Switch between presets"]
+      : ["Open comparison", motifs.open, "Choose two targets"];
+    return label(24,43,title,27) + `<g transform="translate(16 53)">${art(progress)}</g>` +
+      label(25,247,caption,22,TEAL) + choices(progress);
+  }
+  const head = "Blind comparison";
+  return label(24,43,head,27)+`<g transform="translate(0 36)">${wave(progress)}</g>`+
+    box(26,171,378,4,"#4d5560")+box(26,171,60+progress*240,4,TEAL)+
+    `<circle cx="${86+progress*240}" cy="173" r="8" fill="${TEAL}"/>`+
+    label(25,230,"Same passage",20,MUTED)+label(283,230,"↻   Loop",20,TEAL)+choices(progress);
+}
+function choices(progress){
+  return ["A","B"].map((letter,i)=>box(22+i*198,282,188,59,i?"#253c6a":"#642435",29)+
+    label(60+i*198,319,"Sound "+letter,23)+`<circle cx="${46+i*198}" cy="311" r="${4+6*(i?progress:1-progress)}" fill="${i?BLUE:RED}"/>`).join("");
+}
+
 function textArt(page, size) {
   if (page.kind === "home") return svg(size, `
     <defs><linearGradient id="sky" x2="0" y2="1">
@@ -300,6 +493,18 @@ function textArt(page, size) {
     </linearGradient></defs>
     <rect width="${W}" height="${H}" fill="url(#sky)"/>
     <text x="600" y="148" text-anchor="middle" font-size="82" font-weight="700" fill="${TEXT}">Find your sound</text>`);
+  const feature = headlines[page.slug === "discover" ? "rankings" : page.slug];
+  if (feature) {
+    const [heading, sub] = feature;
+    const lines = wrap(heading, 69, 532, .58);
+    const start = 310 - lines.length*40;
+    return svg(size, `
+      <defs><linearGradient id="shade"><stop stop-color="#040914" stop-opacity=".96"/><stop offset=".37" stop-color="#040914" stop-opacity=".72"/><stop offset=".68" stop-color="#040914" stop-opacity=".1"/></linearGradient></defs>
+      <rect width="1200" height="630" fill="url(#shade)"/>
+      ${label(150,89,"YinYang EQ",32)}
+      ${lines.map((line,i)=>label(60,start+74*i,line,69,i===0?TEXT:TEAL,700)).join("")}
+      ${wrap(sub,34,480,.56).map((line,i)=>label(64,start+74*lines.length+i*43,line,34,"#e0eaf3",400)).join("")}`);
+  }
   const title = page.private ? "Private page" : previewTitle(page);
   const tagline = page.private ? "Open YinYang EQ to continue." : page.tagline;
   const wide = ["soundWheel", "guided", "phoneEq", "androidApps", "qudelixApps", "quickFit", "embed"].includes(page.kind);
@@ -358,24 +563,37 @@ export async function prepareShareCard(page, size = SHARE_IMAGE_SIZE) {
     })));
     return () => sharp(background, { raw: info }).composite(screenshots);
   }
-  const detail = {
-    benchmark: { render: benchmarkMotif, x: 640, y: 338, zoom: 1.23, panelWidth: 396, panelHeight: 155 },
-    quickFit: { render: quickFitMotif, x: 652, y: 152, zoom: 1.19, panelWidth: 396, panelHeight: 352 },
-    guided: { render: () => soundWheelMotif(true), x: 598, y: 335, zoom: 1.04, panelWidth: 510, panelHeight: 219 },
-    soundWheel: { render: soundWheelMotif, x: 516, y: 335, zoom: 1.04, panelWidth: 604, panelHeight: 219 },
-  }[page.kind];
-  const motif = detail ? await detail.render() : motifs[page.kind];
-  const { x, y, zoom, panelWidth, panelHeight } = detail ?? { x: 676, y: 343, zoom: 1.16, panelWidth: 396, panelHeight: 163 };
-  return (phase = restPhase) => {
-    const frame = sharp(background, { raw: info });
-    if (!motif) return frame;
-    const progress = .5 - .5 * Math.cos(phase * Math.PI * 2);
-    return frame.composite([{ input: svg(size, `
-      <g transform="translate(${x} ${y}) scale(${zoom})" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="1" y="1" width="${panelWidth}" height="${panelHeight}" rx="15" fill="#112029" fill-opacity=".96" stroke="#526871" stroke-width="1.4"/>
-        ${motif(progress, phase)}
-      </g>`) }]);
-  };
+  if (page.kind === "wallpaper" || page.kind === "extras") {
+    const ratio = size.width / W;
+    const displays = [[675, 338, 440, 244], [1022, 295, 138, 295]];
+    const screens = await Promise.all(displays.map(async ([x,y,w,h], index) => ({
+      input: await sharp(index && page.kind === "extras" ? source("android/screens/phone-eq/home.webp") : await scenes.get(size.width))
+        .resize(Math.round(w * ratio), Math.round(h * ratio)).extend({ top: 5, bottom: 5, left: 5, right: 5, background: TEXT }).png().toBuffer(),
+      left: Math.round(x * ratio), top: Math.round(y * ratio),
+    })));
+    return () => sharp(background, { raw: info }).composite(screens);
+  }
+  if (headlines[page.slug] || page.slug === "discover") {
+    if (page.slug === "discover") page = { ...page, slug: "rankings" };
+    const wheel = page.kind === "guided" || page.kind === "soundWheel";
+    const benchmark = page.kind === "benchmark";
+    const render = wheel ? await soundWheelMotif(page.kind === "guided")
+      : benchmark ? await benchmarkMotif() : page.kind === "quickFit" ? await quickFitMotif() : null;
+    const width = wheel ? (page.kind === "guided" ? 510 : 604) : render ? 396 : 430;
+    const height = wheel ? 220 : benchmark ? 155 : 362;
+    const zoom = wheel ? 560/width : benchmark ? 1.27 : 1.16;
+    const x = 1150-width*zoom, y = 335-height*zoom/2;
+    return (phase=restPhase) => {
+      const progress = .5-.5*Math.cos(phase*Math.PI*2);
+      const content = render ? render(progress,phase) : demo(page,progress,phase);
+      return sharp(background,{raw:info}).composite([{input:svg(size,`
+        <g transform="translate(${x} ${y}) scale(${zoom})" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="-6" y="-6" width="${width+12}" height="${height+12}" rx="24" fill="#07090f" stroke="#566677" stroke-width="1.5"/>
+        ${box(0,0,width,height,"#10141e",19)}${content}</g>`)}]);
+    };
+  }
+  if (page.kind === "home") return () => sharp(background, { raw: info });
+  throw new Error("Missing share artwork for " + page.slug);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -23,12 +23,12 @@
 #tuning-page .pt-visually-hidden, .pt-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
 /* Buttons use the same corners as the input fields. The one that keeps your work is the only filled one. */
-#tuning-page :is(.pt-btn, .pt-tool, .pt-instructions-button, .pt-axis-button, .pt-history button, .pt-chip-toggle, .pt-reset, .pt-match-formats button, .pt-download-button, .pt-finalize-button, .pt-import, .pt-fx-add button, .pt-loop-bounds button, .pt-zoom button, .pt-slot) {
+#tuning-page :is(.pt-btn, .pt-tool, .pt-instructions-button, .pt-axis-button, .pt-history button, .pt-chip-toggle, .pt-reset, .pt-match-formats button, .pt-download-button, .pt-finalize-button, .pt-import, .pt-loop-bounds button, .pt-zoom button, .pt-slot) {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--yy-space-2); flex: none;
   min-height: 40px; padding: 0 var(--yy-space-4); border: 0; border-radius: var(--yy-radius-sm); background: var(--yy-glass-strong); color: var(--yy-text);
   font: 600 var(--yy-text-sm) / 1.2 var(--yy-font); text-decoration: none; white-space: nowrap; cursor: pointer; transition: background var(--yy-fast) var(--yy-ease), color var(--yy-fast) var(--yy-ease);
 }
-#tuning-page :is(.pt-btn, .pt-tool, .pt-instructions-button, .pt-axis-button, .pt-history button, .pt-chip-toggle, .pt-reset, .pt-match-formats button, .pt-download-button, .pt-import, .pt-fx-add button, .pt-loop-bounds button, .pt-zoom button, .pt-slot):hover { background: color-mix(in srgb, var(--yy-accent) 20%, transparent); }
+#tuning-page :is(.pt-btn, .pt-tool, .pt-instructions-button, .pt-axis-button, .pt-history button, .pt-chip-toggle, .pt-reset, .pt-match-formats button, .pt-download-button, .pt-import, .pt-loop-bounds button, .pt-zoom button, .pt-slot):hover { background: color-mix(in srgb, var(--yy-accent) 20%, transparent); }
 #tuning-page :is(.pt-tool, .pt-chip-toggle, .pt-slot, .pt-btn)[aria-pressed="true"], #tuning-page .pt-tool[aria-expanded="true"] { background: color-mix(in srgb, var(--yy-accent) 22%, transparent); color: var(--yy-accent); }
 #tuning-page :is(button.pt-primary.pt-btn, button.pt-finalize-button) { min-height: var(--yy-control); padding-inline: var(--yy-space-6); background: var(--yy-accent); color: var(--yy-accent-ink); font-size: var(--yy-text-md); }
 #tuning-page :is(button.pt-primary.pt-btn, button.pt-finalize-button):hover { background: color-mix(in srgb, var(--yy-accent) 85%, var(--yy-text)); }
@@ -249,34 +249,33 @@
 #tuning-page .pt-filter-editors { container: pt-filters / inline-size; }
 #tuning-page .pt-filter-editors input { padding-inline: var(--yy-space-2); appearance: textfield; -moz-appearance: textfield; }
 #tuning-page .pt-filter-editors input::-webkit-inner-spin-button { display: none; }
-#tuning-page .pt-fx { display: grid; gap: 2px; }
-#tuning-page :is(.pt-fx-head, .pt-fx-row) { display: grid; grid-template-columns: minmax(4.6rem, 1fr) minmax(6rem, 1.6fr) minmax(0, .8fr) minmax(0, .8fr) minmax(0, .6fr); gap: var(--yy-space-1); align-items: center; }
-#tuning-page .pt-fx-head { padding-inline: var(--yy-space-1); color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
-#tuning-page .pt-fx-head span:nth-child(n + 2) { padding-inline-start: var(--yy-space-2); }
-#tuning-page .pt-fx-row { padding: 3px var(--yy-space-1); border-radius: var(--yy-radius-sm); }
-#tuning-page .pt-fx-row[data-active="true"] { background: var(--yy-glass-strong); }
-#tuning-page .pt-fx-name { display: flex; align-items: center; justify-content: space-between; gap: var(--yy-space-1); min-width: 0; font-size: var(--yy-text-sm); line-height: 1.15; }
-#tuning-page .pt-fx-row :is(input, select) { width: 100%; min-height: 36px; }
-#tuning-page .pt-fx-row select { padding-inline: var(--yy-space-2) 0; }
-#tuning-page .pt-fx-field > span[aria-hidden] { display: none; }
-#tuning-page .pt-fx-fixed { padding-inline-start: var(--yy-space-2); color: var(--yy-text-dim); font-size: var(--yy-text-sm); font-variant-numeric: tabular-nums; }
-#tuning-page .pt-fx-row .pt-sign-button { display: none; }
-#tuning-page .pt-fx-remove { display: grid; place-items: center; flex: none; width: 28px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--yy-text-dim); cursor: pointer; }
-@media (pointer: coarse), (max-width: 40rem) {
-  #tuning-page .pt-fx { gap: var(--yy-space-2); }
-  #tuning-page .pt-fx-head { display: none; }
-  #tuning-page .pt-fx-row { grid-template-columns: minmax(0, 1fr) minmax(0, .9fr) minmax(0, 1.3fr); align-items: end; padding: var(--yy-space-2); }
-  #tuning-page .pt-fx-name { grid-column: 1 / span 2; min-height: 44px; font-size: var(--yy-text-md); }
-  #tuning-page .pt-fx-row > .pt-fx-fixed { min-height: 44px; align-content: center; }
-  #tuning-page .pt-fx-field > span[aria-hidden] { display: block; color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
-  #tuning-page .pt-fx-field .pt-fx-fixed { display: flex; align-items: center; min-height: 44px; padding: 0; }
-  #tuning-page .pt-fx-row .pt-sign-button { display: grid; width: 40px; flex: none; }
+#tuning-page .pt-fit-choice { display:grid; grid-template-columns:minmax(0,1fr) max-content; gap:8px; font-size:var(--yy-text-sm); }
+#tuning-page .pt-fit-choice label { display:grid; min-width:0; gap:3px; }
+#tuning-page .pt-fit-choice select { width:100%; min-width:0; min-height:44px; }
+#tuning-page .pt-fx { display:grid; gap:3px; }
+#tuning-page :is(.pt-fx-head, .pt-fx-row) {
+  display:grid; grid-template-columns: minmax(3rem,1fr) 6.1rem 1fr .92fr .9fr 30px;
+  align-items:center; gap:4px; font-size:.84rem;
 }
-#tuning-page .pt-fx-add { display: grid; grid-template-columns: 1.1fr 1.2fr .8fr; gap: var(--yy-space-2); align-items: end; }
-#tuning-page .pt-fx-add label { display: grid; gap: 2px; min-width: 0; color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
-#tuning-page .pt-fx-add input { width: 100%; padding-inline: var(--yy-space-2); }
-#tuning-page .pt-fx-add-gain { display: flex; align-items: end; min-width: 0; }
-#tuning-page .pt-fx-add button[type="submit"] { grid-column: 1 / -1; }
+#tuning-page .pt-fx-head { color:var(--yy-text-dim); }
+#tuning-page .pt-fx-row[data-active=true] { background:var(--yy-glass-strong); border-radius:6px; }
+#tuning-page .pt-fx-row :is(input,select) {
+  width:100%; min-width:0; padding:2px 3px; min-height:36px; font-size:inherit; font-variant-numeric:tabular-nums;
+}
+#tuning-page .pt-fx-row select { padding-inline:4px 0; appearance:auto; background-image:none; }
+#tuning-page .pt-fx-row .pt-sign-button { display:none; }
+#tuning-page .pt-fx-remove { display:grid; place-items:center; padding:0; min-height:36px; border:0; border-radius:6px; background:none; color:var(--yy-text-dim); cursor:pointer; }
+#tuning-page .pt-fx-remove:hover { background:var(--yy-glass-strong); color:var(--yy-text); }
+@container pt-filters (width < 23rem) {
+  #tuning-page :is(.pt-fx-head,.pt-fx-row) { grid-template-columns: 5.9rem minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr) 44px; gap:3px; }
+  #tuning-page .pt-fx-head span:first-child { display:none; }
+  #tuning-page .pt-fx-row strong { grid-column:1/-1; font-size:.8rem; margin-top:3px; }
+}
+@media (pointer:coarse), (max-width:40rem) {
+  #tuning-page .pt-fx-row :is(input, select, button.pt-fx-remove) { min-height:44px; }
+  #tuning-page .pt-fx-row input { font-size:1rem; }
+  #tuning-page .pt-fx-remove { width:100%; }
+}
 
 /* Folded help */
 #tuning-page :is(.pt-help-details, .pt-match-download, .pt-finalize-note, .fitter-controls) > summary { display: inline-flex; align-items: center; gap: var(--yy-space-2); min-height: 40px; color: var(--yy-text); font-weight: 600; font-size: var(--yy-text-sm); cursor: pointer; list-style: none; }
@@ -439,7 +438,7 @@
   #tuning-page :is(.pt-btn, .pt-tool, .pt-instructions-button, .pt-axis-button, .pt-history button, .pt-chip-toggle, .pt-zoom button, .pt-slot, .pt-compare button, .pt-view-switch button, .sound-mode button, .pt-link-button, .pt-fx-add button) { min-height: 44px; }
   #tuning-page :is(input[type="number"], input[type="text"], select, .pt-strip-search input) { min-height: 44px; font-size: 1rem; }
   #tuning-page :is(.pt-tone-zero-button, .pt-sign-button) { min-height: 44px; }
-  #tuning-page .pt-fx-remove { width: 40px; height: 44px; }
+
   #tuning-page input[type="range"]:not(.pt-tone-slider) { height: 44px; }
   #tuning-page :is(.pt-range-toggle, .pt-match-switch, .pt-response-overlays label, .pt-help-details > summary) { min-height: 44px; }
 }
@@ -535,4 +534,40 @@ html[data-motion="reduced"] #tuning-page :is(.pt-tone-controls, .pt-filter-edito
 @media(max-width: 22rem) {
   #tuning-page .pt-strip-seek .pt-strip-time {font-size:.69rem}
   #tuning-page .pt-transport .pt-now-line > .yy-cover {display:none}
+}
+
+#tuning-page .pt-monitor, #tuning-page .pt-switches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--yy-space-2);
+  min-width: 0;
+}
+#tuning-page .pt-monitor { margin-inline-start: auto; }
+#tuning-page .pt-switches > :is(button, label) {
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 var(--yy-space-3);
+  font: 600 var(--yy-text-sm)/1.2 var(--yy-font);
+  border-radius: var(--yy-radius-pill);
+  background: var(--yy-glass-strong);
+  color: var(--yy-text);
+  cursor: pointer;
+}
+#tuning-page .pt-switches button[aria-checked=true] { background: var(--yy-accent); color: var(--yy-accent-ink); }
+#tuning-page .pt-switches label:focus-within { outline: 2px solid var(--yy-accent); outline-offset: 2px; }
+#tuning-page .pt-response-overlays label { cursor: pointer; }
+@media (max-width: 40rem) {
+  #tuning-page .pt-monitor { flex: 1; }
+  #tuning-page .pt-switches { flex: none; }
+  #tuning-page .pt-switches:has(label) { flex: 1 1 100%; }
+  #tuning-page .pt-top:not(:has(.pt-compare, .pt-match-switch)) h1 {
+    position: static; clip-path: none; width: auto; height: auto; font-size: 1rem;
+  }
+  #tuning-page .pt-monitor { justify-content: end; }
+  #tuning-page .pt-monitor .pt-compare { flex: 1 1 11rem; }
+  #tuning-page .pt-top .pt-instructions-button { width: 44px; min-height: 44px; flex-shrink: 0; }
+  #tuning-page .pt-stage-head :is(.pt-history button, .pt-axis-button) { width: 44px; }
+  #tuning-page .pt-switches > :is(button, label) { min-height: 44px; flex: auto; }
+
 }

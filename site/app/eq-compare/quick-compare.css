@@ -16,12 +16,24 @@
 .quick-compare button:disabled { cursor: default; color: var(--muted); opacity: .65; }
 .quick-compare :is(button, input, canvas):focus-visible, .quick-file:focus-within { outline: 2px solid light-dark(#126572, #8ae2e7); outline-offset: 3px; }
 .quick-setup { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 0 12px; }
-.quick-device, .quick-blind { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; min-width: 0; padding: 4px 0; font-size: 14px !important; }
+.quick-device { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; min-width: 0; padding: 4px 0; font-size: 14px !important; }
 .quick-device { text-align: left; font-weight: 650 !important; }
 .quick-device span { overflow-wrap: anywhere; }
 .quick-setup svg, .quick-song svg, .quick-preset svg { flex: none; }
-.quick-blind { white-space: nowrap; }
-.quick-blind[aria-pressed=true] { text-decoration: underline; text-underline-offset: 4px; }
+.quick-blind-row { display: flex; align-items: center; justify-content: center; gap: 8px 16px; margin-top: 14px; color: var(--muted); font-size: 14px; }
+.quick-compare .quick-blind {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 50px; min-width: 190px; padding: 10px 24px; border-radius: 25px;
+  font-size: 17px; font-weight: 700; color: var(--yy-accent-ink); background: var(--workbench-teal);
+  border: 2px solid transparent;
+}
+.quick-compare .quick-blind[aria-pressed=true] { color: var(--ink); background: var(--surface); border-color: var(--workbench-teal); }
+.quick-compare .quick-blind:disabled { opacity: 1; color: var(--muted); background: var(--surface); border-color: var(--line); }
+.quick-compare .quick-blind:hover:enabled { border-color: var(--ink); }
+@media (max-width: 580px) {
+  .quick-blind-row { flex-direction: column; gap: 5px; }
+  .quick-compare .quick-blind { width: 100%; }
+}
 /* Side cards (owner, 2026-12-12: the same curve cards as Listen). The top of each card is the Listen button and
    holds the EQ curve; the row under it loads an EQ. */
 .quick-decks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(10px, 2vw, 20px); }

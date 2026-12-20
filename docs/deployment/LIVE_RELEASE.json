@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "ed5cee7df8d294aa5b00e1fb5019af0f1ccdab26",
+  "baselineCommit": "36bb88e04927402994a999bf3d9f94b23ea00ac0",
   "cpuLimitMs": 5000,
   "documentationFiles": [
     {
@@ -15,20 +15,20 @@
       "sha256": "f5bad268f049158768a11a7d53f8037803d37189f28105d0220b1371859b07a6"
     }
   ],
-  "evidence": "docs/releases/update277-verification.json",
+  "evidence": "docs/releases/update278-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "release/update-277",
+    "branch": "release/update-278",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "36bb88e04927402994a999bf3d9f94b23ea00ac0",
+    "implementationCommit": "fafc5e4a8b293b38fc8498dc7135bc47e217e648",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update277-publication.json",
+    "publicationEvidence": "docs/releases/update278-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publicationTag": "update277",
-    "publishedSourceCommit": "c7a92cfe9c71b8fa63ec85c229cbf89844334d12",
+    "publicationTag": "update278",
+    "publishedSourceCommit": "fafc5e4a8b293b38fc8498dc7135bc47e217e648",
     "pushed": true,
-    "releaseTag": "update277",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update277",
+    "releaseTag": "update278",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update278",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -58,31 +58,42 @@
     "dailyWorkflowActive": true,
     "hostedValidationPassed": true,
     "hostedValidationPending": false,
-    "latestDataSnapshotUnchanged": true,
+    "latestDataSnapshotUnchanged": false,
     "latestHostedRunMode": "validate-only",
     "matchingCurrentReleaseBaseline": true,
-    "metadataOnlyHandoverVerified": true,
-    "metadataValidationPassed": true,
-    "newDataExport": false,
+    "matchingPostMigrationDataSnapshot": true,
+    "newDataExport": true,
     "nextScheduledRunMayRefuseBaselineMismatch": false,
     "previousSchemaUpdate": 271,
+    "releaseMetadataHandover": {
+      "dataExportPerformed": true,
+      "evidence": "docs/releases/update278-recovery-verification.json",
+      "fullReconstructionVerified": true,
+      "hostedValidationPassed": true,
+      "independentDownloadDecryptionVerified": true,
+      "matchingPreparedSourceCommit": "fafc5e4a8b293b38fc8498dc7135bc47e217e648",
+      "newDataSnapshots": 1,
+      "registered": true,
+      "update": 278
+    },
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 277,
-    "sourceBaselineVerifiedAt": "2026-12-20T04:52:17Z",
+    "sourceBaselineUpdate": 278,
+    "sourceBaselineVerifiedAt": "2026-12-20T16:40:51Z",
     "sourceOnlyHandoverPending": false,
-    "update277SourceOnlyHandover": {
-      "databaseExport": false,
-      "evidence": "docs/releases/update277-recovery-verification.json",
-      "metadataOnly": true,
-      "newDataSnapshots": 0,
+    "update278PostMigrationRecovery": {
+      "databaseExport": true,
+      "evidence": "docs/releases/update278-recovery-verification.json",
+      "exportedBeforeProductionMigration": true,
+      "metadataOnly": false,
+      "preMigrationBackupCreatedAt": "2026-12-20T15:39:43.047934+00:00",
       "registrationPending": false
     }
   },
-  "scope": "Clearer EQ results in one table with Qudelix 5K and 5K Plus rows, Guided tuning rebuilt around the sound wheel with a shared music list in Guided, Advanced tuning, Compare EQs and the Shootout, a shorter agreement sheet with EQ downloads that no longer ask for it, guarded Channel Match options, reshaped homepage mountains, the REW polarity guide section, PEQdB source labels and Studio search, the Squig Live vs MEOW benchmark with its public score CSV, six historical Version links and a refreshed README. Peak and dip finder is archived.",
+  "scope": "Jukebox combines music browsing and playback. Quick AutoEQ adds distinct measurement inputs and compact target sorting. The homepage, Light and Monochrome themes, social previews and IEM measurement guide are refreshed. Account recovery adds passkeys and data choices support optional public credit.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "release/update-277",
-  "sourceCommit": "36bb88e04927402994a999bf3d9f94b23ea00ac0",
-  "update": 277,
-  "verifiedAt": "2026-12-20T04:10:53.808098Z",
+  "sourceBranch": "release/update-278",
+  "sourceCommit": "fafc5e4a8b293b38fc8498dc7135bc47e217e648",
+  "update": 278,
+  "verifiedAt": "2026-12-20T15:54:53.067819Z",
   "version": "0.2.0-beta.1"
 }

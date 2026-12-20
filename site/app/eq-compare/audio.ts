@@ -53,6 +53,9 @@ export class ComparisonAudio {
     }
     return this.source;
   }
+  ownsPlaybackEvent(event: Event) {
+    return "source" in event && event.source === this;
+  }
   stop() {
     this.generation++;
     this.requested = null;
@@ -71,7 +74,7 @@ export class ComparisonAudio {
     const token = ++this.generation;
     this.requested = side;
     try {
-      window.dispatchEvent(new Event(EQ_COMPARISON_PLAY_EVENT));
+      window.dispatchEvent(Object.assign(new Event(EQ_COMPARISON_PLAY_EVENT), { source: this }));
       const [, buffer] = await Promise.all([this.player.resume(), this.load()]);
       if (token !== this.generation) return;
       validateEqSampleRate(presets, this.player.context.sampleRate);

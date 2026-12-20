@@ -147,7 +147,13 @@ check(setup().props.presetId==='saved' && bass().props.value===4,'Deleting the i
 setup().props.onMode('saved');h.render();check(bass().props.value===2 && h.button('Save as new EQ').props.disabled,'A missing saved baseline leaves its own draft accessible without enabling save');
 setup().props.onMode('target');h.render();
 const toneControl=(label)=>h.find(n=>n.props?.['aria-label']===label);
+const collect=(n,predicate)=>!n||typeof n!=='object'?[]:Array.isArray(n)?n.flatMap(item=>collect(item,predicate)):[...(predicate(n)?[n]:[]),...collect(n.props?.children,predicate)];
 h.find(n=>n.props?.['data-tab']==='filters').props.onClick();h.render();
+const methodPicker=()=>toneControl('AutoEQ fitter'), limitPicker=()=>toneControl('AutoEQ band limit');
+check(collect(methodPicker(),n=>n.type==='option').length===5 && collect(limitPicker(),n=>n.type==='option').length===4,'Target fitting separates the five methods from their four band limits');
+limitPicker().props.onChange({target:{value:'30'}});h.render();
+methodPicker().props.onChange({target:{value:'peqdb-smoothed'}});h.render();
+check(limitPicker().props.value===30 && methodPicker().props.value==='peqdb-smoothed','Changing the fitter preserves the target band limit');
 const subGain=()=>h.find(n=>typeof n.type==='function'&&n.type.name==='SignedGainInput'&&n.props.label==='Sub gain');
 check(subGain().props.value===0 && toneControl('Bass filter shape').props.value==='LSC','Older tuning drafts restore with neutral Sub and the original Bass shelf');
 subGain().props.onCommit(4);h.render();
@@ -165,7 +171,6 @@ const savedSetup=mount('site/components/sound-setup.tsx',{props:{...props,mode:'
 check(savedSetup.find(n=>n.type==='select').props.value==='saved','Saved mode replaces the target with its saved EQ selection');
 check(savedSetup.find(n=>n.props?.className==='sound-linked-headphone').props.children[0].props.children==='Headphone A','Saved mode clearly identifies the saved headphone');
 check(savedSetup.find(n=>n.type==='optgroup').props.label==='Headphone A','Saved EQ dropdown groups options by their associated headphones');
-const collect=(n,predicate)=>!n||typeof n!=='object'?[]:Array.isArray(n)?n.flatMap(item=>collect(item,predicate)):[...(predicate(n)?[n]:[]),...collect(n.props?.children,predicate)];
 // Quick-first navigation must not mount hidden Advanced results, graphs or music controls.
 const quickProps={quick:true,visible:true};
 const quickFirst=mount('site/app/preference-tuning/editor.tsx',{props:quickProps,imports:{'@/lib/music-catalog':{listeningPool:[]}}});
@@ -183,9 +188,10 @@ check(collect(savedSetup.tree,n=>n.type==='fixture-headphone-picker').length===0
 const chartHost=mount('site/app/preference-tuning/editor.tsx',{imports:{'@/lib/music-catalog':{listeningPool:[]}},globals:{ResizeObserver:class{observe(){}disconnect(){}},fetch:async()=>({ok:true,json:async()=>[]})}});
 chartHost.render();const chartNode=chartHost.find(n=>typeof n.type==='function'&&n.type.name==='CurveChart');
 const drags=[],focusedChanges=[];let starts=0,ends=0;
-const chartProps={...chartNode.props,mode:'filters',overlays:[{key:'raw',label:'Raw headphones',points:plot.raw,color:'#d6e0e7'},{key:'after',label:'Predicted after EQ',points:plot.after,color:'#8ee8ca'}],onDrag:(...args)=>drags.push(args),onFocusedChange:filter=>focusedChanges.push(filter),onDragStart:()=>starts++,onDragEnd:()=>ends++};
+const chartProps={...chartNode.props,mode:'filters',overlays:[{key:'raw',label:'Raw headphones',points:plot.raw,color:'#d6e0e7'},{key:'after',label:'Predicted after EQ',points:plot.after,color:'#8ee8ca'},{key:'target',label:'Saved target',points:plot.raw,color:'#ababab'}],onDrag:(...args)=>drags.push(args),onFocusedChange:filter=>focusedChanges.push(filter),onDragStart:()=>starts++,onDragEnd:()=>ends++};
 
 let chart=chartNode.type(chartProps);
+check(['#d6e0e7','#8ee8ca','#ababab'].every(color=>collect(chart,n=>n.type==='path'&&n.props.stroke===color).length===1),'Raw, predicted and saved target curves start visible together');
 check(collect(chart,n=>n.type==='path'&&n.props.stroke==='#d6e0e7').length===1,'The measured headphones are on the graph from the start, so a fitted sound never looks like a flat line');
 collect(chart,n=>n.type==='input'&&n.props.type==='checkbox')[0].props.onChange({target:{checked:false}});
 chartHost.render();chart=chartNode.type(chartProps);
@@ -317,15 +323,15 @@ setEditorView('filters');
 const bassFrequency='Bass transition frequency';
 const earFrequency='Ear gain center frequency';
 const bassField=filterField(bassFrequency).props;
-check(toneCurve().mode==='filters'&&bassField.defaultValue===105 && bassField.min===60 && bassField.max===250 && bassField.step===5,'Filters shows the current shelf position and established input bounds');
-check(collect(tones.tree,n=>n.props?.className==='pt-fx-fixed').length===3,'The three fixed band frequencies are visible in Filters');
+check(toneCurve().mode==='filters'&&bassField.defaultValue===105 && bassField.min===20 && bassField.max===20000 && bassField.step==='any','Filters shows the current shelf position and established input bounds');
+check(collect(tones.tree,n=>n.props?.['data-hz']==='').length===6,'Every starting frequency is editable');
 commitFrequency(bassFrequency,150);
 check(toneCurve().settings.bassHz===150 && toneCurve().settings.bass===3,'Committing an inline frequency changes placement without changing gain');
 clickHistory(0);
 check(toneCurve().settings.bassHz===105 && toneCurve().settings.bass===3,'Undo reverts frequency placement independently from its gain');
 clickHistory(1);
 check(toneCurve().settings.bassHz===150,'Redo reapplies the committed frequency placement');
-commitFrequency(bassFrequency,NaN);commitFrequency(bassFrequency,999);
+commitFrequency(bassFrequency,NaN);commitFrequency(bassFrequency,20001);
 check(toneCurve().settings.bassHz===150,'Blank and out-of-range frequency edits keep the current placement');
 let stopped=0;
 const canceledField={value:'3400',defaultValue:'2800',blur(){commitFrequency(earFrequency,Number(this.value));}};
@@ -357,10 +363,10 @@ check(toneCurve().settings.focused.length===1 && toneCurve().settings.focused[0]
 assert.deepEqual(['sub','bass','body','ear','air','treble'].map(key=>toneCurve().settings[key]),originalGains);checks++;
 clickHistory(0);check(toneCurve().settings.focused.length===0,'Undo removes a focused correction independently of whole-region gains');
 clickHistory(1);check(toneCurve().settings.focused[0].hz===1500,'Redo restores the focused correction');
-for(const hz of [700,9000,17000,19000]){toneCurve().onFocusedChange({hz,gain:2,q:4});tones.render();}
-check(toneCurve().settings.focused.length===4 && !toneCurve().settings.focused.some(filter=>filter.hz===19000),'Focused corrections stay within the four-edit export budget');
+for(const hz of [...Array.from({length:23},(_,i)=>700+i*10),19000]){toneCurve().onFocusedChange({hz,gain:2,q:4});tones.render();}
+check(toneCurve().settings.focused.length===24 && !toneCurve().settings.focused.some(filter=>filter.hz===19000),'Focused corrections stay within the 30-band limit');
 toneCurve().onFocusedChange({hz:1500,gain:0,q:4});tones.render();
-check(toneCurve().settings.focused.length===3,'Removing a focused correction releases its slot');
+check(toneCurve().settings.focused.length===23,'Removing a focused correction releases its slot');
 tones.unmount();
 
 
@@ -519,6 +525,11 @@ const match={leftPoints:matchedRows,rightPoints:matchedRows.map(([hz,db])=>[hz,-
 const longEq={...exact,id:'large-match',filters:Array.from({length:40},(_,i)=>({type:'PK',hz:100+i*50,q:1,gain:0})),preamp:-5,channelMatch:match};
 personalStore.clear();personalStore.set(savedKey,JSON.stringify([longEq]));draft=personal();await settle(draft);
 mode().onMode('saved');draft.render();mode().onPreset(longEq.id);draft.render();circle().onChange({bass:2,ear:0,treble:0});draft.render();
+const eqSwitch=()=>draft.find(n=>n.props?.role==='switch'&&n.props['aria-label']==='EQ');
+eqSwitch().props.onClick();draft.render();
+check(!eqSwitch().props['aria-checked'] && draft.find(n=>n.props?.['aria-label']==='Enable channel match').props.checked,'Bypass keeps channel matching independent');
+eqSwitch().props.onClick();draft.render();
+check(eqSwitch().props['aria-checked'] && draft.button('Your adjustments').props['aria-pressed'],'Turning EQ back on restores the audible draft');
 draft.button('Save as new EQ').props.onClick();draft.render();
 check(JSON.parse(personalStore.get(savedKey)).length===1 && JSON.stringify(draft.tree).includes('41 filters'),'A 41-filter draft explains the collection cap without replacing an EQ');
 draft.button('Download EQ TXT').props.onClick();
