@@ -80,7 +80,9 @@ export default function EarPracticeLeaderboard({ owner = false }: { owner?: bool
       setProfile({ canPublish: true, username: next });
       setUsername(next ?? "");
       setConfirm(false);
-      setMessage(next ? "Your leaderboard username was updated." : "Your ranked scores and public username were withdrawn.");
+      setMessage(method === "PATCH" ? "Your leaderboard username was updated."
+        : next ? "Scores withdrawn. Your public username is still linked to your account."
+        : "Your ranked scores and leaderboard username were withdrawn.");
       setPageIndex(0);
       setBoard(null);
       setError(null);
@@ -188,6 +190,7 @@ export default function EarPracticeLeaderboard({ owner = false }: { owner?: bool
     }}>
       <summary>Manage my leaderboard entry</summary>
       {profile?.username && <form onSubmit={event => { event.preventDefault(); if (!busy) void save("PATCH"); }}>
+        <p>If you linked a public username, changes also update your target credits. Withdrawing scores keeps that name.</p>
         <label>Public username <input required minLength={3} maxLength={24} value={username} onChange={event => setUsername(event.target.value)}/></label>
         <button type="submit" disabled={busy || username.trim() === profile.username}>Save username</button>
         {confirm ? <button type="button" disabled={busy} onClick={() => void save("DELETE")}>Confirm withdrawal of all scores</button>

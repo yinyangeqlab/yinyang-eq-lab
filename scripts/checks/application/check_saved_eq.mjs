@@ -7,18 +7,22 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 let writes = 0;
+let batchTime = null;
+class BatchClock extends Date {
+  static now() { return batchTime === null ? Date.now() : (batchTime += 10); }
+}
 const cache = new Map(), localStorage = new class extends Map { getItem(k) { return this.get(k) ?? null; } setItem(k,v) { if (this.blocked) throw Error("Storage unavailable"); writes++; this.set(k,v); } };
 const window = new EventTarget(); let changes = 0; window.addEventListener('library-eqs-changed', () => changes++);
 function load(file) {
   file = path.resolve(file); if (cache.has(file)) return cache.get(file);
   const mod = { exports: {} }; cache.set(file, mod.exports);
-  vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{module:mod,exports:mod.exports,Float32Array,Float64Array,ArrayBuffer,DataView,Math,Number,Error,crypto,localStorage,window,Event,setTimeout,require(name){const resolved=name.startsWith('@/')?path.resolve('site',name.slice(2)):path.resolve(path.dirname(file),name);return load(resolved.endsWith('.ts')?resolved:resolved+'.ts');}});
+  vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{module:mod,exports:mod.exports,Float32Array,Float64Array,ArrayBuffer,DataView,Math,Number,Error,crypto,localStorage,window,Event,setTimeout,clearTimeout,Date:BatchClock,require(name){const resolved=name.startsWith('@/')?path.resolve('site',name.slice(2)):path.resolve(path.dirname(file),name);return load(resolved.endsWith('.ts')?resolved:resolved+'.ts');}});
   return mod.exports;
 }
 let sweeps = 0;
 const finalizer = load('site/lib/preference-finalize.ts'), originalPeakBoost = finalizer.peakBoost;
 finalizer.peakBoost = filters => { sweeps++; return originalPeakBoost(filters); };
-const { safeLibraryEq, saveLibraryEq, readLibraryEqs, removeLibraryEq, removeLibraryEqs, measurementChannelMatch, parseLibraryEq, LIBRARY_EQ_KEY } = load('site/lib/music-library-eq.ts');
+const { safeLibraryEq, saveLibraryEq, loadLibraryEqs, readLibraryEqs, removeLibraryEq, removeLibraryEqs, measurementChannelMatch, parseLibraryEq, LIBRARY_EQ_KEY } = load('site/lib/music-library-eq.ts');
 const { channelMatchWav, channelMatchIirText, safeChannelMatch } = load('site/lib/channel-match-export.ts');
 const { parseChannelMatchPreset, presetFilterResponse, presetResponse } = load('site/lib/peq-preset.ts');
 const { parseMeasurement } = load('site/lib/measurement.ts');
@@ -87,7 +91,7 @@ const helperStart=harness.indexOf('const text='), helperEnd=harness.indexOf('cla
 const helper=harness.slice(helperStart,helperEnd).replaceAll('import.meta.url',JSON.stringify(new URL('./check_main_workflows.mjs',import.meta.url).href));
 const mount=vm.runInNewContext(helper+'\nmount',{fs,vm,ts,require,fileURLToPath,assert,console,URL,Blob,AbortController,Date,JSON,URLSearchParams,queueMicrotask,Error});
 let playingEq;
-const h=mount('site/components/library-eq-panel.tsx',{props:{onChange:eq=>playingEq=eq},globals:{crypto,localStorage,fetch:async()=>({ok:true,json:async()=>[]})},imports:{'@/lib/music-library-eq':{readLibraryEqs,removeLibraryEq,saveLibraryEq,measurementChannelMatch}}});
+const h=mount('site/components/library-eq-panel.tsx',{props:{onChange:eq=>playingEq=eq},globals:{crypto,localStorage,fetch:async()=>({ok:true,json:async()=>[]})},imports:{'@/lib/music-library-eq':{loadLibraryEqs,readLibraryEqs,removeLibraryEq,saveLibraryEq,measurementChannelMatch}}});
 h.render();h.find(n=>n.type==='@/components/sound-setup').props.onMode('saved');h.render();h.find(n=>n.type==='@/components/sound-setup').props.onPreset('a');h.render();
 h.find(n=>n.type==='input'&&n.props['aria-label']==='Enable EQ').props.onChange({target:{checked:true}});h.render();assert.ok(playingEq.channelMatch,'Channel matching starts on for paired saved responses');
 const inputs=(()=>{const collect=(n)=>!n||typeof n!=='object'?[]:Array.isArray(n)?n.flatMap(collect):[n,...collect(n.props?.children)];return collect(h.tree).filter(n=>n.type==='input'&&n.props.type==='checkbox');})();inputs[1].props.onChange({target:{checked:false}});h.render();assert.equal(playingEq.channelMatch,undefined,'Channel matching can be independently bypassed');inputs[1].props.onChange({target:{checked:true}});h.render();assert.ok(playingEq.channelMatch);assert.equal(playingEq.filters[0].gain,2,'Match toggle preserves saved target EQ');
@@ -134,7 +138,7 @@ localStorage.setItem(LIBRARY_EQ_KEY,'broken');assert.throws(()=>removeLibraryEqs
 // Execute actual collection handlers: individual selection, select all, cancel,
 // one confirmed bulk write, and safe failure with the selection retained.
 localStorage.setItem(LIBRARY_EQ_KEY,JSON.stringify(rows.slice(0,3)));
-const collection=mount('site/components/saved-eq-collection.tsx',{props:{measurements:[],onUpdate(){}},globals:{localStorage,crypto},imports:{'@/lib/music-library-eq':{readLibraryEqs,removeLibraryEq,removeLibraryEqs,saveLibraryEq,measurementChannelMatch}}});
+const collection=mount('site/components/saved-eq-collection.tsx',{props:{measurements:[],onUpdate(){}},globals:{localStorage,crypto},imports:{'@/lib/music-library-eq':{loadLibraryEqs,readLibraryEqs,removeLibraryEq,removeLibraryEqs,saveLibraryEq,measurementChannelMatch}}});
 const fireRefresh=()=>{collection.events.get('library-eqs-changed').forEach(fn=>fn());collection.render();};
 collection.render();
 assert.ok(collection.button('Compare blind').props.disabled);
@@ -214,9 +218,22 @@ const soundImport=mount('site/components/sound-setup.tsx',{props:{mode:'saved',o
 soundImport.find(n=>n.type==='upload-fixture').props.onImported(freshImport);
 assert.equal(chosenImport,freshImport.id,'Tuning and Music library select an imported EQ immediately');
 soundImport.unmount();
-const emptyCollection=mount('site/components/saved-eq-collection.tsx',{props:{measurements:[],onUpdate(){}},imports:{'./library-eq-upload':{default:'upload-fixture'},'@/lib/music-library-eq':{readLibraryEqs:()=>[],measurementChannelMatch}}});
+const emptyCollection=mount('site/components/saved-eq-collection.tsx',{props:{measurements:[],onUpdate(){}},imports:{'./library-eq-upload':{default:'upload-fixture'},'@/lib/music-library-eq':{loadLibraryEqs:cb=>cb([]),readLibraryEqs:()=>[],measurementChannelMatch}}});
+emptyCollection.render();
 emptyCollection.find(n=>n.type==='upload-fixture');
 assert.match(text(emptyCollection.tree),/Upload an EQ TXT above/,'Empty collection exposes the full-EQ importer');
 emptyCollection.unmount();
 console.log('PASS full-EQ file import, 19-filter fidelity, APO/Peace syntax, fail-closed DSP/channel validation, target-file guidance, storage failure, selection and empty-collection upload.');
 console.log(`Bulk deletion of 20/30 synthetic EQs: ${deleteMs.toFixed(2)} ms; zero frequency sweeps.`);
+
+// Simulate slow headroom checks without a timing threshold on the host.
+batchTime = 0;
+localStorage.setItem(LIBRARY_EQ_KEY, JSON.stringify([eq, null, {...eq, id:"two"}, {...eq, id:"three"}]));
+let stale = false;
+const cancel = loadLibraryEqs(() => { stale = true; });
+cancel();
+const loaded = await new Promise(resolve => loadLibraryEqs(resolve));
+assert.equal(stale, false, "A superseded read must never overwrite the new collection");
+assert.deepEqual(Array.from(loaded, item => item.id), ["a", "two", "three"], "Batched validation preserves order and skips only invalid entries");
+batchTime = null;
+console.log("PASS cooperative EQ loading, cancellation and partial storage corruption.");

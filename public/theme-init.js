@@ -1,4 +1,5 @@
-// Apply a saved light theme before the first paint. Dark is the default; see site/lib/display-preferences.ts.
+// Apply a saved light or black-and-white theme before the first paint. Dark is the default; see site/lib/display-preferences.ts.
 try {
-  if (JSON.parse(localStorage.getItem("yinyang-display-preferences") || "{}").siteTheme === "light") document.documentElement.dataset.siteTheme = "light";
+  const theme = JSON.parse(localStorage.getItem("yinyang-display-preferences") || "{}").siteTheme;
+  if (theme === "light" || theme === "mono") document.documentElement.dataset.siteTheme = theme;
 } catch {}

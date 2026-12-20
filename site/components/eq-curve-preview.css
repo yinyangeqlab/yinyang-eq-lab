@@ -1,0 +1,16 @@
+/* The curve preview shared by Quick AutoEQ and Guided tuning. The page sets the height of .eqp-plot. */
+.eqp { display: flex; flex-direction: column; gap: var(--yy-space-2); min-width: 0; color: var(--yy-text); font-family: var(--yy-font); }
+.eqp-plot { position: relative; height: 18rem; font-size: .8125rem; }
+.eqp-plot > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; user-select: none; -webkit-user-select: none; }
+.eqp-plot text { fill: var(--yy-text-dim); font: 500 13px var(--yy-font); }
+.eqp-grid { stroke: var(--yy-line); stroke-width: 1; }
+.eqp-zero { stroke: var(--yy-line-strong); stroke-width: 1.5; }
+.eqp-plot text.eqp-region { font-weight: 650; }
+.eqp-plot text.eqp-strip-title { fill: var(--yy-text); font-weight: 600; }
+.eqp-empty { position: absolute; inset: 12% .75rem 40% 2.5rem; display: grid; place-items: center; margin: 0; color: var(--yy-text-dim); font-size: 1rem; line-height: 1.25; text-align: center; text-wrap: balance; }
+.eqp-legend { display: flex; flex-wrap: wrap; gap: 0 var(--yy-space-6); min-height: 1.5rem; margin: 0; padding: 0; list-style: none; font-size: var(--yy-text-sm); }
+.eqp-legend li { display: inline-flex; align-items: center; gap: var(--yy-space-2); }
+@media (max-width: 40rem) {
+  .eqp-legend { gap: 0 var(--yy-space-3); }
+  .eqp-legend svg { width: 18px; }
+}

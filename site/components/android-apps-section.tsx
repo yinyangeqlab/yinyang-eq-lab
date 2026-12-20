@@ -10,6 +10,7 @@ export default function AndroidAppsSection() {
       <DownloadAppManager className="home-manager-download"/>
       <a className="companion-more" href="/android#trailer">Watch trailer</a>
       <a className="companion-more" href="/android">See app features</a>
+      <a className="companion-more" href="/android?tour=phone-eq">YYEQ PhoneEQ</a>
     </div>
     <p className="home-companion-hint">Install and update Companion and Phone EQ with App Manager.</p>
   </section>;

@@ -28,13 +28,19 @@ const announced = side => audio.match(new RegExp(`${side}: '([^']+)'`))[1];
 assert.equal(label("A"), "more bass / less treble"); assert.equal(label("B"), "less bass / more treble");
 for (const side of ["A", "B"]) assert.equal(announced(side), label(side).replace(" /", ","), `sound ${side} is announced as its button names it`);
 
-// Each panel is one link, and the strip that leads to them is the last thing on the first screen.
+// The EQ panel has two independent links. Compare must enter the blind test where votes count.
+assert.match(home, /href: listenHref\("blind"\)/);
+assert.match(home, /href: "\/preference-tuning\/quick"/);
+assert.match(home, /href="\/preference-tuning\/guided" aria-labelledby="offer-guided"/);
+assert.ok(!home.includes("ArrowRight"));
 assert.match(home, /<li key=\{id\}>\s*<a className="offer"[^>]*href=\{href\} aria-labelledby=/);
 assert.ok(!home.includes("offer-link"), "no separate link text inside a panel");
 assert.match(home, /<h2 className="home-next"><a id="home-offers-title" href="#home-offers"/);
-assert.match(css, /min-height: calc\(var\(--view-h\) - var\(--next-h\)\);/);
+assert.match(css, /min-height: calc\(var\(--view-h\) - var\(--next-h\) - var\(--peek\)\);/);
+assert.match(css, /:root:not\(\[data-motion=reduced\]\) #first-listen-home \.offers \{\s*animation: home-panels-rise/);
+assert.match(engine, /moving && lit && audio.kickAt/);
 
 // The sections sit in the middle of the page: equal space either side of them.
 assert.match(shell, /grid-template-columns: minmax\(max-content, 1fr\) auto minmax\(max-content, 1fr\);/);
 assert.ok(shellSource.includes("<AccountAutoSync slot={syncSlot}/>"), "account sync shows its state beside Settings");
-console.log("Homepage passed: pinned artwork sizes, scene measurements and music bands, play-first choice, EQ names, whole-panel links, next-section strip and centred sections.");
+console.log("Homepage passed: pinned artwork sizes, scene measurements and music bands, play-first choice, EQ names, direct links for both EQ paths, next-section strip and centred sections.");

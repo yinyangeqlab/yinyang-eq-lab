@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { Database, Image as ImageIcon, Keyboard, Laptop, Megaphone, Moon, Settings, ShieldCheck, Smartphone, Sun } from "lucide-react";
+import { Contrast, Database, Keyboard, Laptop, Megaphone, Moon, Settings, ShieldCheck, Sun } from "lucide-react";
 import { displayPreferencesSnapshot, parseDisplayPreferences, subscribeDisplayPreferences, writeDisplayPreferences } from "@/lib/display-preferences";
 import { buildLabel } from "@/lib/release-info";
 import { markUpdateSeen, startUpdateNotice, subscribeUpdateNotice, updateIsNew } from "@/lib/update-notice";
@@ -21,15 +21,12 @@ const groups = [
     { href: "/version", label: "What\u2019s new", Icon: Megaphone, color: "mint" },
     { href: "/shortcuts", label: "Help & hotkeys", Icon: Keyboard, color: "amber" },
   ] },
-  { heading: "Downloads", links: [
-    { href: "/android", label: "Android apps", Icon: Smartphone, color: "blue" },
-    { href: "/miscellaneous#wallpapers", label: "Wallpapers", Icon: ImageIcon, color: "violet" },
-  ] },
 ] as const;
 
 const themes = [
   { value: "dark", label: "Dark", Icon: Moon },
   { value: "light", label: "Light", Icon: Sun },
+  { value: "mono", label: "Mono", Icon: Contrast },
 ] as const;
 
 export default function SiteDataMenu({ pathname }: { pathname: string }) {

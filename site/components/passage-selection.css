@@ -98,3 +98,10 @@
 .waveform-played-layer{position:absolute;inset:0;pointer-events:none;clip-path:inset(0 100% 0 0)}
 .waveform-played-layer>canvas{width:100%;height:100%;border-radius:inherit}
 .waveform-playhead{position:absolute;left:0;top:0;bottom:0;width:2px;background:#f4f9fa;pointer-events:none;z-index:2;will-change:transform;visibility:hidden}
+
+/* Light waveform (light theme): the cursor, guides and passage were drawn for a dark canvas. */
+.track-waveform[data-paper] .waveform-playhead{background:#10181d}
+.track-waveform[data-paper] .waveform-center-guide{background:rgba(16,24,29,.5);box-shadow:none}
+.track-waveform[data-paper] .waveform-seek-guide{background:rgba(16,24,29,.85);box-shadow:none}
+.track-waveform[data-paper] .wf-passage{background:rgba(15,122,102,.12);box-shadow:inset 0 0 0 1px rgba(15,122,102,.7)}
+.track-waveform[data-paper] .wf-passage.is-active,.track-waveform[data-paper] .wf-passage:hover{background:rgba(15,122,102,.18);box-shadow:inset 0 0 0 1px rgba(15,122,102,.95)}

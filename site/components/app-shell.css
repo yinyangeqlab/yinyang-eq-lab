@@ -1,5 +1,5 @@
 /*
-  The site shell: one bar, four sections. From 45em (720 px at the default text size) the sections sit in
+  The site shell: Home and five sections. From 45em (720 px at the default text size) the sections sit in
   the bar; below that they are bottom tabs a thumb can reach. The breakpoint is in em so that enlarged
   browser text keeps the bottom tabs until the bar has room for the larger labels. Colours and sizes come
   from kit/theme.css.
@@ -45,7 +45,15 @@
 .yy-tabs a[aria-current="page"] { background: var(--yy-glass-strong); color: var(--yy-text); box-shadow: inset 0 0 0 1px var(--yy-line-strong); }
 .yy-brand:focus-visible, .yy-tabs a:focus-visible, .yy-tabbar a:focus-visible, .yy-subnav a:focus-visible { outline: none; box-shadow: var(--yy-focus); }
 
-.yy-subnav { display: flex; gap: var(--yy-space-1); padding: 0 clamp(var(--yy-space-2), 3vw, var(--yy-space-8)) var(--yy-space-2); overflow-x: auto; scrollbar-width: none; }
+.yy-subnav {
+  display: flex;
+  gap: var(--yy-space-1);
+  padding: 4px clamp(var(--yy-space-2), 3vw, var(--yy-space-8));
+  border-top: 1px solid var(--yy-line);
+  background: color-mix(in srgb, var(--yy-bg) 95%, var(--yy-text));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
 .yy-subnav a { flex: none; display: flex; align-items: center; gap: var(--yy-space-2); min-height: 36px; padding: 0 var(--yy-space-3); border-radius: var(--yy-radius-pill); color: var(--yy-text-dim); text-decoration: none; font: 500 var(--yy-text-sm) / 1 var(--yy-font); }
 .yy-subnav a[aria-current="page"] { color: var(--yy-text); background: var(--yy-glass-strong); box-shadow: inset 0 0 0 1px var(--yy-line-strong); font-weight: 650; }
 
@@ -91,3 +99,108 @@
 }
 @keyframes yy-sync-turn { to { transform: rotate(360deg); } }
 @media print { .yy-bar, .yy-tabbar { display: none !important; } }
+
+.yy-tabbar { grid-template-columns: repeat(5,minmax(0,1fr)); }
+.yy-tabs a,.yy-tabbar a,.yy-subnav a {font-weight:650;color:var(--yy-text);letter-spacing:-.01em}
+.yy-tabs a {font-size:1rem;padding-inline:13px}
+.yy-subnav a {font-size:.91rem;min-height:40px;color:var(--yy-text-dim);font-weight:550}
+.yy-shell :is(.yy-subnav,.yy-tabs) a[aria-current=page] {
+  background: light-dark(#dce7f4, #263445);
+  color: light-dark(#172d47, #e5efff);
+  box-shadow: inset 0 0 0 1px var(--yy-line);
+}
+.yy-shell .yy-subnav a[aria-current=page] { font-weight: 650; }
+.yy-shell .yy-subnav a:focus-visible { outline: 2px solid var(--yy-accent); outline-offset: -2px; }
+[data-site-theme=mono] .yy-shell :is(.yy-subnav,.yy-tabs) a[aria-current=page] {
+  background: var(--yy-glass-strong);
+  color: var(--yy-text);
+  box-shadow: inset 0 0 0 1px var(--yy-line-strong);
+}
+.yy-shell .android-mark {color:light-dark(#087144,#70e8a1)}
+.yy-tabs a[aria-current] .android-mark{color:inherit}
+.yy-subnav a:hover {box-shadow:inset 0 0 0 1px var(--yy-line-strong)}
+.yy-tabbar a {font-size:clamp(.72rem,3.4vw,.875rem);min-width:0}
+.yy-shell .yy-subnav{scrollbar-width:thin;scrollbar-color:var(--yy-line-strong) transparent}
+@media (45em <= width < 65em){
+  .yy-shell .yy-bar-row{grid-template-columns:auto minmax(0,1fr) auto}
+  .yy-tabs a{font-size:.9rem;padding-inline:8px;gap:5px}
+  .yy-tabs a svg{width:18px}
+}
+/* Keep Home in the top bar on phones, leaving the five bottom targets at full width. */
+@media (width < 45em) {
+  .yy-bar-row { gap: 6px; }
+  .yy-tabs { display: flex; padding: 3px; margin: 0 auto; flex-shrink: 0; }
+  .yy-tabs a:not([data-tab=home]) { display: none; }
+  .yy-tabs a { min-height: 40px; padding: 0 10px; font-size: .92rem; gap: 5px; }
+  .yy-tabs a svg { width: 18px; }
+}
+@media (width < 22em), (45em <= width < 50em) { .yy-brand span { display: none; } }
+@media (45em <= width < 57em){.yy-tabs a:not([data-tab=android]) svg{display:none}}
+
+/* Navigation and collection tools */
+.yy-shell :is(.collection-tools,.data-section-links,.pt-output-links) {
+ display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-block:12px;
+}
+.yy-shell :is(.collection-tools,.data-section-links,.pt-output-links) a,
+.yy-shell .glossary-guides li a {
+ display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:6px 12px;
+ background:var(--yy-glass);border:1px solid var(--yy-line);border-radius:10px;
+ font:600 .9rem/1.25 var(--yy-font);text-decoration:none;color:var(--yy-text);
+}
+.yy-shell :is(.collection-tools,.data-section-links,.pt-output-links,.glossary-guides) a:hover {border-color:var(--yy-accent)}
+.yy-shell .collection-import {border-block:1px solid var(--yy-line);margin:12px 0;padding:12px 0;color:var(--yy-text)}
+.yy-shell .collection-import>summary {cursor:pointer;font:600 .96rem/1.4 var(--yy-font);padding:6px}
+.yy-shell .collection-import[open]>summary{margin-bottom:14px}
+.yy-shell .glossary-guides ul {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:8px;list-style:none;padding:0}
+.yy-shell .glossary-guides li a{width:100%;min-height:48px}
+.yy-shell .glossary-guides li svg{height:19px;width:19px;color:var(--yy-accent)}
+.yy-shell .alpha-listening .collection-page-title,.yy-shell .research-area-title h1 {font:700 clamp(1.55rem,3vw,2.1rem)/1.2 var(--yy-font);color:var(--yy-text);letter-spacing:-.035em;margin:8px 0 16px}
+.yy-shell .alpha-listening .collection-search {
+ box-sizing:border-box;width:min(100%,30rem);background:var(--yy-glass);color:var(--yy-text);
+ border:1px solid var(--yy-line-strong);border-radius:10px;padding:10px 14px;font:500 1rem/1.25 var(--yy-font);margin:6px 0 14px;
+}
+.yy-shell .alpha-listening :is(.collection-source-filter,.collection-result-modes,.saved-eq-selection,.saved-eq-actions,.measurement-list-heading){display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.yy-shell .alpha-listening :is(.collection-source-filter,.collection-result-modes) button[aria-pressed=true]{background:var(--yy-text);color:var(--yy-bg);border-color:transparent}
+.yy-shell .alpha-listening :is(.saved-eq-list,.measurement-collection-list,.targets-saved-list){display:grid;gap:10px}
+.yy-shell .alpha-listening :is(.saved-eq-list>li,.measurement-collection-list>li,.targets-saved-list>.private-row){border:1px solid var(--yy-line);border-radius:14px;background:var(--yy-glass);padding:16px;min-width:0;overflow-wrap:anywhere}
+.yy-shell :is(.alpha-listening,.alpha-account,.curve-credits,.community-page,.glossary-index) :is(button,select):not(.primary,.jb *){font-family:var(--yy-font);border-radius:10px;min-height:36px}
+.yy-shell :is(.curve-credits,.alpha-account,.community-page,.alpha-listening) select{max-width:100%;font-size:.94rem;color:var(--yy-text);background-color:var(--yy-menu);padding:6px 10px;border:1px solid var(--yy-line-strong)}
+.yy-shell select :is(option,optgroup),.jb select option {color:var(--yy-text);background:var(--yy-menu)}
+.yy-shell :is(.alpha-account,.curve-credits,.pt-finalize,.saved-eq-collection) [id]{scroll-margin-top:135px}
+.yy-shell .alpha-account .account-group{border:1px solid var(--yy-line);border-radius:16px;padding:clamp(12px,2vw,22px);margin-bottom:16px;background:var(--yy-glass)}
+.yy-shell .alpha-account .account-group>h2{font:650 1.23rem/1.25 var(--yy-font);color:var(--yy-text);letter-spacing:-.015em}
+.yy-shell .alpha-account :is(.sync-connect-list,.data-section-links){display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:910px){
+ .yy-shell .yy-subnav{flex-wrap:wrap;gap:4px;justify-content:center;padding-inline:6px}
+ .yy-shell .yy-subnav a{font-size:.82rem;padding:4px 8px;min-height:34px;gap:4px;justify-content:center;text-align:center;white-space:normal;line-height:1.15}
+ .yy-shell .yy-subnav[aria-label="Library pages"] a{flex:1 1 30%}
+ .yy-shell .yy-subnav[aria-label="You pages"] a{flex:1 1 22%}
+}
+@media(max-width:620px){
+ .yy-shell .yy-subnav[aria-label="Tune pages"] a{flex:1 1 45%}
+ .yy-shell .yy-subnav a{font-size:clamp(.72rem,3.2vw,.84rem);padding:4px 2px}
+}
+.yy-shell .history-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
+.yy-shell .history-heading a,.yy-shell .targets-collection-bar a,.yy-shell .companion-page :is(.companion-jumps a,.companion-release-link,.companion-guide-link){display:inline-flex;align-items:center;min-height:36px;padding:6px 10px;text-decoration:none;border:1px solid var(--yy-line-strong);border-radius:10px;font:600 .9rem/1.25 var(--yy-font);color:var(--yy-text);background:var(--yy-glass)}
+.yy-shell .alpha-listening .collection-result-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:10px}
+.yy-shell .alpha-listening .collection-result-filters label{min-width:0}
+.yy-shell .alpha-listening .collection-result-filters select{width:100%}
+#first-listen-home.wallpaper-page .welcome-section-head :is(h3,p), #first-listen-home.wallpaper-page .welcome-wallpaper-help{color:var(--yy-text)}
+#first-listen-home.wallpaper-page :is(.welcome-wallpaper-usage a,.welcome-wallpaper-help summary){color:var(--yy-accent);font-weight:600}
+#first-listen-home.wallpaper-page .welcome-wallpaper-card{background:var(--yy-menu);color:var(--yy-text);border-color:var(--yy-line)}
+#first-listen-home.wallpaper-page .welcome-wallpaper-card :is(h4,select,.welcome-wallpaper-download-detail,.welcome-wallpaper-download-detail a){color:var(--yy-text);background:var(--yy-menu)}
+#first-listen-home.wallpaper-page .welcome-wallpapers{container:welcome-layout / inline-size}
+#first-listen-home.wallpaper-page .welcome-wallpaper-layout {color:var(--yy-text);min-width:0;max-width:100%}
+#first-listen-home.wallpaper-page .welcome-wallpaper-layout select {max-width:100%}
+#first-listen-home.wallpaper-page .welcome-wallpaper-download>a[download] {background:var(--yy-text);color:var(--yy-bg);border-color:transparent;justify-content:center;text-decoration:none}
+#first-listen-home.wallpaper-page .welcome-wallpaper-download>a[download]:hover{background:var(--yy-accent)}
+#first-listen-home.wallpaper-page .welcome-wallpaper-card{container:scene / inline-size}
+@container scene (max-width:365px) {
+ #first-listen-home.wallpaper-page .welcome-wallpaper-download {grid-template-columns:minmax(0,1fr)}
+}
+
+.yy-listener-name { display:inline-flex; align-items:center; gap:.35rem; min-width:0; max-width:15rem; color:var(--yy-text-dim); font:550 .95rem/1.4 var(--yy-font); text-decoration:none; }
+.yy-listener-name span { min-width:0; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; }
+.yy-listener-name:hover { color:var(--yy-accent); }
+.yy-public-name div { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
+.yy-public-name input { flex:1; min-width:0; }

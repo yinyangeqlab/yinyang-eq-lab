@@ -13,6 +13,8 @@ export type SceneLayout = {
   cx: number; cy: number; radius: number;
   /** Height of the tallest peak. */
   rise: number;
+  /** 0: the night scene. 1: the same coast by day, for the light theme. 2: night in black and white. */
+  look: number;
 };
 
 type Point = [number, number];
@@ -47,13 +49,15 @@ const SIDES = ["A", "B"] as const;
 type Curve = { level: [number, number, number]; shelf: [number, number, number]; bells: [number, number, number][] };
 const CURVES: Record<"A" | "B", Curve[]> = {
   A: [
-    { level: [.36, .34, .66], shelf: [.22, .04, .26], bells: [[.430, .39, .215], [.200, -.08, .110], [.720, .07, .100]] },
+    { level: [.36, .34, .66], shelf: [.22, .04, .26], bells: [[.105, .055, .055], [.200, -.10, .108], [.298, .15, .080],
+      [.350, -.075, .035], [.433, .46, .166], [.515, -.048, .032], [.568, .095, .059], [.715, .09, .10]] },
     { level: [.24, .22, .58], shelf: [.16, .02, .22], bells: [[.270, .20, .140], [.560, .10, .110]] },
     { level: [.12, .22, .50], shelf: [.16, .03, .24], bells: [[.360, .11, .120]] },
     { level: [.05, .10, .34], shelf: [.12, .05, .24], bells: [] },
   ],
   B: [
-    { level: [.35, .30, .70], shelf: [.16, .02, .24], bells: [[.380, .41, .215], [.160, -.06, .100], [.660, .10, .130]] },
+    { level: [.35, .30, .70], shelf: [.16, .02, .24], bells: [[.160, -.085, .100], [.241, .09, .055], [.380, .45, .158],
+      [.440, -.065, .035], [.492, .195, .073], [.655, .14, .083], [.760, .05, .064]] },
     { level: [.20, .20, .56], shelf: [.26, .05, .28], bells: [[.440, .20, .140], [.660, .05, .090]] },
     { level: [.13, .18, .46], shelf: [.12, .02, .20], bells: [[.230, .12, .120]] },
     { level: [.05, .08, .32], shelf: [.10, .07, .24], bells: [] },
@@ -61,7 +65,7 @@ const CURVES: Record<"A" | "B", Curve[]> = {
 };
 const fall = (u: number, from: number, width: number) => { const t = clamp((u - from) / width, 0, 1); return 1 - t * t * (3 - 2 * t); };
 // A raised bell comes to a point, barely worn at the tip (TIP), with the same spread as a smooth one. A dip stays round.
-const TIP = .09;
+const TIP = .043;
 const bell = (x: number, gain: number) => gain * (gain > 0 ? Math.exp(-1.12 * (Math.hypot(x, TIP) - TIP)) : 1 / Math.pow(1 + x * x, 1.3));
 const gainAt = ({ level, shelf, bells }: Curve, u: number) => Math.max(0, bells.reduce(
   (sum, [centre, gain, width]) => sum + bell((u - centre) / width, gain),
@@ -84,8 +88,26 @@ const TONES: Record<"A" | "B", [string, string, string, string, string][]> = {
   ],
 };
 
+// The same ranges by day: pale and hazy far away, fuller in colour near the viewer.
+const DAY_TONES: typeof TONES = {
+  A: [
+    ["#e6c9ce", "#dcb9c1", "#f8e9e6", "#c29aa8", "#f1eaec"],
+    ["#d8a2ad", "#cc8f9d", "#f3d6d6", "#a87084", "#eadde1"],
+    ["#c27a8b", "#b3697d", "#e8b4b9", "#8a4d65", "#dfc9d0"],
+    ["#a5566c", "#944a61", "#d6929c", "#6c3650", "#d2b3be"],
+  ],
+  B: [
+    ["#c8d7e8", "#b9cbe1", "#eaf2f9", "#97adcb", "#eaeff4"],
+    ["#a3bddc", "#91aed3", "#d8e6f5", "#708dba", "#dce5ef"],
+    ["#7b9dca", "#6a8ebf", "#b8d1ec", "#4f70a4", "#cad8e8"],
+    ["#5880b5", "#4c73a8", "#9abbe0", "#36568a", "#b4c8de"],
+  ],
+};
+const NIGHT_SKY = [[0, "#050a16"], [.4, "#081627"], [.75, "#0d2936"], [1, "#1b4650"]] as const;
+const DAY_SKY = [[0, "#c9dcec"], [.4, "#dde9f2"], [.75, "#eef2f3"], [1, "#fbf7f0"]] as const;
+
 /** Paints in slices of a few milliseconds, so the caller can let the page breathe in between. */
-export function* paintNightScene({ width: W, horizon, rise, cx }: SceneLayout, scale: number): Generator<void, ScenePaint, void> {
+export function* paintNightScene({ width: W, horizon, rise, cx, look }: SceneLayout, scale: number): Generator<void, ScenePaint, void> {
   const tall = Math.ceil(horizon + rise * .16) + 2;
   const make = (wide = W): [HTMLCanvasElement, CanvasRenderingContext2D] => {
     const canvas = document.createElement("canvas");
@@ -102,10 +124,11 @@ export function* paintNightScene({ width: W, horizon, rise, cx }: SceneLayout, s
 
   const [sky, s] = make();
   const night = s.createLinearGradient(0, 0, 0, horizon);
-  for (const [at, color] of [[0, "#050a16"], [.4, "#081627"], [.75, "#0d2936"], [1, "#1b4650"]] as const) night.addColorStop(at, color);
+  const day = look === 1;
+  for (const [at, color] of day ? DAY_SKY : NIGHT_SKY) night.addColorStop(at, color);
   s.fillStyle = night; s.fillRect(0, 0, W, tall);
   const star = dice(71);
-  for (let i = 0; i < 70; i++) {
+  for (let i = 0; i < (day ? 0 : 70); i++) {
     s.fillStyle = `rgba(225,232,245,${.12 + star() * .4})`;
     const x = star() * W, y = Math.pow(star(), 1.6) * horizon * .6, size = .5 + star() * .8;
     // None behind the headline.
@@ -120,7 +143,7 @@ export function* paintNightScene({ width: W, horizon, rise, cx }: SceneLayout, s
 
   for (const name of SIDES) for (const [layer, curve] of CURVES[name].entries()) {
     yield;
-    const [top, body, light, shade, mist] = TONES[name][layer];
+    const [top, body, light, shade, mist] = (day ? DAY_TONES : TONES)[name][layer];
     q.globalCompositeOperation = "source-over"; q.clearRect(0, 0, cx + 2, tall);
     const r = dice(name === "A" ? 901 + layer * 77 : 5003 + layer * 131), seed = (name === "A" ? 0 : 40) + layer * 9;
 
@@ -129,7 +152,9 @@ export function* paintNightScene({ width: W, horizon, rise, cx }: SceneLayout, s
     for (let i = 0; i < n; i++) {
       const x = i * step, u = x / cx, end = clamp((END[layer] - u) / TAIL[layer], 0, 1);
       const height = gainAt(curve, u) * rise * end * end * (3 - 2 * end);
-      crest.push(Math.max(0, height + Math.min(height, rise * .3) * (.022 * rough(x / (13 * small) + seed) + .010 * rough(x / (4.5 * small) + seed * 3))));
+      const crags = .06 * rough(x / (28 * small) + seed) + .037 * rough(x / (10 * small) + seed * 3)
+        + .018 * rough(x / (3.5 * small) + seed);
+      crest.push(Math.max(0, height + Math.min(height, rise * .3) * crags * (layer ? .5 : 1)));
     }
     // Every bell is a summit, and so is the shelf. Lower shoulders between them break the rock up.
     const heightOf = (u: number) => crest[clamp(Math.round(u * cx / step), 0, n - 1)];
@@ -334,6 +359,31 @@ export function* paintNightScene({ width: W, horizon, rise, cx }: SceneLayout, s
     yield;
     // The shadowed faces once more over the brushwork, so each peak keeps one clear light side and one dark.
     shadows.forEach(shadow => shadow());
+    // Broken snowfields on the high ridge. Each overlapping facet follows the local
+    // slope, with a longer tail in the gullies and cooler light away from the centre.
+    if (layer === 0) {
+      const ice = dice(517 + seed), unit = Math.max(.6, rise / 270);
+      const bright = day ? "255,255,255" : name === "A" ? "255,220,210" : "205,232,255";
+      const cool = day ? "225,235,249" : name === "A" ? "177,150,180" : "126,159,208";
+      for (let i = 0; i < n; i++) {
+        const x = i * step, y = horizon - crest[i];
+        const snowline = rise * (.505 + .048 * rough(x / (36 * unit) + seed));
+        if (crest[i] < snowline) continue;
+        const slope = (heightAt(x - 6 * unit) - heightAt(x + 6 * unit)) / (12 * unit);
+        const sun = clamp(.35 + slope * .64, .05, 1);
+        const drift = .46 + .42 * rough(x / (11 * unit) + seed) + ice() * .16;
+        const depth = (crest[i] - snowline) * drift;
+        const run = depth * (.52 * clamp(slope, -1, 1) + .36 * rough(x / (28 * unit) + seed));
+        const base = x + run, w = (1.2 + ice() * 4) * unit;
+        q.fillStyle = `rgba(${ice() < sun ? bright : cool},${.17 + .36 * sun + .17 * ice()})`;
+        q.beginPath();
+        q.moveTo(x - w, y - w); q.lineTo(x + w, y - w);
+        q.lineTo(x + .58 * run + w * .45, y + depth * .52);
+        q.lineTo(base + w, y + depth); q.lineTo(base - w * .4, y + depth * .78);
+        q.lineTo(x + run * .4 - w, y + depth * .38); q.fill();
+        if (i % 180 === 0) yield;
+      }
+    }
     // Scrub and small trees: dabs along crowns and ledges.
     if (layer > 0) for (let i = 0; i < cx / (2.6 * small); i++) {
       const x = r() * cx, h = heightAt(x), slope = Math.abs(heightAt(x + 4) - heightAt(x - 4)) / 8;

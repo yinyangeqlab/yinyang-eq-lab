@@ -25,6 +25,7 @@ const stub = () => null;
 function shell(pathname, search) {
   const AppShell = load('site/components/app-shell.tsx', {
     'next/navigation': { usePathname: () => pathname, useSearchParams: () => new URLSearchParams(search) },
+    '@/components/android-mark': { default: stub },
     '@/components/account-auto-sync': { default: stub }, '@/components/welcome-data-menu': { default: stub },
     '@/lib/display-preferences': { applyMotionPreference() {}, applyThemePreference() {}, readDisplayPreferences: () => ({}), subscribeDisplayPreferences: () => () => {} },
     '@/lib/release-info': { buildLabel: 'test' }, '@/lib/site-nav': siteNav,
@@ -42,9 +43,12 @@ const cases = [
   ['/shootout', 'tab=measurements', '/you', '/shootout?tab=measurements'],
   ['/shootout', 'tab=upload', '/you', '/shootout?tab=upload'],
   ['/shootout', 'tab=eqs', '/you', '/shootout?tab=eqs'],
+  ['/wallpapers', '', '/music-library', '/wallpapers'],
   ['/curve-credits', '', '/music-library', '/curve-credits'],
   ['/community-preferences', '', '/music-library', '/community-preferences'],
 ];
+assert.match(shell('/', ''), /href="\/" data-tab="home" aria-current="page"/);
+assert.deepEqual(current(shell('/android', '')), ['/android','/android']);
 for (const [path, search, section, page] of cases) {
   const html = shell(path, search), marked = current(html);
   assert.deepEqual(marked.filter(href => href === section).length, 2, `${path}?${search}: top tab and bottom tab both mark ${section}`);
@@ -66,7 +70,7 @@ for (const section of ['rankings', 'targets', 'community']) {
   const html = renderToStaticMarkup(React.createElement(ResearchHeader, { section }));
   assert.ok(!html.includes('Research sections'), `${section}: no repeated Research row`);
   for (const href of ['/shootout?tab=rankings', '/curve-credits', '/community-preferences']) assert.ok(!html.includes(`href="${href}"`), `${section}: ${href} is left to the Library row`);
-  has(html, /<nav class="yy-shortcuts research-shortcuts" aria-label="Related pages"><a href="\/guides\/eq-fitter">EQ fitter benchmark<\/a><a href="\/glossary">Glossary<\/a>/, `${section}: themed shortcuts`);
+  has(html, /<nav class="yy-shortcuts research-shortcuts" aria-label="Related pages"><a href="\/guides\/eq-fitter">EQ fitter benchmark<\/a>/, `${section}: themed shortcuts`);
   assert.equal(html.includes('href="/listeners/yinyangeq"'), section === 'rankings', `${section}: listening history shortcut only on Leaderboards`);
 }
 for (const [file, names] of [['site/components/research-header.css', ['.research-area-heading nav', '.research-reference-links', '.alpha-collection-links']], ['site/app/alpha.css', ['.alpha-collection-heading nav']], ['site/app/site-light.css', ['.research-area-heading nav', '.alpha-collection-heading nav']]])
@@ -79,9 +83,11 @@ const view = readFileSync('site/app/shootout/shootout-view.tsx', 'utf8');
 has(view, /<nav className="yy-segmented rankings-views" aria-label="Leaderboard views" ref=\{rankingsViews\}>/, 'leaderboard views use the Personal / Blind / Open treatment');
 for (const [id, label] of [['targets', 'Targets'], ['presets', 'EQ presets']])
   assert.ok(view.includes(`<Link href="/shootout?tab=rankings&view=${id}" scroll={false} aria-current={rankingsView === "${id}" ? "page" : undefined}>${label}</Link>`), `view ${id} keeps its URL and current state`);
+assert.doesNotMatch(view, /href="\/shootout\?tab=rankings&view=practice"/, 'The archived challenge stays out of public leaderboard tabs');
 assert.ok(view.includes('useEffect(() => revealCurrent(rankingsViews.current), [rankingsView]);'), 'the current leaderboard view is revealed in a narrow row');
 assert.ok(!/PERSONAL_AREA_TABS\.map\(item=><button/.test(view) && !view.includes('onClick={()=>changeSection(item.section)}'), 'My collection has one set of real links (the You row), not history-replacing buttons');
-has(view, /<nav className="yy-shortcuts" aria-label="Related pages"><a href="\/glossary">Glossary &amp; guides<\/a><a href="\/my-data">Data &amp; sharing<\/a><\/nav>/, 'collection shortcuts are themed');
+assert.ok(view.includes('className="collection-page-title"') && !view.includes('Your results, headphones, saved targets and EQs.'), 'collection names the active page once');
+assert.ok(current(shell('/my-data','')).includes('/my-data'), 'data remains accessible from You');
 assert.deepEqual(JSON.parse(JSON.stringify(siteNav.SITE_TABS.find(tab => tab.id === 'you').items.map(item => item.href).filter(href => href.startsWith('/shootout')))), ['/shootout?tab=profile', '/shootout?tab=measurements', '/shootout?tab=upload', '/shootout?tab=eqs'], 'the You row links all four collection pages');
 assert.ok(view.includes('useBlindOpenSession(initial)'));
 has(readFileSync('site/components/use-blind-open-session.tsx', 'utf8'), /useState<Tab>\(initial\?\.tab \?\? "shootout"\)[\s\S]{0,120}useState<RankingsView>\(initial\?\.rankingsView \?\? "targets"\)/);
@@ -91,7 +97,7 @@ const received = [];
 const route = load('site/app/shootout/page.tsx', { 'next/navigation': { redirect: url => { throw Object.assign(Error('redirect'), { url }); } }, './shootout-view': { default: props => { received.push(props); return null; } } });
 async function open(query) { const element = await route.default({ searchParams: Promise.resolve(query) }); element.type(element.props); const initial = received.at(-1)?.initial; return initial && JSON.parse(JSON.stringify(initial)); }
 for (const [query, tab, rankingsView] of [
-  [{ tab: 'rankings' }, 'rankings', 'targets'], [{ tab: 'rankings', view: 'presets' }, 'rankings', 'presets'], [{ tab: 'rankings', view: 'practice' }, 'rankings', 'practice'],
+  [{ tab: 'rankings' }, 'rankings', 'targets'], [{ tab: 'rankings', view: 'presets' }, 'rankings', 'presets'], [{ tab: 'rankings', view: 'practice' }, 'rankings', 'targets'],
   [{ tab: 'rankings', view: 'bogus' }, 'rankings', 'targets'], [{ tab: ['rankings', 'eqs'] }, 'rankings', 'targets'],
   [{ tab: 'profile' }, 'profile', 'targets'], [{ tab: 'measurements' }, 'measurements', 'targets'], [{ tab: 'upload' }, 'upload', 'targets'], [{ tab: 'eqs' }, 'eqs', 'targets'], [{ tab: 'music' }, 'music', 'targets'],
 ]) assert.deepEqual(await open(query), { tab, rankingsView }, JSON.stringify(query));

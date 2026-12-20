@@ -34,7 +34,6 @@
 #tuning-page :is(button.pt-primary.pt-btn, button.pt-finalize-button):hover { background: color-mix(in srgb, var(--yy-accent) 85%, var(--yy-text)); }
 #tuning-page button:disabled { opacity: .45; cursor: not-allowed; }
 #tuning-page .pt-link-button { display: inline-flex; align-items: center; gap: var(--yy-space-1); min-height: 32px; padding: 0; border: 0; background: none; color: var(--yy-accent); font: 600 var(--yy-text-sm) / 1.3 var(--yy-font); text-align: start; cursor: pointer; }
-#tuning-page .pt-link-button:hover { text-decoration: underline; text-underline-offset: 3px; }
 #tuning-page .pt-danger { color: var(--yy-danger); }
 #tuning-page :is(.pt-file-btn, .pt-import) { position: relative; overflow: hidden; }
 #tuning-page :is(.pt-file-btn, .pt-import) input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
@@ -100,7 +99,6 @@
 #tuning-page .pt-target-shortcuts, #tuning-page .pt-target-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-2); margin-block: var(--yy-space-2); }
 #tuning-page .pt-manager { margin-top: var(--yy-space-4); }
 
-
 /* The desk: what you look at on the left, what you change on the right. Each side has its own tabs, so nothing has to open over the page or push it down. */
 #tuning-page .pt-desk { flex: 1; min-width: 0; min-height: 0; }
 #tuning-page .pt-workspace { display: grid; grid-template-columns: minmax(0, 1fr) clamp(21.5rem, 27vw, 28rem); gap: clamp(var(--yy-space-4), 2vw, var(--yy-space-8)); }
@@ -158,7 +156,7 @@
 /* The solid color belongs to the switch for what you hear. The two rows of tabs only show which panel is open, so they are quieter, like the site's own menu. */
 #tuning-page .pt-view-switch { background: var(--yy-glass); }
 #tuning-page .pt-view-switch button { min-height: 44px; }
-#tuning-page .pt-view-switch button[aria-pressed="true"] { background: var(--yy-glass-strong); color: var(--yy-text); box-shadow: inset 0 0 0 1px var(--yy-line-strong); }
+#tuning-page .pt-view-switch button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--yy-line-strong); }
 #tuning-page .pt-compare button:disabled { opacity: 1; }
 #tuning-page .pt-compare button:disabled[aria-pressed="true"] { background: var(--yy-glass-strong); color: var(--yy-text); }
 #tuning-page .pt-view-switch span { margin-inline-start: var(--yy-space-1); opacity: .8; }
@@ -205,15 +203,17 @@
 #tuning-page .pt-transport { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--yy-space-2) var(--yy-space-4); }
 #tuning-page .pt-transport-play { --play-size: 52px; }
 #tuning-page .pt-now { min-width: 0; }
-#tuning-page .pt-now-line { display: flex; align-items: baseline; justify-content: space-between; gap: var(--yy-space-4); }
-#tuning-page .pt-strip-now { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; line-height: 1.35; }
+#tuning-page .pt-now-line { display: flex; align-items: center; gap: var(--yy-space-2); }
+#tuning-page .pt-strip-now { margin-inline-end: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; line-height: 1.35; }
 #tuning-page .pt-strip-seek { display: flex; align-items: center; gap: var(--yy-space-3); }
 #tuning-page .pt-strip-time { flex: none; color: var(--yy-text-dim); font-size: var(--yy-text-sm); font-variant-numeric: tabular-nums; }
 #tuning-page .pt-strip-time:empty { display: none; }
 #tuning-page .pt-strip-seek[hidden] { display: none; }
-#tuning-page .pt-strip-seek .pt-scrub { height: 24px; min-width: 0; }
+#tuning-page .pt-strip-seek .track-waveform { flex: 1; min-width: 0; margin: 0; padding: 0; background: transparent; border: 0; }
+#tuning-page .pt-strip-seek .track-waveform canvas { height: 42px; }
+@media (max-width: 40rem) { #tuning-page .pt-strip-seek .track-waveform canvas { height: 44px; } }
 #tuning-page .pt-now-line > :is(.pt-player-note, .pt-loudness-status) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#tuning-page .pt-now-line > .pt-player-note[data-error="true"] { flex: none; max-width: 100%; white-space: normal; }
+#tuning-page .pt-now-line > .pt-player-note[data-error="true"] { flex: 1 1 auto; min-width: 0; white-space: normal; }
 #tuning-page .pt-playback-tools { display: flex; flex-direction: column; gap: var(--yy-space-3); }
 #tuning-page .pt-player-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-2) var(--yy-space-4); }
 #tuning-page .pt-strip-search { flex: 1 1 14rem; min-width: 0; max-width: 30rem; }
@@ -289,7 +289,7 @@
 #tuning-page .pt-help-details dd + dt { margin-top: var(--yy-space-2); }
 
 /* Saving */
-#tuning-page .pt-keep > * + * { padding-top: var(--yy-space-4); border-top: 1px solid var(--yy-line); }
+#tuning-page .pt-keep > * + * { border-top: 1px solid var(--yy-line); }
 #tuning-page .pt-keep > details + * { padding-top: var(--yy-space-1); }
 #tuning-page :is(.pt-snapshot-card, .pt-personal-exact) { display: grid; gap: var(--yy-space-3); align-content: start; min-width: 0; }
 #tuning-page .pt-snapshot-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--yy-space-3); }
@@ -488,4 +488,51 @@ html[data-motion="reduced"] #tuning-page :is(.pt-tone-controls, .pt-filter-edito
 @media (max-width: 420px) {
   #tuning-page .pt-match-fit-field select { font-size: 16px; }
   #tuning-page .pt-match-fit-table { font-size: .75rem; }
+}
+
+/* The stage owns scrolling for both exact and fitted exports. */
+#tuning-page .pt-finalize .pt-keep { overflow: visible; scrollbar-gutter: auto; gap: 12px; }
+#tuning-page .pt-keep > * + * { padding-top: 12px; }
+#tuning-page .pt-view-switch button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding-inline: 10px; }
+#tuning-page .pt-view-switch button[aria-pressed="true"] { background: var(--yy-text); color: var(--yy-bg, Canvas); }
+#tuning-page :is(.pt-link-button, .pt-compare-link a, .eq-results-jump, a[href*="curve-credits"], a[href="/account-sync"], .pt-saved-note a) {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px;
+  background: var(--yy-glass); border: 1px solid var(--yy-line-strong);
+  border-radius: 8px; color: var(--yy-text); text-decoration: none;
+}
+#tuning-page :is(.pt-link-button, .pt-compare-link a, .eq-results-jump, a[href*="curve-credits"], a[href="/account-sync"], .pt-saved-note a):hover { background: var(--yy-glass-strong); text-decoration: none; }
+@media (pointer: fine) and (min-width: 750px) {
+  #tuning-page :is(.pt-view-switch button, .pt-personal-exact-actions .pt-btn, .qa-actions .pt-btn) { min-height: 36px; }
+}
+@media (max-width: 480px) {
+  #tuning-page .pt-stage-switch { grid-template-columns: repeat(2,minmax(0,1fr)); grid-auto-flow: row; border-radius: 14px; }
+  #tuning-page .pt-stage-switch button svg { display: block; }
+  #tuning-page .pt-edit-card .pt-view-switch { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  #tuning-page .pt-view-switch button { padding-inline: 4px; }
+}
+/* Size each export group to its controls, even when the stage scrolls. */
+#tuning-page .pt-stage .pt-finalize {
+  grid-template-columns:minmax(0,1fr);
+  grid-auto-rows:max-content;
+}
+#tuning-page .pt-finalize > * { min-width:0; }
+#tuning-page .pt-finalize .pt-keep { min-height:max-content; grid-auto-rows:max-content; }
+#tuning-page .pt-finalize .pt-personal-exact { grid-template-columns:minmax(0,1fr); }
+
+/* Keep the channel labels clear of Play. On phones let the song share
+   the transport row and give the entire width below it to seeking. */
+#tuning-page .pt-strip-seek .waveform-canvas-area,
+#tuning-page .pt-strip-seek .waveform-ruler { margin-inline-start:16px; }
+@media(max-width: 48rem) {
+  #tuning-page .pt-transport:has(.pt-strip-seek:not([hidden])) {row-gap: 2px}
+  #tuning-page .pt-transport:not(:has([data-error="true"])) .pt-now {display:contents}
+  #tuning-page .pt-transport .pt-now-line {grid-area:1/2;min-width:0}
+  #tuning-page .pt-transport:not(:has([data-error="true"])) .jb-dock {grid-area:1/3}
+  #tuning-page .pt-strip-seek:not([hidden]) {grid-area:2/1/auto/-1;display:grid;grid-template-columns:minmax(0,1fr)}
+  #tuning-page .pt-strip-seek .track-waveform {grid-area:1/1}
+  #tuning-page .pt-strip-seek .pt-strip-time {grid-area:1/1;align-self:start;justify-self:start;line-height:30px;font-size:.75rem;pointer-events:none}
+}
+@media(max-width: 22rem) {
+  #tuning-page .pt-strip-seek .pt-strip-time {font-size:.69rem}
+  #tuning-page .pt-transport .pt-now-line > .yy-cover {display:none}
 }

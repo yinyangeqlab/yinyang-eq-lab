@@ -17,6 +17,8 @@ type Attachment = "single" | "left" | "right" | "preset";
 export default function MeasurementManager({ rows, selectedId, editId, onAdd, onUpdate, onDelete, onSelect, adminTestOnly=false, embedded=false, sourceFilter }: {
   sourceFilter?: ReactNode; embedded?:boolean;adminTestOnly?:boolean;rows: HeadphoneMeasurement[]; selectedId: string; editId?: string | null; onAdd: (row: HeadphoneMeasurement) => void; onUpdate: (row: HeadphoneMeasurement) => void; onDelete: (id: string) => void; onSelect: (id: string) => void;
 }) {
+  const [search, setSearch] = useState("");
+  const visible = rows.filter(row=>[row.name,row.device,row.rig].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
   const [uploadMode, setUploadMode] = useState<MeasurementUploadMode>(editId ? "keep" : "paired");
   const [error, setError] = useState("");
   const [contribute, setContribute] = useState(false),[rights,setRights]=useState(false);
@@ -69,7 +71,6 @@ export default function MeasurementManager({ rows, selectedId, editId, onAdd, on
       leftLevelDb: leftText ? at(parseCurve(leftText, false), 1000) : isRemoved("left") ? undefined : editing?.leftLevelDb,
       rightLevelDb: rightText ? at(parseCurve(rightText, false), 1000) : isRemoved("right") ? undefined : editing?.rightLevelDb,
       researchContributionId: editing?.researchContributionId,
-      // eslint-disable-next-line react-hooks/purity -- Time/randomness is sampled inside a user action handler, never while rendering.
       adminTestOnly:adminTestOnly||editing?.adminTestOnly===true,createdAt: editing?.createdAt ?? Date.now(),
     };
     if (!row.name || !row.device || !row.rig) throw new Error("Name, headphone model, and measuring device are required.");
@@ -181,7 +182,7 @@ export default function MeasurementManager({ rows, selectedId, editId, onAdd, on
     </form></div>;
   return <>
     <div className={embedded ? "heading-row measurement-collection-heading" : "heading-row"}>
-      <div>{embedded ? <h2>Headphone measurements</h2> : <h1>Add A Headphone Measurement File</h1>}</div>
+      <div>{embedded ? <span>{rows.length} saved</span> : <h1>Add A Headphone Measurement File</h1>}</div>
       {embedded && <button ref={addButton} type="button" className="primary measurement-add-button" aria-expanded={editorOpen} aria-controls="collection-measurement-editor" onClick={() => editorOpen ? closeCollectionEditor() : openCollectionEditor(null)}>
         {!editorOpen && <Plus size={16} aria-hidden="true"/>}{editorOpen ? "Close editor" : "Add measurement"}
       </button>}
@@ -193,8 +194,10 @@ export default function MeasurementManager({ rows, selectedId, editId, onAdd, on
         {form}
       </section>
       <section id="saved-measurements" className="measurement-collection" aria-labelledby="saved-measurements-title">
-        <div className="measurement-list-heading"><h3 id="saved-measurements-title" ref={listHeading} tabIndex={-1}>Saved measurements</h3>{sourceFilter}</div>
-        {rows.length ? <ul className="measurement-collection-list">{rows.map(row => <li key={row.id}>
+        <div className="measurement-list-heading"><h3 id="saved-measurements-title" ref={listHeading} tabIndex={-1}>Measurements</h3>{sourceFilter}</div>
+        {!!rows.length && <input type="search" className="collection-search" aria-label="Search headphones" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Find a model or measurement rig"/>}
+        {!!rows.length && !visible.length && <p role="status">No matching headphones.</p>}
+        {rows.length ? <ul className="measurement-collection-list">{visible.map(row => <li key={row.id}>
           <div className="measurement-row-details">
             <strong>{row.name}</strong>
             <p>{row.device} · {row.type === "ie" ? "In-Ear" : "Over-Ear"} · {row.rig}{row.fit && ` · ${row.fit}`}{row.companionOrigin && " · From companion"}</p>

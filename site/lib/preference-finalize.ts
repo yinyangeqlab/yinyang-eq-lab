@@ -1,6 +1,6 @@
 import type { Point } from "@/lib/curves";
 import { isPeqdbMethod, type FitBands, type FitterMethod } from "./fitter-settings";
-import { autoEqReferenceOffset, response, type PeqFilter } from "@/lib/autoeq";
+import { autoEqReferenceOffset, peqCoefficients, response, type PeqFilter } from "@/lib/autoeq";
 
 export type FitMethod = FitterMethod;
 export type FitPriority = "smooth" | "close";
@@ -108,11 +108,40 @@ function preciseFit(target: number[], bands: number, priority: FitPriority) {
   return filters.map(filter => ({ ...filter, gain: +filter.gain.toFixed(2) }));
 }
 
+// Only three fixed sample rates. Reuse the trigonometry for the dense part of
+// the safety sweep across presets, with full precision for each refined peak.
+const peakGrid = new Map<number, Float64Array>();
+function basisAt(basis: Float64Array, offset: number, hz: number, rate: number) {
+  const w = 2 * Math.PI * hz / rate;
+  basis[offset] = Math.cos(w); basis[offset + 1] = Math.sin(w);
+  basis[offset + 2] = Math.cos(2 * w); basis[offset + 3] = Math.sin(2 * w);
+}
+
 export function peakBoost(filters: PeqFilter[]) {
+  if (!filters.length) return 0;
   let peak = 0;
+  const values = new Float64Array(4097), scratch = new Float64Array(4);
   for (const rate of [44100, 48000, 96000]) {
-    const total = (hz: number) => filters.reduce((sum, filter) => sum + response(hz, filter, rate), 0);
-    const values = Array.from({ length: 4097 }, (_, i) => total(20 * 1000 ** (i / 4096)));
+    const sections = filters.map(filter => peqCoefficients(filter, rate));
+    let grid = peakGrid.get(rate);
+    if (!grid) {
+      grid = new Float64Array(values.length * 4);
+      for (let i = 0; i < values.length; i++) basisAt(grid, i * 4, 20 * 1000 ** (i / 4096), rate);
+      peakGrid.set(rate, grid);
+    }
+    // Preserve response()'s arithmetic order and the multirate headroom rule.
+    function evaluate(basis: Float64Array, offset: number) {
+      const c = basis[offset], s = basis[offset+1], c2 = basis[offset+2], s2 = basis[offset+3];
+      let sum = 0;
+      for (const { b, a } of sections) {
+        const nr = b[0] + b[1] * c + b[2] * c2, ni = -(b[1] * s + b[2] * s2);
+        const dr = a[0] + a[1] * c + a[2] * c2, di = -(a[1] * s + a[2] * s2);
+        sum += 10 * Math.log10((nr * nr + ni * ni) / (dr * dr + di * di));
+      }
+      return sum;
+    }
+    const total = (hz: number) => { basisAt(scratch, 0, hz, rate); return evaluate(scratch, 0); };
+    for (let i = 0; i < values.length; i++) values[i] = evaluate(grid, i * 4);
     for (let i = 0; i < values.length; i++) {
       if (values[i] <= peak || i > 0 && values[i] < values[i - 1] || i < values.length - 1 && values[i] < values[i + 1]) continue;
       let low = Math.max(0, i - 1), high = Math.min(4096, i + 1);

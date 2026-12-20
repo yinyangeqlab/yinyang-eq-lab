@@ -1,14 +1,20 @@
 "use client";
-import { useId, useState } from "react";
-import { GAIN_STEP, MAX_GAIN, REGIONS, bandLabel, bound, curveAt, frequencyGrid, guidedFilters, hzPosition, positionHz, quantizeBand, responseAt, type Band, type Bands, type Baseline } from "@/lib/guided-tuning";
+import { useId, useMemo, useState } from "react";
+import EqCurvePreview, { type EqPreviewCurves } from "@/components/eq-curve-preview";
+import type { Point } from "@/lib/curves";
+import { tuningResponsePlot } from "@/lib/eq-response";
+import { GAIN_STEP, MAX_GAIN, REGIONS, bound, frequencyGrid, guidedFilters, hzPosition, positionHz, quantizeBand, responseAt, type Band, type Bands, type Baseline } from "@/lib/guided-tuning";
 
 export function BandSquare({ index, band, onChange }: { index: number; band: Band; onChange: (next: Band) => void }) {
   const region = REGIONS[index], id = useId();
+  // While dragging, the dot stays under the pointer. The values still move in their own steps.
+  const [live, setLive] = useState<{ x: number; y: number } | null>(null);
   function move(element: SVGSVGElement, x: number, y: number) {
     const rect = element.getBoundingClientRect();
+    if (rect.width && rect.height) setLive({ x: bound((x - rect.left) / rect.width, 0, 1) * 100, y: bound((y - rect.top) / rect.height, 0, 1) * 100 });
     if (rect.width && rect.height) onChange(quantizeBand(region, positionHz(region, (x - rect.left) / rect.width), MAX_GAIN * (1 - 2 * (y - rect.top) / rect.height)));
   }
-  const px = hzPosition(region, band.hz) * 100, py = 50 - band.gain / MAX_GAIN * 50;
+  const px = live?.x ?? hzPosition(region, band.hz) * 100, py = live?.y ?? 50 - band.gain / MAX_GAIN * 50;
   return <div className="gt-square-control">
     <div className="gt-square-area"><span className="gt-y-top">+6 dB</span><span className="gt-y-zero">0</span><span className="gt-y-bottom">−6 dB</span>
       <svg className="gt-square" viewBox="0 0 100 100" tabIndex={0} role="group" aria-label={region.name + " frequency and gain pad"} aria-describedby={id}
@@ -20,7 +26,8 @@ export function BandSquare({ index, band, onChange }: { index: number; band: Ban
           e.preventDefault();
         }}
         onPointerDown={e => { if (!e.isPrimary) return; e.currentTarget.setPointerCapture(e.pointerId); move(e.currentTarget, e.clientX, e.clientY); }}
-        onPointerMove={e => { if (e.isPrimary && e.currentTarget.hasPointerCapture(e.pointerId)) move(e.currentTarget, e.clientX, e.clientY); }}>
+        onPointerMove={e => { if (e.isPrimary && e.currentTarget.hasPointerCapture(e.pointerId)) move(e.currentTarget, e.clientX, e.clientY); }}
+        onPointerUp={() => setLive(null)} onPointerCancel={() => setLive(null)} onLostPointerCapture={() => setLive(null)}>
         <g aria-hidden="true"><path className="gt-pad-grid" d="M25 0v100 M50 0v100 M75 0v100 M0 25h100 M0 75h100"/><path className="gt-pad-zero" d="M0 50h100"/>
           <path className="gt-pad-guide" d={'M' + px + ' 0v100 M0 ' + py + 'h100'}/><circle cx={px} cy={py} r={3.3} className="gt-pad-dot"/></g>
       </svg>
@@ -40,20 +47,18 @@ function NumberControl({ label, unit, value, min, max, step, onChange }: { label
     onBlur={commit} onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }}/>{unit}</span></label>;
 }
 
-/** The graph has the same personal biquads and sample rate as the live chain.
- * For compatible targets show the measured headphone with its actual fitted filters applied. */
-export default function GuidedGraph({ baseline, bands }: { baseline: Baseline; bands: Bands }) {
-  const filters = guidedFilters(bands), grid = frequencyGrid(181);
-  const predicted = baseline.predicted, reference = predicted ? curveAt(predicted, 1000) : 0;
-  const start = grid.map(f => predicted ? curveAt(predicted, f) - reference : 0);
-  const tuned = start.map((v,i) => v + responseAt(grid[i], filters, baseline.sampleRate));
-  const low = Math.floor((Math.min(...start) - MAX_GAIN * 2) / 5) * 5, high = Math.ceil((Math.max(...start) + MAX_GAIN * 2) / 5) * 5;
-  const x = (f: number) => 35 + 505 * Math.log10(f / 20) / 3, y = (v: number) => 10 + 128 * (high - v) / (high - low);
-  const path = (arr: number[]) => arr.map((v,i) => (i ? "L" : "M") + x(grid[i]).toFixed(2) + " " + y(v).toFixed(2)).join(" ");
-  return <figure className="gt-graph"><svg viewBox="0 0 554 163" role="img" aria-label={(predicted ? "Predicted headphone response" : "EQ change from starting sound") + ". " + REGIONS.map((r,i) => r.name + " " + bandLabel(bands[i])).join(", ")}>
-    {Array.from({length:(high-low)/5+1},(_,i)=>low+i*5).map(db => <g key={db}><line x1={35} x2={540} y1={y(db)} y2={y(db)} className="gt-grid"/>{db % 10 === 0 && <text x={29} y={y(db)+3} textAnchor="end" className="gt-tick">{db}</text>}</g>)}
-    {[20,100,1000,10000,20000].map(f => <g key={f}><line x1={x(f)} x2={x(f)} y1={10} y2={138} className="gt-grid"/><text x={x(f)} y={156} textAnchor={f===20000?"end":"middle"} className="gt-tick">{f>=1000?f/1000+"k":f}</text></g>)}
-    <path d={path(start)} className="gt-line-start"/><path d={path(tuned)} className="gt-line-tuned"/>
-    </svg><figcaption><span><i className="gt-key gt-key-start"/>Starting sound</span><span><i className="gt-key"/>Your tuning</span>
-    <span>{predicted ? "Predicted headphone response · dB / Hz" : "EQ change from the starting sound · dB / Hz"}</span></figcaption></figure>;
+const GUIDED_LABELS = { after: "With your tuning", change: "What your tuning turns up and down", changeShort: "What your tuning changes" };
+/** The same curve preview as Quick AutoEQ. The tuning is drawn with the same biquads and sample rate as the live chain.
+ * For a target kept here, the starting sound is the measured headphone with its fitted filters, at the target's level. */
+export default function GuidedGraph({ baseline, bands, className }: { baseline: Baseline; bands: Bands; className?: string }) {
+  const { predicted, target, sampleRate } = baseline;
+  const start = useMemo(() => {
+    if (!predicted) return { raw: frequencyGrid(181).map((hz): Point => [hz, 75]), target: undefined };
+    const plot = tuningResponsePlot(predicted, target && [...target].sort((a, b) => a[0] - b[0]), [], [], sampleRate, "shootout", true, 75, { alignPrediction: true });
+    return { raw: plot.after ?? [], target: plot.target };
+  }, [predicted, target, sampleRate]);
+  const filters = guidedFilters(bands);
+  const change = start.raw.map(([hz]): Point => [hz, responseAt(hz, filters, sampleRate)]);
+  const curves: EqPreviewCurves = { raw: start.raw, target: start.target, after: start.raw.map(([hz, db], i): Point => [hz, db + change[i][1]]), change };
+  return <EqCurvePreview className={className} curves={curves} labels={{ ...GUIDED_LABELS, raw: predicted ? "Starting sound" : "Starting sound (not measured)" }}/>;
 }

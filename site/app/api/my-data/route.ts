@@ -8,6 +8,7 @@ import { isTestSubject, LAYOUT_TEST_SUBJECT } from "@/lib/admin-contributions";
 import { PERSONAL_RESEARCH_NOTICE_VERSION } from "@/lib/personal-research-notice";
 import { personalPermission, personalPermissionStatement } from "@/lib/personal-research-server";
 import { normalizeListenerNickname, listenerNicknameError } from "@/lib/listener-nickname";
+import { screenTargetName } from "@/lib/target-name-policy";
 import { targetLabelText } from "@/lib/target-labels";
 import { VOTE_DATA_NOTICE_VERSION } from "@/lib/vote-data-notice";
 import { ACTIVITY_MONITORING_NOTICE_VERSION } from "@/lib/activity-monitoring";
@@ -38,12 +39,37 @@ function staleSaveGuard(subject: string, loadedAgreedAt: number | null) {
     .bind(subject, VOTE_DATA_NOTICE_VERSION, loadedAgreedAt);
 }
 function staleSave() { return Response.json({ error: "Your choices changed in another tab or window, so nothing was saved. Check your current choices, then save again." }, { status: 409, headers }); }
-function failed(error: unknown) { const response = requestInputResponse(error); if (response) { for (const [key,value] of Object.entries(headers)) response.headers.set(key,value); return response; } return Response.json({ error: "Your data could not be managed. Please try again or contact the site admin." }, { status: 503, headers }); }
-export async function GET() {
+// Private listener nicknames and public usernames have separate storage and purposes.
+// The public name shares the ranked challenge namespace, including its unique index.
+function publicNameStatement(subject:string, raw:unknown, acknowledged:unknown) {
+  requireParticipantSubject(subject);
+  if(typeof raw!=="string" || acknowledged!==true) throw new RequestInputError("Confirm your public username.",400);
+  const name=raw.trim();
+  if(!name) {
+    // Unlink existing public credits without erasing scores or exposing the former username.
+    return env.DB!.prepare(`UPDATE ear_practice_profiles SET public_credit=0,username=CASE
+      WHEN EXISTS(SELECT 1 FROM ear_practice_scores WHERE subject_id=?) THEN 'Listener_'||lower(hex(randomblob(6))) ELSE NULL END
+      WHERE subject_id=? AND public_credit=1`).bind(subject,subject);
+  }
+  if(!/^[a-zA-Z0-9_-]{3,24}$/.test(name)||listenerNicknameError(name)||screenTargetName(name).blocked)
+    throw new RequestInputError("Choose a respectful username with 3–24 letters, digits, hyphens or underscores.",400);
+  return env.DB!.prepare(`INSERT INTO ear_practice_profiles(subject_id,username,public_credit) VALUES(?,?,1)
+    ON CONFLICT(subject_id) DO UPDATE SET username=excluded.username,public_credit=1`).bind(subject,name);
+}
+function failed(error: unknown) {
+  if(/UNIQUE constraint failed:.*ear_practice_username_idx/i.test(String(error)+String((error as {cause?:unknown})?.cause)))
+    return Response.json({error:"That username is taken. Choose another."},{status:400,headers});
+  const response = requestInputResponse(error); if (response) { for (const [key,value] of Object.entries(headers)) response.headers.set(key,value); return response; } return Response.json({ error: "Your data could not be managed. Please try again or contact the site admin." }, { status: 503, headers }); }
+export async function GET(request?:Request) {
   try {
     const identity = await dataIdentity();
+    const profile = await env.DB!.prepare(`SELECT n.nickname, CASE WHEN p.public_credit=1 THEN p.username END AS publicUsername
+      FROM privacy_accounts a LEFT JOIN listener_nicknames n USING(subject_id) LEFT JOIN ear_practice_profiles p USING(subject_id)
+      WHERE a.subject_id=?`).bind(identity.subjectId).first<{nickname:string|null;publicUsername:string|null}>();
+    if(request && new URL(request.url).searchParams.get("view")==="name")
+      return Response.json({nickname:profile?.nickname??"",publicUsername:profile?.publicUsername??""},{headers});
     await env.DB!.prepare("DELETE FROM activity_events WHERE subject_id NOT IN(SELECT subject_id FROM owner_public_profiles) AND (created_at<? OR subject_id IN (SELECT subject_id FROM privacy_accounts WHERE activity_monitoring_enabled!=1 OR activity_monitoring_version!=?))").bind(Date.now()-30*86400000,ACTIVITY_MONITORING_NOTICE_VERSION).run();
-    const profile = await env.DB!.prepare("SELECT nickname FROM listener_nicknames WHERE subject_id=?").bind(identity.subjectId).first<{nickname:string}>();
+
     const titles: Record<string,string> = {community:"'Community Personal: ' || COALESCE((SELECT name FROM targets WHERE id=t.target_a_id),t.target_a_id) || ' / ' || COALESCE((SELECT name FROM targets WHERE id=t.target_b_id),t.target_b_id) || ' · ' || t.result", "community-reference":"'Community reference block · ' || COALESCE((SELECT period FROM community_catalogs WHERE id=t.catalog_id),'reference checks')", vote:"'Preferred: ' || COALESCE((SELECT name FROM targets WHERE id=t.winner_id),t.winner_id) || ' / ' || COALESCE((SELECT name FROM targets WHERE id=t.loser_id),t.loser_id)", open:"'Open: ' || COALESCE((SELECT name FROM targets WHERE id=t.target_a_id),t.target_a_id) || ' / ' || COALESCE((SELECT name FROM targets WHERE id=t.target_b_id),t.target_b_id)", run:"t.target_a_name || ' / ' || t.target_b_name", feedback:"t.test_mode || ' description'", measurement:"t.name", export:"t.target_name || ' · ' || t.export_kind", target:"t.name", suggestion:"t.title", guided:"'Guided tuning session · ' || t.start_label", personal:"'Personal: ' || COALESCE((SELECT name FROM targets WHERE id=t.target_a_id),t.target_a_id) || ' / ' || COALESCE((SELECT name FROM targets WHERE id=t.target_b_id),t.target_b_id)" };
     const specs = Object.entries(dataTables).filter(([kind]) => kind !== "trial");
     const rows = await Promise.all(specs.map(async ([kind,table]) => {
@@ -63,7 +89,7 @@ export async function GET() {
     const historicalStudies = await consentStudies(env.DB!,identity.subjectId);
     const community = await communityPermission(env.DB!,identity.subjectId,identity.submissionsEnabled);
     const personal = await personalPermission(env.DB!,identity.subjectId,identity.submissionsEnabled);
-    return Response.json({ syncEnabled:syncPermission.enabled,historicalStudies, communityEnabled:community.enabled, protectedAccount, personalResearchEnabled:personal.enabled, nickname: profile?.nickname ?? "", submissionsEnabled: identity.submissionsEnabled, shareMusic: identity.shareMusic, agreementVersion:identity.agreementVersion, agreedAt:identity.agreedAt, activityMonitoringEnabled:identity.activityMonitoringEnabled, activityMonitoringVersion:identity.activityMonitoringVersion, activityLogs:activity.results || [], activityLogLimit:500, sharedAdmin: identity.subjectId === "owner", testOnly:isTestSubject(identity.subjectId),consentTestOnly:identity.subjectId===LAYOUT_TEST_SUBJECT, records: [...rows.flat(), ...reactionRecords, ...(music.results || []).map(row => ({ kind:"music", id:row.track_url, createdAt:row.updated_at, title:`${row.choice === "keep" ? "Upvote" : "Downvote"}: ${row.track_url}` }))] }, { headers });
+    return Response.json({ syncEnabled:syncPermission.enabled,historicalStudies, communityEnabled:community.enabled, protectedAccount, personalResearchEnabled:personal.enabled, nickname: profile?.nickname ?? "", publicUsername:profile?.publicUsername??"", submissionsEnabled: identity.submissionsEnabled, shareMusic: identity.shareMusic, agreementVersion:identity.agreementVersion, agreedAt:identity.agreedAt, activityMonitoringEnabled:identity.activityMonitoringEnabled, activityMonitoringVersion:identity.activityMonitoringVersion, activityLogs:activity.results || [], activityLogLimit:500, sharedAdmin: identity.subjectId === "owner", testOnly:isTestSubject(identity.subjectId),consentTestOnly:identity.subjectId===LAYOUT_TEST_SUBJECT, records: [...rows.flat(), ...reactionRecords, ...(music.results || []).map(row => ({ kind:"music", id:row.track_url, createdAt:row.updated_at, title:`${row.choice === "keep" ? "Upvote" : "Downvote"}: ${row.track_url}` }))] }, { headers });
   } catch (error) { return failed(error); }
 }
 export async function PATCH(request: Request) {
@@ -72,6 +98,10 @@ export async function PATCH(request: Request) {
     // Only this fixed hidden subject may save consent fixtures. It remains a
     // test subject everywhere else, including direct contribution API calls.
     if(identity.subjectId===LAYOUT_TEST_SUBJECT && (body.action!==undefined || body.syncEnabled===true || body.activityMonitoringEnabled===true || body.personalResearchEnabled===true || body.communityEnabled===true || Array.isArray(body.retrospectiveChoices)&&body.retrospectiveChoices.some((choice:unknown)=>!!choice&&typeof choice==='object'&&(choice as {enabled?:unknown}).enabled===true)))throw new RequestInputError("Isolated consent test: research, monitoring, historical sharing and Sync must remain off.",403);
+    if (body.action === "public-username") {
+      await publicNameStatement(identity.subjectId,body.publicUsername,body.publicNameAcknowledged).run();
+      return Response.json({ok:true},{headers});
+    }
     if (body.action === "nickname") {
       if (identity.subjectId === "owner") throw new RequestInputError("The shared admin account cannot have a listener nickname.", 400);
       const nickname = normalizeListenerNickname(body.nickname);
@@ -128,6 +158,7 @@ export async function PATCH(request: Request) {
     }
     if (!body.submissionsEnabled || body.personalResearchEnabled !== undefined) statements.push(personalPermissionStatement(env.DB!,identity.subjectId,body.submissionsEnabled && body.personalResearchEnabled === true));
     if(!body.submissionsEnabled||body.communityEnabled!==undefined)statements.push(communityPermissionStatement(env.DB!,identity.subjectId,body.submissionsEnabled&&body.communityEnabled===true));
+    if(body.publicUsername!==undefined) statements.push(publicNameStatement(identity.subjectId,body.publicUsername,body.publicNameAcknowledged));
     if (nicknameProvided) statements.push(nickname
       ? env.DB!.prepare("INSERT INTO listener_nicknames(subject_id,nickname) VALUES(?,?) ON CONFLICT(subject_id) DO UPDATE SET nickname=excluded.nickname").bind(identity.subjectId,nickname)
       : env.DB!.prepare("DELETE FROM listener_nicknames WHERE subject_id=?").bind(identity.subjectId));

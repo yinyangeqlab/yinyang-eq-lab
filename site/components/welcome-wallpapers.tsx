@@ -91,7 +91,7 @@ function WallpaperDownload({ scene, layout, sizes }: { scene: WallpaperScene; la
   </div>;
 }
 
-function WallpaperGallery() {
+export function WallpaperGallery() {
   const [sizes, setSizes] = useState<Record<string, number> | null>();
   const [layoutId, setLayoutId] = useState<string>(desktopLayout.id);
   const [artwork, setArtwork] = useState<WallpaperEdition["artwork"]>("original");
@@ -180,7 +180,9 @@ export default function WelcomeWallpapers() {
     <details ref={disclosure} className="welcome-wallpaper-disclosure"
       onToggle={event => setOpen(event.currentTarget.open)}>
       <summary className="welcome-wallpaper-toggle">
-        <img className="wallpaper-swatch" src={wallpaperUrl(wallpaperFilename("landscape", "1080p", "jpg"))} alt="" width="180" height="88" loading="lazy"/>
+        {/* eslint-disable-next-line @next/next/no-img-element -- The static packager makes a small swatch for the closed disclosure. */}
+        <img className="wallpaper-swatch" src="/sample-assets/wallpaper-swatch.webp" decoding="async"
+          onError={e => { if (e.currentTarget.src.endsWith("/wallpaper-swatch.webp")) e.currentTarget.src = wallpaperUrl(wallpaperFilename("landscape", "1080p", "jpg")); }} alt="" width="180" height="88" loading="lazy"/>
         <span className="wallpaper-summary-copy"><strong>Legacy wallpapers</strong></span>
         <span className="wallpaper-toggle-action" aria-hidden="true"><span>{open ? "Hide wallpapers" : "Show wallpapers"}</span><ChevronDown size={20}/></span>
       </summary>

@@ -1,4 +1,5 @@
 "use client";
+import JukeboxButton from "@/components/jukebox-button";
 import { ShootoutBallot, ShootoutVote } from "@/components/shootout-ballot";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -26,7 +27,7 @@ export default function GeneratedEqComparison({ variants, signature, context, sh
   const [loaded, setLoaded] = useState(false), [message, setMessage] = useState(""), [confirmNew, setConfirmNew] = useState(false);
   const [locals, setLocals] = useState<ComparisonSong[]>([]), [songId, setSongId] = useState(""), [readingFile, setReadingFile] = useState(false), [volume, setVolume] = useState(1), [evidence, setEvidence] = useState<ListeningEvidence>(emptyEvidence);
   const live = useRef(true), fileRequest = useRef(0);
-  const songs = useMemo<ComparisonSong[]>(() => [...locals, ...listeningPool.map(track => ({ id: track.url, recordingId: generatedRecordingId(track), title: track.title, artist: track.artist, url: track.fileUrl }))], [locals]);
+  const songs = useMemo<ComparisonSong[]>(() => [...locals, ...listeningPool.map(track => ({ id: track.url, catalogUrl: track.url, recordingId: generatedRecordingId(track), title: track.title, artist: track.artist, url: track.fileUrl }))], [locals]);
   const song = songs.find(row => row.id === songId);
   const pair = session?.run.pending;
   const presets = useMemo((): [ReturnType<typeof generatedPreset>, ReturnType<typeof generatedPreset>] | null => {
@@ -103,6 +104,10 @@ export default function GeneratedEqComparison({ variants, signature, context, sh
   const eligible = evidence.heard.every(n => n > 0);
   const musicPicker = <section className="eq-card">
     <h3>Music for this comparison</h3>
+    <JukeboxButton files={locals} selectedFile={song?.file} selectedUrl={songId} disabled={readingFile} onPick={row=>{
+      if(row.file)void addFile(row.file);
+      else {setSongId(row.id);setEvidence(emptyEvidence());}
+    }}/>
     <MusicTrackPicker tracks={songs} selectedIndex={songs.findIndex(row => row.id === songId)} onSelect={index => {
       setSongId(songs[index].id);
       setEvidence(emptyEvidence());

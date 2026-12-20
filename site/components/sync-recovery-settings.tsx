@@ -53,7 +53,7 @@ export default function SyncRecoverySettings() {
 
   return <section className="sync-recovery-panel" id="sync-recovery" aria-labelledby="sync-recovery-title">
     <h2 id="sync-recovery-title">Account recovery</h2>
-    <p>Use your Sync ID with a passkey or recovery code if you lose access to your browsers.</p>
+    <p>Save a passkey to recover your account without typing a Sync ID. You can also keep a Sync ID and recovery code as a backup.</p>
     <a href="/sync-recovery">Recover an account</a>
     {!settings && !error && <p role="status">Checking recovery settings…</p>}
     {settings && !settings.available && <p>{settings.reservedAccount ? 'The reserved YinYangEQ account uses private recovery approvals.' : 'Enable Sync in Data choices and use an approved browser to set up recovery.'}</p>}

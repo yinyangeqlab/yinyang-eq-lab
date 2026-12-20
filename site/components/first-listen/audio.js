@@ -17,7 +17,7 @@ export function mountSample(root) {
   // Levels for the artwork (see live-levels.js): each band's level plus its hits
   // above a recent average, and a sharp rise in the deep bass as the kick.
   const bandLevels = new Float32Array(LIVE_BANDS), bandAverage = new Float32Array(LIVE_BANDS);
-  let analyser, spectrum, lastLevelAt = 0, lastKickAt = -1e9, primed = false;
+  let analyser, spectrum, lastLevelAt = 0, primed = false;
   let recentBass = [];
   const clock = root.querySelector('#clock');
   const status = root.querySelector('#sample-status');
@@ -95,15 +95,15 @@ export function mountSample(root) {
       for (let bin = binOf(40); bin <= binOf(110); bin++) { sum += spectrum[bin]; count++; }
       const bass = sum / (count * 255);
       // A kick lifts the deep bass sharply within a few hundredths of a second; bass-line notes rise more
-      // gently. One hit at most every 0.2 s keeps a single drum from flashing twice.
-      recentBass = recentBass.filter(([at]) => now - at < 45);
+      // gently. One hit at most every 0.28 s keeps a single drum from flashing twice.
+      recentBass = recentBass.filter(([at]) => now - at < Math.max(45, delta * 1100));
       const rise = primed && recentBass.length ? bass - Math.min(...recentBass.map(([, value]) => value)) : 0;
       recentBass.push([now, bass]);
-      if (now - lastKickAt > 200) {
+      if (!liveLevels.kickAt || now - liveLevels.kickAt > 280) {
         hit = Math.min(1, Math.max(0, (rise - .05) / .1));
-        if (hit > .35) lastKickAt = now;
+        if (hit > .35) liveLevels.kickAt = now;
       }
-    } else recentBass = [];
+    } else { recentBass = []; liveLevels.kickAt = 0; }
     liveLevels.kick = hit > liveLevels.kick ? hit : ease(liveLevels.kick, 0, .09);
     if (liveLevels.kick > .004) lit = true;
     primed = playing;
@@ -242,7 +242,7 @@ export function mountSample(root) {
     listeners.abort();
     pause();
     // The levels outlive this desk, so leave the artwork at rest.
-    Object.assign(liveLevels, { left: 0, right: 0, kick: 0 });
+    Object.assign(liveLevels, { left: 0, right: 0, kick: 0, kickAt: 0 });
     liveLevels.spectrum.fill(0);
     if (context && context.state !== 'closed') void context.close();
   };

@@ -1,6 +1,7 @@
 /** Local source-file analysis. Values other than the waveform are estimates, not certified mastering measurements. */
 export type TrackAnalysis = {
-  waveform: { minL: Float32Array; maxL: Float32Array; minR: Float32Array; maxR: Float32Array };
+  /** rmsL/rmsR: average level per bin. clip: 1 = left, 2 = right clipped in that bin. Absent when only peaks were measured. */
+  waveform: { minL: Float32Array; maxL: Float32Array; minR: Float32Array; maxR: Float32Array; rmsL?: Float32Array; rmsR?: Float32Array; clip?: Uint8Array };
   samplePeakDbfs: number;
   rmsDbfs: number;
   crestDb: number;
@@ -15,6 +16,43 @@ export type TrackAnalysis = {
 const db = (amplitude: number) => amplitude > 0 ? 20 * Math.log10(amplitude) : -Infinity;
 const percentile = (sorted: number[], fraction: number) => sorted[Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * fraction))];
 
+const fullScale = .9999;
+
+/** Called for samples already at or above the full-scale threshold. */
+function clipsAtFullScale(channel: Float32Array, index: number, magnitude: number) {
+  if (magnitude > 1) return true;
+  const before = Math.abs(channel[index - 1]) >= fullScale;
+  const after = Math.abs(channel[index + 1]) >= fullScale;
+  return (before && (after || Math.abs(channel[index - 2]) >= fullScale))
+    || (after && Math.abs(channel[index + 2]) >= fullScale);
+}
+
+/** Overview of a decoded source or passage, with mono mirrored to both displayed channels. */
+export function measureSourceWaveform(buffer: AudioBuffer, start = 0, end = buffer.length): TrackAnalysis["waveform"] {
+  const count = Math.max(1, Math.min(2048, end - start));
+  const left = buffer.getChannelData(0), right = buffer.getChannelData(Math.min(1, buffer.numberOfChannels - 1));
+  const minL = new Float32Array(count), maxL = new Float32Array(count);
+  const minR = new Float32Array(count), maxR = new Float32Array(count);
+  const rmsL = new Float32Array(count), rmsR = new Float32Array(count), clip = new Uint8Array(count);
+  for (let bin = 0; bin < count; bin++) {
+    const from = start + Math.floor(bin * (end - start) / count), to = start + Math.floor((bin + 1) * (end - start) / count);
+    let loL = Infinity, hiL = -Infinity, loR = Infinity, hiR = -Infinity, energyL = 0, energyR = 0;
+    for (let i = from; i < to; i++) {
+      const l = left[i], r = right[i];
+      loL = Math.min(loL, l); hiL = Math.max(hiL, l);
+      loR = Math.min(loR, r); hiR = Math.max(hiR, r);
+      energyL += l * l; energyR += r * r;
+      const magnitudeL = Math.abs(l), magnitudeR = Math.abs(r);
+      if (magnitudeL >= fullScale && clipsAtFullScale(left, i, magnitudeL)) clip[bin] |= 1;
+      if (magnitudeR >= fullScale && clipsAtFullScale(right, i, magnitudeR)) clip[bin] |= 2;
+    }
+    minL[bin] = Number.isFinite(loL) ? loL : 0; maxL[bin] = Number.isFinite(hiL) ? hiL : 0;
+    minR[bin] = Number.isFinite(loR) ? loR : 0; maxR[bin] = Number.isFinite(hiR) ? hiR : 0;
+    if (to > from) { rmsL[bin] = Math.sqrt(energyL / (to - from)); rmsR[bin] = Math.sqrt(energyR / (to - from)); }
+  }
+  return { minL, maxL, minR, maxR, rmsL, rmsR, clip };
+}
+
 export async function analyzeTrack(file: Blob, source?: Promise<AudioBuffer>): Promise<TrackAnalysis> {
   const decoder = source ? null : new AudioContext();
   try {
@@ -24,13 +62,14 @@ export async function analyzeTrack(file: Blob, source?: Promise<AudioBuffer>): P
     const count = Math.min(Math.ceil(decoded.length / 64), 1_048_576);
     const minL = new Float32Array(count), maxL = new Float32Array(count);
     const minR = new Float32Array(count), maxR = new Float32Array(count);
+    const rmsL = new Float32Array(count), rmsR = new Float32Array(count), clip = new Uint8Array(count);
     const bucketSize = Math.max(1, Math.round(decoded.sampleRate / 10));
     const energyBuckets = new Float64Array(Math.ceil(decoded.length / bucketSize));
     let sumL = 0, sumR = 0, sumLR = 0, sumMid = 0, sumSide = 0, peak = 0, clippedSamples = 0;
     for (let bin = 0; bin < count; bin++) {
       const start = Math.floor(bin * decoded.length / count);
       const end = Math.floor((bin + 1) * decoded.length / count);
-      let lowL = Infinity, highL = -Infinity, lowR = Infinity, highR = -Infinity;
+      let lowL = Infinity, highL = -Infinity, lowR = Infinity, highR = -Infinity, squareL = 0, squareR = 0;
       for (let i = start; i < end; i++) {
         const l = left[i], r = right[i];
         lowL = Math.min(lowL, l); highL = Math.max(highL, l);
@@ -39,12 +78,21 @@ export async function analyzeTrack(file: Blob, source?: Promise<AudioBuffer>): P
         sumL += ll; sumR += rr; sumLR += l * r;
         sumMid += (l + r) ** 2; sumSide += (l - r) ** 2;
         energyBuckets[Math.floor(i / bucketSize)] += ll + rr;
-        peak = Math.max(peak, Math.abs(l), Math.abs(r));
-        if (Math.abs(l) >= .9999) clippedSamples++;
-        if (Math.abs(r) >= .9999) clippedSamples++;
+        const magnitudeL = Math.abs(l), magnitudeR = Math.abs(r);
+        peak = Math.max(peak, magnitudeL, magnitudeR);
+        squareL += ll; squareR += rr;
+        if (magnitudeL >= fullScale) {
+          clippedSamples++;
+          if (clipsAtFullScale(left, i, magnitudeL)) clip[bin] |= 1;
+        }
+        if (magnitudeR >= fullScale) {
+          clippedSamples++;
+          if (clipsAtFullScale(right, i, magnitudeR)) clip[bin] |= 2;
+        }
       }
       minL[bin] = lowL; maxL[bin] = highL;
       minR[bin] = lowR; maxR[bin] = highR;
+      if (end > start) { rmsL[bin] = Math.sqrt(squareL / (end - start)); rmsR[bin] = Math.sqrt(squareR / (end - start)); }
       if (bin % 1024 === 1023) await new Promise<void>(resolve => setTimeout(resolve, 0));
     }
     const rms = Math.sqrt((sumL + sumR) / (2 * decoded.length));
@@ -59,7 +107,7 @@ export async function analyzeTrack(file: Blob, source?: Promise<AudioBuffer>): P
     const loudnessSpreadDb = windows.length >= 2 ? percentile(windows, .9) - percentile(windows, .1) : null;
     const integratedLufs = await estimateLufs(decoded);
     return {
-      waveform: { minL, maxL, minR, maxR },
+      waveform: { minL, maxL, minR, maxR, rmsL, rmsR, clip },
       samplePeakDbfs: db(peak), rmsDbfs: db(rms), crestDb: db(peak) - db(rms),
       stereoCorrelation: sumL && sumR ? Math.max(-1, Math.min(1, sumLR / Math.sqrt(sumL * sumR))) : 0,
       sideMidDb: db(Math.sqrt(sumSide / decoded.length)) - db(Math.sqrt(sumMid / decoded.length)),

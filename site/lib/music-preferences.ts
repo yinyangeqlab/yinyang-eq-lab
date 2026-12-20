@@ -1,13 +1,28 @@
 export type MusicChoice = "keep" | "pass";
+// One current decision per recording. No numerical personal score is implied.
+export const musicVoteOrder = (choice?: MusicChoice) => choice === "keep" ? -1 : choice === "pass" ? 1 : 0;
+export const musicVoteLabel = (choice?: MusicChoice) => choice === "keep" ? "Upvoted" : choice === "pass" ? "Downvoted" : "Unrated";
 export type MusicCounts = Record<string, { keep: number; pass: number }>;
 type Candidate = { url: string; songFamily?: string };
 
+/** Lower endpoint of the 95% Wilson interval for the share of upvotes.
+ * A small number of early votes provides less evidence than a larger sample. */
+export function musicRankScore({ keep, pass }: MusicCounts[string]) {
+  const total = keep + pass;
+  if (!keep) return 0;
+  const p = keep / total, z = 1.96, z2 = z * z;
+  return (p + z2 / (2 * total) - z * Math.sqrt((p * (1 - p) + z2 / (4 * total)) / total))
+    / (1 + z2 / total);
+}
+
 export function rankMusic<T extends Candidate>(tracks: readonly T[], counts: MusicCounts): T[] {
-  return [...tracks].sort((a, b) => {
-    const x = counts[a.url] ?? { keep: 0, pass: 0 }, y = counts[b.url] ?? { keep: 0, pass: 0 };
-    return (y.keep + 1) / (y.keep + y.pass + 2) - (x.keep + 1) / (x.keep + x.pass + 2)
-      || y.keep - x.keep || a.url.localeCompare(b.url);
-  });
+  // Score each rated version once. Unrated songs stay available in library order.
+  return tracks.map(track => {
+    const votes = counts[track.url];
+    const score = votes && votes.keep + votes.pass > 0 ? musicRankScore(votes) : -1;
+    return { track, score, upvotes: votes?.keep ?? 0 };
+  }).sort((a, b) => b.score - a.score || b.upvotes - a.upvotes ||
+    (a.score < 0 ? 0 : a.track.url.localeCompare(b.track.url))).map(row => row.track);
 }
 
 // Unrated recordings have no community position, matching the Listening Pool page.

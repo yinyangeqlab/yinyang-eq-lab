@@ -65,7 +65,7 @@ const entries: GlossaryTerm[] = [
 
   // Sync
   { related: ["Sync & devices", "account sync", "devices", "browsers", "other browser", "approved devices", "transfer"], id: "sync", title: "Sync", text: "Optional private account sync that keeps saved listening data, measurements, EQs and settings in step across browsers you approve. It is off until you turn it on, and it is separate from sharing data for research. Audio files you add have to be selected again on each browser, and playback and sign-in stay on each device." },
-  { related: ["Sync ID", "recovery code", "passkey", "recover", "restore", "lost device", "lost access"], id: "sync-id", title: "Sync ID / recovery code", text: "Your Sync ID identifies your Sync account. Together with a passkey or a recovery code, it lets you restore saved data if you lose access to your browsers. A recovery code is shown once and works once, so keep it with your Sync ID somewhere safe." },
+  { related: ["Sync ID", "recovery code", "passkey", "recover", "restore", "lost device", "lost access"], id: "sync-id", title: "Sync ID / recovery code", text: "A saved passkey can identify your Sync account on its own. To recover with a code instead, enter your Sync ID and recovery code together. A recovery code is shown once and works once, so keep it with your Sync ID somewhere safe." },
   { related: ["link another browser", "Browser sync", "pairing", "pair", "code", "confirmation number", "new browser", "add device"], id: "linking-code", title: "Browser linking code", text: "A 10-character code for adding a browser to Sync. Create it on a browser that is already approved, enter it at /sync on the new one, then check that both show the same confirmation number. The code expires after 10 minutes." },
 ];
 

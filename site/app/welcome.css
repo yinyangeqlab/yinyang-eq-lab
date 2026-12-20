@@ -666,7 +666,6 @@
 .welcome-access-note a { color: inherit; text-decoration: underline; text-underline-offset: .16em; }
 .welcome-motion-note { color: inherit; font-size: .85rem; }
 
-
 /* Keep the first action visible when the viewport is much wider than it is tall. */
 @media (min-width:2400px) {
   .alpha-route-content :is(.welcome-art,.welcome-shade) {

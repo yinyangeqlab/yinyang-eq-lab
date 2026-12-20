@@ -5,7 +5,7 @@
  * Laplace ranges are conditional on this scoring model, never population CIs.
  * Participant groups are authenticated accounts when known, otherwise browsers.
  */
-export type RankingTarget = { id: string; name: string; creator: string };
+export type RankingTarget = { submittedBy?: string; id: string; name: string; creator: string };
 export type RankingVote = { id: string; voterId: string; winnerId: string; loserId: string; result?: string | null; reliabilityWeight?: number | null };
 export type CheckResult = { voterId: string; result: string };
 export function checkReliability(correct: number, total: number) {
@@ -88,7 +88,7 @@ export function fitPreferenceScores(n: number, observations: readonly PairPrefer
 export function rankPreferences(targets: RankingTarget[], votes: RankingVote[]) {
   const validTargets=new Set(targets.map(t=>t.id));
   const involved=new Set(votes.filter(v=>v.winnerId!==v.loserId&&validTargets.has(v.winnerId)&&validTargets.has(v.loserId)).flatMap(v=>[v.winnerId,v.loserId]));
-  const rows = targets.filter(t=>involved.has(t.id)).map(({ id, name, creator }) => ({ id, name, creator, wins: 0, losses: 0, ties: 0, comparisons: 0, listeners: 0, effectiveComparisons: 0 }));
+  const rows = targets.filter(t=>involved.has(t.id)).map(({ id, name, creator, submittedBy }) => ({ id, name, creator, ...(submittedBy ? {submittedBy}:{}), wins: 0, losses: 0, ties: 0, comparisons: 0, listeners: 0, effectiveComparisons: 0 }));
   const index = new Map(rows.map((target, i) => [target.id, i]));
   const listeners = rows.map(() => new Set<string>());
   const clusters = new Map<string, { a: number; b: number; n: number; sum: number; participant: string }>();

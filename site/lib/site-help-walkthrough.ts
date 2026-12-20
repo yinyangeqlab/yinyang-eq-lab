@@ -110,8 +110,8 @@ const tours: Partial<Record<string, readonly HelpStep[]>> = {
     { text: "Use Undo to reverse an edit. Return to Your adjustments if listening to a saved snapshot has paused editing.", target: ".pt-editor-actions" },
   ],
   snapshots: [
-    { text: "Open Save. Under Snapshots, use an empty slot to keep a copy of your current edits.", target: ".pt-snapshot-save", open: ["tuning-graph", "tuning-save"], ifMissing: "[aria-label='Tuning snapshots']", prerequisite: "Choose a starting sound to see its slots. If all are full, review the existing snapshots." },
-    { text: "Choose a saved slot to compare it. Return to Your adjustments when you want to edit again.", target: "[aria-label='Tuning snapshots']", open: ["tuning-graph", "tuning-save"], ifMissing: soundTab },
+    { text: "Open Save & export. Under Snapshots, use an empty slot to keep a copy of your current edits.", target: ".pt-snapshot-save", open: ["tuning-export"], ifMissing: "[aria-label='Tuning snapshots']", prerequisite: "Choose a starting sound to see its slots. If all are full, review the existing snapshots." },
+    { text: "Choose a saved slot to compare it. Return to Your adjustments when you want to edit again.", target: "[aria-label='Tuning snapshots']", open: ["tuning-export"], ifMissing: soundTab },
   ],
   "tuning-compare": [
     { text: "Choose a track so you can hear your edits and the starting sound on the same music.", target: musicTab },
@@ -131,8 +131,8 @@ const tours: Partial<Record<string, readonly HelpStep[]>> = {
   ],
   "tuning-channels": [
     { text: "Use a headphone measurement with Left and Right responses or a supported two-channel preset.", target: ".sound-headphones .measurement-picker", open: sound, ifMissing: soundTab },
-    { text: "Open Save to find Channel match. It becomes available when a supported match is loaded.", target: "input[aria-label='Enable channel match']", open: ["tuning-graph", "tuning-save"], prerequisite: "Choose a paired measurement or a supported match preset first." },
-    { text: "Open the Channel match section to find its parametric TXT and stereo WAV downloads.", target: "#tuning-channel-match", open: ["tuning-graph", "tuning-save"], prerequisite: "A channel match is needed before downloads are available." },
+    { text: "Open Save & export to find Channel match. It becomes available when a supported match is loaded.", target: "input[aria-label='Enable channel match']", open: ["tuning-export"], prerequisite: "Choose a paired measurement or a supported match preset first." },
+    { text: "Open the Channel match section to find its parametric TXT and stereo WAV downloads.", target: "#tuning-channel-match", open: ["tuning-export"], prerequisite: "A channel match is needed before downloads are available." },
   ],
   "tuning-loop": [
     { text: "Open Music and load a track from the library or your device.", target: musicTab },
@@ -141,12 +141,12 @@ const tours: Partial<Record<string, readonly HelpStep[]>> = {
   ],
   "make-eq": [
     { text: "Use Target mode and choose a headphone measurement to fit the EQ for your headphones.", target: ".sound-headphones .measurement-picker", open: sound, ifMissing: ".sound-mode", prerequisite: "Choose Target mode to see the measurement picker." },
-    { text: "Open Export and choose Generate My EQ once your sound and measurement are ready.", target: eqMaker, open: ["tuning-export"], manual: true, ifMissing: soundTab, prerequisite: "Choose a target and a measurement first." },
+    { text: "Open Save & export and choose Generate My EQ once your sound and measurement are ready.", target: eqMaker, open: ["tuning-export"], manual: true, ifMissing: soundTab, prerequisite: "Choose a target and a measurement first." },
     { text: "In EQ results, choose a fitting to listen to, save, or download for a compatible app.", target: "#tuning-eq-results", open: ["tuning-export"], ifMissing: eqMaker, prerequisite: "Generate EQ first to see the results." },
   ],
   "curve-export": [
     { text: "Use Target mode to download the starting or edited response curve.", target: ".sound-mode", open: sound },
-    { text: "Open Export. For the starting response choose Download original target. For your edited response choose Download preference target, then CSV or TXT.", target: ".pt-export-downloads", open: ["tuning-export"], ifMissing: soundTab, prerequisite: "Choose Target mode and wait for the target curve to load." },
+    { text: "Open Save & export. For the starting response choose Download original target. For your edited response choose Download preference target, then CSV or TXT.", target: ".pt-export-downloads", open: ["tuning-export"], ifMissing: soundTab, prerequisite: "Choose Target mode and wait for the target curve to load." },
   ],
   sharing: [
     { text: "Review the settings under Data choices to see what this browser’s current account shares.", target: "#data-sharing > h2", ifMissing: reviewChoices, prerequisite: "The saved choices appear when linked data is available." },
@@ -194,7 +194,7 @@ const panelControls: Record<HelpPanel, { selector: string; disclosure?: true }> 
   "tuning-sound": { selector: ".pt-shell [data-tab='sound'][aria-pressed='false']" },
   "tuning-graph": { selector: ".pt-shell [data-tab='graph'][aria-pressed='false']" },
   "tuning-tone": { selector: ".pt-shell [data-tab='sliders'][aria-pressed='false']" },
-  "tuning-save": { selector: ".pt-shell [data-tab='save'][aria-pressed='false']" },
+  "tuning-save": { selector: ".pt-shell [data-tab='export'][aria-pressed='false']" },
   "tuning-music": { selector: ".pt-shell [data-tab='music'][aria-pressed='false']" },
   "tuning-export": { selector: ".pt-shell [data-tab='export'][aria-pressed='false']" },
   "personal-setup": { selector: ".personal-shootout .shootout-setup-toggle[aria-controls='personal-setup-panel'][aria-expanded='false']" },

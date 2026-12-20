@@ -54,11 +54,15 @@ function mount(path,{globals={},imports={},audio,props={},queueFunctional=false}
   if(id==='@/components/site-help-actions')return{useSiteHelpActions:()=>null};
   if(id.startsWith('@/components/')||id==='next/link')return{default:id,useInvitesEnabled:()=>false,useConsentPrompt:()=>({ask:async fn=>fn(),prompt:null})};
   if(id==='lucide-react')return new Proxy({},{get:(_,k)=>String(k)});
+  if(id.startsWith('@/data/music-artwork/')&&id.endsWith('.webp?url&no-inline'))return '/fixture/'+id.split('/').at(-1).split('?')[0];
   if(id.startsWith('@/data/')&&id.endsWith('.json'))return {default:require('../../../site/'+id.slice(2))};
   if(id.startsWith('@/lib/')){const name='site/'+id.slice(2);if(fs.existsSync(name+'.ts'))return load(name+'.ts');return require('../../../'+name);}
   if(id.startsWith('.')){const base=fileURLToPath(new URL(id,new URL('../../../'+file,import.meta.url)));const extension=['.ts','.tsx'].find(ext=>fs.existsSync(base+ext));if(extension)return load((base+extension).replace(fileURLToPath(new URL('../../../',import.meta.url)),''));return require(base);}
   return require(id);
- };vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{...env,require:req,module:mod,exports:mod.exports});cache.set(file,mod.exports);return mod.exports;}
+ };
+ // Vite resolves optional local art only at build time. Exercise the no-media checkout here.
+ const source=fs.readFileSync(file,'utf8');
+ vm.runInNewContext(ts.transpileModule(file==='site/lib/music-artwork.ts'?source.replaceAll('import.meta.glob','(() => ({}))'):source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{...env,require:req,module:mod,exports:mod.exports});cache.set(file,mod.exports);return mod.exports;}
  const Component=load(path).default;
  const h={render(){while(updates.length)updates.shift()();index=0;tree=Component(props);while(effects.length)effects.shift()();return tree;},find(fn){const nodes=all(tree,fn);assert.equal(nodes.length,1,'One rendered element expected');return nodes[0];},button(label){return this.find(n=>n.type==='button'&&text(n).trim()===label||n.type==='@/components/play-button'&&(n.props.playing?n.props.pauseLabel:n.props.playLabel)===label);},get tree(){return tree;},events,timers,storage,get late(){return late;},unmount(){live=false;for(const hook of hooks)hook?.cleanup?.();},load};h.render();return h;
 }
@@ -86,19 +90,22 @@ function tuning({blocked=false,queueFunctional=false}={}){
  const jobs=[],variant=(bands,method='standard')=>({bands,method,priority:'close',engine:'legacy',filters:[{hz:1000,gain:0,q:1}],preamp:-1,rms:0,peakBoost:0});
  const open=()=>mount('site/app/preference-tuning/editor.tsx',{imports:{'@/lib/music-catalog':{listeningPool:[]},'@/lib/eq-candidates':{generateEqCandidates(_raw,_curve,signal){const job=deferred();jobs.push({...job,signal});return job.promise;}}},globals:{localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},fetch:async()=>({ok:true,json:async()=>[]})}});
  const h=open();
- await flush();h.render();
+ const showExport=editor=>{editor.find(n=>n.props?.['data-tab']==='export').props.onClick();editor.render();};
+ await flush();h.render();showExport(h);
  const edit=points=>{h.find(n=>n.type==='@/components/headphone-picker').props.onEdit(measurement.id);h.render();h.find(n=>n.type==='@/components/measurement-manager').props.onUpdate({...measurement,points});h.render();};
  h.button('Generate My EQ').props.onClick();await flush();
  jobs[0].resolve([variant(10),variant(15),variant(20),variant(30)]);await flush();h.render();
  check(h.find(n=>n.type==='@/components/eq-candidate-results').props.variants.length===4,'Generated comparisons reach the shared results graph and export controls');
  const returned=open();await flush();returned.render();
+ check(all(returned.tree,n=>n.type==='@/components/eq-candidate-results').length===0,'Restored EQ comparisons are deferred while Export is hidden');
+ showExport(returned);
  check(returned.find(n=>n.type==='@/components/eq-candidate-results').props.variants.length===4,'A fresh visit with matching inputs restores the last generated EQ set without refitting');
  returned.unmount();
- edit([[20,5],[20000,-3]]);
+ edit([[20,5],[20000,-3]]);showExport(h);
  check(all(h.tree,n=>n.type==='@/components/eq-candidate-results').length===0,'Editing measurement points under the same ID invalidates finished exports');
  h.button('Generate My EQ').props.onClick();await flush();const pending=jobs[1];
  edit([[20,8],[20000,-4]]);check(pending.signal.aborted,'Same-ID measurement edits cancel pending finalization');
- pending.reject(new DOMException('Cancelled','AbortError'));await flush();h.render();
+ pending.reject(new DOMException('Cancelled','AbortError'));await flush();h.render();showExport(h);
  check(all(h.tree,n=>n.type==='@/components/eq-candidate-results').length===0,'Cancelled finalization cannot restore stale downloads');h.unmount();
 }
 {
@@ -117,6 +124,14 @@ function tuning({blocked=false,queueFunctional=false}={}){
  const positioner = h.find(n=>n.type==='@base-ui/react/combobox/Positioner').props;
  check(positioner.anchor===anchor && positioner.side==='bottom' && positioner.collisionAvoidance.side==='none','Target results stay attached directly below the same search field');
  check(combo().inputValue==='Unrelated' && !combo().open,'A closed picker shows the committed target');
+ const changeSort = order => { h.find(n=>n.type==='@base-ui/react/menu/RadioGroup').props.onValueChange(order); h.render(); };
+ assert.deepEqual(Array.from(combo().filteredItems,row=>row.id),['by-source','unrelated','second','first']);
+ changeSort('reverse');
+ assert.deepEqual(Array.from(combo().filteredItems,row=>row.id),['first','second','unrelated','by-source']);
+ const {byTitle}=h.load('site/lib/search.ts');
+ assert.deepEqual(['5','Beta','!','Éclair','Alpha'].sort(byTitle).slice(0,3),['Alpha','Beta','Éclair']);
+ assert.deepEqual(['5','Beta','!','Éclair','Alpha'].sort((a,b)=>byTitle(a,b,true)).slice(0,3),['Éclair','Beta','Alpha']);
+ changeSort('rank');
  enter('yin');
  assert.deepEqual(Array.from(combo().filteredItems,row=>row.id),['first','second','by-source']);
  check(combo().open && combo().inputValue==='yin' && props.selected.id==='unrelated','Typing opens name and source matches without changing the target');
@@ -241,7 +256,7 @@ function tuning({blocked=false,queueFunctional=false}={}){
 }
 {
  const measurement={id:'same-id',name:'Synthetic',points:[[20,0],[20000,0]]},store=new Map([['target-lab-measurements',JSON.stringify([measurement])]]),job=deferred(),saved=[];let signal;
- const h=mount('site/components/library-eq-panel.tsx',{props:{onChange(){}},imports:{'@/lib/autoeq-client':{fitAutoEqAsync(_request,currentSignal){signal=currentSignal;return job.promise;}},'@/lib/music-library-eq':{readLibraryEqs:()=>[],saveLibraryEq:eq=>saved.push(eq)}},globals:{crypto,localStorage:{getItem:k=>store.get(k)??null},fetch:async()=>({ok:true,json:async()=>[]})}});
+ const h=mount('site/components/library-eq-panel.tsx',{props:{onChange(){}},imports:{'@/lib/autoeq-client':{fitAutoEqAsync(_request,currentSignal){signal=currentSignal;return job.promise;}},'@/lib/music-library-eq':{loadLibraryEqs:cb=>cb([]),readLibraryEqs:()=>[],saveLibraryEq:eq=>saved.push(eq)}},globals:{crypto,localStorage:{getItem:k=>store.get(k)??null},fetch:async()=>({ok:true,json:async()=>[]})}});
  await flush();h.render();h.find(n=>n.type==='@/components/headphone-picker').props.onSelect(measurement.id);h.render();h.find(n=>n.props?.id==='library-target').props.onChange({target:{value:'flat'}});h.render();h.button('Create EQ').props.onClick();
  store.set('target-lab-measurements',JSON.stringify([{...measurement,points:[[20,5],[20000,-3]]}]));h.events.get('storage').forEach(fn=>fn());h.render();
  check(signal.aborted,'Storage refresh with same-ID measurement edits cancels library generation');
@@ -277,7 +292,10 @@ function tuning({blocked=false,queueFunctional=false}={}){
  const mine={};
  const snapshot=()=>({signedIn:true,mine:{...mine},totals:{keep:Object.keys(mine).length,pass:0},byTrack:{}});
  const h=mount('site/app/music-library/page.tsx',{imports:{'next/navigation':{useSearchParams:()=>new URLSearchParams()},'@/lib/music-catalog':{musicCandidates:[{url:'synthetic',title:'Synthetic',artist:'Fixture',genre:'Test',focus:'Test',fileUrl:'/synthetic.wav',duration:10,license:'https://creativecommons.org/licenses/by/4.0/'}]}},globals:{localStorage:{getItem(){throw Error('blocked');},setItem(){throw Error('blocked');}},fetch:async(url,options)=>{if(options?.method==='POST'){calls++;mine.synthetic=JSON.parse(options.body).choice;}return{ok:true,json:async()=>snapshot()};}}});
- await flush();h.render();check(!text(h.tree).includes('blocked'),'Account votes load even when the optional browser cache cannot be read');h.button('Upvote').props.onClick();await flush();h.render();check(calls===1&&mine.synthetic==='keep','Vote reaches the synthetic server once');check(!text(h.tree).includes('blocked')&&!text(h.tree).includes('Could not save'),'Cache denial cannot report a successful server vote as failed');h.unmount();
+ await flush();h.render();check(!text(h.tree).includes('blocked'),'Account votes load even when the optional browser cache cannot be read');check(!text(h.tree).includes('Listening pool')&&!all(h.tree,n=>n.type==='audio').length,'The library uses one Jukebox without the duplicate pool players');
+ const jukebox=h.find(n=>typeof n.props?.recordingDetails==='function');
+ const votes=jukebox.props.rating({url:'synthetic'});
+ all(votes,node=>node.props?.['aria-label']==='Upvote')[0].props.onClick();await flush();h.render();check(calls===1&&mine.synthetic==='keep','Vote reaches the synthetic server once');check(!text(h.tree).includes('blocked')&&!text(h.tree).includes('Could not save'),'Cache denial cannot report a successful server vote as failed');h.unmount();
 }
 {
  const reads=[];

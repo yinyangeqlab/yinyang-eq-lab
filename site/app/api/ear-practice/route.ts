@@ -312,13 +312,14 @@ export async function DELETE(request: Request) {
     const now = Date.now();
     const session = [subject, identity.sessionHash, now] as const;
     const db = env.DB!;
-    await db.batch([
+    const [, , updated] = await db.batch<{ username: string | null }>([
       db.prepare("DELETE FROM ear_practice_scores WHERE subject_id=? AND " + activeSession).bind(subject, ...session),
       db.prepare("DELETE FROM ear_practice_sets WHERE subject_id=? AND " + activeSession).bind(subject, ...session),
-      db.prepare("UPDATE ear_practice_profiles SET username=NULL,cleared_at=max(cleared_at+1,?) WHERE subject_id=? AND " + activeSession)
+      db.prepare("UPDATE ear_practice_profiles SET username=CASE WHEN public_credit=1 THEN username ELSE NULL END,cleared_at=max(cleared_at+1,?) WHERE subject_id=? AND " + activeSession + " RETURNING username")
         .bind(now, subject, ...session),
     ]);
-    return json({ ok: true });
+    if (!updated.results.length) throw new RequestInputError("Reload your profile and try again.", 409);
+    return json({ ok: true, username: updated.results[0].username });
   } catch (error) {
     return failure(error);
   }

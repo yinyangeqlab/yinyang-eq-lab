@@ -1,0 +1,13 @@
+.yy-cover { flex: none; display: block; border-radius: var(--yy-radius-sm); object-fit: contain; }
+.yy-cover.yy-cover-blank { display: grid; place-items: center; color: #fff !important; font-weight: 700; line-height: 1; background: linear-gradient(135deg, oklch(.47 .15 var(--gt-hue)), oklch(.4 .12 calc(var(--gt-hue) + 70))); }
+
+.yy-cover-marked { position: relative; aspect-ratio: 1; }
+.yy-cover-marked > .yy-cover { width: 100%; height: 100%; }
+.yy-cover-marked .yy-ai-mark, .jb-art > .yy-ai-mark {
+  position: absolute; inset: auto auto 2px 2px; z-index: 2; pointer-events: none;
+  width: auto; height: auto; padding: 1px 4px; border: 1px solid #ffffff90;
+  color: white; background: #10131af5; font: 750 .7rem/1.15 var(--yy-font); border-radius: 5px;
+}
+.jb-stage:is([data-view="Large covers"],[data-view="Flow"]) .jb-art > .yy-ai-mark {
+  inset: auto auto 6px 6px; font-size: .81rem; padding: 2px 5px;
+}

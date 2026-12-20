@@ -14,6 +14,7 @@ export type CatalogMeasurement = {
   repository?: string;
   leftPath?: string;
   rightPath?: string;
+  studio?: { version: string; row: number; link: string };
 };
 
 /** Keep the credited measurement source separate from the catalog that indexes it. */
@@ -64,6 +65,16 @@ export async function fetchPublicCurve(url: string, normalize = true): Promise<P
 }
 
 export async function importCatalogEntry(entry: CatalogMeasurement): Promise<HeadphoneMeasurement> {
+  if (entry.studio) {
+    const query = new URLSearchParams({ catalog: "peqdb-studio", version: entry.studio.version, row: String(entry.studio.row) });
+    const response = await fetch("/api/headphone-catalog?" + query);
+    if (response.status === 409) throw new Error("The measurement index changed. Reload to choose the updated version.");
+    if (!response.ok) throw new Error("Couldn’t load this Studio measurement. Please try again.");
+    const points = parseCurve(await limitedResponseText(response, 64_000));
+    if (points.length !== 384) throw new Error("This Studio measurement is incomplete.");
+    return { ...publicMeasurement(entry.name, entry.type, null, entry.studio.link, points, catalogSourceLabel(entry)),
+      device: entry.name.slice(0, 120) };
+  }
   const url = catalogCsvUrl(entry);
   if (!entry.leftPath || !entry.rightPath) {
     const points = await fetchPublicCurve(url);

@@ -1,0 +1,136 @@
+{
+  "goldberg": {
+    "title": "The Open Goldberg Variations",
+    "copyrightHolder": null,
+    "attribution": "Kimiko Ishizaka",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Cover_of_the_Open_Goldberg_Variations.jpg",
+    "sourceImage": "https://upload.wikimedia.org/wikipedia/commons/b/b6/Cover_of_the_Open_Goldberg_Variations.jpg",
+    "sourceSha256": "678c1b990236d8f08938ffb61ffae7d2068e7e1f6c94192c944f15f42dfbfe43",
+    "thumbnail": "goldberg.webp",
+    "imageSha256": "bc2a22bbb23330ad7a3cc7aa8fa432c03e4c571d732ccf57205a231bc3780563",
+    "permissionStatus": "verified",
+    "changes": "Resized and converted to WebP",
+    "recordingUrls": [
+      "https://freemusicarchive.org/music/Kimiko_Ishizaka/The_Open_Goldberg_Variations/KIMIKO_ISHIZAKA_-_Goldberg_Variations_BWV_988_-_01_-_Aria__44k-24b/#version=fma-6ae23e9bfa85",
+      "https://freemusicarchive.org/music/Kimiko_Ishizaka/The_Open_Goldberg_Variations/KIMIKO_ISHIZAKA_-_Goldberg_Variations_BWV_988_-_06_-_Variatio_5_a_1_ovvero_2_Clav__44k-24b/#version=fma-b6bc1d1fa65d",
+      "https://freemusicarchive.org/music/Kimiko_Ishizaka/The_Open_Goldberg_Variations/KIMIKO_ISHIZAKA_-_Goldberg_Variations_BWV_988_-_11_-_Variatio_10_a_1_Clav_Fughetta__44k-24b/#version=fma-dffcad79b03f",
+      "https://freemusicarchive.org/music/Kimiko_Ishizaka/The_Open_Goldberg_Variations/KIMIKO_ISHIZAKA_-_Goldberg_Variations_BWV_988_-_16_-_Variatio_15_a_1_Clav_Canone_alla_Quinta__44k-24b/#version=fma-fb1d0363d84f",
+      "https://freemusicarchive.org/music/Kimiko_Ishizaka/The_Open_Goldberg_Variations/KIMIKO_ISHIZAKA_-_Goldberg_Variations_BWV_988_-_21_-_Variatio_20_a_2_Clav__44k-24b/#version=fma-4bfe75e4de15",
+      "https://freemusicarchive.org/music/Kimiko_Ishizaka/The_Open_Goldberg_Variations/KIMIKO_ISHIZAKA_-_Goldberg_Variations_BWV_988_-_26_-_Variatio_25_a_2_Clav__44k-24b/#version=fma-f7a3880b2315"
+    ]
+  },
+  "not-quite": {
+    "title": "Not Quite Connected",
+    "copyrightHolder": "Josh Woodward",
+    "attribution": "Josh Woodward",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:NotQuiteConnected-125.png",
+    "sourceImage": "https://upload.wikimedia.org/wikipedia/commons/c/c7/NotQuiteConnected-125.png",
+    "sourceSha256": "3d645d0d0e45422812f5ded30e07c56fe7d45be410f7dd9cadd87c518740b872",
+    "thumbnail": "not-quite.webp",
+    "imageSha256": "0a872bf35dd5d3b716de80747a758d550675ba1084a9e89764c8c2ec246c11a6",
+    "permissionStatus": "verified",
+    "changes": "Resized and converted to WebP",
+    "recordingUrls": [
+      "https://www.joshwoodward.com/song/Inertia#version=josh-Inertia-vocal",
+      "https://www.joshwoodward.com/song/Inertia#version=josh-Inertia-instrumental",
+      "https://www.joshwoodward.com/song/DizzySpells#version=josh-DizzySpells-vocal",
+      "https://www.joshwoodward.com/song/DizzySpells#version=josh-DizzySpells-instrumental"
+    ]
+  },
+  "the-wake": {
+    "title": "The Wake",
+    "copyrightHolder": "Josh Woodward",
+    "attribution": "Josh Woodward",
+    "license": "CC BY 3.0 US",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/us/",
+    "source": "https://commons.wikimedia.org/wiki/File:Josh-Woodward-The-Wake-Cover.jpg",
+    "sourceImage": "https://upload.wikimedia.org/wikipedia/commons/b/b1/Josh-Woodward-The-Wake-Cover.jpg",
+    "sourceSha256": "12e462e5f25a1d6b52926ec995a50a06d1ba2394fba88d1916482a8a7ea30f89",
+    "thumbnail": "the-wake.webp",
+    "imageSha256": "08f4e29a4276c093f4c20abc922d7baf2fc7ff3b8b2ad2e560b04d48a89059a6",
+    "permissionStatus": "verified",
+    "changes": "Resized and converted to WebP",
+    "recordingUrls": [
+      "https://www.joshwoodward.com/song/CrazyGlue#version=josh-CrazyGlue-vocal",
+      "https://www.joshwoodward.com/song/CrazyGlue#version=josh-CrazyGlue-instrumental"
+    ]
+  },
+  "dirty-wings": {
+    "title": "Dirty Wings",
+    "copyrightHolder": "Josh Woodward",
+    "attribution": "Josh Woodward",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Josh_Wooward_-_Dirty_Wings.png",
+    "sourceImage": "https://upload.wikimedia.org/wikipedia/commons/3/37/Josh_Wooward_-_Dirty_Wings.png",
+    "sourceSha256": "c8c25948a797c48bede9a980b172c2ab7934d0e4acde148c422559923426b090",
+    "thumbnail": "dirty-wings.webp",
+    "imageSha256": "3e75a32332038cfc5a21eac3b8256adfcde5a2ab6c8b41b6c42554c6ea39b71b",
+    "permissionStatus": "verified",
+    "changes": "Resized and converted to WebP",
+    "recordingUrls": [
+      "https://www.joshwoodward.com/song/TheVagabond#version=josh-TheVagabond-vocal",
+      "https://www.joshwoodward.com/song/TheVagabond#version=josh-TheVagabond-instrumental"
+    ]
+  },
+  "crawford-street": {
+    "title": "Crawford Street",
+    "copyrightHolder": "Josh Woodward",
+    "attribution": "Josh Woodward",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:JoshWoodward_CrawfordStreet.jpg",
+    "sourceImage": "https://upload.wikimedia.org/wikipedia/commons/f/f8/JoshWoodward_CrawfordStreet.jpg",
+    "sourceSha256": "d8e6b2d6a78937edb147687a739ac5956ea4ada1fb916e8791259cc2d3748389",
+    "thumbnail": "crawford-street.webp",
+    "imageSha256": "d63499467050d6a05674f9a9c71c801ca599d7d825906d9aa854dfcc9b2bc286",
+    "permissionStatus": "verified",
+    "changes": "Resized and converted to WebP",
+    "recordingUrls": [
+      "https://www.joshwoodward.com/song/FightTheSea#version=josh-FightTheSea-vocal",
+      "https://www.joshwoodward.com/song/FightTheSea#version=josh-FightTheSea-instrumental"
+    ]
+  },
+  "sunny-side": {
+    "title": "Sunny Side of the Street",
+    "copyrightHolder": "Josh Woodward",
+    "attribution": "Josh Woodward",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Josh_Wooward_-_Sunny_Side_of_the_Street.jpg",
+    "sourceImage": "https://upload.wikimedia.org/wikipedia/commons/6/6d/Josh_Wooward_-_Sunny_Side_of_the_Street.jpg",
+    "sourceSha256": "69a85f600a53cac20221247ecb46f8916b38c4189d9b9ec76fb70bb0416a788d",
+    "thumbnail": "sunny-side.webp",
+    "imageSha256": "68376d6eedbf7f2c9324234ee9f10409d18094fccdc6909dd74d45339aa551f6",
+    "permissionStatus": "verified",
+    "changes": "Resized and converted to WebP",
+    "recordingUrls": [
+      "https://www.joshwoodward.com/song/Coffee#version=josh-Coffee-vocal",
+      "https://www.joshwoodward.com/song/Coffee#version=josh-Coffee-instrumental"
+    ]
+  },
+  "0ad": {
+    "title": "0 A.D. Empires Ascendant (official game logo)",
+    "copyrightHolder": "Wildfire Games",
+    "attribution": "Wildfire Games",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://play0ad.com/press/",
+    "sourceImage": "https://play0ad.com/wp-content/uploads/2014/10/Empires-Ascendant-2048.png",
+    "sourceSha256": "8083efe86b0a1e47ef4ccf814c3f2f6f63eb47c8111b3a4160859be0e5f6c36e",
+    "thumbnail": "0ad.webp",
+    "imageSha256": "5b3d4bb7a3156c0bf1fcb324d5bbd186deb2c16edec583cb4b72cd5418a6b64c",
+    "permissionStatus": "verified",
+    "changes": "Resized and converted to WebP",
+    "recordingUrls": [
+      "https://commons.wikimedia.org/wiki/File:Omri_Lahav_0_A.D._OST_-_Honor_Bound.flac",
+      "https://commons.wikimedia.org/wiki/File:Omri_Lahav_0_A.D._OST_-_Elusive_Predator.flac",
+      "https://commons.wikimedia.org/wiki/File:Omri_Lahav_0_A.D._OST_-_08Bit_Bonus_Track.flac",
+      "https://commons.wikimedia.org/wiki/File:Omri_Lahav_0_A.D._OST_-_Cisalpine_Gaul.flac"
+    ]
+  }
+}

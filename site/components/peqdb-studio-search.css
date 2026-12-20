@@ -1,7 +1,19 @@
+/* Long credits must wrap inside their own result in a scrollable column. */
+.measurement-picker .headphone-search-results > *,
 .peqdb-studio-entry { flex: 0 0 auto; }
+.measurement-picker .headphone-search-results button[data-measurement-option] {
+  height: auto;
+  white-space: normal;
+}
 
-.peqdb-studio-result {
-  display: block;
+.peqdb-studio-entry .peqdb-studio-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  background: transparent;
+  border: 0;
   min-height: 44px;
   padding: 8px 10px;
   border-radius: var(--yy-radius-sm, 8px);
@@ -10,41 +22,66 @@
   text-decoration: none;
 }
 
-.peqdb-studio-result:hover { background: var(--workbench-soft, var(--line)); }
+.peqdb-studio-entry .peqdb-studio-result:hover { background: var(--workbench-soft, var(--line)); }
 .peqdb-studio-result:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 .peqdb-studio-result b, .peqdb-studio-result small { display: block; overflow-wrap: anywhere; }
 
-.peqdb-studio-file-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 12px;
+.peqdb-studio-result > :first-child { min-width: 0; }
+.peqdb-studio-result > svg, .peqdb-pair-action { flex: none; }
+.peqdb-pair-action { font-size: .8rem; font-weight: 600; color: var(--workbench-teal-ink, currentColor); }
+.measurement-about, .peqdb-studio-file-links {
+  flex: none;
+  font-size: .8125rem;
+  line-height: 1.4;
   padding-inline: 10px;
 }
-
-.peqdb-studio-file-links a {
+.measurement-about summary, .peqdb-studio-file-links summary {
+  padding-block: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.measurement-about summary:focus-visible, .peqdb-studio-file-links summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.measurement-about a, .peqdb-studio-file-links a {
   display: inline-flex;
   align-items: center;
-  min-height: 34px;
+  min-height: 36px;
+  margin-right: 12px;
   color: inherit;
-  font-size: 12px;
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-underline-offset: 3px;
+}
+.measurement-picker .headphone-search-results .measurement-feedback {
+  position: sticky;
+  bottom: 0;
+  margin: 0;
+  padding: 8px;
+  background: var(--workbench-surface, var(--yy-menu));
+  color: inherit;
+}
+[data-measurement-option][aria-disabled="true"] { opacity: .65; cursor: progress; }
+
+.measurement-picker .headphone-search-results > .peqdb-studio-heading,
+.quick-options > .peqdb-studio-heading {
+  padding: 10px 10px 4px;
+  border-top: 1px solid var(--workbench-line, var(--line));
+  color: inherit;
+  font-size: 13px;
+  text-transform: none;
+  letter-spacing: normal;
 }
 
-.peqdb-studio-file-links a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-
-.measurement-picker .headphone-search-results > .peqdb-studio-toggle[aria-pressed="true"],
-.quick-options > .peqdb-studio-toggle[aria-pressed="true"] {
-  background: var(--workbench-soft, var(--line));
-}
-
-.headphone-search-results .peqdb-studio-text-action, .measurement-picker .headphone-search-results p > button.peqdb-studio-text-action {
-  display: inline;
-  min-height: 0;
-  padding: 0;
-  border: 0;
+.peqdb-studio-entry button.peqdb-original {
+  display: block;
+  margin-inline: 10px;
+  width: fit-content;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
   background: transparent;
+  font-size: .8125rem;
   color: inherit;
-  font: inherit;
-  text-decoration: underline;
 }

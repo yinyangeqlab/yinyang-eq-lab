@@ -35,6 +35,7 @@ function mount(path, imports, globals, props) {
 // position and channel correction, and ignores superseded playback requests.
 {
   const samples = new Float32Array(48000).fill(.15);
+  samples.fill(1, 48, 51);
   const buffer = { duration: 1, length: samples.length, sampleRate: 48000, numberOfChannels: 1, getChannelData: () => samples };
   const measured = [], applied = [], starts = [], switches = [], loaded = [], pending = deferred();
   const eqs = [flat('A'), flat('B')], correction = { channelMatchMode: 'custom' };
@@ -50,6 +51,7 @@ function mount(path, imports, globals, props) {
   const { ComparisonAudio } = load('site/app/eq-compare/audio.ts', id => {
     if (id === '@/lib/blind-eq') return model;
     if (id === '@/lib/blind-eq-audio') return { BlindEqPlayer: Player };
+    if (id === '@/lib/loudness') return load('site/lib/loudness.ts', () => ({}));
     if (id === './levels') return {
       measureComparison: async (...args) => { measured.push(args); return [{peak:.2,loudness:-20},{peak:.3,loudness:-18}]; },
       comparisonLevels: (_measured, target) => { applied.push(target); return { gains:[.7,.8], headroomDb:0 }; }
@@ -64,6 +66,9 @@ function mount(path, imports, globals, props) {
   check(measured.length === 1 && measured[0][2] === correction && starts[0][5] === correction, 'Identical headphone correction reaches level matching and playback');
   check(starts[0][0] === buffer && starts[0][1] === eqs, 'Both EQs share the decoded recording');
   check(loaded.length === 1 && loaded[0][1].waveform.maxL[0] === samples[0] && loaded[0][1].waveform.maxR[0] === samples[0], 'Mono waveform represents both routed channels');
+  const waveform = loaded[0][1].waveform;
+  check(waveform.rmsL[0] === samples[0] && waveform.rmsR[0] === samples[0], 'Compare exposes the same source RMS on both mono channels');
+  check(waveform.clip[0] === 0 && waveform.clip[2] === 3, 'Compare marks flattened source peaks for both mono channels');
   audio.player.time = .64;
   await audio.play(0, eqs, correction, -14);
   check(switches[0] === 0 && starts.length === 1 && audio.player.time === .64, 'Switching EQs preserves the playhead');
@@ -92,7 +97,7 @@ function listenerFixture(options = {}) {
   const intervals = new Set(), events = new Map(), requests = [], evidence = [], volumes = [], players = [], renders = [];
   const decoded = { duration: 30, length: 1_440_000, numberOfChannels: 2 };
   const document = { visibilityState: 'visible', addEventListener(n, fn) { events.set(n, fn); }, removeEventListener(n) { events.delete(n); } };
-  const window = { setInterval(fn) { intervals.add(fn); return fn; }, clearInterval(fn) { intervals.delete(fn); } };
+  const window = { addEventListener: document.addEventListener, removeEventListener: document.removeEventListener, setInterval(fn) { intervals.add(fn); return fn; }, clearInterval(fn) { intervals.delete(fn); } };
   class Player {
     playing = false; elapsed = 0; time = 0; playCalls = 0; closed = false; volume = .25; nextResume = options.resume;
     context = { decodeAudioData: async () => { this.decodeCalls = (this.decodeCalls || 0) + 1; return options.decode ? await options.decode.promise : decoded; } };
@@ -101,7 +106,7 @@ function listenerFixture(options = {}) {
   }
   async function prepare(buffer, presets, at, seconds, match, signal) { renders.push({ at, signal }); if (options.silent && at === 9) throw Error('This passage is silent or too quiet to compare. Choose another passage.'); return { buffers: [], seconds }; }
   const fetch = async (url, config) => { requests.push(config); if (options.fetch) return await options.fetch.promise; return { ok: !options.maintenance, status: options.maintenance ? 503 : 200, headers: { get: n => options.maintenance && n === 'X-YinYang-Service' ? 'owner-only-maintenance' : null }, arrayBuffer: async () => new ArrayBuffer(10) }; };
-  const h = mount('site/components/blind-eq-listener.tsx', { '@/lib/blind-eq-audio': { BlindEqPlayer: Player, prepareComparison: prepare } }, { document, window, fetch }, { song: options.song || { id: 'synthetic', title: 'Synthetic', artist: 'Fixture', url: '/tone.wav' }, presets: [flat('one'), flat('two')], match: true, sourceCache:options.sourceCache, initialVolume: .07, onVolumeChange: v => volumes.push(v), onEvidence: value => evidence.push(value) });
+  const h = mount('site/components/blind-eq-listener.tsx', { './music-preview': { RecordingTitle: 'title' }, './track-waveform': { default: 'waveform' }, '@/lib/loudness': { measureSourceWaveform: () => ({}) }, '@/lib/blind-eq-audio': { BlindEqPlayer: Player, prepareComparison: prepare } }, { document, window, fetch }, { song: options.song || { id: 'synthetic', title: 'Synthetic', artist: 'Fixture', url: '/tone.wav' }, presets: [flat('one'), flat('two')], match: true, sourceCache:options.sourceCache, initialVolume: .07, onVolumeChange: v => volumes.push(v), onEvidence: value => evidence.push(value) });
   return Object.assign(h, { players, requests, evidence, volumes, renders, async prepare() { h.button('Get this song ready').props.onClick(); await flush(); h.render(); }, hide() { document.visibilityState = 'hidden'; events.get('visibilitychange')?.(); }, show() { document.visibilityState = 'visible'; }, tick(seconds = .2) { players[0].elapsed += seconds; for (const fn of intervals) fn(); h.render(); } });
 }
 {

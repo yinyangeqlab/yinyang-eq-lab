@@ -44,11 +44,13 @@ export default function SyncRecoveryForm({ onRecovered, onCancel }: { onRecovere
   const [code, setCode] = useState('');
   const [accept, setAccept] = useState(false);
   const [disconnectOthers, setDisconnectOthers] = useState(false);
+  const [reviewDisconnect, setReviewDisconnect] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [recovered, setRecovered] = useState<{ id: string; replacementCode: string | null; paused: boolean }>();
   const inFlight = useRef(false);
   const resultTitle = useRef<HTMLHeadingElement>(null);
+  const disconnectToggle = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (recovered) resultTitle.current?.focus();
   }, [recovered]);
@@ -59,11 +61,11 @@ export default function SyncRecoveryForm({ onRecovered, onCancel }: { onRecovere
     inFlight.current = true;
     setBusy(true);
     setError('');
-    const common = { syncId, accept, disconnectOthers };
+    const common = { accept, disconnectOthers };
     let finalRequest = false;
     let previousPause: string | null = null;
     try {
-      let proof: Record<string, unknown> = { action: 'use-code', code };
+      let proof: Record<string, unknown> = { action: 'use-code', syncId, code };
       if (method === 'passkey') {
         if (!browserSupportsWebAuthn()) throw new Error('Open this page in a browser that supports passkeys, or use your saved recovery code.');
         const { options } = await syncRecoveryRequest<{ options: PublicKeyCredentialRequestOptionsJSON }>(endpoint, { ...common, action: 'start-passkey' });
@@ -77,18 +79,20 @@ export default function SyncRecoveryForm({ onRecovered, onCancel }: { onRecovere
       // Pause before a response can switch the session cookies for this browser and its other tabs.
       store.setItem(pausedKey, 'true');
       finalRequest = true;
-      const { replacementCode } = await syncRecoveryRequest<{ replacementCode: string | null }>(endpoint, { ...common, ...proof });
+      const recoveredAccount = await syncRecoveryRequest<{ syncId: string; replacementCode: string | null }>(endpoint, { ...common, ...proof });
       const paused = hasLocalData || previousPause === 'true';
       if (!paused) store.removeItem(pausedKey);
       setCode('');
-      setRecovered({ id: syncId, replacementCode, paused });
+      setRecovered({ id: recoveredAccount.syncId, replacementCode: recoveredAccount.replacementCode, paused });
     } catch (cause) {
       const failure = cause as Error & { status?: number };
       if (finalRequest && failure.status && failure.status < 500) try {
         if (previousPause === null) localStorage.removeItem(pausedKey);
         else localStorage.setItem(pausedKey, previousPause);
       } catch { /* Leave sync paused if browser storage became unavailable. */ }
-      setError(failure.message || 'Recovery could not be completed. Try again.');
+      setError(method === 'passkey' && failure.name === 'NotAllowedError'
+        ? 'Passkey selection was cancelled or timed out. Try again or use your saved recovery code.'
+        : failure.message || 'Recovery could not be completed. Try again.');
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -101,15 +105,13 @@ export default function SyncRecoveryForm({ onRecovered, onCancel }: { onRecovere
     {disconnectOthers && <p>Previously linked devices were disconnected. Review your passkeys in Sync &amp; devices and remove any you no longer trust.</p>}
     {recovered.replacementCode && <>
       <p>Save this new recovery code with your Sync ID. Your previous code has been used.</p>
+      <CopySyncValue value={recovered.id} label="Sync ID" />
       <CopySyncValue value={recovered.replacementCode} label="new recovery code" />
     </>}
     <button type="button" onClick={() => onRecovered(recovered.id)}>Continue</button>
   </div>;
 
   return <form className="sync-recovery-panel" onSubmit={recover} aria-label="Recover your Sync account">
-    <label htmlFor="recover-sync-id">Sync ID</label>
-    <input id="recover-sync-id" value={syncId} required maxLength={30} autoCapitalize="characters" autoComplete="off"
-      spellCheck={false} disabled={busy} onChange={event => setSyncId(event.target.value)} />
     <fieldset disabled={busy}>
       <legend>Recovery method</legend>
       <label className="sync-recovery-choice"><input type="radio" name="recovery-method" checked={method === 'passkey'}
@@ -118,18 +120,44 @@ export default function SyncRecoveryForm({ onRecovered, onCancel }: { onRecovere
         onChange={() => { setMethod('code'); setError(''); }} /> Saved recovery code</label>
     </fieldset>
     {method === 'code' ? <>
+      <label htmlFor="recover-sync-id">Sync ID</label>
+      <input id="recover-sync-id" value={syncId} required maxLength={30} autoCapitalize="characters" autoComplete="off"
+        spellCheck={false} disabled={busy} onChange={event => setSyncId(event.target.value)} />
       <label htmlFor="recover-sync-code">Your saved recovery code</label>
       <input id="recover-sync-code" type="password" value={code} required maxLength={48} autoComplete="off" disabled={busy}
         onChange={event => setCode(event.target.value)} />
-    </> : <p>Use a passkey available on this device or in your password manager.</p>}
-    <label className="sync-recovery-choice"><input type="checkbox" checked={disconnectOthers} disabled={busy}
-      onChange={event => setDisconnectOthers(event.target.checked)} /> Disconnect all previously linked browsers and companions</label>
+    </> : <p>Use a saved passkey on this device or choose a nearby phone. If your browser shows a QR code, scan it with your phone’s camera.</p>}
     <label className="sync-recovery-choice"><input type="checkbox" required checked={accept} disabled={busy}
       onChange={event => setAccept(event.target.checked)} /> Use the recovered account in this browser. Keep this browser’s saved data for review.</label>
     {error && <p role="alert">{error}</p>}
     <div className="sync-recovery-actions">
-      <button type="submit" disabled={busy}>{busy ? 'Verifying…' : method === 'passkey' ? 'Recover with passkey' : 'Recover with code'}</button>
+      <button type="submit" disabled={busy}>{busy ? 'Verifying…' : `Recover with ${method === 'passkey' ? 'passkey' : 'code'}${disconnectOthers ? ' and disconnect devices' : ''}`}</button>
       {onCancel && <button type="button" disabled={busy} onClick={onCancel}>Back to device approval</button>}
     </div>
+    <section className="sync-recovery-disconnect" aria-labelledby="sync-recovery-disconnect-title">
+      <h3 id="sync-recovery-disconnect-title">Lost or untrusted devices</h3>
+      {disconnectOthers ? <p role="status">Recovery will disconnect all previously linked devices.</p>
+        : <p>You can remove access from other devices when you recover this account.</p>}
+      <button ref={disconnectToggle} type="button" disabled={busy}
+        aria-expanded={disconnectOthers ? undefined : reviewDisconnect}
+        aria-controls={disconnectOthers ? undefined : 'sync-recovery-disconnect-options'} onClick={() => {
+          if (disconnectOthers) setDisconnectOthers(false);
+          else setReviewDisconnect(open => !open);
+        }}>{disconnectOthers ? 'Keep linked devices' : 'Review device disconnection'}</button>
+      <div id="sync-recovery-disconnect-options" hidden={!reviewDisconnect}>
+        <p>Recovery will sign out every previously linked browser and disconnect all linked Android companions. Your saved account data will be kept. You’ll need to link trusted devices again.</p>
+        <div className="sync-recovery-actions">
+          <button className="sync-recovery-confirm-disconnect" type="button" disabled={busy} onClick={() => {
+            setDisconnectOthers(true);
+            setReviewDisconnect(false);
+            disconnectToggle.current?.focus();
+          }}>Confirm disconnection during recovery</button>
+          <button type="button" disabled={busy} onClick={() => {
+            setReviewDisconnect(false);
+            disconnectToggle.current?.focus();
+          }}>Cancel</button>
+        </div>
+      </div>
+    </section>
   </form>;
 }

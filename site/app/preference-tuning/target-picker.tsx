@@ -4,23 +4,81 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Combobox } from "@base-ui/react/combobox";
 import { Menu } from "@base-ui/react/menu";
 import { Check, ChevronDown, ListFilter } from "lucide-react";
-import { searchScore } from "@/lib/search";
+import { FIRST_TARGET_ID, recommendedTuningTargets } from "@/lib/tuning-target-options";
+import { byTitle, searchScore } from "@/lib/search";
 import "./target-picker.css";
 
-type TargetOption = { id: string; name: string; creator: string; rank?: number; privateCopy?: boolean };
-type SortOrder = "rank" | "name";
-const names = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
-const targetLabel = (row: TargetOption) => row.rank ? `#${row.rank} · ${row.name}` : row.name;
+type TargetOption = { submittedBy?: string; id: string; name: string; creator: string; rank?: number; privateCopy?: boolean };
+const sorts = { name: "A–Z", reverse: "Z–A", personal: "Personal ranking", rank: "Community ranking" };
+type SortOrder = keyof typeof sorts;
+export type TargetRanking = { rows: { id: string; rank: number }[]; earlier: boolean };
+type PersonalRanks = ReturnType<typeof import("@/lib/companion-personal-ranks").companionPersonalRankings>;
+
+
 const sameTarget = (a: TargetOption, b: TargetOption) => a.id === b.id;
 
-export default function TuningTargetPicker({ targets, selected, onSelect, inputId = "tuning-target-search", showSort = true }: {
+export default function TuningTargetPicker({ targets, selected, onSelect, inputId = "tuning-target-search", measurementId, ranking }: {
   targets: readonly TargetOption[];
   selected: TargetOption | null;
   inputId?: string;
-  showSort?: boolean;
+  measurementId?: string;
+  ranking?: TargetRanking;
   onSelect: (id: string) => void;
 }) {
-  const [sort, setSort] = useState<SortOrder>(showSort ? "rank" : "name");
+  const [sort, setSort] = useState<SortOrder>("name");
+  const [personal, setPersonal] = useState<PersonalRanks>([]);
+  const [community, setCommunity] = useState<TargetRanking>();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const needsCommunity = !ranking && !targets.some(t => t.rank);
+  // Only Guided lacks the editor's shared leaderboard. Read it on demand.
+  useEffect(() => {
+    if (sort !== "personal" && (sort !== "rank" || !needsCommunity)) return;
+    const job = new AbortController();
+    async function refresh() {
+      try {
+        if (sort === "personal") {
+          const [{ companionPersonalRankings }, { PERSONAL_KEY }] = await Promise.all([
+            import("@/lib/companion-personal-ranks"), import("@/lib/personal-shootout")
+          ]);
+          if (job.signal.aborted) return;
+          const runs = JSON.parse(localStorage.getItem(PERSONAL_KEY) ?? "[]");
+          setPersonal(companionPersonalRankings(runs));
+        } else {
+          const response = await fetch("/api/research?view=tuning", { cache: "no-store", signal: job.signal });
+          if (!response.ok) throw Error();
+          const data = await response.json() as TargetRanking;
+          if (!Array.isArray(data?.rows)) throw Error();
+          if (!job.signal.aborted) setCommunity(data);
+        }
+        if (!job.signal.aborted) setError("");
+      } catch {
+        if (!job.signal.aborted) {
+          setError("Ranking unavailable. Showing A–Z.");
+          setPersonal([]); setCommunity(undefined);
+        }
+      } finally { if (!job.signal.aborted) setLoading(false); }
+    }
+    void refresh();
+    const changed = (e: StorageEvent) => { if (!e.key || e.key === "target-lab-personal-shootouts-v1") void refresh(); };
+    if (sort === "personal") window.addEventListener("storage", changed);
+    return () => { job.abort(); window.removeEventListener("storage", changed); };
+  }, [sort, needsCommunity]);
+  const source = ranking ?? community;
+  const run = useMemo(() => {
+    const matching = personal.filter(row => targets.some(t => Object.hasOwn(row.positions, t.id)));
+    return matching.find(row => row.measurementId === measurementId) ?? matching[0];
+  }, [personal, targets, measurementId]);
+  const ranks = useMemo(() => {
+    if (sort === "personal") return new Map(Object.entries(run?.positions ?? {}));
+    if (sort === "rank") return new Map(source ? source.rows.map(row => [row.id, row.rank]) : targets.map(row => [row.id, row.rank]));
+    return new Map<string, number>();
+  }, [sort, source, targets, run]);
+  const targetLabel = (row: TargetOption) => ranks.get(row.id) !== undefined ? `#${ranks.get(row.id)} · ${row.name}` : row.name;
+  const ranked = sort === "rank" || sort === "personal";
+  const status = !ranked ? "" : loading ? "Loading ranking…" : error ||
+    (!targets.some(row => ranks.get(row.id)) ? (sort === "personal" ? "No saved tournament matches. Showing A–Z." : "No community ranks yet. Showing A–Z.")
+      : sort === "personal" ? "Personal · " + run?.label : source?.earlier ? "Earlier community ranking" : "Community ranking");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState<string | null>(null);
   const anchor = useRef<HTMLDivElement>(null);
@@ -29,11 +87,11 @@ export default function TuningTargetPicker({ targets, selected, onSelect, inputI
     if (!open && document.activeElement === input.current) input.current?.select();
   }, [open]);
   const ordered = useMemo(() => [...targets].sort((a, b) =>
-    (sort === "rank" ? (a.rank ?? Infinity) - (b.rank ?? Infinity) : 0) ||
-    names.compare(a.name, b.name) || names.compare(a.creator, b.creator)
-  ), [targets, sort]);
+    (ranks.get(a.id) ?? Infinity) - (ranks.get(b.id) ?? Infinity) ||
+    byTitle(a.name, b.name, sort === "reverse") || byTitle(a.creator, b.creator)
+  ), [targets, ranks, sort]);
   const matches = useMemo(() => query === null ? ordered : ordered.filter(row =>
-    searchScore(query, [row.name, row.creator]) >= 0
+    searchScore(query, [row.name, row.creator, row.submittedBy ?? ""]) >= 0
   ), [ordered, query]);
 
   return <div className="pt-target-tools">
@@ -78,7 +136,7 @@ export default function TuningTargetPicker({ targets, selected, onSelect, inputI
               <Combobox.Empty className="pt-target-empty">No matching targets</Combobox.Empty>
               <Combobox.List className="pt-target-options" aria-label="Target curves">
                 {(row: TargetOption) => <Combobox.Item key={row.id} value={row} className="pt-target-option">
-                  <span>{targetLabel(row)}{(row.creator || row.privateCopy) && <small>{[row.creator, row.privateCopy && "Private copy"].filter(Boolean).join(" · ")}</small>}</span>
+                  <span>{targetLabel(row)}{(row.creator || row.privateCopy) && <small>{[row.creator, row.submittedBy && "via @"+row.submittedBy, row.privateCopy && "Private copy"].filter(Boolean).join(" · ")}</small>}</span>
                   <Combobox.ItemIndicator><Check size={16} aria-hidden="true"/></Combobox.ItemIndicator>
                 </Combobox.Item>}
               </Combobox.List>
@@ -87,23 +145,52 @@ export default function TuningTargetPicker({ targets, selected, onSelect, inputI
         </Combobox.Portal>
       </Combobox.Root>
     </div>
-    {showSort && <div className="pt-target-sort">
+    <div className="pt-target-sort">
       <span aria-hidden="true">Sort</span>
       <Menu.Root modal={false}>
-        <Menu.Trigger className="pt-target-sort-button" aria-label={`Sort targets. Current order: ${sort === "rank" ? "Global rank" : "Alphabetical"}`} aria-describedby="tuning-target-rank-source">
-          <ListFilter size={20} aria-hidden="true"/>
+        <Menu.Trigger className="pt-target-sort-button" aria-label={`Sort targets. Current order: ${sorts[sort]}`} title={sorts[sort]}>
+          <ListFilter size={18} aria-hidden="true"/><span>{sort === "personal" ? "Mine" : sort === "rank" ? "Global" : sorts[sort]}</span>
         </Menu.Trigger>
         <Menu.Portal>
           <Menu.Positioner className="pt-menu-positioner" align="end" sideOffset={5}>
             <Menu.Popup className="pt-option-menu">
-              <Menu.RadioGroup value={sort} onValueChange={setSort} aria-label="Sort targets">
-                <Menu.RadioItem value="rank" closeOnClick><Menu.RadioItemIndicator><Check size={14} aria-hidden="true"/></Menu.RadioItemIndicator>Global rank</Menu.RadioItem>
-                <Menu.RadioItem value="name" closeOnClick><Menu.RadioItemIndicator><Check size={14} aria-hidden="true"/></Menu.RadioItemIndicator>Alphabetical (A–Z)</Menu.RadioItem>
+              <Menu.RadioGroup value={sort} onValueChange={next => {
+                if (next === sort) return;
+                setError("");
+                setLoading(next === "personal" || (next === "rank" && needsCommunity));
+                setSort(next);
+              }} aria-label="Sort targets">
+                {(Object.keys(sorts) as SortOrder[]).map(value =>
+                  <Menu.RadioItem key={value} value={value} closeOnClick>
+                    <Menu.RadioItemIndicator><Check size={14} aria-hidden="true"/></Menu.RadioItemIndicator>{sorts[value]}
+                  </Menu.RadioItem>)}
               </Menu.RadioGroup>
             </Menu.Popup>
           </Menu.Positioner>
         </Menu.Portal>
       </Menu.Root>
-    </div>}
+    </div>
+    {status && <small className="pt-sort-status" role="status">{status}</small>}
   </div>;
+}
+
+export function RecommendedStarts({type, targets, selected, onSelect}: {
+  type: "ie" | "oe";
+  targets: readonly {id:string; name:string}[];
+  selected: string;
+  onSelect: (id:string) => void;
+}) {
+  const choices = recommendedTuningTargets(type).flatMap(option => {
+    const row = targets.find(t => t.id === option.id) ?? targets.find(t => t.name === option.name);
+    if (!row) return [];
+    const short = option.id === FIRST_TARGET_ID ? "YY Target 2" : option.name.startsWith("Harman") ? "Harman" : "Diamond";
+    return <button key={row.id} type="button" title={row.name} aria-label={option.name}
+      aria-pressed={selected === row.id} onClick={() => onSelect(row.id)}>
+      <span>{option.name}</span><span>{short}</span>
+    </button>;
+  });
+  return choices.length ? <div className="pt-starts" role="group" aria-label="Recommended Start">
+    <span>Recommended Start</span>
+    {choices}
+  </div> : null;
 }

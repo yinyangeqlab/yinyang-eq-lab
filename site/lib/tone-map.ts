@@ -16,12 +16,19 @@ const LIMIT: ToneGains = { bass: 12, ear: 10, treble: 12 };
 const AXES: Record<keyof ToneGains, ToneSpot> = { bass: { x: -Math.sqrt(3) / 2, y: .5 }, ear: { x: 0, y: -1 }, treble: { x: Math.sqrt(3) / 2, y: .5 } };
 const KEYS = ["bass", "ear", "treble"] as const;
 export const TONE_WORDS = ["Vocal", "Crisp", "Airy", "Fun", "Deep", "Warm"] as const; // clockwise from the top
+/** How large each of the six words is drawn for a dot at this spot: larger toward the dot, smaller away from it, and all the same in the middle. */
+export function toneWordScales({ x, y }: ToneSpot): number[] {
+  return TONE_WORDS.map((_, index) => {
+    const angle = index * Math.PI / 3, toward = Math.max(-1, Math.min(1, x * Math.sin(angle) - y * Math.cos(angle)));
+    return 1 + toward * (toward > 0 ? .45 : .2);
+  });
+}
 export const tenth = (value: number) => Math.round(value * 10) / 10 || 0;
 
 export const toneLift = (gains: ToneGains) => (gains.bass + gains.ear + gains.treble) / 3;
 /** Where a sound sits on the wheel. The edge is 1; gains set with the sliders can land past it. */
-export function toneSpot(gains: ToneGains): ToneSpot {
-  const lift = toneLift(gains), along = (axis: "x" | "y") => KEYS.reduce((sum, key) => sum + (gains[key] - lift) * AXES[key][axis], 0) * 2 / 3 / RIM_DB;
+export function toneSpot(gains: ToneGains, rim = RIM_DB): ToneSpot {
+  const lift = toneLift(gains), along = (axis: "x" | "y") => KEYS.reduce((sum, key) => sum + (gains[key] - lift) * AXES[key][axis], 0) * 2 / 3 / rim;
   return { x: along("x"), y: along("y") };
 }
 
@@ -43,10 +50,10 @@ export function levelAt(spot: ToneSpot, pins: readonly TonePin[]): number {
   const fade = Math.max(0, 1 - nearest / PULL);
   return sum / total * fade * fade * (3 - 2 * fade);
 }
-/** The sound at a spot on the wheel. A spot outside is brought back to the edge. "mood" is the Relaxed to energetic setting. */
-export function toneGainsAt({ x, y }: ToneSpot, mood: number, pins: readonly TonePin[] = []): ToneGains {
+/** The sound at a spot on the wheel. A spot outside is brought back to the edge. "mood" is the Relaxed to energetic setting, and "rim" what the edge is worth in dB. */
+export function toneGainsAt({ x, y }: ToneSpot, mood: number, pins: readonly TonePin[] = [], rim = RIM_DB): ToneGains {
   const reach = Math.max(1, Math.hypot(x, y)), spot = { x: x / reach, y: y / reach }, level = levelAt(spot, pins) + mood;
-  const gain = (key: keyof ToneGains) => tenth(Math.max(-LIMIT[key], Math.min(LIMIT[key], RIM_DB * (spot.x * AXES[key].x + spot.y * AXES[key].y) + level)));
+  const gain = (key: keyof ToneGains) => tenth(Math.max(-LIMIT[key], Math.min(LIMIT[key], rim * (spot.x * AXES[key].x + spot.y * AXES[key].y) + level)));
   return { bass: gain("bass"), ear: gain("ear"), treble: gain("treble") };
 }
 export const sameTone = (a: ToneGains, b: ToneGains, within = .051) => KEYS.every(key => Math.abs(a[key] - b[key]) <= within);
@@ -56,8 +63,8 @@ export const nearestPin = (gains: ToneGains, pins: readonly TonePin[]) => pins.r
   return !best || away < best.away ? { pin, away } : best;
 }, null);
 /** The same sound in plain words, such as "A little warm, energetic". */
-export function toneWords(gains: ToneGains, mood = toneLift(gains)) {
-  const { x, y } = toneSpot(gains), reach = Math.hypot(x, y), parts: string[] = [];
+export function toneWords(gains: ToneGains, mood = toneLift(gains), rim = RIM_DB) {
+  const { x, y } = toneSpot(gains, rim), reach = Math.hypot(x, y), parts: string[] = [];
   if (reach >= .05) parts.push(`${reach < .3 ? "a little " : reach < .7 ? "" : "very "}${TONE_WORDS[(Math.round(Math.atan2(x, -y) / (Math.PI / 3)) + 6) % 6].toLowerCase()}`);
   if (Math.abs(mood) >= .3) parts.push(mood > 0 ? "energetic" : "relaxed");
   const text = parts.join(", ");

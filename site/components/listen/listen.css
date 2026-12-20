@@ -62,9 +62,9 @@
 .yy-deck-main { display: flex; align-items: center; gap: var(--yy-space-3); }
 /* Play is the shared PlayButton (components/play-button.css), large size. */
 .yy-song:focus-visible, .yy-link:focus-visible, .yy-volume input:focus-visible, .yy-picklist button:focus-visible, .yy-more summary:focus-visible { outline: none; box-shadow: var(--yy-focus); }
-.yy-wave { flex: 1; min-width: 0; height: 64px; border: 1px solid var(--yy-line); border-radius: var(--yy-radius-md); background: var(--yy-glass); overflow: hidden; }
+.yy-wave { flex: 1; min-width: 0; height: 118px; border: 1px solid var(--yy-line); border-radius: var(--yy-radius-md); background: var(--yy-glass); overflow: hidden; }
 .yy-wave .track-waveform { width: 100% !important; height: 100% !important; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
-.yy-wave .track-waveform .waveform-canvas-area { width: 100%; height: 100% !important; }
+.yy-wave .track-waveform .waveform-canvas-area { width: 100%; height: calc(100% - 54px) !important; }
 /* The canvas fills the box. Without this the drawing keeps its own height and the lower channel is cut off. */
 .yy-wave .track-waveform .waveform-canvas-area canvas { display: block; width: 100%; height: 100% !important; }
 /* Personal: zoom above the middle of the waveform (the play button's width plus the gap pushes it over the waveform). */
@@ -75,13 +75,14 @@
 .yy-wave-zoom button:disabled { opacity: 0.4; cursor: not-allowed; }
 .yy-wave-zoom output { min-width: 3.25rem; color: var(--yy-text-dim); font: 600 var(--yy-text-xs) / 1 var(--yy-font); font-variant-numeric: tabular-nums; text-align: center; }
 .yy-deck-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-1) var(--yy-space-3); min-height: var(--yy-control); }
-.yy-song { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: 16rem; padding: 2px var(--yy-space-2); border: 0; border-radius: var(--yy-radius-sm); background: transparent; color: var(--yy-text); font: inherit; text-align: left; cursor: pointer; }
-.yy-song strong, .yy-song span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.yy-song strong { font-size: var(--yy-text-sm); font-weight: 600; }
-.yy-song span { color: var(--yy-text-dim); font-size: var(--yy-text-xs); }
+.yy-song { display: flex; align-items: center; gap: var(--yy-space-2); min-width: 0; max-width: 16rem; padding: 2px var(--yy-space-2); border: 0; border-radius: var(--yy-radius-sm); background: transparent; color: var(--yy-text); font: inherit; text-align: left; cursor: pointer; }
+.yy-song-copy { min-width: 0; display: grid; text-align: start; }
+.yy-song-copy strong, .yy-song-copy span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yy-song-copy strong { font-size: var(--yy-text-sm); font-weight: 600; }
+.yy-song-copy span { color: var(--yy-text-dim); font-size: var(--yy-text-xs); }
 .yy-deck-fact { color: var(--yy-text-dim); font-size: var(--yy-text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .yy-deck-passage { display: flex; align-items: center; gap: var(--yy-space-2); flex: 1 0 100%; justify-content: flex-end; }
-.yy-song-vote { display: inline-flex; gap: 2px; }
+.yy-song-vote { display: inline-flex; align-items: center; gap: 2px; }
 .yy-song-vote .yy-button { min-width: var(--yy-control); padding-inline: 0; }
 .yy-deck-time { margin-left: auto; }
 .yy-volume { display: none; align-items: center; }
@@ -151,7 +152,7 @@
      its own label instead of pushing the page sideways. The labels are centred, so little padding is needed. */
   .yy-listen-head .yy-segmented { width: 100%; grid-auto-columns: minmax(min-content, 1fr); }
   .yy-listen-head .yy-segmented a { padding-inline: var(--yy-space-1); }
-  .yy-wave { height: 52px; }
+  .yy-wave { height: 106px; }
   .yy-wave-zoom { --play-size: 52px; }
   .yy-deck-passage { flex: 1 1 auto; }
 }

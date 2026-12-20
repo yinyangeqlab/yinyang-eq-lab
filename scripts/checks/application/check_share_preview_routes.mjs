@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import ts from "typescript";
+import * as React from "react";
+import * as jsxRuntime from "react/jsx-runtime";
+import { renderToStaticMarkup } from "react-dom/server";
+import { Share2 } from "lucide-react";
 import * as share from "../../../site/lib/share-pages.mjs";
 
 const { SITE_ORIGIN, sharePageFor, sharePages, shareHtml, shareImageUrl, shareAnimationUrl, previewTitle } = share;
@@ -14,6 +18,11 @@ const aliasDestinations = new Map([
   ["/discover", "/shootout?tab=rankings"],
 ]);
 const queryDestinations = new Map([
+  ["/android?tour=phone-eq", ["phone-eq", "YYEQ PhoneEQ"]],
+  ["/listen?mode=personal", ["personal", "Personal Tournament"]],
+  ["/listen?mode=blind", ["blind-research", "Blind Research"]],
+  ["/listen?mode=bring", ["blind-research", "Blind Research"]],
+  ["/listen?mode=open", ["open-comparison", "Open Comparison"]],
   ["/shootout?mode=blind", ["blind-research", "Blind Research"]],
   ["/shootout?mode=bring", ["blind-research", "Blind Research"]],
   ["/shootout?mode=open", ["open-comparison", "Open Comparison"]],
@@ -60,6 +69,16 @@ checkDestination("/shootout?tab=rankings&mode=open", "/shootout?mode=open");
 checkDestination("/shootout?mode=unknown&tab=rankings", "/shootout?tab=rankings");
 checkDestination("/shootout?tab=shootout", "/shootout");
 checkDestination("/shootout?tab=unknown", "/shootout");
+for (const route of ["/android?tour=phone-eq", "/listen?mode=personal", "/listen?mode=blind", "/listen?mode=open"]) {
+  const url = new URL(route, SITE_ORIGIN);
+  const metadata = share.shareMetadataFields(url.pathname, url.search);
+  assert.equal(metadata.alternates.canonical, route);
+  assert.equal(metadata.openGraph.url, route);
+  assert.deepEqual(metadata.openGraph.images, [shareImageUrl(cardFor(route))]);
+}
+assert.equal(cardFor("/android?tour=qudelix").slug, "qudelix-companion");
+checkDestination("/android?tour=qudelix", "/android?tour=qudelix");
+assert.equal(cardFor("/android?tour=unknown").slug, "android");
 checkDestination("/my-data?trial=fixture-secret", "/my-data");
 checkDestination("/sync-recovery?key=fixture-secret", "/sync-recovery");
 checkDestination("/participation?review=1&return_to=fixture-secret", "/participation");
@@ -115,6 +134,61 @@ for (const [file, path] of [["site/app/discover/page.tsx", "/discover"], ["site/
   const { default: route } = loadSource(file, { "next/navigation": { redirect(url) { throw new Error(url); } } });
   assert.throws(route, { message: aliasDestinations.get(path) }, `Preview must match the redirect for ${path}`);
 }
+
+// The shared Phone EQ URL must render a download/installation landing page, not
+// the Qudelix hero. Exercise the real server page and real share-button markup.
+const androidShareButtons = loadSource("site/app/android/share-button.tsx", {
+  "react": React, "react/jsx-runtime": jsxRuntime, "lucide-react": { Share2 }, "@/lib/share-pages.mjs": share,
+});
+// Run the actual handler with a synthetic navigator. No clipboard, OS share
+// sheet or production page is touched by this test.
+const statusUpdates = [];
+const syntheticControls = loadSource("site/app/android/share-button.tsx", {
+  "react": { useState: initial => [initial, value => statusUpdates.push(value)] },
+  "react/jsx-runtime": jsxRuntime, "lucide-react": { Share2 }, "@/lib/share-pages.mjs": share,
+});
+const shareElement = syntheticControls.SharePhoneEq();
+assert.equal(shareElement.props.url, SITE_ORIGIN + share.PHONE_EQ_SHARE_PATH);
+const shareControl = shareElement.type(shareElement.props);
+const click = shareControl.props.children[0].props.onClick;
+const oldNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+try {
+  let copied, shared;
+  Object.defineProperty(globalThis, "navigator", { configurable: true, value: { share: async info => { shared = info; } } });
+  await click();
+  assert.equal(shared.url, SITE_ORIGIN + share.PHONE_EQ_SHARE_PATH);
+  Object.defineProperty(globalThis, "navigator", { configurable: true, value: { clipboard: { writeText: async url => { copied = url; } } } });
+  await click();
+  assert.equal(copied, SITE_ORIGIN + share.PHONE_EQ_SHARE_PATH);
+  assert.equal(statusUpdates.at(-1), "copied");
+  Object.defineProperty(globalThis, "navigator", { configurable: true, value: { clipboard: { writeText: async () => { throw new Error("blocked"); } } } });
+  await click();
+  assert.equal(statusUpdates.at(-1), "manual");
+} finally {
+  if (oldNavigator) Object.defineProperty(globalThis, "navigator", oldNavigator);
+  else delete globalThis.navigator;
+}
+const android = loadSource("site/app/android/page.tsx", {
+  "react/jsx-runtime": jsxRuntime,
+  "@/components/companion-app-brand": { phoneEqIconSrc: "/android/phone-eq.png", DownloadAppManager: () => null },
+  "@/lib/share-metadata": { shareMetadata: share.shareMetadataFields }, "./style.css": {},
+  "./trailer-player": { TrailerPlayer: () => null }, "./gallery": { CompanionGallery: () => null },
+  "./share-button": androidShareButtons,
+});
+const phoneQuery = { searchParams: Promise.resolve({ tour: "phone-eq" }) };
+const phonePageHtml = renderToStaticMarkup(await android.default(phoneQuery));
+assert.match(phonePageHtml, /<h1 id="phone-eq-title"/);
+assert.match(phonePageHtml, /Download Phone EQ/);
+assert.match(phonePageHtml, /Share Phone EQ/);
+assert.match(phonePageHtml, /Android 13 or newer/);
+assert.match(phonePageHtml, /Set up Shizuku/);
+assert.doesNotMatch(phonePageHtml, /companion-hero/);
+assert.equal((await android.generateMetadata(phoneQuery)).openGraph.url, share.PHONE_EQ_SHARE_PATH);
+const fullAndroidPageHtml = renderToStaticMarkup(await android.default({ searchParams: Promise.resolve({}) }));
+assert.match(fullAndroidPageHtml, /<h1 id="companion-title"/);
+assert.match(fullAndroidPageHtml, /href="\/android\?tour=phone-eq"/);
+assert.match(fullAndroidPageHtml, /Share Phone EQ/);
+assert.match(fullAndroidPageHtml, /Share app features/);
 
 const id = "k7m2q9xwab";
 const sharedTitle = "Synthetic blind shootout";

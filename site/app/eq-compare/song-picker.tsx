@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
 import MusicList, { type MusicRow } from "@/components/music-list";
 import type { OwnTrack } from "@/lib/use-own-music";
@@ -20,7 +20,7 @@ export default function SongPicker({ songs, own, song, onAdd, onSong, onClose }:
     return () => node.close();
   }, []);
   // A library song's place in the votes is its catalog address, not the address its audio is played from.
-  const rows: MusicRow[] = [...own.map(row => ({ ...row, own: true })), ...songs.map((row, index) => ({ title: row.title, artist: row.artist, versionLabel: listeningPool[index]?.versionLabel, url: listeningPool[index]?.url }))];
+  const rows = useMemo<MusicRow[]>(() => [...own.map(row => ({ ...row, own: true })), ...songs.map((row, index) => ({ title: row.title, artist: row.artist, versionLabel: listeningPool[index]?.versionLabel, url: row.catalogUrl }))], [own, songs]);
   const selected = song.file ? own.findIndex(row => row.file === song.file) : own.length + songs.indexOf(song);
   function local(track: OwnTrack) {
     if (track.file.size > 100_000_000) { setError("Choose an audio file under 100 MB."); return; }

@@ -1,5 +1,5 @@
 /** Per-browser display preferences. Not in the Sync allowlist; cleared with other yinyang-* site data. */
-export type DisplayPreferences = { motion: "auto" | "reduced"; welcomeFlights: boolean; singleKeyShortcuts: boolean; shortcutScope: "everywhere" | "player" | "off"; siteTheme: "dark" | "light" };
+export type DisplayPreferences = { motion: "auto" | "reduced"; welcomeFlights: boolean; singleKeyShortcuts: boolean; shortcutScope: "everywhere" | "player" | "off"; siteTheme: "dark" | "light" | "mono" };
 
 const KEY = "yinyang-display-preferences";
 export const DISPLAY_PREFERENCES_EVENT = "yinyang-display-preferences";
@@ -20,7 +20,7 @@ export function parseDisplayPreferences(raw: string): DisplayPreferences {
       singleKeyShortcuts: saved.singleKeyShortcuts !== false,
       shortcutScope: saved.shortcutScope === "player" || saved.shortcutScope === "off" ? saved.shortcutScope : "everywhere",
       // The retired `theme` key stays ignored; only choices made with the restored picker apply.
-      siteTheme: saved.siteTheme === "light" ? "light" : "dark",
+      siteTheme: saved.siteTheme === "light" || saved.siteTheme === "mono" ? saved.siteTheme : "dark",
     };
   } catch { return { ...defaults }; }
 }
@@ -42,9 +42,9 @@ export function applyMotionPreference(motion: DisplayPreferences["motion"]) {
   else delete document.documentElement.dataset.motion;
 }
 
-/** Dark is the default. public/theme-init.js applies a saved light choice before first paint. */
+/** Dark is the default. public/theme-init.js applies a saved light or black-and-white choice before first paint. */
 export function applyThemePreference(theme: DisplayPreferences["siteTheme"]) {
-  if (theme === "light") document.documentElement.dataset.siteTheme = "light";
+  if (theme === "light" || theme === "mono") document.documentElement.dataset.siteTheme = theme;
   else delete document.documentElement.dataset.siteTheme;
 }
 

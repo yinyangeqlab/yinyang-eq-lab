@@ -38,6 +38,7 @@ function picker(onImport = async () => {}) {
     useId: () => 'measurement-fixture',
     useState(value) { const i = index++; if (!(i in hooks)) hooks[i] = { value }; return [hooks[i].value, next => { hooks[i].value = typeof next === 'function' ? next(hooks[i].value) : next; }]; },
     useRef(value) { const i = index++; return hooks[i] ||= { current: value }; },
+    useMemo(fn, deps) { const i = index++; const old = hooks[i]; if (!old || !deps || deps.length !== old.deps?.length || deps.some((v, j) => !Object.is(v, old.deps[j]))) hooks[i] = { deps, value: fn() }; return hooks[i].value; },
     useEffect(fn, deps) { const i = index++; if (!hooks[i] || !deps || deps.some((v, j) => v !== hooks[i].deps[j])) { const old = hooks[i]?.cleanup; hooks[i] = { deps }; effects.push(() => { old?.(); hooks[i].cleanup = fn(); }); } },
   };
   const jsx = (type, p) => { if (type === 'input') { inputProps = p; if (p.ref) p.ref.current = input; } if (p?.className === 'headphone-search') p.ref.current = host; return { type, props: p }; };

@@ -384,6 +384,13 @@ const revision = (await my()).revision;
 await start(startBody("", revision));
 assert.equal((await my()).needsConsent, false);
 
+const linkedName = (await my()).username;
+assert.ok(linkedName);
+db.prepare("UPDATE ear_practice_profiles SET public_credit=1 WHERE subject_id=?").run(identity.subjectId);
+assert.equal((await body(api.DELETE(request("DELETE")))).username, linkedName);
+assert.equal((await my()).username, linkedName);
+assert.equal((await my()).set, null);
+
 // Full population statistics, global tie ranks and safe pagination.
 db.prepare("DELETE FROM ear_practice_profiles").run();
 const addScore = (id, username, { wins=10, losses=2, accuracy=80, level=10, legacy=false } = {}) => {

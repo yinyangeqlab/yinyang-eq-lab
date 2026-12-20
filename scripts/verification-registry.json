@@ -829,6 +829,20 @@
       "scope": "Existing migration chain regression assertions; synthetic/source scope in the script"
     },
     {
+      "id": "music-artwork",
+      "path": "scripts/checks/audio/check_music_artwork.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json",
+        "node_modules/sharp/package.json"
+      ],
+      "owner": "audio",
+      "scope": "Synthetic artwork extraction, approved thumbnail hashes, decoding and exact catalog mappings"
+    },
+    {
       "id": "music-playback-requests",
       "path": "scripts/checks/audio/check_music_playback_requests.mjs",
       "runtime": "node",

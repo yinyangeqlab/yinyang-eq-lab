@@ -11,9 +11,9 @@ const code=ts.transpileModule(readFileSync(new URL('../site/app/api/research/rou
 const targets=[{id:'a',name:'Alpha',creator:'Test',status:'approved',measurement:'must-not-leak'},{id:'b',name:'Beta',creator:'Test',status:'approved'},{id:'pending',name:'Pending',creator:'Test',status:'pending'}];
 const base={protocolVersion:'legacy-v1',testMode:'blind',eligible:1,heardA:6,heardB:6,headphoneType:'ie',songTitle:'private-title',songArtist:'private-artist',songAlbum:'private-album',recordingId:'private-recording',sha256:'a'.repeat(64),otherReason:'private-comment',reasonTags:'[]',createdAt:1000,reliabilityWeight:.5};
 const votes=[{...base,id:'one',winnerId:'a',loserId:'b',voterId:'private-browser-one'},{...base,id:'two',winnerId:'b',loserId:'a',voterId:'private-browser-one'},{...base,id:'three',winnerId:'a',loserId:'b',voterId:'private-browser-two'},{...base,id:'short',winnerId:'a',loserId:'b',voterId:'private-browser-one',heardA:4}];
-const schema={targets:{},votes:{},listeningRuns:{},submissionOwners:{}};
-let removed = new Set();let owners=[];let runs=[];
-const deps={'@/lib/admin-contributions':{isTestSubject:subject=>subject==='owner'||subject==='invite:layout-test-only'},'@/lib/file-fingerprint':fingerprints,'@/lib/active-submissions':{activeSubmissions:async()=> (kind,id) => !removed.has(`${kind}:${id}`)},'@/lib/maintenance':{maintenanceResponse:()=>null},'@/db':{getDb:()=>({select:()=>({from:async table=>table===schema.targets?targets:table===schema.votes?votes:table===schema.listeningRuns?runs:owners})})},'@/db/schema':schema,'@/lib/preference-ranking':{rankPreferences},'@/lib/curated-tracks':{curatedTracks:[{title:base.songTitle,artist:base.songArtist,album:base.songAlbum,recordingId:base.recordingId}]}};
+const schema={targets:{},votes:{},listeningRuns:{},submissionOwners:{},earPracticeProfiles:{subjectId:"subject",username:"username",publicCredit:"publicCredit"}};
+let removed = new Set();let owners=[];let runs=[];let profiles=[];
+const deps={'drizzle-orm':{eq:(field,value)=>({field,value})},'@/lib/admin-contributions':{isTestSubject:subject=>subject==='owner'||subject==='invite:layout-test-only'},'@/lib/file-fingerprint':fingerprints,'@/lib/active-submissions':{activeSubmissions:async()=> (kind,id) => !removed.has(`${kind}:${id}`)},'@/lib/maintenance':{maintenanceResponse:()=>null},'@/db':{getDb:()=>({select:()=>({from:table=>table===schema.earPracticeProfiles?{where:async ({field,value})=>profiles.filter(profile=>profile[field]===value).map(({subject,username})=>({subject,username}))}:Promise.resolve(table===schema.targets?targets:table===schema.votes?votes:table===schema.listeningRuns?runs:owners)})})},'@/db/schema':schema,'@/lib/preference-ranking':{rankPreferences},'@/lib/curated-tracks':{curatedTracks:[{title:base.songTitle,artist:base.songArtist,album:base.songAlbum,recordingId:base.recordingId}]}};
 deps['@/lib/listening-protocol']=protocol;
 deps['@/lib/listening']={intervalStats,parseIntervals};
 deps['@/lib/autoeq-target-sources']={autoEqRankingTargets:[]};
@@ -76,6 +76,20 @@ owners=savedOwners;runs=savedRuns;
 votes.push({...base,id:'explicit-owner-id',winnerId:'a',loserId:'b',voterId:'owner'});assert.equal((await(await context.exports.GET()).json()).all.voteCount,baselineAdmin);
 owners=[...savedOwners,{recordKind:'vote',recordId:'explicit-owner-id',subjectId:'invite:verified-yinyangeq'}];assert.equal((await(await context.exports.GET()).json()).all.voteCount,baselineAdmin+1,'verified transfer uses the participant owner, preserving original browser field');votes.splice(0,votes.length,...savedVotes);owners=savedOwners;
 console.log('PASS admin-owned targets, linked runs/trials and unowned explicit admin IDs are excluded; verified participant transfers preserve historical source identifiers.');
+
+owners = [...savedOwners,{recordKind:'target',recordId:'a',subjectId:'private-owner-a'},{recordKind:'target',recordId:'b',subjectId:'private-owner-b'}];
+profiles = [{subject:'private-owner-a',username:'Public-Owl',publicCredit:1},{subject:'private-owner-b',username:'Private-Owl',publicCredit:0}];
+const credited = await (await context.exports.GET()).json();
+assert.equal(credited.all.rows.find(row=>row.id==='a').submittedBy,'Public-Owl');
+assert.equal(credited.all.rows.find(row=>row.id==='b').submittedBy,undefined);
+assert.ok(!JSON.stringify(credited).includes('Private-Owl'));
+assert.ok(!JSON.stringify(credited).includes('private-owner-'));
+assert.equal(credited.all.rows.find(row=>row.id==='a').creator,'Test','Original source attribution is preserved');
+profiles[0].publicCredit=0;
+assert.ok(!JSON.stringify(await (await context.exports.GET()).json()).includes('Public-Owl'));
+owners = savedOwners; profiles = [];
+console.log('PASS selected public target attribution, unlinking, and private profile protection.');
+
 const beforeTest=(await(await context.exports.GET()).json()).all.voteCount;
 votes.push({...base,id:'layout-test-vote',voterId:'layout-browser',winnerId:'a',loserId:'b'});
 owners=[...savedOwners,{recordKind:'vote',recordId:'layout-test-vote',subjectId:'invite:layout-test-only'}];

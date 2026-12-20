@@ -10,7 +10,8 @@ function load(file, imports = {}, nodeEnv = "development") {
   vm.runInNewContext(code, { module: fixtureModule, exports: fixtureModule.exports, require: id => { if (id in imports) return imports[id]; throw Error(`Unexpected import: ${id}`); }, Response, Set, Date, process: {env:{NODE_ENV:nodeEnv}} });
   return fixtureModule.exports;
 }
-const { rankMusic, musicCommunityRank, musicRotation, musicReview, playbackGain, playbackTarget, ownDownvotes, withoutOwnDownvotes, rememberedMusicChoices } = load('site/lib/music-preferences.ts');
+const { musicVoteOrder, musicVoteLabel, musicRankScore, rankMusic, musicCommunityRank, musicRotation, musicReview, playbackGain, playbackTarget, ownDownvotes, withoutOwnDownvotes, rememberedMusicChoices } = load('site/lib/music-preferences.ts');
+assert.deepEqual(["pass", null, "keep"].sort((a,b)=>musicVoteOrder(a)-musicVoteOrder(b)).map(musicVoteLabel),["Upvoted","Unrated","Downvoted"]);
 const json = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
 const catalogImports = Object.fromEntries(['permission-music','listening-pool-original-audio','music-candidates','shantae-cc-tracks','shantae-audio','listening-pool-local','listening-pool-measurements'].map(name=>['@/data/'+name+'.json',json('site/data/'+name+'.json')]));
 const catalog = load('site/lib/music-catalog.ts',catalogImports);
@@ -192,3 +193,16 @@ const request = (choice,trackUrl = tracks[0].url) => new Request('http://localho
   assert.deepEqual((await (await endpoint.GET()).json()).mine, {});
   console.log('Listening pool passed: all 224 versions vote/replace/undo; 217 families per cycle; 100 exact seeded vote-invariance comparisons; 1000-cycle coverage of every version; 49/50 distinct-account review boundary, independent masters, privacy and signed-out rejection.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
+
+const scores = {early:{keep:2,pass:0}, established:{keep:70,pass:30}, allDown:{keep:0,pass:18}};
+assert.ok(Math.abs(musicRankScore(scores.early) - 0.34237) < 0.00001);
+assert.ok(Math.abs(musicRankScore(scores.established) - 0.60415) < 0.00001);
+assert.equal(musicRankScore(scores.allDown),0);
+assert.equal(musicRankScore({keep:0,pass:0}),0);
+const mixed = ['early','unratedZ','unratedA','allDown','established'].map(url=>({url}));
+assert.deepEqual(Array.from(rankMusic(mixed,scores), t=>t.url),['established','early','allDown','unratedZ','unratedA']);
+assert.equal(musicCommunityRank(mixed,scores,'established').position,1);
+assert.equal(musicCommunityRank(mixed,scores,'early').total,3);
+assert.equal(musicCommunityRank(mixed,scores,'unratedA'),null);
+assert.equal(mixed[0].url,'early');
+console.log('PASS Wilson lower bounds, early votes, negative-only results, unranked order and immutable input.');

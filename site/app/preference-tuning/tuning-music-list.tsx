@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import MusicList, { type MusicRow } from "@/components/music-list";
 import { listeningPool } from "@/lib/music-catalog";
 import { useOwnMusic } from "@/lib/use-own-music";
@@ -10,7 +10,7 @@ export default function TuningMusicList({ playingName, libraryIndex, onLibrary, 
 }) {
   const { own, add } = useOwnMusic();
   const [file, setFile] = useState<File | null>(null);
-  const rows: MusicRow[] = [...own.map(row => ({ ...row, own: true })), ...listeningPool];
+  const rows = useMemo<MusicRow[]>(() => [...own.map(row => ({ ...row, own: true })), ...listeningPool], [own]);
   // The player may have moved on to a library or folder song since this file was picked.
   const mine = libraryIndex < 0 && file && file.name === playingName ? own.findIndex(row => row.file === file) : -1;
   function play(next: File) { setFile(next); onFile(next); }

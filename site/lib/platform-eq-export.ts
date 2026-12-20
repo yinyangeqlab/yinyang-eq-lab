@@ -37,7 +37,7 @@ type ExportSelection = {
   contents: ExportContents;
   destination: ExportDestination;
   model: QudelixModel;
-  fit?: FinalizedVariant;
+  fit?: FinalizedVariant | Pick<FinalizedVariant, "filters" | "preamp">;
   match?: ChannelMatchPreset;
   mainLimit: number;
 };
@@ -220,7 +220,23 @@ function qudelixText(stages: [Stage] | Stereo, slots: number, model: QudelixMode
   return lines.join("\r\n") + "\r\n";
 }
 
+// Export tables and downloads repeatedly scan the same filters at the same rates.
+// Cache only the zero-preamp response; preamps and the clipping reserve are applied separately.
+const peakCache = new Map<string, number>();
+const PEAK_CACHE_LIMIT = 256;
 function peakDb(filters: PeqFilter[], rate: number) {
+  const key = JSON.stringify([rate, filters.map(({type, hz, gain, q}) => [type ?? "PK", hz, gain, q])]);
+  const cached = peakCache.get(key);
+  if (cached !== undefined) return cached;
+  const peak = scanPeakDb(filters, rate);
+  if (Number.isFinite(peak)) {
+    peakCache.set(key, peak);
+    if (peakCache.size > PEAK_CACHE_LIMIT) peakCache.delete(peakCache.keys().next().value!);
+  }
+  return peak;
+}
+
+function scanPeakDb(filters: PeqFilter[], rate: number) {
   const coeffs = filters.filter(filter => filter.gain !== 0).map(filter => peqCoefficients(filter, rate));
   if (!coeffs.length) return 0;
   function level(hz: number) {
@@ -342,7 +358,7 @@ export function buildPlatformEq(selection: ExportSelection, basename: string) {
     case "txt":
     case "easyeffects": {
       const variant = { ...fit!, preamp: main!.preampDb };
-      files = destination === "txt" ? [file(".txt", exportPeq(variant))] : [file("-easyeffects.txt", exportEasyEffects(variant))];
+      files = !("bands" in variant) ? [file(destination === "txt" ? ".txt" : "-easyeffects.txt", apoText(main))] : destination === "txt" ? [file(".txt", exportPeq(variant))] : [file("-easyeffects.txt", exportEasyEffects(variant))];
       break;
     }
     case "equalizerapo":

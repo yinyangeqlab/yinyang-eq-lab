@@ -1,10 +1,12 @@
 "use client";
+import JukeboxButton from "@/components/jukebox-button";
 
 import { PERSONAL_AREA_TITLE } from "@/lib/personal-area";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AudioLines, Save, SlidersHorizontal, Trash2 } from "lucide-react";
 import BeforeYouListen from "@/components/before-you-listen";
+import MusicPreview from "@/components/music-preview";
 import PlayButton from "@/components/play-button";
 import MusicTrackPicker from "@/components/music-track-picker";
 import type { PeqFilter } from "@/lib/autoeq";
@@ -20,7 +22,7 @@ import { EarTuningAudio, EAR_ADJUSTMENT_LIMIT, EAR_LOW_HZ, EAR_HIGH_HZ, EAR_SWEE
 import { DEFAULT_FITTER } from "@/lib/fitter-settings";
 import type { HeadphoneMeasurement } from "@/lib/measurement";
 import { listeningPool } from "@/lib/music-catalog";
-import { LIBRARY_EQ_FILTER_LIMIT, libraryEqPreamp, readLibraryEqs, saveLibraryEq, type LibraryEq } from "@/lib/music-library-eq";
+import { LIBRARY_EQ_FILTER_LIMIT, libraryEqPreamp, loadLibraryEqs, saveLibraryEq, type LibraryEq } from "@/lib/music-library-eq";
 import FrequencyNavigator from "./frequency-navigator";
 import EarTuningGuide from "./guide";
 import PeakDipIcon from "./peak-dip-icon";
@@ -85,7 +87,7 @@ export default function EarTuningPage() {
   const [adjustments, setAdjustments] = useState<Adjustment[]>([]);
   const [selectedAdjustment, setSelectedAdjustment] = useState<string>();
   const [songIndex, setSongIndex] = useState(-1);
-  const [localSong, setLocalSong] = useState<{ url: string; title: string } | null>(null);
+  const [localSong, setLocalSong] = useState<{ url: string; title: string; file: File } | null>(null);
   const [mode, setMode] = useState<ReferenceMode>("manual");
   const [presets, setPresets] = useState<LibraryEq[]>([]);
   const [selectedPreset, setSelectedPreset] = useState<LibraryEq>();
@@ -100,7 +102,7 @@ export default function EarTuningPage() {
   const [message, setMessage] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
   const playIntent = useRef(0);
-  const chosenSong = localSong ?? (songIndex >= 0 ? { url: listeningPool[songIndex]?.fileUrl, title: listeningPool[songIndex]?.title } : null);
+  const chosenSong = localSong ?? (songIndex >= 0 ? { url: listeningPool[songIndex]?.fileUrl, catalogUrl: listeningPool[songIndex]?.url, title: listeningPool[songIndex]?.title } : null);
   const measurement = measurements.find(row => row.id === measurementId);
   const selectedTarget = targets.find(row => row.id === targetId) ?? flat;
   const sourceCurves = useAutoEqSourceCurves(mode === "target" ? [targetId] : []);
@@ -149,12 +151,14 @@ export default function EarTuningPage() {
   }, []);
 
   useEffect(() => {
-    const refresh = () => setPresets(readLibraryEqs());
+    let cancel: (() => void) | undefined;
+    const refresh = () => { cancel?.(); cancel = loadLibraryEqs(setPresets); };
     refresh();
     window.addEventListener("library-eqs-changed", refresh);
     window.addEventListener("storage", refresh);
     window.addEventListener("yinyang-data-changed", refresh);
     return () => {
+      cancel?.();
       window.removeEventListener("library-eqs-changed", refresh);
       window.removeEventListener("storage", refresh);
       window.removeEventListener("yinyang-data-changed", refresh);
@@ -341,7 +345,7 @@ export default function EarTuningPage() {
     stop();
     if (fileUrl.current) URL.revokeObjectURL(fileUrl.current);
     fileUrl.current = URL.createObjectURL(file);
-    setLocalSong({ url: fileUrl.current, title: file.name });
+    setLocalSong({ url: fileUrl.current, title: file.name, file });
     setSongIndex(-1);
     setMessage("");
   }
@@ -476,7 +480,11 @@ export default function EarTuningPage() {
       </div>
       <p>{stimuli.find(item => item.id === signal)?.help} Start with a low listening level.</p>
       {signal === "music" && <div className="ear-music">
-        <div className="ear-music-search"><span>Find a song in the library</span><MusicTrackPicker tracks={listeningPool} selectedIndex={songIndex} onSelect={index => {
+        <div className="ear-music-search"><JukeboxButton selectedFile={localSong?.file} selectedUrl={listeningPool[songIndex]?.url} onPick={song=>{
+          if(song.file){chooseFile(song.file);return;}
+          stop();if(fileUrl.current)URL.revokeObjectURL(fileUrl.current);
+          fileUrl.current="";setSongIndex(song.index);setLocalSong(null);setMessage("");
+        }}/><MusicTrackPicker tracks={listeningPool} selectedIndex={songIndex} onSelect={index => {
           stop();
           if (fileUrl.current) URL.revokeObjectURL(fileUrl.current);
           fileUrl.current = "";
@@ -486,7 +494,7 @@ export default function EarTuningPage() {
           chooseFile(event.target.files?.[0]);
           event.target.value = "";
         }}/></label>
-        {chosenSong?.title && <small>Selected audio · {chosenSong.title}</small>}
+        {chosenSong?.title && <MusicPreview key={chosenSong.url} song={{ ...chosenSong, artist: localSong ? "" : listeningPool[songIndex]?.artist ?? "" }} audio={audio} playing={playing} onSeek={seconds => { if (audio.current) audio.current.currentTime = seconds; }}/>}
         <p>Your file stays on this device.</p>
       </div>}
       <audio ref={audio} src={chosenSong?.url} crossOrigin="anonymous" preload="none" onError={() => {

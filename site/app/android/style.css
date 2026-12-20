@@ -80,8 +80,8 @@
   gap: 24px clamp(32px, 5vw, 64px); margin-top: clamp(28px,5vw,56px);
   padding: clamp(24px,4vw,40px) 0; border-block: 1px solid var(--page-line); scroll-margin-top: 1rem;
 }
-.phone-eq h2 { display:flex; align-items:center; gap:10px; margin-bottom: 12px; font-size: clamp(1.85rem,3.25vw,3rem); line-height: 1.08; letter-spacing: -.033em; }
-.phone-eq h2 img { flex:none; width:48px; height:48px; }
+.phone-eq :is(h1,h2) { display:flex; align-items:center; gap:10px; margin-bottom: 12px; font-size: clamp(1.85rem,3.25vw,3rem); line-height: 1.08; letter-spacing: -.033em; }
+.phone-eq :is(h1,h2) img { flex:none; width:48px; height:48px; }
 .phone-eq p, .phone-eq li { color: var(--page-muted); font-size: 1rem; line-height: 1.55; max-width: 56ch; }
 .phone-eq .companion-download { margin: 18px 0 8px; }
 .phone-eq #phone-eq-requirements, .phone-eq .phone-eq-credits { font-size: .875rem; }
@@ -197,3 +197,5 @@
   .companion-trailer[data-format="landscape"] video { max-width: calc(177.78svh - 43px); }
   .companion-trailer[data-format="portrait"] video { max-width: calc(56.25svh - 14px); }
 }
+
+.phone-eq-landing .phone-eq { margin-top: 0; border-top: 0; padding-top: 0; }

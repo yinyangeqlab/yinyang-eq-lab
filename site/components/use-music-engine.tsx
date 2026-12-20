@@ -977,7 +977,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
       finally { if (hashSerial === hashSerialRef.current) setHashing(false); }
     })();
   }
-  async function chooseRandomSample(choice = sampleChoice, autoPlay = false): Promise<boolean> {
+  async function chooseRandomSample(choice = sampleChoice, autoPlay = false, requestedUrl?:string): Promise<boolean> {
     if (testModeRef.current === "open" && openMusicSourceRef.current === "own" && !samplesRef.current.length) {
       setChooserOpen(true);setSourceError("Choose a stereo song or folder from your device first.");
       return false;
@@ -1012,6 +1012,14 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
         if (queue.length > 1 && queue[queue.length - 1] === curatedIndexRef.current) [queue[0], queue[queue.length - 1]] = [queue[queue.length - 1], queue[0]];
         curatedQueueRef.current = queue;
       }
+      if(requestedUrl && mode==="open" && !fixedReferenceProtocol){
+        const requested=curatedMusic.findIndex(track=>track.url===requestedUrl);
+        if(requested<0 || excluded.has(requestedUrl) || (included && !included.has(requestedUrl))){
+          setSourceError("This recording is outside the eligible selection. Choose another song.");return false;
+        }
+        curatedQueueRef.current=curatedQueueRef.current.filter(i=>i!==requested);
+        curatedQueueRef.current.push(requested);
+      }
       const index = curatedQueueRef.current.pop()!;
       const track = curatedMusic[index];
       if(testModeRef.current==="open")setOpenMusicSource("pool");
@@ -1045,7 +1053,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
       setAudioReady(false);
       if (audioRef.current) { audioRef.current.src = streamUrl; audioRef.current.load(); }
       curatedIndexRef.current = index;
-      setSampleStatus(`${musicDisplayTitle(track.title)} · ${track.versionLabel || "original recording"}`);
+      setSampleStatus(`${musicDisplayTitle(track.title, track.url)} · ${track.versionLabel || "original recording"}`);
       if (autoPlay) startPlayback(true);
       // Long recordings keep streaming from native source measurements and peaks.
       // Decoding a 40-minute file into PCM can exhaust mobile browser memory.

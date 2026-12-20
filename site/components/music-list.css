@@ -1,8 +1,6 @@
 /* The shared music list: chosen song, search, sorting, views, the listener's own files and the A to Z strip. */
 .yy-music { display: grid; gap: var(--yy-space-4); min-width: 0; }
 .yy-music h2 { margin: 0; font-size: var(--yy-text-lg); }
-.yy-cover { flex: none; display: block; border-radius: var(--yy-radius-sm); object-fit: cover; }
-.yy-cover-blank { display: grid; place-items: center; color: #fff; font-weight: 700; line-height: 1; background: linear-gradient(135deg, oklch(.56 .15 var(--gt-hue)), oklch(.4 .12 calc(var(--gt-hue) + 70))); }
 .yy-music-now { display: flex; align-items: center; gap: var(--yy-space-4); min-width: 0; }
 .yy-music-now .yy-cover { box-shadow: 0 6px 22px rgb(0 0 0 / .35); }
 .yy-music-now p { display: grid; gap: 2px; margin: 0; min-width: 0; }

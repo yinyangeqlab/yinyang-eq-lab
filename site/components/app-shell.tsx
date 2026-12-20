@@ -1,8 +1,9 @@
 "use client";
-// The site shell: a top bar with four sections (bottom tabs on phones) and, under it, the pages of the
+// The site shell: a top bar with Home and five sections (bottom tabs on phones) and, under it, the pages of the
 // current section. It replaces the sidebar shell (the old alpha-shell). Pages that have not been rebuilt yet
 // still expect the old wrapper classes, so the content keeps them.
-import { Headphones, Library, SlidersHorizontal, UserRound, type LucideIcon } from "lucide-react";
+import AndroidMark from "@/components/android-mark";
+import { Headphones, House, Library, SlidersHorizontal, UserRound, type LucideIcon } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import AccountAutoSync from "@/components/account-auto-sync";
@@ -15,7 +16,7 @@ import { revealCurrent } from "@/lib/reveal-current";
 import { SITE_TABS, siteTabFor, type SiteTabId } from "@/lib/site-nav";
 import { TUNE_TAB_ICONS } from "@/components/tune-tab-icons";
 
-const icons: Record<SiteTabId, LucideIcon> = { listen: Headphones, tune: SlidersHorizontal, library: Library, you: UserRound };
+const icons: Record<SiteTabId, LucideIcon | typeof AndroidMark> = { android: AndroidMark, listen: Headphones, tune: SlidersHorizontal, library: Library, you: UserRound };
 
 /** Renders `children` with the current query string. It is read during render, so the server's HTML already
  *  marks the right section and page (an effect would leave the first paint pointing at the wrong one). */
@@ -64,13 +65,19 @@ export default function AppShell({ children, helpControl, helpPanel, privateComp
   useEffect(() => {
     const update = () => setModalOpen([...document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]')].some(element => element.getClientRects().length > 0));
     update();
-    const observer = new MutationObserver(update);
-    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "open", "class", "style"] });
+    const observer = new MutationObserver(records => {
+      // Waveform overlays update every animation frame and cannot open or hide a dialog.
+      if (records.some(record => record.attributeName !== "style" ||
+        !(record.target instanceof Element && record.target.matches(".waveform-playhead, .waveform-played-layer")))) update();
+    });
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "open", "class", "style", "role", "aria-modal"] });
     return () => observer.disconnect();
   }, []);
 
   // Plain links: every section loads fresh, so a player never keeps running behind another page.
   const tabs = (className: string, label: string, search: string) => { const active = siteTabFor(pathname, search); return <nav className={className} aria-label={label} inert={modalOpen}>
+    {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Home must unload the current audio graph like the other section links. */}
+    {className === "yy-tabs" && <a href="/" data-tab="home" aria-current={pathname === "/" ? "page" : undefined}><House size={22} aria-hidden="true"/><span>Home</span></a>}
     {SITE_TABS.map(tab => { const Icon = icons[tab.id]; return <a key={tab.id} data-tab={tab.id} href={tab.href} aria-current={active === tab.id ? "page" : undefined}><Icon size={22} aria-hidden="true"/><span>{tab.label}</span></a>; })}
   </nav>; };
   const subnav = (search: string) => { const section = SITE_TABS.find(tab => tab.id === siteTabFor(pathname, search)); return section && section.items.length > 0 && <nav className="yy-subnav" ref={revealCurrent} aria-label={`${section.label} pages`}>

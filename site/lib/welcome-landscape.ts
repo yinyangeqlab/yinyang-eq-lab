@@ -432,7 +432,7 @@ export function createLandscapeRenderer(
     panorama?: boolean;
   } = {},
 ): LandscapeRenderer | null {
-  const gl = canvas.getContext("webgl", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "low-power", preserveDrawingBuffer: false });
+  const gl = canvas.getContext("webgl", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "low-power", failIfMajorPerformanceCaveat: true, preserveDrawingBuffer: false });
   if (!gl) return null;
   const shaders: WebGLShader[] = [];
   let program: WebGLProgram | null = null, buffer: WebGLBuffer | null = null, texture: WebGLTexture | null = null;

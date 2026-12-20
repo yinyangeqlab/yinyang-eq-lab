@@ -30,7 +30,7 @@ assert.ok(readFileSync('site/components/data-choices-editor.tsx','utf8').include
 assert.ok(readFileSync('site/components/community-sharing.tsx','utf8').includes('returnTo={returnTo}'));
 
 // The invite line after finished Blind and Personal results.
-const parts=load('site/components/listen/listen-parts.tsx',{'lucide-react':{Check:()=>null,Lock:()=>null},'@/components/target-curve':{default:()=>null},'@/lib/graph-theme':{graphColor:()=>''},'@/components/kit':{Button:()=>null,Surface:()=>null},'@/lib/site-nav':{listenHref:()=>'',LISTEN_MODES:[]}});
+const parts=load('site/components/listen/listen-parts.tsx',{'lucide-react':{Check:()=>null,Lock:()=>null},'@/components/target-curve':{default:()=>null},'@/components/listener-name':load('site/components/listener-name.tsx',{'@/lib/browser-data':{notifySharingChoicesChanged(){}}}),'@/lib/graph-theme':{graphColor:()=>''},'@/components/kit':{Button:()=>null,Surface:()=>null},'@/lib/site-nav':{listenHref:()=>'',LISTEN_MODES:[]}});
 const invite=renderToStaticMarkup(React.createElement(parts.CommunityInvite));
 assert.ok(invite.includes('href="/community-preferences"')&&invite.includes('Try ten blind checks on your own headphones'),invite);
 const blind=readFileSync('site/components/listen/blind-open-listen.tsx','utf8'),personal=readFileSync('site/components/listen/personal-listen.tsx','utf8');

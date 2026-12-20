@@ -22,12 +22,13 @@ function renderPage(content, status = 200, refresh = false, invites = true) {
   const nonce=token();
   // Keep same-origin form Origin headers usable for CSRF checks. A no-referrer
   // policy made Chromium submit these navigation POSTs with Origin: null.
-  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">${refresh ? '<meta http-equiv="refresh" content="10">' : ""}<title>Link a browser | YinYang EQ</title><script nonce="${nonce}">try{if(JSON.parse(localStorage.getItem("yinyang-display-preferences")||"{}").siteTheme==="light")document.documentElement.dataset.siteTheme="light"}catch{}</script><style>
+  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">${refresh ? '<meta http-equiv="refresh" content="10">' : ""}<title>Link a browser | YinYang EQ</title><script nonce="${nonce}">try{const t=JSON.parse(localStorage.getItem("yinyang-display-preferences")||"{}").siteTheme;if(t==="light"||t==="mono")document.documentElement.dataset.siteTheme=t}catch{}</script><style>
   /* The theme kit's colours, type and shapes (site/components/kit/theme.css), inlined: this page allows only inline styles. */
   @font-face{font-family:"YinYang UI";src:url("/sample-assets/Barlow-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
   @font-face{font-family:"YinYang UI";src:url("/sample-assets/Barlow-SemiBold.ttf") format("truetype");font-weight:600 800;font-display:swap}
   :root{color-scheme:dark;--bg:#090b10;--surface:rgb(255 255 255/.055);--line:rgb(255 255 255/.11);--line-strong:rgb(255 255 255/.2);--field:#141821;--text:#f1f3f7;--dim:#a8afbd;--accent:#8ee6d4;--accent-ink:#06231d;--warn:#e0b45c;--warn-soft:rgb(224 180 92/.1);--danger:#ff8a8a;--danger-soft:rgb(255 138 138/.08)}
   html[data-site-theme=light]{color-scheme:light;--bg:#f3f5f8;--surface:rgb(255 255 255/.86);--line:rgb(16 24 40/.12);--line-strong:rgb(16 24 40/.24);--field:#fff;--text:#131722;--dim:#4a5262;--accent:#0f7a66;--accent-ink:#fff;--warn:#8a5a00;--warn-soft:#fff6e0;--danger:#b42318;--danger-soft:#fdecea}
+  html[data-site-theme=mono]{filter:grayscale(1)}
   html{background:var(--bg);color:var(--text)}
   body{margin:0;font:16px/1.55 "YinYang UI","Barlow",system-ui,sans-serif}
   main{width:min(calc(100% - 32px),38rem);margin:clamp(1rem,6vh,4rem) auto 4rem}

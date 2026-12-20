@@ -21,7 +21,7 @@ const TOPICS: Topic[] = [
       ["Stock headphones", "Hear your headphones directly and apply only your own edits. You can keep the exact filters without selecting a measurement."],
       ["Headphone measurement", "Pick In-Ear or Over-Ear, search the catalog for your model and select a measurement. It is copied into this browser so the lab can fit the target to your headphones. Switching between In-Ear and Over-Ear clears the selected measurement."],
       ["Upload, edit, delete, clear", "The upload button opens the measurement editor for your own measurement file. Close measurement editor puts it away. Measurements you have added stay listed in this browser, where you can select, edit or delete them. Clearing the selection keeps the saved measurements. Choose Stock headphones to listen and tune without a measurement."],
-      ["Target", "Search by target name or source, then choose a result from the list below the field. Use Sort to order the results by global rank or name. With a measurement chosen, the lab makes an AutoEQ that brings your headphones to that target, and that is the sound you start from. Target playback pauses until the selected measurement and its fit are ready."],
+      ["Target", "Search by target name or source, then choose a result from the list below the field. Sort A–Z or Z–A, by community rank, or by personal rank from your latest saved tournament for these headphones. If none matches, the latest available tournament is shown. With a measurement chosen, the lab makes an AutoEQ that brings your headphones to that target, and that is the sound you start from. Target playback pauses until the selected measurement and its fit are ready."],
       ["Import", "Imports a CSV or TXT target and keeps its curve in this browser. Reimport the original file if the browser no longer has it."],
       ["Saved EQ", `Starts from an EQ saved in ${PERSONAL_AREA_TITLE}. Its stored filters are the sound you start from, and your adjustments are added on top. If the EQ is linked to a headphone measurement kept in this browser, that measurement is selected for you. If the linked measurement is missing, the saved filters still play. The headphone curves need a linked measurement.`],
       ["Switching starting sounds", "Each mode keeps its own adjustments. Switching mode, or choosing a different saved EQ, clears Undo and Redo. A newly chosen saved EQ starts with all adjustments at zero."],
@@ -63,13 +63,13 @@ const TOPICS: Topic[] = [
       ["AutoEQ", "Plays the AutoEQ without your adjustments, at the same place in the music. With a saved EQ this button reads Saved EQ, and with stock headphones it reads Original. Your adjustments becomes available once you have changed something. Making an edit switches back to it."],
       ["Match loudness", "Open Music to find this button beside the volume. Turns the louder sounds down to the level of the quietest one among AutoEQ, Your adjustments and your snapshots, so a level difference does not pass for a better sound. The estimate comes from the music that is playing and needs about a second of it. It never makes anything louder, never changes your tuning, the graph or exports, and starts again when the track, loop or starting sound changes."],
       ["No EQ", "Bypasses the AutoEQ or saved EQ and your adjustments. Channel match and playback dynamics have their own controls. Choose AutoEQ or Your adjustments to hear the EQ again."],
-      ["Channel match on / off", "In Save, under Channel match. Applies the left and right balance correction for your headphones, from paired measurements or an uploaded preset. It is unavailable when the selected headphones have no channel match."],
-      ["Compare Channel Match fits", "In Save, open Channel match, then Compare Channel Match fits. Recommended starts with the closest left/right fit. It accepts a small increase in mismatch only when the correction saves at least 1.5 dB of peak boost. You can also select lowest RMS error, lowest peak boost, or lowest combined score for parametric downloads. Quick AutoEQ uses Recommended automatically."],
-      ["Channel match downloads", "In Save, under Channel match. Download EQ TXT (IIR) gives editable left and right parametric EQ settings. For an automatic match it approximates the correction. Download WAV (FIR) gives a 48 kHz stereo impulse to load into a convolver, which applies the channel correction and adds about 85 ms of delay. Saved channel matches links to the ones you have kept."],
+      ["Channel match on / off", "In Save & export, under Channel match. Applies the left and right balance correction for your headphones, from paired measurements or an uploaded preset. It is unavailable when the selected headphones have no channel match."],
+      ["Compare Channel Match fits", "In Save & export, open Channel match, then Compare Channel Match fits. Recommended starts with the closest left/right fit. It accepts a small increase in mismatch only when the correction saves at least 1.5 dB of peak boost. You can also select lowest RMS error, lowest peak boost, or lowest combined score for parametric downloads. Quick AutoEQ uses Recommended automatically."],
+      ["Channel match downloads", "In Save & export, under Channel match. Download EQ TXT (IIR) gives editable left and right parametric EQ settings. For an automatic match it approximates the correction. Download WAV (FIR) gives a 48 kHz stereo impulse to load into a convolver, which applies the channel correction and adds about 85 ms of delay. Saved channel matches links to the ones you have kept."],
     ],
   },
   {
-    id: "snapshots", title: "Snapshots", where: "Save, on the right",
+    id: "snapshots", title: "Snapshots", where: "Save & export",
     rows: [
       ["What a snapshot is", "A copy of your current adjustments, kept so you can carry on editing and still listen to that version again. Saving one changes nothing in your tuning or its Undo history."],
       ["Save tuning snapshot", "Saves into the next free slot, from A through C. When all three are in use, replace or remove a snapshot to save another."],
@@ -150,7 +150,7 @@ const TOPICS: Topic[] = [
     ],
   },
   {
-    id: "fit", title: "Advanced EQ settings", where: "Save, on the right",
+    id: "fit", title: "Advanced EQ settings", where: "Save & export",
     rows: [
       ["The line above it", "Names the fit in use for the AutoEQ. “Preparing fit” means a new fit is being calculated. Press Play when it is ready. With a saved EQ it describes the stored filters instead, and nothing can be changed."],
       ["Method", "How the headphone EQ for a target is calculated. Fixed bands keeps filters at set frequencies and fits their gains: predictable and easy to enter by hand. Movable bands also places each filter’s frequency and width where it helps most, so the same number of bands follows the target more closely. The PEQdB bounded optimizer searches frequency, gain and Q together within limits that keep the filters practical for real equalizers."],
@@ -159,7 +159,7 @@ const TOPICS: Topic[] = [
     ],
   },
   {
-    id: "export", title: "Making, saving and downloading EQ settings", where: "Save on the right, and Export on the left with a target",
+    id: "export", title: "Making, saving and downloading EQ settings", where: "Save & export",
     rows: [
       ["Save this EQ / Download EQ TXT", "Keeps the AutoEQ and your adjustments together. Return from a snapshot or the AutoEQ before saving. When channel matching is on, save to your collection or download both the Equalizer APO TXT and matching WAV into the same folder."],
       ["Kept as you go", "Each starting mode keeps a separate draft in this browser."],
@@ -205,8 +205,8 @@ const STEPS: [LucideIcon, string, string][] = [
   [Play, "Press Play", "A library song starts. Open Music to pick another song or use your own files."],
   [CircleDot, "Shape the sound", "Drag the dot on the Wheel. Sliders change one part at a time, and Filters take exact values."],
   [ArrowLeftRight, "Compare", "Switch between AutoEQ and Your adjustments at the top. Loop, in Music, repeats the same few seconds."],
-  [Bookmark, "Keep versions", "Open Save and press Save tuning snapshot whenever you like what you hear. Undo takes back any step."],
-  [Download, "Save or download", "In Save, choose Save this EQ or Download EQ TXT."],
+  [Bookmark, "Keep versions", "Open Save & export and press Save tuning snapshot whenever you like what you hear. Undo takes back any step."],
+  [Download, "Save or download", "In Save & export, choose Save this EQ or Download EQ TXT."],
 ];
 
 export default function TuningGuide({ topic }: { topic?: GuideTopic | null }) {

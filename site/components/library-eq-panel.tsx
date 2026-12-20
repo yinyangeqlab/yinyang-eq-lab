@@ -17,7 +17,7 @@ import { useFitterSettings } from "@/lib/use-fitter-settings";
 import FitterControls from "@/components/fitter-controls";
 import { fitterLabel } from "@/lib/fitter-settings";
 import { blindEqHref } from "@/lib/blind-eq";
-import { measurementChannelMatch, removeLibraryEq, readLibraryEqs, saveLibraryEq, type LibraryEq } from "@/lib/music-library-eq";
+import { measurementChannelMatch, removeLibraryEq, loadLibraryEqs, readLibraryEqs, saveLibraryEq, type LibraryEq } from "@/lib/music-library-eq";
 
 type Target = { id: string; name: string; creator: string; points: Point[] };
 const flat: Target = { id: "flat", name: "Flat reference", creator: "Reference", points: [[20, 0], [20000, 0]] };
@@ -49,8 +49,13 @@ export default function LibraryEqPanel({ onChange }: { onChange: (eq: LibraryEq 
   useEffect(() => () => { fitRequest.current?.abort(); }, [fitKey, soundMode]);
 
   useEffect(() => {
+    let cancel: (() => void) | undefined;
     const refresh = () => {
-      const next = readLibraryEqs(); setPresets(next); setSelectedId(id => next.some(eq => eq.id === id) ? id : "");
+      cancel?.();
+      cancel = loadLibraryEqs(next => {
+        setPresets(next);
+        setSelectedId(id => next.some(eq => eq.id === id) ? id : "");
+      });
       try { const rows = JSON.parse(localStorage.getItem("target-lab-measurements") || "[]"); if (Array.isArray(rows)) setMeasurements(rows); } catch {}
     };
     refresh();
@@ -64,7 +69,7 @@ export default function LibraryEqPanel({ onChange }: { onChange: (eq: LibraryEq 
       try { privateRows = JSON.parse(localStorage.getItem("target-lab-private-targets") || "[]"); } catch {}
       setTargets([flat, ...rows, ...privateRows].filter(row => Array.isArray(row.points) && row.points.length >= 2));
     }).catch(() => setMessage("Shared targets are unavailable; saved EQs and the flat reference still work."));
-    return () => { window.removeEventListener("library-eqs-changed", refresh); window.removeEventListener("storage", refresh); window.removeEventListener("yinyang-data-changed", refresh); };
+    return () => { cancel?.(); window.removeEventListener("library-eqs-changed", refresh); window.removeEventListener("storage", refresh); window.removeEventListener("yinyang-data-changed", refresh); };
   }, []);
   const activeEq = useMemo(() => soundMode === "target" ? generated?.key === fitKey ? presets.find(item => item.id === generated.eq.id) : undefined : presets.find(item => item.id === selectedId), [soundMode, generated, fitKey, presets, selectedId]);
   useEffect(() => { onChange(activeEq ? { ...activeEq, filters: enabled ? activeEq.filters : [], channelMatch: matchEnabled ? activeEq.channelMatch : undefined } : null); }, [enabled, matchEnabled, activeEq, onChange]);

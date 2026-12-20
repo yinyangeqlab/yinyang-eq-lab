@@ -152,7 +152,7 @@ export const helpTopics: readonly HelpTopic[] = [
   {
     id: "make-eq", title: "Make, save or download EQ settings", href: tuning, targets: [".pt-finalize-button", ".pt-sound-bar"],
     terms: "download eq; export eq to device; how do i get this eq onto my device; make my eq; generate eq; save eq preset; equalizer apo peace; export easyeffects; qudelix 5k; make eq button unavailable; no eq results; peq txt export",
-    steps: ["The quickest way is Quick AutoEQ in Tune: choose your headphones and a sound, select Generate AutoEQ, then Save and download. To adjust the sound first, open Export in Advanced tuning and select Generate My EQ. In EQ results, pick a fitting to listen to, save, or download for a compatible app.", "For Peace or Equalizer APO, download the Equalizer APO TXT, which includes the preamp. EasyEffects can also import that file. For YYEQ 5K, save the EQ and refresh Sync in the app. On Android, YYEQ PhoneEQ opens it straight from the browser."],
+    steps: ["The quickest way is Quick AutoEQ in Tune: choose your headphones and a sound, select Generate AutoEQ, then Save and download. To adjust the sound first, open Save & export in Advanced tuning and select Generate My EQ. In EQ results, pick a fitting to listen to, save, or download for a compatible app.", "For Peace or Equalizer APO, download the Equalizer APO TXT, which includes the preamp. EasyEffects can also import that file. For YYEQ 5K, save the EQ and refresh Sync in the app. On Android, YYEQ PhoneEQ opens it straight from the browser."],
   },
   {
     id: "tuning-channels", title: "Use and export channel matching in Tuning", href: tuning, targets: ["#tuning-channel-match", ".pt-sound-bar"],
@@ -162,7 +162,7 @@ export const helpTopics: readonly HelpTopic[] = [
   {
     id: "curve-export", title: "Download the original or adjusted target curve", href: tuning, targets: [".pt-export-downloads", ".pt-sound-bar"],
     terms: "download target; export preference target; download original target; target csv txt; save target curve file; download adjusted curve; export frequency spl; target file download; actual points of the curve in spreadsheet; get the adjusted curve as a table",
-    steps: ["In Target mode, open Export and use Download original target for the starting curve or Download preference target for the adjusted curve. Choose CSV or TXT from its menu.", "For EQ filters you can load into a compatible player or device, use Generate My EQ with a headphone measurement."],
+    steps: ["In Target mode, open Save & export and use Download original target for the starting curve or Download preference target for the adjusted curve. Choose CSV or TXT from its menu.", "For EQ filters you can load into a compatible player or device, use Generate My EQ with a headphone measurement."],
   },
   {
     id: "saved-measurements", title: "See saved headphone measurements", href: "/shootout?tab=measurements", targets: ["#saved-measurements", ".alpha-collection-heading h1"],

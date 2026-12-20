@@ -1,8 +1,18 @@
-import {fitAutoEqAsync} from "./autoeq-client";
-import {collectEqCandidates} from "./eq-candidate-core";
-import type {Point} from "./curves";
-import type {HeadphoneMeasurement} from "./measurement";
+import { createAutoEqService, fitAutoEqAsync } from "./autoeq-client";
+import { collectEqCandidates } from "./eq-candidate-core";
+import type { Point } from "./curves";
+import type { HeadphoneMeasurement } from "./measurement";
 
-export function generateEqCandidates(raw:Point[], target:Point[], signal:AbortSignal, onProgress?:(count:number)=>void, headphoneType?:HeadphoneMeasurement["type"]) {
-  return collectEqCandidates(fitAutoEqAsync, raw, target, signal, onProgress, headphoneType, true);
+// Only the shared worker loads WASM. A second worker runs the longest Joint
+// Fit in parallel and releases its resources after the usual idle timeout.
+let helper: ReturnType<typeof createAutoEqService> | undefined;
+function parallelFit() {
+  if (typeof navigator === "undefined" || typeof Worker === "undefined") return;
+  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+  if (!(navigator.hardwareConcurrency >= 6) || (memory !== undefined && memory <= 4)) return;
+  return (helper ??= createAutoEqService()).fit;
+}
+
+export function generateEqCandidates(raw: Point[], target: Point[], signal: AbortSignal, onProgress?: (count: number) => void, headphoneType?: HeadphoneMeasurement["type"]) {
+  return collectEqCandidates(fitAutoEqAsync, raw, target, signal, onProgress, headphoneType, true, parallelFit());
 }

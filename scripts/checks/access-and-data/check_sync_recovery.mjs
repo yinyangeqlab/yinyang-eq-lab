@@ -333,9 +333,9 @@ assert.equal((await settings('finish-passkey', newBrowser, registerFields)).stat
 const { options: request } = await (await proof({ action: 'start-passkey' })).json();
 assert.ok(!request.allowCredentials?.length);
 assert.equal(request.userVerification, 'required');
-function assertion(flags, origin, handle) {
-  const data = clientData('webauthn.get', request.challenge, origin);
-  const auth = authenticator(flags, 1);
+function assertion(flags, origin, handle, options = request, counter = 1) {
+  const data = clientData('webauthn.get', options.challenge, origin);
+  const auth = authenticator(flags, counter);
   const signature = sign('sha256', Buffer.concat([auth, Buffer.from(hash(data), 'hex')]), pair.privateKey);
   return {
     id, rawId: id, type: 'public-key', clientExtensionResults: {},
@@ -353,6 +353,29 @@ const signed = assertion(0x05);
 assert.equal((await recoverWithPasskey(signed)).status, 200);
 assert.equal((await recoverWithPasskey(signed)).status, 403);
 assert.equal(sql.prepare('SELECT counter FROM sync_recovery_passkeys WHERE credential_id=?').get(id).counter, 1);
+
+const discoverable = fields => post(recover.POST, '/api/sync-recovery', { accept: true, ...fields });
+const { options: withoutId } = await (await discoverable({ action: 'start-passkey' })).json();
+assert.ok(!withoutId.allowCredentials?.length);
+assert.equal(withoutId.userVerification, 'required');
+const finishWithoutId = { action: 'finish-passkey', challenge: withoutId.challenge };
+const discoverableAssertion = assertion(0x05, base, undefined, withoutId, 2);
+assert.equal((await discoverable({ ...finishWithoutId, syncId, credential: discoverableAssertion })).status, 403, 'challenge scope must match');
+assert.equal((await discoverable({ ...finishWithoutId, credential: assertion(0x05, base, Buffer.from(otherId).toString('base64url'), withoutId, 2) })).status, 403);
+assert.equal((await discoverable({ ...finishWithoutId, credential: signed })).status, 403, 'assertion must be signed for this challenge');
+assert.equal((await discoverable({ ...finishWithoutId, accept: false, credential: discoverableAssertion })).status, 400);
+assert.equal((await discoverable({ ...finishWithoutId, credential: assertion(0x01, base, undefined, withoutId, 2) })).status, 403, 'discovery still requires user verification');
+assert.equal((await discoverable({ ...finishWithoutId, credential: assertion(0x05, 'https://different.test', undefined, withoutId, 2) })).status, 403, 'discovery checks the browser origin');
+const missingHandle = assertion(0x05, base, undefined, withoutId, 2);
+delete missingHandle.response.userHandle;
+assert.equal((await discoverable({ ...finishWithoutId, credential: missingHandle })).status, 403, 'a discoverable assertion needs its account handle');
+assert.equal((await discoverable({ action: 'start-passkey', syncId: '' })).status, 400, 'an invalid explicit ID is never a discovery request');
+const recoveredWithoutId = await discoverable({ ...finishWithoutId, credential: discoverableAssertion });
+assert.equal(recoveredWithoutId.status, 200);
+assert.equal((await recoveredWithoutId.json()).syncId, syncId, 'the registered credential resolves the account');
+assert.equal(identity(new Request(base, { headers: { Cookie: issuedCookies(recoveredWithoutId) } })).subject_id, 'browser:fixture');
+assert.equal((await discoverable({ ...finishWithoutId, credential: discoverableAssertion })).status, 403, 'successful challenges are used once');
+assert.equal((await discoverable({ action: 'use-code', code: codeAfterReplacement })).status, 400, 'saved codes still require a Sync ID');
 
 sql.exec("UPDATE account_sync_permissions SET enabled=0 WHERE subject_id='browser:fixture'");
 assert.equal((await recoverWithCode(codeAfterReplacement)).status, 403);

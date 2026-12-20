@@ -37,9 +37,9 @@
 /* In top bar mode the navigation row (z-index 40) sits above the header (35); lift the header
    while the menu is open so the panel is not covered. */
 .site-topbar:has(.site-settings-menu[open]) { z-index:41; }
-/* Theme choice: two equal options; the checked one is filled. */
+/* Theme choice: three equal options; the checked one is filled. */
 .site-theme-picker { margin:2px 4px 6px;padding:0;border:0; }
-.site-theme-options { display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;border:1px solid #2f4952;border-radius:9px; }
+.site-theme-options { display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;padding:3px;border:1px solid #2f4952;border-radius:9px; }
 .site-theme-options label {
  position:relative;display:flex;align-items:center;justify-content:center;gap:7px;min-height:38px;border-radius:6px;
  color:#c8dde1;font-size:15px;font-weight:600;cursor:pointer;

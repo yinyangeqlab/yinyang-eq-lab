@@ -123,6 +123,19 @@ if (existsSync(join(source, model))) {
 }
 visit(source);
 verifyGuideAssets(destination, { allowMissing: publicOnly });
+// The rotating home cards only need small versions of the full guide figures.
+async function previewImage(file, output, width) {
+ if (!existsSync(file) && publicOnly) return;
+ const { default: sharp } = await import("sharp");
+ const thumbnail = join(destination, "sample-assets", output);
+ mkdirSync(join(destination, "sample-assets"), { recursive: true });
+ await sharp(file).resize({width, withoutEnlargement: true}).webp({quality: 82}).toFile(thumbnail);
+}
+for (const name of ["figure-02.webp", "figure-16.jpg", "figure-04.webp"]) {
+ await previewImage(join(destination, "guides/iem-measurement", name), "guide-" + name.split(".")[0] + ".webp", 480);
+}
+const swatch = join(destination, "wallpapers", "yinyang-eq-landscape-1080p.jpg");
+if (existsSync(swatch)) await previewImage(swatch, "wallpaper-swatch.webp", 360);
 packagePeqdbAssets(destination);
 if (existsSync(join(source, model))) {
  const headerFile = join(destination, '_headers');

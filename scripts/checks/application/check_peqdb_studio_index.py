@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Synthetic-only tests for the Studio metadata parser; no networking."""
+"""Synthetic-only tests for the Studio index and curve builder; no networking."""
 import importlib.util
 import json
 import unittest
@@ -77,6 +77,25 @@ class StudioIndex(unittest.TestCase):
             "maxExclusive": 10, "unique": 8, "gaps": 2, "overlappingReferences": 1,
         })
         self.assertEqual(len(report["entries"]), 3)
+
+    def test_curve_pack_and_refresh(self):
+        index = studio.metadata_index(page(fixture()))
+        graph = b"".join(studio.RECORD.pack(0.5, 1., *([i] * 384)) for i in range(9))
+        pack, report = studio.prepare_curves(index, graph)
+        self.assertEqual(len(pack), 3 * 1568)
+        for i, value in enumerate((-.75, 0., 1.75)):
+            self.assertEqual(studio.SHAPE.unpack_from(pack, 1568 * i + 32), (value,) * 384)
+        self.assertEqual(len(report["changes"]["new"]), 3)
+        _, repeat = studio.prepare_curves(index, graph, report)
+        self.assertFalse(any(repeat["changes"].values()))
+        first, second, _ = [row["id"] for row in index["entries"]]
+        del report["records"][second]
+        report["records"]["old"] = ""
+        _, changed = studio.prepare_curves(index, graph[:776] + graph[:776] + graph[1552:], report)
+        self.assertEqual(changed["changes"], {"changed": [first], "new": [second], "removed": ["old"]})
+        for bad in (graph[:-1], graph + graph, bytes(len(graph))):
+            with self.assertRaises(ValueError):
+                studio.prepare_curves(index, bad)
 
     def test_missing_index_rejected(self):
         with self.assertRaises(ValueError):

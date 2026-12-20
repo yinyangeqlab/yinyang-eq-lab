@@ -1,5 +1,5 @@
-/** Title, artist and cover picture read from an audio file on this device. Nothing here leaves the browser. */
-export type AudioFileTags = { title?: string; artist?: string; art?: Blob };
+/** Title, artist, album, genre and cover picture read from an audio file on this device. Nothing here leaves the browser. */
+export type AudioFileTags = { title?: string; artist?: string; album?: string; genre?: string; art?: Blob };
 
 const LIMIT = 12 * 1024 * 1024;
 // Made on first use, so the page can load this file before any audio is read.
@@ -22,25 +22,88 @@ function id3Text(bytes: Uint8Array) {
     return (bytes[0] === 3 ? utf8 : latin).decode(body);
   } catch { return ""; }
 }
-function id3(bytes: Uint8Array, version: number): AudioFileTags {
-  const tags: AudioFileTags = {}, view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const safe = (at: number) => (bytes[at] & 127) << 21 | (bytes[at + 1] & 127) << 14 | (bytes[at + 2] & 127) << 7 | bytes[at + 3] & 127;
-  for (let at = 0; at + 10 <= bytes.length;) {
-    const id = latin.decode(bytes.subarray(at, at + 4)), size = version === 4 ? safe(at + 4) : view.getUint32(at + 4);
-    if (!/^[A-Z0-9]{4}$/.test(id) || size <= 0 || at + 10 + size > bytes.length) break;
-    const frame = bytes.subarray(at + 10, at + 10 + size);
-    if (id === "TIT2") tags.title = clean(id3Text(frame));
-    else if (id === "TPE1") tags.artist = clean(id3Text(frame));
-    else if (id === "APIC" && !tags.art) {
-      const wide = frame[0] === 1 || frame[0] === 2;
-      let end = 1; while (end < frame.length && frame[end]) end++;
-      const mime = latin.decode(frame.subarray(1, end));
-      let from = end + 2; // the null after the type name, then the picture kind
-      if (wide) { while (from + 1 < frame.length && (frame[from] || frame[from + 1])) from += 2; from += 2; }
-      else { while (from < frame.length && frame[from]) from++; from += 1; }
-      if (from < frame.length) tags.art = picture(frame.subarray(from), mime);
+function syncSafe(bytes: Uint8Array, at: number) {
+  if (at + 4 > bytes.length || bytes.subarray(at, at + 4).some(byte => byte & 0x80)) return -1;
+  return bytes[at] << 21 | bytes[at + 1] << 14 | bytes[at + 2] << 7 | bytes[at + 3];
+}
+
+function undoUnsynchronization(bytes: Uint8Array) {
+  const decoded = new Uint8Array(bytes.length);
+  let length = 0;
+  for (let at = 0; at < bytes.length; at++) {
+    decoded[length++] = bytes[at];
+    if (bytes[at] === 0xff && bytes[at + 1] === 0) at++;
+  }
+  return decoded.subarray(0, length);
+}
+
+function id3Picture(frame: Uint8Array, version: number) {
+  const wide = frame[0] === 1 || frame[0] === 2;
+  let typeAt = 4;
+  let mime: string;
+  if (version === 2) {
+    const format = latin.decode(frame.subarray(1, 4)).toUpperCase();
+    if (format === "-->") return undefined;
+    mime = format === "JPG" ? "image/jpeg" : format === "PNG" ? "image/png" : "";
+  } else {
+    const end = frame.indexOf(0, 1);
+    if (end < 0) return undefined;
+    mime = latin.decode(frame.subarray(1, end));
+    if (mime === "-->") return undefined;
+    typeAt = end + 1;
+  }
+  const step = wide ? 2 : 1;
+  for (let at = typeAt + 1; at + step <= frame.length; at += step) {
+    if (frame[at] === 0 && (!wide || frame[at + 1] === 0)) return picture(frame.subarray(at + step), mime);
+  }
+}
+
+function id3(bytes: Uint8Array, version: number, flags: number): AudioFileTags {
+  const unsynchronized = Boolean(flags & 0x80);
+  // Older tags escape the entire payload. In v2.4, frame lengths refer to the stored bytes.
+  if (version < 4 && unsynchronized) bytes = undoUnsynchronization(bytes);
+  const tags: AudioFileTags = {};
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let at = 0;
+  if (version >= 3 && (flags & 0x40)) {
+    if (bytes.length < 4) return tags;
+    at = version === 4 ? syncSafe(bytes, 0) : 4 + view.getUint32(0);
+    if (at < (version === 4 ? 6 : 10) || at > bytes.length) return tags;
+  }
+  const idLength = version === 2 ? 3 : 4;
+  const headerLength = version === 2 ? 6 : 10;
+  let frontCover = false;
+  while (at + headerLength <= bytes.length) {
+    const id = latin.decode(bytes.subarray(at, at + idLength));
+    if (!/^[A-Z0-9]+$/.test(id)) break;
+    const size = version === 2 ? (bytes[at + 3] << 16 | view.getUint16(at + 4))
+      : version === 4 ? syncSafe(bytes, at + 4) : view.getUint32(at + 4);
+    const format = version === 2 ? 0 : bytes[at + 9];
+    const end = at + headerLength + size;
+    if (size <= 0 || end > bytes.length) break;
+    let frame = bytes.subarray(at + headerLength, end);
+    at = end;
+    // Compression and encryption must be decoded before their frame contents can be interpreted.
+    if (version === 3 && (format & 0xc0) || version === 4 && (format & 0x0c)) continue;
+    if (version === 4 && (unsynchronized || (format & 0x02))) frame = undoUnsynchronization(frame);
+    const prefix = version === 4 ? Number(!!(format & 0x40)) + (format & 1 ? 4 : 0) : Number(!!(format & 0x20));
+    if (prefix >= frame.length) continue;
+    frame = frame.subarray(prefix);
+    if (id === "TIT2" || id === "TT2") tags.title = clean(id3Text(frame));
+    else if (id === "TPE1" || id === "TP1") tags.artist = clean(id3Text(frame));
+    else if (id === "TALB" || id === "TAL") tags.album = clean(id3Text(frame));
+    else if (id === "TCON" || id === "TCO") {
+      const genre = clean(id3Text(frame));
+      if (genre && !/^\(?\d+\)?$/.test(genre)) tags.genre = genre;
     }
-    at += 10 + size;
+    else if ((id === "APIC" || id === "PIC") && !frontCover) {
+      const typeAt = version === 2 ? 4 : frame.indexOf(0, 1) + 1;
+      const isFront = frame[typeAt] === 3;
+      if (isFront || !tags.art) {
+        const art = id3Picture(frame, version);
+        if (art) { tags.art = art; frontCover = isFront; }
+      }
+    }
   }
   return tags;
 }
@@ -54,6 +117,8 @@ function comments(bytes: Uint8Array, tags: AudioFileTags) {
     const key = latin.decode(entry.subarray(0, cut)).toUpperCase(), value = entry.subarray(cut + 1);
     if (key === "TITLE") tags.title ??= clean(utf8.decode(value));
     else if (key === "ARTIST") tags.artist ??= clean(utf8.decode(value));
+    else if (key === "ALBUM") tags.album ??= clean(utf8.decode(value));
+    else if (key === "GENRE") tags.genre ??= clean(utf8.decode(value));
     else if ((key === "METADATA_BLOCK_PICTURE" || key === "COVERART") && !tags.art) {
       try {
         const raw = Uint8Array.from(atob(latin.decode(value).replace(/\s+/g, "")), letter => letter.charCodeAt(0));
@@ -136,14 +201,24 @@ async function mp4(file: Blob): Promise<AudioFileTags> {
   const name = item("\u00a9nam"), artist = item("\u00a9ART") ?? item("aART"), cover = item("covr");
   if (name) tags.title = clean(utf8.decode(name.value));
   if (artist) tags.artist = clean(utf8.decode(artist.value));
+  const album = item("\u00a9alb"), genre = item("\u00a9gen");
+  if (album) tags.album = clean(utf8.decode(album.value));
+  if (genre) tags.genre = clean(utf8.decode(genre.value));
   if (cover) tags.art = picture(cover.value, cover.type === 14 ? "image/png" : cover.type === 13 ? "image/jpeg" : "");
   return tags;
 }
-/** A whole ID3v2.3 or 2.4 tag, header included. */
+function id3Header(bytes: Uint8Array) {
+  if (bytes.length < 10 || bytes[0] !== 0x49 || bytes[1] !== 0x44 || bytes[2] !== 0x33) return;
+  const version = bytes[3], flags = bytes[5], size = syncSafe(bytes, 6);
+  if (version < 2 || version > 4 || size <= 0 || size > LIMIT || (version === 2 && (flags & 0x40))) return;
+  return { version, flags, size };
+}
+
+/** A whole ID3 tag, header included. */
 function id3Tag(bytes: Uint8Array): AudioFileTags {
-  if (bytes.length < 10 || bytes[0] !== 0x49 || bytes[1] !== 0x44 || bytes[2] !== 0x33 || (bytes[3] !== 3 && bytes[3] !== 4) || bytes[5] & 0xc0) return {};
-  const size = (bytes[6] & 127) << 21 | (bytes[7] & 127) << 14 | (bytes[8] & 127) << 7 | bytes[9] & 127;
-  return id3(bytes.subarray(10, Math.min(bytes.length, 10 + size)), bytes[3]);
+  const header = id3Header(bytes);
+  if (!header || header.size > bytes.length - 10) return {};
+  return id3(bytes.subarray(10, 10 + header.size), header.version, header.flags);
 }
 /** WAV: a title and artist in the LIST INFO chunk, or a full ID3 tag in an "id3 " chunk, which is where a cover is kept. */
 async function wav(file: Blob): Promise<AudioFileTags> {
@@ -153,10 +228,12 @@ async function wav(file: Blob): Promise<AudioFileTags> {
     if ((kind.toLowerCase() === "id3 " || kind === "LIST") && size <= LIMIT) {
       const bytes = new Uint8Array(await file.slice(at + 8, at + 8 + size).arrayBuffer());
       try {
-        if (kind !== "LIST") { const found = id3Tag(bytes); tags.title = found.title ?? tags.title; tags.artist = found.artist ?? tags.artist; tags.art = found.art ?? tags.art; }
+        if (kind !== "LIST") { const found = id3Tag(bytes); tags.title = found.title ?? tags.title; tags.artist = found.artist ?? tags.artist; tags.album = found.album ?? tags.album; tags.genre = found.genre ?? tags.genre; tags.art = found.art ?? tags.art; }
         else if (latin.decode(bytes.subarray(0, 4)) === "INFO") for (let pos = 4; pos + 8 <= bytes.length;) {
           const name = latin.decode(bytes.subarray(pos, pos + 4)), length = new DataView(bytes.buffer, pos + 4, 4).getUint32(0, true), value = bytes.subarray(pos + 8, pos + 8 + length);
           if (name === "INAM") tags.title ??= clean(utf8.decode(value)); else if (name === "IART") tags.artist ??= clean(utf8.decode(value));
+          else if (name === "IPRD") tags.album ??= clean(utf8.decode(value));
+          else if (name === "IGNR") tags.genre ??= clean(utf8.decode(value));
           pos += 8 + length + (length & 1);
         }
       } catch { /* A damaged chunk is skipped. */ }
@@ -165,7 +242,7 @@ async function wav(file: Blob): Promise<AudioFileTags> {
   }
   return tags;
 }
-/** Reads MP3 and AAC (ID3v2.3 and 2.4), FLAC, Ogg Vorbis, Opus, M4A and WAV tags. Other formats, and files without tags, give an empty result. */
+/** Reads MP3 and AAC (ID3v2.2 through 2.4), FLAC, Ogg Vorbis, Opus, M4A and WAV tags. Other formats, and files without tags, give an empty result. */
 export async function readAudioFileTags(file: Blob): Promise<AudioFileTags> {
   try {
     const head = new Uint8Array(await file.slice(0, 10).arrayBuffer());
@@ -173,9 +250,9 @@ export async function readAudioFileTags(file: Blob): Promise<AudioFileTags> {
     if (head[0] === 0x4f && head[1] === 0x67 && head[2] === 0x67 && head[3] === 0x53) return await ogg(file);
     if (head[0] === 0x52 && head[1] === 0x49 && head[2] === 0x46 && head[3] === 0x46) return await wav(file);
     if (head[4] === 0x66 && head[5] === 0x74 && head[6] === 0x79 && head[7] === 0x70) return await mp4(file);
-    if (head[0] === 0x49 && head[1] === 0x44 && head[2] === 0x33 && (head[3] === 3 || head[3] === 4) && !(head[5] & 0xc0)) {
-      const size = (head[6] & 127) << 21 | (head[7] & 127) << 14 | (head[8] & 127) << 7 | head[9] & 127;
-      if (size > 0 && size <= LIMIT) return id3(new Uint8Array(await file.slice(10, 10 + size).arrayBuffer()), head[3]);
+    const header = id3Header(head);
+    if (header && header.size <= file.size - 10) {
+      return id3(new Uint8Array(await file.slice(10, 10 + header.size).arrayBuffer()), header.version, header.flags);
     }
   } catch { /* Unreadable tags only mean the file name is shown. */ }
   return {};

@@ -5,11 +5,11 @@ import { profileHash, profileSecret, profileSetCookie } from './yinyangeq-accoun
 
 type Browser = Awaited<ReturnType<typeof accountSyncIdentity>>;
 type Passkey = { credential_id: string; public_key: string; counter: number; label: string; created_at: number };
-type Proof = { codeHash: string } | { credentialId: string; oldCounter: number; counter: number; challenge: string };
+type Proof = { codeHash: string } | { credentialId: string; oldCounter: number; counter: number; challenge: string; challengeScope: string };
 
 const seconds = () => Math.floor(Date.now() / 1000);
 const year = 365 * 24 * 60 * 60;
-export const unverified = 'Recovery could not be completed. Check the Sync ID and your credential. If the device list is full, choose to disconnect the previous devices.';
+export const unverified = 'Recovery could not be completed. Check your saved passkey or recovery details. If all four browser slots are in use, you can disconnect previously linked devices.';
 
 function randomHex(size: number) {
   return Array.from(crypto.getRandomValues(new Uint8Array(size)), byte => byte.toString(16).padStart(2, '0')).join('');
@@ -98,11 +98,11 @@ export async function registerPasskey(db: D1Database, browser: Browser, syncId: 
   if (!result[0].meta.changes) throw new RequestInputError('The passkey request expired or the account has ten passkeys. Start a new request or remove an unused passkey.', 409);
 }
 
-export async function findPasskey(db: D1Database, syncId: string, credentialId: string, challenge: string) {
-  return db.prepare(`SELECT k.credential_id,k.public_key,k.counter FROM sync_recovery_passkeys k
-    JOIN sync_recovery_challenges c ON c.sync_id=k.sync_id
-    WHERE k.sync_id=? AND k.credential_id=? AND c.challenge=? AND c.purpose='recover' AND c.expires_at>unixepoch()`)
-    .bind(syncId, credentialId, challenge).first<Pick<Passkey, 'credential_id' | 'public_key' | 'counter'>>();
+export async function findPasskey(db: D1Database, challengeScope: string, credentialId: string, challenge: string) {
+  return db.prepare(`SELECT k.sync_id,k.public_key,k.counter FROM sync_recovery_passkeys k
+    JOIN sync_recovery_challenges c ON (c.sync_id='' OR c.sync_id=k.sync_id)
+    WHERE k.credential_id=? AND c.challenge=? AND c.sync_id=? AND c.purpose='recover' AND c.expires_at>unixepoch()`)
+    .bind(credentialId, challenge, challengeScope).first<Pick<Passkey, 'public_key' | 'counter'> & { sync_id: string }>();
 }
 
 export async function recoverSyncBrowser(db: D1Database, syncId: string, proof: Proof, disconnectOthers: boolean) {
@@ -113,10 +113,11 @@ export async function recoverSyncBrowser(db: D1Database, syncId: string, proof: 
   const code = 'codeHash' in proof;
   const verified = code
     ? 'EXISTS (SELECT 1 FROM sync_recovery_codes c WHERE c.sync_id=a.sync_id AND c.code_hash=?)'
-    : `EXISTS (SELECT 1 FROM sync_recovery_passkeys k JOIN sync_recovery_challenges c ON c.sync_id=k.sync_id
+    : `EXISTS (SELECT 1 FROM sync_recovery_passkeys k
+        JOIN sync_recovery_challenges c ON (c.sync_id='' OR c.sync_id=k.sync_id)
         WHERE k.sync_id=a.sync_id AND k.credential_id=? AND k.counter=?
-          AND c.challenge=? AND c.purpose='recover' AND c.expires_at>unixepoch())`;
-  const proofArgs = code ? [proof.codeHash] : [proof.credentialId, proof.oldCounter, proof.challenge];
+          AND c.challenge=? AND c.sync_id=? AND c.purpose='recover' AND c.expires_at>unixepoch())`;
+  const proofArgs = code ? [proof.codeHash] : [proof.credentialId, proof.oldCounter, proof.challenge, proof.challengeScope];
   const newDevice = 'EXISTS (SELECT 1 FROM private_tester_devices WHERE session_hash=?)';
   const inviteId = '(SELECT invite_id FROM private_tester_devices WHERE session_hash=?)';
   const subjectId = '(SELECT subject_id FROM sync_recovery_accounts WHERE sync_id=?)';

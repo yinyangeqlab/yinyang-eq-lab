@@ -805,7 +805,7 @@ const update276Changes = [
   "The wallpaper page keeps existing downloads under Legacy wallpapers and says new wallpapers are coming soon.",
 ] as const;
 
-export const candidateChanges = [
+const update277Changes = [
   "EQ results are one short table: Best fit within your filter limit, plus the closest fits for the Qudelix 5K and 5K Plus. You can save any fit. Based on update276.",
   "Guided personal EQ is one screen built around the sound wheel, and its music list lets you pick a library song or your own files.",
   "The same music list is in Advanced tuning, Compare EQs and the Shootout.",
@@ -818,8 +818,17 @@ export const candidateChanges = [
   "Six earlier releases link to their GitHub records.",
 ] as const;
 
+export const candidateChanges = [
+  "Quick AutoEQ has separate choices for searching measurements, importing a single file, or importing matched left and right files. All four target sort labels fit on narrow screens.",
+  "Jukebox brings music browsing, song votes and playback together. Guided personal EQ includes the picker in setup, and supported waveforms show RMS and optional clipping markers.",
+  "The homepage and link previews are refreshed, with Light and Monochrome themes and clearer navigation between related pages.",
+  "The IEM measurement guide explains REW setup, graph limits, polarity checks and how to save and export measurements.",
+  "Account recovery adds passkeys. Data choices and optional public names are easier to review.",
+] as const;
+
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 277, date: "2026-12-19", title: "Clearer EQ results and a new Guided tuning", changes: candidateChanges },
+  { update: 278, date: "2026-12-20", title: "Jukebox and a clearer Quick AutoEQ", changes: candidateChanges },
+  { update: 277, date: "2026-12-19", title: "Clearer EQ results and a new Guided tuning", changes: update277Changes, github: { commit: "c7a92cfe9c71b8fa63ec85c229cbf89844334d12", releaseTag: "update277" } },
   { update: 276, date: "2026-12-17", title: "New link previews and legacy wallpapers", changes: update276Changes, github: { commit: "e8bb93f88ef629329c2b413e7691d54cacb42cb3", releaseTag: "update276" } },
   { update: 275, date: "2026-12-17", title: "Update272 links and Qudelix release history", changes: update275Changes, github: { commit: "a3c3bef0c51bc36eaa78890ee832d6bce13f29d4", releaseTag: "update275" } },
   { update: 274, date: "2026-12-16", title: "Compact tuning controls and channel matching", changes: update274Changes, github: { commit: "f719c75a7207fd4956d7d6088ac908d7c8a5d83c", releaseTag: "update274" } },

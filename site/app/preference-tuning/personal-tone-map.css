@@ -7,15 +7,16 @@
 .pt-wheel-disc {
   /* An even number of pixels keeps the seam of the color ring from showing. */
   --pt-middle: #0c0e14; --pt-veil: rgb(12 14 20 / .8);
+  --pt-colors: var(--yy-tone-wheel);
   position: relative; width: round(down, min(100%, 20rem), 2px); aspect-ratio: 1; border-radius: 50%; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; outline: none;
   background:
     radial-gradient(circle, var(--pt-middle) 6%, var(--pt-veil) 32%, transparent 72%),
-    conic-gradient(oklch(.78 .14 65), oklch(.85 .15 115), oklch(.82 .14 160), oklch(.78 .12 205), oklch(.66 .16 255), oklch(.66 .19 345), oklch(.78 .14 65));
+    var(--pt-colors);
 }
 .pt-wheel-disc:active { cursor: grabbing; }
 .pt-wheel-disc:focus-visible { box-shadow: 0 0 0 3px var(--yy-bg), 0 0 0 6px var(--yy-accent); }
-.pt-wheel-word { position: absolute; transform: translate(-50%, -50%); color: #fff; font: 600 var(--yy-text-sm) / 1 var(--yy-font); text-shadow: 0 1px 5px rgb(0 0 0 / .85), 0 0 2px rgb(0 0 0 / .6); pointer-events: none; transition: scale var(--yy-fast) var(--yy-ease); }
-.pt-wheel-word[data-near] { scale: 1.18; }
+.pt-wheel-word { position: absolute; transform: translate(-50%, -50%); color: #fff; font: 600 var(--yy-text-sm) / 1 var(--yy-font); text-shadow: 0 1px 5px rgb(0 0 0 / .85), 0 0 2px rgb(0 0 0 / .6); pointer-events: none; }
+.pt-wheel-word[data-near] { font-weight: 750; }
 .pt-wheel-dot { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; box-sizing: border-box; border: 5px solid #0b0d12; border-radius: 50%; background: #fff; box-shadow: 0 2px 10px rgb(0 0 0 / .45); pointer-events: none; }
 /* On a marked target the dot opens into a ring, so the mark stays visible inside it. */
 .pt-wheel-dot[data-on-mark] { background: none; border-color: #fff; border-width: 4px; box-shadow: 0 0 0 2px #0b0d12, inset 0 0 0 2px #0b0d12; }

@@ -15,7 +15,7 @@ import "./eq-candidate-results.css";
 
 type Props = {
   basename: string;
-  fit?: FinalizedVariant;
+  fit?: FinalizedVariant | Pick<FinalizedVariant, "filters" | "preamp">;
   match?: ChannelMatch;
   matchName?: string;
   matchPriority?: ChannelMatchPriority;
@@ -80,6 +80,9 @@ export function useEqExport({ basename, fit, match, matchPriority = "recommended
     const issue = matchResult.error || (needMatch && match && !limits.channelBands
       ? "Set a Channel Match filter limit above zero to export IIR settings."
       : platformEqIssue(selection));
+    if (issue && selection.fit && !("bands" in selection.fit) && usesMain(selection.contents) && selection.fit.filters.length > selection.mainLimit) {
+      return { issue: `This EQ has ${selection.fit.filters.length} filters. Increase the Main EQ limit if your device supports them, or use the exact TXT above.` };
+    }
     if (issue) return { issue };
     try {
       return { exported: buildPlatformEq(selection, basename) };
@@ -108,7 +111,7 @@ export function useEqExport({ basename, fit, match, matchPriority = "recommended
           key: responseKey, files,
           message: "Download both files, then import each into the named Qudelix bank." + protection,
         });
-      } else if (recorded && fit && onRecordedDownload) {
+      } else if (recorded && fit && "bands" in fit && onRecordedDownload) {
         onRecordedDownload(files[0], { ...fit, preamp: mainPreampDb ?? fit.preamp });
         setResult(protection ? { key: responseKey, message: protection.trim() } : undefined);
       } else {

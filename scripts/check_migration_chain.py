@@ -32,6 +32,7 @@ manual = {
     "0051_privacy_session_expiry_index.sql": "1e3cec014d59341c34f14c672b863219875cbecb89a3f29caa2fb3973f2d7016",
     "0052_guided_tuning_research.sql": "1f81e23d7008674066f847d232645476c7b8dc58f4e2707a9bb874a2c0d739da",
     "0053_companion_link_names.sql": "175bf152bec62c68f2e64e0ce75f0bb5cbc76395cbae8a726859c1a0459802a1",
+    "0054_public_username.sql": "eec511c3f65588e8841da48ed7fefeb9ad7d6c3e819edf9ba9a157f675828a48",
 }
 assert [p.name for p in paths[journaled:]] == list(manual), "Unreviewed manual migration suffix"
 for path in paths[journaled:]:

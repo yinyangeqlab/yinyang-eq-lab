@@ -2285,7 +2285,7 @@ footer.site-data-footer[data-compact] { padding-block:18px; }
  .shootout-content .shootout-setup-content{padding-top:8px}
 }
 
-.my-data [id^="data-"]{scroll-margin-top:18px}@media(max-width:480px){}
+.my-data [id^="data-"]{scroll-margin-top:18px}
 @media(min-width:360px) and (max-width:600px){
  .shootout-content .tournament-modes{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
  .shootout-content .tournament-modes .mode-personal{grid-column:auto}

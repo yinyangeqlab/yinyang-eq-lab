@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { build } from "esbuild";
@@ -9,7 +10,7 @@ const compiled = await build({
     contents: `
       export { GET } from "./site/app/api/headphone-catalog/route.ts";
       export * from "./site/lib/public-measurements.ts";
-      export { searchRows } from "./site/lib/search.ts";
+      export { prepareSearchRows, searchRows } from "./site/lib/search.ts";
       export { env } from "cloudflare:workers";
     `,
     resolveDir: process.cwd(),
@@ -28,7 +29,7 @@ const compiled = await build({
   }],
 });
 const lib = await import("data:text/javascript;base64," + Buffer.from(compiled.outputFiles[0].text).toString("base64"));
-const { GET, env, catalogSearchFields, catalogSourceLabel, CATALOG_MEASUREMENT_NOTICE, searchRows, importCatalogEntry } = lib;
+const { GET, env, catalogSearchFields, catalogSourceLabel, CATALOG_MEASUREMENT_NOTICE, prepareSearchRows, searchRows, importCatalogEntry } = lib;
 const catalogs = [
   ["AutoEq", JSON.parse(readFileSync("site/data/autoeq-catalog.json", "utf8"))],
   ["Jay's Audio", JSON.parse(readFileSync("site/data/jaysaudio-catalog.json", "utf8"))],
@@ -63,17 +64,29 @@ assert.equal(new Set(studio.entries.map(row => JSON.stringify(row))).size, studi
 assert.deepEqual(studio.entries[0], ["ie", "PEQdB", "AKG EO-IG955", "(Spinfit W1 - v2)"]);
 assert.ok(studio.entries.some(([type, source, model]) => studio.entries.some(([otherType, otherSource, otherModel]) =>
   type === otherType && model === otherModel && source !== otherSource)), "Keep same model from different contributors");
+const referenceFields = ([type, source, model, variant]) =>
+  [model, source, variant, type === "ie" ? "In-ear" : "Over-ear", "peqdb"];
+const searchReferences = prepareSearchRows(studio.entries, referenceFields);
+for (const query of ["peqdb", "AKG EO-IG955", "Jay’s Audio 64 Audio U4S foam", "LCD-MX4", "no-matching-model-8d1ac"]) {
+  const expected = searchRows(studio.entries, query, referenceFields);
+  assert.deepEqual(searchReferences(query, () => true), expected);
+  assert.deepEqual(searchReferences(query, row => row[0] === "oe"), expected.filter(row => row[0] === "oe"));
+}
 const { graphVersion, revision, entries: sourceFiles } = studio.jaysSourceFiles;
 assert.equal(graphVersion, studio.graphVersion);
 assert.match(revision, /^[0-9a-f]{40}$/);
 assert.equal(sourceFiles.length, 312);
 const studioRows = new Set(studio.entries.map(row => JSON.stringify(row)));
-const jaysPaths = new Set(catalogs[1][1].entries.flatMap(row => [row.leftPath, row.rightPath]));
+const pairs = new Map(catalogs[1][1].entries.map(row => [row.path, row]));
 assert.equal(new Set(sourceFiles.map(([model, variant]) => JSON.stringify([model, variant]))).size, sourceFiles.length);
 for (const [model, variant, stem] of sourceFiles) {
   assert.ok(variant && studioRows.has(JSON.stringify(["ie", "Jay's Audio", model, variant])));
   assert.ok(stem && !/[/\\]/.test(stem));
-  assert.ok(jaysPaths.has(`data/audio_db/${stem} L.txt`) && jaysPaths.has(`data/audio_db/${stem} R.txt`));
+  const pair = pairs.get(`data/audio_db/${stem} L.txt`);
+  assert.ok(pair && pair.leftPath === pair.path && pair.rightPath === `data/audio_db/${stem} R.txt`);
+  assert.equal(pair.repository, "JaysAudio/JaysAudio.github.io");
+  assert.equal(pair.type, "ie");
+  assert.equal(pair.source, "Jay's Audio");
 }
 assert.ok(sourceFiles.some(([model, variant]) => model === "64 AUDIO U4S" && variant === "m12 (Foam)"));
 assert.ok(!sourceFiles.some(([model]) => model === "7HZ SALNOTES ZERO:2"));
@@ -89,10 +102,54 @@ assert.deepEqual(searchRows([synthetic], "not present", catalogSearchFields), []
 assert.match(CATALOG_MEASUREMENT_NOTICE, /Credit.*measurement sources/);
 assert.match(CATALOG_MEASUREMENT_NOTICE, /may be inaccurate/);
 
+// A range must match the requested row, including Unicode and variant.
+const index = studio.entries.findIndex(row => /[^\x00-\x7f]/.test(row.join("")));
+assert.ok(index >= 0);
+const [kind, reviewer, model, variant] = studio.entries[index];
+const sha = data => createHash("sha256").update(data).digest();
+const identity = sha(JSON.stringify([kind.toUpperCase(), reviewer, model, variant]));
+const data = Buffer.alloc(384 * 4);
+for (let i = 0; i < 384; i++) data.writeFloatLE(Math.sin(i / 50), i * 4);
+const payload = Buffer.concat([sha(Buffer.concat([identity, data])), data]);
+const size = studio.entries.length * payload.length;
+const query = (row, version = graphVersion) => request(`?catalog=peqdb-studio&version=${version}&row=${row}`);
+assert.equal((await GET(query(index))).status, 503);
+let read;
+env.STUDIO_GRAPHS = {
+  head: async () => ({ size }),
+  get: async (key, options) => {
+    read = [key, options.range];
+    return { size, arrayBuffer: async () => Uint8Array.from(payload).buffer };
+  },
+};
+assert.equal((await (await GET(studioRequest)).json()).direct, true);
+for (const invalid of ["", "-1", "1.5", studio.entries.length]) assert.equal((await GET(query(invalid))).status, 404);
+assert.equal((await GET(query(index, "old"))).status, 409);
+env.MAINTENANCE_MODE = "true";
+assert.equal((await GET(query(index))).status, 503);
+delete env.MAINTENANCE_MODE;
+assert.equal(read, undefined);
+const selected = await GET(query(index));
+assert.equal(selected.status, 200);
+assert.deepEqual(read, [`studio-v1-${graphVersion}.bin`, { offset: index * 1568, length: 1568 }]);
+assert.match(selected.headers.get("Cache-Control"), /private, no-store/);
+assert.equal((await selected.text()).split("\n").length, 384);
+assert.equal((await GET(query(index - 1))).status, 503);
 const curve = Array.from({ length: 12 }, (_, i) => `${100 * (i + 1)},${i}`).join("\n");
 const originalFetch = globalThis.fetch;
 try {
+  const entry = { ...synthetic, name: model, type: kind, source: reviewer, catalogProvider: "PEQdB Studio",
+    studio: { row: index, version: graphVersion, link: "https://peqdb.com/studio/" } };
+  globalThis.fetch = async url => GET(new Request(new URL(url, "https://fixture.invalid")));
+  const imported = await importCatalogEntry(entry);
+  assert.equal(imported.points.length, 384);
+  assert.equal(imported.notes, `Imported from ${reviewer} (via PEQdB Studio).`);
+  assert.ok(!imported.leftPoints && !imported.rightPoints);
+  payload[77] ^= 1;
+  assert.equal((await GET(query(index))).status, 503);
+  delete env.STUDIO_GRAPHS;
   globalThis.fetch = async () => new Response(curve);
+  await assert.rejects(importCatalogEntry(entry), /incomplete/);
   for (const row of [synthetic, { ...synthetic, leftPath: "synthetic.csv", rightPath: "synthetic-right.csv" }]) {
     const measurement = await importCatalogEntry(row);
     assert.equal(measurement.name, "Synthetic headphone · Example reviewer");

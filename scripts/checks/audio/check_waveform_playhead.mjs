@@ -23,7 +23,7 @@ const compiled=ts.transpileModule('const animationEffect='+effect+';globalThis.r
 function fixture({playing=true,start=0,span=200,duration=200}={}){
   let token=0;
   const frames=new Map(),line={style:{}},layer={style:{}};
-  const state={playing,start,span,duration,clock:0,playheadRef:{current:line},playedLayerRef:{current:layer},
+  const state={document:{hidden:false},playing,start,span,duration,clock:0,playheadRef:{current:line},playedLayerRef:{current:layer},
     canvasRef:{current:{clientWidth:1024,getContext(){throw Error('Frames must not reprocess waveform peaks');}}},
     playbackPositionRef:{current:0},paintPlayheadRef:{current:null},Math,Number,
     requestAnimationFrame:callback=>{frames.set(++token,callback);return token;},
@@ -31,7 +31,7 @@ function fixture({playing=true,start=0,span=200,duration=200}={}){
   state.playbackClockRef={current:()=>state.clock};
   const context=vm.createContext(state);vm.runInContext(compiled,context);
   const cleanup=context.run();
-  return {state,line,layer,frames,cleanup,frame(seconds){state.clock=seconds;const [id,callback]=frames.entries().next().value;frames.delete(id);callback();}};
+  return {state,line,layer,frames,cleanup,frame(seconds,ms=(token*1000/60)){state.clock=seconds;const [id,callback]=frames.entries().next().value;frames.delete(id);callback(ms);}};
 }
 for(const zoom of [1,2,8,64,256]){
   const f=fixture({start:zoom===1?0:10,span:200/zoom});
@@ -47,6 +47,18 @@ for(const zoom of [1,2,8,64,256]){
   f.frame(10.002);assert.notEqual(f.line.style.transform,held,'A seek uses the clock immediately');
   f.cleanup();assert.equal(f.frames.size,0,'Unmount or pause cancels the pending frame');
 }
+const fast=fixture();
+fast.frame(1,20);
+const firstFrame=fast.line.style.transform;
+fast.frame(2,28);
+assert.equal(fast.line.style.transform,firstFrame,'Coalesce high refresh frames');
+fast.state.document.hidden=true;
+fast.frame(3,60);
+assert.equal(fast.line.style.transform,firstFrame,'Skip hidden paints');
+fast.state.document.hidden=false;
+fast.frame(4,80);
+assert.notEqual(fast.line.style.transform,firstFrame,'Returning uses the current playback clock');
+fast.cleanup();
 const paused=fixture({playing:false});assert.equal(paused.frames.size,0);
 paused.state.clock=25;paused.state.paintPlayheadRef.current();
 assert.match(paused.line.style.transform,/128px/,'Paused seeking paints immediately');

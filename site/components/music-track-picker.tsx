@@ -1,17 +1,22 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Cover } from "@/components/music-cover";
 import { Search } from "lucide-react";
 import { musicDisplayTitle } from "@/lib/music-display";
 import "./music-track-picker.css";
 
-type Track = { title: string; artist: string; versionLabel?: string };
-const label = (track: Track) => `${musicDisplayTitle(track.title)} · ${track.artist}${track.versionLabel ? ` · ${track.versionLabel}` : ""}`;
+type Track = { title: string; artist: string; url?: string; catalogUrl?: string; file?: File; versionLabel?: string };
+const label = (track: Track) => `${musicDisplayTitle(track.title, track.catalogUrl ?? track.url)} · ${track.artist}${track.versionLabel ? ` · ${track.versionLabel}` : ""}`;
 const searchable = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
 export default function MusicTrackPicker({ tracks, selectedIndex, onSelect }: { tracks: readonly Track[]; selectedIndex: number; onSelect: (index: number) => void }) {
   const id = useId(), activeOption = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false), [query, setQuery] = useState(""), [active, setActive] = useState(0);
   const words = searchable(query).trim().split(/\s+/).filter(Boolean);
-  const matches = tracks.map((track, index) => ({ index, text: label(track) })).filter(track => words.every(word => searchable(track.text).includes(word)));
+  const options = useMemo(() => tracks.map((track, index) => {
+    const text = label(track);
+    return { index, text, row: track, search: searchable(text) };
+  }), [tracks]);
+  const matches = words.length ? options.filter(track => words.every(word => track.search.includes(word))) : options;
   useEffect(() => {
     const row = open ? activeOption.current : null;
     const list = row?.parentElement;
@@ -29,6 +34,9 @@ export default function MusicTrackPicker({ tracks, selectedIndex, onSelect }: { 
       else if (event.key === "Enter" && open) { event.preventDefault(); if (matches[active]) choose(matches[active].index); }
       else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(); }
     }}/>
-    {open && <div className="music-track-results"><div id={id} role="listbox" aria-label="Library songs">{matches.map((track, index) => <button key={track.index} ref={index === active ? activeOption : undefined} id={`${id}-${track.index}`} type="button" role="option" aria-selected={track.index === selectedIndex} tabIndex={-1} className={index === active ? "is-active" : undefined} onMouseDown={event => event.preventDefault()} onMouseEnter={() => setActive(index)} onClick={() => choose(track.index)}>{track.text}</button>)}</div>{!matches.length && <p role="status">No songs match. Try another title or artist.</p>}</div>}
+    {open && <div className="music-track-results"><div id={id} role="listbox" aria-label="Library songs">{matches.map((track, index) => <button key={track.index} ref={index === active ? activeOption : undefined} id={`${id}-${track.index}`} type="button" role="option" aria-selected={track.index === selectedIndex} tabIndex={-1} className={index === active ? "is-active" : undefined} onMouseDown={event => event.preventDefault()} onMouseEnter={() => setActive(index)} onClick={() => choose(track.index)}>
+      <Cover row={{ ...track.row, own: !!track.row.file }} size={32}/>
+      <span>{track.text}</span>
+    </button>)}</div>{!matches.length && <p role="status">No songs match. Try another title or artist.</p>}</div>}
   </div>;
 }

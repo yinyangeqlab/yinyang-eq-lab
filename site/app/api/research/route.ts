@@ -8,11 +8,22 @@ import { fileFingerprint } from "@/lib/file-fingerprint";
 
 const norm = (value: string | null | undefined) => (value ?? "").trim().toLowerCase().replace(/\s+/g, " ");
 
-export async function GET() {
+export async function GET(request?: Request) {
   const maintenance = maintenanceResponse();
   if (maintenance) return maintenance;
   const evidence=await rankingEvidence();
   const allTargets=evidence.targets;
+  if (request && new URL(request.url).searchParams.get("view") === "tuning") {
+    const approved = allTargets.filter(target => target.status === "approved");
+    const current = (votes: EvidenceVote[]) => rankPreferences(approved, votes.filter(vote =>
+      isRankedPassageProtocol(vote.protocolVersion))).rows;
+    const main = current(evidence.votes);
+    const historical = main.length ? [] : current(evidence.allFitterVotes.filter(vote => vote.fitterCohort?.key === "historical"));
+    return Response.json({
+      rows: (main.length ? main : historical).map(({ id, name }, index) => ({ id, name, rank: index + 1 })),
+      earlier: historical.length > 0,
+    }, { headers: { "Cache-Control": "no-store" } });
+  }
   const qualified: EvidenceVote[]=evidence.votes;
   function build(qualified: EvidenceVote[]) {
   const cohorts = new Map<string, Set<string>>();

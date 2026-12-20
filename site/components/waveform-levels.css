@@ -1,0 +1,114 @@
+/* Clipping toggle on the source waveform. Off by default; the choice is kept in this browser. */
+.track-waveform .waveform-clip-toggle{position:absolute;top:4px;right:6px;z-index:4;display:inline-flex;align-items:center;gap:5px;min-height:22px;padding:0 8px;border:1px solid #ffffff26;border-radius:999px;background:#071522cc;color:#c6d3dc;font-family:inherit;font-size:11px;font-weight:600;line-height:1;letter-spacing:.02em;cursor:pointer}
+.track-waveform .waveform-clip-toggle i{width:7px;height:7px;border-radius:50%;border:1.5px solid currentColor;box-sizing:border-box}
+.track-waveform .waveform-clip-toggle[aria-pressed=true]{color:#fff;border-color:#ff4d5e99}
+.track-waveform .waveform-clip-toggle[aria-pressed=true] i{background:#ff4d5e;border-color:#ff4d5e}
+.track-waveform .waveform-clip-toggle:hover{border-color:#ffffff55}
+.track-waveform .waveform-clip-toggle:focus-visible{outline:2px solid #8ee6d4;outline-offset:2px}
+.track-waveform.compact .waveform-clip-toggle{top:2px;right:4px;min-height:18px;padding:0 6px;font-size:10px}
+
+
+.track-waveform[data-paper] .waveform-clip-toggle {
+  border-color: #8997a1;
+  background: #fff;
+  color: #263745;
+}
+.track-waveform[data-paper] .waveform-clip-toggle[aria-pressed=true],
+.track-waveform[data-paper] .waveform-clip-toggle[aria-pressed=true] i { border-color: #c8102e; }
+.track-waveform[data-paper] .waveform-clip-toggle[aria-pressed=true] i { background: #c8102e; }
+.track-waveform[data-paper] .waveform-clip-toggle:focus-visible { outline-color: #235d8c; }
+[data-site-theme="mono"] .track-waveform .waveform-clip-toggle[aria-pressed=true] { border-color: #b5b5b5; }
+[data-site-theme="mono"] .track-waveform .waveform-clip-toggle[aria-pressed=true] i {
+  background: #fff;
+  border-color: #fff;
+}
+
+/* Keep the key outside the canvas so it never masks a peak or a passage handle. */
+.track-waveform .waveform-level-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 12px;
+  min-height: 30px;
+  margin-bottom: 4px;
+  color: var(--yy-text-dim);
+  font: 500 .81rem/1.2 var(--yy-font);
+}
+.waveform-level-key span { display: inline-flex; align-items: center; gap: 5px; }
+.waveform-level-key span i { width: 10px; height: 10px; border-radius: 2px; }
+.track-waveform.compact .waveform-level-key .waveform-clip-toggle {
+  position: static;
+  min-height: 30px;
+  padding: 0 9px;
+  font-size: inherit;
+}
+
+/* Passage controls share the waveform time scale. Only the outside is shaded. */
+.track-waveform { --wf-ink:#8de9d5; --wf-base:#071522 }
+.track-waveform[data-paper] { --wf-ink:#087661; --wf-base:white }
+[data-site-theme=mono] .track-waveform { --wf-ink:white; --wf-base:#0d0d0d }
+.track-waveform .wf-shade {position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--wf-base) 64%,transparent);pointer-events:none}
+.track-waveform .waveform-canvas-area .wf-passage.wf-selection {
+  top:0;bottom:0;background:none;box-shadow:none;border:0;border-radius:0
+}
+.track-waveform .wf-selection button:is(.wf-edge,.wf-move):is(:enabled,:disabled) {
+  top:0;bottom:0;height:100%;min-height:0;min-width:0;padding:0;border:0;border-radius:0;background:transparent;
+  box-shadow:none;transform:none;clip-path:none;pointer-events:auto;touch-action:none
+}
+.track-waveform .wf-selection button.wf-move {left:0;right:0;width:100%;cursor:grab;z-index:1}
+.track-waveform .wf-selection button.wf-edge {z-index:2;width:20px;cursor:ew-resize}
+.track-waveform .wf-selection button.wf-edge-start {left:-10px}
+.track-waveform .wf-selection button.wf-edge-end {right:-10px}
+.track-waveform .wf-selection button.wf-edge::before {left:9px;top:0;bottom:0;width:2px;background:var(--wf-ink);box-shadow:none}
+.track-waveform .wf-selection .wf-edge .wf-edge-knob {
+  top:50%;left:50%;transform:translate(-50%,-50%);width:10px;height:24px;box-sizing:border-box;
+  background:var(--wf-base);border:1.5px solid var(--wf-ink);border-radius:5px;box-shadow:none
+}
+.track-waveform .wf-selection .wf-edge .wf-edge-knob::before,.track-waveform .wf-selection .wf-edge .wf-edge-knob::after {content:none}
+.track-waveform .wf-selection[data-narrow=true] .wf-edge-start:not([data-at-boundary=true]) {left:-20px}
+.track-waveform .wf-selection[data-narrow=true] .wf-edge-start:not([data-at-boundary=true])::before {left:18px}
+.track-waveform .wf-selection[data-narrow=true] .wf-edge-end:not([data-at-boundary=true]) {right:-20px}
+.track-waveform .wf-selection[data-narrow=true] .wf-edge-end:not([data-at-boundary=true])::before {left:0}
+.track-waveform .wf-selection .wf-edge-start[data-at-boundary=true] {left:0}
+.track-waveform .wf-selection .wf-edge-start[data-at-boundary=true]::before {left:0}
+.track-waveform .wf-selection .wf-edge-end[data-at-boundary=true] {right:0}
+.track-waveform .wf-selection .wf-edge-end[data-at-boundary=true]::before {left:18px}
+.track-waveform .wf-selection .wf-edge:focus-visible,.track-waveform .wf-selection .wf-move:focus-visible {outline:2px solid var(--wf-ink);outline-offset:-2px}
+.track-waveform .waveform-ruler {position:relative;height:24px;cursor:pointer;color:var(--yy-text-dim);font:500 11px/1.2 var(--yy-font);font-variant-numeric:tabular-nums}
+.waveform-ruler>div {pointer-events:none}
+.waveform-ruler>div>span {position:absolute;top:0;height:3px;border-left:1px solid color-mix(in srgb,currentColor 45%,transparent)}
+.waveform-ruler [data-major=true] {height:6px;border-color:currentColor}
+.waveform-ruler b {position:absolute;top:7px;transform:translateX(-50%);font-weight:500}
+.waveform-ruler b[data-origin=true] {transform:none}
+.track-waveform :is(.waveform-ruler,.waveform-canvas-area) button.wf-chip:is(:enabled,:disabled) {
+  position:absolute;bottom:1px;transform:translateX(-50%);z-index:3;display:flex;align-items:center;justify-content:center;gap:6px;
+  border:1px solid color-mix(in srgb,var(--wf-ink) 65%,transparent);border-radius:999px;
+  width:max-content;max-width:100%;height:20px;min-height:0;padding:0 7px;background:var(--wf-base);color:var(--wf-ink);
+  font:600 11px/1 var(--yy-font);font-variant-numeric:tabular-nums;white-space:nowrap;touch-action:none;cursor:grab
+}
+.track-waveform .wf-chip em {font-style:normal;font-weight:500;padding-left:6px;border-left:1px solid currentColor}
+.track-waveform .wf-chip:active,.track-waveform .wf-selection button.wf-move:active {cursor:grabbing}
+
+.track-waveform .wf-selection.is-fixed .wf-edge .wf-edge-knob {display:block}
+.track-waveform .wf-selection.is-fixed button.wf-edge {cursor:grab}
+.track-waveform .wf-selection button:is(.wf-edge,.wf-move):disabled {pointer-events:none}
+.track-waveform .waveform-ruler {overflow:clip}
+.track-waveform .waveform-ruler button.wf-chip:focus-visible {outline:2px solid var(--wf-ink);outline-offset:-3px}
+
+/* Keep the level key and time scale outside the interactive waveform. */
+.track-waveform[data-levels] .waveform-level-key {
+  min-height:30px; margin:0; padding:0 4px; gap:4px 9px; font-size:.78rem;
+}
+.track-waveform[data-levels] .waveform-level-key .waveform-clip-toggle {
+  min-height:26px; height:auto; padding:0 7px; font-size:inherit;
+}
+.track-waveform .waveform-ruler[data-readonly=true] { cursor:default }
+.track-waveform.display-only .waveform-ruler { pointer-events:none }
+.track-waveform .waveform-ruler .wf-chip:disabled {cursor:default}
+@media(max-width:600px){
+  .track-waveform[data-levels] .waveform-level-key {gap:3px 6px;padding:0 2px;font-size:12px}
+  .track-waveform[data-levels] .waveform-level-key span {gap:3px}
+  .track-waveform[data-levels] .waveform-level-key span i {width:7px;height:7px}
+  .track-waveform[data-levels] .waveform-level-key .waveform-clip-toggle {padding:0 5px}
+}

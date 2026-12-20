@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { PHONE_EQ_SHARE_PATH, SITE_ORIGIN } from "@/lib/share-pages.mjs";
 import { Share2 } from "lucide-react";
 
 function ShareLink({ url, title, label, linkLabel }: {
@@ -43,4 +44,9 @@ export function ShareCompanion() {
 export function ShareTrailer({ path, format }: { path: string; format: "portrait" | "landscape" }) {
   return <ShareLink url={`https://yinyangeq.com${path}`}
     title="YinYang EQ Companion trailer" label="Share trailer" linkLabel={`${format} trailer link`} />;
+}
+
+export function SharePhoneEq() {
+  return <ShareLink url={SITE_ORIGIN + PHONE_EQ_SHARE_PATH}
+    title="YYEQ PhoneEQ for Android" label="Share Phone EQ" linkLabel="Phone EQ share link" />;
 }

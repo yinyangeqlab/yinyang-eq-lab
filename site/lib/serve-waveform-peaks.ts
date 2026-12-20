@@ -31,12 +31,14 @@ export async function serveWaveformPeaks(request:Request,sha256:string,assets:Fe
  const header=await assetRange(assets,url,0,1023);
  if(!header)return new Response(null,{status:503,headers:{"Cache-Control":"private, no-store"}});
  let metadata:{version:number;sourceSha256:string;levels:Level[]};
+ // Version 1 holds four floats per bin (peaks). Version 2 adds RMS per channel and clipping flags: seven floats.
  try{metadata=JSON.parse(await header.text());}catch{return new Response(null,{status:503});}
- if(metadata.version!==1||metadata.sourceSha256!==sha256||!Array.isArray(metadata.levels)||!metadata.levels.length||metadata.levels.some(level=>!Number.isSafeInteger(level.offset)||level.offset<1024||!Number.isSafeInteger(level.count)||level.count<1||level.count*16!==level.bytes||level.bytes>16_777_216||level.offset+level.bytes>16_777_216))return new Response(null,{status:503});
+ const binBytes=metadata.version===2?28:16;
+ if((metadata.version!==1&&metadata.version!==2)||metadata.sourceSha256!==sha256||!Array.isArray(metadata.levels)||!metadata.levels.length||metadata.levels.some(level=>!Number.isSafeInteger(level.offset)||level.offset<1024||!Number.isSafeInteger(level.count)||level.count<1||level.count*binBytes!==level.bytes||level.bytes>16_777_216||level.offset+level.bytes>16_777_216))return new Response(null,{status:503});
  const level=metadata.levels.find(value=>value.count>=bins)||metadata.levels.at(-1)!;
  const response=await assetRange(assets,url,level.offset,level.offset+level.bytes-1);
  if(!response)return new Response(null,{status:503});
- const headers={"Content-Type":"application/octet-stream","Content-Length":String(level.bytes),"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","X-Waveform-Bins":String(level.count)};
+ const headers={"Content-Type":"application/octet-stream","Content-Length":String(level.bytes),"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","X-Waveform-Bins":String(level.count),"X-Waveform-Bin-Bytes":String(binBytes)};
  if(request.method==="HEAD")await response.body?.cancel();
  return new Response(request.method==="HEAD"?null:response.body,{headers});
 }

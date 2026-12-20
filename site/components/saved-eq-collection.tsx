@@ -7,7 +7,7 @@ import { OpenInPhoneEq } from "./phone-eq-link";
 import LibraryEqUpload from "./library-eq-upload";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { measurementChannelMatch, readLibraryEqs, removeLibraryEq, removeLibraryEqs, saveLibraryEq, type LibraryEq } from "@/lib/music-library-eq";
+import { measurementChannelMatch, loadLibraryEqs, removeLibraryEqs, saveLibraryEq, type LibraryEq } from "@/lib/music-library-eq";
 import { downloadChannelMatch, downloadLocalFile } from "@/lib/channel-match-export";
 import { parseChannelMatchPreset } from "@/lib/peq-preset";
 import type { ChannelMatch } from "@/lib/channel-balance";
@@ -24,6 +24,7 @@ export default function SavedEqCollection({ measurements, onUpdate, onSetAutomat
   onUpdate: (row: HeadphoneMeasurement) => void;
   onSetAutomaticMatchVisibility: (ids: string[], visible: boolean) => void;
 }) {
+  const [loading, setLoading] = useState(true);
   const [eqs, setEqs] = useState<LibraryEq[]>([]), [message, setMessage] = useState("");
   const [modelId, setModelId] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -32,13 +33,19 @@ export default function SavedEqCollection({ measurements, onUpdate, onSetAutomat
   const [selectedMatchIds, setSelectedMatchIds] = useState<string[]>([]);
   const matchesHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
+    let cancel: (() => void) | undefined;
     const refresh = () => {
-      const next = readLibraryEqs().filter(eq=>!companionOnly || eq.companionOrigin); setEqs(next);
-      setSelectedIds(ids => ids.filter(id => next.some(eq => eq.id === id)));
+      cancel?.();
+      cancel = loadLibraryEqs(rows => {
+        const next = rows.filter(eq => !companionOnly || eq.companionOrigin);
+        setEqs(next);
+        setLoading(false);
+        setSelectedIds(ids => ids.filter(id => next.some(eq => eq.id === id)));
+      });
     };
     refresh();
     window.addEventListener("library-eqs-changed", refresh); window.addEventListener("storage", refresh); window.addEventListener("yinyang-data-changed", refresh);
-    return () => { window.removeEventListener("library-eqs-changed", refresh); window.removeEventListener("storage", refresh); window.removeEventListener("yinyang-data-changed", refresh); };
+    return () => { cancel?.(); window.removeEventListener("library-eqs-changed", refresh); window.removeEventListener("storage", refresh); window.removeEventListener("yinyang-data-changed", refresh); };
   }, [companionOnly]);
   const model = measurements.find(row => row.id === modelId);
   const automaticMatches = measurements.filter(row => row.leftPoints?.length && row.rightPoints?.length && !row.hideAutomaticChannelMatch);
@@ -72,13 +79,16 @@ export default function SavedEqCollection({ measurements, onUpdate, onSetAutomat
       setMessage(`Correction saved for ${model.name}. Open Channel correction on an EQ to use it.`);
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not read this preset."); }
   }
+  const [search, setSearch] = useState("");
+  const visible = eqs.filter(eq=>[eq.name,eq.headphone,eq.source].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
   return <section className="saved-eq-collection" aria-labelledby="saved-eq-title">
-    <h2 id="saved-eq-title">Saved EQs &amp; channel matches</h2>
-    <p>Use these EQs in Tuning or Music library, or compare two blind. Saved EQs stay in this browser unless you enable Account Sync.</p>
-    <LibraryEqUpload/>
+    <h2 id="saved-eq-title" className="sr-only">Saved EQs &amp; channel matches</h2>
+    <nav className="collection-tools">{!!eqs.length && <a href="#saved-eq-list">Presets</a>}<a href="#channel-matches">Channel matches</a></nav>
+    <details className="collection-import" id="import-eq" open={(!loading && !eqs.length) || undefined}><summary>Upload a preset</summary><LibraryEqUpload/></details>
+    {!!eqs.length && <input type="search" className="collection-search" aria-label="Search EQs" placeholder="Find a preset or headphone" value={search} onChange={e=>{setSearch(e.target.value);setSelectedIds([]);setDeleteRequest(null);}}/>}
 
     <CompanionPresetHistory part="main"/>
-    {eqs.length ? <>
+    {loading ? <p role="status">Loading saved EQs…</p> : eqs.length ? <>
       {eqs.length >= 2 && <div className="saved-eq-compare">
         <p>{selectedIds.length === 2 ? "Two presets ready to listen blind." : "Select exactly two presets to compare them blind."}</p>
         {compareHref
@@ -86,24 +96,25 @@ export default function SavedEqCollection({ measurements, onUpdate, onSetAutomat
           : <button type="button" disabled>Compare blind</button>}
       </div>}
       <div className="saved-eq-selection" role="group" aria-label="Select saved EQs">
-        <strong>{selectedIds.length} of {eqs.length} selected</strong>
-        <button type="button" disabled={selectedIds.length === eqs.length} onClick={() => { setSelectedIds(eqs.map(eq => eq.id)); setDeleteRequest(null); }}>Select all</button>
+        <strong>{selectedIds.length} of {visible.length} selected</strong>
+        <button type="button" disabled={selectedIds.length === visible.length} onClick={() => { setSelectedIds(visible.map(eq => eq.id)); setDeleteRequest(null); }}>Select all</button>
         <button type="button" disabled={!selectedIds.length} onClick={() => { setSelectedIds([]); setDeleteRequest(null); }}>Clear selection</button>
         <button type="button" disabled={!selectedIds.length} onClick={() => setDeleteRequest([...selectedIds])}>Delete selected ({selectedIds.length})</button>
       </div>
-      {deleteRequest && pendingIds.length > 0 && <div className="saved-eq-confirm" role="group" aria-label="Confirm bulk EQ deletion"><p>Delete {pendingIds.length} selected {pendingIds.length === 1 ? "EQ" : "EQs"}? They will also disappear from Tuning and Music library. This cannot be undone.</p><button type="button" onClick={() => { if (act(() => removeLibraryEqs(pendingIds), `${pendingIds.length} ${pendingIds.length === 1 ? "EQ deleted" : "EQs deleted"} from ${PERSONAL_AREA_TITLE}, Tuning and Music library.`)) { setSelectedIds([]); setDeleteRequest(null); } }}>Delete {pendingIds.length} {pendingIds.length === 1 ? "EQ" : "EQs"}</button><button type="button" onClick={() => setDeleteRequest(null)}>Cancel</button></div>}
-      <ul className="saved-eq-list">{eqs.map(eq => {
+      {deleteRequest && pendingIds.length > 0 && <div className="saved-eq-confirm" role="group" aria-label="Confirm bulk EQ deletion"><p>Delete {pendingIds.length === 1 ? eqs.find(eq=>eq.id===pendingIds[0])?.name : pendingIds.length + " selected EQs"}? They will also disappear from Tuning and Music library. This cannot be undone.</p><button type="button" onClick={() => { if (act(() => removeLibraryEqs(pendingIds), `${pendingIds.length} ${pendingIds.length === 1 ? "EQ deleted" : "EQs deleted"} from ${PERSONAL_AREA_TITLE}, Tuning and Music library.`)) { setSelectedIds([]); setDeleteRequest(null); } }}>Delete {pendingIds.length} {pendingIds.length === 1 ? "EQ" : "EQs"}</button><button type="button" onClick={() => setDeleteRequest(null)}>Cancel</button></div>}
+      {!visible.length && <p role="status">No matching EQs.</p>}
+      <ul id="saved-eq-list" className="saved-eq-list">{visible.map(eq => {
         const chosenId = eqModels[eq.id] ?? eq.measurementId ?? "";
         const chosen = measurements.find(row => row.id === chosenId);
         const match = matches.get(chosenId);
         return <li key={eq.id} className={selectedIds.includes(eq.id) ? "is-selected" : undefined}>
           <div className="saved-eq-row-heading"><label className="saved-eq-check"><input type="checkbox" aria-label={`Select ${eq.name}`} checked={selectedIds.includes(eq.id)} onChange={event => { const checked = event.target.checked; setSelectedIds(ids => checked ? [...ids, eq.id] : ids.filter(id => id !== eq.id)); setDeleteRequest(null); }}/><span className="sr-only">Select EQ</span></label><div><h3>{eq.name}</h3><div className="saved-eq-dates"><SavedDate value={eq.createdAt} label="Saved"/>{eq.updatedAt && eq.updatedAt !== eq.createdAt && <SavedDate value={eq.updatedAt} label="Updated"/>}</div></div></div>
-          <p>{eq.headphone && `${eq.headphone} · `}{eq.source} · {eq.filters.length} filters · {eq.preamp.toFixed(1)} dB preamp</p><small>{eq.channelMatch ? "Left/Right correction saved. Channel match is on by default while listening." : "No Left/Right channel correction saved."}</small>
+          <p>{eq.headphone && `${eq.headphone} · `}{eq.source} · {eq.filters.length} filters · {eq.preamp.toFixed(1)} dB preamp</p><small>{eq.channelMatch ? "Left/Right correction saved. Channel match is on by default while listening." : ""}</small>
           <div className="saved-eq-actions">
             <Link className="saved-eq-try" aria-label={`Try ${eq.name} in Tuning`} href={`/preference-tuning#saved-eq=${encodeURIComponent(eq.id)}`} prefetch={false}>Try in Tuning</Link>
             <button type="button" onClick={() => act(() => downloadLocalFile("saved-eq.txt", `# ${eq.name.replace(/[\r\n]/g, " ")}\n# EQ only; channel match is a separate download.\nPreamp: ${eq.preamp} dB\n${eq.filters.map((f, i) => `Filter ${i + 1}: ON ${f.type || "PK"} Fc ${f.hz} Hz Gain ${f.gain} dB Q ${f.q}`).join("\n")}\n`, "text/plain"), "EQ settings downloaded.")}>Download EQ TXT</button>
             <OpenInPhoneEq eq={{ name: eq.name, filters: eq.filters, preamp: eq.preamp, match: eq.channelMatch }}/>
-            <button type="button" onClick={() => act(() => removeLibraryEq(eq.id), `EQ deleted from ${PERSONAL_AREA_TITLE}, Tuning and Music library.`)}>Delete EQ</button>
+            <button type="button" onClick={() => {setDeleteRequest([eq.id]);requestAnimationFrame(()=>document.querySelector(".saved-eq-confirm")?.scrollIntoView({block:"center"}));}}>Delete EQ</button>
           </div>
           {eq.channelMatch && matchDownloads(eq.channelMatch, eq.name)}
           <details className="saved-eq-correction"><summary>Channel correction</summary><p>This balances differences between your headphones’ Left and Right earpieces. Choose the same headphones this EQ was made for, then copy their correction into this EQ. Your EQ filters stay the same.</p>

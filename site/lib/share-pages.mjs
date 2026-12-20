@@ -19,10 +19,24 @@ export const SHARE_MOTION_SIZE = { width: 1920, height: 1008 };
 export const SHARE_MOTION_FPS = 60;
 export const SHARE_MOTION_SECONDS = 3.6;
 // Bump when the generated artwork changes so unfurlers fetch the new images.
-const SHARE_ART_REVISION = "20261217-night";
+const SHARE_ART_REVISION = "20261219-smooth-mountains";
+// Verified source for the generated stills and motion cards. The preview check
+// catches changes to the homepage fallback before stale artwork can ship again.
+export const SHARE_SCENE_SHA256 = "f68c51a7d1876ee6a87da7a4f83d4d6ec9a9241c804c9e1964f4100777093265";
 
 const WELCOME_IMAGE = { path: "/share/welcome.jpg", ...SHARE_IMAGE_SIZE, alt: "A red and blue yin-yang over mountains and water beneath a night aurora" };
 
+export const PHONE_EQ_SHARE_PATH = "/android?tour=phone-eq";
+const phoneEqPage = {
+  path: "/android", canonicalSearch: "?tour=phone-eq", slug: "phone-eq", kind: "phoneEq", stillOnly: true,
+  title: "YYEQ PhoneEQ | YinYang EQ", description: "System-wide parametric EQ for Android media and games. Create, import and save presets without a Qudelix. Android 13+; playback requires Shizuku.",
+  tagline: "System-wide EQ for Android media and games.", imageAlt: "YYEQ PhoneEQ Home and Create EQ screens on Android.",
+};
+const qudelixPage = {
+  path: "/android", canonicalSearch: "?tour=qudelix", slug: "qudelix-companion", kind: "qudelixApps", stillOnly: true,
+  title: "YYEQ 5K | YinYang EQ", description: "Build, import and manage EQ presets for the original Qudelix 5K and 5K Plus on Android.",
+  tagline: "EQ for the Qudelix 5K and 5K Plus.", imageAlt: "The Qudelix 5K and 5K Plus.",
+};
 const musicLibraryPage = { path: "/music-library", slug: "music-library", kind: "library", title: "Music library | YinYang EQ", description: "Explore music used under open licenses or with artist permission, find recordings, or suggest a song.", tagline: "The music behind every comparison." };
 const songSuggestions = {
   ...musicLibraryPage,
@@ -74,11 +88,12 @@ export const sharePages = [
     description: "Compare All-Band Fit and other Auto EQ fitters by curve-fit error and peak boost at 10, 15, 20 and 30 bands.",
     tagline: "Featuring All-Band Fit.",
   },
+  { path: "/wallpapers", slug: "wallpapers", image: WELCOME_IMAGE, artworkSlug: "welcome", title: "Wallpapers | YinYang EQ", description: "Free YinYang EQ background art for your phone or desktop." },
   { path: "/miscellaneous", slug: "miscellaneous", image: WELCOME_IMAGE, artworkSlug: "welcome", title: "Miscellaneous | YinYang EQ", description: "YinYang EQ apps for Android and free background art wallpapers for your phone or desktop." },
   { path: "/shortcuts", slug: "shortcuts", kind: "keys", title: "Help & hotkeys | YinYang EQ", description: "Playback hotkeys and display preferences for comparisons.", tagline: "Playback hotkeys for every comparison." },
   companionTrailers.landscape,
   companionTrailers.portrait,
-  { path: "/android", slug: "android", title: "YinYang EQ for Android | Phone EQ and Qudelix 5K Companion", ogTitle: "YinYang EQ for Android", description: "Build presets in the Qudelix 5K Companion and apply system-wide EQ to Android media and games with YinYang Phone EQ and Shizuku.", image: { path: "/share/q5k-dual-spotlight.jpg", width: 1200, height: 630, alt: "The Qudelix 5K and 5K Plus share a teal spotlight." } },
+  { path: "/android", slug: "android", kind: "androidApps", stillOnly: true, title: "YinYang EQ for Android | Phone EQ and Qudelix 5K Companion", ogTitle: "YinYang EQ for Android", description: "Build presets in the Qudelix 5K Companion and apply system-wide EQ to Android media and games with YinYang Phone EQ and Shizuku.", tagline: "Phone EQ and Qudelix 5K Companion.", imageAlt: "YYEQ PhoneEQ Home and the Qudelix 5K and 5K Plus." },
   { path: "/about", slug: "about", kind: "journal", title: "About us | YinYang EQ", description: "YinYang EQ is a listening lab for anyone curious about how their headphones sound. Compare, tune and find a sound you enjoy.", tagline: "Find what sounds right to you." },
   { path: "/version", slug: "version", kind: "history", title: "About this version | YinYang EQ", description: "Release information, source code and bug reporting for YinYang EQ.", tagline: "Release notes, source and bug reports." },
   { path: "/listeners/yinyangeq", slug: "journal", kind: "journal", title: "YinYangEQ listening journal | YinYang EQ", description: "Tests, listening notes and gear the account owner chose to publish.", tagline: "Tests, notes and gear, published by choice." },
@@ -105,8 +120,9 @@ export const sharePages = [
   {
     path: "/preference-tuning/guided", slug: "guided-personal-eq", kind: "guided", stillOnly: true, noIndex: true,
     title: "Guided personal EQ | YinYang EQ",
-    description: "Shape bass, presence and treble by ear, then compare your EQ with the sound you started from.",
-    tagline: "Tune by ear, one region at a time.",
+    description: "Move the sound wheel to shape bass, presence and treble together, then compare your EQ with the sound you started from.",
+    tagline: "Shape your sound with the guided wheel.",
+    imageAlt: "The Guided tuning sound wheel with bass, presence and treble controls.",
   },
   { path: "/test-history", slug: "private", title: "Private Page | YinYang EQ", description: "Private page.", private: true },
   { path: "/owner-research", slug: "private", title: "Private Research Admin | YinYang EQ", ogTitle: "Private Page | YinYang EQ", description: "Private page.", private: true },
@@ -145,6 +161,16 @@ export function sharePageFor(pathname, search = "") {
   const base = sharePages.find(page => page.path === path);
   if (!base || !search) return base ?? null;
   const params = new URLSearchParams(search);
+  if (path === "/android" && params.get("tour") === "phone-eq") return phoneEqPage;
+  if (path === "/android" && params.get("tour") === "qudelix") return qudelixPage;
+  if (path === "/listen") {
+    const mode = params.get("mode");
+    if (mode === "personal") return { ...sharePages.find(page => page.slug === "personal"), path, canonicalSearch: "?mode=personal" };
+    if (mode === "blind" || mode === "bring" || mode === "open") {
+      const { query, ...card } = shootoutVariants.find(({ query: [key, value] }) => key === "mode" && value === (mode === "bring" ? "blind" : mode));
+      return { ...card, path, canonicalSearch: `?mode=${mode}` };
+    }
+  }
   if (path === "/music-library" && params.get("view") === "suggestions") {
     return songSuggestions;
   }
@@ -173,6 +199,8 @@ export function isPublicAudioFactRoute(pathname) {
 }
 
 /** Unique animated artwork used by the generators and the review gallery. */
+export const shareStillCards = [phoneEqPage, qudelixPage];
+
 export const sharePreviewCards = [
   ...sharePages.filter(page => !page.private && !page.artworkSlug && shareAnimationUrl(page)),
   ...shootoutVariants.map(({ query: [key, value] }) => sharePageFor("/shootout", `?${key}=${value}`)),
@@ -231,16 +259,17 @@ export function shareHtml(page, { origin = SITE_ORIGIN, pathname = page.path, an
 }
 
 /** Fields for Next's Metadata export; ordinary clients get the still card. */
-export function shareMetadataFields(path) {
-  const page = sharePageFor(path) ?? { ...privateShareCard, path };
+export function shareMetadataFields(path, search = "") {
+  const page = sharePageFor(path, search) ?? { ...privateShareCard, path };
+  const destination = page.path + (page.canonicalSearch ?? "");
   const image = shareImageUrl(page);
   const title = previewTitle(page);
   return {
     title: page.title,
     description: page.description,
-    alternates: { canonical: page.canonicalPath ?? page.path },
+    alternates: { canonical: page.canonicalPath ?? destination },
     ...(page.private || page.noIndex ? { robots: { index: false, follow: false } } : {}),
-    openGraph: { type: page.video ? "video.other" : "website", ...(page.video ? { videos: [{ url: SITE_ORIGIN + page.video.path, secureUrl: SITE_ORIGIN + page.video.path, type: "video/mp4", width: page.video.width, height: page.video.height }] } : {}), siteName: SITE_NAME, title, description: page.description, url: page.path, images: [image] },
+    openGraph: { type: page.video ? "video.other" : "website", ...(page.video ? { videos: [{ url: SITE_ORIGIN + page.video.path, secureUrl: SITE_ORIGIN + page.video.path, type: "video/mp4", width: page.video.width, height: page.video.height }] } : {}), siteName: SITE_NAME, title, description: page.description, url: destination, images: [image] },
     twitter: { card: "summary_large_image", title, description: page.description, images: [image.url] },
   };
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Headphones, Target, Upload, FileUp, Plus, Check } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import HeadphonePicker from "@/components/headphone-picker";
 import AutoEqCurveStatus from "@/components/autoeq-curve-status";
@@ -11,8 +12,8 @@ import { navigateFresh } from "@/lib/browser-navigation";
 import { removeSavedMeasurement } from "@/lib/saved-measurements";
 import { isSourceAutoEqTarget } from "@/lib/autoeq-target-sources";
 import { useAutoEqSourceCurves } from "@/lib/use-autoeq-source-curves";
-import { recommendedTuningTargets, tuningTargetOptions, type TuningTargetOption } from "@/lib/tuning-target-options";
-import TuningTargetPicker from "./target-picker";
+import { loadTuningTargets, tuningTargetOptions, type TuningTargetOption } from "@/lib/tuning-target-options";
+import TuningTargetPicker, { RecommendedStarts, type TargetRanking } from "./target-picker";
 import "./tuning-baseline.css";
 
 type StartingTarget = { id: string; name: string; points: Point[]; localOnly?: boolean };
@@ -25,8 +26,8 @@ export default function TuningBaselinePicker({ value, onChange, disabled, restor
   return <fieldset className="tuning-baseline" disabled={disabled}>
     <legend>Starting sound</legend>
     <div className="tuning-baseline-modes">
-      <button type="button" aria-pressed={value.mode === "stock"} onClick={() => { if (value.mode !== "stock") onChange({ mode: "stock" }); }}>My headphones as they are</button>
-      <button type="button" aria-pressed={value.mode === "target"} onClick={() => { if (value.mode !== "target") onChange({ mode: "target", measurement: null, target: null }); }}>Match a target</button>
+      <button type="button" aria-pressed={value.mode === "stock"} onClick={() => { if (value.mode !== "stock") onChange({ mode: "stock" }); }}><Headphones size={16} aria-hidden="true"/>No EQ</button>
+      <button type="button" aria-pressed={value.mode === "target"} onClick={() => { if (value.mode !== "target") onChange({ mode: "target", measurement: null, target: null }); }}><Target size={16} aria-hidden="true"/>Match a target</button>
     </div>
     {value.mode === "target" && <TargetSetup value={value} onChange={onChange} disabled={disabled} restoreTargetId={restoreTargetId}/>}
   </fieldset>;
@@ -40,6 +41,7 @@ async function readCurveFile(file: File, normalize = true) {
 type Side = "left" | "right";
 type SideFile = { name: string; points: Point[] };
 type PairFiles = Partial<Record<Side, File>>;
+type MeasurementSource = "search" | "single" | "pair";
 const baseName = (name: string) => name.replace(/\.(txt|csv)$/i, "");
 const SIDE_WORDS: Record<Side, RegExp> = { left: /(^|[^a-z])(l|left|lch)(?=[^a-z]|$)/i, right: /(^|[^a-z])(r|right|rch)(?=[^a-z]|$)/i };
 /** Left or right, when a file name says one and not the other, as in "Model L.csv" or "model_right.txt". */
@@ -77,10 +79,11 @@ function savedMeasurements(): HeadphoneMeasurement[] {
 
 /** Headphones and a target, chosen by search, suggestion or file. Guided uses it inside its starting sound; Quick AutoEQ uses it on its own. */
 /** pairedUpload also takes a left and a right file, so the result can carry a channel match. */
-export function TargetSetup({ value, onChange, disabled, restoreTargetId, headings = ["Headphone measurement", "Target"], pairedUpload = false, onPairPendingChange }: { value: TargetStart; onChange: (next: TargetStart) => void; disabled?: boolean; restoreTargetId?: string; headings?: readonly [string, string]; pairedUpload?: boolean; onPairPendingChange?: (pending: boolean) => void }) {
+export function TargetSetup({ ranking, value, onChange, disabled, restoreTargetId, pairedUpload = false, onPairPendingChange }: { ranking?: TargetRanking; value: TargetStart; onChange: (next: TargetStart) => void; disabled?: boolean; restoreTargetId?: string; pairedUpload?: boolean; onPairPendingChange?: (pending: boolean) => void }) {
   const inputId = useId();
   const [rows, setRows] = useState<HeadphoneMeasurement[]>(savedMeasurements);
   const [type, setType] = useState<"ie" | "oe">(value.measurement?.type ?? "ie");
+  const [typeChosen, setTypeChosen] = useState(false);
   const [targets, setTargets] = useState<TuningTargetOption[]>(() => tuningTargetOptions([], browserStorage()));
   const [fileTarget, setFileTarget] = useState<TuningTargetOption | null>(null);
   const [targetId, setTargetId] = useState(value.target?.id ?? restoreTargetId ?? "");
@@ -89,6 +92,19 @@ export function TargetSetup({ value, onChange, disabled, restoreTargetId, headin
   const [fileError, setFileError] = useState("");
   const [sides, setSides] = useState<PairFiles>({});
   const sideFiles = useRef<PairFiles>({});
+  const [measurementSource, setMeasurementSource] = useState<MeasurementSource | null>(value.measurement ? "search" : null);
+  const activeSource = useRef(measurementSource);
+  function setSource(source: MeasurementSource | null) {
+    activeSource.current = source;
+    setMeasurementSource(source);
+  }
+  function selectSource(source: MeasurementSource) {
+    if (latest.current.disabled) return false;
+    if (!pairedUpload) return true;
+    if (activeSource.current && activeSource.current !== source) return false;
+    setSource(source);
+    return true;
+  }
   const measureInput = useRef<HTMLInputElement>(null);
   const measureRequest = useRef(0), targetRequest = useRef(0);
   const mounted = useRef(false);
@@ -100,10 +116,7 @@ export function TargetSetup({ value, onChange, disabled, restoreTargetId, headin
     const controller = new AbortController();
     (async () => {
       try {
-        const response = await fetch("/api/targets", { signal: controller.signal });
-        if (!response.ok) throw Error();
-        const approved: unknown = await response.json();
-        if (!Array.isArray(approved)) throw Error();
+        const approved = await loadTuningTargets();
         if (!controller.signal.aborted) setTargets(tuningTargetOptions(approved, browserStorage()));
       } catch { if (!controller.signal.aborted) setCatalogError(true); }
     })();
@@ -137,8 +150,10 @@ export function TargetSetup({ value, onChange, disabled, restoreTargetId, headin
     setFileError("");
   }
   function chooseMeasurement(row: HeadphoneMeasurement | null) {
+    if (row && !selectSource("search")) return;
     cancelPair();
     if (row) setType(row.type);
+    else setSource(null);
     onChange({ ...value, measurement: row });
   }
   /** Removes a headphone from this list and, when it was saved in this browser, from the saved copy too.
@@ -162,29 +177,18 @@ export function TargetSetup({ value, onChange, disabled, restoreTargetId, headin
     } catch (reason) {
       if (!mounted.current || request !== measureRequest.current) return;
       setPairFiles({});
+      if (!latest.current.value.measurement) setSource(null);
       if (catalog) throw reason;
       setFileError(reason instanceof Error ? reason.message : "Could not load the measurement.");
     }
   }
-  /** One file is used for both ears. Two files named for their sides, or a left and a right added one at a time, are paired. */
-  function importMeasurementFiles(files: File[]) {
-    cancelPair();
-    if (files.length === 1) {
-      const [file] = files;
-      void loadMeasurement(async () => {
-        const points = await readCurveFile(file);
-        const name = baseName(file.name);
-        return { id: crypto.randomUUID(), name, device: name, type, rig: "Rig unknown", fit: "", notes: "", source: file.name, origin: "upload", points, createdAt: Date.now() };
-      });
-      return;
-    }
-    const named = files.map(file => ({ file, side: sideFromName(file.name) }));
-    const left = named.find(item => item.side === "left")?.file, right = named.find(item => item.side === "right")?.file;
-    if (files.length !== 2 || !left || !right) {
-      setFileError("Choose one file for both ears, or two files whose names say L and R. You can also add the Left and Right files one at a time.");
-      return;
-    }
-    void loadPair(left, right);
+  function importMeasurementFile(file: File) {
+    if (!selectSource("single") || (pairedUpload && latest.current.value.measurement)) return;
+    void loadMeasurement(async () => {
+      const points = await readCurveFile(file);
+      const name = baseName(file.name);
+      return { id: crypto.randomUUID(), name, device: name, type, rig: "Rig unknown", fit: "", notes: "", source: file.name, origin: "upload", points, createdAt: Date.now() };
+    });
   }
   function loadPair(left: File, right: File) {
     setPairFiles({ left, right });
@@ -194,6 +198,7 @@ export function TargetSetup({ value, onChange, disabled, restoreTargetId, headin
     });
   }
   async function addSide(side: Side, file: File) {
+    if (!selectSource("pair") || latest.current.value.measurement) return;
     const next = { ...sideFiles.current, [side]: file };
     if (next.left && next.right) {
       await loadPair(next.left, next.right);
@@ -207,6 +212,7 @@ export function TargetSetup({ value, onChange, disabled, restoreTargetId, headin
     } catch (reason) {
       if (!mounted.current || request !== measureRequest.current) return;
       setPairFiles({});
+      setSource(null);
       setFileError(reason instanceof Error ? reason.message : "Could not read the measurement.");
     }
   }
@@ -224,45 +230,68 @@ export function TargetSetup({ value, onChange, disabled, restoreTargetId, headin
     }
   }
 
-  return <div className="tuning-baseline-fields">
-    <h3>{headings[0]}</h3>
-    <div className="shootout-content">
-      <HeadphonePicker tuningSearch rows={rows} selectedId={value.measurement?.id ?? ""} headphoneType={type}
-        onType={next => { if (next !== type) { setType(next); chooseMeasurement(null); } }}
+  const sourceLocked = (source: MeasurementSource) => pairedUpload && !!measurementSource && measurementSource !== source;
+  const needsMeasurement = !value.measurement || !!(sides.left || sides.right);
+  function step(number: number, title: string, active: boolean) {
+    return <h3 className="qa-step" aria-current={active ? "step" : undefined}>
+      <span>{number}</span>{title}
+    </h3>;
+  }
+  return <div className="tuning-baseline-fields" inert={disabled}>
+    {pairedUpload ? step(1, "Headphone type", !value.measurement && !sides.left && !sides.right && !typeChosen) : <h3>Headphone measurement</h3>}
+    <div className="shootout-content" inert={sourceLocked("search")}>
+      <HeadphonePicker tuningSearch
+        stepHeading={pairedUpload && step(2, "Add a measurement", needsMeasurement && (typeChosen || !!sides.left || !!sides.right))} rows={rows} selectedId={value.measurement?.id ?? ""} headphoneType={type}
+        onType={next => { setTypeChosen(true); if (next !== type) { setType(next); chooseMeasurement(null); } }}
         onSelect={id => chooseMeasurement(rows.find(row => row.id === id) ?? null)} onClear={() => chooseMeasurement(null)}
-        onImport={entry => { cancelPair(); return loadMeasurement(() => importCatalogEntry(entry), true); }} onUpload={() => measureInput.current?.click()}
+        onImport={async entry => {
+          if (!selectSource("search")) return;
+          cancelPair();
+          if (pairedUpload) onChange({ ...value, measurement: null });
+          await loadMeasurement(() => importCatalogEntry(entry), true);
+        }} onUpload={pairedUpload ? undefined : () => measureInput.current?.click()}
         onEdit={() => navigateFresh("/shootout?tab=measurements")} canEdit={row => savedMeasurements().some(saved => saved.id === row.id)}
         onDelete={removeMeasurement}/>
-      <input ref={measureInput} hidden type="file" multiple={pairedUpload} accept=".txt,.csv,text/plain,text/csv" aria-label="Import a headphone measurement" disabled={disabled} onChange={event => {
-        const files = [...event.target.files ?? []]; event.target.value = "";
-        if (files.length) importMeasurementFiles(files);
+    </div>
+    <input ref={measureInput} hidden type="file" accept=".txt,.csv,text/plain,text/csv" aria-label="Import a headphone measurement"
+      disabled={disabled || sourceLocked("single") || (pairedUpload && !!value.measurement)} onChange={event => {
+        const file = event.target.files?.[0]; event.target.value = "";
+        if (file) importMeasurementFile(file);
       }}/>
-    </div>
-    {pairedUpload && <div className="tuning-pair-upload" role="group" aria-label="Separate left and right measurement files">
-      <span>Measured each side? Add both files for a channel match.</span>
-      {(["left", "right"] as const).map(side => <label key={side} className="pt-btn" data-added={sides[side] ? "true" : undefined}>
-        {sides[side] ? `${side === "left" ? "Left" : "Right"} ✓` : `Add ${side === "left" ? "Left" : "Right"} file`}
-        <input type="file" accept=".txt,.csv,text/plain,text/csv" aria-label={`${side === "left" ? "Left" : "Right"} measurement file`} disabled={disabled} onChange={event => {
-          const file = event.target.files?.[0]; event.target.value = ""; if (file) void addSide(side, file);
-        }}/></label>)}
-      {(sides.left || sides.right) && <>
-        <small role="status">{sides.left && sides.right ? "Reading both measurement files…" : sides.left ? `Left: ${sides.left.name}. Now add the Right file.` : `Right: ${sides.right!.name}. Now add the Left file.`}</small>
-        <button type="button" className="pt-link-button" onClick={cancelPair}>Cancel paired upload</button>
-      </>}
-      {value.measurement?.leftPoints?.length && value.measurement.rightPoints?.length ? <small>{value.measurement.name} has left and right sides, so a channel match is made.</small> : null}
-    </div>}
+    {pairedUpload && <>
+      <p className="tuning-measurement-or">or</p>
+      <div className="tuning-pair-upload" role="group" aria-label="Add measurement files">
+        <button type="button" className="pt-btn" disabled={sourceLocked("single") || !!value.measurement} onClick={() => measureInput.current?.click()}
+          title="One measurement for both ears"><FileUp size={17} aria-hidden="true"/>Single file</button>
+        <span className="tuning-measurement-or">or</span>
+        <div className="tuning-pair-sides" role="group" aria-label="Left and right measurement files" data-active={measurementSource === "pair" ? "" : undefined}>
+          {(["left", "right"] as const).map(side => <label key={side} className="pt-btn" data-channel={side} data-added={sides[side] ? "" : undefined}
+            title={side === "left" ? "Left measurement" : "Right measurement"}>
+            {sides[side] ? <Check size={16} aria-hidden="true"/> : <Plus size={16} aria-hidden="true"/>}{side === "left" ? "L" : "R"}
+            <input type="file" accept=".txt,.csv,text/plain,text/csv" aria-label={`${side === "left" ? "Left" : "Right"} measurement file`}
+              disabled={disabled || sourceLocked("pair") || !!value.measurement} onChange={event => {
+                const file = event.target.files?.[0]; event.target.value = ""; if (file) void addSide(side, file);
+              }}/>
+          </label>)}
+        </div>
+        {(sides.left || sides.right) && <>
+          <small role="status">{sides.left && sides.right ? "Reading both measurement files…" : sides.left ? `Left: ${sides.left.name}. Now add the Right file.` : `Right: ${sides.right!.name}. Now add the Left file.`}</small>
+          <button type="button" className="pt-link-button" onClick={() => chooseMeasurement(null)}>Cancel paired upload</button>
+        </>}
+        {value.measurement?.leftPoints?.length && value.measurement.rightPoints?.length ? <small>{value.measurement.name} has left and right sides, so a channel match is made.</small> : null}
+        {value.measurement && <small role="status">Measurement: {value.measurement.name}</small>}
+        {measurementSource && !sides.left && !sides.right && <button type="button" className="pt-link-button" onClick={() => chooseMeasurement(null)}>Change measurement method</button>}
+      </div>
+    </>}
     {value.measurement && <small>{value.measurement.name} · {value.measurement.rig || "Rig unknown"}</small>}
-    <h3>{headings[1]}</h3>
-    <div className="tuning-baseline-recommendations">
-      {recommendedTuningTargets(type).filter(item => options.some(row => row.id === item.id)).map(item =>
-        <button type="button" key={item.id} aria-pressed={targetId === item.id} onClick={() => chooseTarget(item.id)}>{item.name}</button>)}
-    </div>
-    <TuningTargetPicker targets={options} selected={selected ?? null} onSelect={chooseTarget} inputId={inputId} showSort={false}/>
+    {pairedUpload ? step(3, "Choose a target", !needsMeasurement) : <h3>Target</h3>}
+    <RecommendedStarts type={type} targets={options} selected={targetId} onSelect={chooseTarget}/>
+    <TuningTargetPicker targets={options} selected={selected ?? null} onSelect={chooseTarget} inputId={inputId} ranking={ranking} measurementId={value.measurement?.id}/>
     <AutoEqCurveStatus {...source}/>
     {catalogError && <p role="status">Some public targets could not be loaded. <button type="button" onClick={() => { setCatalogError(false); setRetry(n => n + 1); }}>Retry catalog</button></p>}
-    <label className="tuning-curve-file">Import a target file <input type="file" accept=".txt,.csv,text/plain,text/csv" onChange={event => {
+    <label className="tuning-curve-file"><Upload size={16} aria-hidden="true"/>Import target <input type="file" accept=".txt,.csv,text/plain,text/csv" onChange={event => {
       const file = event.target.files?.[0]; event.target.value = ""; if (file) void importTarget(file);
     }}/></label>
-    {fileError && <p role="alert">{fileError}</p>}
+    {fileError && <p className="tuning-import-error" role="alert">{fileError}</p>}
   </div>;
 }

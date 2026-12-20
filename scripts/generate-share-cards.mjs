@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { build } from "esbuild";
-import { SHARE_IMAGE_SIZE, previewTitle, sharePages, sharePreviewCards, sharePageFor } from "../site/lib/share-pages.mjs";
+import { SHARE_IMAGE_SIZE, previewTitle, sharePages, sharePreviewCards, shareStillCards, sharePageFor } from "../site/lib/share-pages.mjs";
 
 const root = new URL("../", import.meta.url);
 const out = new URL("public/share/", root);
@@ -68,6 +68,24 @@ async function loadAudioMath() {
 const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
 
 async function quickFitMotif() {
+  // The public benchmark CSV is sufficient for an accurate summary when the
+  // externally held curve fixture isn't present. Never sketch replacement curves.
+  if (!fixturePath) {
+    const rows = (await readFile(new URL("public/eq-fitting/eq-fitter-web-scores.csv", root), "utf8")).trim().split("\n").map(line => line.split(","));
+    const name = "Moondrop Blessing 2", bands = 15;
+    const before = Number(rows.find(r => r[2] === name && r[3] === String(bands) && r[6] === "Before EQ")?.[8]);
+    const after = Number(rows.find(r => r[2] === name && r[3] === String(bands) && r[6] === `YinYang Joint Fit ${bands}`)?.[8]);
+    if (!Number.isFinite(before) || !Number.isFinite(after)) throw new Error("Missing public benchmark scores.");
+    return () => `<text x="26" y="42" fill="${TEXT}" font-size="30" font-weight="700">${name}</text>
+      <text x="26" y="72" fill="${MUTED}" font-size="22">15 bands · Harman in-ear 2019</text>
+      <text x="26" y="123" fill="${MUTED}" font-size="21">Before EQ</text>
+      <rect x="26" y="137" width="340" height="17" rx="5" fill="#97afbb"/>
+      <text x="26" y="183" fill="${TEXT}" font-size="26">${before.toFixed(2)} dB RMS</text>
+      <text x="26" y="230" fill="${TEAL}" font-size="21">After EQ</text>
+      <rect x="26" y="244" width="${340 * after / before}" height="17" rx="4" fill="${TEAL}"/>
+      <text x="26" y="294" fill="${TEAL}" font-size="37" font-weight="700">${after.toFixed(2)} dB RMS</text>
+      <text x="26" y="327" fill="${MUTED}" font-size="19">20 Hz–10 kHz · One benchmark case</text>`;
+  }
   const { at, fitGrid, fitJointEq, presetFilterResponse } = await loadAudioMath();
   const { name, targetName, points, target } = JSON.parse(await readFile(fixturePath, "utf8")).find(row => row.name === "Moondrop Blessing 2");
   const bands = 15, rate = 48000, upperHz = 10_000;
@@ -122,7 +140,7 @@ function wheelRim(x, y, radius) {
   }).join("");
 }
 
-async function soundWheelMotif() {
+async function soundWheelMotif(guided = false) {
   const { toneGainsAt, TONE_WORDS, presetFilterResponse } = await loadAudioMath();
   const x = 104, y = 104, radius = 96;
   const wheel = `<defs><radialGradient id="wheel-shade"><stop offset=".06" stop-color="#0c0e14"/>
@@ -140,6 +158,11 @@ async function soundWheelMotif() {
     const gains = toneGainsAt(spot, 0);
     const adjusted = t => base(t) - 4.1 * Object.entries(shapes).reduce((sum, [key, shape]) =>
       sum + presetFilterResponse(20 * 1000 ** t, { ...shape, gain: gains[key] }, 48000), 0);
+    if (guided) return `${wheel}
+      <circle cx="${x}" cy="${y}" r="5" fill="none" stroke="${TEXT}" opacity=".7"/>
+      <circle cx="${x + spot.x * 82}" cy="${y + spot.y * 82}" r="10" fill="${TEXT}" stroke="#0b0d12" stroke-width="4"/>
+      <text x="235" y="46" font-size="24" fill="${TEXT}" font-weight="700">Shape your sound</text>
+      ${[["Bass", "bass"], ["Presence", "ear"], ["Treble", "treble"]].map(([label, key], i) => `<text x="235" y="${95 + 40*i}" fill="${MUTED}" font-size="21">${label}</text><text x="377" y="${95 + 40*i}" fill="${TEAL}" font-size="22" text-anchor="start">${gains[key] >= 0 ? "+" : ""}${gains[key].toFixed(1)} dB</text>`).join("")}`;
     return `${wheel}
       <path d="M${x} ${y}l-49 45" stroke="${TEXT}" stroke-opacity=".70" stroke-width="2" stroke-dasharray="3 5"/>
       <circle cx="${x}" cy="${y}" r="5" fill="none" stroke="${TEXT}" opacity=".7"/>
@@ -148,8 +171,8 @@ async function soundWheelMotif() {
         <path d="M32 58H366 M32 86H366 M32 114H366" stroke="#2c3d45" stroke-width="1"/>
         ${plot(base, "#a2b1bc", 3, .8)}
         ${plot(adjusted, TEAL, 5)}
-        <text x="33" y="151" fill="${MUTED}" font-size="22">Starting target</text>
-        <text x="197" y="151" fill="${TEAL}" font-size="22">Adjusted target</text>
+        <text x="33" y="151" fill="${MUTED}" font-size="18">Starting target</text>
+        <text x="210" y="151" fill="${TEAL}" font-size="18">Adjusted target</text>
       </g>`;
   };
 }
@@ -279,7 +302,7 @@ function textArt(page, size) {
     <text x="600" y="148" text-anchor="middle" font-size="82" font-weight="700" fill="${TEXT}">Find your sound</text>`);
   const title = page.private ? "Private page" : previewTitle(page);
   const tagline = page.private ? "Open YinYang EQ to continue." : page.tagline;
-  const wide = page.kind === "soundWheel";
+  const wide = ["soundWheel", "guided", "phoneEq", "androidApps", "qudelixApps", "quickFit", "embed"].includes(page.kind);
   const titleSize = wide ? 68 : 78;
   const lines = wrap(title, titleSize, wide ? 475 : 605, .54);
   const titleY = 260 - (lines.length - 1) * 28;
@@ -316,9 +339,29 @@ export async function prepareShareCard(page, size = SHARE_IMAGE_SIZE) {
     { input: textArt(page, size) },
     ...(page.kind === "home" ? [] : [{ input: logo, left: Math.round(55 * size.width / W), top: Math.round(47 * size.height / H) }]),
   ]).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  if (page.kind === "androidApps" || page.kind === "qudelixApps") {
+    const scale = size.width / W;
+    const inputs = page.kind === "androidApps"
+      ? [["android/screens/phone-eq/home.webp", 205, 680, 120], ["android/qudelix-5k-cutout.webp", 190, 918, 158], ["android/qudelix-5k-plus-cutout.webp", 190, 918, 340]]
+      : [["android/qudelix-5k-cutout.webp", 270, 621, 215], ["android/qudelix-5k-plus-cutout.webp", 270, 890, 215]];
+    const assets = await Promise.all(inputs.map(async ([name, width, x, y]) => ({
+      input: await sharp(source(name)).resize(Math.round(width * scale)).png().toBuffer(),
+      left: Math.round(x * scale), top: Math.round(y * scale),
+    })));
+    return () => sharp(background, { raw: info }).composite(assets);
+  }
+  if (page.kind === "phoneEq") {
+    const ratio = size.width / W;
+    const screenshots = await Promise.all(["home", "create-eq"].map(async (name, i) => ({
+      input: await sharp(source(`android/screens/phone-eq/${name}.webp`)).resize(Math.round(218 * ratio)).png().toBuffer(),
+      left: Math.round((665 + i * 245) * ratio), top: Math.round(112 * ratio),
+    })));
+    return () => sharp(background, { raw: info }).composite(screenshots);
+  }
   const detail = {
     benchmark: { render: benchmarkMotif, x: 640, y: 338, zoom: 1.23, panelWidth: 396, panelHeight: 155 },
     quickFit: { render: quickFitMotif, x: 652, y: 152, zoom: 1.19, panelWidth: 396, panelHeight: 352 },
+    guided: { render: () => soundWheelMotif(true), x: 598, y: 335, zoom: 1.04, panelWidth: 510, panelHeight: 219 },
     soundWheel: { render: soundWheelMotif, x: 516, y: 335, zoom: 1.04, panelWidth: 604, panelHeight: 219 },
   }[page.kind];
   const motif = detail ? await detail.render() : motifs[page.kind];
@@ -341,6 +384,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const pages = [
     ...sharePreviewCards,
     ...sharePages.filter(page => page.stillOnly),
+    ...shareStillCards,
     { ...sharePageFor("/discover"), slug: "discover" },
   ].filter(page => !page.image || page.image.path === `/share/${page.slug}.jpg`);
   const slug = process.argv.find(arg => arg.startsWith("--slug="))?.slice(7);
@@ -348,10 +392,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const done = new Set();
   for (const page of pages) {
     if (done.has(page.slug) || (slug && page.slug !== slug)) continue;
-    if (page.kind === "quickFit" && !fixturePath) {
-      if (slug) throw new Error("Set YYEQ_SHARE_BENCHMARK_FIXTURES to the reviewed public benchmark fixtures.json.");
-      continue;
-    }
     done.add(page.slug);
     const render = await prepareShareCard(page);
     const jpg = await encodeShareStill(render());

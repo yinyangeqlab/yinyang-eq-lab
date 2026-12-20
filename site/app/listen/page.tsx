@@ -2,7 +2,15 @@ import { Suspense } from "react";
 import ListenScreen, { ListenLoading } from "@/components/listen/listen-screen";
 import { listenModeFor } from "@/lib/site-nav";
 
+import { shareMetadata } from "@/lib/share-metadata";
+
 type Query = Promise<Record<string, string | string[] | undefined>>;
+
+export async function generateMetadata({ searchParams }: { searchParams: Query }) {
+  const raw = (await searchParams).mode;
+  const mode = Array.isArray(raw) ? raw[0] : raw;
+  return shareMetadata("/listen", typeof mode === "string" ? new URLSearchParams({ mode }).toString() : "");
+}
 
 // The fallback is the Listen frame for the requested mode with a loading status, so the first response already
 // has the stage in place and the footer below it, before the client checks the session.

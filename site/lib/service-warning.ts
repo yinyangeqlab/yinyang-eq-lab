@@ -16,6 +16,8 @@ export function warningFor(response: Response, path = ""): ServiceWarning | null
     return { kind:"rate-limit", title: "Please wait before trying again", detail: reason+" Your earlier saved results are still available.", retry };
   }
   if(response.status===503&&response.headers.get("X-YinYang-Service")==="maintenance")return {kind:"maintenance",title:"Maintenance in progress",detail:"This feature is temporarily unavailable during maintenance. Your saved data is preserved. Please use another available tool.",retry:"Please return after the maintenance notice clears."};
+  // Optional peak detail falls back to the embedded envelope or a local player notice.
+  if (response.status === 503 && path.startsWith("/api/listening-waveform/") && !response.headers.has("X-YinYang-Service")) return null;
   if (response.status >= 500 && response.status <= 599) {
     return { kind:"unavailable", title: "Service temporarily unavailable", detail: "Your request could not be completed. Please try again shortly.", retry: null };
   }

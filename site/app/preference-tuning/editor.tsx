@@ -1,4 +1,5 @@
 "use client";
+import JukeboxButton from "@/components/jukebox-button";
 import { PERSONAL_AREA_TITLE } from "@/lib/personal-area";
 import { graphColor } from "@/lib/graph-theme";
 import { shortcutDecision } from "@/lib/playback-shortcuts";
@@ -18,7 +19,7 @@ import Link from "next/link";
 import { Menu } from "@base-ui/react/menu";
 import { Popover } from "@base-ui/react/popover";
 import { usePathname, useSearchParams } from "next/navigation";
-import { ArrowUpRight, AudioLines, BookOpen, ChartSpline, Check, ChevronDown, Download, FileAudio, FolderOpen, Headphones, Music2, Repeat, RotateCcw, Redo2, Scale, Shuffle, SlidersHorizontal, Trash2, Undo2, Upload, Volume2, X } from "lucide-react";
+import { Save, CircleDot, ListFilter, ArrowUpRight, AudioLines, BookOpen, ChartSpline, Check, ChevronDown, Download, FileAudio, FolderOpen, Headphones, Music2, Repeat, RotateCcw, Redo2, Scale, Shuffle, SlidersHorizontal, Trash2, Undo2, Upload, Volume2, X } from "lucide-react";
 import { parseCurve, type Point } from "@/lib/curves";
 import { packRegionLabels, placeMarkerLabels } from "@/lib/curve-label-layout";
 import { peakingHalfGainEdges, presetFilterResponse, tuningFilterEffectRange, type PresetFilter } from "@/lib/peq-preset";
@@ -40,12 +41,13 @@ import type { HeadphoneMeasurement } from "@/lib/measurement";
 import HeadphonePicker, { type CatalogMeasurement } from "@/components/headphone-picker";
 import MeasurementManager from "@/components/measurement-manager";
 import { importCatalogEntry } from "@/lib/public-measurements";
-import { LIBRARY_EQ_FILTER_LIMIT, libraryEqPreamp, measurementChannelMatch, readLibraryEqs, saveLibraryEq, type LibraryEq } from "@/lib/music-library-eq";
+import { LIBRARY_EQ_KEY, LIBRARY_EQ_FILTER_LIMIT, libraryEqPreamp, measurementChannelMatch, loadLibraryEqs, readLibraryEqs, saveLibraryEq, type LibraryEq } from "@/lib/music-library-eq";
 import SoundSetup, { type SoundMode } from "@/components/sound-setup";
 import { PlaybackTime, playbackClock } from "@/components/playback-transport";
 import { measurementResponsePoints, tuningResponsePlot } from "@/lib/eq-response";
 import { channelMatchWav, downloadLocalFile, downloadChannelMatch } from "@/lib/channel-match-export";
 import MusicTrackPicker from "@/components/music-track-picker";
+import { Cover } from "@/components/music-cover";
 import TuningMusicList from "./tuning-music-list";
 import QuickAutoEq, { rankQuickFits } from "./quick-autoeq";
 import { BANDS, MAX_VIEW_HZ, SHORT_REGION } from "./regions";
@@ -57,11 +59,11 @@ import { blindEqHref } from "@/lib/blind-eq";
 import { EQ_COMPARISON_PLAY_EVENT } from "@/lib/blind-eq-audio";
 import { listeningPool as curatedMusic } from "@/lib/music-catalog";
 import { claimTuningPlayback, TUNING_PLAYBACK_EVENT } from "@/lib/tuning-playback-owner";
-import { recommendedTuningTargets, tuningTargetOptions } from "@/lib/tuning-target-options";
+import { loadTuningTargets, tuningTargetOptions } from "@/lib/tuning-target-options";
 import PersonalToneMap from "./personal-tone-map";
 import { TONE_LANDMARKS, toneLandmarks, tonePin } from "@/lib/tone-map";
 import { responseAt } from "@/lib/guided-tuning";
-import TuningTargetPicker from "./target-picker";
+import TuningTargetPicker, { RecommendedStarts } from "./target-picker";
 import TuningGuide, { type GuideTopic } from "./guide";
 import { FIRST_CUT_DB, LOOP_DEFAULT_SECONDS, LOOP_MIN_SECONDS, LOUDNESS_MIN_FRAMES, SILENCE_POWER, accumulateBandPowers, boundedLoop, curveFingerprint, flippedGain, loopAt, loudnessBands, matchTrims, optionLevel, poolBandPowers, slewTrim, trimDb, type LoopPassage, type LoudnessBands } from "./listening";
 import "@/components/kit/theme.css";
@@ -69,20 +71,9 @@ import "@/components/kit/kit.css";
 import "./style.css";
 import "./tuning-dock.css";
 
-type Target = { id: string; name: string; creator: string; points: Point[]; privateCopy?: boolean };
-type RankedTarget = { id: string; name: string };
-type TuningRankingView = { protocols?: { current?: { all?: { rows?: RankedTarget[] } } } };
-type TuningRankingResponse = TuningRankingView & { fitterCohorts?: { key: string; view: TuningRankingView }[] };
+type Target = { submittedBy?: string; id: string; name: string; creator: string; points: Point[]; privateCopy?: boolean };
+type TuningTargetRanking = { rows: { id: string; name: string; rank: number }[]; earlier: boolean };
 
-function tuningTargetRanking(ranking: TuningRankingResponse) {
-  const standard = ranking.protocols?.current?.all?.rows ?? [];
-  const earlier = ranking.fitterCohorts?.find(cohort => cohort.key === "historical")?.view.protocols?.current?.all?.rows ?? [];
-  const fallback = standard.length === 0 && earlier.length > 0;
-  return {
-    rows: (fallback ? earlier : standard).map((row, index) => ({ ...row, rank: index + 1 })),
-    earlier: fallback,
-  };
-}
 // Detect changed inputs, including channel-match coefficients, without copying source curves into draft metadata.
 function inputFingerprint(value: unknown): string {
   const text = JSON.stringify(value);
@@ -157,15 +148,14 @@ const STAGE_TABS: readonly { id: StageTab; label: string; title: string; icon: t
   { id: "graph", label: "Graph", title: "See and pull the curve", icon: ChartSpline },
   { id: "music", label: "Music", title: "Choose a song, see its waveform and repeat a part", icon: Music2 },
   { id: "sound", label: "Headphones", title: "Choose your headphones and the sound you start from", icon: Headphones },
-  { id: "export", label: "Export", title: "Make settings for an EQ app or device", icon: Download },
+  { id: "export", label: "Save & export", title: "Save your tuning, manage snapshots or download EQ files", icon: Download },
 ];
 /** The small side: what you change. Each side shows one job at a time, so the whole page fits on a screen. */
-type PanelTab = "wheel" | "sliders" | "filters" | "save";
-const PANEL_TABS: readonly { id: PanelTab; label: string; title: string }[] = [
-  { id: "wheel", label: "Wheel", title: "Shape the whole sound at once, or go to a known target" },
-  { id: "sliders", label: "Sliders", title: "Broad gain changes by ear, one part at a time" },
-  { id: "filters", label: "Filters", title: "Exact shape, frequency, Q and narrow corrections" },
-  { id: "save", label: "Save", title: "Keep, download and compare your tuning" },
+type PanelTab = "wheel" | "sliders" | "filters";
+const PANEL_TABS: readonly { id: PanelTab; icon: typeof Music2; label: string; title: string }[] = [
+  { id: "wheel", icon: CircleDot, label: "Wheel", title: "Shape the whole sound at once, or go to a known target" },
+  { id: "sliders", icon: SlidersHorizontal, label: "Sliders", title: "Broad gain changes by ear, one part at a time" },
+  { id: "filters", icon: ListFilter, label: "Filters", title: "Exact shape, frequency, Q and narrow corrections" },
 ];
 const TONE_GAIN_STEP = .5;
 const TONE_SLIDER_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"]);
@@ -746,16 +736,17 @@ function RouteWatcher({ onRoute }: { onRoute: () => void }) {
  * `visible` is false on other routes, where the page is hidden but the audio element, Web Audio graph and all editing state live on,
  * and the mini-player appears there once a song is loaded.
  */
-/** `quick` shows the short Quick AutoEQ page over the same headphones, target, fit and player; the full controls stay mounted behind it. */
+/** `quick` shows the short Quick AutoEQ page over the same headphones, target, fit and player; the audio engine and draft stay mounted; expensive hidden controls wait until they are needed. */
 export default function TuningEditor({ visible = true, quick = false }: { visible?: boolean; quick?: boolean }) {
   const [targets, setTargets] = useState<Target[]>([fallback]);
-  const [targetRanking, setTargetRanking] = useState<ReturnType<typeof tuningTargetRanking>>({ rows: [], earlier: false });
+  const [targetRanking, setTargetRanking] = useState<TuningTargetRanking>({ rows: [], earlier: false });
   const [selected, setSelected] = useState("flat");
   const [settings, setSettings] = useState<Settings>(defaults);
   const [expanded, setExpanded] = useState(false);
   const [axis, setAxis] = useState<AxisView>(defaultAxis);
   const [axisLoaded, setAxisLoaded] = useState(false);
   const [audioName, setAudioName] = useState("");
+  const [localAudioFile, setLocalAudioFile] = useState<File>();
   const [audioUrl, setAudioUrl] = useState("");
   const [audioAnalysis, setAudioAnalysis] = useState<TrackAnalysis | null>(null);
   const [analysisFailed, setAnalysisFailed] = useState(false);
@@ -797,6 +788,12 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   const [panel, setPanel] = useState<PanelTab>("wheel");
   const view: EditorView = panel === "filters" ? "filters" : "tone";
   const [stage, setStage] = useState<StageTab>("graph");
+  const advancedVisible = visible && !quick;
+  const [advancedOpened, setAdvancedOpened] = useState(advancedVisible);
+  const [musicOpened, setMusicOpened] = useState(false);
+  const [matchExportOpen, setMatchExportOpen] = useState(false);
+  if (advancedVisible && !advancedOpened) setAdvancedOpened(true);
+  if (advancedVisible && stage === "music" && !musicOpened) setMusicOpened(true);
   const [newFocus, setNewFocus] = useState({ hz: "", gain: "-3", q: String(FOCUSED_Q) });
   /** The sound being auditioned. "start" mutes only the added tuning, keeping the target fit or saved EQ; a slot plays a saved snapshot without touching the live draft. */
   const [audition, setAudition] = useState<Audition>(LIVE_AUDITION);
@@ -929,12 +926,15 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     };
   }, []);
   useEffect(() => {
-    const refresh = () => {
-      setPresets(readLibraryEqs());
+    let cancel: (() => void) | undefined;
+    const refresh = (event?: Event) => {
+      const key = event?.type === "library-eqs-changed" ? LIBRARY_EQ_KEY : (event as StorageEvent | undefined)?.key;
+      if (!key || key === LIBRARY_EQ_KEY) { cancel?.(); cancel = loadLibraryEqs(setPresets); }
+      if (key && key !== "target-lab-measurements") return;
       try { const rows = JSON.parse(localStorage.getItem("target-lab-measurements") || "[]"); if (Array.isArray(rows)) setMeasurements(rows); } catch {}
     }; refresh();
     window.addEventListener("library-eqs-changed", refresh); window.addEventListener("storage", refresh); window.addEventListener("yinyang-data-changed", refresh);
-    return () => { window.removeEventListener("library-eqs-changed", refresh); window.removeEventListener("storage", refresh); window.removeEventListener("yinyang-data-changed", refresh); };
+    return () => { cancel?.(); window.removeEventListener("library-eqs-changed", refresh); window.removeEventListener("storage", refresh); window.removeEventListener("yinyang-data-changed", refresh); };
   }, []);
   useEffect(() => { const current = graph.current; if (current) current.volumeGain.gain.setTargetAtTime(volume, current.context.currentTime, .01); }, [volume]);
   const showEdit = useCallback((next: EditSnapshot, listenToLive = true) => {
@@ -1016,10 +1016,10 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
         async function refreshRanking() {
           const request = ++rankingRequest;
           try {
-            const rankingResponse = await fetch("/api/research", { cache: "no-store" });
+            const rankingResponse = await fetch("/api/research?view=tuning", { cache: "no-store" });
             if (!rankingResponse.ok) return;
-            const ranking = tuningTargetRanking(await rankingResponse.json() as TuningRankingResponse);
-            if (stopped || request !== rankingRequest) return;
+            const ranking = await rankingResponse.json() as TuningTargetRanking;
+            if (stopped || request !== rankingRequest || !Array.isArray(ranking?.rows)) return;
             setTargetRanking(ranking);
           } catch { /* Keep the last successful ranking during a temporary failure. */ }
         }
@@ -1038,10 +1038,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     let active = true;
     async function loadCatalog() {
       try {
-        const response = await fetch("/api/targets");
-        if (!response.ok) throw new Error("Catalog unavailable");
-        const rows: unknown = await response.json();
-        if (!Array.isArray(rows)) throw new Error("Invalid catalog");
+        const rows = await loadTuningTargets();
         if (!active) return;
         approvedTargets.current = rows;
         setCatalogFailed(false);
@@ -1113,7 +1110,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
 
   const targetOptions = useMemo(() => {
     const ranks = new Map(targetRanking.rows.map(row => [row.id, row.rank]));
-    return targets.map(({ id, name, creator, privateCopy }) => ({ id, name, creator: creator ?? "", rank: ranks.get(id), privateCopy: privateCopy || isLocalAutoEqTarget(id) }));
+    return targets.map(({ id, name, creator, privateCopy, submittedBy }) => ({ id, name, submittedBy, creator: creator ?? "", rank: ranks.get(id), privateCopy: privateCopy || isLocalAutoEqTarget(id) }));
   }, [targets, targetRanking]);
   const selectedTargetOption = targetOptions.find(row => row.id === selectedTarget.id) ?? selectedTarget;
   const filters = useMemo(() => filtersFor(settings), [settings]);
@@ -1180,12 +1177,14 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   }, [soundMode, savedEq, fit]);
   const responseRaw = useMemo(() => measurementResponsePoints(measurement), [measurement]);
   // What the wheel starts from: the target being tuned, or the chosen headphones with their saved EQ. Without either there is nothing to measure a target against.
+  const showWheel = advancedVisible && panel === "wheel";
   const wheelStart = useMemo<readonly Point[]>(() => {
+    if (!showWheel) return [];
     if (soundMode === "target") return normalized;
     const base = (soundMode === "saved" ? savedEq?.filters ?? [] : []).map(filter => ({ ...filter, type: filter.type ?? "PK" as const }));
     if (responseRaw?.length) return base.length ? responseRaw.map(([hz, level]) => [hz, level + responseAt(hz, base, 48000)] as Point) : responseRaw;
     return soundMode === "saved" ? savedEq?.target?.points ?? [] : [];
-  }, [soundMode, normalized, savedEq, responseRaw]);
+  }, [showWheel, soundMode, normalized, savedEq, responseRaw]);
   const toneShapes = useMemo(() => {
     const shape = (type: FilterType, hz: number, q: number): PresetFilter => ({ type, hz, gain: 0, q });
     return { bass: shape(settings.bassType, settings.bassHz, settings.bassQ), ear: shape(settings.earType, settings.earHz, settings.earQ), treble: shape(settings.trebleType, settings.trebleHz, settings.trebleQ) };
@@ -1193,16 +1192,18 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   const wheelMarks = toneLandmarks(measurement?.type === "oe" || measurement?.type === "ie" ? measurement.type : headphoneType ?? "ie");
   const wheelStartMark = soundMode === "target" ? wheelMarks.find(mark => TONE_LANDMARKS[mark].id === target.id) : undefined;
   const wheelType = wheelMarks.join();
-  const wheelPins = useMemo(() => wheelType.split(",").flatMap(key => {
+  const wheelPins = useMemo(() => !showWheel ? [] : wheelType.split(",").flatMap(key => {
     const mark = key as keyof typeof TONE_LANDMARKS, { id, label } = TONE_LANDMARKS[mark], row = targets.find(item => item.id === id);
     const pin = row && (soundMode !== "target" || id !== target.id) ? tonePin({ id: mark, name: label, points: [...row.points].sort((a, b) => a[0] - b[0]) }, wheelStart, toneShapes) : null;
     return pin ? [pin] : [];
-  }), [wheelType, targets, wheelStart, toneShapes, soundMode, target.id]);
+  }), [showWheel, wheelType, targets, wheelStart, toneShapes, soundMode, target.id]);
   /** Only a target is fitted to an app or device, so the other starting sounds have no Export side. */
-  const shown: StageTab = stage === "export" && soundMode !== "target" ? "graph" : stage;
+  const shown: StageTab = stage;
   const setAlignPrediction = (alignPrediction: boolean) => setAxis(current => ({ ...current, alignPrediction }));
   // The predicted response follows the filters that are actually audible; the editable curve stays on the live draft.
+  const showGraph = advancedVisible;
   const responsePlot = useMemo(() => {
+    if (!showGraph) return null;
     const added = audibleToneFilters(heardFilters, toneOn, previewRate);
     return tuningResponsePlot(
       responseRaw, soundMode === "target" ? normalized : savedEq?.target?.points,
@@ -1213,13 +1214,13 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
         alignPrediction: axis.alignPrediction,
         preampDb: basePreamp + 20 * Math.log10(previewGain(added, previewRate)),
       });
-  }, [responseRaw, measurement, normalized, savedEq, fit, heardFilters, previewRate, soundMode, eqOn, toneOn, playbackMatch, axis.alignPrediction, basePreamp]);
+  }, [showGraph, responseRaw, measurement, normalized, savedEq, fit, heardFilters, previewRate, soundMode, eqOn, toneOn, playbackMatch, axis.alignPrediction, basePreamp]);
   const responseReady = !preparingEq && (soundMode === "stock" || (soundMode === "saved" ? !!savedEq : !!fit));
-  const responseOverlays: CurveOverlay[] = [
+  const responseOverlays: CurveOverlay[] = responsePlot ? [
     { key: "raw", label: "Raw headphones", points: responsePlot.raw, color: graphColor("#d6e0e7", "#425a6b") },
     { key: "after", label: "Predicted EQ", points: responseReady ? responsePlot.after : undefined, color: graphColor("#a4ffe4", "#086751") },
     ...(soundMode === "saved" ? [{ key: "target" as const, label: "Saved target", points: responsePlot.target, color: graphColor("#aeb7be", "#68727a"), dash: "1 5" }] : []),
-  ];
+  ] : [];
   const preferenceCurve = useMemo<Point[]>(() => {
     const frequencies = [...new Set([
       ...Array.from({ length: 241 }, (_, i) => 20 * 1000 ** (i / 240)),
@@ -1485,7 +1486,11 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
       current.fitAbort?.abort(); setPreparingEq(false); setMessage(error instanceof Error ? error.message : "Could not prepare headphone EQ."); return false;
     }
   }, [soundMode, savedEq, measurement, normalized, fitter, eqOn, setMessage]);
-  useEffect(() => { if (savedEq || measurement?.points?.length || graph.current) try { void preparePreviewFit(ensureGraph()); } catch { /* Play reports audio initialization failures. */ } }, [savedEq, measurement, preparePreviewFit, ensureGraph]);
+  useEffect(() => {
+    // Quick has its own preview fit. Do not construct an audio graph or queue a second fit before it can play.
+    if (quick && !quickResult && !graph.current) return;
+    if (savedEq || measurement?.points?.length || graph.current) try { void preparePreviewFit(ensureGraph()); } catch { /* Play reports audio initialization failures. */ }
+  }, [quick, quickResult, savedEq, measurement, preparePreviewFit, ensureGraph]);
   const updateDynamicRange = useCallback((value: number) => {
     const amount = Math.max(-1, Math.min(1, value));
     dynamicRangeRef.current = amount; setDynamicRange(amount);
@@ -1626,6 +1631,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     objectUrl.current = URL.createObjectURL(file);
     if (media.current) { try { ensureGraph(); } catch { /* Play reports unsupported audio initialization. */ } media.current.src = objectUrl.current; media.current.load(); }
     setTrackError("");
+    setLocalAudioFile(file);
     setAudioUrl(objectUrl.current); setAudioName(file.name); setAudioAnalysis(null); setAnalysisFailed(false);
     setPosition(0); setDuration(0); setWaveZoom(1); setMessage("");
     void analyzeTrack(file).then(result => { if (generation === sourceGeneration.current) setAudioAnalysis(result); }).catch(() => { if (generation === sourceGeneration.current) setAnalysisFailed(true); });
@@ -1641,7 +1647,8 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     stop(); if (objectUrl.current) { URL.revokeObjectURL(objectUrl.current); objectUrl.current = ""; }
     if (media.current) { try { ensureGraph(); } catch { /* Play reports unsupported audio initialization. */ } media.current.src = track.fileUrl; media.current.load(); }
     setTrackError("");
-    setAudioUrl(track.fileUrl); setAudioName(musicDisplayTitle(track.title) + " · " + track.artist); setAudioAnalysis(null); setAnalysisFailed(false); setPosition(0); setDuration(0); setWaveZoom(1);
+    setLocalAudioFile(undefined);
+    setAudioUrl(track.fileUrl); setAudioName(musicDisplayTitle(track.title, track.url) + " · " + track.artist); setAudioAnalysis(null); setAnalysisFailed(false); setPosition(0); setDuration(0); setWaveZoom(1);
     setMessage(autoPlay ? "Starting random curated track…" : "Curated track ready. Press Play music.");
     if (autoPlay) void play();
     void fetch(track.fileUrl, { signal: controller.signal }).then(response => { if (!response.ok) throw new Error(); return response.blob(); }).then(blob => generation === sourceGeneration.current ? analyzeTrack(blob) : null).then(result => { if (generation === sourceGeneration.current && result) setAudioAnalysis(result); }).catch(() => { if (generation === sourceGeneration.current) setAnalysisFailed(true); });
@@ -1924,6 +1931,18 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   /** Everything that decides the saved filters, so the Saved note goes away as soon as the sound changes. */
   const exactKey = JSON.stringify([soundMode, presetId, selected, measurementId, settings, matchEnabled, fitter]);
   const matchFile = "personal-tuning-channel-match.wav";
+  function currentSettings() {
+    const current = graph.current;
+    const rate = current?.context.sampleRate ?? previewRate;
+    const additions = audibleToneFilters(filters, true, rate);
+    const base = soundMode === "saved" ? savedEq?.filters ?? [] : soundMode === "target" ? fit?.filters ?? [] : [];
+    const combined = [...base, ...additions];
+    const match = matchEnabled ? activeMatch : undefined;
+    // The collection and PEQ importers require one filter even for an unchanged stock sound.
+    if (!combined.length) combined.push({ type: "PK", hz: 1000, q: 1, gain: 0 });
+    const preamp = basePreamp + 20 * Math.log10(previewGain(additions, rate));
+    return { filters: combined, preamp, additions, match, rate };
+  }
   function keepExact(action: "save" | "download" | "match") {
     if (exactIssue) { setMessage(exactIssue); return; }
     try {
@@ -1931,15 +1950,8 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
       if (soundMode === "target" && (!current?.fitReady || current.fitKey !== previewFitKey(soundMode, savedEq, measurement, normalized, fitter, current.context.sampleRate))) {
         setMessage("Wait for the selected headphone fit before saving."); return;
       }
-      const rate = current?.context.sampleRate ?? previewRate;
-      const additions = audibleToneFilters(filters, true, rate);
-      const base = soundMode === "saved" ? savedEq?.filters ?? [] : soundMode === "target" ? fit?.filters ?? [] : [];
-      const combined = [...base, ...additions];
-      const match = matchEnabled ? activeMatch : undefined;
-      // The collection and PEQ importers require one filter even for an unchanged stock sound.
-      if (!combined.length) combined.push({ type: "PK", hz: 1000, q: 1, gain: 0 });
+      const { filters: combined, preamp, additions, match, rate } = currentSettings();
       if (playing && current?.toneKey !== JSON.stringify(additions)) { setMessage("Wait for the edit to reach playback."); return; }
-      const preamp = basePreamp + 20 * Math.log10(previewGain(additions, rate));
       const name = soundMode === "saved" ? `${savedEq!.name} · tuned` : `${measurement?.device || measurement?.name || "My headphones"} · ${soundMode === "stock" ? "stock tuning" : `${target.name} · AutoEQ${tweaksChanged ? " with adjustments" : ""}`}`;
       if (action === "save") {
         if (combined.length > LIBRARY_EQ_FILTER_LIMIT) {
@@ -2035,8 +2047,15 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
         requestAnimationFrame(() => document.getElementById("saved-eq-listening")?.scrollIntoView({ block: "start" }));
         return;
       }
-      if (hash === "#tuning-export" || hash === "#tuning-eq-results") { setStage("export"); return; }
-      if (hash === "#tuning-channel-match" || hash === "#tuning-saved") { setPanel("save"); return; }
+      if (["#tuning-export", "#tuning-eq-results", "#tuning-channel-match", "#tuning-saved"].includes(hash)) {
+        setStage("export");
+        requestAnimationFrame(() => {
+          const element = document.getElementById(hash.slice(1));
+          if (element instanceof HTMLDetailsElement) element.open = true;
+          element?.scrollIntoView({ block: "nearest" });
+        });
+        return;
+      }
       if (hash !== "#tuning-headphones") return;
       setStage("sound");
       // The section may have been hidden or not yet loaded when the browser tried to scroll to it.
@@ -2059,10 +2078,6 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
       const distance = Math.min(controls.top - view.top - 4, controls.bottom - view.bottom + 4);
       if (distance > 0) desk.scrollTop += distance;
     });
-  }
-  function openExport() {
-    setStage("export");
-    requestAnimationFrame(() => document.getElementById("tuning-export")?.focus());
   }
   function openSetup(focusSearch = false) {
     setStage("sound");
@@ -2163,9 +2178,6 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     setPosition(seconds);
   }
   const trackSource = audioUrl.startsWith("blob:") ? "File on your device" : audioUrl ? "Music library" : "";
-  const trackShare = (seconds: number) => duration > 0 ? `${Math.max(0, Math.min(100, seconds / duration * 100)).toFixed(2)}%` : "0%";
-  /** The compact scrubber paints its own progress and the loop passage from these values. */
-  const scrubStyle = { "--pt-progress": trackShare(position), "--pt-loop-from": trackShare(loop?.start ?? 0), "--pt-loop-to": trackShare(loop?.end ?? 0) } as import("react").CSSProperties;
   const playerNote = !audioUrl ? curatedMusic.length ? "" : "Open Music to play an audio file or folder from your device."
     : preparingEq ? "Generating AutoEQ…"
     : duration > 0 ? "" : "Loading track…";
@@ -2191,17 +2203,20 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
       title={playing ? "Pause music" : audioUrl ? "Play music" : "Play music · starts a random library song"}
       onClick={() => { if (!audioUrl) playRandomCurated(); else if (media.current?.paused) void play(); else stop(); }}/>
     <div className="pt-now">
-      <div className="pt-now-line"><p className="pt-strip-now" title={audioUrl ? `${audioName} · ${trackSource}` : undefined}>{audioUrl ? audioName : "Play a random song"}</p>
+      <div className="pt-now-line">
+        {audioUrl && <Cover row={curatedMusic[selectedCuratedIndex] ?? { title: audioName, artist: "Your music", own: true, file: localAudioFile }} size={32} eager/>}
+        <p className="pt-strip-now" title={audioUrl ? `${audioName} · ${trackSource}` : undefined}>{audioUrl ? audioName : "Play a random song"}</p>
         {trackError ? <p className="pt-player-note" role="alert" data-error="true">{trackError} <button type="button" className="pt-link-button" onClick={quick ? playRandomCurated : chooseAnotherTrack}>{quick ? "Play another song" : "Choose another track"}</button></p>
           : !eqAvailable ? <p className="pt-player-note" role="status">{unavailableReason || "Load the selected target before listening."}</p>
           : playerNote ? <p className="pt-player-note" role="status">{playerNote}</p>
           : matchLoudness && <p className="pt-loudness-status" role="status">Match loudness · {loudnessStatus}</p>}</div>
-      <div className="pt-strip-seek" hidden={!audioUrl || !(duration > 0)}>
-        <input className="pt-scrub" type="range" min={0} max={duration > 0 ? duration : 1} step={.1} value={duration > 0 ? Math.min(position, duration) : 0} disabled={!audioUrl || !(duration > 0)} aria-label="Seek in track" aria-valuetext={duration > 0 ? `${playbackClock(position)} of ${playbackClock(duration)}` : "No track loaded"} style={scrubStyle} onChange={event => seekPlayback(Number(event.target.value))}/>
+      <div className="pt-strip-seek" hidden={!audioUrl || !(duration > 0) || (!quick && shown === "music")}>
+        {visible && audioUrl && duration > 0 && (quick || shown !== "music") && <TrackWaveform playing={playing} getPlaybackPosition={() => media.current?.currentTime ?? position} compact hideZoom hideHeading analysis={audioAnalysis} sourceUrl={audioUrl} position={position} duration={duration} passage={loop} passageActive={!!loop} resizablePassage passageBounds={TUNING_LOOP_BOUNDS} onPassageChange={changeLoop} onSeek={seekPlayback} dynamicRange={dynamicRange} onDynamicRangeChange={updateDynamicRange} dynamicRangeDisabled={!dynamicsReady} placeholder={analysisFailed ? "Waveform unavailable" : "Preparing waveform…"}/>}
         <span className="pt-strip-time">{duration > 0 ? `${playbackClock(position)} / ${playbackClock(duration)}` : ""}</span>
       </div>
     </div>
-    <button type="button" className="pt-tool pt-random" disabled={!axisLoaded || (!playing && (!eqAvailable || preparingEq)) || !curatedMusic.length} onClick={playRandomCurated} title="Load and play a random song from the music library"><Shuffle size={16} aria-hidden="true"/>Random song</button>
+    <div className="jb-dock"><JukeboxButton compact selectedFile={localAudioFile} selectedUrl={curatedMusic[selectedCuratedIndex]?.url} onPick={song=>{if(song.file)void loadAudio(song.file);else loadCurated(song.index);}}/>
+    <button type="button" className="pt-tool pt-random" disabled={!axisLoaded || (!playing && (!eqAvailable || preparingEq)) || !curatedMusic.length} onClick={playRandomCurated} title="Load and play a random song from the music library"><Shuffle size={16} aria-hidden="true"/>Random song</button></div>
   </div>;
   const playerBar = <div className="pt-dock">
     {message && <p className="pt-message" role="status">{message}<button type="button" aria-label="Dismiss this message" onClick={() => setMessage("")}><X size={16} aria-hidden="true"/></button></p>}
@@ -2243,12 +2258,13 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   const dockNotice = message && message !== awayMessage ? message : "";
   const dockSound = !eqOn ? bypassLabel : heardLabel;
   return <><main ref={shell} className="pt-shell" id="tuning-page" hidden={!visible}>
+    <audio ref={media} crossOrigin="anonymous" preload="metadata" onLoadedMetadata={() => { const total = media.current?.duration || 0; setDuration(total); setLoop(current => current && total > 0 ? boundedLoop(current, total) : current); if (media.current) media.current.volume = 1; }} onTimeUpdate={() => { const now = media.current?.currentTime || 0; setPosition(visible ? now : Math.floor(now)); }} onPlay={handleMediaPlay} onPause={() => setPlaying(false)} onEnded={handleMediaEnded} onError={() => { setTrackError("This track could not be played here."); }}/>
     {storageNotice && <p role="status" className="pt-message">{storageNotice}</p>}
-    {quick && <QuickAutoEq ready={axisLoaded} headphones={targetHeadphones} targetId={selected} busy={finalizing} progress={finalProgress} message={finalizing ? "" : message}
+    {quick && <QuickAutoEq ranking={targetRanking} ready={axisLoaded} headphones={targetHeadphones} targetId={selected} busy={finalizing} progress={finalProgress} message={finalizing ? "" : message}
       result={quickActive && finalized && measurement ? { variants: finalized.variants, raw: measurement.points, target: preferenceCurve, headphones: setupHeadphones ?? "Your headphones", targetName: target.name, match: activeMatch, fitter, limits: deviceLimits, isSaved: variant => savedKey === variantKey(variant) ? savedName : "" } : null}
       replacesEdits={soundMode === "target" && tweaksChanged} onGenerate={generateAutoEq} onChange={() => { stop(); finalizeAbort.current?.abort(); setQuickRun(null); }} onPick={variant => setFitter({ method: variant.method, bands: variant.bands })}
       onSave={saveVariant} onDownload={(file, variant) => void downloadText(file.filename, file.text, file.mime, variant)} disclosure={exportDisclosure} advancedHref={TUNING_ROUTE} compare={compareSwitch} player={playerBar}/>}
-    <div className="pt-content" hidden={quick}>
+    {advancedOpened && <div className="pt-content" hidden={!advancedVisible}>
       <header className="pt-top">
         <h1>Advanced tuning</h1>
         {shown !== "sound" && (setupHeadphones || soundMode !== "stock") && <p className="pt-sound-now" title={[setupHeadphones, soundMode === "saved" ? savedEq?.name : target.name].filter(Boolean).join(" · ")}>
@@ -2262,7 +2278,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
           <div className="pt-stage">
             <div className="pt-stage-head">
               <div className="pt-view-switch pt-stage-switch" role="group" aria-label="Show">
-                {STAGE_TABS.map(tab => (tab.id !== "export" || soundMode === "target") && <button type="button" key={tab.id} data-tab={tab.id} aria-pressed={shown === tab.id} title={tab.title} onClick={() => setStage(tab.id)}><tab.icon size={16} aria-hidden="true"/>{tab.label}</button>)}
+                {STAGE_TABS.map(tab => <button type="button" key={tab.id} data-tab={tab.id} aria-pressed={shown === tab.id} aria-controls={tab.id === "export" ? "tuning-export" : undefined} title={tab.title} onClick={() => setStage(tab.id)}><tab.icon size={16} aria-hidden="true"/>{tab.label}</button>)}
               </div>
               <div className="pt-editor-actions">{historyControls("Tuning history")}</div>
               {shown === "graph" && <Popover.Root>
@@ -2308,16 +2324,15 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
             </div>
           <div className="pt-chart-column" hidden={shown !== "graph"}>
           {preparingEq && <div className="pt-generating" role="status"><span>Generating AutoEQ for {target.name}…</span><i aria-hidden="true"/></div>}
-          <CurveChart mode={view} points={normalized} curveBase={soundMode === "target" ? undefined : responsePlot.base} overlays={responseOverlays} saved={soundMode === "saved"} editable={!controlsDisabled} idleNote={editLocked ? `Editing is paused while ${heardLabel} plays` : undefined} settings={settings} expanded={expanded} axis={axis} sampleRate={previewRate} relativeDb={!!unitOffset} baselineLabel={soundMode === "stock" ? (measurement ? "Stock headphones" : "No EQ · 0 dB change") : undefined} analyser={analyser} playing={playing && visible} onBandSelect={setActiveBand} selectedGraphBand={selectedGraphBand} selectedFocusHz={selectedFocusHz} onFocusSelection={selectFocusedFilter} onGraphBandChange={setSelectedGraphBand} onWheelQ={adjustQFromWheel} onFocusedChange={changeFocusedFilter} onDragStart={beginGesture} onDrag={(key,value) => { set(key,value); const index = GAIN_CONTROLS.findIndex(control => control.key === key); if (index >= 0) setActiveBand(index); }} onDragEnd={endGesture}/>
+          <CurveChart mode={view} points={normalized} curveBase={soundMode === "target" ? undefined : responsePlot?.base} overlays={responseOverlays} saved={soundMode === "saved"} editable={!controlsDisabled} idleNote={editLocked ? `Editing is paused while ${heardLabel} plays` : undefined} settings={settings} expanded={expanded} axis={axis} sampleRate={previewRate} relativeDb={!!unitOffset} baselineLabel={soundMode === "stock" ? (measurement ? "Stock headphones" : "No EQ · 0 dB change") : undefined} analyser={analyser} playing={playing && advancedVisible && shown === "graph"} onBandSelect={setActiveBand} selectedGraphBand={selectedGraphBand} selectedFocusHz={selectedFocusHz} onFocusSelection={selectFocusedFilter} onGraphBandChange={setSelectedGraphBand} onWheelQ={adjustQFromWheel} onFocusedChange={changeFocusedFilter} onDragStart={beginGesture} onDrag={(key,value) => { set(key,value); const index = GAIN_CONTROLS.findIndex(control => control.key === key); if (index >= 0) setActiveBand(index); }} onDragEnd={endGesture}/>
           </div>
           <section className="pt-playback-tools pt-unified-player" id="tuning-playback-tools" role="group" aria-label="Music and listening options" hidden={shown !== "music"} tabIndex={-1}>
             <div className="pt-player-row">
               {curatedMusic.length > 0 && <div className="pt-strip-search" ref={songSearch} role="group" aria-label="Song search"><MusicTrackPicker tracks={curatedMusic} selectedIndex={selectedCuratedIndex} onSelect={index => loadCurated(index)}/></div>}
               {musicChoices}
             </div>
-            <TuningMusicList playingName={audioName} libraryIndex={selectedCuratedIndex} onLibrary={index => loadCurated(index)} onFile={file => void loadAudio(file)}/>
-            {/* Keep the audio element mounted while the waveform opens and closes. */}
-            <div className="pt-full" id="pt-playback-full" role="group" aria-label="Waveform and level" hidden={shown !== "music"}>{shown === "music" && <>
+            {musicOpened && <TuningMusicList playingName={audioName} libraryIndex={selectedCuratedIndex} onLibrary={index => loadCurated(index)} onFile={file => void loadAudio(file)}/>}
+            <div className="pt-full" id="pt-playback-full" role="group" aria-label="Waveform and level" hidden={shown !== "music"}>{advancedVisible && shown === "music" && <>
               {audioUrl ? <div className={`pt-playback-deck${playing ? " is-playing" : ""}`}>
                 <TrackWaveform playing={playing && visible} getPlaybackPosition={()=>media.current?.currentTime??position} compact hideZoom zoom={waveZoom} onZoom={setWaveZoom} analysis={audioAnalysis} sourceUrl={audioUrl} position={position} duration={duration} passage={loop} passageActive={!!loop} resizablePassage passageBounds={TUNING_LOOP_BOUNDS} onPassageChange={changeLoop} onSeek={seekPlayback} dynamicRange={dynamicRange} onDynamicRangeChange={updateDynamicRange} dynamicSliderEnabled={dynamicSliderEnabled} dynamicRangeDisabled={!dynamicsReady} placeholder={trackError ? "No waveform for this track" : analysisFailed ? "No waveform for this track. It can still play." : "Reading the waveform…"}/>
               </div> : <p className="pt-full-hint">Choose a song to see its waveform.</p>}
@@ -2345,7 +2360,6 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
               <p className="pt-playback-shortcut"><kbd>Space</kbd> play or pause, <kbd>←</kbd> <kbd>→</kbd> step back or forward</p>
               </div>
             </>}</div>
-            <audio ref={media} crossOrigin="anonymous" preload="metadata" onLoadedMetadata={() => { const total = media.current?.duration || 0; setDuration(total); setLoop(current => current && total > 0 ? boundedLoop(current, total) : current); if (media.current) media.current.volume = 1; }} onTimeUpdate={() => { const now = media.current?.currentTime || 0; setPosition(visible ? now : Math.floor(now)); }} onPlay={handleMediaPlay} onPause={() => setPlaying(false)} onEnded={handleMediaEnded} onError={() => { setTrackError("This track could not be played here."); }}/>
           </section>
             <section className="pt-sound-setup" id="tuning-headphones" aria-label="Headphones and starting sound" hidden={shown !== "sound"}>
           {soundMode === "saved" && !!presetId && !savedEq && <p role="status">{changedSaved ? "The selected saved EQ has changed. " : "This draft’s saved EQ is missing. Restore it or choose another EQ to resume."}
@@ -2355,22 +2369,13 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
             target={<>
               {missingTarget && <p role="status">{changedTarget ? "The target now has a different curve. " : "This draft’s target is unavailable. Reimport the original curve or select a new starting target to resume."}
                 {changedTarget && <button type="button" className="pt-btn" onClick={() => pinInput(targetPinKey,targetSignature)}>Use updated target</button>}</p>}
-              <div className="pt-target-shortcuts" role="group" aria-label="Recommended starting targets">
-                {recommendedTuningTargets(headphoneType ?? "ie").some(option => targets.some(row => row.id === option.id || row.name === option.name)) && <span>Suggested starts</span>}
-                {recommendedTuningTargets(headphoneType ?? "ie").map(option => {
-                  const row = targets.find(target => target.id === option.id || target.name === option.name);
-                  return row && <button type="button" className="pt-btn" title={`Start with ${row.name}`} key={row.id} aria-pressed={selected === row.id} onClick={() => changeTarget(row.id)}>{row.name}</button>;
-                })}
-              </div>
+              <RecommendedStarts type={headphoneType ?? "ie"} targets={targets} selected={selected} onSelect={changeTarget}/>
               {catalogFailed && <p role="status">The shared target catalog could not be loaded. Local targets remain available. <button type="button" className="pt-btn" onClick={() => setCatalogRequest(value => value + 1)}>Retry catalog</button></p>}
-              <TuningTargetPicker targets={targetOptions} selected={selectedTargetOption} onSelect={changeTarget}/>
-              <p id="tuning-target-rank-source">{targetRanking.rows.length
-                ? targetRanking.earlier ? "Global ranks use earlier matched-passage results. Fitter unrecorded." : "Global ranks use matched-passage results from the Target leaderboard."
-                : "Global ranks appear when matched-passage results are available."}</p>
+              <TuningTargetPicker ranking={targetRanking} measurementId={measurement?.id} targets={targetOptions} selected={selectedTargetOption} onSelect={changeTarget}/>
               <div className="pt-target-actions">
                 <label className="pt-import" title="Import a target CSV or TXT"><Upload size={15} aria-hidden="true"/><span>Import</span><input type="file" aria-label="Import a target CSV or TXT" accept=".csv,.txt,text/plain,text/csv" onChange={event => void loadCurve(event.currentTarget.files?.[0])}/></label>
                 <TargetCurveDownloads key={selectedTarget.id} target={selectedTarget}/>
-                <a href="/curve-credits#autoeq-library">AutoEq sources and credits</a>
+                <a href="/curve-credits#autoeq-library">Sources and credits<ArrowUpRight size={15} aria-hidden="true"/></a>
               </div>
               <p>{measurement ? `Fitted for ${measurement.name}.` : "Choose your headphones to hear this target applied to their measurement."}</p>
             </>}>
@@ -2379,9 +2384,57 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
           </SoundSetup></div>
           {managerOpen && <div className="pt-manager"><button type="button" className="pt-reset" onClick={() => setManagerOpen(false)}>Close measurement editor</button><div className="shootout-content"><MeasurementManager key={editId || "new"} rows={measurements} selectedId={measurementId} editId={editId} onAdd={row => { addMeasurement(row); setManagerOpen(false); }} onUpdate={row => { if (row.id === measurementId) pinInput(`${soundMode}-measurement:${row.id}`, measurementFingerprint(row)); saveMeasurements(measurements.map(item => item.id === row.id ? row : item)); setManagerOpen(false); }} onDelete={deleteMeasurement} onSelect={chooseMeasurement}/></div></div>}
             </section>
-        {soundMode === "target" && <section className="pt-finalize" id="tuning-export" aria-label="Make EQ settings" hidden={shown !== "export"} tabIndex={-1}>
-          <div className="pt-finalize-intro">
-            <div><h2>Save &amp; export EQ</h2><p>Create settings for this site’s music library or a compatible EQ app. The recommendation is the closest match within your device limit.</p></div>
+        <section className="pt-finalize" id="tuning-export" aria-label="Save and export" hidden={shown !== "export"} tabIndex={-1}>
+          <nav className="pt-output-links" aria-label="Export sections">
+            {soundMode === "target" && finalized && <a href="#tuning-eq-results">Generated fits</a>}
+            <a href="#tuning-saved">Current EQ</a>
+            {soundMode === "target" && <a href="#device-eq">Device &amp; targets</a>}
+            {snapshotScope && <a href="#save-snapshots">Snapshots</a>}
+            {activeMatch && <a href="#tuning-channel-match">Channel Match</a>}
+          </nav>
+          {soundMode === "target" && <>
+          {previousResults && !finalized && <p className="pt-finalize-hint">Your sound or headphones changed. Make updated settings before downloading.</p>}
+          {finalized && <section className="eq-results-section" aria-labelledby="tuning-eq-results">
+            <header className="eq-results-heading">
+              <h2 id="tuning-eq-results" ref={resultsHeading} tabIndex={-1}>EQ results for {measurement?.name}</h2>
+              <p>{finalized.saved ? "The last generated set is saved in this browser for this setup." : "These results are available in this tab. Browser storage is unavailable."}</p>
+            </header>
+
+            {advancedVisible && shown === "export" && <EqCandidateResults tuning key={deviceLimits.mainBands} limits={deviceLimits} comparisonContext={{headphones:measurement?.device || measurement?.name || "Selected headphones",target:target.name}} channelMatch={matchEnabled?activeMatch:undefined} availableMatch={activeMatch} matchPriority={matchPriority} onCompare={stop}
+              variants={finalized.variants} raw={measurement!.points} target={preferenceCurve}
+              exportBase={variant=>`preference-${variant.bands}band-${variant.method}${variant.reducedBoost ? "-reduced-boost" : ""}`}
+              alignment={{ enabled: axis.alignPrediction, onChange: setAlignPrediction }}
+              onDownload={(file,variant)=>void downloadText(file.filename,file.text,file.mime,variant)} savesLocally={localAutoEq} onSave={variant => { if (saveVariant(variant)) setMessage(`EQ saved to ${PERSONAL_AREA_TITLE}, Tuning and Music library.`); }}/>}
+
+            <details className="pt-finalize-note"><summary>How export gain is calculated</summary><p>The download checks both channels across the full digital frequency range at 44.1, 48, 88.2 and 96 kHz. It includes Channel Match when selected and aims for 2 dB of estimated peak headroom within the format’s gain limits. A recording’s peaks and any other effects can change the actual output level.</p></details>
+          </section>}
+
+          </>}
+            <div className="pt-keep" id="tuning-saved">
+              <div className="pt-personal-exact">
+                <h2>Current EQ</h2>
+                <p>Includes your adjustments but excludes volume, loudness matching and dynamics.</p>
+                <div className="pt-personal-exact-actions">
+                  <button type="button" className="pt-btn pt-primary" disabled={!!exactIssue || !!savedNote} onClick={() => keepExact("save")}><Save size={16} aria-hidden="true"/>{savedNote ? "Saved" : soundMode === "saved" ? "Save as new EQ" : "Save this EQ"}</button>
+                  <button type="button" className="pt-btn" disabled={!!exactIssue} onClick={() => keepExact("download")}><Download size={16} aria-hidden="true"/>Download EQ TXT</button>
+                  {matchEnabled && activeMatch && <button type="button" className="pt-btn" disabled={!!exactIssue} onClick={() => keepExact("match")}><FileAudio size={16} aria-hidden="true"/>Download matching WAV</button>}
+                </div>
+                {savedNote}
+                {exactIssue && <p>{exactIssue}</p>}
+                {shown === "export" && advancedVisible && !exactIssue && <>
+                  <h3>Device formats</h3>
+                  <p>Uses your current filters with gain adjusted for export. Use the TXT above for the exact tuning.</p>
+                  {soundMode !== "target" && <EqDeviceLimitFields limits={deviceLimits} onChange={changeLimits}/>}
+                  <EqExportControls key={matchEnabled && activeMatch ? "paired" : "stereo"} basename="current-eq" fit={currentSettings()} limits={deviceLimits} match={matchEnabled ? activeMatch : undefined} matchPriority={matchPriority} savesLocally/>
+                </>}
+                {soundMode !== "target" && <button type="button" className="pt-btn" onClick={() => openSetup(true)}>Choose a target to generate fits</button>}
+                {matchEnabled && activeMatch && <p>For Equalizer APO, download the TXT and matching stereo WAV into the same folder. The TXT loads the WAV as a convolution filter.</p>}
+
+              </div>
+            </div>
+          {soundMode === "target" && <>
+          <div className="pt-finalize-intro" id="device-eq">
+            <div><h2>Device EQ</h2><p>Fit the target within your device’s filter limit.</p></div>
             <div className="pt-finalize-action">
               <button ref={finalizeButton} type="button" className="pt-finalize-button"
                 disabled={finalizing || missingTarget || !sourceCurves.ready} aria-describedby={!measurement?.points?.length ? "pt-finalize-requirement" : undefined}
@@ -2400,7 +2453,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
             </div>
           </div>
           <EqDeviceLimitFields limits={deviceLimits} onChange={changeLimits}/>
-          {finalized && <a className="eq-results-jump" href="#tuning-eq-results">View generated EQ results</a>}
+
           <p id="pt-export-disclosure" className="pt-export-disclosure">{exportDisclosure}</p>
           <div className="pt-curve-downloads">
             <div className="pt-export-downloads" role="group" aria-label="Target curve downloads" aria-describedby="pt-export-disclosure">
@@ -2422,30 +2475,88 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
             </div>
           </div>
 
-          {previousResults && !finalized && <p className="pt-finalize-hint">Your sound or headphones changed. Make updated settings before downloading.</p>}
-          {finalized && <section className="eq-results-section" aria-labelledby="tuning-eq-results">
-            <header className="eq-results-heading">
-              <h2 id="tuning-eq-results" ref={resultsHeading} tabIndex={-1}>EQ results for {measurement?.name}</h2>
-              <p>{finalized.saved ? "The last generated set is saved in this browser for this setup." : "These results are available in this tab. Browser storage is unavailable."}</p>
-            </header>
-
-            {visible && <EqCandidateResults tuning key={deviceLimits.mainBands} limits={deviceLimits} comparisonContext={{headphones:measurement?.device || measurement?.name || "Selected headphones",target:target.name}} channelMatch={matchEnabled?activeMatch:undefined} availableMatch={activeMatch} matchPriority={matchPriority} onCompare={stop}
-              variants={finalized.variants} raw={measurement!.points} target={preferenceCurve}
-              exportBase={variant=>`preference-${variant.bands}band-${variant.method}${variant.reducedBoost ? "-reduced-boost" : ""}`}
-              alignment={{ enabled: axis.alignPrediction, onChange: setAlignPrediction }}
-              onDownload={(file,variant)=>void downloadText(file.filename,file.text,file.mime,variant)} savesLocally={localAutoEq} onSave={variant => { if (saveVariant(variant)) setMessage(`EQ saved to ${PERSONAL_AREA_TITLE}, Tuning and Music library.`); }}/>}
-
-            <details className="pt-finalize-note"><summary>How export gain is calculated</summary><p>The download checks both channels across the full digital frequency range at 44.1, 48, 88.2 and 96 kHz. It includes Channel Match when selected and aims for 2 dB of estimated peak headroom within the format’s gain limits. A recording’s peaks and any other effects can change the actual output level.</p></details>
-          </section>}
-
-        </section>}
+          </>}
+          <div className="pt-keep">
+            {snapshotScope ? <div className="pt-snapshot-card" id="save-snapshots" ref={snapshotGroup} role="group" aria-label="Tuning snapshots">
+            <div className="pt-snapshot-head">
+              <h2>Snapshots</h2>
+              <span>{snapshots.length === 0 ? "Save up to 3 versions and switch between them" : `${snapshots.length} of ${SLOT_IDS.length} slots used`}</span>
+              {snapshots.length > 0 && <button type="button" className="pt-link-button pt-disclosure" aria-expanded={snapshotsOpen} aria-controls="pt-snapshot-manage" onClick={() => setSnapshotsOpen(open => !open)}>{snapshotsOpen ? "Close manager" : "Manage snapshots"}<ChevronDown size={13} aria-hidden="true"/></button>}
+            </div>
+            <div className="pt-slot-row" role="group" aria-label="Saved snapshots of your tuning">
+              {snapshots.map(row => <button type="button" key={row.slot} className="pt-slot" aria-pressed={heardKey === row.slot} disabled={!eqOn} aria-label={`Listen to snapshot ${row.slot}${row.name === `Snapshot ${row.slot}` ? "" : `, ${row.name}`}`} title={`Listen to ${row.name}`} onClick={() => listenTo(row.slot)}><b aria-hidden="true">{row.slot}</b>{row.name !== `Snapshot ${row.slot}` && <span>{row.name}</span>}</button>)}
+              {freeSlot && <button type="button" className="pt-chip-toggle pt-snapshot-save" aria-label={`Save tuning snapshot in slot ${freeSlot}`} title={`Keeps a copy of your current adjustments in slot ${freeSlot}. Your tuning and its undo history are not changed.`} onClick={() => saveSnapshot(freeSlot)}>Save tuning snapshot</button>}
+            </div>
+            <p className="pt-snapshot-status" role="status">{snapshotNote.scope === snapshotScope ? snapshotNote.text : ""}</p>
+            <div className="pt-snapshots" id="pt-snapshot-manage" hidden={!snapshotsOpen || snapshots.length === 0}>
+              {snapshots.map(row => <div className="pt-snapshot" key={row.slot} data-active={heardKey === row.slot}>
+                <b aria-hidden="true">{row.slot}</b>
+                <input type="text" id={`pt-snapshot-name-${row.slot}`} key={row.name} defaultValue={row.name} maxLength={SNAPSHOT_NAME_LIMIT} autoComplete="off" aria-label={`Name of snapshot ${row.slot}`} aria-describedby={namingSlot === row.slot ? "pt-snapshot-naming" : undefined}
+                  onKeyDown={event => {
+                    // Enter keeps the name and moves on to the snapshot's actions; Escape puts the old name back.
+                    if (event.key === "Enter") { event.preventDefault(); const next = event.currentTarget.closest(".pt-snapshot")?.querySelector("button"); if (next) next.focus(); else event.currentTarget.blur(); }
+                    else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); event.currentTarget.value = row.name; event.currentTarget.blur(); }
+                  }}
+                  onBlur={event => { setNamingSlot(current => current === row.slot ? null : current); renameSnapshot(row.slot, event.currentTarget.value); }}/>
+                {namingSlot === row.slot && <p className="pt-snapshot-naming" id="pt-snapshot-naming">Type a name of up to {SNAPSHOT_NAME_LIMIT} characters and press Enter, or leave it as it is.</p>}
+                <div className="pt-snapshot-actions">
+                  <button type="button" className="pt-link-button" disabled={!eqOn} aria-pressed={heardKey === row.slot} aria-label={`Listen to snapshot ${row.slot}`} title="Plays this snapshot in place of your tuning. Editing is paused while it plays." onClick={() => listenTo(heardKey === row.slot ? "live" : row.slot)}>{heardKey === row.slot ? "Stop listening" : "Listen"}</button>
+                  <button type="button" className="pt-link-button pt-apply" aria-label={`Apply snapshot ${row.slot} to tuning`} title="Copies this snapshot into your tuning as one edit. Undo brings back the previous tuning." onClick={() => applySnapshot(row)}>Apply to tuning</button>
+                  <button type="button" className="pt-link-button" aria-label={`Replace snapshot ${row.slot} with your current tuning`} title="Overwrites this snapshot with your current tuning and keeps its name." onClick={() => saveSnapshot(row.slot)}>Replace</button>
+                  <button type="button" className="pt-link-button pt-danger" aria-label={`Remove snapshot ${row.slot}`} title="Deletes this snapshot and frees its slot." onClick={() => removeSnapshot(row.slot)}><Trash2 size={12} aria-hidden="true"/>Remove</button>
+                </div>
+              </div>)}
+              <ul className="pt-snapshot-legend">
+                <li><strong>Listen</strong> plays a snapshot in place of your tuning. Editing is paused while it plays, so nothing changes by accident. Choose Your adjustments to carry on.</li>
+                <li><strong>Apply to tuning</strong> copies the snapshot’s settings into your tuning as one edit. Undo brings back what you had.</li>
+                <li><strong>Replace</strong> overwrites the snapshot with your current tuning and keeps its name. <strong>Remove</strong> deletes it and frees the slot. Neither can be undone.</li>
+                <li>The three slots (A, B and C) are kept in this browser only, separately for each starting sound. Choosing another target, headphones or saved EQ shows that sound’s own snapshots.</li>
+              </ul>
+              <button type="button" className="pt-link-button pt-help-button" aria-haspopup="dialog" onClick={event => openInstructions("snapshots", event.currentTarget)}><BookOpen size={13} aria-hidden="true"/>More about snapshots</button>
+            </div>
+            </div> : <p className="pt-listen-note">Choose a saved EQ to save and compare snapshots.</p>}
+            {soundMode !== "stock" && <div className="pt-fitter-row"><p className="pt-fit-status" role="status" title={fitStatus}>{fitStatus}</p>{soundMode === "saved" ? <details className="fitter-controls"><summary>Advanced EQ settings</summary><div className="fitter-panel"><p>Stored base EQ · {savedEq?.fitter ? fitterLabel(savedEq.fitter) : "fitter unrecorded"} · {savedEq?.filters.length ?? 0} stored filters{tweaksChanged ? " + tuning adjustments" : ""}</p></div></details> : <FitterControls advanced value={fitter} defaultValue={defaultFitter} onChange={setFitter} onDefault={saveDefault} notice={fitterNotice}/>}</div>}
+          <details className="pt-match-download" id="tuning-channel-match" open={!!activeMatch || undefined}>
+            <summary>Channel match</summary>
+            <div className="pt-match-heading">
+              {activeMatch ? <>
+                {matchHeadphone && <strong>{matchHeadphone}</strong>}
+                <span>{channelMatchSource(activeMatch)}</span>
+                <label className="pt-match-switch"><input type="checkbox" aria-label="Enable channel match" checked={matchEnabled}
+                  onChange={event => setMatchEnabled(event.target.checked)}/>{matchEnabled ? "On" : "Off"}</label>
+              </> : <>
+                <span>Evens out the left and right sides. It needs separate left and right measurements, or a match preset.</span>
+                <button type="button" className="pt-link-button" onClick={() => openSetup(true)}>Choose headphones</button>
+              </>}
+              <Link href="/shootout?tab=eqs#channel-matches" prefetch={false} className="pt-nav-link">Saved channel matches<ArrowUpRight size={13} aria-hidden="true"/></Link>
+            </div>
+            {activeMatch && <div className="pt-match-formats" role="group" aria-label="Download channel match files">
+              <div>
+                <button type="button" onClick={() => downloadMatch("txt")} disabled={deviceLimits.channelBands === 0} aria-describedby="pt-match-txt-help"><Download size={16} aria-hidden="true"/>Download EQ TXT (IIR)</button>
+                <p id="pt-match-txt-help">{deviceLimits.channelBands === 0 ? "Enable Channel Match TXT under Device filter limits." : `Editable left/right EQ with up to ${deviceLimits.channelBands} filters per side.`}{deviceLimits.channelBands > 0 && activeMatch.channelMatchMode !== "custom" && " This approximates AutoMatch."}</p>
+              </div>
+              <div>
+                <button type="button" onClick={() => downloadMatch("wav")} aria-describedby="pt-match-wav-help">Download WAV (FIR)</button>
+                <p id="pt-match-wav-help">Load this 48 kHz stereo impulse into a convolver to apply the match to your music. It adds about 85 ms of delay.</p>
+              </div>
+            </div>}
+            {activeMatch?.channelMatchMode !== "custom" && activeMatch?.leftPoints && activeMatch.rightPoints && deviceLimits.channelBands > 0 &&
+              <ChannelMatchOptions match={activeMatch} bands={deviceLimits.channelBands} priority={matchPriority} onChange={setMatchPriority}/>}
+            {activeMatch && <details className="pt-help-details pt-match-platforms" onToggle={event => setMatchExportOpen(event.currentTarget.open)}>
+              <summary>Export Channel Match for another app</summary>
+              {advancedVisible && matchExportOpen && <EqExportControls basename="channel-correction" match={activeMatch} matchName={matchHeadphone} limits={deviceLimits} matchPriority={matchPriority}/>}
+            </details>}
+          </details>
+          <p className="pt-compare-link"><a href={blindEqHref(...(soundMode === "saved" && savedEq ? [savedEq.id] : []))}>Compare EQs<ArrowUpRight size={15} aria-hidden="true"/></a><span>{soundMode === "saved" && savedEq ? "Start with this saved EQ and pick a second." : "Hear two saved EQs side by side."}</span></p>
+          </div>
+        </section>
           </div>
           <aside className="pt-panel" aria-label="Tuning controls">
             <div className="pt-panel-scroll" data-panel={panel}>
             {editLocked && <p className="pt-limit-note pt-lock-note" role="status">Editing is paused while {heardLabel} plays, so the snapshot and your tuning both stay as they are. <span className="pt-note-actions"><button type="button" className="pt-link-button" onClick={() => listenTo("live")}>Back to your adjustments</button><button type="button" className="pt-link-button" onClick={() => auditionSlot && applySnapshot(auditionSlot)}>Apply to tuning</button></span></p>}
             <section className="pt-panel-block pt-edit-card" id="tuning-edit" aria-label="Edit EQ">
               <div className="pt-view-switch" role="group" aria-label="Editing view">
-                {PANEL_TABS.map(tab => <button type="button" key={tab.id} data-tab={tab.id} aria-pressed={panel === tab.id} aria-controls={tab.id === "save" ? "tuning-saved" : panel === "save" ? undefined : "pt-edit-controls"} title={tab.title} onClick={() => showPanel(tab.id)}>{tab.label}{tab.id === "filters" && settings.focused.length > 0 && <span aria-hidden="true">{settings.focused.length}</span>}</button>)}
+                {PANEL_TABS.map(tab => <button type="button" key={tab.id} data-tab={tab.id} aria-pressed={panel === tab.id} aria-controls="pt-edit-controls" title={tab.title} onClick={() => showPanel(tab.id)}><tab.icon size={16} aria-hidden="true"/>{tab.label}{tab.id === "filters" && settings.focused.length > 0 && <span aria-hidden="true">{settings.focused.length}</span>}</button>)}
               </div>
             {panel === "wheel" && <fieldset className="pt-tone-controls" id="pt-edit-controls">
               <legend className="pt-visually-hidden">Sound wheel</legend>
@@ -2546,99 +2657,14 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
               <p className="pt-fx-note">{focusedFull ? `All ${FOCUSED_FILTER_LIMIT} corrections are in use. Remove one to add another.` : "Negative gain cuts a peak. Higher Q makes it narrower. You can also drag down at the peak on the graph."}</p>
               <details className="pt-help-details"><summary>Shape and Q help</summary><p><strong>Peak</strong> adjusts around a center frequency. <strong>Low shelf</strong> adjusts below a transition and <strong>high shelf</strong> adjusts above it. Higher <strong>Q</strong> narrows a peak or makes a shelf transition steeper. Shelf Q tops out around 0.707 for a smooth transition. Bass, Mids &amp; ear gain and Treble can move in frequency here or with the named dots on the graph.</p></details>
             </fieldset>}
-            <div className="pt-keep" id="tuning-saved" hidden={panel !== "save"}>
-              <div className="pt-personal-exact">
-                <h2 className="pt-visually-hidden">Keep your tuning</h2>
-                <p>This keeps the exact EQ you hear, without your playback volume, loudness match or dynamics. Downloads here stay on this device.</p>
-                <div className="pt-personal-exact-actions">
-                  <button type="button" className="pt-btn pt-primary" disabled={!!exactIssue || !!savedNote} onClick={() => keepExact("save")}>{savedNote ? "Saved" : soundMode === "saved" ? "Save as new EQ" : "Save this EQ"}</button>
-                  <button type="button" className="pt-btn" disabled={!!exactIssue} onClick={() => keepExact("download")}>Download EQ TXT</button>
-                  {matchEnabled && activeMatch && <button type="button" className="pt-btn" disabled={!!exactIssue} onClick={() => keepExact("match")}>Download matching WAV</button>}
-                </div>
-                {savedNote}
-                {exactIssue && <p>{exactIssue}</p>}
-                {matchEnabled && activeMatch && <p>For Equalizer APO, download the TXT and matching stereo WAV into the same folder. The TXT loads the WAV as a convolution filter.</p>}
-                {soundMode === "target" && <button type="button" className="pt-btn pt-export-open" onClick={openExport}>Make EQ for an app or device</button>}
-              </div>
-            {snapshotScope ? <div className="pt-snapshot-card" ref={snapshotGroup} role="group" aria-label="Tuning snapshots">
-            <div className="pt-snapshot-head">
-              <h2>Snapshots</h2>
-              <span>{snapshots.length === 0 ? "Save up to 3 versions and switch between them" : `${snapshots.length} of ${SLOT_IDS.length} slots used`}</span>
-              {snapshots.length > 0 && <button type="button" className="pt-link-button pt-disclosure" aria-expanded={snapshotsOpen} aria-controls="pt-snapshot-manage" onClick={() => setSnapshotsOpen(open => !open)}>{snapshotsOpen ? "Hide names and actions" : "Name, apply, replace or remove"}<ChevronDown size={13} aria-hidden="true"/></button>}
-            </div>
-            <div className="pt-slot-row" role="group" aria-label="Saved snapshots of your tuning">
-              {snapshots.map(row => <button type="button" key={row.slot} className="pt-slot" aria-pressed={heardKey === row.slot} disabled={!eqOn} aria-label={`Listen to snapshot ${row.slot}${row.name === `Snapshot ${row.slot}` ? "" : `, ${row.name}`}`} title={`Listen to ${row.name}`} onClick={() => listenTo(row.slot)}><b aria-hidden="true">{row.slot}</b>{row.name !== `Snapshot ${row.slot}` && <span>{row.name}</span>}</button>)}
-              {freeSlot && <button type="button" className="pt-chip-toggle pt-snapshot-save" aria-label={`Save tuning snapshot in slot ${freeSlot}`} title={`Keeps a copy of your current adjustments in slot ${freeSlot}. Your tuning and its undo history are not changed.`} onClick={() => saveSnapshot(freeSlot)}>Save tuning snapshot</button>}
-            </div>
-            <p className="pt-snapshot-status" role="status">{snapshotNote.scope === snapshotScope ? snapshotNote.text : ""}</p>
-            <div className="pt-snapshots" id="pt-snapshot-manage" hidden={!snapshotsOpen || snapshots.length === 0}>
-              {snapshots.map(row => <div className="pt-snapshot" key={row.slot} data-active={heardKey === row.slot}>
-                <b aria-hidden="true">{row.slot}</b>
-                <input type="text" id={`pt-snapshot-name-${row.slot}`} key={row.name} defaultValue={row.name} maxLength={SNAPSHOT_NAME_LIMIT} autoComplete="off" aria-label={`Name of snapshot ${row.slot}`} aria-describedby={namingSlot === row.slot ? "pt-snapshot-naming" : undefined}
-                  onKeyDown={event => {
-                    // Enter keeps the name and moves on to the snapshot's actions; Escape puts the old name back.
-                    if (event.key === "Enter") { event.preventDefault(); const next = event.currentTarget.closest(".pt-snapshot")?.querySelector("button"); if (next) next.focus(); else event.currentTarget.blur(); }
-                    else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); event.currentTarget.value = row.name; event.currentTarget.blur(); }
-                  }}
-                  onBlur={event => { setNamingSlot(current => current === row.slot ? null : current); renameSnapshot(row.slot, event.currentTarget.value); }}/>
-                {namingSlot === row.slot && <p className="pt-snapshot-naming" id="pt-snapshot-naming">Type a name of up to {SNAPSHOT_NAME_LIMIT} characters and press Enter, or leave it as it is.</p>}
-                <div className="pt-snapshot-actions">
-                  <button type="button" className="pt-link-button" disabled={!eqOn} aria-pressed={heardKey === row.slot} aria-label={`Listen to snapshot ${row.slot}`} title="Plays this snapshot in place of your tuning. Editing is paused while it plays." onClick={() => listenTo(heardKey === row.slot ? "live" : row.slot)}>{heardKey === row.slot ? "Stop listening" : "Listen"}</button>
-                  <button type="button" className="pt-link-button pt-apply" aria-label={`Apply snapshot ${row.slot} to tuning`} title="Copies this snapshot into your tuning as one edit. Undo brings back the previous tuning." onClick={() => applySnapshot(row)}>Apply to tuning</button>
-                  <button type="button" className="pt-link-button" aria-label={`Replace snapshot ${row.slot} with your current tuning`} title="Overwrites this snapshot with your current tuning and keeps its name." onClick={() => saveSnapshot(row.slot)}>Replace</button>
-                  <button type="button" className="pt-link-button pt-danger" aria-label={`Remove snapshot ${row.slot}`} title="Deletes this snapshot and frees its slot." onClick={() => removeSnapshot(row.slot)}><Trash2 size={12} aria-hidden="true"/>Remove</button>
-                </div>
-              </div>)}
-              <ul className="pt-snapshot-legend">
-                <li><strong>Listen</strong> plays a snapshot in place of your tuning. Editing is paused while it plays, so nothing changes by accident. Choose Your adjustments to carry on.</li>
-                <li><strong>Apply to tuning</strong> copies the snapshot’s settings into your tuning as one edit. Undo brings back what you had.</li>
-                <li><strong>Replace</strong> overwrites the snapshot with your current tuning and keeps its name. <strong>Remove</strong> deletes it and frees the slot. Neither can be undone.</li>
-                <li>The three slots (A, B and C) are kept in this browser only, separately for each starting sound. Choosing another target, headphones or saved EQ shows that sound’s own snapshots.</li>
-              </ul>
-              <button type="button" className="pt-link-button pt-help-button" aria-haspopup="dialog" onClick={event => openInstructions("snapshots", event.currentTarget)}><BookOpen size={13} aria-hidden="true"/>More about snapshots</button>
-            </div>
-            </div> : <p className="pt-listen-note">Choose a saved EQ to save and compare snapshots.</p>}
-            {soundMode !== "stock" && <div className="pt-fitter-row"><p className="pt-fit-status" role="status" title={fitStatus}>{fitStatus}</p>{soundMode === "saved" ? <details className="fitter-controls"><summary>Advanced EQ settings</summary><div className="fitter-panel"><p>Stored base EQ · {savedEq?.fitter ? fitterLabel(savedEq.fitter) : "fitter unrecorded"} · {savedEq?.filters.length ?? 0} stored filters{tweaksChanged ? " + tuning adjustments" : ""}</p></div></details> : <FitterControls advanced value={fitter} defaultValue={defaultFitter} onChange={setFitter} onDefault={saveDefault} notice={fitterNotice}/>}</div>}
-          <details className="pt-match-download" id="tuning-channel-match" open={!!activeMatch || undefined}>
-            <summary>Channel match</summary>
-            <div className="pt-match-heading">
-              {activeMatch ? <>
-                {matchHeadphone && <strong>{matchHeadphone}</strong>}
-                <span>{channelMatchSource(activeMatch)}</span>
-                <label className="pt-match-switch"><input type="checkbox" aria-label="Enable channel match" checked={matchEnabled}
-                  onChange={event => setMatchEnabled(event.target.checked)}/>{matchEnabled ? "On" : "Off"}</label>
-              </> : <>
-                <span>Evens out the left and right sides. It needs separate left and right measurements, or a match preset.</span>
-                <button type="button" className="pt-link-button" onClick={() => openSetup(true)}>Choose headphones</button>
-              </>}
-              <Link href="/shootout?tab=eqs#channel-matches" prefetch={false} className="pt-nav-link">Saved channel matches<ArrowUpRight size={13} aria-hidden="true"/></Link>
-            </div>
-            {activeMatch && <div className="pt-match-formats" role="group" aria-label="Download channel match files">
-              <div>
-                <button type="button" onClick={() => downloadMatch("txt")} disabled={deviceLimits.channelBands === 0} aria-describedby="pt-match-txt-help">Download EQ TXT (IIR)</button>
-                <p id="pt-match-txt-help">{deviceLimits.channelBands === 0 ? "Enable Channel Match TXT under Device filter limits." : `Editable left/right EQ with up to ${deviceLimits.channelBands} filters per side.`}{deviceLimits.channelBands > 0 && activeMatch.channelMatchMode !== "custom" && " This approximates AutoMatch."}</p>
-              </div>
-              <div>
-                <button type="button" onClick={() => downloadMatch("wav")} aria-describedby="pt-match-wav-help">Download WAV (FIR)</button>
-                <p id="pt-match-wav-help">Load this 48 kHz stereo impulse into a convolver to apply the match to your music. It adds about 85 ms of delay.</p>
-              </div>
-            </div>}
-            {activeMatch?.channelMatchMode !== "custom" && activeMatch?.leftPoints && activeMatch.rightPoints && deviceLimits.channelBands > 0 &&
-              <ChannelMatchOptions match={activeMatch} bands={deviceLimits.channelBands} priority={matchPriority} onChange={setMatchPriority}/>}
-            {activeMatch && <details className="pt-help-details pt-match-platforms">
-              <summary>Export Channel Match for another app</summary>
-              <EqExportControls basename="channel-correction" match={activeMatch} matchName={matchHeadphone} limits={deviceLimits} matchPriority={matchPriority}/>
-            </details>}
-          </details>
-          <p className="pt-compare-link"><a href={blindEqHref(...(soundMode === "saved" && savedEq ? [savedEq.id] : []))}>Compare EQs</a><span>{soundMode === "saved" && savedEq ? "Start with this saved EQ and pick a second." : "Hear two saved EQs side by side."}</span></p>
-            </div>
+
             </section>
             </div>
           </aside>
           </div>
       </section>
-      {!quick && playerBar}
-    </div>
+      {advancedVisible && playerBar}
+    </div>}
     {resetOpen && <div className="pt-reset-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closeReset(); }}>
       <section className="pt-reset-dialog" role="dialog" aria-modal="true" aria-labelledby="pt-reset-title" aria-describedby="pt-reset-description" onKeyDown={event => { if (event.key === "Tab") { event.preventDefault(); (document.activeElement === resetNoButton.current ? resetYesButton.current : resetNoButton.current)?.focus(); } }}>
         <h2 id="pt-reset-title">Reset EQ edits?</h2><p id="pt-reset-description">Restore the default sliders and filter settings, and clear narrow corrections. You can undo this reset.</p>

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Build a metadata-only index from a locally saved, public PEQdB Studio HTML page.
+"""Build a search index and optionally a private, range-readable curve pack from a locally saved, public PEQdB Studio HTML page.
 
-This never requests or redistributes graph data, runs page JavaScript, or alters
-the application catalog. The resulting manifest is an input to later review.
+Inputs are local and supplied together by the operator. Never place a curve pack
+in Git or static assets. Without --graph only the metadata index is prepared.
 """
 import argparse
 import hashlib
 import json
+import math
+import struct
 import re
 from datetime import datetime, timezone
 from html.parser import HTMLParser
@@ -166,17 +168,75 @@ def metadata_index(html):
     }
 
 
+# Studio's graph format uses 384 equally log-spaced frequencies, 20 Hz to 20 kHz.
+# Its displayed combined line averages all records in dB. Record position is
+# not a channel label, so a Studio selection must never enable Channel Match.
+RECORD = struct.Struct("<ff384h")
+SHAPE = struct.Struct("<384f")
+
+
+def prepare_curves(index, graph, previous=None):
+    coverage = index["recordCoverage"]
+    if coverage["gaps"] or coverage["overlappingReferences"] or len(graph) != coverage["maxExclusive"] * RECORD.size:
+        raise ValueError("Graph and index coverage differ")
+    packed = bytearray()
+    hashes = {}
+    for entry in index["entries"]:
+        first, count = entry["recordStart"], entry["recordCount"]
+        means = [0.] * 384
+        if not 1 <= count <= 64:
+            raise ValueError("Unexpected number of source records")
+        for position in range(first, first + count):
+            scale, offset, *values = RECORD.unpack_from(graph, position * RECORD.size)
+            if not (0 < scale < 1 and math.isfinite(offset)):
+                raise ValueError("Invalid Studio record header")
+            for i, value in enumerate(values):
+                means[i] += (scale * value - offset) / count
+        if not all(math.isfinite(db) and abs(db) <= 300 for db in means):
+            raise ValueError("Invalid Studio response")
+        data = SHAPE.pack(*means)
+        # The key binds this record to its exact source, type, model and variant.
+        identity = bytes.fromhex(entry["id"].removeprefix("peqdb-"))
+        packed.extend(hashlib.sha256(identity + data).digest())
+        packed.extend(data)
+        hashes[entry["id"]] = hashlib.sha256(graph[first * RECORD.size:(first + count) * RECORD.size]).hexdigest()
+    prior = previous["records"] if previous else {}
+    changes = {"new": sorted(hashes.keys() - prior.keys()), "removed": sorted(prior.keys() - hashes.keys()),
+               "changed": sorted(k for k in hashes.keys() & prior.keys() if hashes[k] != prior[k])}
+    return packed, {"graphVersion": index["graphVersion"], "graphSha256": hashlib.sha256(graph).hexdigest(),
+                    "packSha256": hashlib.sha256(packed).hexdigest(), "records": hashes, "changes": changes}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--html", required=True, type=Path, help="Locally saved PEQdB Studio HTML")
     ap.add_argument("--output", required=True, type=Path, help="New metadata-only JSON output")
     ap.add_argument("--format", choices=("metadata", "catalog"), default="metadata",
                     help="Include record references for review, or build the website search manifest")
+    ap.add_argument("--graph", type=Path, help="Versioned graph-data.bin matching the supplied Studio HTML")
+    ap.add_argument("--previous", type=Path, help="Previous private pack manifest for a refresh comparison")
     args = ap.parse_args()
     if args.html.stat().st_size > MAX_HTML_BYTES:
         raise SystemExit("HTML input exceeds 16 MB")
     raw = args.html.read_bytes()
     result = metadata_index(raw.decode("utf-8-sig"))
+    if args.previous and not args.graph:
+        ap.error("--previous requires --graph")
+    if args.graph:
+        if args.graph.name != f"graph-{result['graphVersion']}.bin":
+            ap.error("Use the graph-<version>.bin named by this Studio index")
+        previous = json.loads(args.previous.read_text()) if args.previous else None
+        pack, report = prepare_curves(result, args.graph.read_bytes(), previous)
+        if previous and previous["graphVersion"] == report["graphVersion"] and previous["packSha256"] != report["packSha256"]:
+            raise ValueError("The same Studio version has changed. Review the input files.")
+        folder = args.output.resolve().parent
+        if not folder.is_relative_to((Path(__file__).resolve().parents[1] / "artifacts").resolve()):
+            ap.error("Keep private graph output under the ignored artifacts directory")
+        for name, payload in ((f"studio-v1-{result['graphVersion']}.bin", pack),
+                              ("manifest.json", json.dumps(report, separators=(",", ":")).encode())):
+            with (folder / name).open("xb") as dest:
+                dest.write(payload)
+        print({k: len(v) for k, v in report["changes"].items()})
     with args.output.open("x", encoding="utf-8") as target:
         if args.format == "catalog":
             # One exact source/model/variant per line, without binary offsets or response values.

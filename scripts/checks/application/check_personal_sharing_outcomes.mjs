@@ -121,5 +121,10 @@ assert.ok(listen.includes('<Row className="yy-sharing-row" label="Sharing" hint=
 assert.equal((hook.match(/sendPersonalSubmissions\(/g) || []).length, 1); assert.ok(hook.includes('personalSubmissionTargets(sharing,communitySharing,'));
 assert.ok(!/fetch\("\/api\/(personal-research|community-preferences\/personal)"/.test(hook), 'no second, direct submission path');
 assert.ok(!/setResearchStatus\("(Research|Community) contribution saved/.test(hook), 'destinations no longer share one status message');
-assert.ok(hook.includes('Agreeing also sends each new Personal choice to Private research and Community'), 'start agreement copy matches what Agree enables');
+const consent = fs.readFileSync('site/components/consent-sheet.tsx', 'utf8');
+const choices = fs.readFileSync('site/components/comparison-data-settings.tsx', 'utf8');
+assert.match(hook, /Sharing future choices for private research and Community summaries is optional/);
+assert.match(consent, /<DataChoicesEditor forceReview context=\{context\}/);
+assert.match(choices, /Votes stay private\. Reviewed group summaries may be public\./);
+assert.match(choices, /onPersonalResearchChange\(event.target.checked\);props.onCommunityChange\(event.target.checked\)/);
 console.log('PASS Personal sharing: summary for neither/private/community/both, loading, failed lookup, practice, private test and sample; per-destination outcomes in both completion orders; stale choice and withdrawal ignored; requests checked.');

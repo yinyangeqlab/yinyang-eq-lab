@@ -42,6 +42,17 @@ const settings = { fit, match, model: "5k", mainLimit: 32 };
 const build = (destination, contents, patch = {}) => buildPlatformEq({ ...settings, destination, contents, ...patch }, "synthetic-review");
 const equal = (actual, expected, tolerance = 1e-8) => assert.ok(Math.abs(actual - expected) <= tolerance, String(actual) + " != " + expected);
 
+// A saved or adjusted preset has no generated method, band count or score.
+const adjusted = { filters: fit.filters, preamp: fit.preamp };
+for (const destination of Object.keys(load("site/lib/platform-eq-export.ts").EXPORT_DESTINATIONS)) {
+  const { files } = build(destination, "main", { fit: adjusted });
+  assert.ok(files.length && files.every(file => file.text.length > 0 && !/NaN|undefined/.test(file.text)), destination);
+  if (destination === "txt" || destination === "easyeffects") {
+    assert.equal((files[0].text.match(/^Filter /gm) || []).length, adjusted.filters.length);
+    assert.doesNotMatch(files[0].text, /Preference Tuning Lab|Engine:/);
+  }
+}
+
 function apoChannels(text) {
   const channels = [{ preampDb: 0, filters: [] }, { preampDb: 0, filters: [] }];
   let indices = [0, 1];

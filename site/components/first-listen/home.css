@@ -99,7 +99,7 @@
   #first-listen-home .welcome-wallpaper-toggle > .wallpaper-toggle-action { grid-column: 1 / -1; grid-row: 3; justify-self: start; }
 }
 
-/* Light theme on the Miscellaneous page. The homepage's first screen keeps the artwork's night palette. */
+/* Light theme on the Miscellaneous page. The homepage's own light rules are at the end of this file. */
 [data-site-theme="light"] #first-listen-home {
   color-scheme: light;
   --base: var(--site-light-page);
@@ -139,7 +139,9 @@
   --button-h: 52px;
   --toggle-h: 36px;
   /* The least height between the headline and the player, where the yin-yang rises. */
-  --art-room: clamp(150px, 25 * var(--vh), 420px);
+  --art-room: clamp(146px, 20 * var(--vh), 420px);
+  /* Leave a slice of the actual panels in view. Content can grow on short screens or at large text sizes. */
+  --peek: clamp(92px, min(10cqw, 15 * var(--vh)), 196px);
   /* The strip that ends the first screen: "What you can do here". */
   --next-h: clamp(52px, min(3.4cqw, 8 * var(--vh)), 96px);
   position: relative;
@@ -148,7 +150,7 @@
 }
 @media (width < 45em) { #first-listen-home.home-page { --bar: 49px; --tabs: calc(56px + env(safe-area-inset-bottom)); } }
 /* Phones: tighter edges and a smaller gap for the artwork, so the whole player fits above the strip. */
-@media (width < 37.5em) { #first-listen-home.home-page { --art-room: clamp(116px, 20 * var(--vh), 420px); } }
+@media (width < 37.5em) { #first-listen-home.home-page { --art-room: clamp(122px, 17 * var(--vh), 320px); --peek: clamp(62px, 10 * var(--vh), 98px); } }
 @media (pointer: coarse) { #first-listen-home.home-page { --toggle-h: 44px; } }
 
 #first-listen-home .scene-track { position: absolute; inset: 0; z-index: 0; }
@@ -171,31 +173,47 @@
 @media (prefers-reduced-motion: reduce) { #first-listen-home .scene-pin { position: relative; top: 0; } }
 
 /* First screen: the headline, the yin-yang, the player on the water and, along the bottom edge of the window, the line that leads
-   to the panels. The panels themselves start below the fold at every window size and zoom level.
-   The palette stays night in both themes. */
+   to the panels. The first row peeks out below the strip when space permits.
+   This is the night palette; the light theme's daylight one is at the end of this file. */
 #first-listen-home .first {
   --fg: #edf7f5; --soft: #b2c4c9; --rule: #2c3d45; --mint: #9ee9df; --base: #03070a;
   /* The mountains' red and blue, deep enough for white text. */
   --sound-a: #b53d4e;
   --sound-b: #355fb0;
-  /* The Play button keeps its light circle in the light theme too. */
+  /* The Play button's light circle. */
   --yy-text: #f1f3f7; --yy-bg: #090b10; --yy-accent: #8ee6d4;
   position: relative;
   z-index: 1;
   display: grid;
-  min-height: calc(var(--view-h) - var(--next-h));
-  padding: clamp(18px, 4.6 * var(--vh), 64px) clamp(12px, 3cqw, 48px) clamp(14px, 3.6 * var(--vh), 48px);
+  min-height: calc(var(--view-h) - var(--next-h) - var(--peek));
+  padding: clamp(18px, 3.2 * var(--vh), 64px) clamp(12px, 3cqw, 48px) clamp(14px, 2.4 * var(--vh), 48px);
   color: var(--fg);
   color-scheme: dark;
 }
-@media (width < 37.5em) { #first-listen-home .first { padding-block: 20px 14px; } }
+@media (width < 37.5em) { #first-listen-home .first { padding-block: 14px 10px; } }
 #first-listen-home .first-copy {
   display: grid;
   grid-template: auto minmax(var(--art-room), 1fr) auto / minmax(0, 1fr);
   justify-items: center;
   min-width: 0;
 }
-#first-listen-home .intro { text-align: center; text-shadow: 0 1px 4px rgb(3 7 10 / .55); }
+#first-listen-home .intro {
+  position: relative;
+  isolation: isolate;
+  text-align: center;
+  text-shadow: 0 0 2px #03070a, 0 1px 3px #03070a, 0 0 16px rgb(3 7 10 / .9);
+}
+#first-listen-home .intro::before {
+  content: "";
+  position: absolute;
+  inset: calc(-.1 * var(--h1)) max(-64px, -2.8cqw) -18px;
+  z-index: -1;
+  border-radius: 40px;
+  background: rgb(3 7 10 / .86);
+  filter: blur(22px);
+  pointer-events: none;
+}
+[data-site-theme="light"] #first-listen-home .intro::before { background: rgb(255 255 255 / .68); }
 #first-listen-home .intro :is(h1, .lead) { text-shadow: inherit; }
 #first-listen-home .intro h1 { font-size: var(--h1); font-weight: 600; letter-spacing: -.02em; line-height: 1.02; text-wrap: balance; }
 #first-listen-home .lead { max-width: 34em; margin: 12px auto 0; color: #dde2e0; font-size: var(--lead); line-height: 1.4; text-wrap: balance; }
@@ -315,13 +333,12 @@
 @keyframes reveal-glow { 50% { background-color: rgb(158 233 223 / .5); box-shadow: 0 0 0 5px rgb(158 233 223 / .3), 0 0 30px 8px rgb(158 233 223 / .6); } }
 /* It opens at the top of the player, which grows upwards over the artwork, so nothing moves under the pointer. */
 #first-listen-home .sample-reveal { order: -1; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid #2b343b; }
-#first-listen-home .first-copy:has(.sample-reveal:not([hidden])) { --art-room: 16px; }
+#first-listen-home .first-copy:has(.sample-reveal:not([hidden])) { --art-room: 96px; }
 @media (width >= 37.5em) { #first-listen-home .sample-reveal:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 20px; } }
 #first-listen-home .sample-reveal p { max-width: 64ch; color: #d5e1e4; font-size: calc(1.05 * var(--sample-text)); line-height: 1.45; }
 #first-listen-home .sample-next { display: inline-flex; align-items: center; min-height: 44px; padding: .55em 1em; border-radius: 6px; background: var(--mint); color: #0a2529; font-size: calc(1.05 * var(--sample-text)); font-weight: 600; }
 @media (width < 37.5em) { #first-listen-home .sample-next { margin-top: 10px; } }
 #first-listen-home .sample-next:hover { background: #cefff4; }
-[data-site-theme="light"] #first-listen-home .first :focus-visible { outline-color: #ffe2a6; }
 
 /* Artwork controls: two small icons in the artwork's corner (flying carpets, pause), faint until you
    point at the art or tab to them. Touch screens, with no hover, keep them a little more visible. */
@@ -383,73 +400,350 @@
 #first-listen-home .home-next a:focus-visible { outline-color: #ffe2a6; outline-offset: -5px; }
 #first-listen-home .home-next svg { width: 1.1em; height: 1.1em; color: #9ee9df; }
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion=reduced]) #first-listen-home .home-next svg { animation: home-next-nudge 1.2s ease-in-out 1s 3; }
+  :root:not([data-motion=reduced]) #first-listen-home .home-next svg { animation: home-next-nudge 5.6s ease-in-out .7s infinite; }
 }
-@keyframes home-next-nudge { 50% { transform: translateY(.22em); } }
+@keyframes home-next-nudge {
+  0%, 26%, 100% { transform: translateY(0); }
+  12% { transform: translateY(.22em); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion=reduced]) #first-listen-home .first:has(#sample:not([data-locked]) #transport:not([data-playing])) + .home-next svg {
+    animation-name: home-next-after-listen;
+  }
+  @supports (animation-timeline: scroll(root block)) {
+    :root:not([data-motion=reduced]) #first-listen-home .player.stage {
+      transform-origin: top center;
+      animation: home-player-recede linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0px 44svh;
+    }
+    :root:not([data-motion=reduced]) #first-listen-home .offers {
+      animation: home-panels-rise ease-out both;
+      animation-timeline: scroll(root block);
+      animation-range: 0px 28svh;
+    }
+  }
+}
+@keyframes home-next-after-listen {
+  0%, 22%, 100% { transform: translateY(0); }
+  11% { transform: translateY(.29em); }
+}
+@keyframes home-player-recede { to { transform: scale(.955); } }
+@keyframes home-panels-rise { from { transform: translateY(8px); } to { transform: translateY(0); } }
 
-/* What the site offers: a dark sheet that slides over the frozen artwork, which still shows faintly through it,
-   with four solid panels. They use the shared kit (components/kit), so they follow the light theme. */
+/* Let the pinned landscape show through the gaps. The panel tint keeps the
+   copy legible independently of blur support and the brightest part of the scene. */
 #first-listen-home .home-offers {
   --gutter: clamp(12px, 2.4cqw, 64px);
-  --gap: clamp(10px, 1.1cqw, 24px);
+  --gap: clamp(12px, 1.3cqw, 28px);
+  --veil: 7 10 17;
+  --pane: rgb(14 18 29 / .68);
+  --edge: rgb(255 255 255 / .23);
+  --copy: #e3e7f0;
   position: relative;
   z-index: 1;
-  padding: 6px var(--gutter) var(--gutter);
+  padding: var(--gap) var(--gutter) var(--gutter);
   scroll-margin-top: calc(var(--bar) + var(--next-h));
-  background: linear-gradient(to bottom, rgb(5 10 14 / .92), rgb(5 10 14 / .8) 160px);
+  background: linear-gradient(rgb(var(--veil) / .9), rgb(var(--veil) / .34) 22%, rgb(var(--veil) / .34) 80%, rgb(var(--veil) / .68));
 }
 #first-listen-home .home-offers:focus { outline: none; }
-/* Two by two across the whole page, one per row on phones. */
-#first-listen-home .offers { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; gap: var(--gap); margin: 0; padding: 0; list-style: none; }
-#first-listen-home .offers > li { display: grid; min-width: 0; }
-/* The whole panel is the link. */
-#first-listen-home .offer {
-  /* One dark green surface, with the picture straight on it and no frame of its own. It stays dark in the light theme,
-     like the rest of this page: the drawings are made for a dark ground. */
-  --panel: #0e1c1d;
-  --accent: #8ee6d4;
-  --inset: clamp(12px, 1.1cqw, 28px);
+#first-listen-home .offers {
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#first-listen-home .offers > li { display: grid; min-width: 0; }
+#first-listen-home .offer {
+  --inset: clamp(12px, 1.25cqw, 28px);
+  display: grid;
+  grid-template-rows: auto auto 1fr;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid #2c4a46;
-  border-radius: 14px;
-  background: var(--panel);
-  color: #f1f3f7;
+  border: 1px solid var(--edge);
+  border-radius: clamp(16px, 1.4cqw, 28px);
+  color: var(--yy-text);
+  background: linear-gradient(125deg, rgb(255 255 255 / .09), transparent 60%), var(--pane);
+  box-shadow: inset 0 1px rgb(255 255 255 / .14), 0 8px 28px rgb(0 0 0 / .09);
+  -webkit-backdrop-filter: blur(22px) saturate(.8);
+  backdrop-filter: blur(22px) saturate(.8);
   transition: border-color .15s ease, background-color .15s ease;
 }
-#first-listen-home .offer-copy { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--yy-space-2); min-width: 0; padding: clamp(14px, 1.6cqw, 36px); }
-#first-listen-home .offer h3 { font-size: clamp(1.375rem, min(1.75cqw, 3.4 * var(--vh)), 2.75rem); font-weight: 600; line-height: 1.15; letter-spacing: -.015em; text-wrap: balance; }
-#first-listen-home .offer p { max-width: 58ch; color: #d8dfe3; font-size: clamp(1.0625rem, min(1.2cqw, 2.4 * var(--vh)), 1.875rem); line-height: 1.5; }
-#first-listen-home .offer:is(:hover, :focus-visible) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--panel)); }
-#first-listen-home .offer:is(:hover, :focus-visible) h3 { color: var(--accent); }
+#first-listen-home .offer-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(8px, .8cqw, 16px);
+  min-width: 0;
+  padding: .45em clamp(18px, 2cqw, 44px) 1.1em;
+}
+#first-listen-home .offer h3 {
+  grid-column: 1 / -1;
+  justify-content: center;
+  text-align: center;
+  padding: .55em .5em .3em;
+  display: flex;
+  align-items: center;
+  gap: .42em;
+  font-size: clamp(1.375rem, 2cqw, 2.5rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -.02em;
+  text-wrap: balance;
+}
+#first-listen-home .offer p {
+  max-width: 38ch;
+  color: var(--copy);
+  font-size: clamp(1.0625rem, 1.32cqw, 1.65rem);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+#first-listen-home a.offer:is(:hover, :focus-visible) { border-color: currentColor; background-color: color-mix(in srgb, var(--yy-text) 7%, var(--pane)); }
 @media (prefers-reduced-motion: reduce) { #first-listen-home .offer { transition: none; } }
-#first-listen-home .offer-media { height: clamp(150px, 24svh, 300px); min-width: 0; margin: var(--inset) var(--inset) 0; overflow: hidden; }
-#first-listen-home .offer-media .destination-art { display: block; width: 100%; height: 100%; }
-/* The curve stands on the panel itself, not in a box of its own. */
-#first-listen-home .offer[data-offer="eq"] .destination-art > rect { fill: none; stroke: none; }
-#first-listen-home .offer-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* The photo is as wide as the drawings and has their shape: 138 x 80 of a 160 x 100 picture. */
-#first-listen-home .offer[data-offer="measure"] .offer-media { container-type: size; display: grid; place-items: center; }
-#first-listen-home .offer[data-offer="measure"] .offer-media img {
-  --art: min(100cqw, 160cqh);
-  width: calc(var(--art) * 138 / 160);
-  height: auto;
-  aspect-ratio: 138 / 80;
-  border: 2px solid #35625a;
+#first-listen-home .offer-media { height: clamp(170px, 26svh, 265px); min-width: 0; margin: var(--inset) var(--inset) 0; overflow: hidden; }
+#first-listen-home .offer-media { container-type: size; display: grid; place-items: center; }
+#first-listen-home .offer-slides, #first-listen-home .offer-phones {
+  display: grid;
+  grid-template: 100% / 100%;
+  width: min(98cqw, 182cqh);
+  aspect-ratio: 240 / 130;
+  isolation: isolate;
+}
+#first-listen-home .offer-media :is(img, svg) {
+  grid-area: 1 / 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  object-fit: cover;
+  border: 1px solid var(--edge);
   border-radius: 8px;
 }
-/* The two app screens stand side by side like phones, cut off at the bottom edge when the frame is short. */
-#first-listen-home .offer[data-offer="android"] .offer-media { display: flex; justify-content: center; align-items: safe center; gap: 6%; padding: 14px 6% 0; }
-#first-listen-home .offer[data-offer="android"] .offer-media img { width: min(40%, 300px); height: auto; border: 1px solid #2c3d45; border-radius: 10px; object-fit: initial; }
+#first-listen-home .offer-slides > :not(:first-child) { opacity: 0; }
+#first-listen-home .offer-phones {
+  width: min(97cqw, 125cqh);
+  aspect-ratio: 5 / 4;
+  place-items: center;
+}
+#first-listen-home .offer-phones img {
+  width: 44%;
+  object-position: top;
+  border-radius: clamp(3px, 4cqw, 12px);
+  box-shadow: 0 3px 8px #0004;
+}
+#first-listen-home .offer-phones img:first-child { z-index: 2; }
+#first-listen-home .offer-phones img:nth-child(2) { transform: translateX(-68%) scale(.8); }
+#first-listen-home .offer-phones img:nth-child(3) { transform: translateX(68%) scale(.8); }
+[data-site-theme="mono"] #first-listen-home .offer-media { filter: grayscale(1); }
+
+/* The ballot and curtain precede the three personal podiums. The guide
+   and phones each have three frames. Pause all of them with the scene. */
+@media (prefers-reduced-motion: no-preference) {
+  #first-listen-home [data-offer="find"] { --step: 4.6s; --frames: 5; --transition: compare-fade; }
+  #first-listen-home [data-offer="measure"] { --step: 7s; }
+  #first-listen-home [data-offer="android"] { --step: 4.5s; }
+  :root:not([data-motion=reduced]) #first-listen-home .offer-media :is(img, svg) {
+    animation: var(--transition, offer-fade) calc(var(--frames, 3) * var(--step)) ease-in-out infinite both;
+    animation-delay: calc(var(--slot, 0) * var(--step));
+    animation-play-state: var(--tool-play-state, paused);
+  }
+  :root:not([data-motion=reduced]) #first-listen-home .offer-phones img { animation-name: offer-rotate; }
+  #first-listen-home .offer-media :nth-child(2) { --slot: calc(1 - var(--frames, 3)); }
+  #first-listen-home .offer-media :nth-child(3) { --slot: calc(2 - var(--frames, 3)); }
+  #first-listen-home .offer-slides > :nth-child(4) { --slot: -2; }
+  #first-listen-home .offer-slides > :nth-child(5) { --slot: -1; }
+  #first-listen-home [data-photo-first] .offer-slides img:nth-child(2) { --slot: -1; }
+  #first-listen-home [data-photo-first] .offer-slides img:nth-child(3) { --slot: -2; }
+}
+@keyframes compare-fade {
+  0%, 17%, 100% { opacity: 1; }
+  20%, 97% { opacity: 0; }
+}
+@keyframes offer-fade {
+  0%, 29%, 100% { opacity: 1; }
+  33.333%, 95.667% { opacity: 0; }
+}
+@keyframes offer-rotate {
+  0%, 27%, 100% { transform: translateX(0) scale(1); z-index: 2; opacity: 1; }
+  33.333%, 60.333% { transform: translateX(68%) scale(.8); z-index: 1; opacity: 1; }
+  63.5% { transform: translateX(0) scale(.68); z-index: 0; opacity: 0; }
+  66.667%, 93.667% { transform: translateX(-68%) scale(.8); z-index: 1; opacity: 1; }
+}
 @container first-listen (min-width: 600px) {
   #first-listen-home .offers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-/* Wide enough for the picture beside the text: all four panels then share one screen. */
-@container first-listen (min-width: 1180px) {
-  #first-listen-home .offers { min-height: min(calc(var(--view-h) - var(--next-h) - 6px - var(--gutter)), 48cqw); }
-  #first-listen-home .offer { grid-template: minmax(0, 1fr) / minmax(0, 46fr) minmax(0, 54fr); }
-  /* The text sets the height of a row and the picture fills it, so a tall photo can't push the panels off the screen. */
-  #first-listen-home .offer-media { height: auto; margin: var(--inset) 0 var(--inset) var(--inset); contain: size; }
+/* Give the artwork nearly half the panel. Phones stack the two previews
+   with fine detail (the phone screenshots and the correction curve). */
+@container first-listen (width < 600px) or (width >= 1040px) {
+  #first-listen-home .offer { grid-template: auto 1fr / minmax(0, 48fr) minmax(0, 52fr); }
+  #first-listen-home .offer-media { height: auto; margin: 0 0 var(--inset) var(--inset); contain: size; }
 }
+@container first-listen (width < 600px) {
+  #first-listen-home .offer-media { min-height: min(24cqw, 135px); }
+  #first-listen-home .offer { overflow-wrap: anywhere; }
+  #first-listen-home .offer[data-offer="android"] { grid-template: auto auto 1fr / minmax(0, 1fr); }
+  #first-listen-home [data-offer="android"] .offer-media { height: clamp(176px, 52cqw, 224px); margin: 6px var(--inset); }
+  #first-listen-home [data-offer="android"] .offer-copy { text-align: center; align-items: center; }
+  #first-listen-home .offer-copy { padding: 6px 14px 16px; }
+  #first-listen-home .offer h3 { font-size: clamp(1.2rem, 5.5cqw, 1.45rem); }
+  #first-listen-home .offer p { font-size: 1rem; line-height: 1.4; }
+}
+@container first-listen (min-width: 1040px) {
+  #first-listen-home .offers { grid-auto-rows: 1fr; min-height: min(calc(var(--view-h) - var(--next-h) - var(--gap) - var(--gutter)), 36cqw, 58 * var(--vh)); }
+}
+/* One quadrant, two complete link targets. Each illustration belongs to its own route. */
+#first-listen-home .offers .eq-options { grid-template: auto 1fr / minmax(0, 1fr); }
+
+#first-listen-home .eq-paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#first-listen-home .eq-paths a {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: .5rem;
+  text-align: center;
+  padding: .45rem clamp(14px, 1.45cqw, 30px) 1.1rem;
+  color: inherit;
+  text-decoration: none;
+}
+#first-listen-home .eq-paths a + a { border-left: 1px solid var(--edge); }
+#first-listen-home .eq-paths a:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--yy-text) 9%, transparent); }
+#first-listen-home .eq-paths a:focus-visible { outline: 3px solid var(--yy-accent); outline-offset: -5px; }
+#first-listen-home .eq-paths h4 { margin: 0 0 .25em; font: 600 clamp(1.15rem, 1.5cqw, 1.9rem)/1.15 Barlow, sans-serif; }
+#first-listen-home .eq-paths p { font-size: clamp(1rem, 1.24cqw, 1.55rem); line-height: 1.34; margin-inline: auto; text-wrap: balance; }
+#first-listen-home .eq-art { height: clamp(86px, min(8cqw, 13svh), 160px); display: grid; place-items: center; }
+#first-listen-home .eq-art svg { height: 100%; width: 100%; }
+#first-listen-home .fit-art { max-width: 280px; }
+[data-site-theme=mono] #first-listen-home .fit-art { filter:grayscale(1) }
+#first-listen-home #fit-example {
+  display: block; margin-top: .45em; font: 500 clamp(.875rem, 1cqw, 1rem)/1.3 Barlow, sans-serif;
+  font-variant-numeric: tabular-nums; color: var(--copy); text-wrap: balance;
+}
+#first-listen-home #fit-example strong { display: block; margin-block: .12em; color: var(--yy-accent); font-size: 1.15em; }
+#first-listen-home .eq-wheel {
+  position: relative;
+  display: block;
+  height: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, #0c0e14 5%, #0c0e14d9 9% 20%, #0c0e1499 23% 41.5%, #0c0e144d 44.5% 84.5%, transparent 87.5%),
+    conic-gradient(oklch(.78 .14 65), oklch(.85 .15 115), oklch(.82 .14 160), oklch(.78 .12 205), oklch(.66 .16 255), oklch(.66 .19 345), oklch(.78 .14 65));
+}
+#first-listen-home .eq-wheel::after {
+  content: ""; position: absolute; left: 43%; top: 43%; width: 14%; height: 14%; box-sizing: border-box; transform: translate(-155%, 90%);
+  background: #131722; border: 2px solid white; border-radius: 50%; box-shadow: 0 1px 4px #0006;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion=reduced]) #first-listen-home .eq-wheel::after {
+    animation: guided-wheel-move 12s cubic-bezier(.42,0,.32,1) infinite;
+    animation-play-state: var(--tool-play-state, paused);
+  }
+  :root:not([data-motion=reduced]) #first-listen-home .fit-trace {
+    animation: match-target 7s ease-in-out infinite;
+    animation-play-state: var(--tool-play-state, paused);
+  }
+}
+/* Offsets are relative to the 14% dot. A 300% offset reaches the rim.
+   The diagonal crossings pass through neutral between opposite tones. */
+@keyframes guided-wheel-move {
+  0%, 100% { transform: translate(-285%, -75%); }
+  13% { transform: translate(45%, -295%); }
+  26% { transform: translate(275%, -105%); }
+  40% { transform: translate(-85%, 80%); }
+  52% { transform: translate(-105%, 275%); }
+  65% { transform: translate(235%, 175%); }
+  84% { transform: translate(-220%, -195%); }
+}
+/* Morph the measured response onto the fitted response. The SVG defaults
+   to the finished fit when motion is off or path animation is unavailable. */
+@keyframes match-target {
+  0%, 14%, 100% { d:path("M4 21.94C6.67 21.90 9.33 21.83 12 21.94C14.67 22.04 17.33 22.29 20 22.67C22.67 23.05 25.33 23.55 28 24.15C30.67 24.74 33.33 25.42 36 26.15C38.67 26.88 41.33 27.66 44 28.43C46.67 29.21 49.33 29.97 52 30.68C54.67 31.38 57.33 32.05 60 32.63C62.67 33.21 65.33 33.72 68 34.15C70.67 34.57 73.33 34.91 76 35.16C78.67 35.41 81.33 35.57 84 35.65C86.67 35.73 89.33 35.75 92 35.53C94.67 35.32 97.33 34.85 100 33.57C101.33 32.93 102.67 32.11 104 31.21C105.33 30.31 106.67 29.36 108 28.46C109.33 27.55 110.67 26.69 112 25.79C113.33 24.90 114.67 23.96 116 22.99C117.33 22.01 118.67 21.00 120 20.17C121.33 19.33 122.67 18.71 124 18.40C125.33 18.09 126.67 18.09 128 18.11C129.33 18.13 130.67 18.14 132 17.91C133.33 17.68 134.67 17.18 136 16.85C137.33 16.52 138.67 16.49 140 17.55C141.33 18.62 142.67 20.84 144 23.06C145.33 25.29 146.67 27.37 148 28.11C149.33 28.85 150.67 28.03 152 26.98C153.33 25.92 154.67 25.40 156 27.02C157.33 28.65 158.67 31.49 160 32.81C161.33 34.13 162.67 34.51 164 37.40C165.33 40.30 166.67 45.27 168 48.96C169.33 52.65 170.67 55.61 172 58.50C173.33 61.38 174.67 63.70 176 65.23"); }
+  48%, 83% { d:path("M4 15.25C6.67 15.39 9.33 15.79 12 16.42C14.67 17.05 17.33 17.90 20 19.00C22.67 20.11 25.33 21.49 28 23.00C30.67 24.50 33.33 26.11 36 27.59C38.67 29.06 41.33 30.39 44 31.40C46.67 32.42 49.33 33.12 52 33.60C54.67 34.07 57.33 34.29 60 34.40C62.67 34.50 65.33 34.51 68 34.48C70.67 34.45 73.33 34.47 76 34.44C78.67 34.41 81.33 34.04 84 33.74C86.67 33.45 89.33 33.29 92 33.39C94.67 33.49 97.33 34.15 100 34.68C101.33 34.94 102.67 35.11 104 34.91C105.33 34.72 106.67 34.16 108 33.20C109.33 32.25 110.67 30.92 112 29.33C113.33 27.73 114.67 25.86 116 23.90C117.33 21.94 118.67 19.88 120 17.85C121.33 15.82 122.67 13.81 124 12.23C125.33 10.66 126.67 9.56 128 8.96C129.33 8.35 130.67 8.20 132 8.25C133.33 8.31 134.67 8.56 136 8.83C137.33 9.10 138.67 9.38 140 9.56C141.33 9.75 142.67 9.83 144 9.83C145.33 9.82 146.67 9.74 148 9.63C149.33 9.52 150.67 9.38 152 9.48C153.33 9.58 154.67 9.94 156 10.52C157.33 11.10 158.67 11.85 160 12.72C161.33 13.59 162.67 14.60 164 15.69C165.33 16.78 166.67 17.94 168 19.09C169.33 20.25 170.67 21.46 172 22.49C173.33 23.53 174.67 24.32 176 24.80"); }
+}
+[data-site-theme=mono] #first-listen-home .eq-wheel { filter: grayscale(1); }
+@container first-listen (width < 1040px) {
+  #first-listen-home .eq-paths { grid-template-columns: 1fr; }
+  #first-listen-home .eq-paths a { grid-template: auto auto / minmax(0, 1fr); padding: 6px 14px 16px; }
+  #first-listen-home .eq-paths a + a {
+    grid-template: auto / min(33%, 108px) minmax(0, 1fr);
+    align-items: center;
+    text-align: left;
+    gap: 14px;
+    padding: 14px;
+    border-left: 0;
+    border-top: 1px solid var(--edge);
+  }
+  #first-listen-home .eq-art { height: clamp(92px, 27cqw, 116px); }
+  #first-listen-home .eq-paths a + a .eq-art { height: auto; aspect-ratio: 1; }
+  #first-listen-home .eq-paths a + a p { text-wrap: pretty; margin: 0; }
+  #first-listen-home #fit-example { max-width: 32ch; margin-inline: auto; }
+}
+/* Large text needs the full card width for words like “measurements”. */
+@container first-listen (width < 22rem) and (width < 600px) {
+  #first-listen-home .offer:not(.eq-options, [data-offer="android"]) { grid-template: auto auto 1fr / minmax(0, 1fr); }
+  #first-listen-home .offer:not([data-offer="android"]) .offer-media { height: min(35cqw, 164px); margin: 6px var(--inset); }
+  #first-listen-home .offer-copy { text-align: center; align-items: center; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  #first-listen-home .offers .offer { background: var(--yy-menu); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+
+/* ---- Light theme: the same coast by day (night-scene.ts paints it), with dark type and white panels. ---- */
+[data-site-theme="light"] #first-listen-home.home-page { --night: #eef2f5; }
+[data-site-theme="light"] #first-listen-home .night-scene,
+[data-site-theme="light"] #first-listen-home .night-scene[data-state="still"] { background: linear-gradient(#c9dcec, #dde9f2 24%, #eef2f3 46%, #f6f3ee 58%, #dfe8ef 72%, var(--night)); }
+[data-site-theme="light"] #first-listen-home .first {
+  --fg: var(--site-light-ink); --soft: var(--site-light-muted); --rule: var(--site-light-line); --mint: var(--site-light-accent); --base: var(--site-light-page);
+  --yy-text: #131722; --yy-bg: #fff; --yy-accent: #0f7a66;
+  color-scheme: light;
+}
+[data-site-theme="light"] #first-listen-home .first :focus-visible { outline-color: #8a5a00; }
+[data-site-theme="light"] #first-listen-home .intro { text-shadow: 0 1px 6px rgb(255 255 255 / .8); }
+[data-site-theme="light"] #first-listen-home .lead { color: #2d3442; }
+[data-site-theme="light"] #first-listen-home .player.stage { border-color: var(--site-light-line); background: var(--site-light-surface); }
+[data-site-theme="light"] #first-listen-home .sample-head p,
+[data-site-theme="light"] #first-listen-home :is(.artist, .time, .license) { color: var(--site-light-muted); }
+[data-site-theme="light"] #first-listen-home :is(.song, .license) a { text-decoration-color: rgb(74 82 98 / .45); }
+[data-site-theme="light"] #first-listen-home .channels button[data-sounding] { border-color: rgb(19 23 34 / .6); }
+[data-site-theme="light"] #first-listen-home .channels button:is([aria-pressed="true"], :active) { background: color-mix(in srgb, var(--channel-fill) 82%, #000); }
+[data-site-theme="light"] #first-listen-home .channels button:disabled { background: var(--site-light-soft); color: #667085; }
+[data-site-theme="light"] #first-listen-home .player[data-locked] #transport { box-shadow: 0 0 0 4px rgb(15 122 102 / .3), 0 0 22px 5px rgb(15 122 102 / .3); }
+[data-site-theme="light"] #first-listen-home #sample-status:not(.sr-only) { color: #8a3d0a; }
+[data-site-theme="light"] #first-listen-home .rail-bar { background: #d5dae2; }
+[data-site-theme="light"] #first-listen-home .rail:has(:focus-visible) .rail-bar { outline-color: #8a5a00; }
+[data-site-theme="light"] #first-listen-home .rail-bar i { background: #131722; }
+[data-site-theme="light"] #first-listen-home .sample-reveal-toggle { border-color: var(--site-light-accent); background: rgb(15 122 102 / .08); color: #0a5a4b; }
+[data-site-theme="light"] #first-listen-home .sample-reveal-toggle:hover { background: rgb(15 122 102 / .18); }
+[data-site-theme="light"] #first-listen-home .sample-reveal { border-bottom-color: var(--site-light-line); }
+[data-site-theme="light"] #first-listen-home .sample-reveal p { color: #2d3442; }
+[data-site-theme="light"] #first-listen-home .sample-next { color: #fff; }
+[data-site-theme="light"] #first-listen-home .sample-next:hover { background: #0a5a4b; }
+[data-site-theme="light"] #first-listen-home .scene-corner button { background: rgb(255 255 255 / .6); color: #131722; }
+[data-site-theme="light"] #first-listen-home .scene-corner button:is(:hover, :focus-visible):enabled { background: rgb(255 255 255 / .92); }
+[data-site-theme="light"] #first-listen-home .scene-corner button[aria-pressed="true"] { color: #8a5a00; }
+[data-site-theme="light"] #first-listen-home .home-next { border-top-color: rgb(16 24 40 / .14); background: rgb(243 245 248 / .94); }
+[data-site-theme="light"] #first-listen-home .home-next a { color: var(--site-light-ink); }
+[data-site-theme="light"] #first-listen-home .home-next :is(a:hover, svg) { color: var(--site-light-accent); }
+[data-site-theme="light"] #first-listen-home .home-next a:focus-visible { outline-color: #8a5a00; }
+[data-site-theme="light"] #first-listen-home .home-offers {
+  --veil: 243 245 248;
+  --pane: rgb(255 255 255 / .68);
+  --edge: rgb(255 255 255 / .9);
+  --copy: #303949;
+}
+[data-site-theme="light"] #first-listen-home .offer-media img { border-color: var(--site-light-line); }
+[data-site-theme="mono"] #first-listen-home .home-offers {
+  --veil: 0 0 0;
+  --pane: rgb(12 12 12 / .74);
+  --edge: rgb(255 255 255 / .36);
+  --copy: #eee;
+}
+/* ---- Black and white: Sound A is the light half of the yin-yang and Sound B the dark one. ---- */
+[data-site-theme="mono"] #first-listen-home .first { --sound-a: #d9d9d9; --sound-b: #3d3d3d; }
+[data-site-theme="mono"] #first-listen-home .channels [data-side="A"]:enabled { color: #111; }
+[data-site-theme="mono"] #first-listen-home .channels [data-side="B"]:enabled { border-color: #8a8a8a; }
+[data-site-theme="mono"] #first-listen-home .channels button:enabled:is([data-sounding], [aria-pressed="true"], :active) { border-color: #fff; }
+[data-site-theme="mono"] #first-listen-home .channels button:disabled { background: #1a1a1a; color: #c4c4c4; }
+[data-site-theme="mono"] #first-listen-home .player[data-locked] :is(.sample-head, .track) { opacity: 1; }

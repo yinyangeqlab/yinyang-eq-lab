@@ -13,7 +13,7 @@ export function useWaveformPeaks(url:string|undefined,requestedBins:number){
   if(!key)return;
   const saved=cache.get(key);if(saved){void Promise.resolve().then(()=>setLoaded({key,value:saved}));return;}
   const controller=new AbortController();let current=true;
-  void fetch(`/api/listening-waveform/${id}?bins=${resolution}`,{signal:controller.signal}).then(async response=>{if(!response.ok)throw Error("Waveform unavailable");const value=decodePeakLevel(await response.arrayBuffer());if(!current)return;cache.set(key,value);while(cache.size>3)cache.delete(cache.keys().next().value!);setLoaded({key,value});}).catch(()=>{if(current)setFailed(key);});
+  void fetch(`/api/listening-waveform/${id}?bins=${resolution}`,{signal:controller.signal}).then(async response=>{if(!response.ok)throw Error("Waveform unavailable");const value=decodePeakLevel(await response.arrayBuffer(),response.headers.get("X-Waveform-Bin-Bytes")==="28"?28:16);if(!current)return;cache.set(key,value);while(cache.size>3)cache.delete(cache.keys().next().value!);setLoaded({key,value});}).catch(()=>{if(current)setFailed(key);});
   return()=>{current=false;controller.abort();};
  },[id,key,resolution]);
  return {waveform:loaded?.key.split(":")[0]===id?loaded.value:null,status:!key?"none":loaded?.key===key?"ready":failed===key?"unavailable":"loading"};

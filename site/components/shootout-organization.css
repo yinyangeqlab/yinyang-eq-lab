@@ -227,3 +227,10 @@
   .measurement-picker .headphone-search:has(> .measurement-clear-selection) > input { min-height: 44px; padding-inline-end: 3.125rem; }
   .measurement-picker .headphone-search > button.measurement-clear-selection { inline-size: 44px; block-size: 44px; }
 }
+
+/* The filled half of the switch communicates selection without shifting either label. */
+.shootout-content .measurement-picker .headphone-type-switch button.active::before { content: none; }
+:is(#tuning-page, .yy-shell, .shootout-content) .measurement-picker .headphone-type-switch button[data-headphone-type][aria-pressed=true],
+#tuning-page .qa-panel .measurement-picker .headphone-type-switch button[data-headphone-type][aria-pressed=true] {
+  background: var(--yy-text, #f0f4fa); color: var(--yy-bg, #10151c); border-radius: 99px; box-shadow: none;
+}

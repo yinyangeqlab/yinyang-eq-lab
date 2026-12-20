@@ -44,3 +44,24 @@
 .sync-recovery-passkeys { list-style: none; padding-inline-start: 0; }
 .sync-recovery-passkeys li { justify-content: space-between; margin-block: 0.3rem; }
 .sync-recovery-passkeys small { display: block; }
+
+.sync-recovery-disconnect {
+  border-block-start: 1px solid var(--yy-line);
+  margin-block-start: .5rem;
+  padding-block-start: .75rem;
+}
+.sync-recovery-disconnect h3 { margin-block-start: 0; }
+.sync-recovery-disconnect :where(p, #sync-recovery-disconnect-options) { margin-block: .5rem; }
+#sync-recovery-disconnect-options {
+  border: 1px solid var(--yy-line-strong);
+  border-radius: var(--yy-radius-sm);
+  background: var(--yy-glass);
+  padding: .75rem;
+}
+.sync-recovery-panel .sync-recovery-confirm-disconnect { border-color: currentColor; }
+.sync-recovery-panel :where(button, .sync-recovery-actions, .sync-recovery-value) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

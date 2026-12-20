@@ -17,7 +17,7 @@ function load(file) {
   cache.set(file, mod.exports);
   const compiled = ts.transpileModule(fs.readFileSync(file,'utf8'), {compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}});
   vm.runInNewContext(compiled.outputText, {
-    module: mod, exports:mod.exports, crypto:globalThis.crypto, Float32Array, Float64Array, Math, Number, Array, Object, AudioContext:class {constructor() {return audioContext;}},
+    module: mod, exports:mod.exports, crypto:globalThis.crypto, Float32Array, Float64Array, Uint8Array, Math, Number, Array, Object, AudioContext:class {constructor() {return audioContext;}},
     require(name) {return load((name.startsWith('@/') ? path.resolve('site',name.slice(2)) : path.resolve(path.dirname(file),name))+'.ts');},
   });
   return mod.exports;
@@ -82,11 +82,11 @@ for (const rate of [32000,44100,48000,96000]) {
 }
 const param=()=>({value:0,setTargetAtTime(next) {this.value=next;}});
 const node=()=>({connect(){},disconnect(){},gain:param(),frequency:param(),Q:param()});
-let starts=0, completes;
+let starts=0, completes, lastOffset;
 const native=[];
 audioContext={state:'running',sampleRate:48000,currentTime:0,destination:{},createGain:node,
  createIIRFilter:node,createBiquadFilter(){const n=node();native.push(n);return n;},
- createBufferSource(){return {...node(),start(){starts++;},stop(){}};},resume(){return new Promise(resolve=>{completes=resolve;});}};
+ createBufferSource(){return {...node(),start(_when,offset){starts++;lastOffset=offset;},stop(){}};},resume(){return new Promise(resolve=>{completes=resolve;});}};
 const tuner=new engine.GuidedTuner(.4);
 tuner.load({numberOfChannels:2,length:480000,duration:10,sampleRate:48000});tuner.setBase(target.filters,target.preamp);tuner.setBands(settings);
 let pending=tuner.play();tuner.pause();completes();assert.equal(await pending,false);assert.equal(starts,0,'a late resume after a foreign play never starts');
@@ -96,6 +96,21 @@ tuner.setBands(settings,'band-off',1);assert.deepEqual(native.map(n=>n.gain.valu
 tuner.setBands(settings,'start');assert.deepEqual(native.map(n=>n.gain.value),[0,0,0]);
 tuner.setBands(settings,'tuned');assert.deepEqual(native.map(n=>n.gain.value),[4,-2.5,3]);
 assert.equal(tuner.preampDb,target.preamp-g.GUIDED_HEADROOM_DB);
+audioContext.currentTime=2.02; near(tuner.time,2,1e-8);
+tuner.seek(6); assert.equal(lastOffset,6); assert.equal(tuner.time,6);
+audioContext.currentTime=6.04; near(tuner.time,0,1e-8); // the original 10-second passage wraps
+const loop=tuner.loop; tuner.pause(); const paused=tuner.time; audioContext.currentTime+=3; near(tuner.time,paused,1e-8);
+tuner.seek(30); assert.ok(tuner.time<loop.end && tuner.time>=loop.start); assert.deepEqual(tuner.loop,loop);
+const sourcePcm=[Float32Array.from([-.9,.2,.3,-.4,1,-.5,.6,-.7]),Float32Array.from([.8,-.2,-.3,.4,-1,.5,-.6,.7])];
+const waveform=engine.guidedPassageWaveform({sampleRate:2,length:8,numberOfChannels:2,getChannelData:i=>sourcePcm[i]}, {start:1,end:3}).waveform;
+assert.deepEqual(Array.from(waveform.minL),Array.from(sourcePcm[0].slice(2,6)));
+assert.deepEqual(Array.from(waveform.maxR),Array.from(sourcePcm[1].slice(2,6)));
+assert.deepEqual(Array.from(waveform.rmsL),Array.from(sourcePcm[0].slice(2,6),Math.abs));
+assert.deepEqual(Array.from(waveform.clip),[0,0,0,0],'Isolated full-scale peaks are not marked');
+const flattened=Float32Array.from([0,1,1,1,0,1.02,0,0]);
+const clippedWaveform=engine.guidedPassageWaveform({sampleRate:2,length:8,numberOfChannels:2,getChannelData:i=>i?sourcePcm[1]:flattened},{start:1,end:3}).waveform;
+assert.deepEqual(Array.from(clippedWaveform.clip),[1,1,0,1],'Clipping detection uses source samples outside the passage boundary');
+
 const fakeNoise={sampleRate:8000,createBuffer:(channels,length)=>{const arrays=Array.from({length:channels},()=>new Float32Array(length));return {getChannelData:i=>arrays[i]};}};
 assert.deepEqual(engine.pinkNoise(fakeNoise,7,.1).getChannelData(0),engine.pinkNoise(fakeNoise,7,.1).getChannelData(0));
 assert.notDeepEqual(engine.pinkNoise(fakeNoise,8,.1).getChannelData(0),engine.pinkNoise(fakeNoise,7,.1).getChannelData(0));
@@ -117,6 +132,7 @@ assert.match(ui,/<th scope="row">Your tuning<\/th>[\s\S]*<th scope="row">Startin
 assert.doesNotMatch(ui,/%\}|chance|guess|percent/i);
 assert.match(ui,/original\.digest !== desc\.digest/);
 assert.match(ui,/claimTuningPlayback\("guided"\)/);
+assert.match(ui,/displayOnly=\{!seek\}/, "blind comparison shows the same source waveform without modifying the fixed passage");
 assert.match(ui,/claimTuningPlayback\("blind"\)/);
 assert.match(ui,/disabled=\{!both\}/);
 assert.match(ui,/new Uint8Array\(BLIND_ROUNDS\)/);

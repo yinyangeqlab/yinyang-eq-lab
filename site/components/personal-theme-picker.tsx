@@ -17,7 +17,7 @@ const readTheme = (): Theme => { try { const saved = localStorage.getItem(THEME_
 const subscribe = (listener: () => void) => { window.addEventListener("storage", listener); window.addEventListener(THEME_EVENT, listener); return () => { window.removeEventListener("storage", listener); window.removeEventListener(THEME_EVENT, listener); }; };
 function chooseTheme(next: Theme) { try { localStorage.setItem(THEME_KEY, next); } catch { /* Cosmetic preference only. */ } window.dispatchEvent(new Event(THEME_EVENT)); }
 
-function FieldDayArt() {
+export function FieldDayArt() {
   return <svg viewBox="0 0 240 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
     <defs><linearGradient id="fd-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1d5d7a"/><stop offset="1" stopColor="#16465e"/></linearGradient></defs>
     <rect width="240" height="130" fill="url(#fd-sky)"/>
@@ -39,7 +39,7 @@ function FieldDayArt() {
   </svg>;
 }
 
-function RetroArcadeArt() {
+export function RetroArcadeArt() {
   const pellets = [82, 96, 110, 130, 144, 158];
   return <svg viewBox="0 0 240 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
     <rect width="240" height="130" fill="#0b0f2e"/>
@@ -62,7 +62,7 @@ function Fruit({ x, y, scale, base, facet }: { x: number; y: number; scale: numb
   </g>;
 }
 
-function GroveArt() {
+export function GroveArt() {
   return <svg viewBox="0 0 240 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
     <defs><linearGradient id="gv-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#245f68"/><stop offset="1" stopColor="#10343f"/></linearGradient></defs>
     <rect width="240" height="130" fill="url(#gv-sky)"/>

@@ -1,12 +1,12 @@
 import { BlindEqPlayer, EQ_COMPARISON_PLAY_EVENT } from "@/lib/blind-eq-audio";
 import { validateEqSampleRate, type EqPreset } from "@/lib/blind-eq";
 import type { ChannelMatch } from "@/lib/channel-balance";
-import type { TrackAnalysis } from "@/lib/loudness";
+import { measureSourceWaveform, type TrackAnalysis } from "@/lib/loudness";
 
 import { comparisonLevels, measureComparison, type LoudnessTarget } from "./levels";
 
 export type Side = 0 | 1;
-export type Song = { title: string; artist: string; duration: number; url?: string; file?: File };
+export type Song = { title: string; artist: string; duration: number; url?: string; catalogUrl?: string; file?: File };
 export const original: EqPreset = { name: "Original sound", channels: [{ preampDb: 0, filters: [] }, { preampDb: 0, filters: [] }] };
 
 async function decode(song: Song, context: AudioContext, signal: AbortSignal) {
@@ -30,26 +30,6 @@ async function decode(song: Song, context: AudioContext, signal: AbortSignal) {
   return buffer;
 }
 
-// Both decks show the same source peaks. Preserve extremes and mirror mono to R
-// just as the headphone playback graph does.
-function overview(buffer: AudioBuffer): Pick<TrackAnalysis, "waveform"> {
-  const bins = Math.min(2048, buffer.length);
-  function channel(index: number) {
-    const samples = buffer.getChannelData(Math.min(index, buffer.numberOfChannels - 1));
-    const min = new Float32Array(bins), max = new Float32Array(bins);
-    for (let bin = 0; bin < bins; bin++) {
-      const end = Math.floor((bin + 1) * samples.length / bins);
-      for (let i = Math.floor(bin * samples.length / bins); i < end; i++) {
-        min[bin] = Math.min(min[bin], samples[i]);
-        max[bin] = Math.max(max[bin], samples[i]);
-      }
-    }
-    return [min, max];
-  }
-  const [minL, maxL] = channel(0), [minR, maxR] = buffer.numberOfChannels === 1 ? [minL, maxL] : channel(1);
-  return { waveform: { minL, maxL, minR, maxR } };
-}
-
 export class ComparisonAudio {
   readonly player = new BlindEqPlayer();
   private source?: Promise<AudioBuffer>;
@@ -61,13 +41,13 @@ export class ComparisonAudio {
   private requested: Side | null = null;
   private active: Side | null = null;
 
-  constructor(private song: Song, private onDecode: (seconds: number, peaks: ReturnType<typeof overview>) => void) {}
+  constructor(private song: Song, private onDecode: (seconds: number, peaks: Pick<TrackAnalysis, "waveform">) => void) {}
   load() {
     if (!this.source) {
       const signal = this.songRequest.signal;
       this.source = decode(this.song, this.player.context, signal).then(buffer => {
         signal.throwIfAborted();
-        this.onDecode(buffer.duration, overview(buffer));
+        this.onDecode(buffer.duration, { waveform: measureSourceWaveform(buffer) });
         return buffer;
       }).catch(error => { this.source = undefined; throw error; });
     }

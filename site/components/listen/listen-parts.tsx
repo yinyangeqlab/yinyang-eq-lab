@@ -5,6 +5,7 @@ import { Check, Lock } from "lucide-react";
 import Curve from "@/components/target-curve";
 import { graphColor } from "@/lib/graph-theme";
 import type { Point } from "@/lib/curves";
+import { ListenerName } from "@/components/listener-name";
 import { Button, Surface } from "@/components/kit";
 import { listenHref, LISTEN_MODES, type ListenMode } from "@/lib/site-nav";
 
@@ -16,7 +17,7 @@ export function ListenFrame({ mode, summary, panel, children, rootRef, inert }: 
       <nav className="yy-segmented" aria-label="Listening test">
         {LISTEN_MODES.map(item => <a key={item.id} href={listenHref(item.id)} title={item.hint} aria-current={item.id === mode ? "page" : undefined}>{item.label}</a>)}
       </nav>
-      <div className="yy-listen-summary">{summary}</div>
+      <ListenerName/><div className="yy-listen-summary">{summary}</div>
     </div>
     <div className="yy-listen-body" data-has-panel={!!panel || undefined}>
       <div className="yy-stage">{children}</div>

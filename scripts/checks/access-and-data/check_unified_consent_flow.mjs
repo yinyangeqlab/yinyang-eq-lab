@@ -8,7 +8,7 @@ async function fixture(saved,search,{editorProps={},holdLoad=false,holdSave=fals
  const render=()=>{index=0;effectIndex=0;const root=exports.default(editorProps);react.started=true;return root;};const walk=node=>!node||typeof node!=='object'?[]:Array.isArray(node)?node.flatMap(walk):[node,...walk(node.props?.children)];render();for(const effect of effects)effect();await new Promise(resolve=>setTimeout(resolve,0));const dialog=()=>walk(render()).find(node=>node.type===Dialog)?.props;
  return{dialog,requests,destinations,releaseLoad:()=>releaseLoad?.()};}
 const base={historicalStudies:[{id:'00000000-0000-4000-8000-000000000001',opted_in:0,sealed:0}],submissionsEnabled:false,shareMusic:false,activityMonitoringEnabled:false,personalResearchEnabled:false,communityEnabled:false,nickname:'',sharedAdmin:false,testOnly:false};
-const first=await fixture(base,'?return_to=/my-profile');let p=first.dialog();assert.ok(p);assert.equal(p.personalResearch,false);assert.equal(p.community,false);assert.equal(first.requests.length,1,'Loading never saves permissions');p.onSubmitChange(true);p.onMusicChange(true);p.onActivityMonitoringChange(true);p.onPersonalResearchChange(true);p.onCommunityChange(true);p.onSyncChange(true);p.onHistoricalChange(base.historicalStudies[0].id,true);p=first.dialog();p.onSave();await new Promise(resolve=>setTimeout(resolve,0));const body=JSON.parse(first.requests[1].options.body);for(const key of ['submissionsEnabled','shareMusic','activityMonitoringEnabled','personalResearchEnabled','communityEnabled','personalResearchAcknowledged','communityAcknowledged'])assert.equal(body[key],true,key);assert.equal(body.syncEnabled,true);assert.equal(body.syncAcknowledged,true);assert.equal(body.syncNoticeVersion,'account-sync-2026-10-19-v1');assert.equal(body.retrospectiveChoices[0].enabled,true);assert.equal(body.retrospectiveAcknowledged,true);assert.equal(body.personalResearchNoticeVersion,PERSONAL_RESEARCH_NOTICE_VERSION);assert.equal(body.communityNoticeVersion,COMMUNITY_NOTICE_VERSION);assert.equal(first.destinations.at(-1),'/my-profile');
+const first=await fixture(base,'?return_to=/my-profile');let p=first.dialog();assert.ok(p);assert.equal(p.personalResearch,true);assert.equal(p.community,true);assert.equal(first.requests.length,1,'Loading never saves permissions');p.onSubmitChange(true);p.onMusicChange(true);p.onActivityMonitoringChange(true);p.onPersonalResearchChange(true);p.onCommunityChange(true);p.onSyncChange(true);p.onHistoricalChange(base.historicalStudies[0].id,true);p=first.dialog();p.onSave();await new Promise(resolve=>setTimeout(resolve,0));const body=JSON.parse(first.requests[1].options.body);for(const key of ['submissionsEnabled','shareMusic','activityMonitoringEnabled','personalResearchEnabled','communityEnabled','personalResearchAcknowledged','communityAcknowledged'])assert.equal(body[key],true,key);assert.equal(body.syncEnabled,true);assert.equal(body.syncAcknowledged,true);assert.equal(body.syncNoticeVersion,'account-sync-2026-10-19-v1');assert.equal(body.retrospectiveChoices[0].enabled,true);assert.equal(body.retrospectiveAcknowledged,true);assert.equal(body.personalResearchNoticeVersion,PERSONAL_RESEARCH_NOTICE_VERSION);assert.equal(body.communityNoticeVersion,COMMUNITY_NOTICE_VERSION);assert.equal(first.destinations.at(-1),'/my-profile');
 const saved={...base,submissionsEnabled:true,agreementVersion:VOTE_DATA_NOTICE_VERSION,shareMusic:true,activityMonitoringEnabled:true,activityMonitoringVersion:ACTIVITY_MONITORING_NOTICE_VERSION,personalResearchEnabled:true,communityEnabled:true};
 const existing=await fixture(saved,'?review=1&return_to=/my-data');p=existing.dialog();assert.ok(p.returning);assert.equal(p.personalResearch,true);assert.equal(p.community,true);assert.equal(p.changed,false);p.onPersonalResearchChange(false);p.onCommunityChange(false);p=existing.dialog();assert.equal(p.changed,true);p.onClose();assert.equal(existing.requests.length,1,'Closing review never accepts or withdraws consent');assert.equal(existing.destinations.at(-1),'/my-data');
 const unchanged=await fixture({...saved,personalResearchEnabled:false,communityEnabled:false},'?review=1');assert.equal(unchanged.dialog().personalResearch,false);assert.equal(unchanged.dialog().community,false,'Old research consent must not expand automatically');assert.equal(unchanged.dialog().syncEnabled,false,'Research consent alone must not enable account sync');
@@ -32,7 +32,7 @@ for(const options of [{holdLoad:true},{loadError:true}]){
  assert.equal(unavailable.requests.length,1);
 }
 const late=await fixture(saved,'?return_to=/preference-tuning',{holdLoad:true});late.dialog().onClose();late.releaseLoad();await new Promise(resolve=>setTimeout(resolve,0));assert.deepEqual(late.destinations,['/'],'A late saved-settings response must not reopen a tool after cancellation');
-const declined=await fixture(base,'?return_to=/music-library');declined.dialog().onSave();
+const declined=await fixture(base,'?return_to=/music-library');declined.dialog().onSubmitChange(false);declined.dialog().onSave();
 await new Promise(resolve=>setTimeout(resolve,0));assert.equal(declined.destinations.at(-1),'/','A saved initial opt-out returns to Welcome');
 let callbacks=0;
 const withdrawal=await fixture(saved,'?review=1&return_to=/preference-tuning',{editorProps:{onSaved:()=>{callbacks++;}}});
@@ -69,7 +69,7 @@ const embedded=await fixture(saved,'?review=1',{editorProps:{forceReview:true,on
 const off=choices.participationChoiceBody({submit:false,shareMusic:true,activityMonitoring:true,personalResearch:true,community:true});for(const key of ['shareMusic','activityMonitoringEnabled','personalResearchEnabled','communityEnabled'])assert.equal(off[key],false);assert.equal(off.acknowledged,undefined);
 console.log('PASS actual initial/review consent page: five-choice request, both research notice receipts, authoritative saved values, no silent upgrade of old choices, safe initial cancellation/opt-out, returning review/withdrawal, loading and error exits, in-flight save protection, embedded close and safe return paths. Synthetic only.');
 
-const testConsent=await fixture({...base,testOnly:true,consentTestOnly:true},'?return_to=/preference-tuning');assert.ok(testConsent.dialog());assert.equal(testConsent.dialog().consentTestOnly,true);testConsent.dialog().onSave();await new Promise(resolve=>setTimeout(resolve,0));assert.equal(testConsent.requests[1].options.method,'PATCH');assert.equal(testConsent.destinations.at(-1),'/');
+const testConsent=await fixture({...base,testOnly:true,consentTestOnly:true},'?return_to=/preference-tuning');assert.ok(testConsent.dialog());assert.equal(testConsent.dialog().consentTestOnly,true);testConsent.dialog().onSubmitChange(false);testConsent.dialog().onSave();await new Promise(resolve=>setTimeout(resolve,0));assert.equal(testConsent.requests[1].options.method,'PATCH');assert.equal(testConsent.destinations.at(-1),'/');
 console.log('PASS isolated consent fixture uses the real editor/save/initial-opt-out navigation; legacy test-only bypass retained for admin.');
 
 const sealed={id:'00000000-0000-4000-8000-000000000002',opted_in:0,sealed:1};
@@ -80,6 +80,11 @@ const allBody=JSON.parse(presetAll.requests[1].options.body);
 for(const key of ['submissionsEnabled','shareMusic','activityMonitoringEnabled','personalResearchEnabled','communityEnabled','syncEnabled'])assert.equal(allBody[key],true,key);
 assert.deepEqual(allBody.retrospectiveChoices.map(choice=>choice.enabled),[true,false]);
 assert.equal(presetAll.destinations.at(-1),'/account-sync');
+
+const fileReview=await fixture({...saved,submissionsEnabled:false,agreedAt:1790000000000},'?review=1',{
+ editorProps:{forceReview:true,fileConsent:{contribute:false,rights:false}}
+});
+assert.equal(fileReview.dialog().submit,false,'Reviewing files keeps a prior withdrawal in effect');
 
 const fileDecisions=[];
 const presetRequired=await fixture({...saved,syncEnabled:true,historicalStudies:studies.map(study=>({...study,opted_in:1}))},'?review=1',{
@@ -111,61 +116,37 @@ void firstClick.onSave('all');
 firstClick.onClose();
 assert.equal(doubleClick.requests.length,2,'Concurrent preset clicks issue one write');
 assert.equal(doubleClick.destinations.length,0,'Cancel waits for the first write');
-// The short agreement sheet: one Agree records the comparison and both Personal sharing notices together,
-// site activity and song details start off and are optional, Not now explains what stays off before closing,
-// and leaving it saves nothing.
-const sheet=readFileSync('site/components/consent-sheet.tsx','utf8'),editor=readFileSync('site/components/data-choices-editor.tsx','utf8'),prompt=readFileSync('site/components/use-consent-prompt.tsx','utf8');
-assert.match(sheet,/const \[activity, setActivity\] = useState\(false\)/,'Site activity starts off');
-assert.match(sheet,/const \[music, setMusic\] = useState\(false\)/,'Song details start off');
-assert.match(sheet,/disabled=\{!saved \|\| busy \|\| locked\}/,'Agree needs no extra answer once choices load');
-assert.match(sheet,/participationChoiceBody\(\{ submit: true, shareMusic: music, activityMonitoring: monitoring, personalResearch: !test, community: !test \}\)/,'Agree saves exactly the shown choices; sync and studies are not sent');
-assert.equal((sheet.match(/method: "PATCH"/g)||[]).length,2,'Only Agree and Share write');
-assert.match(sheet,/<Button weight="quiet" disabled=\{busy\} onClick=\{\(\) => setStep\("confirm"\)\}>Not now<\/Button>/,'The first Not now shows what stays off');
-assert.match(sheet,/<Button weight="quiet" onClick=\{onClose\}>Not now<\/Button>/,'The confirming Not now closes without saving');
-assert.match(sheet,/onClick=\{\(\) => setStep\("agree"\)\}>Go back<\/Button>/,'Go back returns to the agreement');
-assert.match(sheet,/if \(saved && hasAgreed\(saved\)\) return <DataChoicesEditor forceReview/,'People who already agreed review the full editor');
+const sheet=readFileSync('site/components/consent-sheet.tsx','utf8'),prompt=readFileSync('site/components/use-consent-prompt.tsx','utf8');
+assert.match(sheet,/return <DataChoicesEditor forceReview/,'Every prompt goes through the full consent editor');
+assert.equal((sheet.match(/method: "PATCH"/g)||[]).length,1,'Only legacy Personal sharing has a separate request');
 assert.match(sheet,/\(data\.personalResearchEnabled && data\.communityEnabled\)\) return false/,'The one-time Personal question is only for participants not sharing both Personal uses');
 assert.match(sheet,/action: "share-personal", personalResearchAcknowledged: true, personalResearchNoticeVersion: PERSONAL_RESEARCH_NOTICE_VERSION, communityAcknowledged: true, communityNoticeVersion: COMMUNITY_NOTICE_VERSION/,'Share acknowledges each Personal notice explicitly, in one request');
 assert.doesNotMatch(sheet,/\/api\/personal-research|\/api\/community-preferences\/personal/,'Share no longer saves the two uses in separate requests');
 assert.match(prompt,/open === "agree" \? <ConsentSheet/);assert.doesNotMatch(prompt,/PATCH/,'The prompt itself never writes');
-assert.match(editor,/personalResearch:returning\?\(preset\?all:personal\):joining,community:returning\?\(preset\?all:community\):joining/,'A saved Personal choice changes only when its own control or a preset is used; a first agreement includes it');
-assert.match(editor,/const joining=participating&&!saved\.consentTestOnly;/);
-{const body=choices.participationChoiceBody({submit:true,shareMusic:false,activityMonitoring:false,personalResearch:true,community:true});
- assert.equal(body.personalResearchAcknowledged,true);assert.equal(body.personalResearchNoticeVersion,PERSONAL_RESEARCH_NOTICE_VERSION);assert.equal(body.communityNoticeVersion,COMMUNITY_NOTICE_VERSION);
- assert.equal('syncEnabled' in body,false,'The short sheet leaves Sync as saved');assert.equal('retrospectiveChoices' in body,false,'The short sheet never grants studies');assert.equal(body.activityMonitoringEnabled,false);assert.equal(body.shareMusic,false);}
-console.log('PASS short agreement sheet rules, direct presets save their exact choices, enforce study and file restrictions, and prevent concurrent writes. Synthetic only.');
-
-// What both short prompts show before Agree or Share, rendered from the component rather than matched in source.
-// Each must separate private Personal research from Community use and say that Personal choices may reach public
-// group summaries after validation and privacy review, because both buttons turn on both uses.
-{
- const jsx=(type,props)=>({type,props:props||{}}),kit={Button:'Button',Row:'Row',Segmented:'Segmented',Sheet:'Sheet',Switch:'Switch'};
- const react={useState:initial=>[initial,()=>{}],useEffect:()=>{},useRef:initial=>({current:initial})};
- const sheetModule={};vm.runInNewContext(ts.transpileModule(sheet,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText,{exports:sheetModule,require:name=>name==='react'?react:name==='react/jsx-runtime'?{jsx,jsxs:jsx,Fragment:'Fragment'}:name==='@/components/kit'?kit:name==='@/components/kit/theme.css'?{}:name==='@/components/data-choices-editor'?{default:'DataChoicesEditor'}:name==='@/lib/browser-data'?{notifySharingChoicesChanged:()=>{}}:name==='@/lib/participation-choices'?choices:deps[name]});
- const text=node=>node==null||typeof node==='boolean'?'':typeof node!=='object'?String(node):Array.isArray(node)?node.map(text).join(''):[node.type==='Row'?node.props.label:'',node.type==='Row'?node.props.hint:'',node.props.children].map(text).join(' ');
- const shown=element=>{assert.equal(element.type,'Sheet');return{title:element.props.title,body:text(element.props.children).replace(/\s+/g,' ').trim(),buttons:text(element.props.actions).replace(/\s+/g,' ').trim()};};
- const agreement=shown(sheetModule.default({onClose(){},onSaved(){}})),personalAsk=shown(sheetModule.PersonalShareAsk({onDone(){}}));
- assert.match(agreement.buttons,/Agree/);assert.match(personalAsk.buttons,/Share/);
- for(const [name,prompt] of [['Agree',agreement],['Share',personalAsk]]){
-  assert.match(prompt.body,/private research: only the project sees your choices\./i,name+' names private Personal research');
-  assert.match(prompt.body,/Community use: after validation and privacy review, your choices may contribute to public group summaries\./,name+' names Community use and its public group summaries');
- }
- assert.match(agreement.body,/Blind and Open: research\. Eligible Blind results also count toward public rankings\./,'Agree names the Blind and Open destinations');
- assert.doesNotMatch(agreement.body,/research and rankings/,'Personal choices are not described as feeding rankings');
- assert.match(personalAsk.body,/Earlier Personal tests are not sent for research\./,'Share limits the statement about earlier tests to research');
- assert.doesNotMatch(personalAsk.body,/stay on this device/,'Private Sync can copy earlier tests, so the prompt makes no device-only promise');
- assert.match(agreement.title,/Before we begin/);assert.match(agreement.body,/Please read carefully\./);assert.match(agreement.body,/Why we ask:/,'Agree explains why agreement is needed');
- assert.match(agreement.body,/Optional extras, off unless you turn them on/);
- // Not now: the same sheet on its confirm step lists what stays off and repeats the reason.
- react.useState=initial=>[initial==='agree'?'confirm':initial,()=>{}];
- const confirm=shown(sheetModule.default({onClose(){},onSaved(){}}));react.useState=initial=>[initial,()=>{}];
- assert.equal(confirm.title,'Are you sure?');assert.match(confirm.buttons,/Not now.*Go back/);
- for(const lost of [/Blind, Open or Personal tests/,/Rate songs/])assert.match(confirm.body,lost,'Not now names what stays off');
- assert.match(confirm.body,/tune and download EQs/,'EQ downloads stay available without agreement');
- assert.match(confirm.body,/Why:.*only keep those records with your permission/,'Not now explains why');assert.match(confirm.body,/Nothing is saved if you leave/);
- console.log('PASS both short prompts show private research, Community use and its public group summaries before Agree or Share. Synthetic render only.');
+for (const omit of ['none','activityMonitoringEnabled','shareMusic','personalResearchEnabled','syncEnabled','study']){
+ const draft=await fixture({...base,historicalStudies:studies},'?review=1');
+ const options=draft.dialog();
+ if(omit==='activityMonitoringEnabled')options.onActivityMonitoringChange(false);
+ if(omit==='shareMusic')options.onMusicChange(false);
+ if(omit==='personalResearchEnabled'){options.onPersonalResearchChange(false);options.onCommunityChange(false);}
+ if(omit==='syncEnabled')options.onSyncChange(false);
+ if(omit==='study')options.onHistoricalChange(studies[0].id,false);
+ assert.equal(draft.requests.length,1);
+ await draft.dialog().onSave();
+ const body=JSON.parse(draft.requests[1].options.body);
+ for(const key of ['personalResearchEnabled','shareMusic','activityMonitoringEnabled','syncEnabled'])assert.equal(body[key],omit!==key,key);
+ assert.equal(body.communityEnabled,body.personalResearchEnabled);
+ assert.equal(body.activityMonitoringAcknowledged,omit==='activityMonitoringEnabled'?undefined:true);
+ assert.deepEqual(body.retrospectiveChoices.map(c=>c.enabled),[omit!=='study',false]);
 }
+console.log('PASS all prompts use the guarded editor. Each optional choice can be omitted independently.');
 
+// Personal destinations are visible in both the unified and legacy prompts.
+const form=readFileSync('site/components/comparison-data-settings.tsx','utf8');
+for(const source of [form,sheet]){assert.match(source,/private research/i);assert.match(source,/group summaries may be public/i);}
+assert.match(form,/Eligible Blind votes help rank EQ targets/);
+assert.match(form,/Admin sees your account, pages, tests and times for 30 days/);
+assert.match(sheet,/Earlier Personal tests are not sent for research/);
 // EQ viewing and downloads never wait for the agreement, and are recorded only for listeners who already agreed.
 {const tuning=readFileSync('site/app/preference-tuning/editor.tsx','utf8'),runs=readFileSync('site/components/eq-run-exports.tsx','utf8');
  for(const [name,src] of [['Tuning',tuning],['Shootout results',runs]]){assert.doesNotMatch(src,/useConsentPrompt|consent\.ask/,name+' EQ actions never open the agreement');assert.match(src,/!localAutoEq\s*&&\s*await sharingAgreed\(\)/,name+' records only after a confirmed agreement');}

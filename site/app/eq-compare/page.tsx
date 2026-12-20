@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AudioLines, ChevronDown, Eye, EyeClosed, Headphones, Music2 } from "lucide-react";
+import { AudioLines, ChevronDown, Eye, EyeClosed, Headphones } from "lucide-react";
 import BeforeYouListen from "@/components/before-you-listen";
 import PlayButton from "@/components/play-button";
 import type { LoudnessTarget } from "./levels";
@@ -11,17 +11,18 @@ import { curatedWaveform } from "@/lib/curated-waveforms";
 import { musicDisplayTitle } from "@/lib/music-display";
 import { listeningPool } from "@/lib/music-catalog";
 import { parseMeasurement } from "@/lib/measurement";
-import { measurementChannelMatch, readLibraryEqs, type LibraryEq } from "@/lib/music-library-eq";
+import { measurementChannelMatch, loadLibraryEqs, type LibraryEq } from "@/lib/music-library-eq";
 import { savedEqToBlindPreset, type EqPreset } from "@/lib/blind-eq";
 import { eqCurveSpan } from "@/lib/eq-curve";
 import EqCurve from "./eq-curve";
 import ComparePicker, { type Device, type Loaded, type Picker } from "./picker";
+import { Cover } from "@/components/music-cover";
 import SongPicker from "./song-picker";
 import { useOwnMusic } from "@/lib/use-own-music";
 import { ComparisonAudio, original, type Side, type Song } from "./audio";
 import "./quick-compare.css";
 
-const songs: Song[] = listeningPool.map(track => ({ title: track.title, artist: track.artist, duration: track.duration, url: track.fileUrl }));
+const songs: Song[] = listeningPool.map(track => ({ title: track.title, artist: track.artist, duration: track.duration, url: track.fileUrl, catalogUrl: track.url }));
 const sides = [0, 1] as const;
 const nameOf = (side: Side) => side === 0 ? "A" : "B";
 const shuffled = (): [Side, Side] => crypto.getRandomValues(new Uint8Array(1))[0] % 2 ? [1, 0] : [0, 1];
@@ -65,8 +66,9 @@ export default function EqCompare() {
   const audio = useRef<ComparisonAudio | null>(null), cursor = useRef(0), playRequest = useRef(0);
 
   useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      const eqs = readLibraryEqs(), headphones = savedDevices(eqs);
+    let cancel: (() => void) | undefined;
+    const showPresets = (eqs: LibraryEq[]) => {
+      const headphones = savedDevices(eqs);
       setSaved(eqs); setDevices(headphones);
       const ids = new URLSearchParams(location.hash.slice(1)).getAll("saved-eq");
       if (!ids.length) return;
@@ -84,8 +86,9 @@ export default function EqCompare() {
         const sameModel = loaded.every(({eq}) => (first.measurementId && eq.measurementId === first.measurementId) || (first.headphone && eq.headphone === first.headphone));
         if (sameModel) setDevice(headphones.find(d => d.id === first.measurementId || d.name === first.headphone) ?? null);
       } catch (cause) { setError(cause instanceof Error ? cause.message : "Couldn’t load saved EQs."); }
-    });
-    return () => cancelAnimationFrame(frame);
+    };
+    const frame = requestAnimationFrame(() => { cancel = loadLibraryEqs(showPresets); });
+    return () => { cancelAnimationFrame(frame); cancel?.(); };
   }, []);
 
   useEffect(() => {
@@ -100,8 +103,10 @@ export default function EqCompare() {
     document.addEventListener("visibilitychange", hidden);
     const leaving = () => { requests.current++; audio.current?.stop(); };
     window.addEventListener("pagehide", leaving);
+    window.addEventListener("yinyang:eq-comparison-play", leaving);
     return () => {
       clearInterval(timer); document.removeEventListener("visibilitychange", hidden); window.removeEventListener("pagehide", leaving);
+      window.removeEventListener("yinyang:eq-comparison-play", leaving);
       requests.current++; audio.current?.close(); audio.current = null;
     };
   }, []);
@@ -231,7 +236,7 @@ export default function EqCompare() {
       <div className="quick-transport">
         <PlayButton className="quick-transport-playbtn" playing={inProgress} disabled={playDisabled} aria-describedby={playDisabled ? "quick-play-reason" : undefined} playLabel={`Play with EQ ${nameOf(transportSide)}`} pauseLabel="Pause playback" onClick={() => { if (inProgress) { playRequest.current++; audio.current?.stop(); setPlaying(null); setPending(null); } else requestListen(transportSide); }}/>
         <button type="button" className="quick-song" aria-label={`Choose song, ${song.title}`} onClick={() => setPicker({ kind: "song" })}>
-          <Music2 size={18}/><span><strong>{musicDisplayTitle(song.title)}</strong><small>{song.artist}</small></span><ChevronDown size={14}/>
+          <Cover row={{ title: song.title, artist: song.artist, url: song.catalogUrl, own: !!song.file, art: ownMusic.own.find(track => track.file === song.file)?.art }} size={32} eager/><span><strong>{musicDisplayTitle(song.title, song.catalogUrl)}</strong><small>{song.artist}</small></span><ChevronDown size={14}/>
         </button>
       </div>
       {playDisabled && <p className="quick-play-reason" id="quick-play-reason">Load an EQ on either side to play.</p>}

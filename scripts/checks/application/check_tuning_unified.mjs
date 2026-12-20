@@ -43,17 +43,6 @@ const absent=tuningResponsePlot(undefined,reference,base,added);
 check(!absent.raw && !absent.after && absent.base.length>=2049,'Without a measurement only settings are plotted, not invented headphone responses');
 const source=fs.readFileSync('site/app/preference-tuning/editor.tsx','utf8'), ast=ts.createSourceFile('tuning.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);let initializer;
 const visit=node=>{if(ts.isVariableDeclaration(node)&&node.name.getText(ast)==='preparePreviewFit')initializer=node.initializer.getText(ast);ts.forEachChild(node,visit);};visit(ast);
-const rankDeclaration=ast.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='tuningTargetRanking');
-assert.ok(rankDeclaration);
-const rank=vm.runInNewContext(ts.transpileModule(rankDeclaration.getText(ast)+';tuningTargetRanking;', {compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText);
-const view=ids=>({protocols:{current:{all:{rows:ids.map(id=>({id,name:id}))}}}});
-const historical={key:'historical',view:view(['earlier-b','earlier-a'])};
-const fallbackRank=rank({...view([]),fitterCohorts:[{key:'other',view:view(['unrelated'])},historical]});
-check(fallbackRank.earlier && JSON.stringify(fallbackRank.rows.map(row=>[row.id,row.rank]))==='[["earlier-b",1],["earlier-a",2]]','An empty Standard cohort uses earlier matched-passage rank positions');
-const standardRank=rank({...view(['standard']),fitterCohorts:[historical]});
-check(!standardRank.earlier && standardRank.rows.length===1 && standardRank.rows[0].id==='standard','Standard ranks take precedence without pooling cohorts');
-check(rank({fitterCohorts:[{key:'other',view:view(['unrelated'])}]}).rows.length===0,'Other fitter cohorts are never used as a ranking fallback');
-
 const exportsWritten = [];
 const route = { exports: {} };
 const routeCode = ts.transpileModule(fs.readFileSync('site/app/api/preference-exports/route.ts','utf8'), {
@@ -177,6 +166,18 @@ check(savedSetup.find(n=>n.type==='select').props.value==='saved','Saved mode re
 check(savedSetup.find(n=>n.props?.className==='sound-linked-headphone').props.children[0].props.children==='Headphone A','Saved mode clearly identifies the saved headphone');
 check(savedSetup.find(n=>n.type==='optgroup').props.label==='Headphone A','Saved EQ dropdown groups options by their associated headphones');
 const collect=(n,predicate)=>!n||typeof n!=='object'?[]:Array.isArray(n)?n.flatMap(item=>collect(item,predicate)):[...(predicate(n)?[n]:[]),...collect(n.props?.children,predicate)];
+// Quick-first navigation must not mount hidden Advanced results, graphs or music controls.
+const quickProps={quick:true,visible:true};
+const quickFirst=mount('site/app/preference-tuning/editor.tsx',{props:quickProps,imports:{'@/lib/music-catalog':{listeningPool:[]}}});
+quickFirst.render();
+check(collect(quickFirst.tree,n=>n.type==='audio').length===1,'Quick-first loads the persistent audio element');
+check(collect(quickFirst.tree,n=>n.props?.className==='pt-content').length===0,'Quick-first never mounts the hidden Advanced workspace');
+quickProps.quick=false; quickFirst.render(); quickFirst.render();
+check(collect(quickFirst.tree,n=>n.props?.className==='pt-content').length===1,'Advanced opens on demand');
+check(collect(quickFirst.tree,n=>typeof n.type==='function'&&n.type.name==='TuningMusicList').length===0,'The music list waits for the Music panel');
+quickProps.quick=true; quickFirst.render();
+check(collect(quickFirst.tree,n=>n.type==='audio').length===1,'Changing tuning route retains one audio element');
+quickFirst.unmount();
 check(collect(savedSetup.tree,n=>n.type==='fixture-headphone-picker').length===0,'Saved mode hides the unrelated editable headphone picker');savedSetup.unmount();
 // Render the actual original chart function held by the page, then exercise its controls.
 const chartHost=mount('site/app/preference-tuning/editor.tsx',{imports:{'@/lib/music-catalog':{listeningPool:[]}},globals:{ResizeObserver:class{observe(){}disconnect(){}},fetch:async()=>({ok:true,json:async()=>[]})}});
@@ -272,7 +273,10 @@ const toneRanges=()=>collect(tones.tree,n=>n.type==='input'&&n.props.className==
 tones.render();
 check(toneCurve().mode==='tone' && toneRanges().length===0 && tones.find(n=>typeof n.type==='function'&&n.type.name==='PersonalToneMap'),'The right side opens on the wheel');
 check(tones.find(n=>n.props?.className==='pt-strip-seek').props.hidden,'The idle player leaves out the unavailable seek row');
-setEditorView('save');
+check(!collect(tones.tree,n=>n.props?.['data-tab']==='save').length,'Save has no duplicate tab');
+setEditorView('export');
+check(collect(tones.find(n=>n.props?.id==='tuning-export'),n=>n.props?.id==='tuning-saved').length===1,'Stock mode keeps exact saves in Save & export');
+tones.find(n=>n.props?.['data-tab']==='graph').props.onClick();tones.render();
 setEditorView('wheel');
 setEditorView('sliders');
 check(toneRanges().length===6,'Sliders shows all six bands at once');
@@ -397,6 +401,13 @@ playerWave().onDynamicRangeChange(.4);player.render();
 check(playerWave().dynamicRange===.4 && resetDynamics() && !resetDynamics().props.disabled && audioMessages.at(-1).amount===.4,'Changing dynamics updates the actual worklet amount and enables its reset action');
 resetDynamics().props.onClick();player.render();
 check(playerWave().dynamicRange===0 && audioMessages.at(-1).amount===0 && !resetDynamics(),'Reset returns the worklet to original dynamics and removes the now-unneeded reset action');
+player.find(n=>n.props?.['data-tab']==='graph').props.onClick();player.render();
+check(collect(player.tree,n=>n.type==='@/components/track-waveform').length===1,'The graph-stage player uses one waveform rather than the seek slider');
+check(collect(player.tree,n=>n.props?.className==='pt-scrub').length===0,'The circular playback scrubber is gone');
+playerWave().onSeek(12);player.render();
+check(controlsAudio.currentTime===12,'Waveform seeking controls the existing audio element');
+player.find(n=>n.props?.['data-tab']==='music').props.onClick();player.render();
+check(collect(player.tree,n=>n.type==='@/components/track-waveform').length===1,'The full Music waveform replaces the compact waveform without duplication');
 const another=player.button('Random song');
 check(collect(player.tree,n=>n.type==='button'&&n.props.onClick===another.props.onClick).length===1,'There is exactly one random library-song action');
 another.props.onClick();await flushPlayer();
@@ -413,7 +424,7 @@ const songSearch=mount('site/components/music-track-picker.tsx',{props:{tracks:[
 const searchInput=()=>songSearch.find(n=>n.props?.role==='combobox');
 const searchOptions=()=>collect(songSearch.tree,n=>n.props?.role==='option');
 searchInput().props.onFocus();songSearch.render();searchInput().props.onChange({target:{value:'cafe live'}});songSearch.render();
-check(searchOptions().length===1 && searchOptions()[0].props.children.includes('Café Storm'),'Song search matches title and recording version across accents');
+check(searchOptions().length===1 && collect(searchOptions()[0],n=>n.type==='span' && n.props.children.includes('Café Storm')).length===1,'Song search matches title and recording version across accents');
 searchInput().props.onKeyDown({key:'Enter',preventDefault(){}});songSearch.render();
 check(picked.at(-1)===1 && !searchInput().props['aria-expanded'],'Enter selects the original library index from filtered search results and closes the menu');
 searchInput().props.onFocus();songSearch.render();searchInput().props.onChange({target:{value:'no such song'}});songSearch.render();searchInput().props.onKeyDown({key:'Enter',preventDefault(){}});songSearch.render();
@@ -425,6 +436,18 @@ check(picked.at(-1)===1,'Arrow navigation selects the highlighted recording');
 searchInput().props.onFocus();songSearch.render();searchOptions()[0].props.onClick();songSearch.render();
 check(picked.at(-1)===0 && !searchInput().props['aria-expanded'],'Pointer selection uses the same track selection path');
 songSearch.unmount();
+
+// The new shared music list retains matching, numeric title order, and original callback indices.
+const sharedPicked=[];
+const musicList=mount('site/components/music-list.tsx',{props:{rows:[{title:'Song 10',artist:'Björk',url:'ten'},{title:'Song 2',artist:'Björk',url:'two'},{title:'Other',artist:'Fixture',own:true}],onSelect:i=>sharedPicked.push(i)},imports:{'@/components/kit':{Select:'fixture-select'}}});
+musicList.render();
+musicList.find(n=>n.props?.['aria-label']==='Search songs or artists').props.onChange({target:{value:'bjork'}});musicList.render();
+const musicRows=()=>collect(musicList.tree,n=>n.type==='li'&&n.props['data-letter']);
+check(musicRows().length===2,'Shared music search keeps accented artist matches');
+musicList.find(n=>n.type==='fixture-select').props.onChange({target:{value:'title'}});musicList.render();
+musicRows()[0].props.children.props.onClick();
+check(sharedPicked.at(-1)===1,'Numeric title ordering preserves the original library index');
+musicList.unmount();
 
 // A browser can tune stock headphones from a clean start and carry the exact chain through save/download.
 const personalStore = new Map(), downloads = [];

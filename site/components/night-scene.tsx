@@ -21,10 +21,31 @@ export default function NightScene({ hero, moving, covered, showFlights, audio }
 }) {
   const host = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | null>(null), state = useRef({ moving, covered });
+  const [canDraw, setCanDraw] = useState(false);
+  useEffect(() => {
+    if (!moving || canDraw || typeof WebGL2RenderingContext === "undefined") return;
+    let worker: Worker | undefined;
+    let stopped = false;
+    const finish = (allowed: boolean) => {
+      worker?.terminate();
+      if (!stopped && allowed) setCanDraw(true);
+      stopped = true;
+    };
+    try {
+      if (typeof OffscreenCanvas !== "undefined" && typeof Worker !== "undefined") {
+        worker = new Worker(new URL("../lib/graphics-check.worker.ts", import.meta.url), { type: "module" });
+        worker.onmessage = event => finish(event.data === true);
+        worker.onerror = () => finish(true);
+      } else finish(true);
+    } catch { finish(true); }
+    const timeout = window.setTimeout(() => finish(false), 4000);
+    return () => { window.clearTimeout(timeout); stopped = true; worker?.terminate(); };
+  }, [moving, canDraw]);
   const [revision, setRevision] = useState(0);
   const [place, setPlace] = useState<Place | null>(null);
 
   useEffect(() => {
+    if (!canDraw) return;
     const container = host.current, surface = canvas.current, first = hero.current;
     const intro = first?.querySelector(".intro"), player = first?.querySelector(".player"), head = first?.querySelector(".sample-head");
     if (!container || !surface || !first || !intro || !player || !head) return;
@@ -42,15 +63,17 @@ export default function NightScene({ hero, moving, covered, showFlights, audio }
       const radius = 1.3 * Math.max(40, Math.min(room * .335, width * (phone ? .2 : .16), Math.max(158, height * .2)));
       const horizon = Math.min(height - 40, above - room * .13);
       // Low enough that the skyline stays a rolling curve on a narrow screen.
-      const rise = Math.min(horizon * .70, width * .29);
-      return { width, height, horizon, cx: width / 2, cy: horizon - radius * .7, radius, rise, ratio: (window.devicePixelRatio || 1) * zoom };
+      const rise = Math.min(horizon * .78, width * .42, Math.max(100, room * (width < 960 ? .93 : 1.12)));
+      const theme = document.documentElement.dataset.siteTheme, look = theme === "light" ? 1 : theme === "mono" ? 2 : 0;
+      return { width, height, horizon, cx: width / 2, cy: horizon - radius * .7, radius, rise, look, ratio: (window.devicePixelRatio || 1) * zoom };
     };
     const fail = () => { container.dataset.state = "still"; setPlace(null); };
     const scene = createNightScene(surface, {
       audio, getLayout,
       onReady: ready => {
         if (!ready) { fail(); return; }
-        const { width, horizon, cx, cy, radius } = ready.layout;
+        const { width, horizon, cx, cy, radius, look } = ready.layout;
+        container.dataset.look = look === 1 ? "light" : look === 2 ? "mono" : "dark";
         container.dataset.state = "live";
         // The carpets fly over a plate twice as wide as it is tall, whose middle is the waterline.
         const plate = Math.max(width, Math.min(4 * horizon, 1.5 * width)), left = (width - plate) / 2, skyTop = horizon - plate / 4;
@@ -69,25 +92,32 @@ export default function NightScene({ hero, moving, covered, showFlights, audio }
     const measure = () => { clearTimeout(wait); wait = window.setTimeout(scene.relayout, 120); };
     const sizes = new ResizeObserver(measure);
     for (const element of [container, intro, head]) sizes.observe(element);
+    const themes = new MutationObserver(() => {
+      // The previous painting can sit behind the opposite text color while the new one is prepared.
+      const theme = document.documentElement.dataset.siteTheme ?? "dark";
+      if (container.dataset.look !== theme) container.dataset.state = "still";
+      scene.relayout();
+    });
+    themes.observe(document.documentElement, { attributes: true, attributeFilter: ["data-site-theme"] });
     const lost = (event: Event) => { event.preventDefault(); fail(); scene.setMode("off"); };
     const restored = () => setRevision(value => value + 1);
     surface.addEventListener("webglcontextlost", lost); surface.addEventListener("webglcontextrestored", restored);
     document.addEventListener("visibilitychange", sync);
     scene.relayout(); sync();
     return () => {
-      clearTimeout(wait); sizes.disconnect();
+      clearTimeout(wait); sizes.disconnect(); themes.disconnect();
       surface.removeEventListener("webglcontextlost", lost); surface.removeEventListener("webglcontextrestored", restored);
       document.removeEventListener("visibilitychange", sync);
       scene.dispose(); engine.current = null;
     };
-  }, [hero, audio, revision]);
+  }, [hero, audio, revision, canDraw]);
   useEffect(() => {
     state.current = { moving, covered };
     engine.current?.setMode(covered || document.hidden ? "off" : moving ? "moving" : "still");
   }, [moving, covered]);
 
   const flying = moving && !covered;
-  return <div ref={host} className="night-scene" data-state="loading" aria-hidden="true">
+  return <div ref={host} className="night-scene" data-state="still" aria-hidden="true">
     <canvas ref={canvas} className="night-scene-canvas" />
     {showFlights && place && <div className="night-scene-sky" style={{ clipPath: place.clip, maskImage: place.orb }}>
       <div className="night-scene-plate welcome-art" data-animating={flying} style={place.flights}><WelcomeFlights running={flying} /></div>

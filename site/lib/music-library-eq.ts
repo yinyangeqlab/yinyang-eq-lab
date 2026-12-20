@@ -79,11 +79,42 @@ export function parseLibraryEq(text: string, name: string): LibraryEq {
   return safeLibraryEq({ id: crypto.randomUUID(), name, source: "Uploaded TXT", engine, engineVersion, filters, preamp });
 }
 
-export function readLibraryEqs(): LibraryEq[] {
+function storedPresets(): unknown[] {
   try {
     const data: unknown = JSON.parse(localStorage.getItem(LIBRARY_EQ_KEY) || "[]");
-    return Array.isArray(data) ? data.slice(0, 30).flatMap(value => { try { return [safeLibraryEq(value as LibraryEq)]; } catch { return []; } }) : [];
+    return Array.isArray(data) ? data.slice(0, 30) : [];
   } catch { return []; }
+}
+
+function appendPreset(rows: LibraryEq[], value: unknown) {
+  try { rows.push(safeLibraryEq(value as LibraryEq)); } catch { /* Ignore damaged presets independently. */ }
+}
+
+// Writes and explicit imports always read a fresh, complete snapshot.
+export function readLibraryEqs(): LibraryEq[] {
+  const rows: LibraryEq[] = [];
+  for (const value of storedPresets()) appendPreset(rows, value);
+  return rows;
+}
+
+// Cold reads can require 30 headroom sweeps. Yield between batches and
+// publish one complete list so a partial list cannot clear a selection.
+export function loadLibraryEqs(ready: (rows: LibraryEq[]) => void) {
+  const values = storedPresets(), rows: LibraryEq[] = [];
+  let cursor = 0, timer: ReturnType<typeof setTimeout> | undefined;
+  function step() {
+    const start = Date.now();
+    while (cursor < values.length) {
+      appendPreset(rows, values[cursor++]);
+      if (values.length > 2 && cursor < values.length && Date.now() - start >= 8 && typeof setTimeout !== "undefined") {
+        timer = setTimeout(step, 0);
+        return;
+      }
+    }
+    ready(rows);
+  }
+  step();
+  return () => { if (timer !== undefined) clearTimeout(timer); };
 }
 
 export function saveLibraryEq(eq: LibraryEq, { refuseIfFull = false } = {}) {

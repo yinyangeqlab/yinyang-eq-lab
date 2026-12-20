@@ -4,7 +4,8 @@ import { cleanFitMetadata, fitterCohort, isJointFitPair, JOINT_FITTER_COHORT, MA
 import { isTestSubject } from "@/lib/admin-contributions";
 import { getDb } from "@/db";
 import { runFileFingerprint } from "@/lib/file-fingerprint";
-import { targets, votes, listeningRuns, submissionOwners } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { targets, votes, listeningRuns, submissionOwners, earPracticeProfiles } from "@/db/schema";
 import { activeSubmissions } from "@/lib/active-submissions";
 import type { RankingVote } from "@/lib/preference-ranking";
 import { intervalStats, parseIntervals } from "@/lib/listening";
@@ -15,6 +16,11 @@ export async function rankingEvidence() {
  const allTargets=[...storedTargets.map(row => row.id === oratoryInEarId ? { ...row, name: oratoryInEarLabel } : row), ...autoEqRankingTargets];
  const active=await activeSubmissions();
  const ownership=new Map(owners.map(o=>[`${o.recordKind}:${o.recordId}`,o.subjectId]));
+ const credits = new Map<string,string>();
+ if (owners.some(owner=>owner.recordKind==="target")) {
+   const people=await db.select({subject:earPracticeProfiles.subjectId,username:earPracticeProfiles.username}).from(earPracticeProfiles).where(eq(earPracticeProfiles.publicCredit,1));
+   for(const person of people)if(person.username)credits.set(person.subject,person.username);
+ }
  const official=(kind:string,id:string)=>!isTestSubject(ownership.get(`${kind}:${id}`)||"");
  const approved=new Set(allTargets.filter(t=>t.status==="approved"&&official("target",t.id)).map(t=>t.id));
  const participant=(kind:string,id:string,browser:string)=>{const owner=ownership.get(`${kind}:${id}`);return owner?`account:${owner}`:`browser:${browser}`;};
@@ -90,7 +96,10 @@ export async function rankingEvidence() {
    return run?.winnerId === v.winnerId && run.loserId === v.loserId && run.headphoneType === v.headphoneType && run.testMode === v.testMode;
  });
  return {
-   targets: allTargets.filter(t => approved.has(t.id)),
+   targets: allTargets.filter(t => approved.has(t.id)).map(target=>{
+     const submittedBy=credits.get(ownership.get("target:"+target.id)??"");
+     return submittedBy ? {...target,submittedBy} : target;
+   }),
    votes: rankedVotes.filter(v => v.fitterCohort.key === MAIN_FITTER_COHORT || v.fitterCohort.key === JOINT_FITTER_COHORT),
    allFitterVotes: rankedVotes,
    freeListeningVotes,

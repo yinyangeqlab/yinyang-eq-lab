@@ -1,11 +1,12 @@
 "use client";
 import { useState, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { LIFT_DB, levelAt, nearestPin, sameTone, tenth, toneGainsAt, toneLift, toneSpot, toneWords, TONE_WORDS, type ToneGains, type TonePin, type ToneSpot } from "@/lib/tone-map";
+import { LIFT_DB, RIM_DB, levelAt, nearestPin, sameTone, tenth, toneGainsAt, toneLift, toneSpot, toneWordScales, toneWords, TONE_WORDS, type ToneGains, type TonePin, type ToneSpot } from "@/lib/tone-map";
 import "./personal-tone-map.css";
 
 /** One arrow-key step as a share of the radius, and how near a pin the dot settles onto it. */
 const KEY_STEP = .06, SETTLE = .055;
 const START: ToneGains = { bass: 0, ear: 0, treble: 0 };
+const same = (gains: ToneGains) => gains;
 const db = (value: number) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(tenth(value))} dB`;
 
 /** A small sign for each marked target: shapes rather than colors, so they can be told apart without color. */
@@ -22,7 +23,9 @@ function Mark({ id }: { id: string }) {
  * The sound wheel. Drag toward a word to get more of it, or to a marked target to land on it. The marks are measured: each sits where bass, ear gain
  * and treble bring your starting sound closest to that target.
  */
-export default function PersonalToneMap({ bass, ear, treble, pins, startName, startMark, note, midName = "Ear gain", disabled, onChange, onBegin, onEnd }: ToneGains & {
+export default function PersonalToneMap({ bass, ear, treble, pins, startName, startMark, note, midName = "Ear gain", rimDb = RIM_DB, settle = same, disabled, onChange, onBegin, onEnd }: ToneGains & {
+  /** What the edge of the wheel is worth in dB, and how the page rounds or limits the gains it keeps. With both set, every spot on the wheel can be reached and the dot stays under the pointer. */
+  rimDb?: number; settle?: (gains: ToneGains) => ToneGains;
   /** What the upward part of the sound is called on this page. Guided tuning calls it Presence. */
   midName?: string;
   pins: readonly TonePin[]; startName: string; startMark?: string; note?: ReactNode; disabled: boolean; onChange: (gains: ToneGains) => void; onBegin: () => void; onEnd: () => void;
@@ -31,12 +34,12 @@ export default function PersonalToneMap({ bass, ear, treble, pins, startName, st
   // Gains are rounded to 0.1 dB, so the exact spot is kept while they are still the ones this wheel set. Otherwise small steps would drift.
   const [held, setHeld] = useState<{ gains: ToneGains; spot: ToneSpot; mood: number } | null>(null);
   const kept = held && sameTone(held.gains, gains, .001) ? held : null;
-  const spot = kept?.spot ?? toneSpot(gains), mood = kept?.mood ?? toneLift(gains) - levelAt(spot, pins);
+  const spot = kept?.spot ?? toneSpot(gains, rimDb), mood = kept?.mood ?? toneLift(gains) - levelAt(spot, pins);
   const reach = Math.hypot(spot.x, spot.y), shown = reach > 1 ? { x: spot.x / reach, y: spot.y / reach } : spot;
   const near = nearestPin(gains, pins), at = near && near.away <= .25 ? near.pin : null, atStart = sameTone(gains, START);
-  const words = at ? at.name : toneWords(gains, mood);
+  const words = at ? at.name : toneWords(gains, mood, rimDb), sizes = toneWordScales(shown);
   const drag = useRef<number | null>(null);
-  const spots = [{ id: "start", spot: { x: 0, y: 0 } }, ...pins.map(pin => ({ id: pin.id, spot: toneSpot(pin.gains) }))];
+  const spots = [{ id: "start", spot: { x: 0, y: 0 } }, ...pins.map(pin => ({ id: pin.id, spot: toneSpot(pin.gains, rimDb) }))];
   /** A word slides along the edge, or steps in, when a target sits where it would be. */
   const wordPlaces = TONE_WORDS.map((word, index) => {
     const at = (reach: number, turn: number) => { const angle = (index * 60 + turn) * Math.PI / 180; return { x: Math.sin(angle) * reach * .92, y: -Math.cos(angle) * reach }; };
@@ -45,7 +48,7 @@ export default function PersonalToneMap({ bass, ear, treble, pins, startName, st
     return { word, ...(places.find(clear) ?? places[0]) };
   });
   function place(next: ToneSpot, nextMood: number) {
-    const far = Math.max(1, Math.hypot(next.x, next.y)), inside = { x: next.x / far, y: next.y / far }, result = toneGainsAt(inside, nextMood, pins);
+    const far = Math.max(1, Math.hypot(next.x, next.y)), inside = { x: next.x / far, y: next.y / far }, result = settle(toneGainsAt(inside, nextMood, pins, rimDb));
     setHeld({ gains: result, spot: inside, mood: nextMood }); onChange(result);
   }
   function move(event: PointerEvent<HTMLDivElement>) {
@@ -54,7 +57,7 @@ export default function PersonalToneMap({ bass, ear, treble, pins, startName, st
     const next = { x: ((event.clientX - box.left) / box.width - .5) / .43, y: ((event.clientY - box.top) / box.height - .5) / .43 };
     place(spots.find(row => Math.hypot(row.spot.x - next.x, row.spot.y - next.y) < SETTLE)?.spot ?? next, mood);
   }
-  function go(target: ToneGains) { onBegin(); setHeld({ gains: target, spot: toneSpot(target), mood: 0 }); onChange(target); onEnd(); }
+  function go(target: ToneGains) { onBegin(); setHeld({ gains: target, spot: toneSpot(target, rimDb), mood: 0 }); onChange(target); onEnd(); }
   function end(event: PointerEvent<HTMLDivElement>) { if (drag.current === event.pointerId) { drag.current = null; onEnd(); } }
   function keyDown(event: KeyboardEvent<HTMLDivElement>) {
     const size = KEY_STEP * (event.shiftKey ? 3 : 1);
@@ -77,8 +80,8 @@ export default function PersonalToneMap({ bass, ear, treble, pins, startName, st
       }}
       onPointerMove={event => { if (drag.current === event.pointerId) move(event); }}
       onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}>
-      {wordPlaces.map(({ word, x, y }) => <span key={word} className="pt-wheel-word" aria-hidden="true" data-near={!at && words.toLowerCase().includes(word.toLowerCase()) || undefined}
-        style={{ left: `${(50 + x).toFixed(2)}%`, top: `${(50 + y).toFixed(2)}%` }}>{word}</span>)}
+      {wordPlaces.map(({ word, x, y }, index) => <span key={word} className="pt-wheel-word" aria-hidden="true" data-near={!at && words.toLowerCase().includes(word.toLowerCase()) || undefined}
+        style={{ left: `${(50 + x).toFixed(2)}%`, top: `${(50 + y).toFixed(2)}%`, scale: sizes[index].toFixed(3) }}>{word}</span>)}
       <span className="pt-wheel-dot" data-on-mark={!!at || atStart && !!startMark || undefined} style={{ left: `${(50 + shown.x * 43).toFixed(2)}%`, top: `${(50 + shown.y * 43).toFixed(2)}%` }}/>
       {spots.map(({ id, spot: { x, y } }) => { const far = Math.max(1, Math.hypot(x, y)); return <span key={id} className="pt-wheel-mark" style={{ left: `${(50 + x / far * 43).toFixed(2)}%`, top: `${(50 + y / far * 43).toFixed(2)}%` }}><Mark id={id === "start" ? startMark ?? "start" : id}/></span>; })}
     </div>
@@ -93,10 +96,10 @@ export default function PersonalToneMap({ bass, ear, treble, pins, startName, st
         aria-valuetext={`Bass, ${midName.toLowerCase()} and treble together ${db(mood)}`} title={`Moves bass, ${midName.toLowerCase()} and treble up or down together`} className="pt-tone-slider-track" style={{ "--pt-at": `${50 + Math.max(-1, Math.min(1, mood / LIFT_DB)) * 50}%` } as CSSProperties}
         onPointerDown={onBegin} onPointerUp={onEnd} onKeyDown={onBegin} onKeyUp={onEnd} onBlur={onEnd}
         onChange={event => {
-          const next = Number(event.target.value), shift = next - mood, result = reach > 1 ? { bass: tenth(bass + shift), ear: tenth(ear + shift), treble: tenth(treble + shift) } : toneGainsAt(spot, next, pins);
+          const next = Number(event.target.value), shift = next - mood, result = settle(reach > 1 ? { bass: tenth(bass + shift), ear: tenth(ear + shift), treble: tenth(treble + shift) } : toneGainsAt(spot, next, pins, rimDb));
           setHeld({ gains: result, spot, mood: next }); onChange(result);
         }}/>
       <span>Energetic</span></label>
-    {reach > 1.02 && <p className="pt-wheel-note">This sound is past the edge of the wheel. Moving the dot brings it back inside.</p>}
+    {reach > (settle === same ? 1.02 : 1.07) && <p className="pt-wheel-note">This sound is past the edge of the wheel. Moving the dot brings it back inside.</p>}
   </section>;
 }

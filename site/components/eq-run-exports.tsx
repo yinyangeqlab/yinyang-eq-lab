@@ -8,7 +8,7 @@ import {WEB_FIT_CANDIDATE_COUNT} from "@/lib/fitter-settings";
 import {generateEqCandidates} from "@/lib/eq-candidates";
 import type {FinalizedVariant} from "@/lib/preference-finalize";
 import type {EqExportFile} from "@/lib/platform-eq-export";
-import {measurementChannelMatch,saveLibraryEq} from "@/lib/music-library-eq";
+import {loadLibraryEqs,measurementChannelMatch,saveLibraryEq} from "@/lib/music-library-eq";
 import {downloadLocalFile} from "@/lib/channel-match-export";
 import {recordAdminTestIfNeeded} from "@/lib/admin-test-store";
 import {sharingAgreed} from "./use-consent-prompt";
@@ -23,6 +23,11 @@ export default function EqRunExports({measurement,target,onCompare,scope="shooto
  const key=JSON.stringify([priorKey,measurement.type]);
  const { current: result, heading: resultsHeading, save: saveResults } = useGeneratedEqResults(scope, key, priorKey);
  useEffect(()=>()=>abort.current?.abort(),[key]);
+ // Prepare collection headroom in batches while the listener reviews the fits.
+ const canSave = !!result;
+ useEffect(() => {
+   if (canSave) return loadLibraryEqs(() => {});
+ }, [canSave]);
  async function generate(){abort.current?.abort();const request=new AbortController();abort.current=request;setBusy(true);setProgress(0);setMessage("");try{const variants=await generateEqCandidates(measurement.points,target.points,request.signal,setProgress,measurement.type);if(!request.signal.aborted)saveResults(variants);}catch(error){if(!request.signal.aborted)setMessage(error instanceof Error?error.message:"Could not calculate these EQs.");}finally{if(abort.current===request)setBusy(false);}}
  async function download(file: EqExportFile, variant: FinalizedVariant) {
  // EQ downloads never wait for the data agreement. They are recorded for research only when the listener has already agreed.

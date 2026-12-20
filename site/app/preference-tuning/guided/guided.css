@@ -23,22 +23,6 @@
 .gt-actions .yy-button { flex: 0 1 auto; }
 
 /* Graph */
-.gt-graph { margin: 0; min-width: 0; }
-.gt-graph svg { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
-.gt-grid { stroke: var(--yy-line); stroke-width: 1; }
-.gt-grid-zero { stroke: var(--yy-line-strong); }
-.gt-tick { fill: var(--yy-text-dim); font: 11px var(--yy-font); }
-.gt-marker { stroke: var(--yy-text-faint); stroke-width: 1; stroke-dasharray: 2 4; }
-.gt-marker-label { fill: var(--yy-text); font: 600 12px var(--yy-font); }
-.gt-line-start { fill: none; stroke: var(--yy-text-dim); stroke-width: 1.5; stroke-dasharray: 6 4; }
-.gt-line-tuned { fill: none; stroke: var(--yy-accent); stroke-width: 2.5; stroke-linejoin: round; }
-html[data-site-theme="light"] .gt-line-tuned { stroke: #0f766e; }
-.gt-graph figcaption { display: flex; flex-wrap: wrap; gap: var(--yy-space-1) var(--yy-space-4); margin-top: var(--yy-space-2); color: var(--yy-text-dim); font-size: var(--yy-text-xs); }
-.gt-graph figcaption span { display: inline-flex; align-items: center; gap: var(--yy-space-2); }
-.gt-key { display: inline-block; width: 22px; height: 0; border-top: 2.5px solid var(--yy-accent); }
-html[data-site-theme="light"] .gt-key-tuned { border-color: #0f766e; }
-.gt-key-start { border-top: 1.5px dashed var(--yy-text-dim); }
-.gt-graph-note { margin-left: auto; }
 
 .gt-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: var(--yy-space-2); }
 /* The label sits over its value, so three options fit side by side on a phone. */
@@ -58,11 +42,8 @@ html[data-site-theme="light"] .gt-key-tuned { border-color: #0f766e; }
 .gt-table tbody th { font-weight: 600; }
 
 @media (max-width: 560px) {
-  .gt-graph-note { margin-left: 0; }
   /* The drawing is scaled to about half size on a phone, so labels are larger and every other one is dropped. */
-  .gt-tick { font-size: 19px; }
   .gt-minor { display: none; }
-  .gt-marker-label { font-size: 20px; }
 }
 .gt-band-work { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(11rem,.8fr); gap: clamp(1rem,4vw,2.25rem); align-items: start; }
 .gt-square-control,.gt-audition { min-width: 0; display: grid; gap: var(--yy-space-3); }
@@ -176,3 +157,45 @@ html[data-site-theme="light"] .gt-key-tuned { border-color: #0f766e; }
 .gt-song > .gt-change, .gt-song > .gt-error, .gt-song > .gt-quiet { flex: 1 1 100%; }
 /* The site-wide dark menu colors would otherwise stay on in the light theme. */
 [data-site-theme="light"] .gt :is(select, option, optgroup) { color-scheme: light; background-color: var(--yy-menu); color: var(--yy-text); }
+
+/* The source passage waveform stays identical for both blind sides. */
+.gt-passage-player { display: grid; gap: var(--yy-space-1); flex: 1 1 100%; min-width: 0; }
+.gt-passage-player .track-waveform { margin: 0; padding: 0; border: 0; background: transparent; min-width: 0; }
+.gt-passage-player .track-waveform canvas { height: 54px; }
+.gt-passage-player > small { color: var(--yy-text-dim); font-size: var(--yy-text-xs); font-variant-numeric: tabular-nums; }
+
+/* The curve preview stays with the wheel: above it in one column, beside it when the window has room for both. */
+.gt-stage { display: grid; gap: var(--yy-space-4); min-width: 0; }
+.gt-stage .eqp-plot { height: clamp(13rem, 30dvh, 17rem); }
+@media (min-width: 64rem) {
+  .gt:has(> .gt-stage) { max-width: 70rem; }
+  .gt:has(> .gt-stage) > :not(.gt-stage) { width: 100%; max-width: 44rem; justify-self: center; }
+  .gt-stage { grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); align-items: center; gap: var(--yy-space-8); }
+  .gt-stage .eqp-plot { height: 24rem; }
+}
+
+/* Guided's wheel is worth 6 dB at the edge of the dot's travel. The color comes on in three steps, at 1.5, 3 and 6 dB from the middle. */
+.gt .pt-wheel-disc {
+  background:
+    radial-gradient(circle closest-side, var(--pt-middle) 5%, color-mix(in srgb, var(--pt-middle) 86%, transparent) 9% 20%, color-mix(in srgb, var(--pt-middle) 60%, transparent) 23% 41.5%,
+      color-mix(in srgb, var(--pt-middle) 30%, transparent) 44.5% 84.5%, transparent 87.5%),
+    var(--pt-colors);
+}
+
+.gt:has(.gt-jukebox) { max-width: 65rem; grid-template-columns: minmax(0,1fr); }
+.gt-jukebox, .gt-change { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.gt-change-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding-inline: 12px; font: 600 .95rem var(--yy-font); color: var(--yy-text); border: 1px solid var(--yy-line-strong); background: var(--yy-glass); border-radius: 12px; cursor: pointer; }
+.gt-change-button:hover { background: var(--yy-glass-strong); }
+.gt-steps { display: flex; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; color: var(--yy-text-dim); font: 600 .88rem var(--yy-font); }
+.gt-steps li { display: flex; align-items: center; gap: 5px; }
+.gt-steps li:not(:last-child) { flex: 1; }
+.gt-steps li:not(:last-child)::after { content: ""; flex: 1; height: 1px; background: var(--yy-line-strong); }
+.gt-steps li[data-complete]::after { background: var(--yy-accent); }
+.gt-steps span { display: grid; place-items: center; height: 24px; width: 24px; border-radius: 50%; background: var(--yy-glass-strong); }
+.gt-steps li[aria-current] { color: var(--yy-text); font-weight: 700; }
+.gt-steps li[aria-current] span { background: var(--yy-accent); color: var(--yy-accent-ink); }
+@media (max-width: 26rem) {
+  .gt-steps { font-size: .81rem; justify-content: space-between; }
+  .gt-steps li { gap: 3px; }
+  .gt-steps span { height: 20px; width: 20px; }
+}

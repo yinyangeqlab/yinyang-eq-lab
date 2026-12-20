@@ -2,64 +2,29 @@ import { DownloadAppManager, phoneEqIconSrc } from "@/components/companion-app-b
 import { shareMetadata } from "@/lib/share-metadata";
 import { TrailerPlayer } from "./trailer-player";
 import { CompanionGallery } from "./gallery";
-import { ShareCompanion } from "./share-button";
+import { ShareCompanion, SharePhoneEq } from "./share-button";
 import "./style.css";
 
-export const metadata = shareMetadata("/android");
+type AndroidQuery = Promise<{ download?: string; tour?: string }>;
+export async function generateMetadata({ searchParams }: { searchParams: AndroidQuery }) {
+  const tour = (await searchParams).tour;
+  return shareMetadata("/android", tour === "phone-eq" || tour === "qudelix" ? new URLSearchParams({ tour }).toString() : "");
+}
 const repository = "https://github.com/yinyangeqlab/yinyang-android";
-const releaseTag = "android-20261205-phone-eq-043";
+const releaseTag = "android-20261216-0187";
 
-export default async function AndroidPage({ searchParams }: { searchParams: Promise<{ download?: string }> }) {
-  const { download } = await searchParams;
-  return (
-    <main className="companion-page" aria-labelledby="companion-title">
-      <header className="companion-hero">
-        <div className="companion-copy">
-          <p className="companion-identity">
-            <img src="/android/companion.svg" width="44" height="44" alt=""/>
-            YinYangEQ Qudelix 5K Companion
-          </p>
-          <h1 id="companion-title">Build and manage EQs on Android.</h1>
-          <p className="companion-intro">Import, edit and export parametric EQ files. Create an EQ offline from your headphone or IEM measurements, then save it with your left and right Channel Match as a paired preset.</p>
-          <p className="companion-plus-pitch">On the <strong>5K Plus</strong>, use <strong>up to 30 Main EQ bands</strong> or split the available slots between Main EQ and separate left and right correction.</p>
-          <div className="companion-install" id="install">
-            <DownloadAppManager className="companion-download companion-download-primary" describedBy="manager-download-note"/>
-            <p id="manager-download-note">App Manager requires Android 9 or newer. Use it to install and update YYEQ 5K and YYEQ PhoneEQ.</p>
-            <dl className="companion-app-versions" aria-label="Android app versions">
-              <div><dt>YYEQ App Manager</dt><dd>1.6.11 (Build 33)</dd></div>
-              <div><dt>YYEQ 5K</dt><dd>0.18.0 (Build 85)</dd></div>
-              <div><dt>YYEQ PhoneEQ</dt><dd>0.4.3 (Build 21)</dd></div>
-            </dl>
-            <a className="companion-release-link" href={repository + "/releases/tag/" + releaseTag}>View this Android release on GitHub</a>
-            {(download === "testing" || download === "unavailable") &&
-              <p role="status">The App Manager download is temporarily unavailable. Try again later.</p>}
-          </div>
-          <nav className="companion-jumps" aria-label="Explore the Android apps">
-            <a href="#phone-eq">Phone EQ</a>
-            <a href="#trailer">Watch trailer</a>
-            <a href="#companion-gallery">Tour the app</a>
-            <a href="#themes">Try five themes</a>
-          </nav>
-        </div>
-
-        <div className="companion-models" aria-label="Supported Qudelix models">
-          <a href="https://www.qudelix.com/products/qudelix-5k">
-            <img src="/android/qudelix-5k-cutout.webp" width="420" height="286" alt="Original 5K with its headphone outputs facing forward"/>
-            <span>Qudelix 5K</span>
-          </a>
-          <a href="https://www.qudelix.com/products/qudelix-5k-plus-bluetooth-dac-amp">
-            <img src="/android/qudelix-5k-plus-cutout.webp" width="420" height="286" alt="5K Plus upright with its display and audio ports visible"/>
-            <span>Qudelix 5K Plus</span>
-          </a>
-        </div>
-      </header>
-
+export default async function AndroidPage({ searchParams }: { searchParams: AndroidQuery }) {
+  const { download, tour } = await searchParams;
+  const phoneOnly = tour === "phone-eq";
+  const PhoneHeading = phoneOnly ? "h1" : "h2";
+  const phoneSection = (
       <section className="phone-eq" id="phone-eq" aria-labelledby="phone-eq-title">
         <div className="phone-eq-copy">
-          <h2 id="phone-eq-title"><img src={phoneEqIconSrc} width="48" height="48" alt=""/>YYEQ PhoneEQ</h2>
+          <PhoneHeading id="phone-eq-title"><img src={phoneEqIconSrc} width="48" height="48" alt=""/>YYEQ PhoneEQ</PhoneHeading>
           <p>Apply system-wide parametric EQ to media and games on your Android phone without a Qudelix. Create an EQ from a headphone or IEM measurement and a target, import a TXT file, or open a fit from YYEQ 5K. Save and search Main EQ, Channel Match, and paired presets in your on-device library.</p>
           <a className="companion-download companion-download-primary" href={repository + "/releases/latest/download/YinYang-Phone-EQ.apk"} aria-describedby="phone-eq-requirements">Download Phone EQ</a>
           <p id="phone-eq-requirements">Android 13 or newer. Also available in <a href="/android/download">App Manager</a>. Playback requires Shizuku.</p>
+          <SharePhoneEq/>
           <p className="phone-eq-credits">The audio engine is adapted from <a href="https://github.com/nanbeimerco/Quve/releases/tag/v1.0.2">Quve by nanbeimerco</a>. <a href={repository + "/tree/" + releaseTag + "/android-playback"}>Phone EQ source and license</a></p>
         </div>
         <div className="phone-eq-setup">
@@ -85,6 +50,55 @@ export default async function AndroidPage({ searchParams }: { searchParams: Prom
           </div>
         </div>
       </section>
+  );
+  if (phoneOnly) return <main className="companion-page phone-eq-landing" aria-labelledby="phone-eq-title">
+    {phoneSection}
+    <a className="companion-guide-link" href="/android">Explore all YinYang EQ Android apps</a>
+  </main>;
+  return (
+    <main className="companion-page" aria-labelledby="companion-title">
+      <header className="companion-hero">
+        <div className="companion-copy">
+          <p className="companion-identity">
+            <img src="/android/companion.svg" width="44" height="44" alt=""/>
+            YinYangEQ Qudelix 5K Companion
+          </p>
+          <h1 id="companion-title">Build and manage EQs on Android.</h1>
+          <p className="companion-intro">Import, edit and export parametric EQ files. Create an EQ offline from your headphone or IEM measurements, then save it with your left and right Channel Match as a paired preset.</p>
+          <p className="companion-plus-pitch">On the <strong>5K Plus</strong>, use <strong>up to 30 Main EQ bands</strong> or split the available slots between Main EQ and separate left and right correction.</p>
+          <div className="companion-install" id="install">
+            <DownloadAppManager className="companion-download companion-download-primary" describedBy="manager-download-note"/>
+            <p id="manager-download-note">App Manager requires Android 9 or newer. Use it to install and update YYEQ 5K and YYEQ PhoneEQ.</p>
+            <dl className="companion-app-versions" aria-label="Android app versions">
+              <div><dt>YYEQ App Manager</dt><dd>1.6.11 (Build 33)</dd></div>
+              <div><dt>YYEQ 5K</dt><dd>0.18.7 (Build 92)</dd></div>
+              <div><dt>YYEQ PhoneEQ</dt><dd>0.4.7 (Build 25)</dd></div>
+            </dl>
+            <a className="companion-release-link" href={repository + "/releases/tag/" + releaseTag}>View this Android release on GitHub</a>
+            {(download === "testing" || download === "unavailable") &&
+              <p role="status">The App Manager download is temporarily unavailable. Try again later.</p>}
+          </div>
+          <nav className="companion-jumps" aria-label="Explore the Android apps">
+            <a href="/android?tour=phone-eq">Phone EQ</a>
+            <a href="#trailer">Watch trailer</a>
+            <a href="#companion-gallery">Tour the app</a>
+            <a href="#themes">Try five themes</a>
+          </nav>
+        </div>
+
+        <div className="companion-models" aria-label="Supported Qudelix models">
+          <a href="https://www.qudelix.com/products/qudelix-5k">
+            <img src="/android/qudelix-5k-cutout.webp" width="420" height="286" alt="Original 5K with its headphone outputs facing forward"/>
+            <span>Qudelix 5K</span>
+          </a>
+          <a href="https://www.qudelix.com/products/qudelix-5k-plus-bluetooth-dac-amp">
+            <img src="/android/qudelix-5k-plus-cutout.webp" width="420" height="286" alt="5K Plus upright with its display and audio ports visible"/>
+            <span>Qudelix 5K Plus</span>
+          </a>
+        </div>
+      </header>
+
+      {phoneSection}
 
       <TrailerPlayer/>
 

@@ -60,24 +60,28 @@ export async function finishPasskeyRegistration(db: D1Database, request: Request
   });
 }
 
-export async function startPasskeyRecovery(db: D1Database, request: Request, syncId: string) {
-  // Discoverable credentials keep the options identical for known and unknown Sync IDs.
+export async function startPasskeyRecovery(db: D1Database, request: Request, syncId?: string) {
+  // An empty scope lets the discoverable credential identify the account. Legacy clients may still supply a Sync ID.
   const options = await generateAuthenticationOptions({ rpID: relyingParty(request).expectedRPID, userVerification: 'required' });
-  await saveChallenge(db, options.challenge, syncId);
+  await saveChallenge(db, options.challenge, syncId ?? '');
   return options;
 }
 
-export async function verifyRecoveryPasskey(db: D1Database, request: Request, syncId: string, body: Record<string, unknown>) {
+export async function verifyRecoveryPasskey(db: D1Database, request: Request, syncId: string | undefined, body: Record<string, unknown>) {
   const challenge = challengeValue(body.challenge);
   const response = body.credential as AuthenticationResponseJSON | undefined;
   const id = credentialId(response?.id);
-  const key = await findPasskey(db, syncId, id, challenge);
-  if (!key || !response || response.response?.userHandle !== isoBase64URL.fromBuffer(credentialHandle(syncId)))
+  const challengeScope = syncId ?? '';
+  const key = await findPasskey(db, challengeScope, id, challenge);
+  if (!key || !response || response.response?.userHandle !== isoBase64URL.fromBuffer(credentialHandle(key.sync_id)))
     throw new RequestInputError(unverified, 403);
   const result = await verifyAuthenticationResponse({
     response, expectedChallenge: challenge, ...relyingParty(request), requireUserVerification: true,
-    credential: { id: key.credential_id, counter: key.counter, publicKey: isoBase64URL.toBuffer(key.public_key) },
+    credential: { id, counter: key.counter, publicKey: isoBase64URL.toBuffer(key.public_key) },
   }).catch(() => null);
   if (!result?.verified) throw new RequestInputError(unverified, 403);
-  return { credentialId: id, oldCounter: key.counter, counter: result.authenticationInfo.newCounter, challenge };
+  return {
+    syncId: key.sync_id,
+    proof: { credentialId: id, oldCounter: key.counter, counter: result.authenticationInfo.newCounter, challenge, challengeScope },
+  };
 }

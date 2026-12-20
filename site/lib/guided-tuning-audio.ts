@@ -1,4 +1,5 @@
 import { peqCoefficients, type PeqFilter } from "./autoeq";
+import { measureSourceWaveform, type TrackAnalysis } from "./loudness";
 import { GUIDED_HEADROOM_DB, REGIONS, freshBands, type Bands } from "./guided-tuning";
 
 export type Heard = "tuned" | "band-off" | "start";
@@ -46,6 +47,13 @@ export function defaultPassage(duration: number): Passage {
   return { start, end: start + length };
 }
 
+/** A peak-preserving overview of the exact fixed passage, using decoded source PCM (never an EQ side). */
+export function guidedPassageWaveform(buffer: AudioBuffer, passage: Passage): Pick<TrackAnalysis, "waveform"> {
+  const start = Math.max(0, Math.floor(passage.start * buffer.sampleRate));
+  const end = Math.min(buffer.length, Math.ceil(passage.end * buffer.sampleRate));
+  return { waveform: measureSourceWaveform(buffer, start, end) };
+}
+
 /** One source, one baseline fit and three native biquads. Bypass changes a band's gain
  * on that same playhead, leaving every other band and the fixed headroom alone. */
 export class GuidedTuner {
@@ -62,6 +70,8 @@ export class GuidedTuner {
   private source: AudioBufferSourceNode | null = null;
   private regions: BiquadFilterNode[] = [];
   private generation = 0;
+  private began = 0;
+  private offset = 0;
 
   constructor(volume = .5, sampleRate?: number) {
     this.context = new AudioContext(sampleRate ? { sampleRate } : undefined);
@@ -71,10 +81,23 @@ export class GuidedTuner {
   }
   get playing() { return !!this.source && this.context.state === "running"; }
   get track() { return this.buffer; }
+  /** Absolute source time, wrapping around the same passage used for comparison. */
+  get time() {
+    if (!this.source) return this.offset;
+    const elapsed = Math.max(0, this.context.currentTime - this.began);
+    return this.passage.start + (this.offset - this.passage.start + elapsed) % (this.passage.end - this.passage.start);
+  }
+  seek(seconds: number) {
+    if (!this.buffer || !Number.isFinite(seconds)) return;
+    const resume = this.playing;
+    this.pause();
+    this.offset = Math.max(this.passage.start, Math.min(this.passage.end - 1 / this.buffer.sampleRate, seconds));
+    if (resume) this.startSource();
+  }
   get loop() { return this.passage; }
   get preampDb() { return this.basePreampDb - GUIDED_HEADROOM_DB; }
   setVolume(value: number) { this.volume.gain.setTargetAtTime(Math.max(0, Math.min(1, value)), this.context.currentTime, .015); }
-  load(buffer: AudioBuffer) { this.pause(); this.buffer = toStereo(this.context, buffer); this.passage = defaultPassage(buffer.duration); }
+  load(buffer: AudioBuffer) { this.pause(); this.buffer = toStereo(this.context, buffer); this.passage = defaultPassage(buffer.duration); this.offset = this.passage.start; }
   setBase(filters: readonly PeqFilter[], preamp: number) {
     this.pause();
     this.base = filters.map(f => ({...f})); this.basePreampDb = preamp;
@@ -96,6 +119,10 @@ export class GuidedTuner {
     const request = this.generation;
     await this.context.resume();
     if (request !== this.generation || this.context.state !== "running") return false;
+    return this.startSource();
+  }
+  private startSource() {
+    if (!this.buffer) return false;
     const {context} = this;
     const source = context.createBufferSource(), trim = context.createGain();
     source.buffer = this.buffer; source.loop = true; source.loopStart = this.passage.start; source.loopEnd = this.passage.end;
@@ -114,11 +141,12 @@ export class GuidedTuner {
       node.frequency.value = this.settings[i].hz; node.gain.value = this.gain(i);
       last.connect(node); last = node; this.nodes.push(node); return node;
     });
-    last.connect(this.volume); source.start(context.currentTime + .02, this.passage.start);
+    last.connect(this.volume); this.began = context.currentTime + .02; source.start(this.began, this.offset);
     return true;
   }
   pause() {
     this.generation++;
+    if (this.source) this.offset = this.time;
     if (this.source) { try { this.source.stop(); } catch { /* May not have started. */ } }
     this.nodes.forEach(node => node.disconnect());
     this.source = null; this.nodes = []; this.regions = [];

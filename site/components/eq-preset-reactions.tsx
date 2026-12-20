@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import JukeboxButton from "./jukebox-button";
+import MusicPreview from "./music-preview";
 import { ThumbsDown, ThumbsUp } from "lucide-react";
 import { EQ_COMPARISON_PLAY_EVENT } from "@/lib/blind-eq-audio";
 import { replaceEqStage, watchAudioInterruptions } from "@/lib/eq-playback";
@@ -140,7 +142,8 @@ function ReactionPreview({ modelId, presetId, name, preview }: { modelId: string
     <audio ref={audio} src={previewTrack?.fileUrl} preload="none" onPlaying={() => setPlaying(true)}
       onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onTimeUpdate={recordPlayback}
       onError={() => { setPlaying(false); setAudioError("The preview recording is unavailable."); }} />
-    {previewTrack && <p>{previewTrack.title} · {previewTrack.artist}</p>}
+    <JukeboxButton selectedUrl={previewTrack?.url}/>
+    {previewTrack && <MusicPreview song={{...previewTrack, catalogUrl: previewTrack.url, url: previewTrack.fileUrl}} audio={audio} playing={playing} onSeek={seconds => { if (audio.current) audio.current.currentTime = seconds; }}/>}
     <button type="button" disabled={!eq || !previewTrack || starting} onClick={() => void togglePlayback()}>{starting ? "Starting preview…" : playing ? "Pause preview" : "Play preview"}</button>
     {eq && <p><a href={previewUrl} download={`${presetId}.txt`}>Download EQ preset</a></p>}
     {audioError && <p role="alert">{audioError}</p>}

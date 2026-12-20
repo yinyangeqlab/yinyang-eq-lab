@@ -65,7 +65,12 @@ assert.equal(prefs.readDisplayPreferences().siteTheme, 'light', 'the light theme
 prefs.writeDisplayPreferences({ siteTheme: 'dark' });
 assert.equal('siteTheme' in document.documentElement.dataset, false, 'choosing dark removes the root marker');
 const init = readFileSync(new URL('../../../public/theme-init.js', import.meta.url), 'utf8');
-assert.ok(init.includes("'yinyang-display-preferences'".replaceAll("'", '"')) && init.includes('.siteTheme === "light"'), 'the early theme script reads the same saved choice');
+assert.ok(init.includes("'yinyang-display-preferences'".replaceAll("'", '"')) && init.includes('.siteTheme;') && init.includes('theme === "light" || theme === "mono"'), 'the early theme script reads the same saved choice');
+prefs.writeDisplayPreferences({ siteTheme: 'mono' });
+assert.equal(document.documentElement.dataset.siteTheme, 'mono', 'choosing black and white marks the root element');
+assert.equal(prefs.readDisplayPreferences().siteTheme, 'mono', 'black and white is a saved choice');
+prefs.writeDisplayPreferences({ siteTheme: 'dark' });
+assert.equal('siteTheme' in document.documentElement.dataset, false, 'returning to dark removes the root marker');
 
 // Display preferences are per-browser: they must not enter account Sync.
 const { ACCOUNT_SYNC_KEYS } = await import('../../../site/lib/account-sync.mjs');

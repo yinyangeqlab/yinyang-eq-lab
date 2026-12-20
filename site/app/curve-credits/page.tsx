@@ -8,14 +8,18 @@ import "./style.css";
 
 export default function CurveCreditsPage() {
   const [query, setQuery] = useState("");
+  const [scope,setScope] = useState("all");
   const shown = useMemo(() => credits.targets.filter(target =>
-    `${target.name} ${target.credit} ${target.license} ${target.sourceNote} ${target.basis}`.toLowerCase().includes(query.trim().toLowerCase())), [query]);
+    (scope === "all" || (scope === "source" ? !!target.sourceUrl : target.status === "licensed")) &&
+    `${target.name} ${target.credit} ${target.license} ${target.sourceNote} ${target.basis}`.toLowerCase().includes(query.trim().toLowerCase())), [query,scope]);
   const credited = credits.targets.length;
   const licensed = credits.targets.filter(target => target.status === "licensed").length;
   const sourced = credits.targets.filter(target => target.sourceUrl).length;
 
   return <main className="curve-credits">
     <ResearchHeader section="targets"/>
+    <nav className="collection-tools"><a href="#credits-pool-title">Curve index</a><a href="#autoeq-library">AutoEq library</a></nav>
+    <details className="collection-import"><summary>Sources, licensing and selection</summary>
     <section className="credits-intro">
 
       <p className="beginner-note">Creators and sources behind the built-in targets. <a href="/glossary#target">What is a target?</a> Credit alone does not grant reuse rights. <a href="#autoeq-library">Browse the AutoEq source library.</a></p>
@@ -26,10 +30,12 @@ export default function CurveCreditsPage() {
     </section>
     <aside className="credits-note"><span aria-hidden="true">↗</span><div><strong>Sources first. Licenses where documented.</strong><p>Attribution remains useful even when reuse terms are unknown. We show a license only where documented, retain required notices, and identify gaps in upstream authorship or construction. A source link or public download is not itself a permission grant.</p></div></aside>
     <section className="credits-rationale" aria-labelledby="credits-rationale-title"><h2 id="credits-rationale-title">Why we use these curves</h2><p>We use numerical frequency-response targets for comparative listening, technical evaluation and commentary. For curves without documented reuse terms, our rationale considers their functional acoustic information and the additional comparison purpose. We retain creator credit and source links so readers can find the original work.</p><p>Most curves were imported and normalized, not independently recreated. Where we reconstructed a published graph, the entry describes that process and its limits. Normalizing, tracing or resampling a curve does not by itself establish permission or fair use.</p><p>Where applicable, our fair-use rationale must weigh purpose and character, the nature of the source, the amount used and the effect on its market. A usable response can require the whole curve; that extent of copying and potential substitution remain relevant. Research or commentary does not automatically establish fair use, and our rationale is not a legal determination or a license for visitors to redistribute the material. <a href="https://www.copyright.gov/fair-use/" target="_blank" rel="noreferrer">Fair-use factors ↗</a></p></section>
+    </details>
     <section className="credits-inventory" aria-labelledby="credits-pool-title">
       <div className="credits-section-head"><div><h2 id="credits-pool-title">Curve credits</h2></div><span>Reviewed {credits.updated}</span></div>
       <label className="credits-search"><span>Find a curve or creator</span><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search Harman, PEQdB, AutoEq, Sodium…" /></label>
 
+      <label>Show <select value={scope} onChange={e=>setScope(e.target.value)}><option value="all">All curves</option><option value="source">With sources</option><option value="licensed">Licensed</option></select></label>
       <p className="credits-result-count" role="status">{shown.length} {shown.length === 1 ? "curve" : "curves"} shown</p>
       <div className="credits-list">{shown.map(target => <details key={target.id} className="credits-row">
         <summary><span className="credits-row-title"><strong>{target.name}</strong><small>{target.credit}</small></span><span className={`credits-badge ${target.status === "licensed" ? "badge-licensed" : "badge-credited"}`}>{target.license || "Source credited"}</span><span className="credits-expand" aria-hidden="true">+</span></summary>

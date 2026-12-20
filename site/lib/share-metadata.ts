@@ -3,8 +3,8 @@ import { headers } from "next/headers";
 import { prefersAnimatedShare, shareAnimationUrl, shareImageUrl, shareMetadataFields, type SharePage } from "./share-pages.mjs";
 
 /** Link-preview metadata for a route, from the table the edge gate also uses. */
-export function shareMetadata(path: string): Metadata {
-  return shareMetadataFields(path) as Metadata;
+export function shareMetadata(path: string, search = ""): Metadata {
+  return shareMetadataFields(path, search) as Metadata;
 }
 
 /** Dynamic shootout routes still pass through the guard before rendering metadata. */

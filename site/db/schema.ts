@@ -388,6 +388,7 @@ export const eqPresetReactions = sqliteTable("eq_preset_reactions", {
 export const earPracticeProfiles = sqliteTable("ear_practice_profiles", {
   subjectId: text("subject_id").primaryKey().references(() => privacyAccounts.subjectId, { onDelete: "cascade" }),
   username: text("username"),
+  publicCredit: integer("public_credit").notNull().default(0),
   clearedAt: integer("cleared_at").notNull().default(0),
 }, table => [uniqueIndex("ear_practice_username_idx").on(sql`lower(${table.username})`)]);
 

@@ -1,15 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { RecordingTitle } from "./music-preview";
+import TrackWaveform from "./track-waveform";
+import { measureSourceWaveform, type TrackAnalysis } from "@/lib/loudness";
 import { BlindEqPlayer, EQ_COMPARISON_PLAY_EVENT, prepareComparison, type PreparedComparison } from "@/lib/blind-eq-audio";
 import type { EqPreset } from "@/lib/blind-eq";
 import type { ChannelMatch } from "@/lib/channel-balance";
 
-export type EqSong = { id: string; title: string; artist: string; url?: string; file?: File };
+export type EqSong = { id: string; title: string; artist: string; url?: string; catalogUrl?: string; file?: File };
 export type ListeningEvidence = { heard: [number, number]; start: number; seconds: number };
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
 export default function BlindEqListener({ song, presets, match, context, onEvidence, initialVolume = 1, onVolumeChange, sourceCache, sharedMatch, freeListening = false, sideLabels }: { freeListening?: boolean; sideLabels?: [string, string]; sourceCache?: { current: { id: string; buffer: AudioBuffer; start?: number } | null }; sharedMatch?: ChannelMatch; context?: AudioContext; initialVolume?: number; onVolumeChange?: (volume: number) => void; song: EqSong; presets: [EqPreset, EqPreset]; match: boolean; onEvidence: (evidence: ListeningEvidence) => void }) {
+  const [analysis, setAnalysis] = useState<Pick<TrackAnalysis, "waveform"> | null>(null);
   const player = useRef<BlindEqPlayer | null>(null), source = useRef<AudioBuffer | null>(null), prepared = useRef<PreparedComparison | null>(null);
   const playRequest = useRef(0), generation = useRef(0), controller = useRef<AbortController | null>(null), heardRef = useRef<[number, number]>([0, 0]);
   const sideRef = useRef<0 | 1>(0), volumeRef = useRef(initialVolume), lastTime = useRef(0), passageRef = useRef({ start: 0, seconds: 15 });
@@ -42,10 +46,12 @@ export default function BlindEqListener({ song, presets, match, context, onEvide
       heardRef.current = next; setHeard(next); report.current({ heard: next, ...passageRef.current });
     }, 100);
     const visibility = () => { if (document.visibilityState !== "visible") { playRequest.current++; player.current?.pause(); setPlaying(false); } };
+    const interrupt = () => { playRequest.current++; player.current?.pause(); setPlaying(false); };
+    window.addEventListener("yy-jukebox-start", interrupt);
     document.addEventListener("visibilitychange", visibility);
     // These refs own resources for this component instance, rather than DOM nodes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", visibility); generation.current++; playRequest.current++; controller.current?.abort(); const retired = player.current; player.current = null; source.current = null; prepared.current = null; void retired?.close(); };
+    return () => { window.removeEventListener("yy-jukebox-start", interrupt); window.clearInterval(timer); document.removeEventListener("visibilitychange", visibility); generation.current++; playRequest.current++; controller.current?.abort(); const retired = player.current; player.current = null; source.current = null; prepared.current = null; void retired?.close(); };
   }, [freeListening]);
 
   async function renderPassage(decoded: AudioBuffer, at: number, token: number, signal: AbortSignal) {
@@ -68,7 +74,7 @@ export default function BlindEqListener({ song, presets, match, context, onEvide
       if (token !== generation.current || abort.signal.aborted) return;
       const cached = sourceCache?.current;
       if (cached?.id === song.id) {
-        source.current = cached.buffer; setDuration(cached.buffer.duration);
+        setAnalysis({ waveform: measureSourceWaveform(cached.buffer) }); source.current = cached.buffer; setDuration(cached.buffer.duration);
         const at = cached.start ?? Math.min(Math.floor(cached.buffer.duration * .3), Math.max(0, cached.buffer.duration - 15));
         await renderPassage(cached.buffer, at, token, abort.signal); return;
       }
@@ -96,7 +102,7 @@ export default function BlindEqListener({ song, presets, match, context, onEvide
       if (decoded.duration > 1200 || decoded.length * decoded.numberOfChannels * 4 > 200_000_000) throw Error("Choose audio under 20 minutes and 200 MB of decoded samples. Use a shorter excerpt on mobile.");
       if (!freeListening && decoded.duration < 5) throw Error("Choose a recording at least five seconds long.");
       if (sourceCache) sourceCache.current = { id: song.id, buffer: decoded };
-      source.current = decoded; setDuration(decoded.duration);
+      setAnalysis({ waveform: measureSourceWaveform(decoded) }); source.current = decoded; setDuration(decoded.duration);
       const at = Math.min(Math.floor(decoded.duration * .3), Math.max(0, decoded.duration - 15));
       setDraftStart(at); await renderPassage(decoded, at, token, abort.signal);
     } catch (cause) { if (token === generation.current) setError(cause instanceof Error ? cause.message : "This browser could not decode the audio."); }
@@ -139,7 +145,20 @@ export default function BlindEqListener({ song, presets, match, context, onEvide
   }
   const changed = Math.abs(draftStart - start) > .01;
   return <section className="eq-card eq-listener" aria-label={sideLabels ? "EQ listening player" : "Blind listening player"}>
-    <h2>{song.title}</h2><p className="eq-muted">{song.artist}</p>
+    <RecordingTitle song={song}/>
+    {duration > 0 && <TrackWaveform compact hideHeading hideZoom analysis={analysis}
+      displayOnly={!freeListening || !ready || looping} playing={playing}
+      duration={duration} position={freeListening ? position : start + position}
+      passage={{ start: draftStart, end: Math.min(duration, draftStart + 15) }}
+      passageActive={!changed && (!freeListening || looping)}
+      onSeek={seconds => {
+        if (!freeListening || !ready || looping) return;
+        const resume = player.current?.playing;
+        pause();
+        player.current?.seek(seconds);
+        setPosition(seconds);
+        if (resume) void play();
+      }} dynamicRange={0} onDynamicRangeChange={() => {}}/>}
     {!ready && duration === 0 && <button type="button" className="eq-primary" disabled={busy} onClick={() => void load()}>{busy ? "Preparing both EQs…" : "Get this song ready"}</button>}
     {busy && <p role="status">Preparing the same section with both EQ settings…</p>}
     {ready && <>

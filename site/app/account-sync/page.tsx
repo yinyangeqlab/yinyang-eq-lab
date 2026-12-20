@@ -13,7 +13,7 @@ export default function Page() {
   return <main className="profile-page alpha-account sync-page">
     <header className="sync-heading">
       <h1>Sync &amp; devices</h1>
-      <p>Sync saved listening data, measurements, EQs and settings across approved browsers.</p>
+      <nav className="collection-tools" aria-label="Sync sections"><a href="#approved-devices">Devices</a><a href="#saved-sync-data">Saved data</a><a href="#sync-connect-title">Connect</a><a href="#sync-options">Recovery</a></nav>
     </header>
     <ListeningAccountSignIn />
     <AccountAutoSync inline />
@@ -26,7 +26,7 @@ export default function Page() {
         <a href="/companion-link">Linked phones</a>
       </div>
     </nav>
-    <div className="sync-options">
+    <div className="sync-options" id="sync-options">
       <SyncRecoverySettings />
       <details className="sync-policy">
         <summary>What syncs</summary>

@@ -9,7 +9,7 @@ import { paintNightScene, type SceneLayout, type ScenePaint } from "./night-scen
 // for every pixel (both are looked up from small textures), and no wide areas drawn more than once.
 
 /** Levels the homepage A/B preview publishes; spectrum holds 64 bands, 0 to 255, bass first. */
-export type NightSceneAudio = { left: number; right: number; kick: number; spectrum: Uint8Array };
+export type NightSceneAudio = { left: number; right: number; kick: number; kickAt: number; spectrum: Uint8Array };
 
 /** moving: everything animates. still: nothing moves, but the side playing still lights up. off: no work at all. */
 export type NightSceneMode = "moving" | "still" | "off";
@@ -121,9 +121,11 @@ const SCENE = `#version 300 es
 precision highp float;
 uniform vec2 size;
 uniform float scale, horizon, cx, cy, R, rise, clock, lit, kick, tall, fade;
+// day: the light theme's daylight scene. mono: black and white, where the yin-yang is a white half and a black one.
+uniform float day, mono;
 uniform vec2 share;
-// How far the rings of the last four kicks have travelled; 0 for none.
-uniform vec4 rings;
+// Allow a full crossing even at the shortest interval between bass attacks.
+uniform float rings[16];
 uniform sampler2D bands, grain, sky, land, lines, aurora, auroraNext;
 out vec4 ink;
 // Where the ripples start on the water, at the foot of the yin-yang.
@@ -147,10 +149,10 @@ float energy(float u) {
 // while its land and water fall into dusk, plum on the red side and indigo on the blue.
 const vec3 BLACK = vec3(.035, .035, .046);
 vec3 dimL() {
- return mix(vec3(1.), vec3(.47, .38, .52), lit*(1.-share.x));
+ return mix(vec3(1.), mix(vec3(.47, .38, .52), vec3(.84, .80, .86), day), lit*(1.-share.x));
 }
 vec3 dimR() {
- return mix(vec3(1.), vec3(.42, .40, .56), lit*(1.-share.y));
+ return mix(vec3(1.), mix(vec3(.42, .40, .56), vec3(.80, .81, .88), day), lit*(1.-share.y));
 }
 vec3 disc(vec2 m, float aa) {
  float top = length(m+vec2(0, R*.5)), low = length(m-vec2(0, R*.5)), red = smoothstep(aa, -aa, m.x);
@@ -158,7 +160,11 @@ vec3 disc(vec2 m, float aa) {
  red = mix(red, 0., smoothstep(aa, -aa, low-R*.5)*step(0., m.y));
  red = mix(red, 0., smoothstep(aa, -aa, top-R*.15));
  red = mix(red, 1., smoothstep(aa, -aa, low-R*.15));
- vec3 c = mix(mix(vec3(.205, .365, .690), BLACK, lit*share.x)*(1.+lit*share.y*kick*.1), mix(vec3(.700, .205, .260), BLACK, lit*share.y)*(1.+lit*share.x*kick*.1), red);
+ vec3 b = mix(vec3(.205, .365, .690), mix(vec3(.17), vec3(.10), lit*share.y), mono), a = mix(vec3(.700, .205, .260), vec3(.86), mono);
+ // In black and white A stays the lighter half: the resting side only moves towards grey.
+ vec3 rest = mix(BLACK, vec3(.36), mono);
+ float fully = mix(1., .75, mono);
+ vec3 c = mix(mix(b, rest, lit*share.x*fully)*(1.+lit*share.y*kick*.1), mix(a, rest, lit*share.y*fully)*(1.+lit*share.x*kick*.1), red);
  // Flat and painted: a slow wash of light from top to bottom and a trace of brushwork.
  vec2 n = m/R;
  return c*(1.04-.17*(n.y*.8+n.x*.25))*(.955+.09*paint(n*vec2(2.2, 3.4)+4.));
@@ -189,13 +195,15 @@ vec3 view(vec2 p, vec4 r, float aa) {
  float o = smoothstep(aa, -aa, length(p-vec2(cx, cy))-R);
  vec3 c = textureLod(sky, uv, 0.).rgb;
  if (o<.997) {
-  c += northern(p);
+  // Without colour the aurora is only brightness, so it is turned down behind the headline.
+  c += northern(p)*(1.-day)*(1.-.5*mono);
   float away = max(0., length(p-vec2(cx, cy))-R)/R;
-  c += mix(RED*(1.-lit*share.y*.7), BLUE*(1.-lit*share.x*.7), smoothstep(-R, R, p.x-cx))*.085*exp(-away*3.2);
+  c += mix(RED*(1.-lit*share.y*.7), BLUE*(1.-lit*share.x*.7), smoothstep(-R, R, p.x-cx))*.085*exp(-away*3.2)*(1.-day);
  }
  // Far away: a breath of sky lies over it, thicker towards the horizon.
- if (o>0.)c = mix(c, mix(disc(p-vec2(cx, cy), aa), vec3(.10, .21, .25), .06+.42*smoothstep(horizon-R*.95, horizon, p.y)), o);
- c += vec3(.05, .12, .13)*exp(-(horizon-p.y)/(horizon*.055))*.8;
+ if (o>0.)c = mix(c, mix(disc(p-vec2(cx, cy), aa), mix(vec3(.10, .21, .25), vec3(.95, .95, .94), day), .06+.42*smoothstep(horizon-R*.95, horizon, p.y)), o);
+ float haze = exp(-(horizon-p.y)/(horizon*.055))*.8;
+ c = mix(c+vec3(.05, .12, .13)*haze, mix(c, vec3(.985, .975, .955), haze*.7), day);
  return mix(c, r.rgb, r.a);
 }
 void main() {
@@ -213,37 +221,42 @@ void main() {
   vec3 dim = mix(dimL(), dimR(), side);
   float dx = abs(p.x-cx)/(size.x*.5), on = mix(share.x, share.y, side), e = energy(left?1.-dx:dx)*on*lit;
   vec2 w = vec2((p.x-cx)*far*.0065/small, far*5.2);
-  float roll = paint(w*vec2(.55, 1.)+vec2(clock*.05, -clock*.16)), fine = paint(w*vec2(1.5, 2.3)+vec2(-clock*.09, clock*.12)+roll*1.6);
+  float waterTime = clock * .46;
+  float roll = paint(w*vec2(.55, 1.)+vec2(waterTime*.05, -waterTime*.16)), fine = paint(w*vec2(1.5, 2.3)+vec2(-waterTime*.09, waterTime*.12)+roll*1.6);
   // Sound moves the surface: ripples spread from the yin-yang, and every kick sends a ring of its own.
   vec2 from = w-vec2(0., SOURCE);
-  float r0 = length(from)+(roll-.5)*2.2, near = smoothstep(.015, .16, q), swell = .5+.5*sin(r0*.46-clock*1.1);
-  float tone = r0*2.1-clock*3.2, slope = (cos(tone)*.68+cos(tone*2.37+roll*4.)*.32)*(.25+.75*swell*swell)*mix(.42, .05+1.25*e, lit);
-  for (int i = 0; i<4; i++) {
+  float r0 = length(from)+(roll-.5)*2.2, near = smoothstep(.015, .16, q), swell = .5+.5*sin(r0*.46-waterTime*1.1);
+  float tone = r0*2.1-waterTime*3.2, slope = (cos(tone)*.68+cos(tone*2.37+roll*4.)*.32)*(.25+.75*swell*swell)*mix(.42, .12+.60*e, lit);
+  for (int i = 0; i<16; i++) {
    float x = r0-rings[i];
-   if (rings[i]>0. && abs(x)<3.2)slope += cos(x*1.9)*exp(-x*x*.55)*on*lit*smoothstep(34., 8., rings[i]);
+   if (rings[i]>0. && abs(x)<3.2)slope += cos(x*1.9)*exp(-x*x*.55)*on*lit*(1.-smoothstep(8., 34., rings[i]));
   }
   slope *= near;
   // The moving surface bends the reflection.
-  float push = (roll-.5)*(12.+110.*q)*small+slope*from.x/r0*(10.+60.*q)*small;
+  float push = (roll-.5)*(12.+110.*q)*small+slope*from.x/max(.01, length(from))*(10.+60.*q)*small;
   vec2 m = vec2(p.x+push, horizon-(p.y-horizon)*(.95+.25*q)-abs(fine-.5)*(5.+36.*q)+slope*(5.+34.*q)*small);
   m.y = clamp(m.y, 2., horizon-1.);
   float murk = sat(.12+q*.95-.22*slope);
-  vec3 mirror = murk>.93?vec3(.05, .09, .12):view(m, rock(m), aa+2.+14.*q), deepc = mix(vec3(.085, .12, .185), vec3(.035, .052, .088), sat(q*1.5));
+  vec3 mirror = murk>.93?mix(vec3(.05, .09, .12), vec3(.80, .86, .91), day):view(m, rock(m), aa+2.+14.*q);
+  vec3 deepc = mix(mix(vec3(.085, .12, .185), vec3(.035, .052, .088), sat(q*1.5)), mix(vec3(.86, .90, .93), vec3(.74, .81, .88), sat(q*1.5)), day);
   vec3 tint = mix(RED*.55+vec3(.10, .10, .14), BLUE*.6+vec3(.08, .12, .16), side)*dim;
-  col = mix(mirror*.78, deepc*mix(vec3(1.), dim, .5), murk);
+  // By day the light on the water is already in the picture, so what the night adds as glow is only a glint.
+  float glint = 1.-.72*day;
+  col = mix(mirror*mix(.78, .96, day), deepc*mix(vec3(1.), dim, .5), murk);
   float path = smoothstep(R*1.1, R*.25, abs(p.x-cx+push*.5))*smoothstep(.50, .66, fine)*(1.-q*.45);
-  col = mix(col, mix(mix(RED, BLACK, lit*share.y), mix(BLUE, BLACK, lit*share.x), smoothstep(-R*.25, R*.25, p.x-cx+push)), path*.62);
+  vec3 still = mix(BLACK, vec3(.36), mono);
+  col = mix(col, mix(mix(mix(RED, vec3(.80), mono), still, lit*share.y), mix(mix(BLUE, vec3(.12), mono), still, lit*share.x), smoothstep(-R*.25, R*.25, p.x-cx+push)), path*.62);
   // Wave faces turned to the light take its colour; the far side of each wave falls into shade.
   vec3 glow = mix(vec3(1., .25, .27), vec3(.30, .57, 1.), side);
   float face = max(0., slope), chop = (roll-.5)*.9+(fine-.5)*1.1;
-  col *= 1.-.45*sat(-slope);
-  col += (glow*.40+mirror*.45)*dim*face*(.25+.75*face)*(.45+.55*smoothstep(-.25, .30, chop))*mix(1., 1.35, lit*on);
+  col *= 1.-mix(.45, .16, day)*sat(-slope);
+  col += (glow*.40+mirror*.45)*dim*face*(.25+.75*face)*(.45+.55*smoothstep(-.25, .30, chop))*mix(1., 1.35, lit*on)*glint;
   // Glitter: small facets of the same surface that happen to face the light. They ride on the waves and go out behind them.
-  float facet = textureLod(grain, (w*vec2(2.5, 3.9)+vec2(clock*.11, -clock*.35)+roll*.9)/24.*1.7, 0.).r+textureLod(grain, (w*vec2(3.3, 4.7)+vec2(-clock*.17, -clock*.22)+7.)/24.*1.7, 0.).r;
+  float facet = textureLod(grain, (w*vec2(2.5, 3.9)+vec2(waterTime*.11, -waterTime*.35)+roll*.9)/24.*1.7, 0.).r+textureLod(grain, (w*vec2(3.3, 4.7)+vec2(-waterTime*.17, -waterTime*.22)+7.)/24.*1.7, 0.).r;
   float tilt = facet*.5+slope*.095+chop*.05, spark = smoothstep(.605, .675, tilt)*near, flash = smoothstep(.695, .775, tilt)*near;
-  col += mix(glow, mirror*2.2, .30)*dim*spark*mix(.40, .25+.80*e, lit)+mix(glow, vec3(1., .97, .95), .45)*dim*flash*mix(.50, .25+.75*e, lit);
+  col += (mix(glow, mirror*2.2, .30)*dim*spark*mix(.40, .25+.80*e, lit)+mix(glow, vec3(1., .97, .95), .45)*dim*flash*mix(.50, .25+.75*e, lit))*glint;
   // Mist where sea meets land.
-  col = mix(col, mix(vec3(.40, .27, .33), vec3(.27, .37, .48), side)*dim*.9, exp(-q*26.)*.55);
+  col = mix(col, mix(mix(vec3(.40, .27, .33), vec3(.27, .37, .48), side)*.9, mix(vec3(.97, .93, .93), vec3(.93, .95, .98), side), day)*dim, exp(-q*26.)*.55);
   // The land comes down past the waterline near the viewer.
   col = mix(col, r.rgb, r.a);
  }
@@ -255,20 +268,22 @@ void main() {
   float run = pow(.5+.5*sin(X*5.5-clock*4.2), 2.), front = mod(clock, 9.)/5.5, ring = front<1.2?exp(-pow(U-front, 2.)/.014)*(1.-front*.45):0.;
   float power = mix(.46+.42*ring, mine*(.22+.95*e*(.65+.5*run)+.12*kick)+(1.-mine)*.06, lit);
   vec3 hot = left?vec3(1., .25, .29):vec3(.25, .60, 1.), pale = left?vec3(1., .64, .60):vec3(.64, .87, 1.);
-  col += hot*w.g*power*.34;
-  col = mix(col, mix(hot, pale, sat(.15+.6*e)), sat(w.r*power*1.35));
+  // At night the lines glow. By day they are drawn in the side's own colour, deeper where the music is.
+  vec3 inked = left?vec3(.76, .16, .26):vec3(.13, .37, .74);
+  col = mix(col+hot*w.g*power*.34, mix(col, inked, sat(w.g*power*.30)), day);
+  col = mix(col, mix(mix(hot, pale, sat(.15+.6*e)), mix(inked, hot, sat(.6*e)), day), sat(w.r*power*1.35));
  }
  col += (fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))-.5)/255.;
  ink = vec4(col, 1.);
 }`;
 
 const TEXTURES = ["bands", "grain", "sky", "land", "lines", "aurora", "auroraNext"] as const;
-const UNIFORMS = ["size", "scale", "horizon", "cx", "cy", "R", "rise", "tall", "clock", "lit", "kick", "share", "fade", "rings", "aurora", "auroraNext"] as const;
+const UNIFORMS = ["size", "scale", "horizon", "cx", "cy", "R", "rise", "tall", "clock", "lit", "kick", "share", "fade", "rings", "aurora", "auroraNext", "day", "mono"] as const;
 // The moment shown before anything moves, and the steady level its lines rest at when motion is off.
 const OPENING = 2.2, STILL_LEVEL = 60;
 const MAX_SCALE = 1.25, MAX_PIXELS = 1_600_000;
 const AURORA_WIDTH = 560, AURORA_STEP = 1 / 6;
-const RING_SPEED = 13;
+const RING_SPEED = 7;
 const GRAIN = 384, GRAIN_CELLS = 24;
 // What to drop when the device can't keep up: canvas size, then frames a second at rest and with music.
 const EFFORT = [[1, 20, 30], [.75, 20, 30], [.55, 12, 20], [.55, 0, 12]] as const;
@@ -304,8 +319,15 @@ export function createNightScene(canvas: HTMLCanvasElement, { audio, getLayout, 
   /** Called with the painting each time a new size is on screen, and with null if drawing stops working. */
   onReady: (scene: { layout: SceneLayout; paint: ScenePaint } | null) => void;
 }): NightScene | null {
-  const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "low-power" });
+  const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "low-power", failIfMajorPerformanceCaveat: true });
   if (!gl) return null;
+  // Some browsers still accept a software context with the caveat flag.
+  // Decline it before compiling the shaders or painting the full-size textures.
+  const debug = gl.getExtension("WEBGL_debug_renderer_info");
+  if (debug && /swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))) {
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return null;
+  }
   const programs: WebGLProgram[] = [], textures: WebGLTexture[] = [], targets = [gl.createFramebuffer(), gl.createFramebuffer()];
   // A lost context takes its textures and programs with it; the restored one gets a new engine.
   let lost = false;
@@ -373,8 +395,9 @@ export function createNightScene(canvas: HTMLCanvasElement, { audio, getLayout, 
   let frame = 0, nap = 0, painting = 0, last = 0, clock = OPENING, drawn = "";
   // The aurora is drawn for two moments, a step apart: "from" holds the earlier one. NaN: neither is drawn yet.
   let from = 0, moment = Number.NaN;
-  const kicks = [-99, -99, -99, -99];
-  let fullScale = 1, effort = 0, seen = 0, slowFor = 0, refreshes = 0, quickRuns = 0, retries = RETRIES;
+  const kicks = new Array<number>(16).fill(0);
+  const limited = ((navigator as Navigator & {deviceMemory?:number}).deviceMemory ?? 8) <= 4 || navigator.hardwareConcurrency <= 2;
+  let fullScale = 1, effort = limited ? 1 : 0, seen = 0, slowFor = 0, refreshes = 0, quickRuns = 0, retries = RETRIES;
   const listening = () => audio.left + audio.right > .002;
   // At the last step there is no movement left at rest.
   const resting = () => mode === "still" || (EFFORT[effort][1] === 0 && !listening());
@@ -408,9 +431,19 @@ export function createNightScene(canvas: HTMLCanvasElement, { audio, getLayout, 
     gl.uniform1i(at.scene.aurora, slot(from ? "auroraNext" : "aurora")); gl.uniform1i(at.scene.auroraNext, slot(from ? "aurora" : "auroraNext"));
     gl.uniform1f(at.scene.fade, (clock - moment) / AURORA_STEP);
     gl.uniform1f(at.scene.clock, clock); gl.uniform1f(at.scene.lit, lit); gl.uniform1f(at.scene.kick, kick); gl.uniform2f(at.scene.share, 1 - blue, blue);
-    // A new kick starts a ring, unless one has only just left.
-    if (kick > .55 && clock - kicks[0] > .22) { kicks.pop(); kicks.unshift(clock); }
-    gl.uniform4fv(at.scene.rings, kicks.map(start => lit ? Math.min(40, (clock - start) * RING_SPEED + .5) : 0));
+    // Consume each bass attack once. Use the audio frame timestamp so slow draws cannot drag the beat.
+    if (!moving || !lit) kicks.fill(0);
+    if (moving && lit && audio.kickAt && audio.kickAt !== kicks[0]) {
+      kicks.pop();
+      kicks.unshift(audio.kickAt);
+    }
+    const now = performance.now();
+    // The foreground sits ~25 units from SOURCE. Keep the original light and falloff
+    // through that entire distance, independent of the slower speed.
+    gl.uniform1fv(at.scene.rings, kicks.map(start => {
+      const radius = (now - start) * .001 * RING_SPEED + .5;
+      return start && radius < 34 ? radius : 0;
+    }));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     drawn = `${lit.toFixed(3)} ${blue.toFixed(3)}`;
   };
@@ -459,7 +492,7 @@ export function createNightScene(canvas: HTMLCanvasElement, { audio, getLayout, 
     clearTimeout(painting);
     textures.splice(TEXTURES.length).forEach(texture => gl.deleteTexture(texture));
     const { ratio, ...size } = next;
-    const scale = Math.min(ratio, MAX_SCALE, Math.sqrt(MAX_PIXELS / (size.width * size.height)));
+    const scale = Math.min(ratio, MAX_SCALE, Math.sqrt((limited ? 900_000 : MAX_PIXELS) / (size.width * size.height)));
     const steps = paintNightScene(size, scale);
     // The paintings go to the graphics chip one at a time, in textures of their own until all three are there.
     const PAINTINGS = ["sky", "land", "lines"] as const, sent: WebGLTexture[] = [];
@@ -493,6 +526,7 @@ export function createNightScene(canvas: HTMLCanvasElement, { audio, getLayout, 
       gl.uniform2f(at.scene.size, size.width, size.height); gl.uniform1f(at.scene.horizon, size.horizon);
       gl.uniform1f(at.scene.cx, size.cx); gl.uniform1f(at.scene.cy, size.cy); gl.uniform1f(at.scene.R, size.radius);
       gl.uniform1f(at.scene.rise, size.rise); gl.uniform1f(at.scene.tall, paint.tall);
+      gl.uniform1f(at.scene.day, size.look === 1 ? 1 : 0); gl.uniform1f(at.scene.mono, size.look === 2 ? 1 : 0);
       fit(); draw(); seen = 0; schedule();
       onReady({ layout: size, paint });
     };

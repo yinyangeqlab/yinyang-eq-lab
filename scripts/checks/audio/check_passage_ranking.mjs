@@ -10,10 +10,10 @@ import * as protocol from '../../../site/lib/listening-protocol.ts';
 const {LISTENING_PROTOCOL,FREE_LISTENING_PROTOCOL,LEVEL_MATCHED_LISTENING_PROTOCOL,PASSAGE_LEVEL_MATCH_METHOD}=protocol;
 import {rankPreferences} from '../../../site/lib/preference-ranking.ts';
 const targets=[{id:'a',name:'Alpha',creator:'QA',status:'approved'},{id:'b',name:'Beta',creator:'QA',status:'approved'}];
-const schema={targets:{},votes:{},listeningRuns:{},submissionOwners:{}};
+const schema={earPracticeProfiles:{publicCredit:"public_credit"},targets:{},votes:{},listeningRuns:{},submissionOwners:{}};
 let votes=[],runs=[],owners=[],inactive=new Set();
-const deps={'@/lib/request-json':requestInput,'@/lib/file-fingerprint':fingerprints,'@/db':{getDb:()=>({select:()=>({from:async table=>table===schema.targets?targets:table===schema.votes?votes:table===schema.listeningRuns?runs:owners})})},'@/db/schema':schema,'@/lib/active-submissions':{activeSubmissions:async()=> (kind,id)=>!inactive.has(`${kind}:${id}`)},'@/lib/listening':{parseIntervals,intervalStats},'@/lib/listening-protocol':protocol,'@/lib/maintenance':{maintenanceResponse:()=>null},'@/lib/preference-ranking':{rankPreferences},'@/lib/curated-tracks':{curatedTracks:[{title:'Track',artist:'Artist',album:'Album',recordingId:'recording'}]}};
-function load(file){const fixtureModule={exports:{}};vm.runInNewContext(ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{module:fixtureModule,exports:fixtureModule.exports,require:name=>{if(name==="@/lib/fitter-settings")return fitters;if(!(name in deps))throw Error('Unexpected dependency '+name);return deps[name];},Response});return fixtureModule.exports;}
+const deps={'drizzle-orm':{eq:(field,value)=>[field,value]},'@/lib/request-json':requestInput,'@/lib/file-fingerprint':fingerprints,'@/db':{getDb:()=>({select:()=>({from:table=>table===schema.earPracticeProfiles?{where:async ([column,value])=>{assert.equal(column,"public_credit");assert.equal(value,1);return [{subject:"publisher",username:"PublicOwl"}];}}:table===schema.targets?targets:table===schema.votes?votes:table===schema.listeningRuns?runs:owners})})},'@/db/schema':schema,'@/lib/active-submissions':{activeSubmissions:async()=> (kind,id)=>!inactive.has(`${kind}:${id}`)},'@/lib/listening':{parseIntervals,intervalStats},'@/lib/listening-protocol':protocol,'@/lib/maintenance':{maintenanceResponse:()=>null},'@/lib/preference-ranking':{rankPreferences},'@/lib/curated-tracks':{curatedTracks:[{title:'Track',artist:'Artist',album:'Album',recordingId:'recording'}]}};
+function load(file){const fixtureModule={exports:{}};vm.runInNewContext(ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{module:fixtureModule,exports:fixtureModule.exports,require:name=>{if(name==="@/lib/fitter-settings")return fitters;if(!(name in deps))throw Error('Unexpected dependency '+name);return deps[name];},Response,URL});return fixtureModule.exports;}
 deps['@/lib/admin-contributions']=load('site/lib/admin-contributions.ts');
 deps['@/lib/autoeq-target-sources']={autoEqRankingTargets:[]};
 deps['@/lib/target-labels']={oratoryInEarId:'oratory-fixture',oratoryInEarLabel:'oratory1990 in-ear (aka USOUND1v1 approximation)'};
@@ -55,6 +55,21 @@ owners=runs.filter(run=>run.id!=='unowned').map(run=>({
 }));
 inactive.add('run:inactive');
 const latest=await (await route.GET()).json();
+const tuningRanking = async () => (await route.GET(new Request("https://example.test/api/research?view=tuning"))).json();
+const tuningRows = rows => rows.map(({ id, name }, index) => ({ id, name, rank: index + 1 }));
+const originalRuns = runs;
+const otherFitter = { method: 'standard', bands: 15, filterCount: 15, engine: 'legacy', engineVersion: 'yinyang-standard-close@listening-fitter-v1', sampleRate: 48000, rms: .3, preamp: -4 };
+runs = votes.map(vote => ({ ...vote, id: vote.id + '-fit', trialId: vote.id, researchContext: JSON.stringify({ eqFits: [otherFitter, otherFitter] }) }));
+assert.deepEqual(await tuningRanking(), { rows: [], earlier: false }, 'Other fitters cannot become the tuning fallback');
+runs = originalRuns;
+checks++;
+
+assert.deepEqual(await tuningRanking(), {
+  rows: tuningRows(latest.fitterCohorts.find(cohort => cohort.key === "historical").view.protocols.current.all.rows),
+  earlier: true,
+});
+checks++;
+
 assert.equal(latest.freeListening.all.voteCount,3);
 assert.equal(latest.freeListening.random.voteCount,2);
 assert.equal(latest.freeListening.bring.voteCount,1);
@@ -88,6 +103,12 @@ runs.push(
   matchedRun("moved", "moved-trial", "tie", pair(1, 6), matchedContext),
 );
 const combined = await (await route.GET()).json();
+assert.deepEqual(await tuningRanking(), {
+  rows: tuningRows(combined.protocols.current.all.rows),
+  earlier: false,
+});
+checks++;
+
 assert.equal(combined.all.voteCount, previous.all.voteCount + 3);
 assert.equal(combined.protocols.current.all.voteCount, previous.protocols.current.all.voteCount + 3);
 assert.equal(combined.allFitters.all.voteCount, previous.allFitters.all.voteCount + 3);
@@ -112,6 +133,11 @@ if(fixtureIndex!==-1){
  votes=[row('browser-edited',parseIntervals(browserRun.intervals))];const browserData=await expectCount('Supplied browser playback enters Bring and Matched A/B rankings',1);assert.equal(browserData.bring.voteCount,1);assert.equal(browserData.random.voteCount,0);
  browserPlayback=intervalStats(parseIntervals(browserRun.intervals));assert.ok(browserPlayback.heardA>=5&&browserPlayback.heardB>=5&&browserPlayback.overlapSeconds>=5);browserFixtureChecked=true;
 }
+owners=[{recordKind:'target',recordId:'a',subjectId:'publisher'},{recordKind:'target',recordId:'b',subjectId:'private'}];
+const credits=(await deps['@/lib/ranking-evidence'].rankingEvidence()).targets;
+assert.equal(credits.find(t=>t.id==='a').submittedBy,'PublicOwl');
+assert.equal(credits.find(t=>t.id==='a').creator,'QA');
+assert.equal(credits.find(t=>t.id==='b').submittedBy,undefined);
 mkdirSync('artifacts/passage-ranking',{recursive:true});
 writeFileSync('artifacts/passage-ranking/results.json',JSON.stringify({checks,browserFixtureChecked,browserPlayback,sameFileAcrossPeopleRequiresSameExcerpt:false},null,2));
 console.log(`${checks} self-contained ranking assertions passed; optional browser fixture ${browserFixtureChecked?'checked':'not requested'}.`);

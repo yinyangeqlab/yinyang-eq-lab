@@ -38,7 +38,6 @@
 .iem-measurement-guide article > ul { list-style: disc outside; }
 .iem-measurement-guide :is(ol, ul) li + li { margin-top: .35rem; }
 .iem-measurement-guide .iem-guide-back { font-size: .875rem; }
-.iem-measurement-guide .iem-guide-byline { margin: 1rem 0 0; font-size: .85rem; color: var(--guide-muted); }
 .iem-measurement-guide .iem-guide-deck { margin: 0; max-width: 64ch; font-size: 1.09em; line-height: 1.5; }
 .iem-measurement-guide .iem-guide-handbook {
   margin-block-start: 1.25rem;
@@ -113,29 +112,10 @@
 .iem-measurement-guide .iem-guide-question-index span { display: block; color: var(--guide-muted); }
 .iem-measurement-guide .iem-guide-handbook .iem-guide-checklist-download { margin: .8rem 0 0; }
 
-
-.iem-measurement-guide .iem-guide-start {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 1.75em;
-  margin-block-start: 1.2em;
-  border-block: 1px solid var(--guide-line);
-}
-.iem-measurement-guide .iem-guide-start a {
-  display: flex;
-  align-items: center;
-  min-block-size: 2.75rem;
-  padding-block: .5em;
-  font-weight: 600;
-  line-height: 1.3;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
-}
-.iem-measurement-guide .iem-guide-start a:is(:hover,:focus-visible) { text-decoration-color: currentColor; }
-@container iem-guide (max-width: 30em) {
-  .iem-measurement-guide .iem-guide-start { flex-direction: column; }
-  .iem-measurement-guide .iem-guide-start a + a { border-block-start: 1px solid var(--guide-line); }
-}
+.iem-measurement-guide .iem-guide-eq-note { max-width: 68ch; margin-block: 1rem; }
+.iem-measurement-guide .iem-guide-eq-note summary { cursor: pointer; padding-block: .55rem; font-weight: 600; color: var(--guide-accent); }
+.iem-measurement-guide .iem-guide-eq-note summary:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.iem-measurement-guide .iem-guide-eq-note p { margin-block: .5rem 1rem; }
 .iem-measurement-guide .iem-guide-intro-sources { margin: .6rem 0 0; font-size: .88rem; }
 .iem-measurement-guide .iem-guide-gear > li + li { margin-block-start: .7rem; }
 .iem-measurement-guide .iem-guide-contents-groups { display: grid; gap: 1.25rem 2rem; }
@@ -147,3 +127,5 @@
 .iem-measurement-guide .iem-guide-signal p + p { margin-block-start: .35rem; }
 .iem-measurement-guide .iem-guide-signal strong { display: inline-block; min-width: 6rem; }
 @container iem-guide (min-width: 37rem) { .iem-measurement-guide .iem-guide-contents-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.iem-measurement-guide :is(figure, p, details, li)[id] { scroll-margin-top: 5rem; }

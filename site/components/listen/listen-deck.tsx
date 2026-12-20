@@ -1,10 +1,12 @@
 "use client";
+import JukeboxButton from "@/components/jukebox-button";
 // The Listen screen's player: Play, the waveform and the passage on screen; everything else in two sheets.
 // It draws the same engine as the old player (useMusicEngine) and takes the same props, so a session hook can
 // drive either one through the same handle.
 import { forwardRef, useState, type ReactNode } from "react";
 import { Minus, Play, Plus, Shuffle, SlidersHorizontal, Square, ThumbsDown, ThumbsUp } from "lucide-react";
 import TrackWaveform from "@/components/track-waveform";
+import { Cover } from "@/components/music-cover";
 import PlayButton from "@/components/play-button";
 import PassageTimeEditor from "@/components/passage-time-editor";
 import ShortcutScopeSelect from "@/components/shortcut-scope-select";
@@ -30,7 +32,7 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(function Listen
   const zoomReady = !!(curatedPreview ?? analysis);
   const preparingPassage = !!file && !passageReady && fitStatus !== "error" && !sourceError && !levelMatchError;
   const preparing = playQueued && !isPlaying;
-  const songTitle = file ? musicDisplayTitle(meta.songTitle || selectedPoolTrack?.title || file.name) : testMode === "bring" || testMode === "open" && openMusicSource === "own" ? "Choose a song" : "Library song";
+  const songTitle = file ? musicDisplayTitle(meta.songTitle || selectedPoolTrack?.title || file.name, candidateUrl) : testMode === "bring" || testMode === "open" && openMusicSource === "own" ? "Choose a song" : "Library song";
   const songArtist = meta.songArtist || selectedPoolTrack?.artist || "";
   const canRate = !!candidateUrl && musicVotesReady && musicSignedIn && !musicSaving;
   const myVote = candidateUrl ? musicChoices[candidateUrl] : undefined;
@@ -74,7 +76,7 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(function Listen
       <PlayButton size="lg" className="yy-play" data-player-toggle playing={isPlaying} aria-keyshortcuts="Space"
         playLabel={preparing ? "Preparing. Music starts when ready. Press again to cancel." : "Play"} aria-busy={preparing} onClick={toggleMusicPlayback}/>
       <div className="yy-wave">
-        <TrackWaveform playing={isPlaying} getPlaybackPosition={() => audioRef.current?.currentTime ?? position} resizablePassage={personalOnly} viewCenter={personalOnly ? waveformFocus : null} maxZoom={maxZoom} compact hideZoom hideHeading zoom={waveformZoom} onZoom={setWaveformZoom} analysis={analysis ?? curatedPreview} sourceUrl={curatedMusic.find(track => track.url === candidateUrl)?.fileUrl}
+        <TrackWaveform showRuler playing={isPlaying} getPlaybackPosition={() => audioRef.current?.currentTime ?? position} resizablePassage={personalOnly} viewCenter={personalOnly ? waveformFocus : null} maxZoom={maxZoom} compact hideZoom hideHeading zoom={waveformZoom} onZoom={setWaveformZoom} analysis={analysis ?? curatedPreview} sourceUrl={curatedMusic.find(track => track.url === candidateUrl)?.fileUrl}
           placeholder={file ? (loudnessStatus.startsWith("Audio analysis unavailable") ? "Waveform unavailable" : "Reading the song…") : "Press Play"}
           position={position} duration={duration} passage={pair ? passage : null} passageActive={!!passageRun} onPassageChange={comparisonComplete ? undefined : changeSelectedPassage}
           onSeek={seconds => { if (levelMatchPassage && passage) seconds = Math.max(passage.start, Math.min(passage.end, seconds)); cancelPassage(); if (loopSection && passage && (seconds < passage.start || seconds >= passage.end)) setLoopSection(false); closeInterval(); if (audioRef.current) audioRef.current.currentTime = seconds; setPosition(seconds); if (personalOnly) setWaveformFocus(seconds); }}
@@ -102,9 +104,13 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(function Listen
 
     <div className="yy-deck-line">
       <button type="button" className="yy-song" ref={chooserButton} aria-haspopup="dialog" aria-expanded={chooserOpen} onClick={() => setChooserOpen(true)}>
-        <strong>{songTitle}</strong>{songArtist && <span>{songArtist}</span>}
+        {file && <Cover row={sourceKindRef.current === "curated" && selectedPoolTrack ? selectedPoolTrack : {
+          title: songTitle, artist: songArtist, own: true, file: sourceKindRef.current === "uploaded" ? file : undefined,
+        }} size={32} eager/>}
+        <span className="yy-song-copy"><strong>{songTitle}</strong>{songArtist && <span>{songArtist}</span>}</span>
       </button>
       {candidateUrl && <span className="yy-song-vote" role="group" aria-label="Vote on this song">
+        <span className="yy-deck-fact">Vote</span>
         <Button weight="quiet" aria-label="Upvote this song" title={rateHint ?? "Upvote this song"} aria-pressed={myVote === "keep"} disabled={!canRate} onClick={() => rate("keep")}><ThumbsUp size={16} aria-hidden="true"/></Button>
         <Button weight="quiet" aria-label="Downvote this song" title={rateHint ?? "Downvote: you won't get this song again"} aria-pressed={myVote === "pass"} disabled={!canRate} onClick={() => rate("pass")}><ThumbsDown size={16} aria-hidden="true"/></Button>
       </span>}
@@ -116,6 +122,8 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(function Listen
     <p className="yy-deck-status" role={sourceError || levelMatchError ? "alert" : "status"} data-tone={sourceError || levelMatchError ? "danger" : undefined}>{statusLine}</p>
 
     <Sheet open={chooserOpen} onClose={closeChooser} title="Music" actions={<Button weight="primary" onClick={closeChooser}>Done</Button>}>
+      {testMode==="open" && openMusicSource==="pool" && !fixedReferenceProtocol && <JukeboxButton allowFiles={false} selectedUrl={candidateUrl??undefined} onPick={row=>void chooseRandomSample("random",false,row.id)}/>}
+      {(testMode==="bring" || testMode==="open" && openMusicSource==="own") && <JukeboxButton filesOnly selectedFile={file??undefined} action="Use local file" onPick={row=>{if(row.file)void chooseFile(row.file);}}/>}
       <Row label={songTitle} hint={songArtist || (file ? meta.audioFormat : undefined)}>
         {testMode === "open" && openMusicSource === "pool" && <Button onClick={() => void chooseRandomSample("random", true)}>Another song</Button>}
         {songActions}
@@ -146,11 +154,11 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(function Listen
       {file && sourceKindRef.current === "uploaded" && <Row label="Same as a library recording?">
         <Select aria-label="Match uploaded recording to a library recording" value={candidateUrl ?? ""} onChange={event => { setCandidateUrl(event.target.value || null); setMusicVoteMessage(""); }}>
           <option value="">Not matched</option>
-          {musicCandidates.map(track => <option key={track.url} value={track.url}>{track.artist} · {track.title}{track.versionLabel ? ` · ${track.versionLabel}` : ""}</option>)}
+          {musicCandidates.map(track => <option key={track.url} value={track.url}>{track.artist} · {musicDisplayTitle(track.title, track.url)}{track.versionLabel ? ` · ${track.versionLabel}` : ""}</option>)}
         </Select>
       </Row>}
       <details className="yy-more"><summary>Song and file details</summary>
-        {meta.songTitle && <p>{meta.songTitle} · {meta.songArtist || "—"} · {meta.songAlbum || "—"} · {meta.recordingId || "no recording ID"}</p>}
+        {meta.songTitle && <p>{musicDisplayTitle(meta.songTitle, candidateUrl)} · {meta.songArtist || "—"} · {meta.songAlbum || "—"} · {meta.recordingId || "no recording ID"}</p>}
         <p>{fileFacts}</p>
         <p>A file fingerprint identifies exact file bytes. Audio is never uploaded.</p>
       </details>

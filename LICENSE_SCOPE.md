@@ -16,3 +16,5 @@ No separate license is granted for material in these categories unless a specifi
 The [Wallpaper Usage Terms](public/wallpapers/usage.txt) grant private, noncommercial use of the wallpaper downloads on personal devices. Commercial use, including use in products or services, requires prior written permission from Yin Yang EQ Lab.
 
 PEQdB autoeq-c and modifications to that library retain LGPL-3.0-or-later. The application permits modification/replacement of its library portions, recombination with an interface-compatible library, and reverse engineering for debugging those modifications. No reserved-brand or other application term restricts those LGPL rights. See THIRD_PARTY.md and /software-licenses for the accompanying source and license package.
+
+Album artwork thumbnails in `site/data/music-artwork/` are distributed under the image-specific licenses and credits in [the artwork manifest](site/data/music-artwork.json).

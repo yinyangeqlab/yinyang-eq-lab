@@ -7,6 +7,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import * as requestJson from '../../../site/lib/request-json.ts';
 import * as labels from '../../../site/lib/target-labels.ts';
+import * as screening from '../../../site/lib/target-name-policy.ts';
 import * as nicknames from '../../../site/lib/listener-nickname.ts';
 import {ACTIVITY_MONITORING_NOTICE_VERSION} from '../../../site/lib/activity-monitoring.ts';
 import {VOTE_DATA_NOTICE_VERSION} from '../../../site/lib/vote-data-notice.ts';
@@ -25,7 +26,7 @@ class Statement{
 // holdBatch, when set, receives each batch before it begins, so a test can hold concurrent requests at their write.
 let holdBatch=null;
 const DB={prepare:query=>new Statement(query),batch:async statements=>{if(holdBatch)await holdBatch(statements);sql.exec('BEGIN');try{const out=[];for(const [i,statement] of statements.entries()){out.push(await statement.run());if(failBatch&&i===0)throw Error('Synthetic transaction failure');}sql.exec('COMMIT');return out;}catch(e){sql.exec('ROLLBACK');throw e;}}};
-const deps={'@/lib/admin-contributions':contributionPolicy,'@/lib/listener-nickname':nicknames,
+const deps={'@/lib/target-name-policy':screening,'@/lib/admin-contributions':contributionPolicy,'@/lib/listener-nickname':nicknames,
  'cloudflare:workers':{env:{DB}},'@/lib/activity-monitoring':{ACTIVITY_MONITORING_NOTICE_VERSION},'@/lib/vote-data-notice':{VOTE_DATA_NOTICE_VERSION},'@/lib/target-labels':labels,'@/lib/request-json':requestJson,
  '@/lib/submission-ownership':{dataIdentity:async()=>{const a=account();return{subjectId:subject,submissionsEnabled:a.submissions_enabled===1&&a.agreement_version===VOTE_DATA_NOTICE_VERSION,shareMusic:a.share_music===1,activityMonitoringEnabled:a.activity_monitoring_enabled===1,activityMonitoringVersion:a.activity_monitoring_version,agreementVersion:a.agreement_version,agreedAt:a.agreed_at};}},
  '@/lib/privacy-erasure':{dataTables:{},eraseData:()=>{throw Error('This preference test must never erase source data');}}
@@ -277,4 +278,21 @@ for(const extra of [{syncEnabled:true},{activityMonitoringEnabled:true},{persona
 failBatch=true;assert.equal((await patch({...testBody,shareMusic:false})).status,503);failBatch=false;assert.equal(JSON.stringify(account()),savedFixture);
 assert.equal((await patch({...testBody,submissionsEnabled:false})).status,200);testSaved=await(await context.exports.GET()).json();assert.equal(testSaved.submissionsEnabled,false);assert.equal(testSaved.shareMusic,false);assert.equal(testSaved.syncEnabled,false);assert.equal(testSaved.personalResearchEnabled,false);assert.equal(testSaved.communityEnabled,false);assert.equal(sql.prepare('SELECT COUNT(*) n FROM activity_events WHERE subject_id=?').get(subject).n,0);
 console.log('PASS isolated live-consent fixture: saved consent/music/nickname, explicit opt-out, no research/monitoring/historical/Sync expansion, zero partial writes and rollback.');
+const publicName=(publicUsername,ack=true)=>patch({action:'public-username',publicUsername,publicNameAcknowledged:ack});
+assert.equal((await publicName('TestOnly')).status,403);
+subject='browser:public-name';
+sql.prepare('INSERT INTO privacy_accounts(subject_id) VALUES(?)').run(subject);
+sql.prepare("INSERT INTO listener_nicknames VALUES(?,?)").run(subject,'Private Owl');
+const profile=async()=>await(await context.exports.GET()).json();
+assert.equal((await profile()).publicUsername,'');
+for(const name of ['invalid@name','YinYangEQ','ab'])assert.equal((await publicName(name)).status,400);
+assert.equal((await publicName('Public_Owl',false)).status,400);
+assert.equal((await publicName('Public_Owl')).status,200);
+assert.equal((await profile()).nickname,'Private Owl');
+assert.equal((await profile()).publicUsername,'Public_Owl');
+assert.equal((await publicName('Renamed_Owl')).status,200);
+assert.equal(sql.prepare('SELECT username FROM ear_practice_profiles WHERE subject_id=?').get(subject).username,'Renamed_Owl');
+assert.equal((await publicName('')).status,200);
+assert.equal((await profile()).publicUsername,'');
+console.log('PASS public alias is explicit, separate from private nickname, renameable and removable.');
 sql.close();

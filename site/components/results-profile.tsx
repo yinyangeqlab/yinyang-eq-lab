@@ -288,12 +288,12 @@ export default function ResultsProfile({ trials, measurements, onDeleteBrowser }
       <button type="button" aria-pressed={mode === "personal"} onClick={() => { setMode("personal"); setLimit(PAGE_SIZE); }}>Personal Tournament</button>
     </div>
     <section className="private-list collection-results-panel" aria-label={mode === "personal" ? "Personal Tournament history" : "Trials and results"}>
-      <h2>{mode === "personal" ? "Personal Tournament history" : "Trials and results"}</h2>
-      <p className="footnote">{mode === "personal" ? "Individual choices from your saved tournament setups. " : "Your saved blind test and Open Shootout choices. "}
+      <header className="history-heading">
+        <h2>{mode === "personal" ? "Tournament history" : "Trials"} · {shown.length}</h2>
         <a href={mode === "personal" ? "/shootout/personal" : "/my-data"}>{mode === "personal" ? "Open Personal Tournament" : "Manage submitted data"}</a>
-      </p>
+      </header>
       {mode === "personal" && personal.error && <p role="alert">Saved tournament progress could not be read.</p>}
-      <div className="collection-result-filters">
+      {modes.length > 0 || test ? <div className="collection-result-filters">
         {mode === "trials" && <label>Shootout<select value={test} onChange={event => { setTest(event.currentTarget.value); setMeasurement(""); setDate(""); setTarget(""); setLimit(PAGE_SIZE); }}>
           <option value="">All Blind &amp; Open trials</option><option value="blind">Blind tests · Listening Pool</option><option value="bring">Blind tests · Own music</option><option value="open">Open Shootout</option>
         </select></label>}
@@ -307,7 +307,8 @@ export default function ResultsProfile({ trials, measurements, onDeleteBrowser }
         <label>Target<select value={activeTarget} onChange={event => { setTarget(event.currentTarget.value); setLimit(PAGE_SIZE); }}>
           <option value="">All targets</option>{[...targets].sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select></label>
-      </div>
+        {(test || measurement || target || date) && <button type="button" onClick={()=>{setTest("");setMeasurement("");setDate("");setTarget("");setLimit(PAGE_SIZE);}}>Clear filters</button>}
+      </div> : <nav className="collection-tools"><a href={mode === "personal" ? "/listen?mode=personal" : "/listen?mode=blind"}>Start listening</a></nav>}
       <p className="footnote" role="status">{shown.length ? `Showing ${Math.min(shown.length, limit)} of ${shown.length} ${shown.length === 1 ? "trial" : "trials"}` : "No saved trials in this view."}</p>
       {shown.slice(0, limit).map(entry => <details className="trial-row" key={entry.id}>
         <summary>

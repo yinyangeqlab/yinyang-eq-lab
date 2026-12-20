@@ -5,6 +5,8 @@
   Not loaded by any live page yet: the new shell imports it in Phase 1.
 */
 :root {
+  /* Shared position key for the tuning wheel and radial waveform sleeves. */
+  --yy-tone-wheel: conic-gradient(oklch(.78 .14 65), oklch(.85 .15 115), oklch(.82 .14 160), oklch(.78 .12 205), oklch(.66 .16 255), oklch(.66 .19 345), oklch(.78 .14 65));
   color-scheme: dark;
 
   /* Surfaces, back to front */
@@ -86,6 +88,70 @@ html[data-site-theme="light"] {
   --yy-shadow: 0 14px 40px rgb(16 24 40 / 0.12);
 }
 
+/*
+  Black and white: the dark theme with every colour taken out, pictures, graphs and artwork included. One rule on the
+  root covers the whole site, so nothing is left in colour by mistake. Sound A and Sound B then differ by lightness
+  (A light, B dark) wherever a page sets them apart, and always by their labels.
+*/
+html[data-site-theme="mono"] {
+  filter: grayscale(1);
+  /* Fewer steps of grey than the dark theme, further apart: black ground, white type, lines you can see, and white
+     for whatever is selected or the main action, since colour can no longer mark it. */
+  --yy-bg: #000;
+  --yy-glass: rgb(255 255 255 / 0.07);
+  --yy-glass-strong: rgb(255 255 255 / 0.16);
+  --yy-line: rgb(255 255 255 / 0.26);
+  --yy-line-strong: rgb(255 255 255 / 0.5);
+  --yy-menu: #0e0e0e;
+  --yy-text: #fff;
+  --yy-text-dim: #d2d2d2;
+  --yy-text-faint: #a8a8a8;
+  --yy-accent: #fff;
+  --yy-accent-ink: #000;
+  --yy-danger: #fff;
+  --yy-a: #d6d6d6;
+  --yy-a-text: #f2f2f2;
+  --yy-a-soft: rgb(255 255 255 / 0.2);
+  --yy-b: #4a4a4a;
+  --yy-b-text: #b4b4b4;
+  --yy-b-soft: rgb(255 255 255 / 0.07);
+  /* The older pages' role colours (app/site-light.css). */
+  --workbench-surface: #0d0d0d;
+  --workbench-soft: #181818;
+  --workbench-selected: #333;
+  --workbench-line: #4d4d4d;
+  --workbench-line-bright: #d2d2d2;
+  --workbench-grid: #2c2c2c;
+  --workbench-blue: #fff;
+  --workbench-blue-ink: #f0f0f0;
+  --workbench-violet: #fff;
+  --workbench-red: #fff;
+  --workbench-amber: #fff;
+  --workbench-green: #fff;
+  --workbench-teal-wash: #1f1f1f;
+  --workbench-blue-wash: #1f1f1f;
+  --workbench-violet-wash: #1f1f1f;
+  --workbench-red-wash: #1f1f1f;
+  --workbench-amber-wash: #1f1f1f;
+  --workbench-green-wash: #1f1f1f;
+  --workbench-teal-edge: #9a9a9a;
+  --workbench-blue-edge: #9a9a9a;
+  --workbench-violet-edge: #9a9a9a;
+  --workbench-red-edge: #9a9a9a;
+  --workbench-amber-edge: #9a9a9a;
+  --workbench-green-edge: #9a9a9a;
+}
+
+/* Unavailable controls are dimmed less than in the other themes: grey on grey at 45% is unreadable. */
+[data-site-theme="mono"] button:disabled,
+[data-site-theme="mono"] :is(.yy-button, .yy-switch, .yy-select, .yy-tile):disabled { opacity: 0.7; }
+
 @media (prefers-reduced-motion: reduce) {
   :root { --yy-fast: 0ms; --yy-slow: 0ms; }
+}
+
+/* The red and cobalt mark turns into one flat grey without colour, so Mono shows a white and black one in its place. */
+[data-site-theme="mono"] img[src^="/brand-mark.svg"] {
+  object-position: -999px 0;
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3CclipPath id='c'%3E%3Ccircle cx='32' cy='32' r='24'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Cpath d='M0 0H64V64H0Z' fill='%23111'/%3E%3Cpath d='M32 0V8a12 12 0 0 1 0 24 12 12 0 0 0 0 24v8H0V0Z' fill='%23fff'/%3E%3Ccircle cx='32' cy='20' r='3.65' fill='%23111'/%3E%3Ccircle cx='32' cy='44' r='3.65' fill='%23fff'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='23.25' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E");
 }

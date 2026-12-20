@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { isPublicAsset, publicAssetBypassPatterns, serveCompanionTrailer } from '../../../infra/pulumi/public-assets.mjs';
-import { FITTER_GUIDE_PATH, EQ_FITTER_CHART, SHARE_MOTION_FPS, SHARE_MOTION_SECONDS, LISTENING_METHODOLOGY_PATH, sharePages, sharePreviewCards, sharePageFor, shareHtml, shareImageUrl, shareAnimationUrl, shareMetadataFields, isUnfurlCrawler, isPublicAudioFactRoute, previewTitle } from '../../../site/lib/share-pages.mjs';
+import { FITTER_GUIDE_PATH, EQ_FITTER_CHART, SHARE_MOTION_FPS, SHARE_MOTION_SECONDS, SHARE_SCENE_SHA256, LISTENING_METHODOLOGY_PATH, sharePages, sharePreviewCards, shareStillCards, sharePageFor, shareHtml, shareImageUrl, shareAnimationUrl, shareMetadataFields, isUnfurlCrawler, isPublicAudioFactRoute, previewTitle } from '../../../site/lib/share-pages.mjs';
+
+assert.equal(createHash("sha256").update(readFileSync(new URL('../../../site/components/first-listen/night-scene.webp', import.meta.url))).digest("hex"), SHARE_SCENE_SHA256, "Homepage artwork changed: regenerate the still and motion cards, then update SHARE_SCENE_SHA256 and SHARE_ART_REVISION.");
 
 // Every page route in app/ has its own preview entry (or is a documented alias / dynamic route).
 const routes = [];
@@ -30,7 +33,7 @@ for (const page of sharePages.filter(page => page.artworkSlug)) {
   assert.deepEqual(shareAnimationUrl(page), shareAnimationUrl(artwork));
 }
 assert.equal(new Set(publicImages).size, publicImages.length, 'Each shareable page has its own preview image');
-for (const page of sharePages) {
+for (const page of [...sharePages, ...shareStillCards]) {
   if (page.image) {
     assert.ok(existsSync(new URL(`../../../public${page.image.path}`, import.meta.url)), `missing still card for ${page.slug}`);
     assert.ok(isPublicAsset(page.image.path));
@@ -156,7 +159,7 @@ const app = { fetch: async request => { forwarded = request; return new Response
 const run = (path, init = {}, guard = async () => null) => { forwarded = null; return gate(new Request('https://fixture.invalid' + path, init), {}, {}, app, guard, async r => r, sharePageFor, shareHtml, isUnfurlCrawler, isPublicAsset, isPublicAudioFactRoute); };
 
 const discord = { 'User-Agent': 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)' };
-for (const path of [...sharePages.map(page => page.path), '/personal-tuning', '/shootout?mode=blind', '/shootout?mode=open', '/shootout?tab=rankings']) {
+for (const path of [...sharePages.map(page => page.path), '/personal-tuning', '/shootout?mode=blind', '/shootout?mode=open', '/shootout?tab=rankings', '/android?tour=phone-eq', '/listen?mode=personal', '/listen?mode=blind', '/listen?mode=open']) {
   const response = await run(path, { headers: discord });
   assert.equal(response.status, 200, path); assert.equal(forwarded, null, 'crawler preview must not reach the app'); assert.match(response.headers.get('Content-Type'), /text\/html/);
   assert.equal(response.headers.get('Vary'), 'User-Agent');
@@ -200,6 +203,20 @@ for (const [path, title, assetPath] of refreshedPreviews) {
   }
 }
 assert.ok(existsSync(new URL('../../../public' + EQ_FITTER_CHART.path, import.meta.url)), 'The historical chart is still linked by the guide');
+const phoneShare = sharePageFor("/android", "?tour=phone-eq");
+assert.equal(previewTitle(phoneShare), "YYEQ PhoneEQ");
+assert.equal(shareAnimationUrl(phoneShare), null);
+const phoneImage = shareImageUrl(phoneShare);
+const phoneJPEG = await sharp(fileURLToPath(new URL('../../../public' + new URL(phoneImage.url).pathname, import.meta.url))).metadata();
+assert.deepEqual([phoneJPEG.format, phoneJPEG.width, phoneJPEG.height], ['jpeg', phoneImage.width, phoneImage.height]);
+for (const headers of [discord, { 'User-Agent': 'Slackbot-LinkExpanding 1.0' }]) {
+  const response = await run('/android?tour=phone-eq&key=fixture-secret', { headers });
+  const html = await response.text();
+  assert.equal(response.status, 200);
+  assert.deepEqual(openGraphImages(html), [phoneImage.url]);
+  assert.match(html, /property="og:url" content="https:\/\/yinyangeq.com\/android\?tour=phone-eq"/);
+  assert.doesNotMatch(html, /fixture-secret/);
+}
 const guidedPath = '/preference-tuning/guided';
 assert.deepEqual(shareMetadataFields(guidedPath).robots, { index: false, follow: false });
 assert.equal(await run(guidedPath), null, 'Ordinary Guided personal EQ visits follow the normal access path');

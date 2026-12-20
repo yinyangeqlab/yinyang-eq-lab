@@ -104,7 +104,7 @@ export default function CompanionLink(){
           <button disabled={busy} onClick={()=>setRecovering(true)}>Use Sync ID</button>
           <button disabled={busy} onClick={()=>submit('cancel')}>Cancel request</button>
         </div>
-        {!recoveredId && <p>Approve in a browser with your existing Sync account, or use your Sync ID with a passkey or recovery code.</p>}
+        {!recoveredId && <p>Approve in a linked browser, recover with a passkey, or use your Sync ID and recovery code.</p>}
       </>}
     </>}
     {outcome && <p role="status">{(phoneEq?phoneEqDescriptions:descriptions)[outcome]}</p>}

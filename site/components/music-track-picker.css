@@ -10,3 +10,7 @@
 .music-track-results button[aria-selected=true]{font-weight:700;color:var(--workbench-teal-ink)}
 .music-track-results p{padding:8px;font-size:12px;line-height:1.5;color:var(--workbench-blue-ink)}
 @media(max-width:600px){.music-track-picker{flex-basis:100%}.music-track-picker>input{min-height:42px;font-size:16px}.music-track-results button{min-height:42px;font-size:14px}}
+
+.music-track-results button[role="option"] { display: flex; align-items: center; gap: 10px; min-height: 44px; padding-block: 6px; }
+.music-track-results button.is-active { box-shadow: inset 0 0 0 2px var(--yy-text); }
+.music-track-results button[aria-selected="true"]::after { content: "✓"; margin-inline-start: auto; }

@@ -65,7 +65,7 @@ export function usePersonalSession() {
   const listeningReminder=useListeningReminder();
   const [sampleRequested,setSampleRequested]=useState(false);
   const [playback,setPlayback]=useState<PersonalPlayback>(DEFAULT_PERSONAL_PLAYBACK);
-  const consent = useConsentPrompt("Browsing needs no agreement. Your choices are saved on this device. Agreeing also sends each new Personal choice to Private research and Community, so we ask once, here.", { personal: true });
+  const consent = useConsentPrompt("Browsing needs no agreement. Your choices are saved on this device. Sharing future choices for private research and Community summaries is optional.", { personal: true });
   const [targetsLoading, setTargetsLoading] = useState(true);
   const [targets, setTargets] = useState<Target[]>([]), [measurements, setMeasurements] = useState<HeadphoneMeasurement[]>([]);
   const [localRaw, setLocalRaw] = useState<string | null>(null), [poolChoice, setPoolChoice] = useState<PoolChoice>({ mode: "all" });
