@@ -1,3 +1,4 @@
+import { analyzePair } from "./analyze-track";
 import type { EqPreset } from "@/lib/blind-eq";
 import { connectPreset } from "@/lib/blind-eq-audio";
 import { channelBalance, type ChannelMatch } from "@/lib/channel-balance";
@@ -21,6 +22,11 @@ export function comparisonLevels(measured: [Measured, Measured], target: Loudnes
 export async function measureComparison(source: AudioBuffer, presets: [EqPreset, EqPreset], match: ChannelMatch | undefined, signal: AbortSignal) {
   const rate = source.sampleRate, hop = Math.round(rate * .1);
   const balance = match ? channelBalance(match, rate) : null;
+  // Keep the native convolution graph for channel correction and as a worker fallback.
+  if (!balance && typeof Worker !== "undefined") {
+    try { return await analyzePair(source, presets, signal); }
+    catch { signal.throwIfAborted(); }
+  }
   async function measure(preset: EqPreset): Promise<Measured> {
     const energies: number[] = [], windows: number[] = [];
     let peak = 0, shortPower = 0;

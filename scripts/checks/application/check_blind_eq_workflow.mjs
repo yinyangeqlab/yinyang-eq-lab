@@ -82,6 +82,14 @@ function mount(path, imports, globals, props) {
   audio.invalidate(); await audio.play(1, eqs, undefined, "off");
   check(measured.length === 2 && applied.at(-1) === "off" && measured[1][2] === undefined, 'Settings invalidate old gains and correction');
   audio.close();
+  const silent = new ComparisonAudio({ file: new Blob(['tone']) }, () => {});
+  const count = starts.length;
+  await silent.prepare(eqs, correction);
+  check(starts.length === count && silent.side === null, 'Preparing during the reminder never starts playback');
+  const analyses = measured.length;
+  await silent.play(0, eqs, correction, -14);
+  check(measured.length === analyses && starts.length === count + 1, 'Confirmation reuses prepared levels');
+  silent.close();
 }
 {
   const { comparisonLevels } = load('site/app/eq-compare/levels.ts', () => ({}));

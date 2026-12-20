@@ -819,6 +819,13 @@ const update277Changes = [
 ] as const;
 
 export const candidateChanges = [
+  "Compare EQs now hides both presets by default. Begin a five-trial session or choose your own trial count. A and B shuffle each time.",
+  "Listen to both sides, then vote for A, B or a tie. The results reveal each EQ and its vote total. Reloading clears your votes.",
+  "Compare EQs prepares music silently while the listening reminder is open. The reminder puts volume and EQ setup first.",
+  "Quick AutoEQ and Advanced tuning use the library’s waveforms so the player can skip a second song download.",
+] as const;
+
+const update279Changes = [
   "Music plays again in Compare EQs. Listen blind is easier to find just below A and B.",
   "Edit up to 30 manual bands in Advanced tuning. Change frequency, gain, Q and filter shape, or add and remove bands.",
   "Pick the AutoEQ fitter and band limit separately when tuning to a target. Compare the raw measurement, target and adjusted response on the graph.",
@@ -834,7 +841,8 @@ const update278Changes = [
 ] as const;
 
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 279, date: "2026-12-20", title: "Compare EQs playback and 30-band tuning", changes: candidateChanges },
+  { update: 280, date: "2026-12-20", title: "Blind voting and faster EQ comparisons", changes: candidateChanges },
+  { update: 279, date: "2026-12-20", title: "Compare EQs playback and 30-band tuning", changes: update279Changes, github: { commit: "13a6c29759e8d4460e685472f172b62dac6c52ae", releaseTag: "update279" } },
   { update: 278, date: "2026-12-20", title: "Jukebox and a clearer Quick AutoEQ", changes: update278Changes, github: { commit: "fafc5e4a8b293b38fc8498dc7135bc47e217e648", releaseTag: "update278" } },
   { update: 277, date: "2026-12-19", title: "Clearer EQ results and a new Guided tuning", changes: update277Changes, github: { commit: "c7a92cfe9c71b8fa63ec85c229cbf89844334d12", releaseTag: "update277" } },
   { update: 276, date: "2026-12-17", title: "New link previews and legacy wallpapers", changes: update276Changes, github: { commit: "e8bb93f88ef629329c2b413e7691d54cacb42cb3", releaseTag: "update276" } },

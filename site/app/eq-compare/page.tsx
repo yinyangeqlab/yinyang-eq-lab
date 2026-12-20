@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AudioLines, ChevronDown, Eye, EyeClosed, Headphones } from "lucide-react";
+import { ChevronDown, Eye, EyeClosed, Headphones } from "lucide-react";
 import BeforeYouListen from "@/components/before-you-listen";
 import PlayButton from "@/components/play-button";
 import type { LoudnessTarget } from "./levels";
@@ -24,6 +24,7 @@ import { ComparisonAudio, original, type Side, type Song } from "./audio";
 import "./quick-compare.css";
 
 const songs: Song[] = listeningPool.map(track => ({ title: track.title, artist: track.artist, duration: track.duration, url: track.fileUrl, catalogUrl: track.url }));
+type Session = { total: number; votes: [number, number]; ties: number; start: number };
 const sides = [0, 1] as const;
 const nameOf = (side: Side) => side === 0 ? "A" : "B";
 const shuffled = (): [Side, Side] => crypto.getRandomValues(new Uint8Array(1))[0] % 2 ? [1, 0] : [0, 1];
@@ -51,6 +52,13 @@ export default function EqCompare() {
   const [device, setDevice] = useState<Device | null>(null);
   const [slots, setSlots] = useState<[Loaded | null, Loaded | null]>([null, null]);
   const [order, setOrder] = useState<[Side, Side]>([0, 1]), [blind, setBlind] = useState(false);
+  const [trials, setTrials] = useState("5");
+  const [session, setSession] = useState<Session | null>(null);
+  const [heard, setHeard] = useState(0);
+  const completed = session ? session.votes[0] + session.votes[1] + session.ties : 0;
+  const active = !!session && completed < session.total;
+  const both = !!slots[0] && !!slots[1];
+  const validCount = /^\d+$/.test(trials) && Number.isSafeInteger(Number(trials)) && Number(trials) > 0;
   const [song, setSong] = useState<Song>(songs[0]), [lastLocal, setLastLocal] = useState<Song>();
   const ownMusic = useOwnMusic();
   const [duration, setDuration] = useState(song.duration), [position, setPosition] = useState(0);
@@ -62,8 +70,13 @@ export default function EqCompare() {
   const [skipReminder, setSkipReminder] = useState(false), [skipDraft, setSkipDraft] = useState(false);
   const remindedForSong = useRef(false);
   const [volume, setVolume] = useState(.65);
+  const audible = useRef(true);
   const [selectedSide, setSelectedSide] = useState<Side>(0);
-  const [playing, setPlaying] = useState<Side | null>(null), [pending, setPending] = useState<Side | null>(null);
+  const [playingSlot, setPlaying] = useState<Side | null>(null), [pendingSlot, setPending] = useState<Side | null>(null);
+  // The engine and vote totals always use the original slot indices. Only the UI shuffles.
+  const playing = playingSlot == null ? null : order[playingSlot];
+  const pending = pendingSlot == null ? null : order[pendingSlot];
+  const [measuring, setMeasuring] = useState(false);
   const audio = useRef<ComparisonAudio | null>(null), cursor = useRef(0), playRequest = useRef(0);
 
   useEffect(() => {
@@ -97,8 +110,12 @@ export default function EqCompare() {
     const timer = window.setInterval(() => {
       const engine = audio.current;
       if (!engine) return;
+      const slot = engine.side;
+      if (audible.current && slot !== null && engine.player.time > cursor.current && engine.player.context.state === "running") {
+        setHeard(mask => mask | (1 << slot));
+      }
       cursor.current = engine.player.time;
-      setPosition(cursor.current); setPlaying(engine.side); setPending(engine.pending);
+      setPosition(cursor.current); setPlaying(engine.side); setPending(engine.pending); setMeasuring(engine.preparingLevels);
     }, 90);
     const hidden = () => { if (document.hidden) { playRequest.current++; audio.current?.stop(); } };
     document.addEventListener("visibilitychange", hidden);
@@ -120,7 +137,7 @@ export default function EqCompare() {
     setPlaying(null); setPending(null); setError("");
   }
   function newSession() {
-    invalidate();
+    invalidate(); setSession(null); setHeard(0);
     remindedForSong.current = false; setSkipReminder(false);
   }
   function engineFor(source: Song) {
@@ -137,7 +154,7 @@ export default function EqCompare() {
   function chooseSong(next: Song) {
     setPicker(null);
     if (next === song) return;
-    invalidate(); remindedForSong.current = false; audio.current?.close(); audio.current = null;
+    setSession(null); invalidate(); remindedForSong.current = false; audio.current?.close(); audio.current = null;
     cursor.current = 0; setPosition(0); setDuration(next.duration); setWave(null); setSong(next);
     if (next.file) {
       setLastLocal(next);
@@ -150,7 +167,11 @@ export default function EqCompare() {
   function choosePreset(side: Side, value: Loaded) {
     newSession(); setPicker(null);
     const slot = order[side];
+    if (slots[1 - slot]) { setBlind(true); setOrder(shuffled()); setSelectedSide(0); }
     setSlots(current => slot === 0 ? [value, current[1]] : [current[0], value]);
+  }
+  function currentPresets(): [EqPreset, EqPreset] {
+    return [slots[0]?.preset ?? original, slots[1]?.preset ?? original];
   }
   async function listen(side: Side, requestedTarget = target) {
     setSelectedSide(side);
@@ -160,18 +181,23 @@ export default function EqCompare() {
     setError("");
     try {
       const engine = engineFor(song);
-      const presets: [EqPreset, EqPreset] = [slots[order[0]]?.preset ?? original, slots[order[1]]?.preset ?? original];
-      const task = engine.play(side, presets, useCorrection ? device.match : undefined, requestedTarget);
-      setPending(engine.pending); setPlaying(engine.side);
+      const presets = currentPresets();
+      const task = engine.play(order[side], presets, useCorrection ? device.match : undefined, requestedTarget);
+      setPending(engine.pending); setMeasuring(engine.preparingLevels); setPlaying(engine.side);
       await task;
-      if (token === playRequest.current) { setPlaying(engine.side); setPending(engine.pending); setHeadroom(engine.headroomDb); }
+      if (token === playRequest.current) { setPlaying(engine.side); setPending(engine.pending); setMeasuring(engine.preparingLevels); setHeadroom(engine.headroomDb); }
     } catch (cause) {
       if (token === playRequest.current) { setPlaying(null); setPending(null); setError(cause instanceof Error ? cause.message : "Couldn’t play the song."); }
     }
   }
   function requestListen(side: Side) {
     if (device && slots[order[side]] && !skipReminder && !remindedForSong.current && audio.current?.side == null && audio.current?.pending == null) {
-      setSkipDraft(false); setReminder({ side }); return;
+      setSkipDraft(false); setReminder({ side });
+      try {
+        void engineFor(song).prepare(currentPresets(), useCorrection ? device.match : undefined)
+          .catch(() => { /* Play retries and reports failures after confirmation. */ });
+      } catch { /* Unsupported audio is reported by listen(). */ }
+      return;
     }
     void listen(side);
   }
@@ -179,18 +205,42 @@ export default function EqCompare() {
     const engine = audio.current, resume = engine?.side ?? engine?.pending;
     playRequest.current++; engine?.stop();
     setPlaying(null); setPending(null); setHeadroom(0); setTarget(next);
-    if (resume != null) void listen(resume, next);
+    if (resume != null) void listen(order[resume], next);
   }
   function seek(seconds: number) {
     const time = Math.max(0, Math.min(duration, seconds));
     const engine = audio.current, side = engine?.side;
     playRequest.current++; engine?.stop(); engine?.player.seek(time);
     cursor.current = time; setPosition(time); setPending(null);
-    if (side != null) void listen(side);
+    if (side != null) void listen(order[side]);
   }
   function toggleBlind() {
     if (blind) { setBlind(false); return; }
-    newSession(); setOrder(shuffled()); setBlind(true);
+    resetTrial(position); setSession(null); setOrder(shuffled()); setBlind(true);
+  }
+  function resetTrial(time: number) {
+    playRequest.current++;
+    audio.current?.stop(); audio.current?.player.seek(time);
+    cursor.current = time; setPosition(time); setPlaying(null); setPending(null);
+    setSelectedSide(0); setHeard(0); setError("");
+  }
+  function begin() {
+    if (!validCount || !both || !device || active) return;
+    const start = position >= duration ? 0 : position;
+    resetTrial(start); setOrder(shuffled()); setBlind(true);
+    remindedForSong.current = false; setSkipReminder(false);
+    setSession({ total: Number(trials), votes: [0, 0], ties: 0, start });
+  }
+  function finish() {
+    resetTrial(session?.start ?? 0); setBlind(false); setOrder([0, 1]);
+  }
+  function vote(side: Side | null) {
+    if (!session || !active || heard !== 3) return;
+    const votes: [number, number] = [...session.votes];
+    if (side !== null) votes[order[side]]++;
+    setSession({ ...session, votes, ties: session.ties + Number(side === null) });
+    if (completed + 1 === session.total) finish();
+    else { resetTrial(session.start); setOrder(shuffled()); }
   }
   const waveform = wave ?? (song.url ? curatedWaveform(song.url) : null);
   const transportSide = slots[order[selectedSide]] ? selectedSide : slots[order[0]] ? 0 : slots[order[1]] ? 1 : selectedSide;
@@ -202,7 +252,8 @@ export default function EqCompare() {
 
   return <div className="blind-eq-page quick-compare"><main inert={Boolean(reminder)}>
     <h1>Compare EQs</h1>
-    <p className="quick-intro">Load an EQ on each side. Tap A or B to switch while the song plays. Each card shows its EQ curve.</p>
+    <p className="quick-intro">{active ? "Tap A or B to switch while the song plays. Vote after listening to both." : "Load two EQs to compare them blind. Each trial shuffles A and B."}</p>
+    {active ? <p className="trial-settings">{device?.name} · {target === "off" ? "Loudness matching off" : `Matched at ${(target + headroom).toFixed(1)} LUFS`}</p> : <>
     <div className="quick-setup">
       <button id="quick-headphones" className="quick-device" onClick={() => setPicker({ kind: "headphones" })}><Headphones size={19}/><span>{device?.name || "Choose headphones"}</span><ChevronDown size={15}/></button>
     </div>
@@ -217,6 +268,7 @@ export default function EqCompare() {
       <p id="quick-level-hint">More negative is quieter for both EQs.</p>
       {target !== "off" && headroom < -.05 && <p role="status">Both play at about {(target + headroom).toFixed(1)} LUFS before the volume control to leave peak headroom.</p>}
     </div>
+    </>}
     <div className="quick-decks">
       {sides.map(side => {
         const letter = nameOf(side), slot = slots[order[side]], isPlaying = playing === side;
@@ -226,24 +278,49 @@ export default function EqCompare() {
             <span className="quick-side-head"><span className="quick-letter">{letter}</span>{selected && <span className="quick-side-state">{isPlaying ? "Playing" : "Selected"}</span>}</span>
             <EqCurve preset={blind ? undefined : slot?.preset} span={curveSpan} hidden={blind}/>
           </button></h2>
-          {blind ? <div className="quick-preset quick-hidden"><AudioLines size={16}/> Hidden EQ</div> :
+          {!blind &&
             <button type="button" className="quick-preset" aria-label={`Load EQ on ${letter}${slot ? ", " + slot.preset.name : ""}`} onClick={() => setPicker({ kind: "eq", side })}>
               <span>{slot?.preset.name ?? "Load EQ"}</span><ChevronDown size={16}/>
             </button>}
         </section>;
       })}
     </div>
-    <div className="quick-blind-row">
-      <button className="quick-blind" aria-describedby="blind-help" aria-pressed={blind} disabled={!slots[0] || !slots[1]} onClick={toggleBlind}>
-        {blind ? <Eye size={21} aria-hidden="true"/> : <EyeClosed size={21} aria-hidden="true"/>}
-        {blind ? "Reveal EQs" : "Listen blind"}
-      </button>
-      <span id="blind-help">{blind ? "EQ names and curves are hidden." : !slots[0] || !slots[1] ? "Load both EQs to listen blind." : "Shuffle A and B and hide both curves."}</span>
-    </div>
+    {session && active ? <section className="quick-trials" aria-label="Blind session">
+      <div className="trial-progress">
+        <strong role="status">Trial {completed + 1} of {session.total}</strong>
+        <button className="quick-reminder-link" onClick={() => {
+          if (!completed || window.confirm("End this session and discard your votes?")) { finish(); setSession(null); }
+        }}>End session</button>
+      </div>
+      <div className="trial-votes">
+        <button disabled={heard !== 3} onClick={() => vote(0)}>Prefer A</button>
+        <button disabled={heard !== 3} onClick={() => vote(null)}>Tie</button>
+        <button disabled={heard !== 3} onClick={() => vote(1)}>Prefer B</button>
+      </div>
+      <p role="status">{volume === 0 && heard !== 3 ? "Raise the volume to listen before voting." : heard === 3 ? completed + 1 === session.total ? "Vote to reveal your results." : "Vote to start the next trial." :
+        heard ? `Listen to ${heard & (1 << order[0]) ? "B" : "A"} to unlock voting.` : "Listen to both sides to vote."}</p>
+    </section> : <>
+      {session && <section className="trial-results" role="status">
+        <strong>Results · {completed} {completed === 1 ? "trial" : "trials"}</strong>
+        {sides.map(slot => <div key={slot}><span>{nameOf(slot)} · {slots[slot]?.preset.name}</span><b>{session.votes[slot]}</b></div>)}
+        <div><span>Ties</span><b>{session.ties}</b></div>
+      </section>}
+      <div className="quick-trials">
+        <div className="trial-start">
+          <label>Trials <input inputMode="numeric" type="number" min="1" step="1" value={trials} aria-invalid={!validCount} onChange={event => setTrials(event.target.value)}/></label>
+          <button className="quick-blind" aria-describedby="blind-help" disabled={!both || !device || !validCount} onClick={begin}>Begin session</button>
+        </div>
+        <p id="blind-help">{!validCount ? "Enter a whole number of trials, starting at 1." : !both ? "Load both EQs to begin." : !device ? "Choose headphones to begin." : "Each trial starts at the same point in the song."}</p>
+        {both && <button className="trial-reveal" onClick={toggleBlind}>
+          {blind ? <Eye size={18} aria-hidden="true"/> : <EyeClosed size={18} aria-hidden="true"/>}
+          {blind ? "Reveal EQs" : "Listen blind"}
+        </button>}
+      </div>
+    </>}
     <section className="quick-bar" aria-label="Shared song player">
       <div className="quick-transport">
         <PlayButton className="quick-transport-playbtn" playing={inProgress} disabled={playDisabled} aria-describedby={playDisabled ? "quick-play-reason" : undefined} playLabel={`Play with EQ ${nameOf(transportSide)}`} pauseLabel="Pause playback" onClick={() => { if (inProgress) { playRequest.current++; audio.current?.stop(); setPlaying(null); setPending(null); } else requestListen(transportSide); }}/>
-        <button type="button" className="quick-song" aria-label={`Choose song, ${song.title}`} onClick={() => setPicker({ kind: "song" })}>
+        <button type="button" className="quick-song" disabled={active} aria-label={`Choose song, ${song.title}`} onClick={() => setPicker({ kind: "song" })}>
           <Cover row={{ title: song.title, artist: song.artist, url: song.catalogUrl, own: !!song.file, art: ownMusic.own.find(track => track.file === song.file)?.art }} size={32} eager/><span><strong>{musicDisplayTitle(song.title, song.catalogUrl)}</strong><small>{song.artist}</small></span><ChevronDown size={14}/>
         </button>
       </div>
@@ -253,17 +330,12 @@ export default function EqCompare() {
     </section>
     <div className="quick-foot">
       <div className="quick-playback-row">
-        <label className="quick-volume">Volume <input type="range" min="0" max="1" step=".01" value={volume} onChange={event => { const next = Number(event.target.value); setVolume(next); audio.current?.player.setVolume(next); }}/></label>
-        <span role="status">{pending !== null ? `Preparing ${nameOf(pending)}…` : playing !== null ? `Playing ${nameOf(playing)}` : ""}</span>
+        <label className="quick-volume">Volume <input type="range" min="0" max="1" step=".01" value={volume} onChange={event => { const next = Number(event.target.value); audible.current = next > 0; setVolume(next); audio.current?.player.setVolume(next); }}/></label>
+        <span role="status">{pending !== null ? measuring ? "Checking EQ levels…" : "Loading song…" : playing !== null ? `Playing ${nameOf(playing)}` : ""}</span>
       </div>
-      {device?.match && <label className="quick-correction"><input type="checkbox" checked={useCorrection} onChange={event => { invalidate(); setUseCorrection(event.target.checked); }}/> Apply headphone channel correction to both EQs</label>}
+      {device?.match && <label className="quick-correction"><input type="checkbox" disabled={active} checked={useCorrection} onChange={event => { invalidate(); setUseCorrection(event.target.checked); }}/> Apply headphone channel correction to both EQs</label>}
       <div className="quick-session-actions">
         <button type="button" className="quick-reminder-link" onClick={() => { playRequest.current++; audio.current?.stop(); setSkipDraft(skipReminder); setReminder({ side: null }); }}>Before you listen</button>
-        <button type="button" className="quick-reminder-link" onClick={() => {
-          newSession(); setTarget(-14); setSelectedSide(0); if (blind) setOrder(shuffled());
-          cursor.current = 0; audio.current?.player.seek(0); setPosition(0);
-          setSkipDraft(false); setReminder({ side: null });
-        }}>Start new session</button>
       </div>
     </div>
     {mismatch && <p role="status" className="quick-note">A loaded EQ was saved for a different headphone. You’re hearing its original filters on {device.name}.</p>}
@@ -275,7 +347,10 @@ export default function EqCompare() {
       onRemoveDevice={removed => { setDevices(current => current.filter(row => row.id !== removed.id)); if (device?.id === removed.id) { newSession(); setDevice(null); } }}/>}
   </main>
     {reminder && <BeforeYouListen comparisonSession skip={skipDraft} onSkipChange={setSkipDraft}
-      onCancel={() => setReminder(null)} onReady={() => {
+      onCancel={() => {
+        if (reminder.side !== null) audio.current?.invalidate();
+        setReminder(null);
+      }} onReady={() => {
         const side = reminder.side;
         setSkipReminder(skipDraft); remindedForSong.current = true; setReminder(null);
         if (side != null) void listen(side);

@@ -154,10 +154,30 @@ button.quick-transport-play { margin-left: auto; display: flex; gap: 7px; align-
 .quick-levels select:focus-visible { outline: 2px solid light-dark(#126572, #8ae2e7); outline-offset: 2px; }
 .quick-levels p { margin: 0; color: var(--muted); font-size: 13px; }
 .quick-levels p[role=status] { flex-basis: 100%; }
-.quick-compare .sound-check-dialog button { color: var(--workbench-ink); }
-.quick-compare .sound-check-decision button:first-child { color: var(--yy-accent-ink); background: var(--workbench-teal); }
 .quick-transport-play svg { stroke-width: 1.6; stroke-linejoin: round; }
 /* The song chooser holds the shared music list, so it is wider than the other pickers and scrolls as one. */
 .quick-song-picker { width: min(760px, calc(100% - 24px)); max-height: min(88dvh, 820px); overflow: auto; }
 .quick-song-picker .quick-song-close { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 44px; height: 44px; }
 .quick-song-picker .yy-music-label { margin-inline-end: 48px; }
+
+.quick-trials, .trial-results { margin-top: 14px; }
+.quick-trials p { margin: 6px 0 0; color: var(--muted); font-size: 14px; text-align: center; }
+.trial-start, .trial-progress, .trial-results div, .trial-start label, .quick-compare .trial-reveal { display: flex; align-items: center; gap: 10px; }
+.trial-start { justify-content: center; flex-wrap: wrap; }
+.trial-start input { width: 4em; min-height: 46px; padding: 6px; font: inherit; text-align: center; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.trial-start .quick-blind { width: auto; min-width: 0; padding-inline: 16px; }
+.quick-compare .trial-reveal { min-height: 44px; margin: 0 auto; font-weight: 600; }
+.trial-progress, .trial-results div { justify-content: space-between; }
+.trial-votes { display: grid; grid-template-columns: 1fr .65fr 1fr; gap: 8px; }
+.trial-votes button { background: var(--surface); border: 1px solid var(--line); min-height: 48px; border-radius: 12px; font-weight: 650; }
+.trial-votes button:first-child { border-color: var(--yy-a, #d7596a); }
+.trial-votes button:last-child { border-color: var(--yy-b, #407ec1); }
+.trial-votes button:enabled:hover { background: var(--workbench-teal); color: var(--yy-accent-ink); }
+.trial-results { padding: 14px; background: var(--surface); border-radius: 12px; overflow-wrap: anywhere; }
+.trial-results div { padding-top: 6px; }
+.quick-decks .quick-curve[data-state=hidden] { height: 52px; }
+.quick-curve[data-state=hidden] > svg { display: none; }
+.trial-settings { color: var(--muted); font-size: 14px; margin: 0 0 12px; overflow-wrap: anywhere; }
+.quick-compare .trial-progress button { min-height: 44px; color: var(--muted); text-decoration: underline; text-underline-offset: .2em; }
+.quick-compare .quick-song:disabled { opacity: 1; color: var(--ink); }
+.quick-song:disabled > svg { display: none; }

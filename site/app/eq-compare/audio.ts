@@ -17,7 +17,13 @@ async function decode(song: Song, context: AudioContext, signal: AbortSignal) {
     bytes = await song.file.arrayBuffer();
   } else {
     const response = await fetch(song.url!, { signal });
-    if (!response.ok) throw Error("This song is unavailable here. Choose another song or open an audio file.");
+    if (!response.ok) {
+      if (response.status === 401) throw Error("Your listening session has expired. Reload the page or open a local audio file.");
+      if (response.status === 403) throw Error("This browser can’t access the recording. Check your site access or open a local audio file.");
+      if (response.status === 429) throw Error("Too many song requests. Wait a moment and press Play again.");
+      if (response.status >= 500) throw Error("The music library is temporarily unavailable. Try again or open a local audio file.");
+      throw Error("This song is unavailable here. Choose another song or open an audio file.");
+    }
     if (Number(response.headers.get("content-length")) > limit) throw Error("Choose a recording under 100 MB.");
     bytes = await response.arrayBuffer();
   }
@@ -68,6 +74,19 @@ export class ComparisonAudio {
     this.mixRequest = new AbortController();
     this.levels = undefined;
   }
+  // The user has requested playback. Prepare silently while the reminder is open.
+  async prepare(presets: [EqPreset, EqPreset], match?: ChannelMatch) {
+    const signal = this.mixRequest.signal;
+    const buffer = await this.load();
+    signal.throwIfAborted();
+    validateEqSampleRate(presets, this.player.context.sampleRate);
+    if (!this.levels) {
+      this.levels = measureComparison(buffer, presets, match, signal)
+        .catch(error => { if (!signal.aborted) this.levels = undefined; throw error; });
+    }
+    return { buffer, measured: await this.levels };
+  }
+  get preparingLevels() { return !!this.levels; }
   async play(side: Side, presets: [EqPreset, EqPreset], match: ChannelMatch | undefined, target: LoudnessTarget) {
     if ((this.player.playing && this.active === side) || this.requested === side) { this.stop(); return; }
     if (this.player.playing) { this.player.switch(side); this.active = side; return; }
@@ -75,15 +94,7 @@ export class ComparisonAudio {
     this.requested = side;
     try {
       window.dispatchEvent(Object.assign(new Event(EQ_COMPARISON_PLAY_EVENT), { source: this }));
-      const [, buffer] = await Promise.all([this.player.resume(), this.load()]);
-      if (token !== this.generation) return;
-      validateEqSampleRate(presets, this.player.context.sampleRate);
-      if (!this.levels) {
-        const signal = this.mixRequest.signal;
-        this.levels = measureComparison(buffer, presets, match, signal)
-          .catch(error => { if (!signal.aborted) this.levels = undefined; throw error; });
-      }
-      const measured = await this.levels;
+      const [, { buffer, measured }] = await Promise.all([this.player.resume(), this.prepare(presets, match)]);
       if (token !== this.generation || document.hidden) return;
       const { gains, headroomDb } = comparisonLevels(measured, target);
       this.headroomDb = headroomDb;

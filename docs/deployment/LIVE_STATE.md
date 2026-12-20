@@ -5,15 +5,15 @@ This view describes the recorded production release. It does not assert that thi
 
 | Field | Recorded value |
 | --- | --- |
-| Release | update278 |
-| Source | `fafc5e4a8b293b38fc8498dc7135bc47e217e648` |
-| Verified at | 2026-12-20T15:54:53.067819Z |
-| Deployment | Verified by the [deployment receipt](../releases/update278-verification.json) |
+| Release | update279 |
+| Source | `13a6c29759e8d4460e685472f172b62dac6c52ae` |
+| Verified at | 2026-12-20T22:21:15.904838Z |
+| Deployment | Verified by the [deployment receipt](../releases/update279-verification.json) |
 | Maintenance | Feature freeze off; owner-only maintenance off |
-| Publication | Reviewed source published as `fafc5e4a8b293b38fc8498dc7135bc47e217e648`; publication authorized in this record |
-| Recovery | Matching recovery registration recorded as verified, including a separately recorded data export |
+| Publication | Reviewed source published as `13a6c29759e8d4460e685472f172b62dac6c52ae`; publication authorized in this record |
+| Recovery | Matching source-only metadata handover recorded as verified |
 
-Source/build metadata registration is separate from a fresh data export. The recorded export has its own capture time and coverage; registration does not make it a new live-data capture. Generating this view performs no recovery operation.
+Source/build metadata registration is separate from a fresh data export. Existing encrypted off-device backup data retains its original coverage and timestamp. Generating this view performs no recovery operation.
 
 The immutable source/build and infrastructure paths remain in [LIVE_RELEASE.json](LIVE_RELEASE.json). Owner snapshot checks use the owner's release record. Private inputs are intentionally absent from public clones. Candidate source hashes live separately in [docs/rebuild-manifest.json](../rebuild-manifest.json).
 

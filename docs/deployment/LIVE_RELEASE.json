@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "36bb88e04927402994a999bf3d9f94b23ea00ac0",
+  "baselineCommit": "fafc5e4a8b293b38fc8498dc7135bc47e217e648",
   "cpuLimitMs": 5000,
   "documentationFiles": [
     {
@@ -15,20 +15,20 @@
       "sha256": "f5bad268f049158768a11a7d53f8037803d37189f28105d0220b1371859b07a6"
     }
   ],
-  "evidence": "docs/releases/update278-verification.json",
+  "evidence": "docs/releases/update279-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "release/update-278",
+    "branch": "release/update-279",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "fafc5e4a8b293b38fc8498dc7135bc47e217e648",
+    "implementationCommit": "13a6c29759e8d4460e685472f172b62dac6c52ae",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update278-publication.json",
+    "publicationEvidence": "docs/releases/update279-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publicationTag": "update278",
-    "publishedSourceCommit": "fafc5e4a8b293b38fc8498dc7135bc47e217e648",
+    "publicationTag": "update279",
+    "publishedSourceCommit": "13a6c29759e8d4460e685472f172b62dac6c52ae",
     "pushed": true,
-    "releaseTag": "update278",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update278",
+    "releaseTag": "update279",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update279",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -58,42 +58,31 @@
     "dailyWorkflowActive": true,
     "hostedValidationPassed": true,
     "hostedValidationPending": false,
-    "latestDataSnapshotUnchanged": false,
+    "latestDataSnapshotUnchanged": true,
     "latestHostedRunMode": "validate-only",
     "matchingCurrentReleaseBaseline": true,
-    "matchingPostMigrationDataSnapshot": true,
-    "newDataExport": true,
+    "metadataOnlyHandoverVerified": true,
+    "metadataValidationPassed": true,
+    "newDataExport": false,
     "nextScheduledRunMayRefuseBaselineMismatch": false,
-    "previousSchemaUpdate": 271,
-    "releaseMetadataHandover": {
-      "dataExportPerformed": true,
-      "evidence": "docs/releases/update278-recovery-verification.json",
-      "fullReconstructionVerified": true,
-      "hostedValidationPassed": true,
-      "independentDownloadDecryptionVerified": true,
-      "matchingPreparedSourceCommit": "fafc5e4a8b293b38fc8498dc7135bc47e217e648",
-      "newDataSnapshots": 1,
-      "registered": true,
-      "update": 278
-    },
+    "previousSchemaUpdate": 278,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 278,
-    "sourceBaselineVerifiedAt": "2026-12-20T16:40:51Z",
+    "sourceBaselineUpdate": 279,
+    "sourceBaselineVerifiedAt": "2026-12-20T23:10:46Z",
     "sourceOnlyHandoverPending": false,
-    "update278PostMigrationRecovery": {
-      "databaseExport": true,
-      "evidence": "docs/releases/update278-recovery-verification.json",
-      "exportedBeforeProductionMigration": true,
-      "metadataOnly": false,
-      "preMigrationBackupCreatedAt": "2026-12-20T15:39:43.047934+00:00",
+    "update279SourceOnlyHandover": {
+      "databaseExport": false,
+      "evidence": "docs/releases/update279-recovery-verification.json",
+      "metadataOnly": true,
+      "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "Jukebox combines music browsing and playback. Quick AutoEQ adds distinct measurement inputs and compact target sorting. The homepage, Light and Monochrome themes, social previews and IEM measurement guide are refreshed. Account recovery adds passkeys and data choices support optional public credit.",
+  "scope": "Compare EQs plays music again and puts Listen blind below the A/B cards. Advanced tuning supports up to 30 manual bands, separate target fitting controls and clearer response curves. Jukebox has a simpler track view. Shared previews show each tool and reduced motion skips unused homepage images.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "release/update-278",
-  "sourceCommit": "fafc5e4a8b293b38fc8498dc7135bc47e217e648",
-  "update": 278,
-  "verifiedAt": "2026-12-20T15:54:53.067819Z",
+  "sourceBranch": "release/update-279",
+  "sourceCommit": "13a6c29759e8d4460e685472f172b62dac6c52ae",
+  "update": 279,
+  "verifiedAt": "2026-12-20T22:21:15.904838Z",
   "version": "0.2.0-beta.1"
 }

@@ -64,3 +64,33 @@
  .shootout-music-vote button{min-height:40px}
 }
 @media(max-height:480px){.sound-check-dialog{max-height:calc(100dvh - 16px);padding:12px 16px}.sound-check-dialog h2{font-size:20px;margin-bottom:6px}.sound-check-actions .sound-check-repeat-note{font-size:10px;line-height:1.25}.sound-check-skip{margin-top:3px}}
+
+/* Keep the two listening steps and the decision visible on a phone. */
+.sound-check-backdrop .sound-check-dialog {
+  background: var(--workbench-surface, #10191d);
+  color: var(--workbench-ink, #edf8fa);
+  padding: clamp(16px, 4vw, 26px);
+  max-height: calc(100dvh - 32px);
+  border-color: var(--workbench-line, #3e6268);
+  box-shadow: 0 16px 56px #0008;
+  text-align: start;
+}
+.sound-check-backdrop .sound-check-dialog h2 { font-size: 1.5rem; margin-block-end: 16px; }
+.sound-check-dialog .sound-check-body p { color: inherit; font-size: 1rem; line-height: 1.45; margin: 0 0 14px; }
+.sound-check-body > p > strong { display: block; margin-block-end: 3px; }
+.sound-check-dialog .sound-check-body .sound-check-correction { color: var(--workbench-muted, #bed0d4); font-size: .9375rem; }
+.sound-check-dialog .sound-check-body .sound-check-ear-warning { color: #ffedc9; }
+.sound-check-dialog details.sound-check-research { padding: 0; margin: 0; border: 0; border-block: 1px solid var(--workbench-line, #3e6268); border-radius: 0; background: transparent; }
+.sound-check-research summary { cursor: pointer; padding: 12px 2px; font-size: 1rem; font-weight: 650; }
+.sound-check-research dl { margin: 0 0 12px; }
+.sound-check-research dl div { display: flex; justify-content: space-between; padding-block: 5px; border-bottom: 1px solid var(--workbench-line, #3e6268); }
+.sound-check-dialog .sound-check-research a { color: inherit; font-size: .9375rem; line-height: 1.4; padding-block: 10px; margin: 0; }
+.sound-check-actions .sound-check-skip { font-size: .9375rem; color: inherit; min-height: 44px; margin: 0; font-weight: 500; }
+.sound-check-skip input { flex: none; width: 20px; height: 20px; }
+.sound-check-dialog .sound-check-decision > button { min-height: 48px; flex: 1 1 auto; padding: 10px; margin-top: 4px; font-size: 1rem; font-weight: 700; background: var(--workbench-teal, #94e4db); color: var(--yy-accent-ink, #102124); border: 1px solid transparent; }
+.sound-check-dialog .sound-check-decision > .sound-check-cancel { flex: 0 1 auto; color: inherit; border-color: var(--workbench-line, #607481); background: transparent; padding-inline: 16px; }
+.sound-check-dialog :is(summary, button, a, input):focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+@media (max-height: 450px), (max-width: 340px) {
+  .sound-check-backdrop .sound-check-dialog { display: block; overflow: auto; }
+  .sound-check-dialog .sound-check-body { overflow: visible; }
+}

@@ -54,6 +54,7 @@ import { BANDS, MAX_VIEW_HZ, SHORT_REGION } from "./regions";
 import PlaybackEdgeToggle from "@/components/playback-edge-toggle";
 import PlayButton from "@/components/play-button";
 import TrackWaveform from "@/components/track-waveform";
+import { curatedWaveform } from "@/lib/curated-waveforms";
 import { analyzeTrack, type TrackAnalysis } from "@/lib/loudness";
 import { blindEqHref } from "@/lib/blind-eq";
 import { EQ_COMPARISON_PLAY_EVENT } from "@/lib/blind-eq-audio";
@@ -788,7 +789,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   const [audioName, setAudioName] = useState("");
   const [localAudioFile, setLocalAudioFile] = useState<File>();
   const [audioUrl, setAudioUrl] = useState("");
-  const [audioAnalysis, setAudioAnalysis] = useState<TrackAnalysis | null>(null);
+  const [audioAnalysis, setAudioAnalysis] = useState<Pick<TrackAnalysis, "waveform"> | null>(null);
   const [analysisFailed, setAnalysisFailed] = useState(false);
   const [queue, setQueue] = useState<File[]>([]);
   const [folderTrack, setFolderTrack] = useState("");
@@ -862,7 +863,6 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   const playbackAllowed = useRef(false);
   const sourceGeneration = useRef(0);
   const playbackIntent = useRef(0);
-  const analysisRequest = useRef<AbortController | null>(null);
   const [instructionsOpen, setInstructionsOpen] = useState(false);
   /** The guide topic to open first, and the control that opened the guide so focus can return to it. */
   const [guideTopic, setGuideTopic] = useState<GuideTopic | null>(null);
@@ -1051,7 +1051,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     } catch {}
     setAxisLoaded(true);
     try { setMeasurements(JSON.parse(localStorage.getItem("target-lab-measurements") || "[]")); } catch {}
-    const generationRef = sourceGeneration, intentRef = playbackIntent, requestRef = analysisRequest, audio = media.current;
+    const generationRef = sourceGeneration, intentRef = playbackIntent, audio = media.current;
     let stopped = false;
     let stopRankingRefresh = () => {};
     async function load() {
@@ -1076,7 +1076,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
       } catch { setMessage("Shared targets are unavailable right now. You can still use a flat reference or import a curve."); }
     }
     void load();
-    return () => { stopped = true; generationRef.current++; intentRef.current++; requestRef.current?.abort(); audio?.pause(); stopRankingRefresh(); if (graph.current) { graph.current.fitAbort?.abort(); graph.current.stopInterruptions?.(); void graph.current.context.close(); } graph.current = null; if (objectUrl.current) URL.revokeObjectURL(objectUrl.current); };
+    return () => { stopped = true; generationRef.current++; intentRef.current++; audio?.pause(); stopRankingRefresh(); if (graph.current) { graph.current.fitAbort?.abort(); graph.current.stopInterruptions?.(); void graph.current.context.close(); } graph.current = null; if (objectUrl.current) URL.revokeObjectURL(objectUrl.current); };
   }, []);
   useEffect(() => {
     let active = true;
@@ -1667,7 +1667,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   }
   async function loadAudio(file: File | undefined) {
     if (!file) return;
-    const generation = ++sourceGeneration.current; analysisRequest.current?.abort();
+    const generation = ++sourceGeneration.current;
     loopRef.current = null;
     if (media.current) media.current.loop = false;
     setLoop(null);
@@ -1682,8 +1682,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   }
   function loadCurated(index: number, autoPlay = false) {
     const track = curatedMusic[index]; if (!track) return;
-    const generation = ++sourceGeneration.current; analysisRequest.current?.abort();
-    const controller = new AbortController(); analysisRequest.current = controller;
+    sourceGeneration.current++;
     lastCuratedIndex.current = index;
     loopRef.current = null;
     if (media.current) media.current.loop = false;
@@ -1692,10 +1691,10 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     if (media.current) { try { ensureGraph(); } catch { /* Play reports unsupported audio initialization. */ } media.current.src = track.fileUrl; media.current.load(); }
     setTrackError("");
     setLocalAudioFile(undefined);
-    setAudioUrl(track.fileUrl); setAudioName(musicDisplayTitle(track.title, track.url) + " · " + track.artist); setAudioAnalysis(null); setAnalysisFailed(false); setPosition(0); setDuration(0); setWaveZoom(1);
+    setAudioUrl(track.fileUrl); setAudioName(musicDisplayTitle(track.title, track.url) + " · " + track.artist); setAudioAnalysis(curatedWaveform(track.fileUrl)); setAnalysisFailed(false); setPosition(0); setDuration(0); setWaveZoom(1);
     setMessage(autoPlay ? "Starting random curated track…" : "Curated track ready. Press Play music.");
     if (autoPlay) void play();
-    void fetch(track.fileUrl, { signal: controller.signal }).then(response => { if (!response.ok) throw new Error(); return response.blob(); }).then(blob => generation === sourceGeneration.current ? analyzeTrack(blob) : null).then(result => { if (generation === sourceGeneration.current && result) setAudioAnalysis(result); }).catch(() => { if (generation === sourceGeneration.current) setAnalysisFailed(true); });
+
   }
   function playRandomCurated() {
     if (!curatedMusic.length) return;
@@ -2777,7 +2776,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
           compact
           hideZoom
           hideHeading
-          analysis={audioAnalysis}
+          analysis={audioAnalysis} sourceUrl={audioUrl}
           position={position}
           duration={duration}
           passage={loop}
