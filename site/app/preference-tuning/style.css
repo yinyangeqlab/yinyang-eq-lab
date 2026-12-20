@@ -57,7 +57,8 @@
 /* Top strip: the page name, what you are tuning, and help */
 #tuning-page .pt-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-2) var(--yy-space-6); }
 #tuning-page .pt-top h1 { color: var(--yy-text); font: 700 1.5rem / 1.15 var(--yy-font); letter-spacing: 0; }
-#tuning-page .pt-sound-now { display: flex; flex-wrap: wrap; gap: 0 var(--yy-space-3); min-width: 0; color: var(--yy-text-dim); }
+/* The names give way first, so the listening switch and Instructions stay on the title's line when there is room. */
+#tuning-page .pt-sound-now { display: flex; flex: 1 1 12rem; flex-wrap: wrap; gap: 0 var(--yy-space-3); min-width: 0; color: var(--yy-text-dim); }
 #tuning-page .pt-sound-now :is(strong, span) { max-width: 18rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #tuning-page .pt-sound-now strong { color: var(--yy-text); font-weight: 600; }
 #tuning-page .pt-top .pt-compare { margin-inline-start: auto; }
@@ -104,7 +105,8 @@
 #tuning-page .pt-desk { flex: 1; min-width: 0; min-height: 0; }
 #tuning-page .pt-workspace { display: grid; grid-template-columns: minmax(0, 1fr) clamp(21.5rem, 27vw, 28rem); gap: clamp(var(--yy-space-4), 2vw, var(--yy-space-8)); }
 #tuning-page .pt-stage { container: pt-stage / inline-size; display: flex; flex-direction: column; gap: var(--yy-space-2); min-width: 0; min-height: 0; }
-#tuning-page .pt-stage-head { display: flex; align-items: center; gap: var(--yy-space-2); min-height: 46px; }
+/* The tabs and the edit buttons go on two lines when one cannot hold both, so none is pushed out of reach. */
+#tuning-page .pt-stage-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-2); min-height: 46px; }
 #tuning-page .pt-stage-switch { grid-auto-columns: auto; flex: none; }
 #tuning-page .pt-stage-switch button { display: inline-flex; align-items: center; justify-content: center; gap: var(--yy-space-2); padding-inline: var(--yy-space-4); }
 #tuning-page .pt-editor-actions { margin-inline-start: auto; }
@@ -112,11 +114,11 @@
 #tuning-page .pt-stage > [hidden] { display: none; }
 @keyframes pt-slide-back { from { opacity: 0; translate: -14px 0; } }
 /* With less room these four keep their pictures and their spoken names. */
-@container pt-stage (max-width: 50rem) {
+@container pt-stage (max-width: 64rem) {
   #tuning-page .pt-stage-head :is(.pt-history button, .pt-axis-button) { width: 44px; padding: 0; gap: 0; font-size: 0; }
   #tuning-page .pt-stage-head :is(.pt-history button, .pt-axis-button) svg { width: 18px; height: 18px; }
 }
-@container pt-stage (max-width: 42rem) { #tuning-page .pt-stage-switch button svg { display: none; } #tuning-page .pt-stage-switch button { padding-inline: var(--yy-space-3); } }
+@container pt-stage (max-width: 50rem) { #tuning-page .pt-stage-switch button svg { display: none; } #tuning-page .pt-stage-switch button { padding-inline: var(--yy-space-3); } }
 #tuning-page .pt-chart-column, #tuning-page .pt-chart-wrap { display: flex; flex-direction: column; flex: 1; gap: var(--yy-space-1); min-width: 0; min-height: 0; }
 #tuning-page .pt-history { display: flex; gap: var(--yy-space-1); }
 #tuning-page .pt-history button { padding-inline: var(--yy-space-3); background: none; color: var(--yy-text-dim); }
@@ -153,6 +155,10 @@
 #tuning-page :is(.pt-compare, .pt-view-switch) button:hover { box-shadow: none; filter: none; translate: none; }
 #tuning-page :is(.pt-compare, .pt-view-switch) button:hover:not(:disabled, [aria-pressed="true"]) { color: var(--yy-text); }
 #tuning-page :is(.pt-compare, .pt-view-switch) button[aria-pressed="true"] { background: var(--yy-accent); color: var(--yy-accent-ink); }
+/* The solid color belongs to the switch for what you hear. The two rows of tabs only show which panel is open, so they are quieter, like the site's own menu. */
+#tuning-page .pt-view-switch { background: var(--yy-glass); }
+#tuning-page .pt-view-switch button { min-height: 44px; }
+#tuning-page .pt-view-switch button[aria-pressed="true"] { background: var(--yy-glass-strong); color: var(--yy-text); box-shadow: inset 0 0 0 1px var(--yy-line-strong); }
 #tuning-page .pt-compare button:disabled { opacity: 1; }
 #tuning-page .pt-compare button:disabled[aria-pressed="true"] { background: var(--yy-glass-strong); color: var(--yy-text); }
 #tuning-page .pt-view-switch span { margin-inline-start: var(--yy-space-1); opacity: .8; }
@@ -244,7 +250,7 @@
 #tuning-page .pt-filter-editors input { padding-inline: var(--yy-space-2); appearance: textfield; -moz-appearance: textfield; }
 #tuning-page .pt-filter-editors input::-webkit-inner-spin-button { display: none; }
 #tuning-page .pt-fx { display: grid; gap: 2px; }
-#tuning-page :is(.pt-fx-head, .pt-fx-row) { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.45fr) minmax(0, .95fr) minmax(0, .9fr) minmax(0, .75fr); gap: var(--yy-space-1); align-items: center; }
+#tuning-page :is(.pt-fx-head, .pt-fx-row) { display: grid; grid-template-columns: minmax(4.6rem, 1fr) minmax(6rem, 1.6fr) minmax(0, .8fr) minmax(0, .8fr) minmax(0, .6fr); gap: var(--yy-space-1); align-items: center; }
 #tuning-page .pt-fx-head { padding-inline: var(--yy-space-1); color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
 #tuning-page .pt-fx-head span:nth-child(n + 2) { padding-inline-start: var(--yy-space-2); }
 #tuning-page .pt-fx-row { padding: 3px var(--yy-space-1); border-radius: var(--yy-radius-sm); }
@@ -331,11 +337,21 @@
 #tuning-page .pt-instructions-header p { margin-top: var(--yy-space-1); color: var(--yy-text-dim); }
 #tuning-page .pt-instructions-header button { display: grid; place-items: center; flex: none; width: var(--yy-control); height: var(--yy-control); padding: 0; border: 0; border-radius: 50%; background: var(--yy-glass-strong); color: var(--yy-text); cursor: pointer; }
 #tuning-page .pt-guide { display: grid; gap: var(--yy-space-6); min-height: 0; padding: var(--yy-space-3) var(--yy-space-6) var(--yy-space-6); overflow-y: auto; overscroll-behavior: contain; }
-#tuning-page :is(.pt-guide-first, .pt-guide-examples) { display: grid; gap: var(--yy-space-3); }
-#tuning-page .pt-guide-first ol { display: grid; gap: var(--yy-space-2); padding-inline-start: 1.4rem; }
+#tuning-page .pt-guide-first { display: grid; gap: var(--yy-space-4); }
+#tuning-page .pt-guide-first ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: var(--yy-space-4) var(--yy-space-6); margin: 0; padding: 0; list-style: none; }
+#tuning-page .pt-guide-first li { display: flex; align-items: start; gap: var(--yy-space-3); }
+#tuning-page .pt-guide-step { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: color-mix(in srgb, var(--yy-accent) 20%, transparent); color: var(--yy-text); font-weight: 700; }
+#tuning-page .pt-guide-first li strong { display: flex; align-items: center; gap: var(--yy-space-2); min-height: 32px; font-size: var(--yy-text-md); }
+#tuning-page .pt-guide-first li strong svg { flex: none; color: var(--yy-accent); }
+#tuning-page .pt-guide-first li p { margin: 2px 0 0; }
 #tuning-page .pt-guide :is(li, p, dd) { color: var(--yy-text-dim); }
 #tuning-page .pt-guide :is(li, p) strong { color: var(--yy-text); }
-#tuning-page .pt-guide-examples > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--yy-space-2) var(--yy-space-6); }
+#tuning-page .pt-guide-examples { border-block: 1px solid var(--yy-line); }
+#tuning-page .pt-guide-examples > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--yy-space-3); min-height: 48px; padding-block: var(--yy-space-3); cursor: pointer; }
+#tuning-page .pt-guide-examples > summary span { color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
+#tuning-page .pt-guide-examples > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--yy-space-4) var(--yy-space-6); padding-block: 0 var(--yy-space-4); }
+#tuning-page .pt-guide-examples h4 { margin: 0 0 var(--yy-space-2); font-size: var(--yy-text-md); }
+#tuning-page .pt-guide-examples ol { display: grid; gap: var(--yy-space-1); margin: 0; padding-inline-start: 1.3rem; }
 #tuning-page .pt-guide-index { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--yy-space-2); }
 #tuning-page .pt-guide-index button { min-height: 40px; padding: 0 var(--yy-space-4); border: 0; border-radius: var(--yy-radius-sm); background: var(--yy-glass-strong); color: var(--yy-text); font: 600 var(--yy-text-sm) / 1 var(--yy-font); cursor: pointer; }
 #tuning-page .pt-guide-topics details { border-top: 1px solid var(--yy-line); scroll-margin-top: var(--yy-space-2); }
@@ -452,3 +468,24 @@ html[data-motion="reduced"] #tuning-page :is(.pt-tone-controls, .pt-filter-edito
 .pt-axis-actions input { width: 18px; height: 18px; accent-color: var(--yy-accent); }
 .pt-axis-actions button { min-height: 40px; padding: 0 var(--yy-space-4); border: 0; border-radius: var(--yy-radius-sm); background: var(--yy-glass-strong); color: var(--yy-text); font: 600 var(--yy-text-sm) / 1 var(--yy-font); cursor: pointer; }
 .pt-axis-panel :focus-visible { outline: 2px solid var(--yy-accent); outline-offset: 2px; }
+
+#tuning-page .pt-match-options-body { display: grid; gap: var(--yy-space-2); min-width: 0; }
+#tuning-page .pt-match-fit-field { display: grid; gap: var(--yy-space-1); max-width: 20rem; }
+#tuning-page .pt-match-fit-field select {
+  width: 100%; min-height: 42px; padding: 6px 10px;
+  border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-sm);
+  background: var(--yy-menu); color: var(--yy-text); color-scheme: inherit;
+}
+#tuning-page .pt-match-fit-field :is(option, optgroup) { background: var(--yy-menu); color: var(--yy-text); }
+#tuning-page .pt-match-fit-field select:focus-visible { outline: 2px solid var(--yy-accent); outline-offset: 2px; }
+#tuning-page .pt-match-fit-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+#tuning-page .pt-match-fit-table caption { text-align: left; color: var(--yy-text-dim); }
+#tuning-page .pt-match-fit-table :is(th, td) { padding: 6px 4px; text-align: right; vertical-align: top; border-block-end: 1px solid var(--workbench-line); overflow-wrap: anywhere; }
+#tuning-page .pt-match-fit-table th:first-child { width: 37%; text-align: left; }
+#tuning-page .pt-match-fit-table .is-selected { background: var(--workbench-soft); color: var(--workbench-blue-ink); }
+#tuning-page .pt-match-fit-table td { white-space: nowrap; }
+#tuning-page .pt-match-options-body dl > div + div { margin-top: var(--yy-space-2); }
+@media (max-width: 420px) {
+  #tuning-page .pt-match-fit-field select { font-size: 16px; }
+  #tuning-page .pt-match-fit-table { font-size: .75rem; }
+}

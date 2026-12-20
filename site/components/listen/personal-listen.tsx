@@ -1,6 +1,7 @@
 "use client";
 // Personal on the Listen screen. All behaviour comes from usePersonalSession, the same hook the old
 // /shootout/personal page uses; this file only draws it.
+import ShootoutSongList from "@/components/shootout-song-list";
 import { useEffect, useRef, useState } from "react";
 import { Headphones } from "lucide-react";
 import AutoEqCurveStatus from "@/components/autoeq-curve-status";
@@ -15,7 +16,6 @@ import PersonalThemePicker from "@/components/personal-theme-picker";
 import { download, downloadText, usePersonalSession } from "@/components/use-personal-session";
 import { navigateFresh } from "@/lib/browser-navigation";
 import { listeningPool } from "@/lib/music-catalog";
-import { musicDisplayTitle } from "@/lib/music-display";
 import { personalSharingSummary } from "@/lib/personal-contribution-status";
 import { type PersonalPlayback } from "@/lib/personal-playback";
 import { PERSONAL_KEY, exportPersonalRuns, usesJointFit, type PersonalMusic } from "@/lib/personal-shootout";
@@ -24,7 +24,6 @@ import { Button, Chip, Row, Select, Sheet, Switch } from "@/components/kit";
 import ListenDeck from "./listen-deck";
 import { Ballot, CommunityInvite, ListenFrame, SoundTiles, StageNote } from "./listen-parts";
 
-const songs = [...listeningPool].sort((a, b) => a.title.localeCompare(b.title));
 
 export default function PersonalListen() {
   const { damagedRuns, adminTesting, advance, communitySharing, submissionStatus, appearance, browseMeasurements, browseRequest, budget, builtInTargets, canChoose, changePassageRequirement, changePool, chooseMusic, choosePlayback, communityChanged, completed, confirmFinalists, consent, continueAfterChoice, currentFavorite, done, eligible, error, excludedRecordings, exploreMore, exportId, finalistReadiness, headphoneType, importMeasurement, includedRecordings, listenSide, listeningReminder, localOnly, localTargets, measurement, measurementId, measurements, music, musicChooserOpen, musicReady, notice, now, onMusicPlayback, pair, pairSources, pairToken, passageHistory, passageRequired, pauseAndReview, playback, playbackMeasurement, playbackReady, playbackTargets, player, pool, poolChoice, practice, ready, researchStatus, resultSources, results, resumeListening, reviewButton, reviewing, run, runs, safely, sampleRun, save, selectMeasurement, setBudget, setExportTargetId, setHeadphoneType, setListenSide, setMeasurements, setMusicChooserOpen, setNotice, setPractice, setUploadedSong, sharing, sharingChanged, shortlist, standings, start, startBlock, startedAt, starter, storageError, targets, targetsLoading, tested, toggleTarget, undoChoice, updateHeard, uploadMatchingPreset, uploadedSong, voteHold } = usePersonalSession();
@@ -55,14 +54,7 @@ export default function PersonalListen() {
         <option value="pool">Random library songs</option><option value="song">One library song</option><option value="playlist">My playlist</option><option value="upload">From my device</option>
       </Select>
     </Row>
-    {music.mode === "song" && <Row label="Song">
-      <Select aria-label="Song to keep" value={music.ids[0] || ""} onChange={event => chooseMusic({ mode: "song", ids: [event.target.value] })}>
-        {songs.map(track => <option key={track.url} value={track.url}>{musicDisplayTitle(track.title)} · {track.artist}</option>)}
-      </Select>
-    </Row>}
-    {music.mode === "playlist" && <div className="yy-picklist" role="group" aria-label={`Playlist songs, ${music.ids.length} chosen`}>
-      {songs.map(track => { const on = music.ids.includes(track.url); return <button type="button" key={track.url} aria-pressed={on} onClick={() => chooseMusic({ mode: "playlist", ids: on ? music.ids.filter(id => id !== track.url) : [...music.ids, track.url] })}>{musicDisplayTitle(track.title)}<small>{track.artist}</small></button>; })}
-    </div>}
+    {(music.mode === "song" || music.mode === "playlist") && <ShootoutSongList mode={music.mode} ids={music.ids} onChange={ids => chooseMusic({ mode: music.mode, ids })}/>}
     {music.mode === "upload" && <p className="yy-note">Start, then pick the file from the song name under the waveform. It stays on this device.</p>}
   </>;
 

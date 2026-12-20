@@ -265,7 +265,11 @@ const privateGate = {
       "/guides/iem-measurement/yinyang-eq-iem-711-measurement-guide-r04.pdf",
       "/guides/iem-measurement/yinyang-eq-iem-711-bench-checklist-r01.pdf",
     ];
-    const publicFitterScores = path === "/eq-fitting/eq-fitter-scores.csv" || path === "/eq-fitting/eq-fitter-web-scores.csv";
+    const publicFitterScores = path === "/eq-fitting/eq-fitter-scores.csv"
+      || path === "/eq-fitting/eq-fitter-web-scores.csv"
+      || path === "/eq-fitting/catalog-v1/index.json"
+      || path === "/eq-fitting/squig-live-vs-meow-scores.csv"
+      || /^\/eq-fitting\/catalog-v1\/cases\/[0-9a-f]{2}\.json$/.test(path);
     const publicLandingAsset = isPublicAsset(path) || publicFitterScores || approvedGuidePdfPaths.includes(path) || [
       "/guides/iem-measurement/akg-ig955-windows-mic-enhancements.png",
       "/guides/iem-measurement/fosi-im4-windows-exclusive.png",

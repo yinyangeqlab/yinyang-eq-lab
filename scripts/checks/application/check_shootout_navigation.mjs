@@ -77,7 +77,7 @@ has(kit, /\.yy-shortcuts a \{[^}]*text-decoration: none;/); has(kit, /\.yy-short
 // 3. Leaderboard views and My collection.
 const view = readFileSync('site/app/shootout/shootout-view.tsx', 'utf8');
 has(view, /<nav className="yy-segmented rankings-views" aria-label="Leaderboard views" ref=\{rankingsViews\}>/, 'leaderboard views use the Personal / Blind / Open treatment');
-for (const [id, label] of [['targets', 'Targets'], ['presets', 'EQ presets'], ['practice', 'Peak and Dip challenge']])
+for (const [id, label] of [['targets', 'Targets'], ['presets', 'EQ presets']])
   assert.ok(view.includes(`<Link href="/shootout?tab=rankings&view=${id}" scroll={false} aria-current={rankingsView === "${id}" ? "page" : undefined}>${label}</Link>`), `view ${id} keeps its URL and current state`);
 assert.ok(view.includes('useEffect(() => revealCurrent(rankingsViews.current), [rankingsView]);'), 'the current leaderboard view is revealed in a narrow row');
 assert.ok(!/PERSONAL_AREA_TABS\.map\(item=><button/.test(view) && !view.includes('onClick={()=>changeSection(item.section)}'), 'My collection has one set of real links (the You row), not history-replacing buttons');

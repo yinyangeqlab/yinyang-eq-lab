@@ -22,7 +22,9 @@ function Mark({ id }: { id: string }) {
  * The sound wheel. Drag toward a word to get more of it, or to a marked target to land on it. The marks are measured: each sits where bass, ear gain
  * and treble bring your starting sound closest to that target.
  */
-export default function PersonalToneMap({ bass, ear, treble, pins, startName, startMark, note, disabled, onChange, onBegin, onEnd }: ToneGains & {
+export default function PersonalToneMap({ bass, ear, treble, pins, startName, startMark, note, midName = "Ear gain", disabled, onChange, onBegin, onEnd }: ToneGains & {
+  /** What the upward part of the sound is called on this page. Guided tuning calls it Presence. */
+  midName?: string;
   pins: readonly TonePin[]; startName: string; startMark?: string; note?: ReactNode; disabled: boolean; onChange: (gains: ToneGains) => void; onBegin: () => void; onEnd: () => void;
 }) {
   const gains = { bass, ear, treble };
@@ -65,7 +67,7 @@ export default function PersonalToneMap({ bass, ear, treble, pins, startName, st
     <div className="pt-wheel-words" role="status"><strong>{words}</strong>
       <small>{at ? `Within about ${Math.max(.1, at.miss).toFixed(1)} dB of it on average` : atStart ? startName : near ? `Nearest: ${near.pin.name}` : ""}</small></div>
     <div className="pt-wheel-disc" role="slider" tabIndex={disabled ? -1 : 0} aria-disabled={disabled || undefined} aria-label="Sound wheel" aria-describedby="pt-wheel-help"
-      aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(1, reach) * 100)} aria-valuetext={`${words}. Bass ${db(bass)}, ear gain ${db(ear)}, treble ${db(treble)}`}
+      aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(1, reach) * 100)} aria-valuetext={`${words}. Bass ${db(bass)}, ${midName.toLowerCase()} ${db(ear)}, treble ${db(treble)}`}
       onKeyDown={keyDown} onKeyUp={onEnd} onBlur={() => { if (drag.current === null) onEnd(); }}
       onPointerDown={event => {
         if (disabled || !event.isPrimary || event.button > 0 || drag.current !== null) return;
@@ -85,10 +87,10 @@ export default function PersonalToneMap({ bass, ear, treble, pins, startName, st
       <button type="button" aria-pressed={atStart} disabled={disabled} title={`Back to ${startName}`} onClick={() => go(START)}><Mark id={startMark ?? "start"}/>{startMark ? startName : "Start"}</button>
       {pins.map(pin => <button key={pin.id} type="button" aria-pressed={at?.id === pin.id} disabled={disabled} title={`Bass ${db(pin.gains.bass)}, ear gain ${db(pin.gains.ear)}, treble ${db(pin.gains.treble)} from your starting sound`} onClick={() => go(pin.gains)}><Mark id={pin.id}/>{pin.name}</button>)}
     </div> : note && <p className="pt-wheel-note">{note}</p>}
-    <dl className="pt-wheel-gains" aria-hidden="true">{([["bass", "Bass", bass], ["ear", "Ear gain", ear], ["treble", "Treble", treble]] as const).map(([key, name, value]) => <div key={key} data-part={key}><dt>{name}</dt><dd>{db(value)}</dd></div>)}</dl>
+    <dl className="pt-wheel-gains" aria-hidden="true">{([["bass", "Bass", bass], ["ear", midName, ear], ["treble", "Treble", treble]] as const).map(([key, name, value]) => <div key={key} data-part={key}><dt>{name}</dt><dd>{db(value)}</dd></div>)}</dl>
     <label className="pt-wheel-lift"><span>Relaxed</span>
       <input type="range" aria-label="Relaxed to energetic" min={-LIFT_DB} max={LIFT_DB} step={.1} value={Math.max(-LIFT_DB, Math.min(LIFT_DB, mood))} disabled={disabled}
-        aria-valuetext={`Bass, ear gain and treble together ${db(mood)}`} title="Moves bass, ear gain and treble up or down together" className="pt-tone-slider-track" style={{ "--pt-at": `${50 + Math.max(-1, Math.min(1, mood / LIFT_DB)) * 50}%` } as CSSProperties}
+        aria-valuetext={`Bass, ${midName.toLowerCase()} and treble together ${db(mood)}`} title={`Moves bass, ${midName.toLowerCase()} and treble up or down together`} className="pt-tone-slider-track" style={{ "--pt-at": `${50 + Math.max(-1, Math.min(1, mood / LIFT_DB)) * 50}%` } as CSSProperties}
         onPointerDown={onBegin} onPointerUp={onEnd} onKeyDown={onBegin} onKeyUp={onEnd} onBlur={onEnd}
         onChange={event => {
           const next = Number(event.target.value), shift = next - mood, result = reach > 1 ? { bass: tenth(bass + shift), ear: tenth(ear + shift), treble: tenth(treble + shift) } : toneGainsAt(spot, next, pins);

@@ -20,6 +20,16 @@ assert.match(picker, /points: averageChannels\(leftPoints, rightPoints\)/, "The 
 assert.match(quick, /disabled=\{busy \|\| pairPending/, "An unfinished pair blocks Generate AutoEQ");
 assert.match(quick, /buildQuickQudelixExport/, "The Qudelix downloads share one fit and channel allocation");
 const editor = read("site/app/preference-tuning/editor.tsx");
+const options = read("site/components/channel-match-options.tsx");
+const exportControls = read("site/components/eq-export-controls.tsx");
+assert.doesNotMatch(quick, /ChannelMatchOptions|matchPriority/, "Quick AutoEQ stays automatic and has no Advanced ranking picker");
+assert.match(editor, /useState<ChannelMatchPriority>\("recommended"\)/);
+assert.match(editor, /<ChannelMatchOptions[^>]+priority=\{matchPriority\}/);
+assert.match(editor, /downloadChannelMatch\(activeMatch,[^\n]+deviceLimits\.channelBands, matchPriority\)/);
+assert.match(editor, /<EqExportControls[^>]+matchPriority=\{matchPriority\}/);
+assert.match(exportControls, /rankings\?\.choices\[matchPriority\]\.preset/);
+assert.match(options, /CHANNEL_MATCH_PRIORITIES/);
+assert.match(options, /<summary>Compare Channel Match fits<\/summary>/);
 assert.match(editor, /role="switch" aria-label="EQ" aria-checked=\{eqOn\}/, "Quick listening has one EQ toggle");
 assert.match(editor, /matchEnabled && \(!quick \|\| eqOn\) \? activeMatch/, "Quick EQ off also bypasses channel correction");
 assert.match(quick, /onRecordedDownload: onDownload/, "Downloads go through the editor's agreement and record");

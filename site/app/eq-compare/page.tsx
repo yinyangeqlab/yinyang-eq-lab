@@ -16,6 +16,8 @@ import { savedEqToBlindPreset, type EqPreset } from "@/lib/blind-eq";
 import { eqCurveSpan } from "@/lib/eq-curve";
 import EqCurve from "./eq-curve";
 import ComparePicker, { type Device, type Loaded, type Picker } from "./picker";
+import SongPicker from "./song-picker";
+import { useOwnMusic } from "@/lib/use-own-music";
 import { ComparisonAudio, original, type Side, type Song } from "./audio";
 import "./quick-compare.css";
 
@@ -48,6 +50,7 @@ export default function EqCompare() {
   const [slots, setSlots] = useState<[Loaded | null, Loaded | null]>([null, null]);
   const [order, setOrder] = useState<[Side, Side]>([0, 1]), [blind, setBlind] = useState(false);
   const [song, setSong] = useState<Song>(songs[0]), [lastLocal, setLastLocal] = useState<Song>();
+  const ownMusic = useOwnMusic();
   const [duration, setDuration] = useState(song.duration), [position, setPosition] = useState(0);
   const [wave, setWave] = useState<ReturnType<typeof curatedWaveform>>(null);
   const [picker, setPicker] = useState<Picker | null>(null), [error, setError] = useState("");
@@ -252,7 +255,8 @@ export default function EqCompare() {
     </div>
     {mismatch && <p role="status" className="quick-note">A loaded EQ was saved for a different headphone. You’re hearing its original filters on {device.name}.</p>}
     {error && <p role="alert" className="quick-error">{error}</p>}
-    {picker && <ComparePicker picker={picker} devices={devices} saved={saved} songs={lastLocal ? [lastLocal, ...songs] : songs} onClose={() => setPicker(null)} onSong={chooseSong}
+    {picker?.kind === "song" && <SongPicker songs={songs} own={ownMusic.own} song={song} onAdd={ownMusic.add} onSong={chooseSong} onClose={() => setPicker(null)}/>}
+    {picker && picker.kind !== "song" && <ComparePicker picker={picker} devices={devices} saved={saved} songs={lastLocal ? [lastLocal, ...songs] : songs} onClose={() => setPicker(null)} onSong={chooseSong}
       onEq={value => { if (picker.kind === "eq") choosePreset(picker.side, value); }}
       onDevice={next => { newSession(); setDevice(next); setUseCorrection(true); setPicker(null); }}
       onRemoveDevice={removed => { setDevices(current => current.filter(row => row.id !== removed.id)); if (device?.id === removed.id) { newSession(); setDevice(null); } }}/>}

@@ -1,0 +1,50 @@
+.peqdb-studio-entry { flex: 0 0 auto; }
+
+.peqdb-studio-result {
+  display: block;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: var(--yy-radius-sm, 8px);
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+.peqdb-studio-result:hover { background: var(--workbench-soft, var(--line)); }
+.peqdb-studio-result:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.peqdb-studio-result b, .peqdb-studio-result small { display: block; overflow-wrap: anywhere; }
+
+.peqdb-studio-file-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  padding-inline: 10px;
+}
+
+.peqdb-studio-file-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  color: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.peqdb-studio-file-links a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+.measurement-picker .headphone-search-results > .peqdb-studio-toggle[aria-pressed="true"],
+.quick-options > .peqdb-studio-toggle[aria-pressed="true"] {
+  background: var(--workbench-soft, var(--line));
+}
+
+.headphone-search-results .peqdb-studio-text-action, .measurement-picker .headphone-search-results p > button.peqdb-studio-text-action {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+}

@@ -10,6 +10,7 @@ import { fitAutoEqAsync } from "@/lib/autoeq-client";
 import type { PeqFilter } from "@/lib/autoeq";
 import type { ChannelMatch } from "@/lib/channel-balance";
 import { downloadLocalFile } from "@/lib/channel-match-export";
+import { CHANNEL_MATCH_WIDEBAND_REFERENCE_BANDS } from "@/lib/channel-match-ranking";
 import type { Point } from "@/lib/curves";
 import { candidateKey, fitsWithinBandLimit } from "@/lib/eq-recommendation";
 import { tuningResponsePlot } from "@/lib/eq-response";
@@ -17,7 +18,7 @@ import { FIT_BANDS, JOINT_FITTER, WEB_FIT_CANDIDATE_COUNT, fitterLabel, isPeqdbM
 import { graphColor } from "@/lib/graph-theme";
 import type { HeadphoneMeasurement } from "@/lib/measurement";
 import { PERSONAL_AREA_TITLE } from "@/lib/personal-area";
-import { buildQuickQudelixExport, EXPORT_DESTINATIONS, supportsContents, type EqExportFile, type ExportDestination, type QudelixModel } from "@/lib/platform-eq-export";
+import { buildQuickQudelixExport, EXPORT_DESTINATIONS, MAX_STACKED_EXTRA_ATTENUATION_DB, supportsContents, type EqExportFile, type ExportDestination, type QudelixModel } from "@/lib/platform-eq-export";
 import { levelMatchedExportFit, type FinalizedVariant } from "@/lib/preference-finalize";
 import { FIRST_TARGET_ID } from "@/lib/tuning-target-options";
 import { quickPlusLimits, type EqDeviceLimits } from "@/lib/use-generated-eq-results";
@@ -174,6 +175,7 @@ function QuickSave({ fit, qudelix, onDevice, result, onSave, onDownload, disclos
       {!qudelix.score && <p className="qa-note">Use these files in <strong>YYEQ 5K</strong> for your Qudelix. For system-wide Android EQ, choose <strong>YYEQ PhoneEQ</strong> above.</p>}
       {qudelix.fit && qudelix.fit !== fit && <p className="qa-note">This export uses the best compatible {qudelix.fit.filters.length}-band fit for the selected model{qudelix.matchFile ? " with room for Channel Match" : ""}.</p>}
     </>}
+    {qudelix?.capGainRecoveredDb !== undefined && <p className="qa-note" role="status">{MAX_STACKED_EXTRA_ATTENUATION_DB} dB cap applied. Recovered {qudelix.capGainRecoveredDb.toFixed(2)} dB of gain in the combined export.</p>}
     <div className="qa-actions">
       <button type="button" className="pt-btn pt-primary" disabled={!!eqIssue} onClick={downloadEq}><Download size={18} aria-hidden="true"/>Download EQ</button>
       <button type="button" className="pt-btn" disabled={!!matchIssue} aria-describedby={`${id}-match`} onClick={downloadMatch}><Download size={18} aria-hidden="true"/>Download Channel Match</button>
@@ -236,8 +238,9 @@ export default function QuickAutoEq({ ready, headphones, targetId, busy, progres
   const previewed = preview?.measurement === measurement && preview?.target === target ? preview : null;
   const { variants, raw, target: goal, limits: savedLimits, match } = result ?? {};
   const [device, setDevice] = useState<QudelixModel>();
-  const limits = device === "5k-plus" && savedLimits && match && match.channelMatchMode !== "custom"
-    ? quickPlusLimits(savedLimits) : savedLimits;
+  const automaticMatch = !!match && match.channelMatchMode !== "custom";
+  const limits = useMemo(() => device === "5k-plus" && savedLimits && automaticMatch
+    ? quickPlusLimits(savedLimits) : savedLimits, [device, savedLimits, automaticMatch]);
   const ranked = useMemo(() => variants && raw && goal && limits && rankQuickFits(variants, raw, goal, limits.mainBands),
     [variants, raw, goal, limits]);
   const [manualKey, setManualKey] = useState<string>();
@@ -274,10 +277,14 @@ export default function QuickAutoEq({ ready, headphones, targetId, busy, progres
           <p className="qa-fit" role="status">
             <strong>{manual ? "Your pick" : qudelix?.balancePreferred ? "Better channel balance" : score ? "Best 5K Plus fit" : "Best fit"}</strong> ·{" "}
             {score ? <>{chosen.filters.length} Main + {score.count} Channel Match filters per ear.{" "}
-              <b>{score.rms.toFixed(2)} dB</b> from target · {score.mismatch.toFixed(2)} dB between ears.</>
+              <b>{score.rms.toFixed(2)} dB</b> from target.</>
               : <>{fitterLabel(chosen)}. Typical distance from the target: {before.toFixed(1)} dB before, <b>{chosen.rms.toFixed(2)} dB with AutoEQ</b>.</>}
             {manual && <> <button type="button" className="pt-link-button" onClick={() => setManualKey(undefined)}>Back to best fit</button></>}
           </p>
+          {qudelix?.matchRms && <div className="qa-note" role="status">
+            <div><strong>Channel Match RMS</strong> · {qudelix.matchRms.recommended.toFixed(3)} dB · 100 Hz–10 kHz · used by Recommended</div>
+            <div><strong>Wideband L/R RMS</strong> · {qudelix.matchRms.wideband.toFixed(2)} dB · 20 Hz–20 kHz, weighted · Recommended guard above {CHANNEL_MATCH_WIDEBAND_REFERENCE_BANDS} bands</div>
+          </div>}
           <QuickSave key={result.match ? "match" : "main"} fit={chosen} qudelix={qudelix} onDevice={setDevice} result={result} onSave={onSave} onDownload={onDownload} disclosure={disclosure}/>
           <OtherFits fits={ranked.fits} best={ranked.best} chosen={chosen} limit={limits.mainBands} onPick={fit => setManualKey(candidateKey(fit))}/>
           <Link href={advancedHref} prefetch={false} className="pt-btn qa-adjust"><SlidersHorizontal size={16} aria-hidden="true"/>Adjust to my taste in Advanced tuning</Link>

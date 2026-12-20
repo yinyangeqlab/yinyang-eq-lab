@@ -20,10 +20,11 @@ function load(filename) {
   return loadedModule.exports;
 }
 
-const { buildPlatformEq, buildQuickQudelixExport, exportPeakDb, platformEqIssue, recordedEqFormat } = load("site/lib/platform-eq-export.ts");
+const { buildPlatformEq, buildQuickQudelixExport, exportPeakDb, platformEqIssue, recommendStackedChannelMatch, recordedEqFormat } = load("site/lib/platform-eq-export.ts");
 const { response } = load("site/lib/autoeq.ts");
-const { channelMatchIirPreset, channelMatchIirText } = load("site/lib/channel-match-export.ts");
-const { parseChannelMatchPreset } = load("site/lib/peq-preset.ts");
+const { channelMatchIirPreset, channelMatchIirRankings, channelMatchIirText } = load("site/lib/channel-match-export.ts");
+const { selectChannelMatchCandidates } = load("site/lib/channel-match-ranking.ts");
+const { parseChannelMatchPreset, presetResponse } = load("site/lib/peq-preset.ts");
 const pk = (hz, gain, q) => ({ type: "PK", hz, gain, q });
 const fit = {
   filters: [pk(120.375, 2.7, 0.91), { type: "LSC", hz: 62, gain: 2.35, q: 0.63 }],
@@ -129,6 +130,97 @@ assert.ok(automatic.channels[0].filters.length > 0);
 assert.notEqual(automatic.channels[0].preampDb, automatic.channels[1].preampDb);
 assert.equal(automatic.channels[0].filters[0].gain, -automatic.channels[1].filters[0].gain);
 
+// Compare the written filters against the measurements independently of the ranking score.
+const scoringPoints = Array.from({ length: 161 }, (_, i) => {
+  const hz = 100 * 100 ** (i / 160);
+  return [hz, 0.35 + 2 * response(hz, pk(530, 2.2, 1.15)) - 2 * response(hz, pk(6700, 1.8, 4.2))];
+});
+const rankedMatch = { leftPoints: scoringPoints.map(([hz]) => [hz, 0]), rightPoints: scoringPoints };
+const { beforeRms, choices } = channelMatchIirRankings(rankedMatch, 3);
+const { recommended, lowestRms, lowestPeak, lowestCombined } = choices;
+assert.ok(recommended.rms <= Math.min(lowestRms.rms + 0.05, lowestRms.rms + (beforeRms - lowestRms.rms) * 0.05) + 1e-8);
+assert.ok(lowestRms.rms < lowestPeak.rms && lowestPeak.peak < lowestRms.peak, "Accuracy and boost rankings can select different filters");
+assert.ok(lowestCombined.combined <= Math.min(recommended.combined, lowestRms.combined, lowestPeak.combined) + 1e-8);
+assert.deepEqual(channelMatchIirPreset(rankedMatch, 3), recommended.preset, "The automatic default is the guarded recommendation");
+for (const [priority, fit] of Object.entries(choices)) {
+  const exported = parseChannelMatchPreset(channelMatchIirText(rankedMatch, 3, priority));
+  const actual = Math.sqrt(scoringPoints.reduce((sum, [hz, measured]) =>
+    sum + (measured + presetResponse(hz, exported, 1, 48000) - presetResponse(hz, exported, 0, 48000)) ** 2, 0) / scoringPoints.length);
+  equal(actual, fit.rms, 1e-7);
+  assert.deepEqual(exported, fit.preset);
+  assert.ok(exported.channels.every(channel => channel.filters.length <= 3));
+  assert.ok(exportPeakDb(undefined, exported.channels) <= -1.4 + 1e-7);
+}
+const tradeoffFixture = scale => {
+  const rightPoints = Array.from({ length: 241 }, (_, i) => {
+    const hz = 20 * 1000 ** (i / 240);
+    return [hz, scale * (0.3 + 2 * response(hz, pk(540, 2.2, 1.15)) - 2 * response(hz, pk(6700, 1.8, 4.2)))];
+  });
+  return channelMatchIirRankings({ leftPoints: rightPoints.map(([hz]) => [hz, 0]), rightPoints }, 3);
+};
+const smallSaving = tradeoffFixture(1);
+assert.equal(smallSaving.choices.recommended, smallSaving.choices.lowestRms,
+  "Keep the most accurate preset when the eligible boost reduction is only about 0.1 dB");
+const candidateScore = (rms, peak) => ({ rms, peak, bands: 3, combined: rms + 0.25 * peak });
+const accuracy = candidateScore(0.2, 3);
+const off = candidateScore(1.6, 0);
+const smallHeadroomGain = candidateScore(0.21, 1.51);
+const majorHeadroomGain = candidateScore(0.24, 1.5);
+const tooMuchMismatch = candidateScore(0.251, 0.2);
+assert.equal(selectChannelMatchCandidates([accuracy, smallHeadroomGain], off).choices.recommended, accuracy,
+  "Give up accuracy only at the minimum headroom saving or better");
+assert.equal(selectChannelMatchCandidates([accuracy, majorHeadroomGain, tooMuchMismatch], off).choices.recommended, majorHeadroomGain,
+  "A large headroom gain can justify a very small loss of accuracy");
+assert.equal(selectChannelMatchCandidates([accuracy, majorHeadroomGain], candidateScore(0.5, 0)).choices.recommended, accuracy,
+  "A large headroom gain still must preserve 95% of the improvement over EQ off");
+
+const trebleCandidate = (rms, gain) => ({
+  ...candidateScore(rms, gain),
+  preset: { channels: [1, -1].map(side => ({ preampDb: -gain - 0.5, filters: [pk(13000, side * gain, 3)] })) },
+});
+const closestStack = trebleCandidate(0.10, 7);
+const slightTrade = trebleCandidate(0.11, 1);
+const worseTrade = trebleCandidate(0.14, 0);
+const stackRankings = {
+  beforeRms: 0.15,
+  choices: { recommended: closestStack },
+  stackCandidates: [closestStack, slightTrade, worseTrade],
+  refineStack: () => [],
+};
+const stackSelection = { destination: "qudelix", contents: "both", model: "5k-plus", mainLimit: 10 };
+const selectStacked = filter => recommendStackedChannelMatch(stackRankings, {
+  ...stackSelection, fit: { ...fit, filters: [filter], preamp: -10 },
+});
+assert.equal(selectStacked(pk(13000, 9, 3)), slightTrade,
+  "Recover several dB where the two stages boost the same region, within the absolute accuracy window");
+assert.equal(selectStacked(pk(160, 9, 3)), closestStack,
+  "Keep the closest match where the same standalone boost reduction adds negligible stacked headroom");
+
+const withinCap = trebleCandidate(0.125, 2);
+const overCap = trebleCandidate(0.123, 2.1);
+const capReference = {
+  choices: { recommended: worseTrade },
+  stackCandidates: [worseTrade, withinCap, overCap],
+  refineStack: () => [],
+};
+const capRankings = {
+  ...stackRankings,
+  stackCandidates: [closestStack],
+  attenuationReference: () => capReference,
+};
+const overlappingMain = { ...stackSelection, fit: { ...fit, filters: [pk(13000, 9, 3)], preamp: -10 } };
+assert.equal(recommendStackedChannelMatch(capRankings, overlappingMain), withinCap,
+  "Allow a fit at the 2 dB stacked limit while rejecting a closer fit over the limit");
+const separateMain = { ...stackSelection, fit: { ...fit, filters: [pk(160, 9, 3)], preamp: -10 } };
+assert.equal(recommendStackedChannelMatch(capRankings, separateMain), closestStack,
+  "Keep the closest match when its boost does not consume more than 2 dB of stacked gain");
+
+const alreadyMatched = channelMatchIirRankings({ leftPoints: points, rightPoints: points }, 3);
+assert.equal(alreadyMatched.choices.recommended.rms, 0);
+assert.ok(alreadyMatched.choices.recommended.preset.channels.every(channel => channel.preampDb === 0 && !channel.filters.length));
+assert.deepEqual(channelMatchIirPreset(custom, 10, "lowestCombined"), match, "Ranking keeps the exact uploaded settings");
+
+
 const highShelf = { type: "HSC", hz: 19900, gain: 12, q: 0.707106 };
 const boost = { filters: [highShelf], preamp: -1 };
 const boosted = build("equalizerapo", "both", { fit: { ...fit, ...boost } });
@@ -232,6 +324,8 @@ const autoPair = buildQuickQudelixExport({ ...quickSettings, match: {
 } });
 assert.equal(autoPair.matchIssue, undefined, "An automatic match uses the device limit even with a website limit of 32");
 assert.ok(autoPair.matchFile.text.match(/Filter \d+: ON/g).length > 0);
+assert.ok(Number.isFinite(autoPair.matchRms.recommended) && Number.isFinite(autoPair.matchRms.wideband),
+  "Automatic paired exports report both channel mismatch scores even without a Main EQ target score");
 
 // Main EQ and automatic Channel Match share a budget. Check the rounded *pair*, not just the displayed Main score.
 const flatTarget = Array.from({ length: 241 }, (_, i) => [20 * 1000 ** (i / 240), 0]);
@@ -255,6 +349,26 @@ const simpleGap = hz => response(hz, pk(160, 3, 1.2));
 const simple = paired(simpleGap);
 assert.equal(simple.fit, common20, "Spend spare slots on Main when only a simple channel correction is needed");
 assert.ok(simple.score.count > 0 && simple.score.count <= 10);
+assert.equal(simple.matchRms.wideband, simple.score.mismatch, "The wideband readout uses the existing paired mismatch score");
+assert.ok(Number.isFinite(simple.matchRms.recommended));
+const expectedSimple = channelMatchIirPreset({
+  leftPoints: flatTarget.map(([hz]) => [hz, -response(hz, common30.filters[0]) + simpleGap(hz)]),
+  rightPoints: flatTarget.map(([hz]) => [hz, -response(hz, common30.filters[0]) - simpleGap(hz)]),
+}, 10, "recommended", true);
+const writtenSimple = parseChannelMatchPreset(simple.matchFile.text.replace(/^TYPE: PEQ\s*/, ""));
+for (const side of [0, 1]) {
+  const actual = writtenSimple.channels[side].filters.slice(10);
+  const wanted = expectedSimple.channels[side].filters;
+  assert.equal(actual.length, wanted.length);
+  actual.forEach((filter, index) => {
+    assert.equal(filter.hz, wanted[index].hz);
+    equal(filter.gain, wanted[index].gain);
+    equal(filter.q, wanted[index].q, 1e-8);
+  });
+}
+equal(writtenSimple.channels[0].preampDb - writtenSimple.channels[1].preampDb,
+  expectedSimple.channels[0].preampDb - expectedSimple.channels[1].preampDb);
+
 const smallTrebleGap = hz => response(hz, pk(8000, 0.15, 1));
 const bestTarget = paired(smallTrebleGap, { ranked: [common30] });
 const closeTarget = candidate(20, 4.8);

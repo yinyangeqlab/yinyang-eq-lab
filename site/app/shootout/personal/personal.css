@@ -317,3 +317,7 @@
 .personal-choice-review .personal-actions { margin-top: 12px; }
 .personal-curve-caption .personal-appearance { flex-basis: 100%; }
 .personal-contender > span { min-width: 0; overflow-wrap: anywhere; }
+
+/* The shared music list takes the full width of the music settings. */
+.personal-shootout .personal-music-settings .personal-music-list{flex:1 1 100%;min-width:0}
+.personal-shootout .personal-music-settings:has(.personal-music-list) .personal-music-fields{flex:1 1 100%}

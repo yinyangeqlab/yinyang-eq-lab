@@ -38,10 +38,12 @@ export default function NightScene({ hero, moving, covered, showFlights, audio }
       // The details open above the player's heading; the waterline keeps to where the closed player starts.
       const above = (head.getBoundingClientRect().top - top) / zoom - Number.parseFloat(getComputedStyle(player).paddingTop);
       const room = above - below, phone = width < 700;
-      const radius = Math.max(40, Math.min(room * .335, width * (phone ? .2 : .16), Math.max(158, height * .2)));
+      // Large and far away: the yin-yang stands behind the mountains, with its foot below the waterline.
+      const radius = 1.3 * Math.max(40, Math.min(room * .335, width * (phone ? .2 : .16), Math.max(158, height * .2)));
       const horizon = Math.min(height - 40, above - room * .13);
-      const rise = Math.min(horizon * .70, width * (phone ? .44 : .36));
-      return { width, height, horizon, cx: width / 2, cy: horizon - radius * .93, radius, rise, ratio: (window.devicePixelRatio || 1) * zoom };
+      // Low enough that the skyline stays a rolling curve on a narrow screen.
+      const rise = Math.min(horizon * .70, width * .29);
+      return { width, height, horizon, cx: width / 2, cy: horizon - radius * .7, radius, rise, ratio: (window.devicePixelRatio || 1) * zoom };
     };
     const fail = () => { container.dataset.state = "still"; setPlace(null); };
     const scene = createNightScene(surface, {

@@ -112,14 +112,17 @@ firstClick.onClose();
 assert.equal(doubleClick.requests.length,2,'Concurrent preset clicks issue one write');
 assert.equal(doubleClick.destinations.length,0,'Cancel waits for the first write');
 // The short agreement sheet: one Agree records the comparison and both Personal sharing notices together,
-// site activity is never preselected, song details start off, and leaving it saves nothing.
+// site activity and song details start off and are optional, Not now explains what stays off before closing,
+// and leaving it saves nothing.
 const sheet=readFileSync('site/components/consent-sheet.tsx','utf8'),editor=readFileSync('site/components/data-choices-editor.tsx','utf8'),prompt=readFileSync('site/components/use-consent-prompt.tsx','utf8');
-assert.match(sheet,/useState<"" \| "yes" \| "no">\(""\)/,'Site activity starts with neither Yes nor No chosen');
+assert.match(sheet,/const \[activity, setActivity\] = useState\(false\)/,'Site activity starts off');
 assert.match(sheet,/const \[music, setMusic\] = useState\(false\)/,'Song details start off');
-assert.match(sheet,/disabled=\{!saved \|\| busy \|\| locked \|\| activity === ""\}/,'Agree waits for the activity answer');
+assert.match(sheet,/disabled=\{!saved \|\| busy \|\| locked\}/,'Agree needs no extra answer once choices load');
 assert.match(sheet,/participationChoiceBody\(\{ submit: true, shareMusic: music, activityMonitoring: monitoring, personalResearch: !test, community: !test \}\)/,'Agree saves exactly the shown choices; sync and studies are not sent');
 assert.equal((sheet.match(/method: "PATCH"/g)||[]).length,2,'Only Agree and Share write');
-assert.match(sheet,/<Button weight="quiet" disabled=\{busy\} onClick=\{onClose\}>Not now<\/Button>/,'Not now closes without saving');
+assert.match(sheet,/<Button weight="quiet" disabled=\{busy\} onClick=\{\(\) => setStep\("confirm"\)\}>Not now<\/Button>/,'The first Not now shows what stays off');
+assert.match(sheet,/<Button weight="quiet" onClick=\{onClose\}>Not now<\/Button>/,'The confirming Not now closes without saving');
+assert.match(sheet,/onClick=\{\(\) => setStep\("agree"\)\}>Go back<\/Button>/,'Go back returns to the agreement');
 assert.match(sheet,/if \(saved && hasAgreed\(saved\)\) return <DataChoicesEditor forceReview/,'People who already agreed review the full editor');
 assert.match(sheet,/\(data\.personalResearchEnabled && data\.communityEnabled\)\) return false/,'The one-time Personal question is only for participants not sharing both Personal uses');
 assert.match(sheet,/action: "share-personal", personalResearchAcknowledged: true, personalResearchNoticeVersion: PERSONAL_RESEARCH_NOTICE_VERSION, communityAcknowledged: true, communityNoticeVersion: COMMUNITY_NOTICE_VERSION/,'Share acknowledges each Personal notice explicitly, in one request');
@@ -151,8 +154,25 @@ console.log('PASS short agreement sheet rules, direct presets save their exact c
  assert.doesNotMatch(agreement.body,/research and rankings/,'Personal choices are not described as feeding rankings');
  assert.match(personalAsk.body,/Earlier Personal tests are not sent for research\./,'Share limits the statement about earlier tests to research');
  assert.doesNotMatch(personalAsk.body,/stay on this device/,'Private Sync can copy earlier tests, so the prompt makes no device-only promise');
+ assert.match(agreement.title,/Before we begin/);assert.match(agreement.body,/Please read carefully\./);assert.match(agreement.body,/Why we ask:/,'Agree explains why agreement is needed');
+ assert.match(agreement.body,/Optional extras, off unless you turn them on/);
+ // Not now: the same sheet on its confirm step lists what stays off and repeats the reason.
+ react.useState=initial=>[initial==='agree'?'confirm':initial,()=>{}];
+ const confirm=shown(sheetModule.default({onClose(){},onSaved(){}}));react.useState=initial=>[initial,()=>{}];
+ assert.equal(confirm.title,'Are you sure?');assert.match(confirm.buttons,/Not now.*Go back/);
+ for(const lost of [/Blind, Open or Personal tests/,/Rate songs/])assert.match(confirm.body,lost,'Not now names what stays off');
+ assert.match(confirm.body,/tune and download EQs/,'EQ downloads stay available without agreement');
+ assert.match(confirm.body,/Why:.*only keep those records with your permission/,'Not now explains why');assert.match(confirm.body,/Nothing is saved if you leave/);
  console.log('PASS both short prompts show private research, Community use and its public group summaries before Agree or Share. Synthetic render only.');
 }
+
+// EQ viewing and downloads never wait for the agreement, and are recorded only for listeners who already agreed.
+{const tuning=readFileSync('site/app/preference-tuning/editor.tsx','utf8'),runs=readFileSync('site/components/eq-run-exports.tsx','utf8');
+ for(const [name,src] of [['Tuning',tuning],['Shootout results',runs]]){assert.doesNotMatch(src,/useConsentPrompt|consent\.ask/,name+' EQ actions never open the agreement');assert.match(src,/!localAutoEq\s*&&\s*await sharingAgreed\(\)/,name+' records only after a confirmed agreement');}
+ assert.match(tuning,/if\(!adminTestOnly && record\)\{\s*const response = await fetch\("\/api\/preference-exports"/,'Tuning posts the export only when recorded');
+ assert.match(runs,/if\(!test&&record\)\{const response=await fetch\("\/api\/preference-exports"/,'Shootout results post the export only when recorded');
+ assert.match(prompt,/return response\.ok && consentAccepted\(/,'An unknown agreement counts as not agreed');
+ console.log('PASS EQ viewing and downloads need no agreement and are recorded only for listeners who already agreed. Source check only.');}
 
 // Share sends one request for both Personal uses, and the one-time question reads both saved values.
 {

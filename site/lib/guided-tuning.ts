@@ -2,7 +2,11 @@ import type { Point } from "./curves";
 import { validFitter, type FitterSettings } from "./fitter-settings";
 import { presetFilterResponse, type PresetFilter } from "./peq-preset";
 
-export const GUIDED_PROTOCOL = "guided-three-bands-1";
+/** Runs tuned on the sound wheel screen. */
+export const GUIDED_PROTOCOL = "guided-sound-wheel-1";
+/** Runs tuned one band at a time, the method before the sound wheel screen. Saved runs keep this name until they are tuned again. */
+export const GUIDED_BANDS_PROTOCOL = "guided-three-bands-1";
+export type GuidedProtocol = typeof GUIDED_PROTOCOL | typeof GUIDED_BANDS_PROTOCOL;
 export const DRAFT_KEY = "guided-tuning-three-bands-v1";
 export const LEGACY_DRAFT_KEY = "guided-tuning-draft-v1";
 export const BLIND_ROUNDS = 5;
@@ -68,7 +72,7 @@ export function blindTally(rounds: readonly BlindRound[]) {
   return { tuned: count("tuned"), start: count("start"), none: count("none") };
 }
 export type GuidedDraft = {
-  protocol: typeof GUIDED_PROTOCOL; baseline: Baseline; sound: Sound; bands: Bands; answers: Answers;
+  protocol: GuidedProtocol; baseline: Baseline; sound: Sound; bands: Bands; answers: Answers;
   index: number; pass: 1 | 2; stage: "tune" | "review" | "compare" | "result";
   /** First-pass settings stay available while refining. */
   first?: Bands; blind?: BlindOutcome; chosen?: "tuned" | "start"; savedId?: string;
@@ -104,7 +108,7 @@ export function parseDraft(text: string | null): GuidedDraft | null {
   if (!text || text.length > 100000) return null;
   try {
     const d: GuidedDraft = JSON.parse(text), s = d.sound;
-    if (d.protocol !== GUIDED_PROTOCOL || !validBaseline(d.baseline) || !s || !(s.kind === "noise" ? Number.isInteger(s.seed) && s.seed > 0 && s.seed <= 0xffffffff :
+    if ((d.protocol !== GUIDED_PROTOCOL && d.protocol !== GUIDED_BANDS_PROTOCOL) || !validBaseline(d.baseline) || !s || !(s.kind === "noise" ? Number.isInteger(s.seed) && s.seed > 0 && s.seed <= 0xffffffff :
       (s.kind === "file" || s.kind === "track") && validText(s.name, 255) && /^[a-f0-9]{64}$/.test(s.digest) && (s.kind !== "track" || validText(s.trackKey, 500)))) return null;
     if (!validBandSet(d.bands) || (d.first && !validBandSet(d.first)) || !Array.isArray(d.answers) || d.answers.length !== 3 ||
       !d.answers.every(a => ["unjudged","kept","skipped"].includes(a)) || !Number.isInteger(d.index) || d.index < 0 || d.index > 2 || (d.pass !== 1 && d.pass !== 2) ||
@@ -124,8 +128,8 @@ export function legacyGains(text: string | null): Record<string, number> | null 
     return keys.every(k => Number.isFinite(d.gains[k]) && Math.abs(d.gains[k]) <= 9) ? Object.fromEntries(keys.map(k => [k, d.gains[k]])) : null;
   } catch { return null; }
 }
-export function exactEqText(filters: readonly PresetFilter[], preamp: number, name: string) {
-  const header = ["# " + name.replace(/[\r\n]/g, " "), "# " + GUIDED_PROTOCOL, "Preamp: " + preamp.toFixed(1) + " dB"];
+export function exactEqText(filters: readonly PresetFilter[], preamp: number, name: string, protocol: GuidedProtocol = GUIDED_PROTOCOL) {
+  const header = ["# " + name.replace(/[\r\n]/g, " "), "# " + protocol, "Preamp: " + preamp.toFixed(1) + " dB"];
   return header.concat(filters.map((f, i) => [
     "Filter " + (i + 1) + ": ON", f.type, "Fc", f.hz, "Hz Gain", f.gain, "dB Q", f.q,
   ].join(" "))).join("\n") + "\n";

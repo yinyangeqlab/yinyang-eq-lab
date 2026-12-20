@@ -6,6 +6,8 @@ export type CatalogMeasurement = {
   path: string;
   name: string;
   source: string;
+  /** The catalog that supplied the entry, distinct from the original measurement source. */
+  catalogProvider?: string;
   type: "ie" | "oe";
   rig?: string | null;
   sha: string;
@@ -13,6 +15,19 @@ export type CatalogMeasurement = {
   leftPath?: string;
   rightPath?: string;
 };
+
+/** Keep the credited measurement source separate from the catalog that indexes it. */
+export function catalogSourceLabel(entry: Pick<CatalogMeasurement, "source" | "catalogProvider">) {
+  return entry.catalogProvider && entry.catalogProvider !== entry.source
+    ? `${entry.source} (via ${entry.catalogProvider})`
+    : entry.source;
+}
+
+export function catalogSearchFields(entry: CatalogMeasurement) {
+  return [entry.name, entry.source, entry.rig ?? "", entry.catalogProvider ?? ""];
+}
+
+export const CATALOG_MEASUREMENT_NOTICE = "Credit belongs to the listed measurement sources. Third-party measurements may be inaccurate or vary by fit, unit and test equipment. Use the resulting EQ as a starting point, not an exact correction.";
 
 export function catalogCsvUrl(entry: CatalogMeasurement) {
   const repository = entry.repository ?? "jaakkopasanen/AutoEq";
@@ -52,7 +67,7 @@ export async function importCatalogEntry(entry: CatalogMeasurement): Promise<Hea
   const url = catalogCsvUrl(entry);
   if (!entry.leftPath || !entry.rightPath) {
     const points = await fetchPublicCurve(url);
-    return { ...publicMeasurement(`${entry.name} · ${entry.source}`, entry.type, entry.rig, url, points, entry.source),
+    return { ...publicMeasurement(`${entry.name} · ${entry.source}`, entry.type, entry.rig, url, points, catalogSourceLabel(entry)),
       device: entry.name.slice(0, 120), responseFileName: entry.path.split("/").pop() };
   }
   const rightUrl = catalogCsvUrl({ ...entry, path: entry.rightPath });
@@ -61,7 +76,7 @@ export async function importCatalogEntry(entry: CatalogMeasurement): Promise<Hea
   const leftPoints = leftRaw.map(([hz, db]) => [hz, +(db - leftLevelDb).toFixed(4)] as Point);
   const rightPoints = rightRaw.map(([hz, db]) => [hz, +(db - rightLevelDb).toFixed(4)] as Point);
   return { ...publicMeasurement(`${entry.name} · ${entry.source}`, entry.type, entry.rig, url,
-      averageChannels(leftPoints, rightPoints), entry.source), device: entry.name.slice(0, 120),
+      averageChannels(leftPoints, rightPoints), catalogSourceLabel(entry)), device: entry.name.slice(0, 120),
     leftPoints, rightPoints, leftLevelDb, rightLevelDb,
     leftFileName: entry.leftPath.split("/").pop(), rightFileName: entry.rightPath.split("/").pop(),
     singlePoints: undefined };

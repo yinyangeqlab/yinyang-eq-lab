@@ -3,7 +3,7 @@ import { PERSONAL_AREA_TITLE } from "@/lib/personal-area";
 import { graphColor } from "@/lib/graph-theme";
 import { shortcutDecision } from "@/lib/playback-shortcuts";
 import { usePlaybackShortcutContext } from "@/lib/use-playback-shortcut-context";
-import { useConsentPrompt } from "@/components/use-consent-prompt";
+import { sharingAgreed } from "@/components/use-consent-prompt";
 import { useSiteHelpActions, type BassCutApproval, type BassCutReceipt, type BassCutRequest } from "@/components/site-help-actions";
 import "@/components/alpha-audio-workbench.css";
 import { TargetCurveDownloads } from "@/components/target-curve-downloads";
@@ -33,6 +33,8 @@ import type { AutoEqFit } from "@/lib/autoeq-fit";
 import { replaceEqStage, safeGain, watchAudioInterruptions, type EqStage } from "@/lib/eq-playback";
 import { peakBoost, type FinalizedVariant } from "@/lib/preference-finalize";
 import { candidateKey } from "@/lib/eq-recommendation";
+import ChannelMatchOptions from "@/components/channel-match-options";
+import type { ChannelMatchPriority } from "@/lib/channel-match-ranking";
 import EqExportControls, { channelMatchSource } from "@/components/eq-export-controls";
 import type { HeadphoneMeasurement } from "@/lib/measurement";
 import HeadphonePicker, { type CatalogMeasurement } from "@/components/headphone-picker";
@@ -44,6 +46,7 @@ import { PlaybackTime, playbackClock } from "@/components/playback-transport";
 import { measurementResponsePoints, tuningResponsePlot } from "@/lib/eq-response";
 import { channelMatchWav, downloadLocalFile, downloadChannelMatch } from "@/lib/channel-match-export";
 import MusicTrackPicker from "@/components/music-track-picker";
+import TuningMusicList from "./tuning-music-list";
 import QuickAutoEq, { rankQuickFits } from "./quick-autoeq";
 import { BANDS, MAX_VIEW_HZ, SHORT_REGION } from "./regions";
 import PlaybackEdgeToggle from "@/components/playback-edge-toggle";
@@ -745,7 +748,6 @@ function RouteWatcher({ onRoute }: { onRoute: () => void }) {
  */
 /** `quick` shows the short Quick AutoEQ page over the same headphones, target, fit and player; the full controls stay mounted behind it. */
 export default function TuningEditor({ visible = true, quick = false }: { visible?: boolean; quick?: boolean }) {
-  const consent = useConsentPrompt("Tuning needs no agreement. Viewing or exporting your EQ keeps the file, curve and settings for private research, so we ask once, here.");
   const [targets, setTargets] = useState<Target[]>([fallback]);
   const [targetRanking, setTargetRanking] = useState<ReturnType<typeof tuningTargetRanking>>({ rows: [], earlier: false });
   const [selected, setSelected] = useState("flat");
@@ -1229,9 +1231,10 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   const finalizeKey = JSON.stringify([priorFinalizeKey, measurement?.type]);
   useEffect(() => () => { finalizeAbort.current?.abort(); }, [finalizeKey]);
   const { limits: deviceLimits, changeLimits } = useEqDeviceLimits();
+  const [matchPriority, setMatchPriority] = useState<ChannelMatchPriority>("recommended");
   const { result: previousResults, current: finalized, heading: resultsHeading, save: saveResults, clear: clearResults } = useGeneratedEqResults("tuning", finalizeKey, priorFinalizeKey);
-  /** Tuning itself needs no agreement. Viewing the finished EQ or exporting it keeps the file, curve and settings for private research, so that step asks once. */
-  async function finalizeCurve() { if (!sourceCurves.ready || missingTarget) return; if (localAutoEq) await runFinalize(); else await consent.ask(runFinalize); }
+  /** Tuning, the finished EQ and its downloads need no agreement. Viewing the EQ saves nothing. */
+  async function finalizeCurve() { if (!sourceCurves.ready || missingTarget) return; await runFinalize(); }
   async function runFinalize() {
     if (!measurement?.points?.length || finalizing) return;
     finalizeAbort.current?.abort(); const request = new AbortController(); finalizeAbort.current = request;
@@ -1287,13 +1290,15 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     ].join("\n") + "\n";
     return downloadText(`${kind}.${format}`, contents, format === "csv" ? "text/csv" : "text/plain");
   }
-  async function downloadText(filename: string, contents: string, type = "text/plain", variant?: FinalizedVariant) { if (!sourceCurves.ready || missingTarget) return; if (localAutoEq) await runDownload(filename, contents, type, variant); else await consent.ask(() => void runDownload(filename, contents, type, variant)); }
+  async function downloadText(filename: string, contents: string, type = "text/plain", variant?: FinalizedVariant) { if (!sourceCurves.ready || missingTarget) return; await runDownload(filename, contents, type, variant); }
   async function runDownload(filename: string, contents: string, type = "text/plain", variant?: FinalizedVariant) {
     const exportKind = variant ? "eq" : filename.startsWith("original-target.") ? "original-target" : "preference-target";
     const format = filename.endsWith("-equalizerapo.txt") ? "equalizerapo" : filename.endsWith("-easyeffects.txt") ? "easyeffects" : filename.endsWith("-qudelix5k.txt") ? "qudelix5k" : filename.endsWith(".csv") ? "csv" : "txt";
     try {
-      const adminTestOnly=!localAutoEq && await recordAdminTestIfNeeded("export",{targetName:target.name,exportKind,format,filename,contents,settings,curve:exportKind==="original-target"?normalized:preferenceCurve,variant});
-      if(!adminTestOnly && !localAutoEq){
+      // Recorded for research only when the listener has already agreed; otherwise the file just downloads.
+      const record = !localAutoEq && await sharingAgreed();
+      const adminTestOnly=record && await recordAdminTestIfNeeded("export",{targetName:target.name,exportKind,format,filename,contents,settings,curve:exportKind==="original-target"?normalized:preferenceCurve,variant});
+      if(!adminTestOnly && record){
       const response = await fetch("/api/preference-exports", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
         targetId: target.id, targetName: target.name, targetCreator: target.creator, measurementName: variant ? measurement?.name : null,
         exportKind, format, filename, contents, settings, curve: exportKind === "original-target" ? normalized : preferenceCurve, variant,
@@ -1303,7 +1308,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
       const url = URL.createObjectURL(new Blob([contents], { type }));
       const link = document.createElement("a"); link.href = url; link.download = filename; link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setMessage(localAutoEq?"Downloaded on this device.":adminTestOnly?"Admin test download · saved locally; no official contribution was recorded.":"");
+      setMessage(!record?"Downloaded on this device.":adminTestOnly?"Admin test download · saved locally; no official contribution was recorded.":"");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Export could not be recorded. Please try again."); }
   }
   /** Loudness trim (≤ 1) for one sound from the captured spectrum, or null while no reliable estimate exists. */
@@ -1893,11 +1898,19 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     if (next === soundMode) return;
     setSelectedGraphBand(null);
     setSelectedFocusHz(null);
-    const nextHeadphone = measurements.find(row => row.id === (next === "stock" ? stockMeasurementId : targetMeasurementId));
+    // Each start keeps its own headphones. One that has none yet takes the headphones already chosen, so a pick is not lost by switching.
+    const currentId = soundMode === "stock" ? stockMeasurementId : targetMeasurementId;
+    let nextId = next === "stock" ? stockMeasurementId : targetMeasurementId;
+    if (!measurements.some(row => row.id === nextId) && measurements.some(row => row.id === currentId)) {
+      nextId = currentId;
+      (next === "stock" ? setStockMeasurementId : setTargetMeasurementId)(currentId);
+      pinInput(`${next}-measurement:${currentId}`, measurementFingerprint(measurements.find(row => row.id === currentId)!));
+    }
+    const nextHeadphone = measurements.find(row => row.id === nextId);
     setHeadphoneType(nextHeadphone?.type ?? null);
     modeDrafts.current[soundMode] = { ...settings }; setSoundMode(next); setMatchEnabled(modeMatches.current[next]);
     showEdit({ ...editRef.current, settings: { ...modeDrafts.current[next] } }); setPast([]); setFuture([]);
-  }, [settings, showEdit, soundMode, measurements, stockMeasurementId, targetMeasurementId, setMatchEnabled]);
+  }, [settings, showEdit, soundMode, measurements, stockMeasurementId, targetMeasurementId, setMatchEnabled, pinInput]);
   const chooseSavedEq = useCallback((id: string) => {
     const next = presets.find(row => row.id === id);
     if (next) pinInput(`saved:${id}`, savedEqFingerprint(next));
@@ -2138,13 +2151,13 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   function downloadMatch(format: "txt" | "wav") {
     if (!activeMatch) return;
     try {
-      downloadChannelMatch(activeMatch, matchHeadphone || "headphones", format, deviceLimits.channelBands);
+      downloadChannelMatch(activeMatch, matchHeadphone || "headphones", format, deviceLimits.channelBands, matchPriority);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not download the channel match.");
     }
   }
   const selectedCuratedIndex = curatedMusic.findIndex(track => track.fileUrl === audioUrl);
-  const historyControls = (label: string) => <div className="pt-history" role="group" aria-label={label}><button type="button" disabled={!past.length} onClick={undo} title="Undo (Ctrl/⌘ Z)"><Undo2 size={16} aria-hidden="true"/>Undo</button><button type="button" disabled={!future.length} onClick={redo} title="Redo (Ctrl/⌘ Shift Z)"><Redo2 size={16} aria-hidden="true"/>Redo</button><button type="button" className="pt-reset" aria-haspopup="dialog" aria-expanded={resetOpen} onClick={event => { resetButton.current = event.currentTarget; setResetOpen(true); }}><RotateCcw size={16} aria-hidden="true"/>Reset EQ</button></div>;
+  const historyControls = (label: string) => <div className="pt-history" role="group" aria-label={label}><button type="button" disabled={!past.length} onClick={undo} title="Undo (Ctrl/⌘ Z)"><Undo2 size={16} aria-hidden="true"/>Undo</button><button type="button" disabled={!future.length} onClick={redo} title="Redo (Ctrl/⌘ Shift Z)"><Redo2 size={16} aria-hidden="true"/>Redo</button><button type="button" className="pt-reset" title="Reset EQ" aria-haspopup="dialog" aria-expanded={resetOpen} onClick={event => { resetButton.current = event.currentTarget; setResetOpen(true); }}><RotateCcw size={16} aria-hidden="true"/>Reset EQ</button></div>;
   function seekPlayback(seconds: number) {
     if (media.current) media.current.currentTime = seconds;
     setPosition(seconds);
@@ -2194,7 +2207,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     {message && <p className="pt-message" role="status">{message}<button type="button" aria-label="Dismiss this message" onClick={() => setMessage("")}><X size={16} aria-hidden="true"/></button></p>}
     {transport}
   </div>;
-  const exportDisclosure = localAutoEq ? "Downloads from this local AutoEq curve stay on this device. Saved EQs store filters without the source curve." : "For participating listener accounts, curve downloads and Main EQ downloads in EQ TXT, Equalizer APO TXT and Easy Effects APO TXT are recorded for administrator-only research. These records include the selected target, adjusted curve, settings, exported file and, for EQ, the measurement name. Other app presets and Channel Match downloads stay on this device. Admin and hidden test accounts save local tests. Music and raw headphone measurements stay on this device.";
+  const exportDisclosure = localAutoEq ? "Downloads from this local AutoEq curve stay on this device. Saved EQs store filters without the source curve." : "For participating listener accounts, curve downloads and Main EQ downloads in EQ TXT, Equalizer APO TXT and Easy Effects APO TXT are recorded for administrator-only research. These records include the selected target, adjusted curve, settings, exported file and, for EQ, the measurement name. Other app presets and Channel Match downloads stay on this device. Admin and hidden test accounts save local tests. If you have not agreed to data sharing, downloads stay on this device and nothing is recorded. Music and raw headphone measurements stay on this device.";
   const savedNote = savedKey === exactKey && savedName ? <p className="pt-saved-note" role="status"><Check size={18} aria-hidden="true"/><span>Saved as <strong>{savedName}</strong>. <Link href="/shootout?tab=eqs" prefetch={false}>Open {PERSONAL_AREA_TITLE}</Link></span></p> : null;
   const audioFileTypes = "audio/*,.wav,.mp3,.flac,.m4a,.ogg,.opus";
   /** Music files from this device, opened from the player options. */
@@ -2253,7 +2266,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
               </div>
               <div className="pt-editor-actions">{historyControls("Tuning history")}</div>
               {shown === "graph" && <Popover.Root>
-                <Popover.Trigger className="pt-axis-button"><SlidersHorizontal size={14} aria-hidden="true"/>Graph display</Popover.Trigger>
+                <Popover.Trigger className="pt-axis-button" title="Graph display"><SlidersHorizontal size={14} aria-hidden="true"/>Graph display</Popover.Trigger>
                 <Popover.Portal>
                   <Popover.Positioner className="pt-axis-positioner" align="end" sideOffset={8} collisionPadding={12}>
                     <Popover.Popup className="pt-axis-panel">
@@ -2302,6 +2315,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
               {curatedMusic.length > 0 && <div className="pt-strip-search" ref={songSearch} role="group" aria-label="Song search"><MusicTrackPicker tracks={curatedMusic} selectedIndex={selectedCuratedIndex} onSelect={index => loadCurated(index)}/></div>}
               {musicChoices}
             </div>
+            <TuningMusicList playingName={audioName} libraryIndex={selectedCuratedIndex} onLibrary={index => loadCurated(index)} onFile={file => void loadAudio(file)}/>
             {/* Keep the audio element mounted while the waveform opens and closes. */}
             <div className="pt-full" id="pt-playback-full" role="group" aria-label="Waveform and level" hidden={shown !== "music"}>{shown === "music" && <>
               {audioUrl ? <div className={`pt-playback-deck${playing ? " is-playing" : ""}`}>
@@ -2415,7 +2429,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
               <p>{finalized.saved ? "The last generated set is saved in this browser for this setup." : "These results are available in this tab. Browser storage is unavailable."}</p>
             </header>
 
-            {visible && <EqCandidateResults tuning key={deviceLimits.mainBands} limits={deviceLimits} comparisonContext={{headphones:measurement?.device || measurement?.name || "Selected headphones",target:target.name}} channelMatch={matchEnabled?activeMatch:undefined} availableMatch={activeMatch} onCompare={stop}
+            {visible && <EqCandidateResults tuning key={deviceLimits.mainBands} limits={deviceLimits} comparisonContext={{headphones:measurement?.device || measurement?.name || "Selected headphones",target:target.name}} channelMatch={matchEnabled?activeMatch:undefined} availableMatch={activeMatch} matchPriority={matchPriority} onCompare={stop}
               variants={finalized.variants} raw={measurement!.points} target={preferenceCurve}
               exportBase={variant=>`preference-${variant.bands}band-${variant.method}${variant.reducedBoost ? "-reduced-boost" : ""}`}
               alignment={{ enabled: axis.alignPrediction, onChange: setAlignPrediction }}
@@ -2609,9 +2623,11 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
                 <p id="pt-match-wav-help">Load this 48 kHz stereo impulse into a convolver to apply the match to your music. It adds about 85 ms of delay.</p>
               </div>
             </div>}
+            {activeMatch?.channelMatchMode !== "custom" && activeMatch?.leftPoints && activeMatch.rightPoints && deviceLimits.channelBands > 0 &&
+              <ChannelMatchOptions match={activeMatch} bands={deviceLimits.channelBands} priority={matchPriority} onChange={setMatchPriority}/>}
             {activeMatch && <details className="pt-help-details pt-match-platforms">
               <summary>Export Channel Match for another app</summary>
-              <EqExportControls basename="channel-correction" match={activeMatch} matchName={matchHeadphone} limits={deviceLimits}/>
+              <EqExportControls basename="channel-correction" match={activeMatch} matchName={matchHeadphone} limits={deviceLimits} matchPriority={matchPriority}/>
             </details>}
           </details>
           <p className="pt-compare-link"><a href={blindEqHref(...(soundMode === "saved" && savedEq ? [savedEq.id] : []))}>Compare EQs</a><span>{soundMode === "saved" && savedEq ? "Start with this saved EQ and pick a second." : "Hear two saved EQs side by side."}</span></p>
@@ -2635,7 +2651,6 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
         <TuningGuide topic={guideTopic}/>
       </section>
     </div>}
-  {visible && consent.dialog}
   </main>
   <Suspense fallback={null}><RouteWatcher onRoute={noteRoute}/></Suspense>
   {!visible && audioUrl && <aside

@@ -143,12 +143,13 @@ assert.deepEqual(changes.splice(0), ['random']);
 assert.equal(findButton(defaults, 'Back to the default view'), undefined);
 console.log('All blind tests preserves API order; More views and the reset button select subsets and return to the default.');
 
-// Three tabs: targets, EQ presets and the ear-training challenge; the device filter serves both rankings.
+// Two tabs: targets and EQ presets. The ear-training challenge was archived with the Peak & dip finder; the device filter serves both rankings.
 const view = readFileSync('site/app/shootout/shootout-view.tsx', 'utf8');
-assert.match(view, /href="\/shootout\?tab=rankings&view=targets"[^>]*>Targets<\/Link>\s*<Link href="\/shootout\?tab=rankings&view=presets"[^>]*>EQ presets<\/Link>\s*<Link href="\/shootout\?tab=rankings&view=practice"[^>]*>Peak and Dip challenge<\/Link>/);
+assert.match(view, /href="\/shootout\?tab=rankings&view=targets"[^>]*>Targets<\/Link>\s*<Link href="\/shootout\?tab=rankings&view=presets"[^>]*>EQ presets<\/Link>\s*<\/nav>/);
+assert.doesNotMatch(view, /view=practice|Peak and Dip challenge/);
 assert.match(view, /\{rankingsView !== "practice" && <div className="ranking-device-filter">/);
 assert.match(view, /\{rankingsView === "presets" && <div className="rankings-deck"><div className="rankings-columns rankings-single"><EqPresetRankings device=\{rankType\}\/><\/div><\/div>\}/);
-assert.match(view, /view === "practice" \|\| legacyPracticeLink \? "practice" : view === "presets" \? "presets" : "targets"/);
+assert.match(view, /onRankingsViewChange\(view === "presets" \? "presets" : "targets"\)/);
 console.log('Leaderboard tabs: targets, EQ presets and the challenge, with one shared device filter.');
 
 const failed=renderToStaticMarkup(context.exports.ranking({research:null,rankProtocol:'current',rankMode:'all',rankType:'oe',researchLoading:false,researchError:'Synthetic unavailable'}));assert.ok(failed.includes('Synthetic unavailable')&&failed.includes('Try again')&&!failed.includes('No comparisons match'),'Failed reads never pretend research is empty');

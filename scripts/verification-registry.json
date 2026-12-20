@@ -2030,6 +2030,28 @@
       ],
       "owner": "research",
       "scope": "Offline validation-study simulation (r3): hashed seeds, one survival model checked against closed forms, calibrated marginal completion, arm R scored as the registered pilot estimator, same estimand in both arms, random repeats without replacement, hand-checked missingness bounds, size at both boundaries, saved results reproducible from their seed, and study draft tables generated from the saved results"
+    },
+    {
+      "id": "headphone-catalog-provenance",
+      "path": "scripts/checks/application/check_headphone_catalog_provenance.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "application",
+      "scope": "Headphone catalog source credit, PEQdB Studio index references, maintenance gate and synthetic mono/paired imports"
+    },
+    {
+      "id": "peqdb-studio-index",
+      "path": "scripts/checks/application/check_peqdb_studio_index.py",
+      "runtime": "python3",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "application",
+      "scope": "Offline PEQdB Studio HTML-to-metadata parser on synthetic pages; no graph data"
     }
   ]
 }

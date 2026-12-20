@@ -2,7 +2,8 @@ import { Link2 } from "lucide-react";
 import EqFitterRankings from "@/components/eq-fitter-rankings";
 import EqCatalogBenchmark from "@/components/eq-catalog-benchmark";
 import snapshot from "@/data/eq-fitter-rankings.json";
-import { fitterNames } from "@/lib/fitter-settings";
+import androidCatalog from "@/data/squig-live-vs-meow.json";
+import { FIT_BANDS, fitterNames } from "@/lib/fitter-settings";
 import { EQ_FITTER_CHART, FITTER_GUIDE_PATH } from "@/lib/share-pages.mjs";
 
 const toolCount = new Set(snapshot.scores.map(row => row.tool)).size;
@@ -11,6 +12,43 @@ const benchmarkDate = new Intl.DateTimeFormat("en-US", { dateStyle: "long", time
 function SectionHeading({ id, title }: { id: string; title: string }) {
   const label = `Link to ${title}`;
   return <h2 id={id}>{title} <a className="guide-section-link" href={`${FITTER_GUIDE_PATH}#${id}`} aria-label={label} title={label}><Link2 size={16} aria-hidden="true" /></a></h2>;
+}
+
+const androidScoringWindows = [
+  { key: "20hz_20khz", label: "20 Hz–20 kHz" },
+  { key: "30hz_6khz", label: "30 Hz–6 kHz" },
+] as const;
+const androidPairCount = androidCatalog.pairs.toLocaleString("en-US");
+const androidMidCap = androidCatalog.by_filter_cap[20];
+const androidWinPercent = (wins: number) => (100 * wins / androidCatalog.pairs).toFixed(1);
+
+function AndroidCatalogComparison() {
+  const fullRangeWins = androidMidCap.ranges["20hz_20khz"].meow_lower;
+  const narrowRangeWins = androidMidCap.ranges["30hz_6khz"].squig_lower;
+
+  return <>
+    <SectionHeading id="squig-live-vs-meow" title="Squig Live vs. MEOW" />
+    <p>We ran both Android fitters on the same {androidPairCount} headphone and IEM measurement–target pairs, rebuilt from checksum-verified source curves.</p>
+    <p><strong>MEOW had lower median error across the full range at every cap. Squig Live had lower median error from 30 Hz to 6 kHz at every cap.</strong></p>
+    <p><strong>Fitting ranges.</strong> Squig Live optimized over 30 Hz–6 kHz. MEOW optimized over 20 Hz–20 kHz. Both used their default match ranges at each filter cap.</p>
+    <p><strong>Scoring windows.</strong> We scored each preset in both windows at 48 kHz, removing the average level offset separately in each window. The tables show median RMS error in dB. Lower is closer to the target.</p>
+    <div className="android-catalog-scores catalog-case">
+      {androidScoringWindows.map(({ key, label }) => <table className="fitter-score-table" key={key}>
+        <caption>Scored over {label}</caption>
+        <thead><tr><th scope="col">Filter cap</th><th scope="col">Squig Live</th><th scope="col">MEOW</th></tr></thead>
+        <tbody>{FIT_BANDS.map(cap => {
+          const { squig_median_rms_db: squig, meow_median_rms_db: meow } = androidCatalog.by_filter_cap[cap].ranges[key];
+          return <tr key={cap}>
+            <th scope="row">{cap}</th>
+            <td>{squig < meow ? <strong>{squig.toFixed(3)}</strong> : squig.toFixed(3)}</td>
+            <td>{meow < squig ? <strong>{meow.toFixed(3)}</strong> : meow.toFixed(3)}</td>
+          </tr>;
+        })}</tbody>
+      </table>)}
+    </div>
+    <p>At the 20-filter cap, MEOW came closer on {fullRangeWins.toLocaleString("en-US")} pairs ({androidWinPercent(fullRangeWins)}%) across the full range. Squig Live came closer on {narrowRangeWins.toLocaleString("en-US")} pairs ({androidWinPercent(narrowRangeWins)}%) from 30 Hz to 6 kHz. Across the caps, the median active filter counts were {androidMidCap.median_active_filters.squig} for Squig Live and {androidMidCap.median_active_filters.meow} for MEOW.</p>
+    <p><a href="/eq-fitting/squig-live-vs-meow-scores.csv" download>Download all {androidPairCount} pairs (CSV)</a> · <a href="https://github.com/evoeram/Loundess-PEQ-RootlessJamesDSP/tree/a89c5a6f37536613febe9e04873617235e205109">Fitter source</a></p>
+  </>;
 }
 
 export default function EqFittingGuide() {
@@ -22,7 +60,7 @@ export default function EqFittingGuide() {
       <li><strong>Check where the error is.</strong> Use the response plot to see whether the fit overshoots a peak, leaves a dip, or misses a broad stretch of bass or mids. A higher RMS may come from leaving a sharp treble feature alone. Check whether that feature stays in the same place when you reseat the earphone before correcting it.</li>
       <li id="listening-preference"><strong>Compare at the same playback level.</strong> Listen for the changes that matter to you. If both fits sound the same, use Recommended.</li>
     </ul>
-    <p><a href="#benchmark">See the benchmark results</a> · <a href="#benchmark-by-headphone">Find your headphones or IEMs</a> · <a href="#peqdb-optimizer">What the fitter names mean</a></p>
+    <p><a href="#benchmark">See the benchmark results</a> · <a href="#benchmark-by-headphone">Find your headphones or IEMs</a> · <a href="#squig-live-vs-meow">Squig Live vs. MEOW</a> · <a href="#peqdb-optimizer">What the fitter names mean</a></p>
 
     <SectionHeading id="benchmark" title="Benchmark results" />
     <p>We compared {toolCount} browser-based tools on seven measurement–target pairs at 48 kHz, with four in-ear and three over-ear. Each ranking uses the same pairs at the selected filter limit. These scores compare Main EQ curve fitting. Paired Channel Match and how it shares a device’s filter budget require a separate test.</p>
@@ -47,6 +85,7 @@ export default function EqFittingGuide() {
       <p>The prototype matched or beat Smoothed on RMS error, peak boost, and level-matched peak on 4,856 pairs (64%). Smoothed still offers a useful option for individual fits.</p>
     </details>
     <EqCatalogBenchmark />
+    <AndroidCatalogComparison />
 
     <SectionHeading id="frequency-ranges" title="How to read the scores" />
     <ul>

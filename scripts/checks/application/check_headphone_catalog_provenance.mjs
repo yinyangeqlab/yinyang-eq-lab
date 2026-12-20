@@ -1,0 +1,111 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { build } from "esbuild";
+
+// Exercise the actual API and import/search logic without real network requests,
+// production accounts, or participant data.
+const compiled = await build({
+  stdin: {
+    contents: `
+      export { GET } from "./site/app/api/headphone-catalog/route.ts";
+      export * from "./site/lib/public-measurements.ts";
+      export { searchRows } from "./site/lib/search.ts";
+      export { env } from "cloudflare:workers";
+    `,
+    resolveDir: process.cwd(),
+  },
+  bundle: true,
+  write: false,
+  platform: "node",
+  format: "esm",
+  tsconfig: "site/tsconfig.json",
+  plugins: [{
+    name: "synthetic-maintenance",
+    setup(plugin) {
+      plugin.onResolve({ filter: /^cloudflare:workers$/ }, () => ({ path: "env", namespace: "fixture" }));
+      plugin.onLoad({ filter: /.*/, namespace: "fixture" }, () => ({ contents: "export const env = {};" }));
+    },
+  }],
+});
+const lib = await import("data:text/javascript;base64," + Buffer.from(compiled.outputFiles[0].text).toString("base64"));
+const { GET, env, catalogSearchFields, catalogSourceLabel, CATALOG_MEASUREMENT_NOTICE, searchRows, importCatalogEntry } = lib;
+const catalogs = [
+  ["AutoEq", JSON.parse(readFileSync("site/data/autoeq-catalog.json", "utf8"))],
+  ["Jay's Audio", JSON.parse(readFileSync("site/data/jaysaudio-catalog.json", "utf8"))],
+];
+const request = (query = "") => new Request(`https://fixture.invalid/api/headphone-catalog${query}`);
+const studioRequest = request("?catalog=peqdb-studio");
+const response = await GET(request());
+assert.equal(response.status, 200);
+assert.equal(response.headers.get("Cache-Control"), "public, max-age=3600");
+const { entries } = await response.json();
+const expected = catalogs.flatMap(([catalogProvider, catalog]) => catalog.entries.map(entry => ({ ...entry, catalogProvider })));
+assert.deepEqual(entries, expected, "Every existing catalog row and original measurement source is unchanged");
+for (const [provider, catalog] of catalogs) {
+  assert.equal(entries.filter(entry => entry.catalogProvider === provider).length, catalog.entries.length);
+}
+env.MAINTENANCE_MODE = "true";
+assert.equal((await GET(request())).status, 503);
+assert.equal((await GET(studioRequest)).status, 503);
+delete env.MAINTENANCE_MODE;
+
+const studioResponse = await GET(studioRequest);
+assert.equal(studioResponse.status, 200);
+const studio = await studioResponse.json();
+assert.deepEqual(Object.keys(studio), ["graphVersion", "entries", "jaysSourceFiles"]);
+assert.equal(studio.graphVersion, "3145035286");
+assert.equal(studio.entries.length, 13994);
+assert.equal(studio.entries.filter(row => row[0] === "ie").length, 10395);
+assert.equal(studio.entries.filter(row => row[0] === "oe").length, 3599);
+assert.equal(studio.entries.filter(row => row[3] === "").length, 1464);
+assert.ok(studio.entries.every(row => row.length === 4 && row.every(value => typeof value === "string")));
+assert.equal(new Set(studio.entries.map(row => JSON.stringify(row))).size, studio.entries.length);
+assert.deepEqual(studio.entries[0], ["ie", "PEQdB", "AKG EO-IG955", "(Spinfit W1 - v2)"]);
+assert.ok(studio.entries.some(([type, source, model]) => studio.entries.some(([otherType, otherSource, otherModel]) =>
+  type === otherType && model === otherModel && source !== otherSource)), "Keep same model from different contributors");
+const { graphVersion, revision, entries: sourceFiles } = studio.jaysSourceFiles;
+assert.equal(graphVersion, studio.graphVersion);
+assert.match(revision, /^[0-9a-f]{40}$/);
+assert.equal(sourceFiles.length, 312);
+const studioRows = new Set(studio.entries.map(row => JSON.stringify(row)));
+const jaysPaths = new Set(catalogs[1][1].entries.flatMap(row => [row.leftPath, row.rightPath]));
+assert.equal(new Set(sourceFiles.map(([model, variant]) => JSON.stringify([model, variant]))).size, sourceFiles.length);
+for (const [model, variant, stem] of sourceFiles) {
+  assert.ok(variant && studioRows.has(JSON.stringify(["ie", "Jay's Audio", model, variant])));
+  assert.ok(stem && !/[/\\]/.test(stem));
+  assert.ok(jaysPaths.has(`data/audio_db/${stem} L.txt`) && jaysPaths.has(`data/audio_db/${stem} R.txt`));
+}
+assert.ok(sourceFiles.some(([model, variant]) => model === "64 AUDIO U4S" && variant === "m12 (Foam)"));
+assert.ok(!sourceFiles.some(([model]) => model === "7HZ SALNOTES ZERO:2"));
+
+const synthetic = { name: "Synthetic headphone", type: "oe", path: "synthetic.csv", sha: "fixture", source: "Example reviewer", catalogProvider: "Example index", rig: "Example rig" };
+assert.equal(catalogSourceLabel(synthetic), "Example reviewer (via Example index)");
+assert.equal(catalogSourceLabel({ ...synthetic, catalogProvider: synthetic.source }), synthetic.source);
+assert.equal(catalogSourceLabel({ ...synthetic, catalogProvider: undefined }), synthetic.source);
+for (const query of ["Synthetic headphone", "Example reviewer", "Example index", "Example rig", "Synthetic reviewer"]) {
+  assert.equal(searchRows([synthetic], query, catalogSearchFields)[0], synthetic);
+}
+assert.deepEqual(searchRows([synthetic], "not present", catalogSearchFields), []);
+assert.match(CATALOG_MEASUREMENT_NOTICE, /Credit.*measurement sources/);
+assert.match(CATALOG_MEASUREMENT_NOTICE, /may be inaccurate/);
+
+const curve = Array.from({ length: 12 }, (_, i) => `${100 * (i + 1)},${i}`).join("\n");
+const originalFetch = globalThis.fetch;
+try {
+  globalThis.fetch = async () => new Response(curve);
+  for (const row of [synthetic, { ...synthetic, leftPath: "synthetic.csv", rightPath: "synthetic-right.csv" }]) {
+    const measurement = await importCatalogEntry(row);
+    assert.equal(measurement.name, "Synthetic headphone · Example reviewer");
+    assert.equal(measurement.notes, "Imported from Example reviewer (via Example index).");
+    assert.ok(measurement.points.length >= 10);
+    if (row.rightPath) assert.ok(measurement.leftPoints && measurement.rightPoints);
+  }
+} finally { globalThis.fetch = originalFetch; }
+
+for (const path of ["site/components/headphone-picker.tsx", "site/app/eq-compare/picker.tsx"]) {
+  const source = readFileSync(path, "utf8");
+  assert.match(source, /searchRows\([^;]*catalogSearchFields\)/);
+  assert.match(source, /\{catalogSourceLabel\(row\)\}/);
+  assert.match(source, /\{CATALOG_MEASUREMENT_NOTICE\}/);
+}
+console.log(`PASS: ${entries.length} existing entries and ${studio.entries.length} distinct Studio references; maintenance gate, source credit, and synthetic mono/paired imports.`);

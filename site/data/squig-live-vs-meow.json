@@ -1,0 +1,121 @@
+{
+  "pairs": 7560,
+  "sample_rate_hz": 48000,
+  "scoring_full_grid_points": 384,
+  "scoring_narrow_grid_points": 294,
+  "filter_presets": 60480,
+  "by_filter_cap": {
+    "10": {
+      "median_active_filters": {
+        "squig": 3.0,
+        "meow": 4.0
+      },
+      "ranges": {
+        "20hz_20khz": {
+          "squig_median_rms_db": 3.669433257274139,
+          "meow_median_rms_db": 3.2814307207343782,
+          "squig_p90_rms_db": 7.942682582333328,
+          "meow_p90_rms_db": 6.050995015061261,
+          "median_paired_meow_minus_squig_db": -0.1908687493627148,
+          "squig_lower": 2577,
+          "meow_lower": 4160,
+          "ties_within_1e_9_db": 823
+        },
+        "30hz_6khz": {
+          "squig_median_rms_db": 0.4530732168143641,
+          "meow_median_rms_db": 1.370365762481177,
+          "squig_p90_rms_db": 3.47572849135018,
+          "meow_p90_rms_db": 3.628077692372732,
+          "median_paired_meow_minus_squig_db": 0.2683073984781913,
+          "squig_lower": 5177,
+          "meow_lower": 1560,
+          "ties_within_1e_9_db": 823
+        }
+      }
+    },
+    "15": {
+      "median_active_filters": {
+        "squig": 3.0,
+        "meow": 4.0
+      },
+      "ranges": {
+        "20hz_20khz": {
+          "squig_median_rms_db": 3.6703063696632947,
+          "meow_median_rms_db": 3.32483370086156,
+          "squig_p90_rms_db": 7.942682582333328,
+          "meow_p90_rms_db": 6.214159887736588,
+          "median_paired_meow_minus_squig_db": -0.15636114512322163,
+          "squig_lower": 2650,
+          "meow_lower": 4087,
+          "ties_within_1e_9_db": 823
+        },
+        "30hz_6khz": {
+          "squig_median_rms_db": 0.4530732168143641,
+          "meow_median_rms_db": 1.3504011313026982,
+          "squig_p90_rms_db": 3.47572849135018,
+          "meow_p90_rms_db": 3.6261756549147686,
+          "median_paired_meow_minus_squig_db": 0.2523265738692759,
+          "squig_lower": 5146,
+          "meow_lower": 1591,
+          "ties_within_1e_9_db": 823
+        }
+      }
+    },
+    "20": {
+      "median_active_filters": {
+        "squig": 3.0,
+        "meow": 4.0
+      },
+      "ranges": {
+        "20hz_20khz": {
+          "squig_median_rms_db": 3.6703063696632947,
+          "meow_median_rms_db": 3.3545276374282205,
+          "squig_p90_rms_db": 7.942682582333328,
+          "meow_p90_rms_db": 6.318514992956852,
+          "median_paired_meow_minus_squig_db": -0.12397645288342796,
+          "squig_lower": 2709,
+          "meow_lower": 4028,
+          "ties_within_1e_9_db": 823
+        },
+        "30hz_6khz": {
+          "squig_median_rms_db": 0.4530732168143641,
+          "meow_median_rms_db": 1.3455078200127657,
+          "squig_p90_rms_db": 3.47572849135018,
+          "meow_p90_rms_db": 3.6197756386175373,
+          "median_paired_meow_minus_squig_db": 0.25565823590338616,
+          "squig_lower": 5139,
+          "meow_lower": 1598,
+          "ties_within_1e_9_db": 823
+        }
+      }
+    },
+    "30": {
+      "median_active_filters": {
+        "squig": 3.0,
+        "meow": 4.0
+      },
+      "ranges": {
+        "20hz_20khz": {
+          "squig_median_rms_db": 3.6703063696632947,
+          "meow_median_rms_db": 3.394936588854411,
+          "squig_p90_rms_db": 7.942682582333328,
+          "meow_p90_rms_db": 6.478374860940664,
+          "median_paired_meow_minus_squig_db": -0.10105408183672515,
+          "squig_lower": 2755,
+          "meow_lower": 3982,
+          "ties_within_1e_9_db": 823
+        },
+        "30hz_6khz": {
+          "squig_median_rms_db": 0.4530732168143641,
+          "meow_median_rms_db": 1.349358778484268,
+          "squig_p90_rms_db": 3.47572849135018,
+          "meow_p90_rms_db": 3.622683278862674,
+          "median_paired_meow_minus_squig_db": 0.2660587989073057,
+          "squig_lower": 5141,
+          "meow_lower": 1596,
+          "ties_within_1e_9_db": 823
+        }
+      }
+    }
+  }
+}

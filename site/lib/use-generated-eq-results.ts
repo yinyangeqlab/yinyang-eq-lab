@@ -67,6 +67,8 @@ export function useGeneratedEqResults(scope: ResultsScope, inputKey: string, pri
 
 export const MAX_MAIN_EQ_BANDS = Math.max(...FIT_BANDS);
 export type EqDeviceLimits = { mainBands: number; channelBands: number };
+/** Channel Match is fitted at whatever limit is chosen, so the choices are the limits real playback stages have: both Qudelix models and software EQ. */
+export const CHANNEL_MATCH_BAND_OPTIONS = [10, 20, MAX_CHANNEL_MATCH_BANDS] as const;
 const DEVICE_LIMITS_KEY = "yinyang-eq-device-limits-v1";
 const defaultDeviceLimits: EqDeviceLimits = { mainBands: 20, channelBands: 10 };
 
@@ -81,7 +83,12 @@ export function readEqDeviceLimits(): EqDeviceLimits {
     const limits: EqDeviceLimits = JSON.parse(localStorage.getItem(DEVICE_LIMITS_KEY) || "null");
     if (limits && Number.isInteger(limits.mainBands) && limits.mainBands >= 1 && limits.mainBands <= MAX_MAIN_EQ_BANDS &&
       Number.isInteger(limits.channelBands) &&
-      limits.channelBands >= 0 && limits.channelBands <= MAX_CHANNEL_MATCH_BANDS) return limits;
+      limits.channelBands >= 0 && limits.channelBands <= MAX_CHANNEL_MATCH_BANDS) {
+      // Both limits are now short lists. An older in-between choice moves down to the nearest option.
+      const mainBands = FIT_BANDS.findLast(bands => bands <= limits.mainBands) ?? FIT_BANDS[0];
+      const channelBands = limits.channelBands && (CHANNEL_MATCH_BAND_OPTIONS.findLast(bands => bands <= limits.channelBands) ?? CHANNEL_MATCH_BAND_OPTIONS[0]);
+      return mainBands === limits.mainBands && channelBands === limits.channelBands ? limits : { mainBands, channelBands };
+    }
   } catch { /* Use device-independent defaults if browser storage is unavailable. */ }
   return defaultDeviceLimits;
 }

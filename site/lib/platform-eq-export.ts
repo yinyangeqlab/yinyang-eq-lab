@@ -1,7 +1,11 @@
 import type { Point } from "./curves";
 import type { ChannelMatch } from "./channel-balance";
 import { filterResponse, interpolate } from "./eq-response";
-import { channelMatchIirPreset } from "./channel-match-export";
+import { channelMatchIirPreset, safeChannelMatch } from "./channel-match-export";
+import {
+  CHANNEL_MATCH_MAX_RMS_TRADEOFF_DB, CHANNEL_MATCH_MIN_BOOST_SAVING_DB, CHANNEL_MATCH_MIN_IMPROVEMENT,
+  rankAutomaticChannelMatches, type ChannelMatchRankings,
+} from "./channel-match-ranking";
 import { peqCoefficients, response, type PeqFilter } from "./autoeq";
 import type { ChannelMatchPreset } from "./peq-preset";
 import { exportEasyEffects, exportPeq, weightAt, type FinalizedVariant } from "./preference-finalize";
@@ -48,6 +52,8 @@ type RecordedEqFormat = "txt" | "equalizerapo" | "easyeffects";
 const QUDELIX_PLUS_BANDS = 30;
 const QUDELIX_PLUS_MATCH_BANDS = 20;
 const qudelixMatchLimit = (model: QudelixModel) => model === "5k" ? 10 : QUDELIX_PLUS_MATCH_BANDS;
+export const qudelixChannelBudget = (model: QudelixModel, requested: number, mainCount = 0) =>
+  Math.min(requested, qudelixMatchLimit(model), model === "5k" ? 10 : Math.max(0, QUDELIX_PLUS_BANDS - mainCount));
 
 const RATES = [44100, 48000, 88200, 96000];
 const MIN_MARGIN_DB = 0.5;
@@ -253,10 +259,10 @@ export function exportPeakDb(main?: Stage, ears?: Stereo) {
   })));
 }
 
-export function buildPlatformEq(selection: ExportSelection, basename: string) {
+function allocatePlatformEq(selection: ExportSelection) {
   const issue = platformEqIssue(selection);
   if (issue) throw Error(issue);
-  const { destination, contents, fit, match, model } = selection;
+  const { destination, contents, fit, match } = selection;
   const hardware = destination === "qudelix";
   let main: Stage | undefined = usesMain(contents) ? { preampDb: fit!.preamp, filters: fit!.filters } : undefined;
   let ears: Stereo | undefined = usesMatch(contents) ? match!.channels : undefined;
@@ -310,6 +316,17 @@ export function buildPlatformEq(selection: ExportSelection, basename: string) {
     }
   }
   const outputMakeupDb = destination === "easy-effects-json" ? recoveredDb : 0;
+  const headroomDb = -peakBefore + attenuationDb - recoveredDb;
+  const commonPreampDb = (main?.preampDb ?? 0) +
+    (ears ? (ears[0].preampDb + ears[1].preampDb) / 2 : 0) + outputMakeupDb;
+  return { main, ears, attenuationDb, recoveredDb, headroomDb, outputMakeupDb, commonPreampDb };
+}
+
+export function buildPlatformEq(selection: ExportSelection, basename: string) {
+  const { destination, contents, fit, model } = selection;
+  const allocation = allocatePlatformEq(selection);
+  const { main, attenuationDb, recoveredDb, headroomDb, outputMakeupDb } = allocation;
+  let { ears } = allocation;
   const gainAt1kHz = ([0, 1] as const).map(index => {
     const ear = ears?.[index];
     return [...(main?.filters ?? []), ...(ear?.filters ?? [])].reduce(
@@ -369,9 +386,171 @@ export function buildPlatformEq(selection: ExportSelection, basename: string) {
   }
   return {
     files, attenuationDb, recoveredDb, mainPreampDb: main?.preampDb, gainAt1kHz,
-    headroomDb: -peakBefore + attenuationDb - recoveredDb,
+    headroomDb,
   };
 }
+
+export const MAX_STACKED_EXTRA_ATTENUATION_DB = 2;
+const STACK_COMPARISON_EPSILON = 1e-8;
+
+type StackSelection = Omit<ExportSelection, "match">;
+type MatchScore = ChannelMatchRankings["choices"]["recommended"];
+type StackedMatch = { candidate: MatchScore; capGainRecoveredDb?: number };
+
+function assessStackedMatch(selection: StackSelection, candidate: MatchScore) {
+  try {
+    const { commonPreampDb, headroomDb } = allocatePlatformEq({ ...selection, match: candidate.preset });
+    return { candidate, commonPreampDb, headroomDb, gain: commonPreampDb + headroomDb };
+  } catch {
+    return undefined;
+  }
+}
+
+type ExportableMatch = NonNullable<ReturnType<typeof assessStackedMatch>>;
+
+function meetsStackedCap(result: ExportableMatch, reference: ExportableMatch) {
+  const gainFloor = reference.commonPreampDb - MAX_STACKED_EXTRA_ATTENUATION_DB;
+  const requiredReserve = Math.min(MAIN_EQ_MARGIN_DB, reference.headroomDb);
+  return result.commonPreampDb >= gainFloor - STACK_COMPARISON_EPSILON &&
+    result.headroomDb >= requiredReserve - STACK_COMPARISON_EPSILON;
+}
+
+/**
+ * Keep the closest exportable match unless a nearby fit restores substantial
+ * common gain after the same Main EQ, rounding, and clipping protection.
+ */
+function selectStackedWithAttenuationCap(rankings: ChannelMatchRankings, selection: StackSelection): StackedMatch {
+  const byAccuracy = [...rankings.stackCandidates].sort((a, b) => a.rms - b.rms);
+  const assess = (candidate: MatchScore) => assessStackedMatch(selection, candidate);
+  let baselineIndex = 0;
+  let closest;
+  for (const candidate of byAccuracy) {
+    closest = assess(candidate);
+    if (closest) break;
+    baselineIndex++;
+  }
+  if (!closest) return { candidate: rankings.choices.recommended };
+  const baseline = closest;
+  const bestRms = baseline.candidate.rms;
+  // A percentage alone can forbid even a hundredth of a dB when the
+  // channels already agree. Keep a small absolute tolerance in those cases.
+  const maxLoss = Math.min(CHANNEL_MATCH_MAX_RMS_TRADEOFF_DB, Math.max(0.02,
+    (1 - CHANNEL_MATCH_MIN_IMPROVEMENT) * Math.max(0, rankings.beforeRms - bestRms)));
+  const refined = rankings.refineStack(baseline.candidate, bestRms + maxLoss);
+  const seen = new Set<string>();
+  let best = baseline;
+  for (const candidate of [...byAccuracy.slice(baselineIndex + 1), ...refined]) {
+    const loss = candidate.rms - bestRms;
+    if (loss > maxLoss + 1e-9) continue;
+    const key = JSON.stringify(candidate.preset);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const result = assess(candidate);
+    if (!result) continue;
+    const saved = result.gain - baseline.gain;
+    // Require an additional dB of saved gain for each 0.02 dB of RMS loss.
+    if (loss > 1e-9 && saved + 1e-9 < CHANNEL_MATCH_MIN_BOOST_SAVING_DB + loss / 0.02) continue;
+    if (result.gain > best.gain + 1e-9 ||
+      (Math.abs(result.gain - best.gain) <= 1e-9 && candidate.rms < best.candidate.rms)) best = result;
+  }
+  const referenceRanking = rankings.attenuationReference?.();
+  if (!referenceRanking) return { candidate: best.candidate };
+  const reference = assess(referenceRanking.choices.recommended);
+  // Without an exportable reference, there is no stacked preamp to compare.
+  if (!reference) return { candidate: best.candidate };
+  const gainFloor = reference.commonPreampDb - MAX_STACKED_EXTRA_ATTENUATION_DB;
+  if (best.commonPreampDb >= gainFloor - STACK_COMPARISON_EPSILON) return { candidate: best.candidate };
+
+  const maxRms = reference.candidate.rms;
+  const alternatives = [
+    ...Object.values(referenceRanking.choices), ...referenceRanking.stackCandidates,
+    ...Object.values(rankings.choices), ...rankings.stackCandidates,
+    ...referenceRanking.refineStack(reference.candidate, maxRms),
+    ...rankings.refineStack(rankings.choices.lowestRms, maxRms),
+    ...rankings.refineStack(best.candidate, maxRms),
+  ];
+  let capped = reference;
+  const checked = new Set<string>();
+  for (const candidate of alternatives) {
+    if (candidate.rms > capped.candidate.rms + STACK_COMPARISON_EPSILON) continue;
+    const key = JSON.stringify(candidate.preset);
+    if (checked.has(key)) continue;
+    checked.add(key);
+    const result = assess(candidate);
+    if (!result || !meetsStackedCap(result, reference)) continue;
+    if (result.candidate.rms < capped.candidate.rms - STACK_COMPARISON_EPSILON ||
+      result.commonPreampDb > capped.commonPreampDb) capped = result;
+  }
+  return { candidate: capped.candidate, capGainRecoveredDb: capped.commonPreampDb - best.commonPreampDb };
+}
+
+const WIDEBAND_RMS_EPSILON = 1e-6;
+
+function selectStackedChannelMatch(rankings: ChannelMatchRankings, selection: StackSelection): StackedMatch {
+  const current = selectStackedWithAttenuationCap(rankings, selection);
+  const guard = rankings.widebandGuard;
+  if (!guard || selection.contents !== "both" || !selection.fit) return current;
+
+  const shortRanking = guard.reference();
+  const shortMatch = selectStackedWithAttenuationCap(shortRanking, selection).candidate;
+  if (!assessStackedMatch(selection, shortMatch)) return current;
+  const measureMatch = makeQuickMatchMeasurement(guard.match, undefined, selection.destination === "qudelix");
+  const ceiling = measureMatch(shortMatch.preset).mismatch;
+  const currentWideband = measureMatch(current.candidate.preset).mismatch;
+  if (currentWideband <= ceiling + WIDEBAND_RMS_EPSILON) return current;
+
+  const capRanking = rankings.attenuationReference?.();
+  const reference = capRanking && assessStackedMatch(selection, capRanking.choices.recommended);
+  if (!capRanking || !reference) return current;
+
+  const maxRefineRms = Math.max(shortMatch.rms, current.candidate.rms, reference.candidate.rms);
+  const candidates = [
+    current.candidate, shortMatch, reference.candidate,
+    ...Object.values(rankings.choices), ...rankings.stackCandidates,
+    ...Object.values(capRanking.choices), ...capRanking.stackCandidates,
+    ...Object.values(shortRanking.choices), ...shortRanking.stackCandidates,
+    ...rankings.refineStack(current.candidate, maxRefineRms),
+    ...rankings.refineStack(rankings.choices.lowestRms, maxRefineRms),
+    ...shortRanking.refineStack(shortMatch, maxRefineRms),
+    ...capRanking.refineStack(reference.candidate, maxRefineRms),
+  ];
+  const seen = new Set<string>();
+  const measured = [];
+  for (const candidate of candidates) {
+    const key = JSON.stringify(candidate.preset);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    measured.push({ candidate, wideband: measureMatch(candidate.preset).mismatch });
+  }
+
+  // Try candidates within the wideband ceiling in order of Channel Match RMS.
+  // If none meet both limits, keep the cap and minimize wideband mismatch.
+  measured.sort((a, b) => {
+    const aPasses = a.wideband <= ceiling + WIDEBAND_RMS_EPSILON;
+    const bPasses = b.wideband <= ceiling + WIDEBAND_RMS_EPSILON;
+    if (aPasses !== bPasses) return aPasses ? -1 : 1;
+    return aPasses
+      ? a.candidate.rms - b.candidate.rms || a.wideband - b.wideband
+      : a.wideband - b.wideband || a.candidate.rms - b.candidate.rms;
+  });
+  const requiredReserve = Math.min(MAIN_EQ_MARGIN_DB, reference.headroomDb);
+  let uncappedGain: number | undefined;
+  for (const { candidate } of measured) {
+    const result = assessStackedMatch(selection, candidate);
+    if (!result || result.headroomDb < requiredReserve - STACK_COMPARISON_EPSILON) continue;
+    uncappedGain ??= result.commonPreampDb;
+    if (!meetsStackedCap(result, reference)) continue;
+    const recovered = result.commonPreampDb - uncappedGain;
+    return { candidate, capGainRecoveredDb: recovered > STACK_COMPARISON_EPSILON ? recovered : undefined };
+  }
+  return current;
+}
+
+export function recommendStackedChannelMatch(rankings: ChannelMatchRankings, selection: Omit<ExportSelection, "match">) {
+  return selectStackedChannelMatch(rankings, selection).candidate;
+}
+
+type QuickMatchRms = { recommended: number; wideband: number };
 
 type PairScore = { fit: FinalizedVariant; count: number; rms: number; mismatch: number; worstOctave: number };
 
@@ -380,61 +559,85 @@ type PairScore = { fit: FinalizedVariant; count: number; rms: number; mismatch: 
 const MAX_TARGET_TRADEOFF_DB = 0.02;
 const MIN_OCTAVE_IMPROVEMENT_DB = 0.1;
 
-/**
- * The automatic matcher adds one filter at a time without revisiting earlier bands.
- * Score its prefixes on both measured ears, including device rounding and relative
- * preamps. Only a single common level may be discarded when comparing shapes.
- */
-function rankPlusPairs(fits: readonly FinalizedVariant[], match: ChannelMatch, preset: ChannelMatchPreset, target: Point[], mainLimit: number) {
-  const ears = preset.channels.map(quantize);
-  const grid = Array.from({ length: 2001 }, (_, i) => 20 * 1000 ** (i / 2000));
-  const octavePoints = Math.round(Math.log(2) / Math.log(grid[1] / grid[0])) + 1;
-  const weights = grid.map(weightAt);
-  const total = weights.reduce((sum, w) => sum + w, 0);
-  const goal = grid.map(interpolate(target));
-  const residuals = [match.leftPoints!, match.rightPoints!].map((points, side) => {
+const quickScoreGrid = Array.from({ length: 2001 }, (_, i) => 20 * 1000 ** (i / 2000));
+const quickScoreOctavePoints = Math.round(Math.log(2) / Math.log(quickScoreGrid[1] / quickScoreGrid[0])) + 1;
+const quickScoreWeights = quickScoreGrid.map(weightAt);
+const quickScoreTotal = quickScoreWeights.reduce((sum, w) => sum + w, 0);
+
+function makeQuickMatchMeasurement(match: ChannelMatch, target?: Point[], roundForQudelix = true) {
+  const goal = target?.length ? quickScoreGrid.map(interpolate(target)) : undefined;
+  const base = [match.leftPoints!, match.rightPoints!].map((points, side) => {
     const level = (side ? match.rightLevelDb : match.leftLevelDb) ?? 0;
     const measured = interpolate(points);
-    return grid.map((hz, i) => measured(hz) + level + ears[side].preampDb - goal[i]);
+    return quickScoreGrid.map((hz, i) => measured(hz) + level - (goal?.[i] ?? 0));
   });
-  const candidates = fits.filter(fit => fit.filters.length && !platformEqIssue({
-    destination: "qudelix", model: "5k-plus", contents: "main", mainLimit, fit,
-  })).map(fit => {
-    const { filters } = quantize({ filters: fit.filters, preampDb: fit.preamp });
-    return { fit, gains: grid.map(filterResponse(filters, 48000)) };
-  });
-  const scores: PairScore[] = [];
-  const [left, right] = residuals;
-  const countLimit = Math.max(...ears.map(ear => ear.filters.length));
-  for (let count = 0; count <= countLimit; count++) {
-    if (count) ears.forEach((ear, side) => {
-      const filter = ear.filters[count - 1];
-      if (!filter) return;
-      const gain = filterResponse([filter], 48000);
-      grid.forEach((hz, i) => { residuals[side][i] += gain(hz); });
+  return (preset: ChannelMatchPreset) => {
+    const channels = roundForQudelix ? preset.channels.map(quantize) : preset.channels;
+    const [left, right] = channels.map((ear, index) => {
+      const gain = filterResponse(ear.filters, 48000);
+      return quickScoreGrid.map((hz, i) => base[index][i] + ear.preampDb + gain(hz));
     });
-    // Mean squared error across both ears = error of their mean + one quarter of the L/R mean square.
     const center = left.map((db, i) => (db + right[i]) / 2);
     const squaredGap = left.map((db, i) => (db - right[i]) ** 2);
-    const gapSquared = squaredGap.reduce((sum, value, i) => sum + weights[i] * value, 0) / total;
+    const mismatch = Math.sqrt(squaredGap.reduce((sum, value, i) => sum + quickScoreWeights[i] * value, 0) / quickScoreTotal);
     let octaveSum = 0;
-    let worstOctaveSum = 0;
+    let worstOctave = 0;
     for (let i = 0; i < squaredGap.length; i++) {
       octaveSum += squaredGap[i];
-      if (i >= octavePoints) octaveSum -= squaredGap[i - octavePoints];
-      if (i >= octavePoints - 1) worstOctaveSum = Math.max(worstOctaveSum, octaveSum);
+      if (i >= quickScoreOctavePoints) octaveSum -= squaredGap[i - quickScoreOctavePoints];
+      if (i >= quickScoreOctavePoints - 1) worstOctave = Math.max(worstOctave, octaveSum);
     }
-    const worstOctave = Math.sqrt(worstOctaveSum / octavePoints);
-    for (const { fit, gains } of candidates) {
-      if (fit.filters.length + count > QUDELIX_PLUS_BANDS) continue;
-      const offset = center.reduce((sum, db, i) => sum + weights[i] * (db + gains[i]), 0) / total;
-      const error = center.reduce((sum, db, i) => sum + weights[i] * (db + gains[i] - offset) ** 2, 0) / total;
-      scores.push({ fit, count, rms: Math.sqrt(error + gapSquared / 4), mismatch: Math.sqrt(gapSquared), worstOctave });
-    }
-  }
-  return scores.sort((a, b) => a.rms - b.rms || a.mismatch - b.mismatch || a.count - b.count);
+    return {
+      center, mismatch, worstOctave: Math.sqrt(worstOctave / quickScoreOctavePoints),
+      count: Math.max(...preset.channels.map(channel => channel.filters.length)),
+    };
+  };
 }
 
+/** Score each rounded Main EQ with the guarded match for its own remaining slots. */
+function rankPlusPairs(fits: readonly FinalizedVariant[], match: ChannelMatch, target: Point[], mainLimit: number, channelLimit: number) {
+  const candidates = fits.filter(fit => fit.filters.length && !platformEqIssue({
+    destination: "qudelix", model: "5k-plus", contents: "main", mainLimit, fit,
+  }));
+  if (!candidates.length) return [];
+  const budgetFor = (fit: FinalizedVariant) => qudelixChannelBudget("5k-plus", channelLimit, fit.filters.length);
+  const rankings = rankAutomaticChannelMatches(safeChannelMatch(match), [...new Set(candidates.map(budgetFor))], true);
+  const measureMatch = makeQuickMatchMeasurement(match, target);
+  function scoreFit(fit: FinalizedVariant, stats: ReturnType<typeof measureMatch>): PairScore {
+    const { filters } = quantize({ filters: fit.filters, preampDb: fit.preamp });
+    const gain = filterResponse(filters, 48000);
+    const combined = stats.center.map((db, i) => db + gain(quickScoreGrid[i]));
+    const offset = combined.reduce((sum, db, i) => sum + quickScoreWeights[i] * db, 0) / quickScoreTotal;
+    const error = combined.reduce((sum, db, i) => sum + quickScoreWeights[i] * (db - offset) ** 2, 0) / quickScoreTotal;
+    return { fit, count: stats.count, rms: Math.sqrt(error + stats.mismatch ** 2 / 4), mismatch: stats.mismatch, worstOctave: stats.worstOctave };
+  }
+  const byBudget = new Map<number, ReturnType<typeof measureMatch>>();
+  const scores = candidates.map(fit => {
+    const budget = budgetFor(fit);
+    const ranking = rankings.get(budget)!;
+    let stats = byBudget.get(budget);
+    if (!stats) {
+      stats = measureMatch(ranking.choices.recommended.preset);
+      byBudget.set(budget, stats);
+    }
+    return {
+      score: scoreFit(fit, stats),
+      // Apply the headroom trade after slot allocation so cheap gains cannot
+      // change which Main EQ budget qualifies for balance-first treatment.
+      stack() {
+        const { candidate, capGainRecoveredDb } = selectStackedChannelMatch(ranking, {
+          destination: "qudelix", contents: "both", model: "5k-plus", fit, mainLimit,
+        });
+        const stats = measureMatch(candidate.preset);
+        return {
+          preset: candidate.preset, score: scoreFit(fit, stats), capGainRecoveredDb,
+          matchRms: { recommended: candidate.rms, wideband: stats.mismatch },
+        };
+      },
+    };
+  });
+  return scores.sort((a, b) => a.score.rms - b.score.rms || a.score.mismatch - b.score.mismatch || a.score.count - b.score.count);
+}
 
 /** Both Qudelix files share a single allocation, including room for channel correction on the 5K Plus. */
 export function buildQuickQudelixExport({ preferred, ranked, match, target, manual, limits, model, basename }: {
@@ -446,13 +649,14 @@ export function buildQuickQudelixExport({ preferred, ranked, match, target, manu
   limits: { mainBands: number; channelBands: number };
   model: QudelixModel;
   basename: string;
-}): { fit?: FinalizedVariant; mainFile?: EqExportFile; matchFile?: EqExportFile; score?: PairScore; balancePreferred?: boolean; issue?: string; matchIssue?: string } {
+}): { fit?: FinalizedVariant; mainFile?: EqExportFile; matchFile?: EqExportFile; score?: PairScore; matchRms?: QuickMatchRms; balancePreferred?: boolean; capGainRecoveredDb?: number; issue?: string; matchIssue?: string } {
   let preset: ChannelMatchPreset | undefined;
   let matchIssue: string | undefined;
+  const canRankPair = model === "5k-plus" && match && match.channelMatchMode !== "custom" && !!target?.length;
   if (match && !limits.channelBands) matchIssue = "Set the Channel Match limit above zero in Advanced tuning to export it.";
-  if (match && limits.channelBands) {
+  if (match && limits.channelBands && !canRankPair && match.channelMatchMode === "custom") {
     try {
-      preset = channelMatchIirPreset(match, Math.min(limits.channelBands, qudelixMatchLimit(model)));
+      preset = channelMatchIirPreset(match, qudelixChannelBudget(model, limits.channelBands), "recommended", true);
     } catch (reason) {
       matchIssue = reason instanceof Error ? reason.message : "Could not prepare Channel Match.";
     }
@@ -464,31 +668,55 @@ export function buildQuickQudelixExport({ preferred, ranked, match, target, manu
     match: preset,
     mainLimit: limits.mainBands,
   };
-  if (model === "5k-plus" && preset && match && match.channelMatchMode !== "custom" && target?.length) {
-    const scores = rankPlusPairs(manual ? [preferred] : ranked, match, preset, target, limits.mainBands);
-    let issue: string | undefined;
-    let bestTarget: { fit: FinalizedVariant; mainFile: EqExportFile; matchFile: EqExportFile; score: PairScore } | undefined;
-    for (const score of scores) {
-      if (bestTarget) {
-        if (score.rms - bestTarget.score.rms > MAX_TARGET_TRADEOFF_DB) break;
-        if (score.mismatch >= bestTarget.score.mismatch ||
-          bestTarget.score.worstOctave - score.worstOctave < MIN_OCTAVE_IMPROVEMENT_DB) continue;
+  if (canRankPair && limits.channelBands) {
+    try {
+      const scores = rankPlusPairs(manual ? [preferred] : ranked, match, target, limits.mainBands, limits.channelBands);
+      let bestTarget: { fit: FinalizedVariant; mainFile: EqExportFile; matchFile: EqExportFile; score: PairScore; matchRms: QuickMatchRms; capGainRecoveredDb?: number } | undefined;
+      let bestTargetScore: PairScore | undefined;
+      for (const { score, stack } of scores) {
+        if (bestTargetScore) {
+          if (score.rms - bestTargetScore.rms > MAX_TARGET_TRADEOFF_DB) break;
+          if (score.mismatch >= bestTargetScore.mismatch ||
+            bestTargetScore.worstOctave - score.worstOctave < MIN_OCTAVE_IMPROVEMENT_DB) continue;
+        }
+        const { fit } = score;
+        try {
+          const { preset, score: stackedScore, matchRms, capGainRecoveredDb } = stack();
+          const { files: [mainFile, matchFile] } = buildPlatformEq({ ...selection, contents: "both", fit, match: preset }, `${basename}-${fit.bands}band-${fit.method}`);
+          const result = { fit, mainFile, matchFile, score: stackedScore, matchRms, capGainRecoveredDb };
+          if (bestTarget) return { ...result, balancePreferred: true };
+          bestTarget = result;
+          bestTargetScore = score;
+        } catch (reason) {
+          matchIssue ??= reason instanceof Error ? reason.message : "Could not prepare the Qudelix files.";
+        }
       }
-      const { fit, count } = score;
-      const trim = (ear: ChannelMatchPreset["channels"][number]) => ({ ...ear, filters: ear.filters.slice(0, count) });
-      const pair: ChannelMatchPreset = { channels: [trim(preset.channels[0]), trim(preset.channels[1])] };
-      try {
-        const { files: [mainFile, matchFile] } = buildPlatformEq({ ...selection, fit, match: pair }, `${basename}-${fit.bands}band-${fit.method}`);
-        const result = { fit, mainFile, matchFile, score };
-        if (bestTarget) return { ...result, balancePreferred: true };
-        bestTarget = result;
-      } catch (reason) {
-        // Try the next closest allocation if a bank cannot supply the required headroom.
-        issue ??= reason instanceof Error ? reason.message : "Could not prepare the Qudelix files.";
-      }
+      if (bestTarget) return bestTarget;
+    } catch (reason) {
+      matchIssue = reason instanceof Error ? reason.message : "Could not prepare Channel Match.";
     }
-    if (bestTarget) return bestTarget;
-    return { issue: issue ?? platformEqIssue({ ...selection, contents: "main", fit: preferred }) ?? "No compatible Qudelix fit is available." };
+  }
+  if (match && limits.channelBands && !canRankPair && match.channelMatchMode !== "custom") {
+    try {
+      const compatible = [preferred, ...ranked].filter(fit => !platformEqIssue({ ...selection, fit }));
+      const budget = qudelixChannelBudget(model, limits.channelBands);
+      const safeMatch = safeChannelMatch(match);
+      const rankings = rankAutomaticChannelMatches(safeMatch, [budget], true).get(budget)!;
+      const measureMatch = makeQuickMatchMeasurement(safeMatch);
+      for (const fit of compatible) {
+        const stacked = { ...selection, contents: "both" as const, fit };
+        try {
+          const { candidate, capGainRecoveredDb } = selectStackedChannelMatch(rankings, stacked);
+          const { files: [mainFile, matchFile] } = buildPlatformEq({ ...stacked, match: candidate.preset }, `${basename}-${fit.bands}band-${fit.method}`);
+          const matchRms = { recommended: candidate.rms, wideband: measureMatch(candidate.preset).mismatch };
+          return { fit, mainFile, matchFile, capGainRecoveredDb, matchRms };
+        } catch (reason) {
+          matchIssue ??= reason instanceof Error ? reason.message : "Could not prepare Channel Match.";
+        }
+      }
+    } catch (reason) {
+      matchIssue = reason instanceof Error ? reason.message : "Could not prepare Channel Match.";
+    }
   }
   const fit = [preferred, ...ranked].find(candidate => !platformEqIssue({ ...selection, fit: candidate }));
   if (!fit) return { matchIssue, issue: platformEqIssue({ ...selection, fit: preferred }) ?? "No compatible Qudelix fit is available." };

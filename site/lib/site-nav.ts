@@ -27,7 +27,6 @@ export const SITE_TABS: readonly SiteTab[] = [
     { label: "Guided personal EQ", href: "/preference-tuning/guided" },
     { label: "Advanced tuning", href: "/preference-tuning" },
     { label: "Compare EQs", href: BLIND_EQ_COMPARE_PATH },
-    { label: "Peak & dip finder", href: "/ear-tuning" },
   ] },
   { id: "library", label: "Library", href: "/music-library", items: [
     { label: "Music library", href: "/music-library" },

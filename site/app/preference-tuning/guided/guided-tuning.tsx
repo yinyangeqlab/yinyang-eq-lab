@@ -1,8 +1,10 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Button, Select, Surface, Tile } from "@/components/kit";
+import { Music, SlidersHorizontal, Volume2 } from "lucide-react";
+import { Button, Surface, Tile } from "@/components/kit";
 import PlayButton from "@/components/play-button";
+import { readAudioFileTags } from "@/lib/audio-file-tags";
 import type { Point } from "@/lib/curves";
 import type { PresetFilter } from "@/lib/peq-preset";
 import { fitAutoEqAsync } from "@/lib/autoeq-client";
@@ -13,11 +15,15 @@ import { libraryEqPreamp, saveLibraryEq } from "@/lib/music-library-eq";
 import { BlindEqPlayer, EQ_COMPARISON_PLAY_EVENT, preparePassageLevelMatch } from "@/lib/blind-eq-audio";
 import type { EqPreset } from "@/lib/blind-eq";
 import { TUNING_PLAYBACK_EVENT, claimTuningPlayback } from "@/lib/tuning-playback-owner";
-import { BLIND_ROUNDS, DRAFT_KEY, GUIDED_PROTOCOL, GUIDED_HEADROOM_DB, LEGACY_DRAFT_KEY, REGIONS, bandLabel, blindTally, changeBand, curveAt, exactEqText, exactFilters, frequencyGrid, freshAnswers, freshBands, guidedFilters, legacyGains, parseDraft, portableFilters, responseAt, type Answer, type Answers, type Band, type Baseline, type BlindOutcome, type BlindRound, type GuidedDraft, type Sound } from "@/lib/guided-tuning";
+import { BLIND_ROUNDS, DRAFT_KEY, GUIDED_PROTOCOL, GUIDED_HEADROOM_DB, LEGACY_DRAFT_KEY, REGIONS, bandLabel, blindTally, changeBand, quantizeBand, curveAt, exactEqText, exactFilters, frequencyGrid, freshAnswers, freshBands, guidedFilters, legacyGains, parseDraft, portableFilters, responseAt, type Answer, type Answers, type Band, type Bands, type Baseline, type BlindOutcome, type BlindRound, type GuidedDraft, type Sound } from "@/lib/guided-tuning";
 import { GuidedTuner, PASSAGE_MIN_SECONDS, pinkNoise, type Heard } from "@/lib/guided-tuning-audio";
 import { GUIDED_RESEARCH_NOTICE, GUIDED_RESEARCH_NOTICE_VERSION, guidedResearchRecord } from "@/lib/guided-research";
 import TuningBaselinePicker, { findSavedMeasurement, type TuningBaseline } from "../tuning-baseline-picker";
 import GuidedGraph, { BandSquare } from "./guided-graph";
+import GuidedMusic, { Cover, type MusicRow } from "@/components/music-list";
+import GuidedWheel, { BandTabs, guidedTone } from "./guided-wheel";
+import PersonalToneMap from "../personal-tone-map";
+import type { ToneGains } from "@/lib/tone-map";
 
 function focusStage(heading: HTMLHeadingElement | null) {
   if (!heading) return;
@@ -65,9 +71,12 @@ async function freezeBaseline(input: TuningBaseline, sampleRate: number, signal:
   return base;
 }
 type Source = string;
+type OwnTrack = { file: File; title: string; artist: string; art?: string };
 const soundName = (s: Sound) => s.kind === "noise" ? "Pink noise" : s.name;
 /** The passage selector value for a saved sound, or "" when its library track is no longer offered. */
-const sourceFor = (s: Sound): Source => s.kind === "noise" ? "noise" : s.kind === "file" ? "file" :
+// Pink noise is no longer offered. A saved run that used it asks for a passage again.
+const FIRST_SOURCE: Source = listeningPool[0]?.filename ?? "";
+const sourceFor = (s: Sound): Source => s.kind === "noise" ? "" : s.kind === "file" ? "file" :
   listeningPool.some(row => row.filename === s.trackKey) ? s.trackKey ?? "" : "";
 const sameSound = (a: Sound, b: Sound) => a.kind === "noise" ? b.kind === "noise" : b.kind === a.kind && a.digest === b.digest;
 /** Two fits give the same starting sound when every filter and the preamp agree to well under what anyone can hear. */
@@ -79,7 +88,7 @@ function sameStart(a: Baseline, b: Baseline) {
 }
 const newRunId = () => crypto.randomUUID();
 async function loadSound(audio: GuidedTuner, source: Source, file: File | null, signal: AbortSignal, original?: Sound): Promise<Sound> {
-  if (original?.kind === "noise" || (!original && source === "noise")) {
+  if (original?.kind === "noise") {
     const seed = original?.kind === "noise" ? original.seed : crypto.getRandomValues(new Uint32Array(1))[0] || 1;
     audio.load(pinkNoise(audio.context, seed));
     return { kind:"noise", seed };
@@ -118,12 +127,14 @@ export default function GuidedTuning() {
   const [ready, setReady] = useState(false), [saved, setSaved] = useState<GuidedDraft | null>(null);
   const [old, setOld] = useState<Record<string, number> | null>(null), [draft, setDraft] = useState<GuidedDraft | null>(null);
   const [baseline, setBaseline] = useState<TuningBaseline>({mode:"stock"});
-  const [source, setSource] = useState<Source>("noise"), [file,setFile] = useState<File | null>(null);
+  const [source, setSource] = useState<Source>(FIRST_SOURCE), [file,setFile] = useState<File | null>(null);
+  /** The listener's own files for this visit, with the title, artist and cover picture read from each file. */
+  const [own, setOwn] = useState<OwnTrack[]>([]);
   /** The saved run being reopened. While set, the setup shows its original choices and asks for anything missing. */
   const [resuming, setResuming] = useState<GuidedDraft | null>(null), [pickerKey, setPickerKey] = useState(0);
   const [volume,setVolume] = useState(.5), [playing,setPlaying] = useState(false), [heard,setHeard] = useState<Heard>("tuned");
   const [busy,setBusy] = useState(false), [message,setMessage] = useState(""), [auditioned,setAuditioned] = useState("");
-  const [storageError,setStorageError] = useState(false);
+  const [storageError,setStorageError] = useState(false), [fine,setFine] = useState(false), [picking,setPicking] = useState(false);
   const [engine, setEngine] = useState<GuidedTuner | null>(null);
   const tuner = useRef<GuidedTuner | null>(null), loading = useRef<AbortController | null>(null);
   const heading = useRef<HTMLHeadingElement>(null), playRequest = useRef(0);
@@ -134,7 +145,7 @@ export default function GuidedTuning() {
     loading.current?.abort(); loading.current = null;
     stop(); void tuner.current?.close(); tuner.current = null;
     setEngine(null); setDraft(null); setSaved(null); setFile(null); setResuming(null); setBusy(false);
-    setBaseline({mode:"stock"}); setSource("noise"); setAuditioned(""); setOld(null);
+    setBaseline({mode:"stock"}); setSource(FIRST_SOURCE); setAuditioned(""); setOld(null);
     setMessage("The saved tuning was cleared in another tab.");
   }, [stop]);
   usePlaybackOwner("guided", stop);
@@ -164,8 +175,8 @@ export default function GuidedTuning() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Surface storage failures from this particular write.
     catch { setStorageError(true); }
   }, [draft]);
-  useEffect(() => { focusStage(heading.current); }, [draft?.stage, draft?.index, draft?.pass]);
-  const signature = draft ? [draft.pass, draft.index, ...draft.bands.map(b => b.hz + ":" + b.gain)].join("/") : "";
+  useEffect(() => { focusStage(heading.current); }, [draft?.stage, draft?.pass]);
+  const signature = draft ? [draft.pass, ...draft.bands.map(b => b.hz + ":" + b.gain)].join("/") : "";
   useEffect(() => {
     if (!draft) return;
     tuner.current?.setBands(draft.bands, heard, draft.index);
@@ -181,9 +192,41 @@ export default function GuidedTuning() {
     setBaseline(b.mode === "stock" ? {mode:"stock"} : {mode:"target", measurement:findSavedMeasurement(b.measurementId), target:null});
     setSource(sourceFor(run.sound));
   }
+  async function addOwn(files: File[]) {
+    const added: OwnTrack[] = [];
+    for (const item of files.slice(0, 20)) {
+      const tags = await readAudioFileTags(item);
+      added.push({ file:item, title:tags.title ?? item.name.replace(/\.[^.]+$/, ""), artist:tags.artist ?? "Your music", art:tags.art ? URL.createObjectURL(tags.art) : undefined });
+    }
+    if (!added.length) return null;
+    setOwn(rows => [...added, ...rows.filter(row => !added.some(next => next.file.name === row.file.name && next.file.size === row.file.size))].slice(0, 40));
+    // While tuning, the new song is loaded first and becomes the choice only once it plays.
+    if (!tuner.current) { setFile(added[0].file); setSource("file"); }
+    return added[0].file;
+  }
+  /** Changes the song in the middle of a run. The tuning is kept. If the new song cannot be loaded, the old one stays. */
+  async function changeMusic(nextSource: Source, nextFile: File | null) {
+    const audio = tuner.current;
+    if (!audio || !draft || loading.current) return;
+    const job = new AbortController(), resume = playing || draft.stage === "compare"; loading.current = job; setBusy(true); setMessage("");
+    try {
+      const sound = await loadSound(audio, nextSource, nextFile, job.signal);
+      if (job.signal.aborted) return;
+      stop(); setSource(nextSource); setFile(nextFile); setHeard("tuned"); setAuditioned(""); setPicking(false);
+      // Blind rounds belong to the song they were heard on, so a finished comparison is cleared.
+      // A comparison or a result belongs to the song it was heard on, so those screens go back to the review.
+      setDraft(now => now ? { ...now, sound, blind:undefined, chosen:undefined, savedId:undefined, stage: now.stage === "compare" || now.stage === "result" ? "review" : now.stage } : now);
+      if (resume) {
+        claimTuningPlayback("guided");
+        const id = ++playRequest.current;
+        try { const started = await audio.play(); if (id === playRequest.current) setPlaying(started); } catch { if (id === playRequest.current) stop(); }
+      }
+    } catch (e) { if (!job.signal.aborted) setMessage(e instanceof Error ? e.message : "Could not load the song. The current one is still playing."); }
+    finally { if (loading.current === job) { loading.current = null; if (!job.signal.aborted) setBusy(false); } }
+  }
   function cancelResume() {
     setResuming(null); setMessage(""); setFile(null); setPickerKey(key => key + 1);
-    setBaseline({mode:"stock"}); setSource("noise");
+    setBaseline({mode:"stock"}); setSource(FIRST_SOURCE);
   }
   async function begin(resume?: GuidedDraft) {
     if (loading.current) return;
@@ -208,7 +251,7 @@ export default function GuidedTuning() {
           frozen = { ...saved, measurementId: refit.measurementId, targetId: refit.targetId, headphone: refit.headphone };
         }
       }
-      const original = resume?.sound.kind === "noise" && source === "noise" ? resume.sound : undefined;
+      const original = undefined;
       const sound = await loadSound(audio, source, file, job.signal, original);
       if (job.signal.aborted) return;
       audio.setBase(frozen.filters, frozen.preamp);
@@ -220,6 +263,8 @@ export default function GuidedTuning() {
         next = { ...resume, baseline:frozen, sound, blind:undefined, chosen:undefined, stage: resume.stage === "compare" ? "review" : resume.stage };
         setMessage("You chose a different passage, so the blind comparison will run again on it. Your band settings are kept.");
       }
+      // A run from the band-by-band method that is tuned again here is tuned on the wheel, so it takes the wheel's protocol name.
+      if (next.stage === "tune") next = { ...next, protocol:GUIDED_PROTOCOL };
       audio.setBands(next.bands, "tuned", next.index); await tuner.current?.close();
       if (job.signal.aborted) return;
       tuner.current = audio; setEngine(audio); audio = undefined;
@@ -240,16 +285,23 @@ export default function GuidedTuning() {
     if (!draft) return;
     setHeard("tuned"); setDraft({...draft, bands:changeBand(draft.bands,draft.index,next), blind:undefined, chosen:undefined, savedId:undefined});
   }
-  function finishBand(answer: Answer) {
+  /** The wheel sets the three gains together. Each band keeps its own frequency. */
+  function setTone(tone: ToneGains) {
     if (!draft) return;
-    const i = draft.index, answers = draft.answers.slice() as Answers;
-    const bands = answer === "skipped" ? changeBand(draft.bands, i, draft.first?.[i] ?? freshBands()[i]) : draft.bands;
-    answers[i] = answer; setHeard("tuned"); setAuditioned("");
-    if (i === 2) stop();
-    setDraft({...draft, bands, answers, index:Math.min(i+1,2), stage:i===2?"review":"tune", blind:undefined, chosen:undefined, savedId:undefined});
+    const gains = [tone.bass, tone.ear, tone.treble];
+    setHeard("tuned"); setDraft({...draft, bands:draft.bands.map((band, at) => quantizeBand(REGIONS[at], band.hz, gains[at])) as Bands, blind:undefined, chosen:undefined, savedId:undefined});
+  }
+  /** A band counts as kept when it differs from where this pass began. */
+  function finishTune() {
+    if (!draft) return;
+    const from = draft.first ?? freshBands();
+    const answers = draft.bands.map((band, at): Answer => band.hz === from[at].hz && band.gain === from[at].gain ? "skipped" : "kept") as Answers;
+    stop(); setHeard("tuned"); setAuditioned(""); setFine(false);
+    setDraft({...draft, answers, index:0, stage:"review", blind:undefined, chosen:undefined, savedId:undefined});
   }
   function reopen(next: GuidedDraft) {
     stop(); setHeard("tuned"); setAuditioned(""); setMessage("");
+    if (next.stage === "tune") next = { ...next, protocol:GUIDED_PROTOCOL };
     if (!tuner.current && next.stage !== "result") { setSaved(next); setDraft(null); }
     else setDraft(next);
   }
@@ -257,6 +309,8 @@ export default function GuidedTuning() {
     if (draft) setSaved(draft);
     stop(); void tuner.current?.close(); tuner.current = null; setEngine(null); setDraft(null); setMessage("");
   }
+  const tracks: MusicRow[] = [...own.map(row => ({ ...row, own:true })), ...listeningPool];
+  const chosenTrack = source === "file" ? own.findIndex(row => row.file === file) : source ? own.length + listeningPool.findIndex(row => row.filename === source) : -1;
   if (!ready) return <main className="gt"><p role="status">Loading…</p></main>;
   if (!draft) {
     const r = resuming?.baseline;
@@ -264,7 +318,7 @@ export default function GuidedTuning() {
     const missing = !resuming ? [] : [
       r?.mode === "target" && baseline.mode === "target" && !baseline.measurement && "Your headphone measurement" + (r.headphone ? " (" + r.headphone + ")" : ""),
       r?.mode === "target" && baseline.mode === "target" && !baseline.target && "Your target (" + r.name + ")",
-      source === "" && "A listening passage, because " + soundName(resuming.sound) + " is no longer in the library",
+      source === "" && (resuming.sound.kind === "noise" ? "A song to listen to, because pink noise is no longer offered" : "A listening passage, because " + soundName(resuming.sound) + " is no longer in the library"),
       source === "file" && !file && (resuming.sound.kind === "file" ? "Your audio file (" + resuming.sound.name + ")" : "An audio file"),
     ].filter((item): item is string => !!item);
     return <main className="gt">
@@ -274,12 +328,12 @@ export default function GuidedTuning() {
       <Button disabled={busy} onClick={()=>saved.stage === "result" ? void begin(saved) : openResume(saved)}>{saved.stage === "result" ? "Open saved result" : "Continue this run"}</Button></Surface>}
     {old && !resuming && <details className="gt-section"><summary>Earlier five-band tuning</summary><p>Your previous guide used fixed-frequency controls. These were your last settings.</p><p>{Object.entries(old).map(([k,v])=>k+" "+v+" dB").join(" · ")}</p><p>The earlier draft did not store its headphone fit. EQs you saved are available in <Link href="/you">My collection</Link>.</p></details>}
     <TuningBaselinePicker key={pickerKey} value={baseline} onChange={setBaseline} disabled={busy} restoreTargetId={r?.mode === "target" ? r.targetId : undefined}/>
-    <section className="gt-section"><label className="gt-field">Listening passage<Select value={source} disabled={busy} onChange={e=>setSource(e.target.value)}>
-      {source === "" && <option value="" disabled>Choose a passage</option>}
-      <option value="noise">Pink noise</option><option value="file">Audio file from this device</option>
-      {listeningPool.length>0 && <optgroup label="Library">{listeningPool.map(t=><option key={t.fileUrl} value={t.filename}>{musicDisplayTitle(t.title)} · {t.artist}</option>)}</optgroup>}
-    </Select></label>
-    {source==="file" && <label className="gt-field">{resuming?.sound.kind === "file" ? "Original audio file" : "Audio file"}<input type="file" accept="audio/*" disabled={busy} onChange={e=>setFile(e.target.files?.[0] ?? null)}/></label>}
+    <GuidedMusic rows={tracks} selected={chosenTrack} disabled={busy} addLabel={resuming?.sound.kind === "file" ? "Add the original file" : "Add your own music"}
+      onAdd={files => void addOwn(files)}
+      onSelect={index => {
+        if (index < own.length) { setFile(own[index].file); setSource("file"); } else { setFile(null); setSource(listeningPool[index - own.length].filename); }
+      }}/>
+    <section className="gt-section">
     <p className="gt-quiet">The same passage loops as you tune. Start at a comfortable volume.</p>
     <p className="gt-quiet"><Link href="/glossary/methodology#personal-tuning">Tuning method and credits</Link></p></section>
     {missing.length > 0 && <div className="gt-section" role="status"><p>Before you continue, choose again:</p><ul>{missing.map(item => <li key={item}>{item}</li>)}</ul></div>}
@@ -294,37 +348,66 @@ export default function GuidedTuning() {
   const startName = startNameFor(draft.baseline), i = draft.index, region = REGIONS[i];
   const status = message ? <p className="gt-error" role="alert">{message}</p> : null;
   const storageStatus = storageError ? <p role="status">Browser storage is unavailable. Download your finished EQ before leaving.</p> : null;
-  if (draft.stage==="tune") return <main className="gt">
-    <header className="gt-head"><h1 ref={heading} tabIndex={-1}>{region.name}</h1><p>{region.listen}</p></header>
-    <p className="gt-quiet">{draft.pass===2?"Refinement":"Guided personal EQ"} · Band {i+1} of {REGIONS.length} · {describe(draft.baseline)}</p>
-    <div className="gt-band-work"><BandSquare index={i} band={draft.bands[i]} onChange={edit}/>
-      <section className="gt-audition"><PlayButton playing={playing} onClick={() => void togglePlay()}/>
-        <div className="gt-comparators" role="group" aria-label="Sound to audition">
-          <Button aria-pressed={heard==="tuned"} onClick={()=>setHeard("tuned")}>Your tuning</Button>
-          <Button aria-pressed={heard==="band-off"} onClick={()=>setHeard("band-off")}>{region.name} off</Button>
-          <Button aria-pressed={heard==="start"} onClick={()=>setHeard("start")}>Starting sound</Button>
-        </div><label className="gt-volume">Volume<input type="range" min={0} max={1} step={.01} value={volume} onChange={e=>changeVolume(Number(e.target.value))}/></label>
-        <p className="gt-quiet" role="status">{playing?(volume>0?"Playing":"Muted"):"Paused"} · {heard==="tuned"?"your tuning":heard==="start"?startName:region.name+" off, other bands kept"}</p>
-        <Button weight="quiet" onClick={()=>edit(draft.first?.[i] ?? freshBands()[i])}>{draft.first ? "Restore first pass" : "Reset band"}</Button>
-      </section></div>
+  const changeButton = <button type="button" className="yy-music-add" aria-expanded={picking} disabled={busy && !picking} onClick={()=>setPicking(!picking)}><Music size={18} aria-hidden="true"/>{picking ? "Keep this song" : "Change music"}</button>;
+  const changePanel = (note: string) => picking && <div className="gt-change"><GuidedMusic rows={tracks} selected={chosenTrack} disabled={busy} addLabel="Add your own music"
+    onAdd={files => void addOwn(files).then(first => { if (first) void changeMusic("file", first); })}
+    onSelect={index => void (index < own.length ? changeMusic("file", own[index].file) : changeMusic(listeningPool[index - own.length].filename, null))}/>
+    <p className="gt-quiet">{note}</p></div>;
+  const sound = draft.sound, ownRow = sound.kind === "file" ? own.find(row => row.file.name.slice(0,255) === sound.name) : undefined;
+  const nowPlaying: MusicRow | null = sound.kind === "noise" ? null : ownRow ? { ...ownRow, own:true }
+    : sound.kind === "track" ? { title:sound.name, artist:listeningPool.find(row => row.filename === sound.trackKey)?.artist ?? "" } : { title:sound.name.replace(/\.[^.]+$/, ""), artist:"Your music", own:true };
+  /** The song and its Change music control on the screens after tuning. The review can also play the tuning. */
+  const music = (note: string) => <section className="gt-song" aria-label="Music">{draft.stage === "review" && <PlayButton playing={playing} onClick={() => void togglePlay()}/>}
+    {nowPlaying ? <p className="gt-now"><Cover row={nowPlaying} size={48}/><span><strong>{musicDisplayTitle(nowPlaying.title)}</strong><small>{nowPlaying.artist}</small></span></p> : <p className="gt-now">{soundName(draft.sound)}</p>}{changeButton}
+    {busy && <p className="gt-quiet" role="status">Loading the song…</p>}{message && <p className="gt-error" role="alert">{message}</p>}{changePanel(note)}</section>;
+  if (draft.stage==="tune") {
+    const from = draft.first ?? freshBands(), changed = draft.bands.some((band, at) => band.hz !== from[at].hz || band.gain !== from[at].gain);
+    const unheard = changed && (auditioned!==signature || heard!=="tuned");
+    return <main className="gt">
+    <header className="gt-head"><h1 ref={heading} tabIndex={-1}>{draft.pass===2 ? "Refine your sound" : "Shape your sound"}</h1><p>Press play, then drag the dot toward the sound you like.</p></header>
+    <section className="gt-listen" aria-label="Listening">
+      <PlayButton playing={playing} onClick={() => void togglePlay()}/>
+      {nowPlaying && <p className="gt-now"><Cover row={nowPlaying} size={48}/><span><strong>{musicDisplayTitle(nowPlaying.title)}</strong><small>{nowPlaying.artist}</small></span></p>}
+      <div className="gt-comparators" role="group" aria-label="Sound to audition">
+        <Button aria-pressed={heard==="tuned"} onClick={()=>setHeard("tuned")}>Your tuning</Button>
+        <Button aria-pressed={heard==="start"} onClick={()=>setHeard("start")}>Starting sound</Button>
+      </div>
+      <label className="gt-volume"><span className="gt-label"><Volume2 size={18} aria-hidden="true"/>Volume</span><input type="range" min={0} max={1} step={.01} value={volume} onChange={e=>changeVolume(Number(e.target.value))}/></label>
+      {changeButton}
+      <p className="gt-quiet" role="status">{busy ? "Loading the song…" : (playing?(volume>0?"Playing":"Muted"):"Paused") + " · " + (heard==="tuned"?"your tuning":heard==="start"?startName:region.name+" off, other bands kept") + " · " + describe(draft.baseline)}</p>
+    </section>
+    {changePanel("Your tuning is kept when you change the song.")}
+    <div className="gt-wheel-main"><PersonalToneMap {...guidedTone(draft.bands)} midName="Presence" pins={[]} startName={startName} disabled={false}
+      note="Up brings voices forward. Down and left adds bass. Down and right adds treble."
+      onChange={setTone} onBegin={()=>setHeard("tuned")} onEnd={()=>{}}/></div>
+    <section className="gt-fine"><h2 className="gt-label"><SlidersHorizontal size={18} aria-hidden="true"/>Fine-tune one band</h2>
+      <p className="gt-quiet">Optional. Choose where in the range each change sits.</p>
+      <BandTabs bands={draft.bands} index={fine ? i : -1} onPick={at => { if (fine && at === i) { setFine(false); if (heard==="band-off") setHeard("tuned"); } else { setFine(true); setHeard("tuned"); setDraft({...draft, index:at}); } }}/>
+      {fine && <div className="gt-band-work" data-band={region.key}><BandSquare index={i} band={draft.bands[i]} onChange={edit}/>
+        <div className="gt-side"><p className="gt-quiet">{region.listen}</p>
+          <Button aria-pressed={heard==="band-off"} onClick={()=>setHeard(heard==="band-off"?"tuned":"band-off")}>Hear it with {region.name.toLowerCase()} off</Button>
+          <Button weight="quiet" onClick={()=>edit(from[i])}>{draft.first ? "Restore first pass" : "Reset " + region.name.toLowerCase()}</Button></div></div>}
+    </section>
     <details className="gt-section"><summary>Frequency response</summary><GuidedGraph baseline={draft.baseline} bands={draft.bands}/></details>
     {status}{storageStatus}<div className="gt-actions">
-      <Button onClick={()=>i===0?showSetup():reopen({...draft,index:i-1})}>Back</Button>
-      <Button onClick={()=>finishBand("skipped")}>{draft.first?"Keep first pass":"Skip this band"}</Button>
-      <Button weight="primary" disabled={auditioned!==signature || heard!=="tuned"} onClick={()=>finishBand("kept")}>Keep {region.name.toLowerCase()}</Button>
-    </div>{auditioned!==signature && <p className="gt-quiet">Play your current setting to keep it, or skip this band.</p>}
-  </main>;
-  if (draft.stage==="review") return <main className="gt"><header className="gt-head"><h1 ref={heading} tabIndex={-1}>Review your tuning</h1><p>{describe(draft.baseline)} · {soundName(draft.sound)}</p></header>
-    <GuidedGraph baseline={draft.baseline} bands={draft.bands}/><BandSummary draft={draft}/>{storageStatus}
-    <div className="gt-actions"><Button onClick={()=>reopen({...draft,index:0,stage:"tune",first:draft.first??draft.bands,pass:2})}>Refine the bands</Button>
+      <Button onClick={showSetup}>Back</Button>
+      <Button disabled={!changed} onClick={()=>{ setHeard("tuned"); setDraft({...draft, bands:from, blind:undefined, chosen:undefined, savedId:undefined}); }}>{draft.first ? "Restore first pass" : "Reset"}</Button>
+      <Button weight="primary" disabled={unheard} onClick={finishTune}>{changed ? "Continue" : "Continue without changes"}</Button>
+    </div>{unheard && <p className="gt-quiet">Play your tuning for a moment to continue.</p>}
+  </main>; }
+  if (draft.stage==="review") return <main className="gt"><header className="gt-head"><h1 ref={heading} tabIndex={-1}>Review your tuning</h1><p>{describe(draft.baseline)} · {nowPlaying ? musicDisplayTitle(nowPlaying.title) : soundName(draft.sound)}</p></header>
+    <div className="gt-overview"><GuidedWheel bands={draft.bands} caption="Your tuning"/><BandSummary draft={draft}/></div>
+    <GuidedGraph baseline={draft.baseline} bands={draft.bands}/>{storageStatus}
+    {music("Your tuning is kept when you change the song.")}
+    <div className="gt-actions"><Button onClick={()=>reopen({...draft,index:0,stage:"tune",first:draft.first??draft.bands,pass:2})}>Refine it</Button>
       <Button weight="primary" onClick={()=>reopen({...draft,stage:"compare"})}>Blind comparison</Button>
       <Button onClick={()=>reopen({...draft,stage:"result",blind:{state:"skipped",rounds:[]}})}>Finish without comparing</Button></div></main>;
-  if (draft.stage==="compare") return <Compare engine={engine} draft={draft} volume={volume} onVolume={changeVolume} startName={startName} heading={heading}
+  if (draft.stage==="compare") return <Compare music={music("Changing the song takes you back to the review, and the comparison starts again on the new song. Your tuning is kept.")} engine={engine} draft={draft} volume={volume} onVolume={changeVolume} startName={startName} heading={heading}
     onBack={()=>reopen({...draft,stage:"review"})} onDone={blind=>{
       const counts = blind.state==="unavailable"?null:blindTally(blind.rounds);
       setDraft({...draft, stage:"result", blind, chosen:counts && counts.start>counts.tuned && blind.state==="chosen"?"start":"tuned"});
     }}/>;
-  return <Result draft={draft} onChange={setDraft} storageStatus={storageStatus} onReview={()=>reopen({...draft, index:0, stage:"tune", first:draft.first??draft.bands,pass:2,blind:undefined,chosen:undefined,savedId:undefined})} onRestart={showSetup}/>;
+  return <Result music={music("Changing the song takes you back to the review, so you can compare again on the new song. Your tuning is kept.")} draft={draft} onChange={setDraft} storageStatus={storageStatus} onReview={()=>reopen({...draft, index:0, stage:"tune", first:draft.first??draft.bands,pass:2,blind:undefined,chosen:undefined,savedId:undefined})} onRestart={showSetup}/>;
 }
 /** Where a Guided session is kept. Device Sync never copies the session itself; saved EQs follow My collection. */
 function LocalNote() {
@@ -346,10 +429,10 @@ function BlindCounts({ draft }: { draft: GuidedDraft }) {
     </tbody></table></section>;
 }
 function BandSummary({ draft }: { draft: GuidedDraft }) {
-  return <table className="gt-table"><caption>Personal adjustments</caption><thead><tr><th>Band</th><th>Frequency and gain</th><th>Choice</th></tr></thead><tbody>{REGIONS.map((r,i)=><tr key={r.key}><th scope="row">{r.name}</th><td>{bandLabel(draft.bands[i])}</td><td>{draft.answers[i]==="kept"?"Kept":draft.first?"First pass":"Skipped"}</td></tr>)}</tbody></table>;
+  return <table className="gt-table"><caption>Personal adjustments</caption><thead><tr><th>Band</th><th>Frequency and gain</th><th>Choice</th></tr></thead><tbody>{REGIONS.map((r,i)=><tr key={r.key}><th scope="row">{r.name}</th><td>{bandLabel(draft.bands[i])}</td><td>{draft.answers[i]==="kept"?"Changed":draft.first?"First pass":"Unchanged"}</td></tr>)}</tbody></table>;
 }
-function Compare({ engine, draft, volume, onVolume, startName, heading, onBack, onDone }: {
-  engine: GuidedTuner | null; draft: GuidedDraft; volume: number; onVolume: (value: number) => void; startName: string;
+function Compare({ music, engine, draft, volume, onVolume, startName, heading, onBack, onDone }: {
+  music: React.ReactNode; engine: GuidedTuner | null; draft: GuidedDraft; volume: number; onVolume: (value: number) => void; startName: string;
   heading: React.RefObject<HTMLHeadingElement | null>; onBack: () => void; onDone: (outcome: BlindOutcome) => void;
 }) {
   const same = guidedFilters(draft.bands).length === 0;
@@ -462,11 +545,12 @@ function Compare({ engine, draft, volume, onVolume, startName, heading, onBack, 
         ? <Button weight="primary" onClick={() => onDone({ state: "unavailable", reason })}>Continue</Button>
         : <Button weight="quiet" onClick={() => { player.current?.pause(); onDone({ state: "skipped", rounds }); }}>{round ? "Stop the comparison here" : "Skip the comparison"}</Button>}
     </div>
+    {music}
   </main>;
 }
 
-function Result({ draft, onChange, storageStatus, onReview, onRestart }: {
-  draft: GuidedDraft; onChange: (next: GuidedDraft) => void; storageStatus: React.ReactNode; onReview: () => void; onRestart: () => void;
+function Result({ music, draft, onChange, storageStatus, onReview, onRestart }: {
+  music: React.ReactNode; draft: GuidedDraft; onChange: (next: GuidedDraft) => void; storageStatus: React.ReactNode; onReview: () => void; onRestart: () => void;
 }) {
   const [note,setNote] = useState(""), title = useRef<HTMLHeadingElement>(null);
   useEffect(()=>{ focusStage(title.current); },[]);
@@ -491,17 +575,17 @@ function Result({ draft, onChange, storageStatus, onReview, onRestart }: {
     <section className="gt-section"><h2>Sound to keep</h2>
     <div className="gt-pair"><Button aria-pressed={chosen==="tuned"} onClick={()=>choose("tuned")}>Your tuning</Button>
       <Button aria-pressed={chosen==="start"} onClick={()=>choose("start")}>Starting sound</Button></div></section>
+    {chosen==="tuned" && <div className="gt-overview"><GuidedWheel bands={bands} caption="Your tuning"/><BandSummary draft={draft}/></div>}
     <GuidedGraph baseline={baseline} bands={bands}/>
-    {chosen==="tuned" && <BandSummary draft={draft}/>}
     <p className="gt-quiet">{neutral ? "This flat preset keeps your headphones’ tone and the guide’s playback headroom." : "The EQ keeps the filters and fixed preamp you auditioned."}{" Preamp: " + appliedPreamp.toFixed(1) + " dB."}</p>
     <div className="gt-actions"><Button weight="primary" disabled={!!collectedId} onClick={save}>{collectedId?"Saved":"Save to my collection"}</Button>
-      <Button onClick={()=>{try{download("guided-tuning-eq.txt",exactEqText(filters,appliedPreamp,name));}catch(e){setNote(e instanceof Error?e.message:"Could not export this EQ.");}}}>Download exact EQ</Button>
+      <Button onClick={()=>{try{download("guided-tuning-eq.txt",exactEqText(filters,appliedPreamp,name,draft.protocol));}catch(e){setNote(e instanceof Error?e.message:"Could not export this EQ.");}}}>Download exact EQ</Button>
       {target && <Button onClick={()=>download("guided-tuning-target.txt",target.map(([hz,db])=>hz.toFixed(3)+"\t"+db.toFixed(6)).join("\n")+"\n")}>Download target curve</Button>}
       {collectedId && <Link href={"/preference-tuning#saved-eq="+encodeURIComponent(collectedId)}>Fine-tune this saved EQ</Link>}</div>
     {note && <p role="status">{note}</p>}{storageStatus}
     <ResearchShare draft={draft} onChange={onChange}/>
     <LocalNote/>
-    <div className="gt-actions gt-ruled"><Button onClick={onReview}>Revisit the bands</Button><Button onClick={onRestart}>Back to setup</Button></div></main>;
+    <div className="gt-actions gt-ruled"><Button onClick={onReview}>Revisit the bands</Button><Button onClick={onRestart}>Back to setup</Button></div>{music}</main>;
 }
 
 /** "Share this session for research": optional, once per session, and never required to keep, save or download the EQ. */

@@ -145,3 +145,7 @@ button.quick-transport-play { margin-left: auto; display: flex; gap: 7px; align-
 .quick-compare .sound-check-dialog button { color: var(--workbench-ink); }
 .quick-compare .sound-check-decision button:first-child { color: var(--yy-accent-ink); background: var(--workbench-teal); }
 .quick-transport-play svg { stroke-width: 1.6; stroke-linejoin: round; }
+/* The song chooser holds the shared music list, so it is wider than the other pickers and scrolls as one. */
+.quick-song-picker { width: min(760px, calc(100% - 24px)); max-height: min(88dvh, 820px); overflow: auto; }
+.quick-song-picker .quick-song-close { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 44px; height: 44px; }
+.quick-song-picker .yy-music-label { margin-inline-end: 48px; }

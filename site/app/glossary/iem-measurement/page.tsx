@@ -60,6 +60,7 @@ export default function IemMeasurementGuidePage() {
             <div><h3>Fix a problem</h3>
               <ul>
                 <li><a href="#isolate-a-measurement-difference">Troubleshoot a measurement step by step</a></li>
+                <li><a href="#iem-polarity">Check left and right polarity in REW</a></li>
                 <li><a href="#common-measurement-mistakes">Common measurement mistakes</a></li>
               </ul>
             </div>
@@ -171,6 +172,32 @@ export default function IemMeasurementGuidePage() {
         <p><strong>Repeatability</strong> is how closely results agree when you set up the same way again. To test it, fully remove the earpiece and insert it again between sweeps. This is a <strong>reseat</strong>. Take three to five valid reseats per side.</p>
         <ol><li>Note each run&#x27;s side, tip, size, fit and attempt number.</li><li>Keep every original run for troubleshooting.</li><li>Leave leaks, interruptions and overloaded captures out of any average.</li><li>For each side, choose a clean sweep near the middle of the overlapping runs. If none agree, fix the fit or setup and measure again. The PDF also explains when to use RMS average.</li></ol>
         <p>These uncorrected sweeps are your <strong>baseline</strong>. They keep the real level difference between left and right. <strong>Channel matching</strong>, a correction that makes the two earpieces sound more alike, depends on that difference, so never adjust one side&#x27;s level before saving.</p>
+        <h3 id="iem-polarity">Check left and right polarity in REW</h3>
+        <p>When one earpiece pushes air into the coupler while the other pulls it away for the same signal, the two sides have opposite polarity. They can still draw identical SPL curves. To see the direction of the pressure change, use the original REW sweeps or their saved .mdat file. A text file of frequencies and levels leaves that information out.</p>
+        <ol>
+          <li><strong>Keep the signal path the same.</strong> Turn off EQ, channel swapping and polarity correction. Use the same coupler, mic input, sweep range and sample rate for both sides. Check that REW’s input inversion setting stays the same. Label each sweep by ear and reseat.</li>
+          <li><strong>Show the sign.</strong> Select a clean left sweep and open <strong>Impulse</strong>. Move the pointer over the graph and choose <strong>% FS</strong> at the upper left. You should see values above and below zero. The dBFS view hides the sign. Leave <strong>Invert impulse</strong> off.</li>
+          <li><strong>Compare the same moment.</strong> Open <strong>Overlays → Impulse</strong> and select just the left and right sweeps. Use the signed scale here too. Zoom in on the first few milliseconds of the response. If the arrivals differ, use <strong>Set t=0 at IR start</strong> on each sweep in the Impulse controls. Compare the first clear movement and the next few peaks and dips. Ignore tiny ripples before the arrival.</li>
+        </ol>
+        <figure className="iem-guide-figure">
+          <svg viewBox="0 0 360 145" width="100%" role="img" aria-label="Example of opposite polarity. The solid left trace rises then falls. The dashed right trace falls then rises at the same times.">
+            <g fill="currentColor" fontSize="13">
+              <text x="46" y="15">Left</text><text x="156" y="15">Right</text>
+              <text x="6" y="43">+</text><text x="6" y="83">0</text><text x="6" y="122">−</text>
+              <text x="285" y="139">Time →</text>
+            </g>
+            <g fill="none" stroke="currentColor">
+              <path d="M21 30V126 M21 78H350" opacity=".4" />
+              <path strokeWidth="2.4" d="M10 11H40 M21 78H69 C82 78 83 31 96 31 S115 107 133 107 S155 61 175 61 S195 88 215 88 S237 73 259 73 S280 78 311 78 H350" />
+              <path strokeWidth="2.4" strokeDasharray="5 3" d="M120 11H150 M21 78H69 C82 78 83 125 96 125 S115 49 133 49 S155 95 175 95 S195 68 215 68 S237 83 259 83 S280 78 311 78 H350" />
+            </g>
+          </svg>
+          <figcaption>Illustration of opposite polarity. Each peak on one side lines up with a dip on the other. Either side could be the reversed one.</figcaption>
+        </figure>
+        <p><strong>Do the sides agree?</strong> If both traces rise together and fall together across several reseats, their relative polarity agrees. If one consistently looks like a reflection of the other across zero, suspect a reversal in one signal path. Try another cable or test the same earpiece through each output to narrow down the cause. If only one peak differs, the traces shift with fit, or different drivers dominate different parts of the response, leave the result undecided.</p>
+        <p><strong>Which side is correct?</strong> An upward peak alone cannot tell you. The mic or interface can reverse both traces. For absolute polarity, first measure a reference with a verified response to positive pressure, ideally a known-good pair of the same model, through the same setup. Check both outputs. A repeatable mirror image of the corresponding reference suggests that side is inverted. Without a reference, report only whether the sides agree. Both can be inverted together.</p>
+        <p><strong>Check a correction.</strong> Save the originals. In REW, toggle <strong>Invert impulse</strong> on one measurement to see whether the shapes now agree, then undo it. This changes the measurement only. For playback, invert the identified side, or either one side to restore relative agreement if the culprit is unknown. Inverting both keeps their relationship unchanged. If you can route the REW sweep through the correction, measure again and confirm that the traces now move together.</p>
+        <p><a href="https://www.roomeqwizard.com/help/help_en-GB/html/graph_impulse.html">REW impulse graph controls</a> · <a href="https://www.roomeqwizard.com/help/help_en-GB/html/overlays.html">REW overlays</a></p>
         <h3 id="fit-resonance">The lowest major resonance near 8 kHz</h3>
         <p>In a sealed 711 setup, sound reflects in the air space between the IEM outlet and the coupler microphone. When roughly half a wavelength fits along that path, the reflections can reinforce the sound and produce a narrow peak. This <strong>first half-wave resonance</strong> is the lowest major standing-wave resonance of that air space. A deeper fit shortens the path and moves the peak higher in frequency. A shallower fit moves it lower.</p>
         <p>In a peer-reviewed study, inserting an acoustic probe deeper into a 711 simulator moved the first half-wave resonance from 6.8 to 9.8 kHz. Our own <a href="#figure-17">Plot B</a> shows the same pattern with one AKG earpiece. <a href="https://doi.org/10.1121/1.4894787">Souza et al. (2014), <cite>Journal of the Acoustical Society of America</cite>, Figure 8</a>.</p>
@@ -434,6 +461,7 @@ export default function IemMeasurementGuidePage() {
         <h2 id="find-answers-by-question">Find answers by question</h2>
         <ul className="iem-guide-question-index">
           <li><a href="#isolate-a-measurement-difference">{"What went wrong with my sweep?"}</a><span>{"Start here to repeat the symptom and rule out one variable at a time."}</span></li>
+          <li><a href="#iem-polarity">Is one earpiece wired backwards?</a><span>Compare the direction of the first few peaks in the two impulse responses.</span></li>
           <li><a href="#no-rew-input">{"Why does REW show no input?"}</a><span>{"Confirm the coupler mic, OS input meter, microphone permission and connector wiring."}</span></li>
           <li><a href="#wrong-input">{"Why did REW record noise or the wrong input?"}</a><span>{"Check the coupler microphone, device and channel."}</span></li>
           <li><a href="#windows-shared-mode-bass">Why is my sweep jagged or missing bass on Windows?</a><span>Turn off microphone enhancements on the Apple dongle’s recording device.</span></li>

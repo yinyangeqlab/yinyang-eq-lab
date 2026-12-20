@@ -1,7 +1,7 @@
-import { at, automaticChannelCorrection, channelBalance, type ChannelMatch } from "./channel-balance";
+import { channelBalance, type ChannelMatch } from "./channel-balance";
 import { parseChannelMatchPreset, type ChannelMatchPreset } from "./peq-preset";
 import type { Point } from "./curves";
-import { finalizeVariant, peakBoost } from "./preference-finalize";
+import { rankAutomaticChannelMatches, type ChannelMatchPriority } from "./channel-match-ranking";
 
 export function channelMatchText(match: ChannelMatch) {
   if (!match.channelMatchPreset) throw new Error("No uploaded channel-match preset is attached.");
@@ -10,7 +10,7 @@ export function channelMatchText(match: ChannelMatch) {
 
 export const MAX_CHANNEL_MATCH_BANDS = 32;
 
-export function channelMatchIirPreset(match: ChannelMatch, maxBands = 10): ChannelMatchPreset {
+export function channelMatchIirPreset(match: ChannelMatch, maxBands = 10, priority: ChannelMatchPriority = "recommended", device = false): ChannelMatchPreset {
   if (!Number.isInteger(maxBands) || maxBands < 1 || maxBands > MAX_CHANNEL_MATCH_BANDS) {
     throw new Error("Select a Channel Match limit from 1 to 32 filters per side for TXT export.");
   }
@@ -23,32 +23,18 @@ export function channelMatchIirPreset(match: ChannelMatch, maxBands = 10): Chann
     }
     return preset;
   }
-  const { leftPoints, rightPoints, leftLevelDb = 0, rightLevelDb = 0 } = safe;
-  if (!leftPoints || !rightPoints) throw new Error("AutoMatch needs paired Left and Right responses.");
-  const correction = Array.from({ length: 241 }, (_, i): Point => {
-    const hz = 20 * 1000 ** (i / 240);
-    const db = automaticChannelCorrection(hz, leftPoints, rightPoints, leftLevelDb, rightLevelDb);
-    return [hz, Math.max(-40, Math.min(40, db))];
-  });
-  const left = finalizeVariant([[20, 0], [20000, 0]], correction, maxBands, "precise", "close");
-  // AutoMatch applies opposite corrections. Inverting peak gains preserves that
-  // relationship, and shared headroom preserves the left/right level difference.
-  const right = left.filters.map(filter => ({ ...filter, gain: -filter.gain }));
-  const level = at(correction, 1000);
-  const headroom = Math.ceil((Math.max(0, level + left.peakBoost, -level + peakBoost(right)) + 1.5) * 10) / 10;
-  const makeChannel = (filters: typeof right, center: number): ChannelMatchPreset["channels"][number] => ({
-    preampDb: +(center - headroom).toFixed(3),
-    filters: filters.filter(filter => filter.gain !== 0).map(filter => ({ ...filter, type: "PK" })),
-  });
-  const channels: ChannelMatchPreset["channels"] = [makeChannel(left.filters, level), makeChannel(right, -level)];
-  if (channels.some(channel => Math.abs(channel.preampDb) > 40)) {
-    throw new Error("This match needs more level correction than the TXT format supports. Download the FIR WAV instead.");
-  }
-  return { channels };
+  return rankAutomaticChannelMatches(safe, [maxBands], device).get(maxBands)!.choices[priority].preset;
 }
 
-export function channelMatchIirText(match: ChannelMatch, maxBands = 10) {
-  const preset = channelMatchIirPreset(match, maxBands);
+export function channelMatchIirRankings(match: ChannelMatch, maxBands: number) {
+  if (!Number.isInteger(maxBands) || maxBands < 1 || maxBands > MAX_CHANNEL_MATCH_BANDS) {
+    throw new Error("Select a Channel Match limit from 1 to 32 filters per side for TXT export.");
+  }
+  return rankAutomaticChannelMatches(safeChannelMatch(match), [maxBands]).get(maxBands)!;
+}
+
+export function channelMatchIirText(match: ChannelMatch, maxBands = 10, priority?: ChannelMatchPriority) {
+  const preset = channelMatchIirPreset(match, maxBands, priority);
   const text = channelMatchText({ channelMatchPreset: preset });
   if (match.channelMatchMode === "custom") return text;
   return `# YinYang AutoMatch channel match · approximate IIR fit · up to ${maxBands} filters per side\n# CH: 0 is Left. CH: 1 is Right.\n${text}`;
@@ -94,8 +80,8 @@ export function autoMatchFilename(name: string, uploaded = false, format: "txt" 
   return `${model}-${uploaded ? "uploaded-channel-match" : "YinYang-AutoMatch"}-${format === "txt" ? "IIR.txt" : "48k.wav"}`;
 }
 
-export function downloadChannelMatch(match: ChannelMatch, name: string, format: "txt" | "wav", maxBands?: number) {
+export function downloadChannelMatch(match: ChannelMatch, name: string, format: "txt" | "wav", maxBands?: number, priority?: ChannelMatchPriority) {
   const filename = autoMatchFilename(name, match.channelMatchMode === "custom", format);
-  if (format === "txt") downloadLocalFile(filename, channelMatchIirText(match, maxBands), "text/plain");
+  if (format === "txt") downloadLocalFile(filename, channelMatchIirText(match, maxBands, priority), "text/plain");
   else downloadLocalFile(filename, channelMatchWav(match), "audio/wav");
 }

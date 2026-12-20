@@ -1,34 +1,34 @@
 {
-  "baselineCommit": "007a4951a7fa97e3bdb619539147f6b352499202",
+  "baselineCommit": "8f12a72e70877dca667c317dccda9e4e62033b61",
   "cpuLimitMs": 5000,
   "documentationFiles": [
     {
-      "path": "docs/releases/update275-verification.json",
-      "sha256": "f5bad268f049158768a11a7d53f8037803d37189f28105d0220b1371859b07a6"
+      "path": "docs/releases/update275-publication.json",
+      "sha256": "29e912c9481c2f68d7dc9f05db76e46b2910209f5347ecfdad73398fabab20c3"
     },
     {
       "path": "docs/releases/update275-recovery-verification.json",
       "sha256": "c5485a101d7c6fd1e31fce4fc22e6c43f01df17d80a3ee7e11b02d5a7d851d39"
     },
     {
-      "path": "docs/releases/update275-publication.json",
-      "sha256": "29e912c9481c2f68d7dc9f05db76e46b2910209f5347ecfdad73398fabab20c3"
+      "path": "docs/releases/update275-verification.json",
+      "sha256": "f5bad268f049158768a11a7d53f8037803d37189f28105d0220b1371859b07a6"
     }
   ],
-  "evidence": "docs/releases/update275-verification.json",
+  "evidence": "docs/releases/update276-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "release/update-275",
+    "branch": "release/update-276",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "8f12a72e70877dca667c317dccda9e4e62033b61",
+    "implementationCommit": "ed5cee7df8d294aa5b00e1fb5019af0f1ccdab26",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update275-publication.json",
+    "publicationEvidence": "docs/releases/update276-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publicationTag": "update275",
-    "publishedSourceCommit": "a3c3bef0c51bc36eaa78890ee832d6bce13f29d4",
+    "publicationTag": "update276",
+    "publishedSourceCommit": "e8bb93f88ef629329c2b413e7691d54cacb42cb3",
     "pushed": true,
-    "releaseTag": "update275",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update275",
+    "releaseTag": "update276",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update276",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -67,22 +67,22 @@
     "nextScheduledRunMayRefuseBaselineMismatch": false,
     "previousSchemaUpdate": 271,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 275,
-    "sourceBaselineVerifiedAt": "2026-12-17T22:56:23Z",
+    "sourceBaselineUpdate": 276,
+    "sourceBaselineVerifiedAt": "2026-12-17T23:56:51Z",
     "sourceOnlyHandoverPending": false,
-    "update275SourceOnlyHandover": {
+    "update276SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update275-recovery-verification.json",
+      "evidence": "docs/releases/update276-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "The Version page links update272 to its GitHub release and source commit. The release history identifies update273 as the update that fixed Quick AutoEQ exports for the Qudelix 5K and 5K Plus.",
+  "scope": "The homepage, tuning tools and other pages use the homepage night scene for their link previews. Quick AutoEQ shows a verified benchmark fit, Advanced tuning shows the sound wheel in motion, and existing wallpapers are available under Legacy wallpapers.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "release/update-275",
-  "sourceCommit": "8f12a72e70877dca667c317dccda9e4e62033b61",
-  "update": 275,
-  "verifiedAt": "2026-12-17T22:10:12.095955Z",
+  "sourceBranch": "release/update-276",
+  "sourceCommit": "ed5cee7df8d294aa5b00e1fb5019af0f1ccdab26",
+  "update": 276,
+  "verifiedAt": "2026-12-17T23:13:13.495258Z",
   "version": "0.2.0-beta.1"
 }

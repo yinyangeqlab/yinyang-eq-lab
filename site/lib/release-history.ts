@@ -5,6 +5,7 @@ export type ReleaseNotes = {
   changes: readonly string[];
   refreshReleases?: readonly { tag: string; label: string }[];
   publicationTag?: string;
+  archivedSourceCommit?: string;
   github?: {
     commit: string;
     pull?: number;
@@ -463,10 +464,13 @@ const update220Changes = [
 
 const update215PublicationRevision = "4572fa8ead207e2cc3500626b335b67ac3690cb1";
 
-export const archivedDeploymentReceipts = {
-  revision: update215PublicationRevision,
-  updates: new Set([204, 203, 202, 201, 198, 197, 193, 191, 176, 154, 151, 150, 131, 130, 129, 128, 127, 126]),
-};
+const update275PublicationRevision = "a3c3bef0c51bc36eaa78890ee832d6bce13f29d4";
+
+export const archivedDeploymentReceipts: ReadonlyMap<number, string> = new Map([
+  ...[204, 203, 202, 201, 198, 197, 193, 191, 176, 154, 151, 150, 131, 130, 129, 128, 127, 126]
+    .map(update => [update, update215PublicationRevision] as const),
+  ...[219, 220, 227, 238].map(update => [update, update275PublicationRevision] as const),
+]);
 
 const update221Changes = [
   "The Android page lists the installed names, versions and build numbers for all three apps and links to the matching Android release.",
@@ -794,15 +798,29 @@ const update275Changes = [
   "The update272 and update273 entries show that the Qudelix 5K and 5K Plus export fix shipped in update273.",
 ] as const;
 
-export const candidateChanges = [
+const update276Changes = [
   "Link previews use the homepage night scene. The homepage card shows the landscape and headline.",
   "Guided personal EQ gets its own card, Quick AutoEQ shows a benchmark fit, and Advanced tuning shows how the sound wheel changes the curve.",
   "The EQ fitter benchmark preview now features All-Band Fit.",
   "The wallpaper page keeps existing downloads under Legacy wallpapers and says new wallpapers are coming soon.",
 ] as const;
 
+export const candidateChanges = [
+  "EQ results are one short table: Best fit within your filter limit, plus the closest fits for the Qudelix 5K and 5K Plus. You can save any fit. Based on update276.",
+  "Guided personal EQ is one screen built around the sound wheel, and its music list lets you pick a library song or your own files.",
+  "The same music list is in Advanced tuning, Compare EQs and the Shootout.",
+  "Channel Match offers a guarded recommendation and other rankings when you download parametric EQ.",
+  "The homepage mountains follow smoother target curves.",
+  "Headphone search credits each measurement's original source and can search the PEQdB Studio index.",
+  "The IEM measurement guide explains how to check left and right polarity in REW, and the EQ fitter guide adds a Squig Live and MEOW comparison.",
+  "The agreement before you start is shorter, and downloading an EQ no longer asks for it.",
+  "The Peak & dip finder is no longer in the menus.",
+  "Six earlier releases link to their GitHub records.",
+] as const;
+
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 276, date: "2026-12-17", title: "New link previews and legacy wallpapers", changes: candidateChanges },
+  { update: 277, date: "2026-12-19", title: "Clearer EQ results and a new Guided tuning", changes: candidateChanges },
+  { update: 276, date: "2026-12-17", title: "New link previews and legacy wallpapers", changes: update276Changes, github: { commit: "e8bb93f88ef629329c2b413e7691d54cacb42cb3", releaseTag: "update276" } },
   { update: 275, date: "2026-12-17", title: "Update272 links and Qudelix release history", changes: update275Changes, github: { commit: "a3c3bef0c51bc36eaa78890ee832d6bce13f29d4", releaseTag: "update275" } },
   { update: 274, date: "2026-12-16", title: "Compact tuning controls and channel matching", changes: update274Changes, github: { commit: "f719c75a7207fd4956d7d6088ac908d7c8a5d83c", releaseTag: "update274" } },
   { update: 273, date: "2026-12-16", title: "Quick AutoEQ exports and more room for tuning", changes: update273Changes, github: { commit: "e250e0489fd19539e93eb4083c8fa0ee362a249a", releaseTag: "update273" } },
@@ -837,11 +855,11 @@ export const releaseHistory: readonly ReleaseNotes[] = [
   { update: 244, date: "2026-12-02", title: "Level-aligned Auto EQ fit scores", changes: update244Changes, github: { commit: "ccc2b110554bf39c304fc331cf9d6e866b24350e", releaseTag: "update244" } },
   { update: 243, date: "2026-11-30", title: "Sidebar, top bar option and homepage aurora", changes: update243Changes, github: { commit: "14679f22552e1a1ec933238aa04ab26376e70f02", releaseTag: "update243" } },
   { update: 242, date: "2026-11-29", title: "Homepage and navigation", changes: update242Changes, github: { commit: "0741911d46f495be98537f7cafec74b5a944a8ce", releaseTag: "update242" } },
-  { update: 241, date: "2026-11-29", title: "Personal EQ Tuning layout", changes: update241Changes },
+  { update: 241, date: "2026-11-29", title: "Personal EQ Tuning layout", changes: update241Changes, archivedSourceCommit: "ebf6029b4e2bf723bd41884ada47a847b3f1968c" },
   { update: 240, date: "2026-11-29", title: "Faster All-Band Fit", changes: update240Changes, github: { commit: "902e514be71f8fe6a31bc5865ce271a809693076", releaseTag: "update240" } },
   { update: 239, date: "2026-11-28", title: "EQ export gain and Tuning controls", changes: update239Changes, github: { commit: "1e8cae219b298bcf15723f996da694793f0d746d", releaseTag: "update239" } },
   { update: 238, date: "2026-11-28", title: "Update235 links on the Version page", changes: update238Changes },
-  { update: 237, date: "2026-11-28", title: "Clearer Sync and device controls", changes: update237Changes },
+  { update: 237, date: "2026-11-28", title: "Clearer Sync and device controls", changes: update237Changes, archivedSourceCommit: "1d2cca510516ab236466e6da9ddecb65d7aa15d0" },
   { update: 236, date: "2026-11-28", title: "Headphone benchmark and Tuning fit scores", changes: update236Changes, github: { commit: "f938081782d519e9fd079e4ab4aaa34dbdacaef8", releaseTag: "update236" } },
   { update: 235, date: "2026-11-27", title: "Android report privacy and shared EQ fitters", changes: update235Changes, github: { commit: "4ee0bbab9313eb62da66296524173cb57649e7ea", releaseTag: "update235" } },
   { update: 234, date: "2026-11-27", title: "Faster privacy session cleanup", changes: update234Changes, github: { commit: "f7134a83b7b691c0f6fba0f5af0f62a53fd18291", releaseTag: "update234" } },

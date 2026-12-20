@@ -143,11 +143,14 @@ float loud(float u) {
 float energy(float u) {
  return texture(bands, vec2(mix(.5/64., 63.5/64., sat(u)), .5)).g*1.1;
 }
-float dimL() {
- return 1.-lit*(1.-share.x)*.62;
+// The side that isn't playing: its half of the yin-yang and that half's reflection turn black (a soft, painted one),
+// while its land and water fall into dusk, plum on the red side and indigo on the blue.
+const vec3 BLACK = vec3(.035, .035, .046);
+vec3 dimL() {
+ return mix(vec3(1.), vec3(.47, .38, .52), lit*(1.-share.x));
 }
-float dimR() {
- return 1.-lit*(1.-share.y)*.62;
+vec3 dimR() {
+ return mix(vec3(1.), vec3(.42, .40, .56), lit*(1.-share.y));
 }
 vec3 disc(vec2 m, float aa) {
  float top = length(m+vec2(0, R*.5)), low = length(m-vec2(0, R*.5)), red = smoothstep(aa, -aa, m.x);
@@ -155,7 +158,7 @@ vec3 disc(vec2 m, float aa) {
  red = mix(red, 0., smoothstep(aa, -aa, low-R*.5)*step(0., m.y));
  red = mix(red, 0., smoothstep(aa, -aa, top-R*.15));
  red = mix(red, 1., smoothstep(aa, -aa, low-R*.15));
- vec3 c = mix(vec3(.205, .365, .690)*(1.-lit*share.x*.62+lit*share.y*kick*.1), vec3(.700, .205, .260)*(1.-lit*share.y*.62+lit*share.x*kick*.1), red);
+ vec3 c = mix(mix(vec3(.205, .365, .690), BLACK, lit*share.x)*(1.+lit*share.y*kick*.1), mix(vec3(.700, .205, .260), BLACK, lit*share.y)*(1.+lit*share.x*kick*.1), red);
  // Flat and painted: a slow wash of light from top to bottom and a trace of brushwork.
  vec2 n = m/R;
  return c*(1.04-.17*(n.y*.8+n.x*.25))*(.955+.09*paint(n*vec2(2.2, 3.4)+4.));
@@ -178,7 +181,7 @@ vec4 rock(vec2 p) {
  bool left = p.x<cx;
  float mine = left?share.x:share.y, u = abs(p.x-cx)/cx;
  float lift = 1.+lit*mine*(.10*energy(left?u:1.-u)+.10*kick);
- return vec4(l.rgb/l.a*lift*(1.-lit*(1.-mine)*.60), l.a);
+ return vec4(l.rgb/l.a*lift*(left?dimL():dimR()), l.a);
 }
 vec3 view(vec2 p, vec4 r, float aa) {
  if (r.a>.997) return r.rgb;
@@ -206,7 +209,8 @@ void main() {
  else {
   // Painted water: a soft mirror of the scene. "w" is the place on the surface, flat and in perspective, so
   // everything that happens there stretches and shrinks with it.
-  float deep = size.y-horizon, q = (p.y-horizon)/deep, far = 1./(q+.10), side = smoothstep(cx-R*.6, cx+R*.6, p.x), dim = mix(dimL(), dimR(), side);
+  float deep = size.y-horizon, q = (p.y-horizon)/deep, far = 1./(q+.10), side = smoothstep(cx-R*.6, cx+R*.6, p.x);
+  vec3 dim = mix(dimL(), dimR(), side);
   float dx = abs(p.x-cx)/(size.x*.5), on = mix(share.x, share.y, side), e = energy(left?1.-dx:dx)*on*lit;
   vec2 w = vec2((p.x-cx)*far*.0065/small, far*5.2);
   float roll = paint(w*vec2(.55, 1.)+vec2(clock*.05, -clock*.16)), fine = paint(w*vec2(1.5, 2.3)+vec2(-clock*.09, clock*.12)+roll*1.6);
@@ -226,9 +230,9 @@ void main() {
   float murk = sat(.12+q*.95-.22*slope);
   vec3 mirror = murk>.93?vec3(.05, .09, .12):view(m, rock(m), aa+2.+14.*q), deepc = mix(vec3(.085, .12, .185), vec3(.035, .052, .088), sat(q*1.5));
   vec3 tint = mix(RED*.55+vec3(.10, .10, .14), BLUE*.6+vec3(.08, .12, .16), side)*dim;
-  col = mix(mirror*.78, deepc*mix(1., dim, .5), murk);
+  col = mix(mirror*.78, deepc*mix(vec3(1.), dim, .5), murk);
   float path = smoothstep(R*1.1, R*.25, abs(p.x-cx+push*.5))*smoothstep(.50, .66, fine)*(1.-q*.45);
-  col = mix(col, mix(RED*(1.-lit*share.y*.62), BLUE*(1.-lit*share.x*.62), smoothstep(-R*.25, R*.25, p.x-cx+push)), path*.62);
+  col = mix(col, mix(mix(RED, BLACK, lit*share.y), mix(BLUE, BLACK, lit*share.x), smoothstep(-R*.25, R*.25, p.x-cx+push)), path*.62);
   // Wave faces turned to the light take its colour; the far side of each wave falls into shade.
   vec3 glow = mix(vec3(1., .25, .27), vec3(.30, .57, 1.), side);
   float face = max(0., slope), chop = (roll-.5)*.9+(fine-.5)*1.1;
@@ -246,8 +250,8 @@ void main() {
  // Lines lie on the land. The music bends them and lights them where its energy is.
  if (p.y<tall-2.) {
   float mine = left?share.x:share.y, X = abs(p.x-cx)/rise, U = abs(p.x-cx)/cx, e = energy(left?U:1.-U)*lit*mine;
-  float bend = (sin(X*21.-clock*7.5)*.62+sin(X*47.-clock*14.)*.30*(.4+e)+sin(X*8.+clock*2.6)*.4)*rise*(.0016+.013*e*(.75+.5*kick)), sway = sin((horizon-p.y)/rise*24.+clock*6.)*rise*(.0010+.008*e);
-  vec3 w = textureLod(lines, spot(p+vec2(sway, bend)), 0.).rgb*mix(.7, 1., r.a);
+  float bend = (sin(X*21.-clock*7.5)*.62+sin(X*47.-clock*14.)*.30*(.4+e)+sin(X*8.+clock*2.6)*.4)*rise*(.0016+.013*e*(.75+.5*kick));
+  vec3 w = textureLod(lines, spot(p+vec2(0., bend)), 0.).rgb*mix(.7, 1., r.a);
   float run = pow(.5+.5*sin(X*5.5-clock*4.2), 2.), front = mod(clock, 9.)/5.5, ring = front<1.2?exp(-pow(U-front, 2.)/.014)*(1.-front*.45):0.;
   float power = mix(.46+.42*ring, mine*(.22+.95*e*(.65+.5*run)+.12*kick)+(1.-mine)*.06, lit);
   vec3 hot = left?vec3(1., .25, .29):vec3(.25, .60, 1.), pale = left?vec3(1., .64, .60):vec3(.64, .87, 1.);

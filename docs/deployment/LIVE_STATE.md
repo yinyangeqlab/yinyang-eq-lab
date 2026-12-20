@@ -5,12 +5,12 @@ This view describes the recorded production release. It does not assert that thi
 
 | Field | Recorded value |
 | --- | --- |
-| Release | update275 |
-| Source | `8f12a72e70877dca667c317dccda9e4e62033b61` |
-| Verified at | 2026-12-17T22:10:12.095955Z |
-| Deployment | Verified by the [deployment receipt](../releases/update275-verification.json) |
+| Release | update276 |
+| Source | `ed5cee7df8d294aa5b00e1fb5019af0f1ccdab26` |
+| Verified at | 2026-12-17T23:13:13.495258Z |
+| Deployment | Verified by the [deployment receipt](../releases/update276-verification.json) |
 | Maintenance | Feature freeze off; owner-only maintenance off |
-| Publication | Reviewed source published as `a3c3bef0c51bc36eaa78890ee832d6bce13f29d4`; publication authorized in this record |
+| Publication | Reviewed source published as `e8bb93f88ef629329c2b413e7691d54cacb42cb3`; publication authorized in this record |
 | Recovery | Matching source-only metadata handover recorded as verified |
 
 Source/build metadata registration is separate from a fresh data export. Existing encrypted off-device backup data retains its original coverage and timestamp. Generating this view performs no recovery operation.

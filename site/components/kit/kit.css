@@ -160,5 +160,8 @@ a.yy-button { text-decoration: none; }
 .yy-shortcuts a:hover { background: var(--yy-glass); color: var(--yy-text); }
 .yy-shortcuts a:focus-visible { outline: none; box-shadow: var(--yy-focus); }
 .yy-consent-error { color: var(--yy-danger); }
+.yy-consent-lead strong { color: var(--yy-text); font-weight: 600; }
+.yy-consent-note { color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
+.yy-consent-note strong { color: var(--yy-text); font-weight: 600; }
 .yy-consent-uses { display: grid; gap: var(--yy-space-2); margin: 0 0 var(--yy-space-4); padding-left: var(--yy-space-6); color: var(--yy-text-dim); }
 .yy-consent-uses strong { color: var(--yy-text); font-weight: 600; }

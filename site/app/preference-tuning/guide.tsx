@@ -4,6 +4,7 @@
  * for every group of controls on the page. The dialog shell, focus handling and Escape live in editor.tsx.
  * Control names are written as they appear on the page; keep them in step with the editor when a label changes.
  */
+import { ArrowLeftRight, Bookmark, CircleDot, Download, Headphones, Play, type LucideIcon } from "lucide-react";
 import { PERSONAL_AREA_TITLE } from "@/lib/personal-area";
 import { useEffect, useRef, useState } from "react";
 
@@ -63,6 +64,7 @@ const TOPICS: Topic[] = [
       ["Match loudness", "Open Music to find this button beside the volume. Turns the louder sounds down to the level of the quietest one among AutoEQ, Your adjustments and your snapshots, so a level difference does not pass for a better sound. The estimate comes from the music that is playing and needs about a second of it. It never makes anything louder, never changes your tuning, the graph or exports, and starts again when the track, loop or starting sound changes."],
       ["No EQ", "Bypasses the AutoEQ or saved EQ and your adjustments. Channel match and playback dynamics have their own controls. Choose AutoEQ or Your adjustments to hear the EQ again."],
       ["Channel match on / off", "In Save, under Channel match. Applies the left and right balance correction for your headphones, from paired measurements or an uploaded preset. It is unavailable when the selected headphones have no channel match."],
+      ["Compare Channel Match fits", "In Save, open Channel match, then Compare Channel Match fits. Recommended starts with the closest left/right fit. It accepts a small increase in mismatch only when the correction saves at least 1.5 dB of peak boost. You can also select lowest RMS error, lowest peak boost, or lowest combined score for parametric downloads. Quick AutoEQ uses Recommended automatically."],
       ["Channel match downloads", "In Save, under Channel match. Download EQ TXT (IIR) gives editable left and right parametric EQ settings. For an automatic match it approximates the correction. Download WAV (FIR) gives a 48 kHz stereo impulse to load into a convolver, which applies the channel correction and adds about 85 ms of delay. Saved channel matches links to the ones you have kept."],
     ],
   },
@@ -161,8 +163,8 @@ const TOPICS: Topic[] = [
     rows: [
       ["Save this EQ / Download EQ TXT", "Keeps the AutoEQ and your adjustments together. Return from a snapshot or the AutoEQ before saving. When channel matching is on, save to your collection or download both the Equalizer APO TXT and matching WAV into the same folder."],
       ["Kept as you go", "Each starting mode keeps a separate draft in this browser."],
-      ["Generate My EQ", "Creates optional fits to the adjusted target within your device limit. These can differ from the exact filters you tuned. It needs a headphone measurement, and asks once for agreement because viewing or exporting keeps the file, curve and settings for private research. Regenerate EQ does it again after more tuning. A note appears when your sound or headphones have changed since the last set."],
-      ["EQ results", `Target match is selected by default and has the lowest fit error. Lower boost is available when another result reduces boost. Each EQ can be compared by ear, saved to ${PERSONAL_AREA_TITLE}, or downloaded.`],
+      ["Generate My EQ", "Creates optional fits to the adjusted target within your device limit. These can differ from the exact filters you tuned. It needs a headphone measurement. No agreement is needed; if you have agreed to data sharing, downloads are also kept for private research. Regenerate EQ does it again after more tuning. A note appears when your sound or headphones have changed since the last set."],
+      ["EQ results", `Best fit is selected by default: the closest match to your target within your filter limit. The Qudelix rows use those devices' full filter count. Each EQ can be compared by ear, saved to ${PERSONAL_AREA_TITLE}, or downloaded.`],
       ["View generated EQ results", "Jumps to the most recent results for this setup. Select a result to change which EQ you’ll save or download."],
       ["Listen to both EQs", "Compares Target match and Lower boost using the same recording."],
       ["Result graph", "Response shows the predicted sound. Deviation from target shows the difference from your adjusted target. Align fits to target moves each fit vertically for shape comparison. It leaves the RMS score and audio unchanged."],
@@ -197,6 +199,16 @@ const TOPICS: Topic[] = [
   },
 ];
 
+/** The first pass, one short line each. The names in the text are the names on the page's own tabs and buttons. */
+const STEPS: [LucideIcon, string, string][] = [
+  [Headphones, "Choose your headphones", "Open Headphones and pick a start: your headphones as they are, a target, or a saved EQ."],
+  [Play, "Press Play", "A library song starts. Open Music to pick another song or use your own files."],
+  [CircleDot, "Shape the sound", "Drag the dot on the Wheel. Sliders change one part at a time, and Filters take exact values."],
+  [ArrowLeftRight, "Compare", "Switch between AutoEQ and Your adjustments at the top. Loop, in Music, repeats the same few seconds."],
+  [Bookmark, "Keep versions", "Open Save and press Save tuning snapshot whenever you like what you hear. Undo takes back any step."],
+  [Download, "Save or download", "In Save, choose Save this EQ or Download EQ TXT."],
+];
+
 export default function TuningGuide({ topic }: { topic?: GuideTopic | null }) {
   const index = useRef<HTMLHeadingElement>(null);
   const [open, setOpen] = useState<ReadonlySet<GuideTopic>>(() => new Set(topic ? [topic] : []));
@@ -213,27 +225,28 @@ export default function TuningGuide({ topic }: { topic?: GuideTopic | null }) {
   }
   return <div className="pt-guide">
     <section className="pt-guide-first" aria-labelledby="pt-guide-first-title">
-      <div className="pt-guide-index">
-        <h3 id="pt-guide-first-title">A simple first pass</h3>
-        <button type="button" onClick={() => index.current?.focus()}>Browse all controls</button>
-      </div>
-      <ol>
-        <li>Open <strong>Headphones</strong> and choose <strong>Stock headphones</strong>, a <strong>Target</strong> with your headphone measurement, or a <strong>Saved EQ</strong>.</li>
-        <li>Press <strong>Play</strong> at the bottom. It starts a library song. To pick one or use your own files, open <strong>Music</strong>. Keep the volume comfortable.</li>
-        <li>Drag the dot on the <strong>Wheel</strong>, or press a target name to hear where it sits. Use <strong>Sliders</strong> for one part at a time and <strong>Filters</strong> for exact values.</li>
-        <li>At the top, switch between <strong>AutoEQ</strong> and <strong>Your adjustments</strong>. Turn on <strong>Loop</strong> in Music to hear the same few seconds each time.</li>
-        <li>When you like a version, open <strong>Save</strong>, press <strong>Save tuning snapshot</strong> and keep going. <strong>Undo</strong> takes back any step.</li>
-        <li>Return to <strong>Your adjustments</strong>, then choose <strong>Save this EQ</strong> or <strong>Download EQ TXT</strong>. A saved preset offers <strong>Save as new EQ</strong>.</li>
-      </ol>
-      <p><a href="/glossary/methodology#personal-tuning">Tuning method and credits</a></p>
+      <h3 id="pt-guide-first-title">Six steps to your own EQ</h3>
+      <ol>{STEPS.map(([Icon, title, text], at) => <li key={title}>
+        <span className="pt-guide-step" aria-hidden="true">{at + 1}</span>
+        <div><strong><Icon size={16} aria-hidden="true"/>{title}</strong><p>{text}</p></div>
+      </li>)}</ol>
     </section>
-    <section className="pt-guide-examples" aria-labelledby="pt-guide-examples-title">
-      <h3 id="pt-guide-examples-title">Two examples</h3>
+    <details className="pt-guide-examples">
+      <summary><strong>Two worked examples</strong><span>Distant voices, and one sharp “s” sound</span></summary>
       <div>
-        <p><strong>Voices sound distant.</strong> Play a song with a clear vocal and turn on Loop on a sung line. Raise Mids &amp; ear gain by 1 dB, then switch between AutoEQ and Your adjustments. If it is better, press Save tuning snapshot, try 2 dB, and listen to snapshot A against Your adjustments to pick one.</p>
-        <p><strong>One sharp “s” sound.</strong> Open Filters. Under Narrow corrections enter Frequency 6500, Gain −3 and Q 4, then Add, or simply drag down on the graph near 6.5 kHz. Turn on Match loudness and compare with AutoEQ to hear the cut at a similar level.</p>
+        <div><h4>Voices sound distant</h4><ol>
+          <li>Play a song with a clear vocal and turn on <strong>Loop</strong> on a sung line.</li>
+          <li>Raise <strong>Mids &amp; ear gain</strong> by 1 dB.</li>
+          <li>Switch between <strong>AutoEQ</strong> and <strong>Your adjustments</strong>.</li>
+          <li>If it is better, press <strong>Save tuning snapshot</strong>, try 2 dB, and pick between the two.</li>
+        </ol></div>
+        <div><h4>One sharp “s” sound</h4><ol>
+          <li>Open <strong>Filters</strong>.</li>
+          <li>Under Narrow corrections enter Frequency 6500, Gain −3 and Q 4, then <strong>Add</strong>. Or drag down on the graph near 6.5 kHz.</li>
+          <li>Turn on <strong>Match loudness</strong> and compare with <strong>AutoEQ</strong>.</li>
+        </ol></div>
       </div>
-    </section>
+    </details>
     <div className="pt-guide-index">
       <h3 ref={index} tabIndex={-1}>Look up a control</h3>
       <button type="button" aria-pressed={allOpen} onClick={() => setOpen(allOpen ? new Set<GuideTopic>() : new Set<GuideTopic>(TOPICS.map(row => row.id)))}>{allOpen ? "Close all topics" : "Open all topics"}</button>
@@ -244,5 +257,6 @@ export default function TuningGuide({ topic }: { topic?: GuideTopic | null }) {
         <dl>{row.rows.map(([control, behavior]) => <div key={control}><dt>{control}</dt><dd>{behavior}</dd></div>)}</dl>
       </details>)}
     </div>
+    <p><a href="/glossary/methodology#personal-tuning">Tuning method and credits</a></p>
   </div>;
 }

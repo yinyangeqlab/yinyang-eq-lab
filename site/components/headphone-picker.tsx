@@ -3,8 +3,9 @@
 import { Check, Pencil, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { isImportedMeasurement, type HeadphoneMeasurement } from "@/lib/measurement";
-import type { CatalogMeasurement } from "@/lib/public-measurements";
+import { catalogSearchFields, catalogSourceLabel, CATALOG_MEASUREMENT_NOTICE, type CatalogMeasurement } from "@/lib/public-measurements";
 import { searchRows } from "@/lib/search";
+import { PeqdbStudioSearch } from "./peqdb-studio-search";
 import "./shootout-organization.css";
 
 export type { CatalogMeasurement } from "@/lib/public-measurements";
@@ -37,6 +38,7 @@ export default function HeadphonePicker({ rows, selectedId, headphoneType, onTyp
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [editingQuery, setEditingQuery] = useState(false);
+  const [studio, setStudio] = useState(false);
   const [catalog, setCatalog] = useState<CatalogMeasurement[]>([]);
   const [status, setStatus] = useState("");
   const [importError, setImportError] = useState("");
@@ -53,7 +55,7 @@ export default function HeadphonePicker({ rows, selectedId, headphoneType, onTyp
     if (!row) return;
     onDelete?.(row.id);
     // The row and its buttons are gone, so put focus on the next result, or the search box.
-    requestAnimationFrame(() => (host.current?.querySelector<HTMLButtonElement>("[data-measurement-option]") ?? input.current)?.focus());
+    requestAnimationFrame(() => (host.current?.querySelector<HTMLElement>("[data-measurement-option]") ?? input.current)?.focus());
   }
   function browseDatabase() {
     input.current?.focus();
@@ -98,7 +100,7 @@ export default function HeadphonePicker({ rows, selectedId, headphoneType, onTyp
     try { return `Imported from ${new URL(row.source).hostname}`; } catch { return "Imported measurement"; }
   };
   const eligibleCatalog = tuningSearch && needle.trim() ? catalog : catalog.filter(row => !headphoneType || row.type === headphoneType);
-  const publicMatches = searchRows(eligibleCatalog, needle, row => [row.name, row.source, row.rig ?? ""]);
+  const publicMatches = studio ? [] : searchRows(eligibleCatalog, needle, catalogSearchFields);
   const publicRows = publicMatches.slice(0, limit);
   function closeResults(restoreFocus = true) {
     // Focus first: onFocus opens search, so close it afterward in the same update.
@@ -136,20 +138,24 @@ export default function HeadphonePicker({ rows, selectedId, headphoneType, onTyp
       setOpen(false);
       setEditingQuery(false);
     }}>
-      <input ref={input} id={`${resultsId}-search`} type="search" title={selected?.name} aria-label={tuningSearch ? "Search headphone index" : "Find your headphone model"} aria-controls={open ? resultsId : undefined} aria-describedby={`${resultsId}-help`} autoComplete="off" spellCheck={false} placeholder="Search headphone brand or model" value={open && editingQuery ? query : selected?.name ?? ""} onFocus={event => { setOpen(true); setEditingQuery(false); setQuery(""); if (selected) event.currentTarget.select(); void load(); }} onChange={event => { setEditingQuery(true); setQuery(event.target.value); setLimit(30); setOpen(true); if (!open && !status) void load(); }} onClick={() => { if (!open) { setOpen(true); void load(); } }} onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); if (open || editingQuery) { setOpen(false); setEditingQuery(false); } else input.current?.closest("dialog")?.dispatchEvent(new Event("cancel", { cancelable: true })); } if(event.key==="ArrowDown"){event.preventDefault();if(open)host.current?.querySelector<HTMLButtonElement>('[data-measurement-option]')?.focus();else{setOpen(true);void load();requestAnimationFrame(()=>{if(document.activeElement===input.current)host.current?.querySelector<HTMLButtonElement>('[data-measurement-option]')?.focus();});}} }} />
+      <input ref={input} id={`${resultsId}-search`} type="search" title={selected?.name} aria-label={tuningSearch ? "Search headphone index" : "Find your headphone model"} aria-controls={open ? resultsId : undefined} aria-describedby={`${resultsId}-help`} autoComplete="off" spellCheck={false} placeholder={studio ? "Search model, source or variant" : "Search brand, model or source"} value={open && editingQuery ? query : selected?.name ?? ""} onFocus={event => { if (open) return; setOpen(true); setEditingQuery(false); setQuery(""); if (selected) event.currentTarget.select(); void load(); }} onChange={event => { setEditingQuery(true); setQuery(event.target.value); setLimit(30); setOpen(true); if (!open && !status) void load(); }} onClick={() => { if (!open) { setOpen(true); void load(); } }} onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); if (open || editingQuery) { setOpen(false); setEditingQuery(false); } else input.current?.closest("dialog")?.dispatchEvent(new Event("cancel", { cancelable: true })); } if(event.key==="ArrowDown"){event.preventDefault();if(open)host.current?.querySelector<HTMLElement>('[data-measurement-option]')?.focus();else{setOpen(true);void load();requestAnimationFrame(()=>{if(document.activeElement===input.current)host.current?.querySelector<HTMLElement>('[data-measurement-option]')?.focus();});}} }} />
 
 
       <span id={`${resultsId}-help`} className="sr-only">Press Down to enter measurement results, Tab to move through their actions, and Escape to close results.</span>
       {selected && <button type="button" className="measurement-clear-selection" aria-label="Clear selected headphones" title="Clear selection" onClick={()=>{onClear();closeResults();}}><X size={16} strokeWidth={2} aria-hidden="true"/></button>}
       {open && <div id={resultsId} className="headphone-search-results" role="region" aria-label="Measurement search results" onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); input.current?.focus(); setOpen(false); setEditingQuery(false); } }}>
         {savedResults}
+        <button type="button" className="peqdb-studio-toggle" aria-pressed={studio} onClick={() => setStudio(value => !value)}>Search PEQdB Studio</button>
+        {studio ? <PeqdbStudioSearch query={needle} type={headphoneType} onUpload={() => { closeResults(false); onUpload(); }}/> : <>
         <strong>{tuningSearch ? "Headphone index" : "Available headphones · measurement sources"}</strong>
         {tuningSearch && catalog.length > 0 && <p role="status">{publicMatches.length.toLocaleString()} matches · {publicRows.length.toLocaleString()} shown · {catalog.length.toLocaleString()} indexed measurements</p>}
         {!tuningSearch && <p className="beginner-note">In-ear headphones fit inside the ear canal; over-ear headphones have ear cups. Choose your exact model. Multiple entries may come from different test equipment or sources; do not guess a different model if yours is missing.</p>}
-        {publicRows.length ? publicRows.map(row => <button type="button" data-measurement-option disabled={!!busyPath} key={row.path} onClick={() => void importRow(row)}><b>{row.name}</b><small>{row.type === "ie" ? "In-Ear" : "Over-Ear"} · {row.source}{row.rig ? ` · Rig: ${row.rig}` : " · Rig not listed"}</small></button>) : <p role={catalog.length ? undefined : "status"}>{catalog.length ? tuningSearch ? "No matches. Try a shorter model name or another spelling." : "No matching headphones. Check the model spelling and headphone-type filter. A different model may need different settings." : status || "Loading…"}</p>}
+        {catalog.length > 0 && <p>{CATALOG_MEASUREMENT_NOTICE}</p>}
+        {publicRows.length ? publicRows.map(row => <button type="button" data-measurement-option disabled={!!busyPath} key={row.path} onClick={() => void importRow(row)}><b>{row.name}</b><small>{row.type === "ie" ? "In-Ear" : "Over-Ear"} · {catalogSourceLabel(row)}{row.rig ? ` · Rig: ${row.rig}` : " · Rig not listed"}</small></button>) : <p role={catalog.length ? undefined : "status"}>{catalog.length ? tuningSearch ? "No matches. Try a shorter model name or another spelling." : "No matching headphones. Check the model spelling and headphone-type filter. A different model may need different settings." : status || "Loading…"}</p>}
         {importError && <p role="alert">{importError}</p>}
         {!catalog.length&&status&&!status.startsWith("Loading")&&<button type="button" onClick={()=>void load()}>Try loading headphones again</button>}{!tuningSearch && catalog.length > 0 && <p role="status">{status} {publicMatches.length} of {eligibleCatalog.length} match; {publicRows.length} shown.</p>}
         {publicRows.length < publicMatches.length && <button type="button" onClick={()=>setLimit(value=>value+30)}>Show more measurements</button>}
+        </>}
       </div>}
       {removing && <dialog ref={removeDialog} className="measurement-remove-dialog" aria-labelledby={`${resultsId}-remove-title`} aria-describedby={`${resultsId}-remove-text`} onClose={() => setRemoving(null)}>
         <h2 id={`${resultsId}-remove-title`}>Remove {removing.name}?</h2>

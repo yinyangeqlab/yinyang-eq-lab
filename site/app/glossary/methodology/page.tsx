@@ -14,7 +14,6 @@ const sections = [
   ["research-rankings", "Research Rankings"],
   ["community-preferences", "Community Preferences"],
   ["personal-tuning", "Advanced tuning"],
-  ["peak-dip-finder", "Peak & dip finder"],
   ["fitting-and-measurements", "EQ fitting and measurements"],
   ["channel-matching", "Channel matching"],
   ["listening-pool", "Listening pool and music library"],
@@ -85,13 +84,6 @@ export default function ListeningMethodologyPage() {
           <h2 id="personal-tuning">Advanced tuning</h2>
           <p>In <a href="/preference-tuning">Advanced tuning</a>, start with your headphones as they are, match a measurement to a target, or open a saved EQ. The sound wheel moves bass, ear gain and treble together, up to 8 dB each way, with words marking what each direction sounds like. The marks for YinYang EQ, PEQdB Diamond and Harman sit where those three gains bring your starting sound closest to each target, from 20 Hz to 12 kHz. The page shows how close that gets. Choosing a target as your starting sound gives its full curve. The wheel is our own design. It builds on a <a href="https://pseeth.github.io/public/papers/seetharaman_pardo_audealize_jaes.pdf">study of 432 sessions</a> in which people without audio training matched sounds more closely on a map of words than with equalizer sliders. In <a href="/preference-tuning/guided">Guided personal EQ</a>, each band has its own frequency and gain controls. Compare the sound on the same passage, then try a second song before you keep an EQ.</p>
           <p>Sharur’s <a href="https://peqdb.com/">PEQdB Personalized EQ</a> inspired the use of a listening map and band pads. YinYang uses its own controls and filter mapping. For research on listener adjustment, see <a href="https://aes.org/publications/elibrary/elibrary-page/?id=20620">Welti et al., headphone personalization methods</a> and <a href="https://aes.org/publications/elibrary/elibrary-page/?id=22928">Olive, in-ear target adjustment study</a>.</p>
-        </section>
-
-        <section>
-          <h2 id="peak-dip-finder">Peak &amp; dip finder</h2>
-          <p><strong>Use the finder last.</strong> It is not recommended as a way to start an EQ. Start from a target fitted to a measurement of your headphones, then adjust its overall balance on music in <a href="/preference-tuning">Advanced tuning</a>. Controlled preference studies work at that level: they compare whole target responses on music. The finder helps only with what can remain afterwards, a narrow resonance peak or sibilance you hear repeatedly. <a href="https://aes.org/publications/elibrary/elibrary-page/?id=16768">Olive, Welti and McMullin, headphone target preferences</a></p>
-          <p>Use the <a href="/ear-tuning">Peak &amp; dip finder</a> to locate a narrow region you hear as too prominent or recessed. Start quietly. A sweep locates a candidate frequency, pink noise helps check nearby frequencies, and familiar music helps you decide whether a small adjustment improves the sound. Reseat the headphones and repeat. A small cut is a practical first trial for a repeatable peak. Treat a dip cautiously, especially if its position changes.</p>
-          <p>Pure tones at the same level can sound louder or quieter at different pitches. A sweep alone has limited value for deciding what to correct on music. Practice trials add a known peak or dip to one of two signals and give feedback on your answer. The manual finder uses your listening and can start from a fitted target or saved EQ. The results describe those trials on your playback setup. <a href="https://pubmed.ncbi.nlm.nih.gov/15376658/">Suzuki and Takeshima, equal loudness for pure tones</a> · <a href="https://aes.org/publications/elibrary/elibrary-page/?id=17242">Völk, headphone response and positioning</a></p>
         </section>
 
         <section>

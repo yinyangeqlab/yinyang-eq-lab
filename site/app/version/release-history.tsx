@@ -80,6 +80,7 @@ export default function ReleaseHistory({ entries, currentUpdate, currentReleaseL
           const releaseTag = entry.github?.releaseTag ?? entry.publicationTag;
           const baseline = id === releaseInfo.baseline.label;
           const compareRef = entry.github?.commit ?? entry.publicationTag;
+          const deploymentRecordRevision = archivedDeploymentReceipts.get(entry.update);
           return (
             <details key={id} id={id} open={entry.update === currentUpdate} hidden={!visibleUpdates.has(entry.update)}>
               <summary>
@@ -99,12 +100,13 @@ export default function ReleaseHistory({ entries, currentUpdate, currentReleaseL
                   {entry.github && !(baseline && entry.github.commit === releaseInfo.baseline.commit) && (entry.github.linkTaggedSource && releaseTag
                     ? <a href={`${repositoryUrl}/tree/${encodeURIComponent(releaseTag)}`}>GitHub source</a>
                     : <a href={`${repositoryUrl}/commit/${entry.github.commit}`}>GitHub commit</a>)}
+                  {entry.archivedSourceCommit && <a href={`${repositoryUrl}/commit/${entry.archivedSourceCommit}`}>GitHub commit</a>}
                   {entry.publicationTag && <a href={`${repositoryUrl}/tree/${encodeURIComponent(entry.publicationTag)}`}>GitHub source</a>}
                   {compareRef && previous && <a href={`${repositoryUrl}/compare/${previous.commit}..${encodeURIComponent(compareRef)}`}>Compare published updates</a>}
                   {entry.github?.pull && <a href={`${repositoryUrl}/pull/${entry.github.pull}`}>Pull request #{entry.github.pull}</a>}
                   {baseline && <a href={`${repositoryUrl}/tree/${releaseInfo.baseline.commit}`}>Published baseline snapshot</a>}
-                  {!entry.github && archivedDeploymentReceipts.updates.has(entry.update) && (
-                    <a href={`${repositoryUrl}/blob/${archivedDeploymentReceipts.revision}/docs/releases/${id}-verification.json`}>Deployment record</a>
+                  {!entry.github && deploymentRecordRevision && (
+                    <a href={`${repositoryUrl}/blob/${deploymentRecordRevision}/docs/releases/${id}-verification.json`}>Deployment record</a>
                   )}
                   <a href={`#${id}`}>Link to {id}</a>
                 </div>

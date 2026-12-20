@@ -93,7 +93,7 @@ export default function LibraryEqPanel({ onChange }: { onChange: (eq: LibraryEq 
       if (request.signal.aborted || fitRequest.current !== request) return;
       const eq: LibraryEq = { id: crypto.randomUUID(), name: `${headphone.device || headphone.name} → ${target.name}`, engine: result.engine, engineVersion: result.engineVersion, fitter, source: `${fitterLabel(fitter)}${result.fallbackReason ? " · fallback" : ""}`, filters: result.filters, preamp: result.preamp, measurementId: headphone.id, headphone: headphone.device || headphone.name, channelMatch: measurementChannelMatch(headphone), target: isSourceAutoEqTarget(target.id) ? undefined : { id: target.id, name: target.name, points: target.points } };
       saveLibraryEq(eq); setSelectedId(eq.id); setGenerated({ key: fitKey, eq }); setEnabled(true);
-      setMessage(`${result.fallbackReason ? "Original fitter used. " : ""}EQ ready · ${result.rms.toFixed(2)} dB fit error · ${readLibraryEqs()[0]?.preamp.toFixed(1)} dB starting volume adjustment.`);
+      setMessage(`${result.fallbackReason ? "Original fitter used. " : ""}EQ ready · ${result.rms.toFixed(2)} dB average deviation from target · ${readLibraryEqs()[0]?.preamp.toFixed(1)} dB starting volume adjustment.`);
     } catch (error) { if (request.signal.aborted) return; setMessage(error instanceof Error ? error.message : "EQ fitting failed."); }
     finally { if (fitRequest.current === request) { setBusy(false); if (request.signal.aborted) setMessage("Headphone or target changed. Create EQ again for the current selection."); } }
   }

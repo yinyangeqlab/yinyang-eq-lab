@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { FileUp, Pencil, Search, X } from "lucide-react";
 import { searchRows } from "@/lib/search";
-import { importCatalogEntry, type CatalogMeasurement } from "@/lib/public-measurements";
+import { catalogSearchFields, catalogSourceLabel, CATALOG_MEASUREMENT_NOTICE, importCatalogEntry, type CatalogMeasurement } from "@/lib/public-measurements";
 import { measurementChannelMatch, type LibraryEq } from "@/lib/music-library-eq";
 import { parseEqPresetText, savedEqToBlindPreset, type EqPreset } from "@/lib/blind-eq";
 import type { ChannelMatch } from "@/lib/channel-balance";
 import { musicDisplayTitle } from "@/lib/music-display";
 import { removeSavedMeasurement } from "@/lib/saved-measurements";
+import { PeqdbStudioSearch } from "@/components/peqdb-studio-search";
 import { original, type Side, type Song } from "./audio";
 
 /** `saved` marks a measurement saved in this browser: only those can be edited or removed here. */
@@ -35,6 +36,7 @@ export default function ComparePicker({ picker, saved, devices, songs, onDevice,
   }
   const alive = useRef(false);
   const [query, setQuery] = useState(""), [error, setError] = useState(""), [busy, setBusy] = useState(false);
+  const [studio, setStudio] = useState(false);
   const [limit, setLimit] = useState(30), [catalog, setCatalog] = useState(catalogCache ?? []);
   const [loading, setLoading] = useState(picker.kind === "headphones" && !catalogCache);
   useEffect(() => {
@@ -94,11 +96,15 @@ export default function ComparePicker({ picker, saved, devices, songs, onDevice,
     for (const device of devices) options.push({ id: device.id, title: device.name, detail: device.detail || "Saved headphones", choose: () => onDevice(device), device });
   }
   const filtered = searchRows(options, query, row => [row.title, row.detail ?? ""]);
-  const models = picker.kind === "headphones" ? searchRows(catalog, query, row => [row.name, row.source, row.rig ?? ""]) : [];
+  const models = picker.kind === "headphones" && !studio ? searchRows(catalog, query, catalogSearchFields) : [];
   const title = picker.kind === "eq" ? `Load EQ on ${picker.side === 0 ? "A" : "B"}` : picker.kind === "song" ? "Choose a song" : "Your headphones";
-  return <dialog className="quick-picker" ref={dialog} aria-labelledby="quick-picker-title" onCancel={event => { event.preventDefault(); onClose(); }} onClick={event => { if (event.target === dialog.current) { const r = dialog.current.getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) onClose(); } }}>
-    <header><h2 id="quick-picker-title">{title}</h2><button type="button" onClick={onClose} aria-label="Close picker"><X size={20}/></button></header>
-    <label className="quick-search"><Search size={17}/><input type="search" aria-label={title} placeholder={picker.kind === "headphones" ? "Search brand or model" : picker.kind === "song" ? "Search song or artist" : "Search Saved EQs"} maxLength={120} value={query} onChange={event => { setQuery(event.target.value); setLimit(30); }}/></label>
+  function closePicker() {
+    dialog.current?.close();
+    onClose();
+  }
+  return <dialog className="quick-picker" ref={dialog} aria-labelledby="quick-picker-title" onCancel={event => { event.preventDefault(); closePicker(); }} onClick={event => { if (event.target === dialog.current) { const r = dialog.current.getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) closePicker(); } }}>
+    <header><h2 id="quick-picker-title">{title}</h2><button type="button" onClick={closePicker} aria-label="Close picker"><X size={20}/></button></header>
+    <label className="quick-search"><Search size={17}/><input type="search" aria-label={title} placeholder={picker.kind === "headphones" ? studio ? "Search model, source or variant" : "Search brand, model or source" : picker.kind === "song" ? "Search song or artist" : "Search Saved EQs"} maxLength={120} value={query} onChange={event => { setQuery(event.target.value); setLimit(30); }}/></label>
     {picker.kind !== "headphones" && <label className="quick-file"><FileUp size={17}/>{picker.kind === "eq" ? "Open EQ settings TXT" : "Open local audio"}<input disabled={busy} type="file" accept={picker.kind === "eq" ? ".txt,text/plain" : "audio/*,.flac,.wav,.mp3,.aac,.m4a,.ogg"} onChange={event => { void upload(event.target.files?.[0]); event.target.value = ""; }}/></label>}
     {error && <p role="alert">{error}</p>}
     {busy && <p role="status">Loading…</p>}
@@ -109,10 +115,14 @@ export default function ComparePicker({ picker, saved, devices, songs, onDevice,
         <button type="button" className="quick-option-action" disabled={busy} aria-label={`Remove ${row.title}`} title="Remove" onClick={() => setRemoving(row.device!)}><X size={17} aria-hidden="true"/></button>
       </div> : <button type="button" disabled={busy} key={row.id} onClick={row.choose}><strong>{row.title}</strong><small>{row.detail}</small></button>)}
       {picker.kind === "headphones" && query.trim() && <button type="button" disabled={busy} onClick={() => onDevice({ id: "named-" + query.trim(), name: query.trim() })}><strong>Use “{query.trim()}”</strong><small>Preset filters only</small></button>}
-      {models.slice(0,Math.max(0,limit-filtered.length)).map(row => <button type="button" disabled={busy} key={row.path} onClick={() => void chooseCatalog(row)}><strong>{row.name}</strong><small>{row.source}{row.rig && ` · ${row.rig}`}</small></button>)}
-      {filtered.length + models.length > limit && <button type="button" onClick={() => setLimit(value => value + 30)}>Show more</button>}
+      {picker.kind === "headphones" && <button type="button" className="peqdb-studio-toggle" aria-pressed={studio} onClick={() => setStudio(value => !value)}>Search PEQdB Studio</button>}
+      {studio && picker.kind === "headphones" ? <PeqdbStudioSearch query={query}/> : <>
+      {picker.kind === "headphones" && catalog.length > 0 && <p>{CATALOG_MEASUREMENT_NOTICE}</p>}
+      {models.slice(0,Math.max(0,limit-filtered.length)).map(row => <button type="button" disabled={busy} key={row.path} onClick={() => void chooseCatalog(row)}><strong>{row.name}</strong><small>{catalogSourceLabel(row)}{row.rig && ` · ${row.rig}`}</small></button>)}
       {loading && <p role="status">Loading headphones…</p>}
       {!loading && !filtered.length && !models.length && <p>{picker.kind === "headphones" ? "No matching measurements." : "No matches."}</p>}
+      </>}
+      {filtered.length + models.length > limit && <button type="button" onClick={() => setLimit(value => value + 30)}>Show more</button>}
     </div>
     {removing && <dialog ref={removeDialog} className="measurement-remove-dialog" aria-labelledby="quick-remove-title" aria-describedby="quick-remove-text" onClose={() => setRemoving(null)}>
       <h2 id="quick-remove-title">Remove {removing.name}?</h2>

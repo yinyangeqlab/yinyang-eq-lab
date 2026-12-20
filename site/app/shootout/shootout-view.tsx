@@ -97,9 +97,8 @@ function QuerySection({onChange, onRankingsViewChange}: {
   useEffect(() => {
     if (tab !== "rankings") return;
     function syncRankingsView() {
-      // Older Finder links opened practice using only the section anchor.
-      const legacyPracticeLink = !view && window.location.hash === "#ear-practice-rankings";
-      onRankingsViewChange(view === "practice" || legacyPracticeLink ? "practice" : view === "presets" ? "presets" : "targets");
+      // The Peak & dip finder is archived, so its challenge is no longer a leaderboard view. Old links to it open Targets.
+      onRankingsViewChange(view === "presets" ? "presets" : "targets");
     }
     syncRankingsView();
     window.addEventListener("hashchange", syncRankingsView);
@@ -147,7 +146,6 @@ export default function Home({ initial }: { initial?: InitialSection }) {
     <nav className="yy-segmented rankings-views" aria-label="Leaderboard views" ref={rankingsViews}>
       <Link href="/shootout?tab=rankings&view=targets" scroll={false} aria-current={rankingsView === "targets" ? "page" : undefined}>Targets</Link>
       <Link href="/shootout?tab=rankings&view=presets" scroll={false} aria-current={rankingsView === "presets" ? "page" : undefined}>EQ presets</Link>
-      <Link href="/shootout?tab=rankings&view=practice" scroll={false} aria-current={rankingsView === "practice" ? "page" : undefined}>Peak and Dip challenge</Link>
     </nav>
     {rankingsView !== "practice" && <div className="ranking-device-filter">
       <span id="ranking-device-label">Device type</span>

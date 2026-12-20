@@ -1,14 +1,14 @@
 "use client";
 // The short data agreement. One press of Agree records the comparison agreement and the Personal sharing
-// notices together, so Blind, Open and Personal results are all saved. Site activity is still a Yes/No the
-// listener must answer, and song details stay off unless switched on. People who already agreed see the full
+// notices together, so Blind, Open and Personal results are all saved. Site activity and song details are
+// optional extras that stay off unless switched on, so Agree is one press. Not now first shows what stays off and why. People who already agreed see the full
 // editor instead, where every saved choice can be changed.
 // Both short prompts name every destination before the button: Blind and Open research and rankings, and the two
 // uses of Personal choices (private research, and Community use, which can reach public group summaries).
 import { useEffect, useRef, useState } from "react";
 import "@/components/kit/theme.css";
 import DataChoicesEditor from "@/components/data-choices-editor";
-import { Button, Row, Segmented, Sheet, Switch } from "@/components/kit";
+import { Button, Row, Sheet, Switch } from "@/components/kit";
 import { notifySharingChoicesChanged } from "@/lib/browser-data";
 import { COMMUNITY_NOTICE_VERSION } from "@/lib/community-notice";
 import { participationChoiceBody, PERSONAL_SHARE_ASKED } from "@/lib/participation-choices";
@@ -24,9 +24,15 @@ type Props = { context?: string; onClose: () => void; onSaved: () => void };
 const PRIVATE_RESEARCH = "only the project sees your choices.";
 const COMMUNITY_USE = "after validation and privacy review, your choices may contribute to public group summaries.";
 
+/** What Not now leaves switched off. Everything else on the site works without agreeing. */
+const NEEDS_AGREEMENT = ["Start Blind, Open or Personal tests", "Rate songs"];
+/** The one reason, worded the same on both steps. */
+const WHY_WE_ASK = "This is a listening research project. Tests and ratings each save a record to our server for study, and we can only keep those records with your permission.";
+
 export default function ConsentSheet({ context, onClose, onSaved }: Props) {
   const [saved, setSaved] = useState<SavedChoices | null>(null);
-  const [activity, setActivity] = useState<"" | "yes" | "no">("");
+  const [step, setStep] = useState<"agree" | "confirm">("agree");
+  const [activity, setActivity] = useState(false);
   const [music, setMusic] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -44,8 +50,8 @@ export default function ConsentSheet({ context, onClose, onSaved }: Props) {
   if (saved && hasAgreed(saved)) return <DataChoicesEditor forceReview context={context} onClose={onClose} onSaved={() => onSaved()}/>;
 
   async function agree() {
-    if (!saved || sending.current || activity === "") return;
-    const test = saved.consentTestOnly === true, monitoring = activity === "yes" && !test;
+    if (!saved || sending.current) return;
+    const test = saved.consentTestOnly === true, monitoring = activity && !test;
     sending.current = true; setBusy(true); setError("");
     try {
       const response = await fetch("/api/my-data", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(participationChoiceBody({ submit: true, shareMusic: music, activityMonitoring: monitoring, personalResearch: !test, community: !test })) });
@@ -60,20 +66,35 @@ export default function ConsentSheet({ context, onClose, onSaved }: Props) {
   }
 
   const locked = saved?.testOnly === true && saved.consentTestOnly !== true;
-  return <Sheet open onClose={() => { if (!sending.current) onClose(); }} title="Share your listening results?" actions={<>
-    <Button weight="quiet" disabled={busy} onClick={onClose}>Not now</Button>
-    <Button weight="primary" disabled={!saved || busy || locked || activity === ""} onClick={() => void agree()}>{busy ? "Saving…" : "Agree"}</Button>
+  // Not now (and Escape) first shows what stays off and why. The second Not now closes without saving anything.
+  // Each step is its own dialog: browsers can close a dialog on Escape even after the cancel is intercepted, and a
+  // shared dialog would then pass that close on to the confirm step and skip it.
+  if (step === "confirm") return <Sheet key="confirm" open onClose={onClose} title="Are you sure?" actions={<>
+    <Button weight="quiet" onClick={onClose}>Not now</Button>
+    <Button weight="primary" onClick={() => setStep("agree")}>Go back</Button>
   </>}>
-    {context && <p className="yy-consent-context">{context}</p>}
+    <p>Without agreeing, you can still browse, listen to music, tune and download EQs, but you won’t be able to:</p>
+    <ul className="yy-consent-uses">{NEEDS_AGREEMENT.map(item => <li key={item}>{item}</li>)}</ul>
+    <p><strong>Why:</strong> {WHY_WE_ASK}</p>
+    <p className="yy-consent-note">Nothing is saved if you leave. We’ll ask again the next time you try one of these.</p>
+  </Sheet>;
+
+  return <Sheet key="agree" open onClose={() => { if (!sending.current) setStep("confirm"); }} title="Before we begin" actions={<>
+    <Button weight="quiet" disabled={busy} onClick={() => setStep("confirm")}>Not now</Button>
+    <Button weight="primary" disabled={!saved || busy || locked} onClick={() => void agree()}>{busy ? "Saving…" : "Agree"}</Button>
+  </>}>
+    <p className="yy-consent-lead"><strong>Please read carefully.</strong> {context || "Tests and ratings save your answers, so we ask once, here."}</p>
     <p>Agree saves your test choices with your browser ID. Audio stays on your device.</p>
     <ul className="yy-consent-uses">
       <li><strong>Blind and Open:</strong> research. Eligible Blind results also count toward public rankings.</li>
       <li><strong>Personal, private research:</strong> {PRIVATE_RESEARCH}</li>
       <li><strong>Personal, Community use:</strong> {COMMUNITY_USE}</li>
     </ul>
+    <p className="yy-consent-note"><strong>Why we ask:</strong> {WHY_WE_ASK}</p>
     {locked ? <p role="note">Test account: sharing is off.</p> : <>
+      <p className="yy-consent-note">Optional extras, off unless you turn them on:</p>
       <Row label="Site activity" hint="Pages and test times, kept 30 days">
-        <Segmented label="Share site activity" value={activity} onChange={setActivity} options={[{ value: "yes", label: "Yes" }, { value: "no", label: "No" }]}/>
+        <Switch label="Share site activity" checked={activity} onChange={setActivity} disabled={busy}/>
       </Row>
       <Row label="Song details" hint="Tags and a fingerprint of your own music">
         <Switch label="Share song details" checked={music} onChange={setMusic} disabled={busy}/>
@@ -114,7 +135,7 @@ export function PersonalShareAsk({ onDone }: { onDone: () => void }) {
       <li><strong>Private research:</strong> {PRIVATE_RESEARCH}</li>
       <li><strong>Community use:</strong> {COMMUNITY_USE}</li>
     </ul>
-    <p>Earlier Personal tests are not sent for research.</p>
+    <p>Earlier Personal tests are not sent for research. Not now keeps Personal tests working as they do today.</p>
     {error && <p role="alert" className="yy-consent-error">{error}</p>}
     <p><a className="yy-link" href="/participation?review=1">All choices and full terms</a></p>
   </Sheet>;

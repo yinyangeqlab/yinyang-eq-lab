@@ -25,6 +25,8 @@ const searchModule = { exports: {} };
 vm.runInNewContext(compile(fs.readFileSync('site/lib/search.ts', 'utf8')), { module: searchModule, exports: searchModule.exports });
 const measurement = {};
 vm.createContext(measurement); vm.runInContext(declarations('site/lib/measurement.ts', ['isImportedMeasurement']), measurement);
+const publicMeasurements = { CATALOG_MEASUREMENT_NOTICE: /CATALOG_MEASUREMENT_NOTICE = "([^"]+)"/.exec(fs.readFileSync('site/lib/public-measurements.ts', 'utf8'))[1] };
+vm.createContext(publicMeasurements); vm.runInContext(declarations('site/lib/public-measurements.ts', ['catalogSourceLabel', 'catalogSearchFields']), publicMeasurements);
 
 function picker(onImport = async () => {}) {
   const hooks = [], frames = [], effects = [], body = {}, document = { body, activeElement: body, addEventListener() {}, removeEventListener() {} };
@@ -44,7 +46,7 @@ function picker(onImport = async () => {}) {
   vm.runInNewContext(compile(fs.readFileSync('site/components/headphone-picker.tsx', 'utf8')), {
     module: mod, exports: mod.exports, document, Error, requestAnimationFrame: fn => frames.push(fn), window: { confirm: () => true },
     fetch: async () => ({ ok: true, json: async () => ({ entries: catalog }) }),
-    require(id) { if (id === 'lucide-react') return { X }; if (id === 'react') return react; if (id === 'react/jsx-runtime') return { jsx, jsxs: jsx }; if (id.endsWith('.css')) return {}; if (id === '@/lib/search') return searchModule.exports; if (id === '@/lib/measurement') return measurement; throw Error(id); },
+    require(id) { if (id === 'lucide-react') return { X }; if (id === 'react') return react; if (id === 'react/jsx-runtime') return { jsx, jsxs: jsx }; if (id.endsWith('.css')) return {}; if (id === '@/lib/search') return searchModule.exports; if (id === '@/lib/measurement') return measurement; if (id === '@/lib/public-measurements') return publicMeasurements; if (id === './peqdb-studio-search') return { PeqdbStudioSearch: () => null }; throw Error(id); },
   });
   props = { rows: [{ id: 'saved', name: 'Saved synthetic', type: 'oe', origin: 'upload', rig: 'Fixture', source: 'Fixture', notes: '' }], selectedId: 'saved', headphoneType: 'oe', onType() {}, onSelect(id) { props.selectedId = id; }, onClear() { props.selectedId = ''; }, onImport, onUpload() {}, onEdit() {}, onDelete() {} };
   const render = () => { index = 0; tree = mod.exports.default(props); while (effects.length) effects.shift()(); return tree; };

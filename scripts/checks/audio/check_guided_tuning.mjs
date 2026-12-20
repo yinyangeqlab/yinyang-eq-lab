@@ -32,6 +32,10 @@ const stock = {mode:'stock',name:'Stock',sampleRate:48000,filters:[],preamp:0};
 const d = {protocol:g.GUIDED_PROTOCOL,baseline:target,sound:{kind:'noise',seed:867},bands:settings,answers:['kept','skipped','kept'],pass:2,first:settings,index:2,stage:'result',chosen:'start',savedId:'fixture-saved',blind:{state:'chosen',differenceLu:.012,rounds:Array.from({length:5},()=>({tunedSide:'B',preferred:'start'}))}};
 assert.deepEqual(copy(g.parseDraft(JSON.stringify(d))), d, 'Continue preserves the frozen baseline and finished selection, exactly');
 assert.equal(g.parseDraft(JSON.stringify({...d,baseline:{...target,filters:[]}})),null);
+assert.equal(g.GUIDED_PROTOCOL,'guided-sound-wheel-1');assert.equal(g.GUIDED_BANDS_PROTOCOL,'guided-three-bands-1');
+assert.equal(g.parseDraft(JSON.stringify({...d,protocol:g.GUIDED_BANDS_PROTOCOL})).protocol,g.GUIDED_BANDS_PROTOCOL,'A run saved by the band-by-band method still opens and keeps its name');
+assert.equal(g.parseDraft(JSON.stringify({...d,protocol:'guided-other-1'})),null);
+assert.match(g.exactEqText([],-12,'Old',g.GUIDED_BANDS_PROTOCOL),/^# Old\n# guided-three-bands-1\n/);
 assert.equal(g.parseDraft(JSON.stringify({...d,baseline:{...target,localOnly:true}})),null,'source curves must never be serialized on protected targets');
 const local = {...target,localOnly:true,target:undefined,predicted:undefined};
 assert.equal(g.parseDraft(JSON.stringify({...d,baseline:local})).baseline.target, undefined);
@@ -96,6 +100,7 @@ const fakeNoise={sampleRate:8000,createBuffer:(channels,length)=>{const arrays=A
 assert.deepEqual(engine.pinkNoise(fakeNoise,7,.1).getChannelData(0),engine.pinkNoise(fakeNoise,7,.1).getChannelData(0));
 assert.notDeepEqual(engine.pinkNoise(fakeNoise,8,.1).getChannelData(0),engine.pinkNoise(fakeNoise,7,.1).getChannelData(0));
 const ui=fs.readFileSync('site/app/preference-tuning/guided/guided-tuning.tsx','utf8');
+assert.equal(ui.match(/if \(next\.stage === "tune"\) next = \{ \.\.\.next, protocol:GUIDED_PROTOCOL \};/g)?.length,2,'A run tuned again takes the sound wheel protocol name');
 assert.match(ui,/savedFitter \? \{ method: savedFitter\.method, bands: savedFitter\.bands \} : readDefaultFitter\("tuning"\)/);
 // Resume reopens the setup with the original choices and continues only over the same starting sound.
 assert.match(ui,/findSavedMeasurement\(b\.measurementId\)/);

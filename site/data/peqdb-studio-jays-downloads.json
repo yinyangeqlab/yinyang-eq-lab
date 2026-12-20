@@ -1,0 +1,1566 @@
+{
+  "graphVersion": "3145035286",
+  "revision": "e4a7bb025c333848c9bcab6dad508e7a6b0ded0e",
+  "entries": [
+    [
+      "64 AUDIO U4S",
+      "mX (Foam)",
+      "64 Audio U4s mX Foam"
+    ],
+    [
+      "64 AUDIO U4S",
+      "m12 (Foam)",
+      "64 Audio U4s m12 Foam"
+    ],
+    [
+      "64 AUDIO U4S",
+      "m15 (Foam)",
+      "64 Audio U4s m15 Foam"
+    ],
+    [
+      "64 AUDIO U4S",
+      "m20 (Foam)",
+      "64 Audio U4s m20 Foam"
+    ],
+    [
+      "7HZ AURORA",
+      "Foam",
+      "7Hz Aurora Foam"
+    ],
+    [
+      "7HZ LEGATO",
+      "Foam",
+      "7Hz Legato Foam"
+    ],
+    [
+      "7HZ LEGATO",
+      "SF W1",
+      "7Hz Legato SF W1"
+    ],
+    [
+      "7HZ LEGATO",
+      "Stock Silicon",
+      "7Hz Legato Stock Silicon"
+    ],
+    [
+      "7HZ SALNOTES ZERO",
+      "Foam",
+      "7Hz Salnotes Zero Foam"
+    ],
+    [
+      "7HZ SONUS",
+      "Foam",
+      "7Hz Sonus Foam"
+    ],
+    [
+      "7HZ TIMELESS",
+      "Foam",
+      "7Hz Timeless Foam"
+    ],
+    [
+      "7TH ACOUSTICS STARGAZER",
+      "Foam",
+      "7th Acoustics Stargazer Foam"
+    ],
+    [
+      "7TH ACOUSTICS SUPERNOVA",
+      "Stock",
+      "7th Acoustics Supernova Stock"
+    ],
+    [
+      "AFUL MAGICONE",
+      "Foam",
+      "AFUL MagicOne Foam"
+    ],
+    [
+      "AFUL PERFORMER5",
+      "Foam",
+      "AFUL Performer5 Foam"
+    ],
+    [
+      "AKG N5005",
+      "f.Bass (Foam)",
+      "AKG N5005 f. Bass Foam"
+    ],
+    [
+      "AKG N5005",
+      "f.High (Foam)",
+      "AKG N5005 f. High Foam"
+    ],
+    [
+      "AKG N5005",
+      "Mid High (Foam)",
+      "AKG N5005 f. Mid High Foam"
+    ],
+    [
+      "AKG N5005",
+      "Reference (Foam)",
+      "AKG N5005 f. Reference Foam"
+    ],
+    [
+      "ARTTI R1",
+      "(Foam)",
+      "ARTTI R1 Foam"
+    ],
+    [
+      "ARTTI R2",
+      "(Foam)",
+      "ARTTI R2 Foam"
+    ],
+    [
+      "ARTTI T10",
+      "(Foam)",
+      "ARTTI T10 Foam"
+    ],
+    [
+      "ARTTI T10 400 MESH",
+      "(Foam)",
+      "ARTTI T10 400 MESH Foam"
+    ],
+    [
+      "AUR AUDIO AURORA",
+      "Foam",
+      "Aur Audio Aurora Foam"
+    ],
+    [
+      "AUR AUDIO NEON PRO",
+      "Bass (Foam)",
+      "Aur Audio Neon Pro Bass Foam"
+    ],
+    [
+      "AUR AUDIO NEON PRO",
+      "(Foam)",
+      "Aur Audio Neon Pro Foam"
+    ],
+    [
+      "BLON BL03",
+      "Foam",
+      "Blon BL03 Foam"
+    ],
+    [
+      "BLON Z300",
+      "Foam",
+      "Blon X HBB Z300 Foam"
+    ],
+    [
+      "BQEYZ WIND",
+      "Foam",
+      "BQEYZ WIND Foam"
+    ],
+    [
+      "BQEYZ WIND 500 MESH",
+      "Foam",
+      "BQEYZ WIND 500 Mesh Foam"
+    ],
+    [
+      "CCA CRA",
+      "Foam",
+      "CCA CRA Foam"
+    ],
+    [
+      "CCA POLARIS 0000",
+      "Foam",
+      "CCA POLARIS 0000 Foam"
+    ],
+    [
+      "CCA POLARIS 0001",
+      "Foam",
+      "CCA POLARIS 0001 Foam"
+    ],
+    [
+      "CCA POLARIS 1001",
+      "Foam",
+      "CCA POLARIS 1001 Foam"
+    ],
+    [
+      "CCA POLARIS 1101",
+      "Foam",
+      "CCA POLARIS 1101 Foam"
+    ],
+    [
+      "CCA POLARIS ALL ON",
+      "Foam",
+      "CCA POLARIS ALL ON Foam"
+    ],
+    [
+      "CCA TRIO 0000",
+      "Foam",
+      "CCA CRA TRIO 0000 Foam"
+    ],
+    [
+      "CCA TRIO 0001",
+      "Foam",
+      "CCA CRA TRIO 0001 Foam"
+    ],
+    [
+      "CCA TRIO 1001",
+      "Foam",
+      "CCA CRA TRIO 1001 Foam"
+    ],
+    [
+      "CCA TRIO 1101",
+      "Foam",
+      "CCA CRA TRIO 1101 Foam"
+    ],
+    [
+      "CCA TRIO ALL ON",
+      "Foam",
+      "CCA CRA TRIO ALL ON Foam"
+    ],
+    [
+      "DEBAUCHE BACCHUS MONROE",
+      "Foam",
+      "Debauche Bacchus Monroe Foam"
+    ],
+    [
+      "DUNU FALCON ULTRA BLUE",
+      "Foam",
+      "Dunu Falcon Ultra BLUE Foam"
+    ],
+    [
+      "DUNU FALCON ULTRA GOLD",
+      "Foam",
+      "Dunu Falcon Ultra Gold Foam"
+    ],
+    [
+      "DUNU KIMA",
+      "Foam",
+      "DUNU Kima Foam"
+    ],
+    [
+      "DUNU SA6",
+      "-switch: off- (Foam)",
+      "DUNU SA6 s.Off Foam"
+    ],
+    [
+      "DUNU SA6",
+      "-switch: on- (Foam)",
+      "DUNU SA6 s.On Foam"
+    ],
+    [
+      "DUNU SA6 ULTRA",
+      "-switch: off- (Foam)",
+      "DUNU SA6 Ultra Foam"
+    ],
+    [
+      "DUNU SA6 ULTRA",
+      "-switch: on- (Foam)",
+      "DUNU SA6 Ultra Bass Foam"
+    ],
+    [
+      "DUNU VULKAN",
+      "Foam",
+      "DUNU Vulcan Foam"
+    ],
+    [
+      "ELYSIAN DIVA",
+      "- Blue - (Foam)",
+      "Elysian Diva - Blue - Foam"
+    ],
+    [
+      "ELYSIAN DIVA",
+      "- Red - (Foam)",
+      "Elysian Diva - Red - Foam"
+    ],
+    [
+      "ELYSIAN DIVA",
+      "- Yellow - (Foam)",
+      "Elysian Diva - Yellow - Foam"
+    ],
+    [
+      "ELYSIAN DIVA",
+      "- 250m - Blue (Foam)",
+      "Elysian Diva - 250m - Blue Foam"
+    ],
+    [
+      "ELYSIAN DIVA",
+      "- 250m - Red (Foam)",
+      "Elysian Diva - 250m - Red Foam"
+    ],
+    [
+      "ELYSIAN DIVA",
+      "- 250m - Yellow (Foam)",
+      "Elysian Diva - 250m - Yellow Foam"
+    ],
+    [
+      "ELYSIAN PILGRIM",
+      "Foam",
+      "Elysian Pilgrim Foam"
+    ],
+    [
+      "EMPIRE EARS EVO",
+      "Foam",
+      "Empire Ears EVO Foam"
+    ],
+    [
+      "EPZ 530",
+      "Foam",
+      "EPZ 530 Foam"
+    ],
+    [
+      "EPZ 620",
+      "Foam",
+      "EPZ 620 Foam"
+    ],
+    [
+      "EPZ G10",
+      "Foam",
+      "EPZ G10 Foam"
+    ],
+    [
+      "EPZ K5",
+      "Foam",
+      "EPZ K5 Foam"
+    ],
+    [
+      "EPZ Q1 PRO",
+      "Foam",
+      "EPZ Q1 PRO Foam"
+    ],
+    [
+      "EPZ Q1 PRO 300 MESH",
+      "Foam",
+      "EPZ Q1 PRO 300 MESH Foam"
+    ],
+    [
+      "EPZ Q1 PRO TANYA FILTER",
+      "Foam",
+      "EPZ Q1 PRO TANYA FILTER Foam"
+    ],
+    [
+      "EPZ Q5",
+      "Foam",
+      "EPZ Q5 Foam"
+    ],
+    [
+      "EPZ X TIPSY STAR ONE",
+      "Foam",
+      "EPZxTipsy Star One Foam"
+    ],
+    [
+      "EPZ X TIPSY STAR ONE 300 MESH",
+      "Foam",
+      "EPZxTipsy Star One 300 Mesh Foam"
+    ],
+    [
+      "FATFREQ MAESTRO MINI",
+      "Foam",
+      "FATfreq Maestro Mini Foam"
+    ],
+    [
+      "FATFREQ SCARLET MINI",
+      "Foam",
+      "Fatfreq Scarlet Mini Foam"
+    ],
+    [
+      "FIIO FD11",
+      "Foam",
+      "FiiO FD11 Foam"
+    ],
+    [
+      "FIIO JD7",
+      "Foam",
+      "FiiO JD7 Foam"
+    ],
+    [
+      "GIZAUDIO CHOPIN",
+      "Foam",
+      "Gizaudio Chopin Foam"
+    ],
+    [
+      "GS AUDIO GT12X",
+      "Foam",
+      "GS Audio GT12X Foam"
+    ],
+    [
+      "GS AUDIO ST8B",
+      "Foam",
+      "GS Audio ST8B Foam"
+    ],
+    [
+      "HIDIZS MS3",
+      "f.Gold (Foam)",
+      "Hidizs MS3 f.Gold Foam"
+    ],
+    [
+      "HIDIZS MS3",
+      "f.Red (Foam)",
+      "Hidizs MS3 f.Red Foam"
+    ],
+    [
+      "HIDIZS MS3",
+      "f.Silver (Foam)",
+      "Hidizs MS3 f.Silver Foam"
+    ],
+    [
+      "HIFRI APHEX",
+      "Foam",
+      "HiFri Aphex Foam"
+    ],
+    [
+      "HISENIOR MEGA5P ULTRA",
+      "Foam",
+      "HISENIOR MEGA5P ULTRA Foam"
+    ],
+    [
+      "HISENIOR T4 00 FOAM",
+      "Foam",
+      "HISENIOR T4 00 Foam"
+    ],
+    [
+      "HISENIOR T4 02 FOAM",
+      "Foam",
+      "HISENIOR T4 02 Foam"
+    ],
+    [
+      "HISENIOR T4 10 FOAM",
+      "Foam",
+      "HISENIOR T4 10 Foam"
+    ],
+    [
+      "HISENIOR T4 12 FOAM",
+      "Foam",
+      "HISENIOR T4 12 Foam"
+    ],
+    [
+      "IKKO OH10",
+      "Foam",
+      "Ikko OH10 Foam"
+    ],
+    [
+      "IKKO OH10",
+      "n.450 (Foam)",
+      "Ikko OH10 n.450 Foam"
+    ],
+    [
+      "IMR ELAN+ N.BLACK",
+      "f.Black Foam",
+      "IMR Elan+ n.Black f.Black Foam"
+    ],
+    [
+      "IMR ELAN+ N.BLACK",
+      "f.Blue Foam",
+      "IMR Elan+ n.Black f.Blue Foam"
+    ],
+    [
+      "IMR ELAN+ N.BLACK",
+      "f.Gold Foam",
+      "IMR Elan+ n.Black f.Gold Foam"
+    ],
+    [
+      "IMR ELAN+ N.BLACK",
+      "f.Green Foam",
+      "IMR Elan+ n.Black f.Green Foam"
+    ],
+    [
+      "IMR ELAN+ N.BLACK",
+      "f.Red Foam",
+      "IMR Elan+ n.Black f.Red Foam"
+    ],
+    [
+      "IMR ELAN+ N.BLUE",
+      "f.Black Foam",
+      "IMR Elan+ n.Blue f.Black Foam"
+    ],
+    [
+      "IMR ELAN+ N.BLUE",
+      "f.Blue Foam",
+      "IMR Elan+ n.Blue f.Blue Foam"
+    ],
+    [
+      "IMR ELAN+ N.BLUE",
+      "f.Purple Foam",
+      "IMR Elan+ n.Blue f.Purple Foam"
+    ],
+    [
+      "IMR ELAN+ N.BLUE",
+      "f.Red Foam",
+      "IMR Elan+ n.Blue f.Red Foam"
+    ],
+    [
+      "IMR ELAN+ N.GOLD",
+      "f.Black Foam",
+      "IMR Elan+ n.Gold f.Black Foam"
+    ],
+    [
+      "IMR ELAN+ N.GOLD",
+      "f.Blue Foam",
+      "IMR Elan+ n.Gold f.Blue Foam"
+    ],
+    [
+      "IMR ELAN+ N.GOLD",
+      "f.Gold Foam",
+      "IMR Elan+ n.Gold f.Gold Foam"
+    ],
+    [
+      "IMR ELAN+ N.GOLD",
+      "f.Green Foam",
+      "IMR Elan+ n.Gold f.Green Foam"
+    ],
+    [
+      "IMR ELAN+ N.GOLD",
+      "f.Purple Foam",
+      "IMR Elan+ n.Gold f.Purple Foam"
+    ],
+    [
+      "IMR ELAN+ N.GOLD",
+      "f.Red Foam",
+      "IMR Elan+ n.Gold f.Red Foam"
+    ],
+    [
+      "IMR ELAN+ N.GRAY",
+      "f.Black Foam",
+      "IMR Elan+ n.Gray f.Black Foam"
+    ],
+    [
+      "IMR ELAN+ N.GRAY",
+      "f.Blue Foam",
+      "IMR Elan+ n.Gray f.Blue Foam"
+    ],
+    [
+      "IMR ELAN+ N.GRAY",
+      "f.Gold Foam",
+      "IMR Elan+ n.Gray f.Gold Foam"
+    ],
+    [
+      "IMR ELAN+ N.GRAY",
+      "f.Green Foam",
+      "IMR Elan+ n.Gray f.Green Foam"
+    ],
+    [
+      "IMR ELAN+ N.GRAY",
+      "f.Purple Foam",
+      "IMR Elan+ n.Gray f.Purple Foam"
+    ],
+    [
+      "IMR ELAN+ N.GRAY",
+      "f.Red Foam",
+      "IMR Elan+ n.Gray f.Red Foam"
+    ],
+    [
+      "IMR ELAN+ N.GREEN",
+      "f.Black Foam",
+      "IMR Elan+ n.Green f.Black Foam"
+    ],
+    [
+      "IMR ELAN+ N.GREEN",
+      "f.Blue Foam",
+      "IMR Elan+ n.Green f.Blue Foam"
+    ],
+    [
+      "IMR ELAN+ N.GREEN",
+      "f.Gold Foam",
+      "IMR Elan+ n.Green f.Gold Foam"
+    ],
+    [
+      "IMR ELAN+ N.GREEN",
+      "f.Green Foam",
+      "IMR Elan+ n.Green f.Green Foam"
+    ],
+    [
+      "IMR ELAN+ N.GREEN",
+      "f.Purple Foam",
+      "IMR Elan+ n.Green f.Purple Foam"
+    ],
+    [
+      "IMR ELAN+ N.GREEN",
+      "f.Red Foam",
+      "IMR Elan+ n.Green f.Red Foam"
+    ],
+    [
+      "IMR ELAN+ N.PURPLE",
+      "f.Black Foam",
+      "IMR Elan+ n.Purple f.Black Foam"
+    ],
+    [
+      "IMR ELAN+ N.PURPLE",
+      "f.Blue Foam",
+      "IMR Elan+ n.Purple f.Blue Foam"
+    ],
+    [
+      "IMR ELAN+ N.PURPLE",
+      "f.Gold Foam",
+      "IMR Elan+ n.Purple f.Gold Foam"
+    ],
+    [
+      "IMR ELAN+ N.PURPLE",
+      "f.Green Foam",
+      "IMR Elan+ n.Purple f.Green Foam"
+    ],
+    [
+      "IMR ELAN+ N.PURPLE",
+      "f.Purple Foam",
+      "IMR Elan+ n.Purple f.Purple Foam"
+    ],
+    [
+      "IMR ELAN+ N.PURPLE",
+      "f.Red Foam",
+      "IMR Elan+ n.Purple f.Red Foam"
+    ],
+    [
+      "IMR ELAN+ N.RED",
+      "f.Black Foam",
+      "IMR Elan+ n.Red f.Black Foam"
+    ],
+    [
+      "IMR ELAN+ N.RED",
+      "f.Blue Foam",
+      "IMR Elan+ n.Red f.Blue Foam"
+    ],
+    [
+      "IMR ELAN+ N.RED",
+      "f.Gold Foam",
+      "IMR Elan+ n.Red f.Gold Foam"
+    ],
+    [
+      "IMR ELAN+ N.RED",
+      "f.Green Foam",
+      "IMR Elan+ n.Red f.Green Foam"
+    ],
+    [
+      "IMR ELAN+ N.RED",
+      "f.Purple Foam",
+      "IMR Elan+ n.Red f.Purple Foam"
+    ],
+    [
+      "IMR ELAN+ N.RED",
+      "f.Red Foam",
+      "IMR Elan+ n.Red f.Red Foam"
+    ],
+    [
+      "IMR ELAN+ N.SILVER",
+      "f.Black Foam",
+      "IMR Elan+ n.Silver f.Black Foam"
+    ],
+    [
+      "IMR ELAN+ N.SILVER",
+      "f.Blue Foam",
+      "IMR Elan+ n.Silver f.Blue Foam"
+    ],
+    [
+      "IMR ELAN+ N.SILVER",
+      "f.Gold Foam",
+      "IMR Elan+ n.Silver f.Gold Foam"
+    ],
+    [
+      "IMR ELAN+ N.SILVER",
+      "f.Green Foam",
+      "IMR Elan+ n.Silver f.Green Foam"
+    ],
+    [
+      "IMR ELAN+ N.SILVER",
+      "f.Purple Foam",
+      "IMR Elan+ n.Silver f.Purple Foam"
+    ],
+    [
+      "IMR OZAR N.BLACK",
+      "f.Black Foam",
+      "IMR Ozar n.Black f.Black Foam"
+    ],
+    [
+      "IMR OZAR N.BLACK",
+      "f.Blue Foam",
+      "IMR Ozar n.Black f.Blue Foam"
+    ],
+    [
+      "IMR OZAR N.BLACK",
+      "f.Gold Foam",
+      "IMR Ozar n.Black f.Gold Foam"
+    ],
+    [
+      "IMR OZAR N.BLACK",
+      "f.Green Foam",
+      "IMR Ozar n.Black f.Green Foam"
+    ],
+    [
+      "IMR OZAR N.BLACK",
+      "f.Purple Foam",
+      "IMR Ozar n.Black f.Purple Foam"
+    ],
+    [
+      "IMR OZAR N.BLACK",
+      "f.Red Foam",
+      "IMR Ozar n.Black f.Red Foam"
+    ],
+    [
+      "IMR OZAR N.BLUE",
+      "f.Black Foam",
+      "IMR Ozar n.Blue f.Black Foam"
+    ],
+    [
+      "IMR OZAR N.BLUE",
+      "f.Blue Foam",
+      "IMR Ozar n.Blue f.Blue Foam"
+    ],
+    [
+      "IMR OZAR N.BLUE",
+      "f.Purple Foam",
+      "IMR Ozar n.Blue f.Purple Foam"
+    ],
+    [
+      "IMR OZAR N.GOLD",
+      "f.Black Foam",
+      "IMR Ozar n.Gold f.Black Foam"
+    ],
+    [
+      "IMR OZAR N.GOLD",
+      "f.Blue Foam",
+      "IMR Ozar n.Gold f.Blue Foam"
+    ],
+    [
+      "IMR OZAR N.GOLD",
+      "f.Gold Foam",
+      "IMR Ozar n.Gold f.Gold Foam"
+    ],
+    [
+      "IMR OZAR N.GOLD",
+      "f.Green Foam",
+      "IMR Ozar n.Gold f.Green Foam"
+    ],
+    [
+      "IMR OZAR N.GOLD",
+      "f.Purple Foam",
+      "IMR Ozar n.Gold f.Purple Foam"
+    ],
+    [
+      "IMR OZAR N.GRAY",
+      "f.Black Foam",
+      "IMR Ozar n.Gray f.Black Foam"
+    ],
+    [
+      "IMR OZAR N.GRAY",
+      "f.Blue Foam",
+      "IMR Ozar n.Gray f.Blue Foam"
+    ],
+    [
+      "IMR OZAR N.GRAY",
+      "f.Gold Foam",
+      "IMR Ozar n.Gray f.Gold Foam"
+    ],
+    [
+      "IMR OZAR N.GRAY",
+      "f.Green Foam",
+      "IMR Ozar n.Gray f.Green Foam"
+    ],
+    [
+      "IMR OZAR N.GRAY",
+      "f.Purple Foam",
+      "IMR Ozar n.Gray f.Purple Foam"
+    ],
+    [
+      "IMR OZAR N.GREEN",
+      "f.Black Foam",
+      "IMR Ozar n.Green f.Black Foam"
+    ],
+    [
+      "IMR OZAR N.GREEN",
+      "f.Blue Foam",
+      "IMR Ozar n.Green f.Blue Foam"
+    ],
+    [
+      "IMR OZAR N.GREEN",
+      "f.Gold Foam",
+      "IMR Ozar n.Green f.Gold Foam"
+    ],
+    [
+      "IMR OZAR N.GREEN",
+      "f.Green Foam",
+      "IMR Ozar n.Green f.Green Foam"
+    ],
+    [
+      "IMR OZAR N.GREEN",
+      "f.Purple Foam",
+      "IMR Ozar n.Green f.Purple Foam"
+    ],
+    [
+      "IMR OZAR N.PURPLE",
+      "f.Black Foam",
+      "IMR Ozar n.Purple f.Black Foam"
+    ],
+    [
+      "IMR OZAR N.PURPLE",
+      "f.Blue Foam",
+      "IMR Ozar n.Purple f.Blue Foam"
+    ],
+    [
+      "IMR OZAR N.PURPLE",
+      "f.Gold Foam",
+      "IMR Ozar n.Purple f.Gold Foam"
+    ],
+    [
+      "IMR OZAR N.PURPLE",
+      "f.Green Foam",
+      "IMR Ozar n.Purple f.Green Foam"
+    ],
+    [
+      "IMR OZAR N.PURPLE",
+      "f.Purple Foam",
+      "IMR Ozar n.Purple f.Purple Foam"
+    ],
+    [
+      "IMR OZAR N.RED",
+      "f.Black Foam",
+      "IMR Ozar n.Red f.Black Foam"
+    ],
+    [
+      "IMR OZAR N.RED",
+      "f.Blue Foam",
+      "IMR Ozar n.Red f.Blue Foam"
+    ],
+    [
+      "IMR OZAR N.RED",
+      "f.Gold Foam",
+      "IMR Ozar n.Red f.Gold Foam"
+    ],
+    [
+      "IMR OZAR N.RED",
+      "f.Green Foam",
+      "IMR Ozar n.Red f.Green Foam"
+    ],
+    [
+      "IMR OZAR N.RED",
+      "f.Purple Foam",
+      "IMR Ozar n.Red f.Purple Foam"
+    ],
+    [
+      "IMR OZAR N.SILVER",
+      "f.Black Foam",
+      "IMR Ozar n.Silver f.Black Foam"
+    ],
+    [
+      "IMR OZAR N.SILVER",
+      "f.Blue Foam",
+      "IMR Ozar n.Silver f.Blue Foam"
+    ],
+    [
+      "IMR OZAR N.SILVER",
+      "f.Gold Foam",
+      "IMR Ozar n.Silver f.Gold Foam"
+    ],
+    [
+      "IMR OZAR N.SILVER",
+      "f.Green Foam",
+      "IMR Ozar n.Silver f.Green Foam"
+    ],
+    [
+      "IMR OZAR N.SILVER",
+      "f.Purple Foam",
+      "IMR Ozar n.Silver f.Purple Foam"
+    ],
+    [
+      "ISN EST50",
+      "Foam",
+      "ISN EST50 Foam"
+    ],
+    [
+      "ISN EST50",
+      "SF W1",
+      "ISN EST50 SF W1"
+    ],
+    [
+      "JUZEAR CLEAR",
+      "Foam",
+      "Juzear Clear Foam"
+    ],
+    [
+      "KBEAR AURORA",
+      "- stock - (Foam)",
+      "KBear Aurora - stock - Foam"
+    ],
+    [
+      "KBEAR AURORA",
+      "- v.Top Taped n.Olina - (Foam)",
+      "KBear Aurora - v.Top Taped n.Olina - Foam"
+    ],
+    [
+      "KBEAR ORMOSIA",
+      "Foam",
+      "KBear Ormosia Foam"
+    ],
+    [
+      "KBEAR PECKER",
+      "Foam",
+      "KBear Pecker Foam"
+    ],
+    [
+      "KBEAR ROSEFINCH",
+      "Stock - (Silicon)",
+      "KBear Rosefinch Silicon"
+    ],
+    [
+      "KBEAR ROSEFINCH",
+      "v.MicroTape - (Silicon)",
+      "KBear Rosefinch v.Micro Tape Silicon"
+    ],
+    [
+      "KBEAR ROSEFINCH",
+      "v.MicroTape n.250 Mesh - (Silicon)",
+      "KBear Rosefinch v.Micro Tape n.250 Silicon"
+    ],
+    [
+      "KBEAR ROSEFINCH",
+      "v.450 Mesh/MicroTape n.350 Mesh - (Silicon)",
+      "KBear Rosefinch v.450 n.350 Silicon"
+    ],
+    [
+      "KBEAR STORM",
+      "Foam",
+      "KBear Storm Foam"
+    ],
+    [
+      "KEFINE DELCI",
+      "Foam",
+      "Kefine Delci Foam"
+    ],
+    [
+      "KEFINE KLANAR",
+      "Foam",
+      "Kefine Klanar Foam"
+    ],
+    [
+      "KINERA CELEST DARK PHOENIX",
+      "Foam",
+      "Kinera Celest Dark Phoenix Foam"
+    ],
+    [
+      "KINERA CELEST GUMIHO",
+      "Foam",
+      "Kinera Celest Foam"
+    ],
+    [
+      "KINERA CELEST PANDAMON 2.0",
+      "Foam",
+      "Kinera Celest Pandamon 2.0 Foam"
+    ],
+    [
+      "KINERA CELEST PHOENIXCALL",
+      "Foam",
+      "Kinera Celest Phoenixcall Foam"
+    ],
+    [
+      "KINERA CELEST PLUTUS BEAST",
+      "Foam",
+      "Kinera Celest Plutus Beast Foam"
+    ],
+    [
+      "KINERA CELEST WYVERN ABYSS",
+      "Foam",
+      "Kinera Celest Wyvern Abyss Foam"
+    ],
+    [
+      "KINERA IMPERIAL LOKI",
+      "Foam",
+      "Kinera Imperial Loki Foam"
+    ],
+    [
+      "KINERA SKULD",
+      "Foam",
+      "KINERA SKULD Foam"
+    ],
+    [
+      "KINERA VERDANDI",
+      "Foam",
+      "Kinera Verdandi Foam"
+    ],
+    [
+      "KIWI EARS CADENZA",
+      "Foam",
+      "Kiwi Ears Cadenza Foam"
+    ],
+    [
+      "KIWI EARS DOLCE",
+      "Foam",
+      "Kiwi Ears Dolce Foam"
+    ],
+    [
+      "KIWI EARS MELODY",
+      "Foam",
+      "Kiwi Ears Melody Foam"
+    ],
+    [
+      "KIWI EARS PRISON MIKE MOD",
+      "Foam (Modded Cadenza)",
+      "Kiwi Ears Prison Mike Foam"
+    ],
+    [
+      "KIWI EARS QUARTET",
+      "s.00 (Foam)",
+      "Kiwi Ears Quartet s.00 Foam"
+    ],
+    [
+      "KIWI EARS QUARTET",
+      "s.01 (Foam)",
+      "Kiwi Ears Quartet s.01 Foam"
+    ],
+    [
+      "KIWI EARS QUARTET",
+      "s.10 (Foam)",
+      "Kiwi Ears Quartet s.10 Foam"
+    ],
+    [
+      "KIWI EARS QUARTET",
+      "s.11 (Foam)",
+      "Kiwi Ears Quartet s.11 Foam"
+    ],
+    [
+      "KIWI EARS X CRINACLE SINGOLO",
+      "Foam",
+      "Kiwi Ears x Crinacle Singolo Foam"
+    ],
+    [
+      "KIWI EARS X CRINACLE SINGOLO 2ND UNIT",
+      "Foam",
+      "Kiwi Ears x Crinacle Singolo 2nd Unit Foam"
+    ],
+    [
+      "KZ CASTOR BASS 0011",
+      "Foam",
+      "KZ CASTOR BASS 0011 Foam"
+    ],
+    [
+      "KZ CASTOR BASS 1100",
+      "Foam",
+      "KZ CASTOR BASS 1100 Foam"
+    ],
+    [
+      "KZ CASTOR BASS ALL OFF",
+      "Foam",
+      "KZ CASTOR BASS ALL OFF Foam"
+    ],
+    [
+      "KZ CASTOR BASS ALL ON",
+      "Foam",
+      "KZ CASTOR BASS ALL ON Foam"
+    ],
+    [
+      "KZ EDXS",
+      "Foam",
+      "KZ EDXS Foam"
+    ],
+    [
+      "KZ PR2",
+      "Foam",
+      "KZ HBB PR2 Foam"
+    ],
+    [
+      "LETSHUOER CADENZA 4",
+      "Foam",
+      "Letshouer Cadenza 4 Foam"
+    ],
+    [
+      "LETSHUOER EJ07 OG",
+      "Foam",
+      "Letshuoer EJ07 OG Foam"
+    ],
+    [
+      "LETSHUOER EJ07M KINDA LAVA RESIN",
+      "Foam",
+      "Letshuoer EJ07M Kinda Lava Resin Foam"
+    ],
+    [
+      "LETSHUOER EJ07M KINDA LAVA YELLOW CUSTOM",
+      "Foam",
+      "LETSHOUER EJ07M KL GUY Foam"
+    ],
+    [
+      "LETSHUOER EJ07M RESIN",
+      "Foam",
+      "Letshuoer EJ07M Foam"
+    ],
+    [
+      "LETSHUOER S12",
+      "Foam",
+      "Letshuoer S12 Foam"
+    ],
+    [
+      "LETSHUOER S12 PRO",
+      "Foam",
+      "Letshuoer S12 Pro Foam"
+    ],
+    [
+      "LETSHUOER S15",
+      "Foam",
+      "Letshuoer S15 Foam"
+    ],
+    [
+      "LIGHT HARMONIC MERA",
+      "Foam",
+      "Light Harmonic Mera Foam"
+    ],
+    [
+      "MEAOES EAGLE",
+      "Foam",
+      "Meaoes Eagle Foam"
+    ],
+    [
+      "MIM AUDIO DARK MAGICIAN (OG)",
+      "Foam",
+      "MiM Audio OG Dark Magician Foam"
+    ],
+    [
+      "MOONDROP ARIA SE",
+      "Foam",
+      "Moondrop Aria SE Foam"
+    ],
+    [
+      "MOONDROP BLESSING 3",
+      "Foam",
+      "Moondrop Blessing 3 Foam"
+    ],
+    [
+      "MOONDROP BLESSING 3 300 MESH",
+      "Foam",
+      "Moondrop Blessing 3 300 MESH Foam"
+    ],
+    [
+      "MOONDROP LAN",
+      "Foam",
+      "Moondrop LAN Foam"
+    ],
+    [
+      "MOONDROP MAY 3.5MM",
+      "Foam",
+      "Moondrop MAY 3.5MM Foam"
+    ],
+    [
+      "MOONDROP X CRINACLE DUSK 3.5MM",
+      "Foam",
+      "Moondrop x Crinacle DUSK 3.5MM Foam"
+    ],
+    [
+      "ND 001 NANO",
+      "Foam",
+      "ND 001 Nano Foam"
+    ],
+    [
+      "NF AUDIO NM2",
+      "Foam",
+      "NF Audio NM2 Foam"
+    ],
+    [
+      "NICEHCK F1 PRO",
+      "Foam",
+      "NICEHCK F1 PRO Foam"
+    ],
+    [
+      "NIGHT OBLIVION BUTASTUR",
+      "s.DD (Foam)",
+      "Night Oblivion Butastur s.DD Foam"
+    ],
+    [
+      "NIGHT OBLIVION BUTASTUR",
+      "s.DU (Foam)",
+      "Night Oblivion Butastur s.DU Foam"
+    ],
+    [
+      "NIGHT OBLIVION BUTASTUR",
+      "s.UD (Foam)",
+      "Night Oblivion Butastur s.UD Foam"
+    ],
+    [
+      "NIGHT OBLIVION BUTASTUR",
+      "s.UU (Foam)",
+      "Night Oblivion Butastur s.UU Foam"
+    ],
+    [
+      "NS AUDIO NS-2 COMPOSER",
+      "Foam",
+      "NS Audio NS-2 Composer Foam"
+    ],
+    [
+      "ORIOLUS ISABELLAE",
+      "Foam",
+      "Oriolus Isabellae Foam"
+    ],
+    [
+      "ORIVETI OD100",
+      "Foam",
+      "Oriveti OD100 Foam"
+    ],
+    [
+      "ORIVETI OD200 BLACK",
+      "Foam",
+      "Oriveti OD200 Black Foam"
+    ],
+    [
+      "ORIVETI OD200 SILVER",
+      "Foam",
+      "Oriveti OD200 Silver Foam"
+    ],
+    [
+      "ORIVETI OH700VB BACK POSITION",
+      "Foam",
+      "Oriveti OH700VB Back Position Foam"
+    ],
+    [
+      "ORIVETI OH700VB FORWARD POSITION",
+      "Foam",
+      "Oriveti OH700VB Forward Position Foam"
+    ],
+    [
+      "PENON 10TH ANNIVERSARY",
+      "Foam",
+      "Penon 10th Anniversary Foam"
+    ],
+    [
+      "PENON DOME",
+      "Foam",
+      "PENON DOME FOAM"
+    ],
+    [
+      "PENON FAN 2",
+      "- S1 - (Foam)",
+      "Penon Fan 2 - S1 - Foam"
+    ],
+    [
+      "PENON FAN 2",
+      "- S2 - (Foam)",
+      "Penon Fan 2 - S2 - Foam"
+    ],
+    [
+      "PENON SERIAL",
+      "- n.No Filter - (Foam)",
+      "Penon Serial - n.No Filter - Foam"
+    ],
+    [
+      "PLUNGE UNITY",
+      "Foam",
+      "Plunge UNITY Foam"
+    ],
+    [
+      "PULA PA02",
+      "Foam",
+      "PULA PA02 Foam"
+    ],
+    [
+      "QKZ HADES",
+      "Foam",
+      "QKZ HBB HADES Foam"
+    ],
+    [
+      "QKZ KHAN",
+      " SF CP155",
+      "QKZ X HBB Khan SF CP155"
+    ],
+    [
+      "RAPTGO BRIDGE F.BLACK",
+      "s.00 (White Silicon)",
+      "Raptgo Bridge s.00 f.B Stock White"
+    ],
+    [
+      "RAPTGO BRIDGE F.BLACK",
+      "s.01 (White Silicon)",
+      "Raptgo Bridge s.01 f.B Stock White"
+    ],
+    [
+      "RAPTGO BRIDGE F.BLACK",
+      "s.10 (White Silicon)",
+      "Raptgo Bridge s.10 f.B Stock White"
+    ],
+    [
+      "RAPTGO BRIDGE F.BLACK",
+      "s.11 (White Silicon)",
+      "Raptgo Bridge s.11 f.B Stock White"
+    ],
+    [
+      "RAPTGO BRIDGE F.GOLD",
+      "s.00 (White Silicon)",
+      "Raptgo Bridge s.00 f.G Stock White"
+    ],
+    [
+      "RAPTGO BRIDGE F.GOLD",
+      "s.01 (White Silicon)",
+      "Raptgo Bridge s.01 f.G Stock White"
+    ],
+    [
+      "RAPTGO BRIDGE F.GOLD",
+      "s.10 (White Silicon)",
+      "Raptgo Bridge s.10 f.G Stock White"
+    ],
+    [
+      "RAPTGO BRIDGE F.GOLD",
+      "s.11 (White Silicon)",
+      "Raptgo Bridge s.11 f.G Stock White"
+    ],
+    [
+      "RAPTGO BRIDGE F.SILVER",
+      "s.00 (White Silicon)",
+      "Raptgo Bridge s.00 f.S Stock White"
+    ],
+    [
+      "RAPTGO BRIDGE F.SILVER",
+      "s.01 (White Silicon)",
+      "Raptgo Bridge s.01 f.S Stock White"
+    ],
+    [
+      "RAPTGO BRIDGE F.SILVER",
+      "s.10 (White Silicon)",
+      "Raptgo Bridge s.10 f.S Stock White"
+    ],
+    [
+      "RAPTGO BRIDGE F.SILVER",
+      "s.11 (White Silicon)",
+      "Raptgo Bridge s.11 f.S Stock White"
+    ],
+    [
+      "RAPTGO HOOK-X",
+      "Foam",
+      "Raptgo HBB Hook X Foam"
+    ],
+    [
+      "SGOR VENUS",
+      "Foam",
+      "SGOR Venus Foam"
+    ],
+    [
+      "SHORTBUS CHARMELEON GOLD MODDED",
+      "Modded S12 (Foam)",
+      "Shortbus Chameleon Gold Modded Foam"
+    ],
+    [
+      "SHORTBUS CHARMELEON GOLD NO TAPE",
+      "Modded S12 (Foam)",
+      "Shortbus Chameleon Gold NO TAPE Foam"
+    ],
+    [
+      "SHORTBUS CHARMELEON SILVER MODDED",
+      "Modded S12 (Foam)",
+      "Shortbus Chameleon SILVER Modded Foam"
+    ],
+    [
+      "SHORTBUS CHARMELEON SILVER NO TAPE",
+      "Modded S12 (Foam)",
+      "Shortbus Chameleon Silver NO TAPE Foam"
+    ],
+    [
+      "SHORTBUS ERU",
+      "Modded S12 (Foam)",
+      "Shortbus Eru Foam"
+    ],
+    [
+      "SHORTBUS FAT EARTH",
+      "Modded S12 (Foam)",
+      "Shortbus Fat Earth Foam"
+    ],
+    [
+      "SHORTBUS FAT GLAM",
+      "Modded S12 (Foam)",
+      "Shortbus Fat Glam Foam"
+    ],
+    [
+      "SHORTBUS FAT GOOBER",
+      "Modded S12 (Foam)",
+      "Shortbus Fat Goober Foam"
+    ],
+    [
+      "SHORTBUS GLAMDRING",
+      "Modded S12 Pro S1 (Foam)",
+      "Shortbus Glamdring S1 Foam"
+    ],
+    [
+      "SHORTBUS GLAMDRING",
+      "Modded S12 Pro S2 (Foam)",
+      "Shortbus Glamdring S2 Foam"
+    ],
+    [
+      "SHOZY P20",
+      "Foam",
+      "SHOZY P20 Foam"
+    ],
+    [
+      "SIMGOT EA1000 BLACK",
+      "Foam",
+      "Simgot EA1000 - BLACK - Foam"
+    ],
+    [
+      "SIMGOT EA1000 RED",
+      "Foam",
+      "Simgot EA1000 - RED - Foam"
+    ],
+    [
+      "SIMGOT EA1000 RED MOD",
+      "Foam",
+      "Simgot EA1000 RED MOD (H570 Tips, 300 Mesh, Sponge) Foam"
+    ],
+    [
+      "SIMGOT EA1000 ZEUS MOD (BLACK, 500 MESH, H570 TIPS, 2 SPONGES)",
+      "Foam",
+      "Simgot EA1000 Zeus MOD (500 Mesh, H570 Tips, 2 Sponge) Foam"
+    ],
+    [
+      "SIMGOT EA2000",
+      "Foam",
+      "Simgot EA2000 Foam"
+    ],
+    [
+      "SIMGOT EA2000 500 MESH + TANYA FILTER",
+      "Foam",
+      "Simgot EA2000 500 Mesh+Tanya Filter Foam"
+    ],
+    [
+      "SIMGOT EA500",
+      "- n.Red Stock - (Foam)",
+      "Simgot EA500 - n.Red Stock - Foam"
+    ],
+    [
+      "SIMGOT EA500",
+      "- n.Red Dual L-HDF - (Foam)",
+      "Simgot EA500 - n.Red Dual L-HDF - Foam"
+    ],
+    [
+      "SIMGOT EA500",
+      "- n.Black m.Olina - (Foam)",
+      "Simgot EA500 - n.Black m.Olina - Foam"
+    ],
+    [
+      "SIMGOT EA500LM 2ND UNIT",
+      "Foam",
+      "Simgot EA500LM 2nd Unit Brass Red Foam"
+    ],
+    [
+      "SIMGOT EA500LM BRASS NOZZLE (H570 TIPS + TANYA FILTER + GREY SPONGE)",
+      "Foam",
+      "Simgot EA500LM (300 Mesh + Grey Sponge + H570 TIPS) Foam"
+    ],
+    [
+      "SIMGOT EA500LM BRASS NOZZLE + 2 TANYA FILTERS",
+      "Foam",
+      "Simgot EA500LM Brass Nozzle (x2 Tanya Filters) Foam"
+    ],
+    [
+      "SIMGOT EA500LM BRASS NOZZLE + TANYA FILTER",
+      "Foam",
+      "Simgot EA500LM Brass Nozzle + Tanya Filter Foam"
+    ],
+    [
+      "SIMGOT EA500LM BRASS NOZZLE RED",
+      "Foam",
+      "Simgot EA500LM Brass RED Foam"
+    ],
+    [
+      "SIMGOT EA500LM MOD (300 MESH + SPONGE + SILVER RED NOZZLES)",
+      "Foam",
+      "Simgot EA500LM MOD (RED 300 MESH Black Sponge) Foam"
+    ],
+    [
+      "SIMGOT EM10",
+      "Foam",
+      "SIMGOT EM10 FOAM"
+    ],
+    [
+      "SIMGOT EM6L",
+      "Foam",
+      "Simgot EM6L Foam"
+    ],
+    [
+      "SIMGOT EN1000",
+      "Foam",
+      "Simgot EN1000 - stock - Foam"
+    ],
+    [
+      "SIMGOT EN1000",
+      "n. Olina (Foam)",
+      "Simgot EN1000 - n.Olina - Foam"
+    ],
+    [
+      "SIMGOT EW100P",
+      "Foam",
+      "Simgot EW100P Foam"
+    ],
+    [
+      "SIMGOT EW200",
+      "Foam",
+      "Simgot EW200 Foam"
+    ],
+    [
+      "SIMGOT EW200 UNIT 2 TANYA FILTER",
+      "Foam",
+      "SIMGOT EW200 Unit 2 TANYA FILTER Foam"
+    ],
+    [
+      "SIMGOT SUPERMIX 4",
+      "Foam",
+      "Simgot SUPERMIX4 Foam"
+    ],
+    [
+      "SOFTEARS RSV",
+      "Foam",
+      "Softears RSV Foam"
+    ],
+    [
+      "SOFTEARS TWILIGHT",
+      "Foam",
+      "Softears Twilight Foam"
+    ],
+    [
+      "SONY MDR-EX800ST",
+      "v.Stock (Foam)",
+      "Sony MDR-EX800ST Stock Foam"
+    ],
+    [
+      "SONY MDR-EX800ST",
+      "v.Taped (Foam)",
+      "Sony MDR-EX800ST TV Foam"
+    ],
+    [
+      "SONY MH755",
+      "Foam",
+      "Sony MH755 Foam"
+    ],
+    [
+      "SONY XBA-N3",
+      "Foam",
+      "Sony XBA-N3 Foam"
+    ],
+    [
+      "SOUND RHYME DTE500",
+      "FA Type E",
+      "Sound Rhyme DTE500 FA Type E"
+    ],
+    [
+      "SOUND RHYME DTE500",
+      "Foam",
+      "Sound Rhyme DTE500 Foam"
+    ],
+    [
+      "SOUND RHYME DTE500",
+      "SF W1",
+      "Sound Rhyme DTE500 SF W1"
+    ],
+    [
+      "SOUND RHYME SR5",
+      "Foam",
+      "Sound Rhyme SR5 Foam"
+    ],
+    [
+      "SUBTONIC STORM",
+      "Foam",
+      "SUBTONIC STORM Foam"
+    ],
+    [
+      "SYMPHONIUM HELIOS SE",
+      "Foam",
+      "Symphonium Audio Helios SE Foam"
+    ],
+    [
+      "SYMPHONIUM METEOR",
+      "Foam",
+      "Symphonium Audio Meteor Foam"
+    ],
+    [
+      "SYMPHONIUM METEOR QC",
+      "Foam",
+      "Symphonium METEOR QC Foam"
+    ],
+    [
+      "SYMPHONIUM TITAN",
+      "Foam",
+      "Symphonium Titan Foam"
+    ],
+    [
+      "TANGZU FUDU",
+      "Foam",
+      "TANGZU FUDU Foam"
+    ]
+  ]
+}

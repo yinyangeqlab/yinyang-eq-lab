@@ -265,11 +265,6 @@ export const helpTopics: readonly HelpTopic[] = [
     steps: ["Open the Listening Pool to browse and filter tracks and recording versions. You can listen with a saved EQ. Some tracks require listening access."],
   },
   {
-    id: "ear-tuning", title: "Practice finding peaks and dips by ear", href: "/ear-tuning",
-    terms: "ear training; find peaks and dips; practice frequency recognition; train ears; ear tuning; learn frequency bands",
-    steps: ["Open Ear Tuning for guided practice with frequency regions, peaks and dips. Use Advanced tuning when you want to change a target or saved EQ for your own listening."],
-  },
-  {
     id: "glossary", title: "Look up EQ and listening terms", href: "/glossary",
     terms: "glossary; definitions; what does parametric mean; what is a target curve; what is lufs; what is frequency response; what is a measurement; what do these terms mean; what is a preamp; how does eq fitting work",
     steps: ["Open Glossary & guides for terms such as target curves, measurements, EQ filters, LUFS and preamp. It also links to the guide and benchmark for EQ fitting."],
