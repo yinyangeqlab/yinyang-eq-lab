@@ -78,6 +78,16 @@ assert.equal(await preDatabaseGuard(new Request('https://fixture.invalid/api/pro
 assert.equal((await preDatabaseGuard(new Request('https://fixture.invalid/api/profile-access',{method:'POST',headers:{'CF-Connecting-IP':'192.0.2.1','Content-Length':'2049'}}),rateEnv,false)).status,413);
 console.log('PASS actual gate fragments: read-only public profile, trusted-header stripping, protected media retained, sign-in isolation and existing six abuse bindings/sign-in body limits.');
 
+// A tuning response is a compact list, not the full research report.
+{
+ const begin=source.indexOf('const rankingView ='), stop=source.indexOf('try {',begin);
+ assert.ok(begin>0 && stop>begin);
+ const key=new Function('url','version','Request','let rankingKey;'+source.slice(begin,stop)+'return rankingKey.url;');
+ const lookup=(query,revision=1)=>key(new URL('https://fixture.invalid/api/research'+query),{revision},Request);
+ assert.notEqual(lookup('?view=tuning'),lookup(''));
+ assert.equal(lookup('?extra=ignored'),lookup(''));
+ assert.notEqual(lookup('?view=tuning',2),lookup('?view=tuning'));
+}
 // Exercise the real final-response wrapper and private collector without a DB.
 const wrapper = source.slice(source.indexOf('const worker = {'), source.indexOf('\nfunction rankingResponse'));
 let outcome;

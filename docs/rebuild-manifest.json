@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "ed36fc44135d3201d0666a9f808e1ab8036d74f2",
+  "baseRevision": "a37ca7c00efb17796ce442837499874fea2a1c17",
   "recordedLiveUpdate": 281,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
@@ -2547,7 +2547,7 @@
     },
     {
       "path": "infra/pulumi/private-gate.mjs",
-      "sha256": "7bc5d16b471166860aa94b77b502b39e523709ea9f2718b6d81be9c038fcd677",
+      "sha256": "79b93e14168a333d3ccd5c466f48c7ff45a2c807429b1f88b2f9f59f09a4b8fd",
       "executable": false
     },
     {
@@ -6567,7 +6567,7 @@
     },
     {
       "path": "scripts/check_production_release_preflight.mjs",
-      "sha256": "c37b42129da133011b77854c859f9ca6de224b652321f2a39e5174d743717776",
+      "sha256": "ca5f09d0fbb068f7072c4c8b873a4b61db5ad6db6d820396c48621f69ba8a7a5",
       "executable": false
     },
     {
@@ -6757,7 +6757,7 @@
     },
     {
       "path": "scripts/checks/access-and-data/check_yinyangeq_gate.mjs",
-      "sha256": "88d15682083d6efb5426089ed04d5e098d5d1da89c459493c6c4b3f26187ce5d",
+      "sha256": "30c8baf361d26021dd84b560856e755e503072d4a356fae0d20d309c7e9532bb",
       "executable": false
     },
     {
@@ -7572,7 +7572,7 @@
     },
     {
       "path": "scripts/production-release-preflight.mjs",
-      "sha256": "56e88d7c5c657eca97f3f5dcc793bf3d13999210cef80771d0eec0740ae8ec94",
+      "sha256": "4afcd3b0bbfa4141f7796fed122fe1dcdc0365510af28d28f9e2ec1d9c400f01",
       "executable": false
     },
     {

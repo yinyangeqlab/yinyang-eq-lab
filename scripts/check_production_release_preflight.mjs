@@ -171,6 +171,28 @@ try {
   write(privateRoot, 'index.json', index);
   assert.deepEqual(await verify(), { update: state.update });
 
+  if (state.update === 281) {
+    const media = { ...exportRecord, migrations: [], preMigrationSnapshotPreserved: undefined,
+      postMigrationSnapshotAt: undefined, mediaSnapshotAt: snapshotReceipt.createdAt,
+      exportCapturedAt: state.verifiedAt, studioPackVerified: true, exportedBeforeDeployment: true,
+      preDeploymentSnapshotPreserved: true, priorDataSnapshotPreserved: true, mediaSnapshotDerivedFromThatExport: true };
+    const mediaPath = `${snapshot}/artifacts/${artifact}/media-recovery.private.json`;
+    const registration = { ...media, kind: 'update281-media-recovery', registeredAt: verifiedAt,
+      preDeploymentBackupPreserved: true, sourceBuildVerified: true, snapshot: snapshotReceipt };
+    write(workspace, recoveryPath, media);
+    write(workspace, mediaPath, registration);
+    await assert.rejects(verify(), /Missing prior media/);
+    write(privateRoot, 'index.json', {...index, snapshots:[snapshotReceipt,{...snapshotReceipt,id:'prior'}]});
+    assert.deepEqual(await verify(), {update:state.update});
+    write(workspace, mediaPath, {...registration, exportCapturedAt:verifiedAt});
+    await assert.rejects(verify(), /Private data-export/);
+    write(workspace, mediaPath, registration);
+    write(workspace, recoveryPath, {...media,studioPackVerified:false});
+    await assert.rejects(verify(), /Invalid media recovery/);
+    write(privateRoot, 'index.json', index);
+    write(workspace, recoveryPath, exportRecord);
+  }
+
   const preparedSnapshot = { ...snapshotReceipt, createdAt: '2026-01-01T00:00:00Z' };
   const preparedRecord = {
     ...exportRecord, postMigrationSnapshotAt: undefined, preMigrationSnapshotPreserved: undefined,

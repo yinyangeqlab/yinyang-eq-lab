@@ -500,7 +500,9 @@ const privateGate = {
         // and prevent an in-flight old computation from repopulating the new key.
         const version=await env.DB.prepare("SELECT revision FROM ranking_revision WHERE id=1").first();
         if(!version) throw new Error("Ranking revision unavailable");
-        rankingKey=new Request(`${url.origin}/__internal/ranking-cache/v4-all-fitters/${version.revision}`);
+        // The two response formats share revision invalidation, never cached bodies.
+        const rankingView = url.searchParams.get("view") === "tuning" ? "tuning" : "full";
+        rankingKey=new Request(`${url.origin}/__internal/ranking-cache/v5/${version.revision}/${rankingView}`);
         try {
           const cached = await rankingCache.match(rankingKey);
           if (cached) { const hit=rankingResponse(cached, "HIT"); if(data?.setCookie) hit.headers.append("Set-Cookie",data.setCookie); return hit; }

@@ -100,6 +100,13 @@ function verifyDataExportRecovery(state, recordPath, workspace, privateRoot, pro
     'The owner release record must reference the matching data-export recovery receipt');
   const record = read(workspace, recordPath);
   const prepared = record.preparedBeforeDeployment === true;
+  // update281 exported the database before rollout and assembled the
+  // verified media snapshot afterward. Check both timestamps separately.
+  const media = state.update === 281 && record.mediaSnapshotDerivedFromThatExport === true;
+  if (media) assert.ok(!prepared && record.newDataSnapshots === 1 &&
+    record.studioPackVerified === true && record.priorDataSnapshotPreserved === true &&
+    record.exportedBeforeDeployment === true && isDeepStrictEqual(record.migrations, []),
+  'Invalid media recovery evidence');
   assert.ok(record.update === state.update && record.sourceCommit === state.sourceCommit &&
     record.verifiedAt === recovery.sourceBaselineVerifiedAt &&
     recovery.sourceBaselineUpdate === state.update && recovery.matchingCurrentReleaseBaseline === true &&
@@ -109,16 +116,21 @@ function verifyDataExportRecovery(state, recordPath, workspace, privateRoot, pro
     record.newDataSnapshots === recovery.releaseMetadataHandover.newDataSnapshots &&
     record.independentDownloadDecryptionVerified === true && record.fullReconstructionVerified === true &&
     record.hostedValidationPassed === true && record.hostedValidateOnlyConfirmed === true &&
-    (prepared ? record.priorRecoveryPointsPreserved === true : record.preMigrationSnapshotPreserved === true),
+    (media ? record.preDeploymentSnapshotPreserved === true : prepared ? record.priorRecoveryPointsPreserved === true : record.preMigrationSnapshotPreserved === true),
   'Data export, independent reconstruction, and hosted validation must have passed');
 
-  const registrationFile = prepared ? 'prepared-recovery.private.json' : 'post-migration-recovery.private.json';
+  const registrationFile = media ? 'media-recovery.private.json' : prepared ? 'prepared-recovery.private.json' : 'post-migration-recovery.private.json';
   const registration = read(workspace, `${artifacts}/${registrationFile}`);
   const { snapshot } = registration;
   const pointer = provider.baseline;
   const capturedAt = timestamp(snapshot?.createdAt);
   const deployedAt = timestamp(state.verifiedAt);
-  const verifiedCapture = prepared
+  const verifiedCapture = media
+    ? registration.kind === 'update281-media-recovery' && registration.preDeploymentBackupPreserved === true &&
+      registration.exportedBeforeDeployment === true && registration.mediaSnapshotDerivedFromThatExport === true &&
+      registration.exportCapturedAt === record.exportCapturedAt && timestamp(record.exportCapturedAt) <= deployedAt &&
+      snapshot?.createdAt === record.mediaSnapshotAt && capturedAt >= deployedAt
+    : prepared
     ? registration.preparedBeforeDeployment === true && registration.schemaUnchanged === true &&
       registration.priorRecoveryPointsPreserved === true && record.preparedSnapshotAt === snapshot?.createdAt &&
       verifyPreparedCaptureSource(state, record, registration, workspace, capturedAt, deployedAt) &&
@@ -138,6 +150,8 @@ function verifyDataExportRecovery(state, recordPath, workspace, privateRoot, pro
     timestamp(registration.registeredAt) >= capturedAt,
   'Private data-export recovery registration does not match the verified live release');
   const index = read(privateRoot, 'index.json');
+  if (media) assert.ok(index.snapshots?.some(entry => entry.verified === true && entry.id !== snapshot.id &&
+    timestamp(entry.createdAt) <= deployedAt), 'Missing prior media recovery point');
   assert.ok(!index.releaseBaseline && isDeepStrictEqual(index.cloudBaseline, snapshot) &&
     Array.isArray(index.snapshots) && index.snapshots.some(entry => isDeepStrictEqual(entry, snapshot)),
   'Registered data-export recovery snapshot differs from the recovery index');
