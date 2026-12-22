@@ -2,11 +2,11 @@ import type { Point } from "./curves";
 import type { HeadphoneMeasurement } from "./measurement";
 import type { FinalizedVariant } from "./preference-finalize";
 import { exportFitRms } from "./preference-finalize";
-import { FIT_BANDS, FIT_METHODS, JOINT_FITTER, type FitterMethod } from "./fitter-settings";
-export async function collectEqCandidates(fitAutoEqAsync: typeof import("./autoeq-client").fitAutoEqAsync, raw: Point[], target: Point[], signal: AbortSignal, onProgress: (count: number) => void = () => {}, headphoneType?: HeadphoneMeasurement["type"], tuning = false, helper?: typeof fitAutoEqAsync, methods: readonly FitterMethod[] = FIT_METHODS, sampleRate = 48000) {
+import { FIT_BANDS, FIT_METHODS, JOINT_FITTER, type FitBands, type FitterMethod } from "./fitter-settings";
+export async function collectEqCandidates(fitAutoEqAsync: typeof import("./autoeq-client").fitAutoEqAsync, raw: Point[], target: Point[], signal: AbortSignal, onProgress: (count: number) => void = () => {}, headphoneType?: HeadphoneMeasurement["type"], tuning = false, helper?: typeof fitAutoEqAsync, methods: readonly FitterMethod[] = FIT_METHODS, sampleRate = 48000, bandLimits: readonly FitBands[] = FIT_BANDS) {
   const candidates: FinalizedVariant[] = [];
-  const settings = methods.flatMap(method => FIT_BANDS.map(bands => ({ method, bands })));
-  const otherJointFits = FIT_BANDS.filter(bands => bands !== JOINT_FITTER.bands).map(bands => ({ ...JOINT_FITTER, bands }));
+  const settings = methods.flatMap(method => bandLimits.map(bands => ({ method, bands })));
+  const otherJointFits = bandLimits.filter(bands => bands !== JOINT_FITTER.bands).map(bands => ({ ...JOINT_FITTER, bands }));
   const requested = tuning ? [JOINT_FITTER, ...otherJointFits, ...settings] : settings;
   // Keep the original order for ties and exports, independent of completion time.
   // The 30-band job dominates on most curves, so let it start immediately.

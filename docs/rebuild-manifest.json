@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "4715a89a6ce62f4450c409802b65e61727aa1334",
+  "baseRevision": "226ee8b0a4b417f9c7d35bed28fe3d6ef6cfa0c4",
   "recordedLiveUpdate": 281,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
@@ -87,7 +87,7 @@
     },
     {
       "path": "docs/PEQDB_AUTOEQ.md",
-      "sha256": "99776887a0489bd52fc395f3e9c39ed2b0da3d22364c3e2e7264f086fdc69cdc",
+      "sha256": "60d18c10b4a6b2077fa398a811d75669586bf79102c8dfd4de71367e03d9e3d7",
       "executable": false
     },
     {
@@ -7142,7 +7142,7 @@
     },
     {
       "path": "scripts/checks/audio/check_peqdb_autoeq.mjs",
-      "sha256": "4e61ca45836e6d31c91dd36208cc50883389575c1f31d7ed7e53aac6ff1b6476",
+      "sha256": "7436d37b3619eef6102db6d2372686407dc268cf4ec125da8f0c259b4ca6c4ca",
       "executable": false
     },
     {
@@ -11257,7 +11257,7 @@
     },
     {
       "path": "site/lib/companion-fitter.js",
-      "sha256": "d1e6e9cc230e6a895cbf24c753b4d25bb89caa41abdcaf9491c6a46967f46838",
+      "sha256": "f8e76f3c8ec8299969a7c546df8db689136127397764a447e6a60dbe26b944a5",
       "executable": false
     },
     {
@@ -11392,7 +11392,7 @@
     },
     {
       "path": "site/lib/eq-candidate-core.ts",
-      "sha256": "30e855058d65843dbc23f0f6697a78970b71757bde5e9dbedce846eedf755d04",
+      "sha256": "65f88ba01f5bd3835674f47d11bf671e3724f566490f4a12774a2ce9c7bd50c6",
       "executable": false
     },
     {
@@ -11437,7 +11437,7 @@
     },
     {
       "path": "site/lib/fitter-settings.ts",
-      "sha256": "6335b2c39bf0136e1d42772b0276a0cff26b9e5a774d43934707710bd9ea247d",
+      "sha256": "8b3b88748823cc44b62f9555dfb66722464a2627e789b9d209154b8046b2532e",
       "executable": false
     },
     {

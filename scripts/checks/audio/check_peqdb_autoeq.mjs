@@ -99,8 +99,9 @@ for (const fixture of fixtures) {
   const website = await collectEqCandidates(async request => { requests.push(request); return (await run(request)).results; }, raw, target, new AbortController().signal, undefined, 'oe', true, undefined, fitters.WEB_FIT_METHODS);
   assert.equal(website.length, fitters.WEB_FIT_CANDIDATE_COUNT); assert.equal(website.length, 15, 'Three fitters at five band counts');
   assert.deepEqual([...new Set(website.map(fit => fit.method))], ['joint', 'peqdb-standard', 'peqdb-precise']);
-  const companion = await collectEqCandidates(async () => [{ filters: [], preamp: 0, peakBoost: 0 }], raw, target, new AbortController().signal, undefined, 'oe', true);
-  assert.equal(companion.length, fitters.FIT_CANDIDATE_COUNT + fitters.FIT_BANDS.length, 'The companion app keeps its own five fitters');
+  const companion = await collectEqCandidates(async () => [{ filters: [], preamp: 0, peakBoost: 0 }], raw, target, new AbortController().signal, undefined, 'oe', true, undefined, fitters.FIT_METHODS, 48_000, fitters.COMPANION_FIT_BANDS);
+  assert.equal(companion.length, 20, 'The companion app keeps its own five fitters at four band limits');
+  assert.match(readFileSync('site/lib/companion-fitter.js', 'utf8'), /FIT_METHODS,rate,COMPANION_FIT_BANDS\)/, 'Installed companion apps get no 5-band fits');
   assert.ok(requests.filter(r => r.method === 'peqdb-standard').every(r => r.headphoneType === 'oe'));
   const chosen = website.find(fit => fit.method === 'joint' && fit.bands === 15);
   assert.deepEqual([...fitters.PEQDB_COMPARISON_BANDS], [5, 10, 15, 20]);

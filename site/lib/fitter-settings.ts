@@ -20,6 +20,8 @@ export const isRetiredMethod = (method: unknown) => RETIRED_FIT_METHODS.includes
 export type FitterSettings = { method: FitterMethod; bands: FitBands };
 export const FITTER_STORAGE = "yinyang-default-fitter-v1";
 export const FIT_BANDS = [5, 10, 15, 20, 30] as const;
+/** Installed companion apps download their fitter from this site, so it keeps the band limits those apps were made for. */
+export const COMPANION_FIT_BANDS = [10, 15, 20, 30] as const;
 /** Sample rates an exported EQ can be fitted for. A digital filter changes shape near the top treble at another rate. */
 export const EQ_SAMPLE_RATES = [44_100, 48_000, 96_000] as const;
 export type EqSampleRate = typeof EQ_SAMPLE_RATES[number];
@@ -36,7 +38,6 @@ export const sampleRateSuffix = (rate: number) => rate === DEFAULT_EQ_SAMPLE_RAT
 export const sampleRateNote = (rate: number) => rate === DEFAULT_EQ_SAMPLE_RATE ? "" : `# Fitted for ${sampleRateLabel(rate)}\n`;
 export const JOINT_FITTER = { method: "joint", bands: 20 } as const;
 export const JOINT_FITTER_VERSION = "yinyang-joint-fit-v1";
-export const FIT_CANDIDATE_COUNT = FIT_METHODS.length * FIT_BANDS.length;
 export const jointFitterVersion = (bands: FitBands) => bands === JOINT_FITTER.bands ? JOINT_FITTER_VERSION
   : bands === 5 ? "yinyang-joint-fit-five-band-v1" : "yinyang-joint-fit-band-limits-v1";
 export const WEB_FIT_CANDIDATE_COUNT = (WEB_FIT_METHODS.length + 1) * FIT_BANDS.length;

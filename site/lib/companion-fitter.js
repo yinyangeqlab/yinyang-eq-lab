@@ -1,4 +1,4 @@
-import {FIT_BANDS,FIT_CANDIDATE_COUNT,fitterLabel} from './fitter-settings';
+import {COMPANION_FIT_BANDS,FIT_METHODS,fitterLabel} from './fitter-settings';
 import {collectEqCandidates} from './eq-candidate-core';
 import {recommendCandidates,recommendDeviceFits,CLOSE_FIT_RMS_DB} from './eq-recommendation';
 import {createFitRunner} from './autoeq-runner';
@@ -34,7 +34,7 @@ const gainOK=db=>Number.isFinite(db)&&Math.abs(db)<=24;
 const bandWeights=fitGrid.map(weightAt);
 export async function search({raw,target,match,plus,type,allBand=false},progress=()=>{}){
   const includeAllBand=allBand===true;
-  const fitCount=FIT_CANDIDATE_COUNT+(includeAllBand?FIT_BANDS.length:0);
+  const fitCount=(FIT_METHODS.length+(includeAllBand?1:0))*COMPANION_FIT_BANDS.length;
   const wanted=correction(raw,target,'export').map(p=>p[1]);
   const user=[], matches=[];
   const custom=match?.channelMatchMode==='custom' && match.channelMatchPreset;
@@ -56,7 +56,7 @@ export async function search({raw,target,match,plus,type,allBand=false},progress
   // Export gain sets the overall level, so a constant offset is not a fit error.
   const levelMatched=fit=>({...fit,rms:levelMatchedExportFit(raw,target,fit.filters).rms});
   const siteFits=(await collectEqCandidates(async req=>(await runner(req)).results,raw,target,new AbortController().signal,
-    n=>progress('Main EQ '+n+' / '+fitCount),type,includeAllBand)).map(levelMatched);
+    n=>progress('Main EQ '+n+' / '+fitCount),type,includeAllBand,undefined,FIT_METHODS,rate,COMPANION_FIT_BANDS)).map(levelMatched);
   const awards=recommendCandidates(siteFits,{raw,target}),general=recommendCandidates(siteFits);
   const lowerBoost=awards.lowerBoost?.reducedBoost?levelMatched(awards.lowerBoost):awards.lowerBoost;
   const variants=lowerBoost?.reducedBoost?[...siteFits,lowerBoost]:siteFits;
