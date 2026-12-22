@@ -404,7 +404,7 @@ export default function EqCandidateResults({ variants: generatedVariants, raw, t
        <p>Choose Tie if both fits sound the same to you. If there’s no clear preference, use the best fit.</p>
      </div>
      {fitTable(variants.map(fit => ({ key: candidateKey(fit), label: fitterLabel(fit), fit, best: fit === overall,
-       note: isPeqdbMethod(fit.method) && fit.engine !== "peqdb" ? "Sequential Fit fallback · PEQdB unavailable" : fit === overall ? "Closest to target" : "" })), "All generated fits")}
+       note: isPeqdbMethod(fit.method) && fit.engine !== "peqdb" ? "Backup method used · PEQdB unavailable" : fit === overall ? "Closest to target" : "" })), "All generated fits")}
      {quickPair && lowerBoost && <section className="eq-results-audition" aria-label="Lower boost comparison">
        <button type="button" onClick={() => setSelected(candidateKey(lowerBoost))}>Select lower boost</button>
        <button type="button" onClick={() => openComparison("pair")}>Listen to both EQs</button>

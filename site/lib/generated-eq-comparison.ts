@@ -1,10 +1,10 @@
 import type { FinalizedVariant } from "./preference-finalize";
 import type { EqPreset } from "./blind-eq";
-import { WEB_FIT_CANDIDATE_COUNT } from "./fitter-settings";
+import { MAX_SAVED_FIT_COUNT } from "./fitter-settings";
 import { createPersonalRun, nextPersonalPair, personalStandings, personalFinalistReadiness, confirmationComplete, recordPersonalChoice, parsePersonalRuns, type PersonalRun } from "./personal-shootout";
 
-/** A full generated set fits in one comparison. */
-export const MAX_GENERATED_COMPARISON = WEB_FIT_CANDIDATE_COUNT;
+/** A full generated set fits in one comparison, including the larger sets saved earlier. */
+export const MAX_GENERATED_COMPARISON = MAX_SAVED_FIT_COUNT;
 export const GENERATED_EQ_STORAGE = "yinyang-generated-eq-comparisons-v1";
 export type GeneratedComparison = { version: 1; signature: string; selected: number[]; run: PersonalRun; revealed: boolean; sampleRate: number };
 export const generatedSignature = (context: unknown, variants: FinalizedVariant[]) => JSON.stringify({ context, variants });

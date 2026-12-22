@@ -19,7 +19,7 @@ import { autoEqPickerTargets, autoEqTargetStorageKey, isSourceAutoEqTarget, read
 import { downloadLocalFile } from "@/lib/channel-match-export";
 import type { Point } from "@/lib/curves";
 import { EarTuningAudio, EAR_ADJUSTMENT_LIMIT, EAR_LOW_HZ, EAR_HIGH_HZ, EAR_SWEEP_SECONDS, type EarSignal } from "@/lib/ear-tuning-audio";
-import { DEFAULT_FITTER } from "@/lib/fitter-settings";
+import { JOINT_FITTER } from "@/lib/fitter-settings";
 import type { HeadphoneMeasurement } from "@/lib/measurement";
 import { listeningPool } from "@/lib/music-catalog";
 import { LIBRARY_EQ_FILTER_LIMIT, libraryEqPreamp, loadLibraryEqs, saveLibraryEq, type LibraryEq } from "@/lib/music-library-eq";
@@ -376,8 +376,9 @@ export default function EarTuningPage() {
     fitRequest.current = controller;
     setFitting(true);
     try {
-      const [fit] = await fitAutoEqAsync({ raw: measurement.points, targets: [target.points], kind: "export",
-        ...DEFAULT_FITTER, sampleRate: engine.current?.context.sampleRate ?? 48000 }, controller.signal);
+      // All-Band Fit covers 44.1 to 192 kHz. Outside that, use the nearest supported rate.
+      const sampleRate = Math.min(192_000, Math.max(44_100, engine.current?.context.sampleRate ?? 48_000));
+      const [fit] = await fitAutoEqAsync({ raw: measurement.points, targets: [target.points], kind: "export", ...JOINT_FITTER, sampleRate }, controller.signal);
       if (!controller.signal.aborted) {
         setBase({ key: setupKey, fit });
         setMessage("Reference EQ ready. Compare before and after adjustments using the same sound.");
@@ -405,7 +406,7 @@ export default function EarTuningPage() {
           source: savedReference ? "Peak & dip finder · saved EQ and manual adjustments" : currentBase ? "Peak & dip finder · target and manual adjustments" : "Peak & dip finder · manual adjustments",
           measurementId: referenceName ? measurement?.id : undefined,
           headphone: referenceName && measurement ? measurement.device || measurement.name : undefined,
-          ...(currentBase ? { target: isSourceAutoEqTarget(target.id) ? undefined : target, fitter: DEFAULT_FITTER,
+          ...(currentBase ? { target: isSourceAutoEqTarget(target.id) ? undefined : target, fitter: JOINT_FITTER,
             engine: currentBase.engine, engineVersion: `${currentBase.engineVersion};ear-adjustments-v1` } : {}),
         });
         setSaveMessage(`Saved “${presetName}” to ${PERSONAL_AREA_TITLE}. Account Sync includes saved EQs on approved browsers when enabled.`);

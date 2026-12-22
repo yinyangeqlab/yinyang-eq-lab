@@ -1,10 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
-import { DEFAULT_FITTER, JOINT_FITTER, fitterStorage, readDefaultFitter, type FitterSettings } from "./fitter-settings";
+import { JOINT_FITTER, fitterStorage, readDefaultFitter, type FitterSettings } from "./fitter-settings";
 export function useFitterSettings(scope: "tuning" | "listening" = "listening") {
-  const initial = scope === "tuning" ? JOINT_FITTER : DEFAULT_FITTER;
-  const [fitter, setFitter] = useState<FitterSettings>(initial);
-  const [defaultFitter, setDefaultFitter] = useState<FitterSettings>(initial);
+  const [fitter, setFitter] = useState<FitterSettings>(JOINT_FITTER);
+  const [defaultFitter, setDefaultFitter] = useState<FitterSettings>(JOINT_FITTER);
   const [notice, setNotice] = useState("");
   useEffect(() => {
     const saved = readDefaultFitter(scope);

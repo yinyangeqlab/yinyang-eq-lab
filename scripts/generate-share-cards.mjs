@@ -179,18 +179,21 @@ async function soundWheelMotif(guided = false) {
 
 async function benchmarkMotif() {
   const snapshot = JSON.parse(await readFile(new URL("site/data/eq-fitter-rankings.json", root), "utf8"));
-  const rows = snapshot.scores.filter(row => /^YinYang Joint Fit \d+$/.test(row.fitter))
-    .sort((a, b) => a.budget - b.budget);
-  if (rows.map(row => row.budget).join(",") !== "10,15,20,30") {
-    throw new Error("Expected four All-Band Fit results in the benchmark snapshot.");
-  }
+  const bands = 10, score = row => row.medians.rms_20Hz_to_10kHz_db;
+  // The page leaves out the two fitters the site no longer offers.
+  const rows = snapshot.scores.filter(row => row.budget === bands && !/^YinYang (Fixed|Movable) Bands$/.test(row.fitter))
+    .sort((a, b) => score(a) - score(b)).slice(0, 4);
+  if (rows.length !== 4 || rows[0].fitter !== `YinYang Joint Fit ${bands}`) throw new Error("Expected All-Band Fit first in the benchmark snapshot.");
+  const left = 24, right = 372, longest = score(rows[3]);
   return () => `
-    <text x="24" y="36" fill="${TEAL}" font-size="25" font-weight="700">Target fit error</text>
-    <text x="24" y="60" fill="${MUTED}" font-size="15">Median RMS to 10 kHz (dB) · ${snapshot.fixtureCount} pairs</text>
-    ${rows.map(({ budget, medians }, index) => {
-      const x = 24 + index * 93;
-      return `<text x="${x}" y="105" fill="${TEXT}" font-size="22" font-weight="700">${medians.rms_20Hz_to_10kHz_db.toFixed(3)}</text>
-        <text x="${x}" y="130" fill="${MUTED}" font-size="15">${budget} bands</text>`;
+    <text x="${left}" y="38" fill="${TEAL}" font-size="25" font-weight="700">Target fit error</text>
+    <text x="${left}" y="61" fill="${MUTED}" font-size="14">${bands} bands · median RMS to 10 kHz · ${snapshot.fixtureCount} pairs</text>
+    ${rows.map((row, index) => {
+      const y = 94 + index * 42, first = index === 0, color = first ? TEXT : MUTED, weight = first ? 700 : 400;
+      const name = first ? "YinYang All-Band Fit" : row.fitter;
+      return `<text x="${left}" y="${y}" fill="${color}" font-size="16" font-weight="${weight}">${esc(name)}</text>
+        <text x="${right}" y="${y}" text-anchor="end" fill="${color}" font-size="16" font-weight="${weight}">${score(row).toFixed(3)} dB</text>
+        <rect x="${left}" y="${y + 9}" width="${(right - left) * score(row) / longest}" height="8" rx="4" fill="${first ? TEAL : "#566677"}"/>`;
     }).join("")}`;
 }
 
@@ -580,7 +583,7 @@ export async function prepareShareCard(page, size = SHARE_IMAGE_SIZE) {
     const render = wheel ? await soundWheelMotif(page.kind === "guided")
       : benchmark ? await benchmarkMotif() : page.kind === "quickFit" ? await quickFitMotif() : null;
     const width = wheel ? (page.kind === "guided" ? 510 : 604) : render ? 396 : 430;
-    const height = wheel ? 220 : benchmark ? 155 : 362;
+    const height = wheel ? 220 : benchmark ? 252 : 362;
     const zoom = wheel ? 560/width : benchmark ? 1.27 : 1.16;
     const x = 1150-width*zoom, y = 335-height*zoom/2;
     return (phase=restPhase) => {

@@ -153,7 +153,7 @@ const TOPICS: Topic[] = [
     id: "fit", title: "Advanced EQ settings", where: "Filters or Save & export",
     rows: [
       ["The line above it", "Names the fit in use for the AutoEQ. “Preparing fit” means a new fit is being calculated. Press Play when it is ready. With a saved EQ it describes the stored filters instead, and nothing can be changed."],
-      ["AutoEQ fitter", "Choose a target to fit. Preset Frequencies uses a fixed grid. Sequential Fit places one filter at a time. All-Band Fit adjusts every filter together. PEQdB Standard smooths narrow peaks and dips first. PEQdB Precise follows the original response."],
+      ["AutoEQ fitter", "Choose a target to fit. All-Band Fit is the default and adjusts every filter together. PEQdB Standard smooths narrow peaks and dips first. PEQdB Precise follows the original response."],
       ["Band limit", "Allow up to 5, 10, 15, 20 or 30 filters for the target fit. Any manual PEQ bands you add are separate and can increase the total in your export."],
       ["Use this as my default", "Keeps the selected method and band count for new sessions in this browser. Uncheck it to return to the site default."],
     ],

@@ -14,7 +14,6 @@ export const SITE_NAME: string;
 export const PHONE_EQ_SHARE_PATH: string;
 export const FITTER_GUIDE_PATH: string;
 export const LISTENING_METHODOLOGY_PATH: string;
-export const EQ_FITTER_CHART: NonNullable<SharePage["image"]>;
 export const SHARE_SCENE_SHA256: string;
 export const SHARE_IMAGE_SIZE: { width: number; height: number };
 export const SHARE_MOTION_SIZE: typeof SHARE_IMAGE_SIZE;

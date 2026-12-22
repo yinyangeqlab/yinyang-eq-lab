@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { FIT_BANDS, WEB_FIT_CANDIDATE_COUNT, validExportFitter } from "./fitter-settings";
+import { FIT_BANDS, MAX_SAVED_FIT_COUNT, validExportFitter } from "./fitter-settings";
 import { MAX_CHANNEL_MATCH_BANDS } from "./channel-match-export";
 import type { FinalizedVariant } from "./preference-finalize";
 
@@ -9,7 +9,7 @@ type ResultsScope = "tuning" | "shootout" | "personal";
 type GeneratedResults = { key: string; variants: FinalizedVariant[]; saved: boolean };
 
 function readVariants(value: unknown): value is FinalizedVariant[] {
-  if (!Array.isArray(value) || value.length < 1 || value.length > WEB_FIT_CANDIDATE_COUNT) return false;
+  if (!Array.isArray(value) || value.length < 1 || value.length > MAX_SAVED_FIT_COUNT) return false;
   return value.every((fit: FinalizedVariant) => fit && validExportFitter(fit) && fit.priority === "close" &&
     (fit.engine === "legacy" || fit.engine === "peqdb" || fit.engine === "joint") &&
     Number.isFinite(fit.rms) && fit.rms >= 0 &&

@@ -136,6 +136,8 @@ All 24 configurations from the 15 tools ran at 5 bands on the same seven pairs, 
 - **All-Band Fit, Sequential Fit and Preset Frequencies** use separate 5-band algorithms (`yinyang-joint-fit-five-band-v1`, `yinyang-precise-five-band-v1`, `yinyang-standard-five-band-v1`). Their weights were chosen on 240 catalog pairs that exclude the seven ranked pairs. Preset Frequencies keeps its centers at 40, 159, 632, 2,518 and 10,024 Hz.
 - **PEQdB Unsmoothed and Smoothed** use the unchanged engine at 5 bands.
 
+The website has since stopped offering Sequential Fit and Preset Frequencies. The CSV and JSON files keep their scores as YinYang Movable Bands and YinYang Fixed Bands, and the page leaves them out of its tables.
+
 A low shelf boost and a high shelf cut with the same center and Q have the same shape once the overall level is free. The 5-band search places low shelves below 1 kHz and high shelves above it, so rounding can't pick between the two and the reported peak boost keeps the conventional level.
 
 ### Headphone catalog

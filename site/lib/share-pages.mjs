@@ -10,16 +10,12 @@ export const SITE_ORIGIN = "https://yinyangeq.com";
 export const SITE_NAME = "YinYang EQ";
 export const FITTER_GUIDE_PATH = "/glossary/eq-fitting";
 export const LISTENING_METHODOLOGY_PATH = "/glossary/methodology";
-export const EQ_FITTER_CHART = {
-  path: "/share/eq-fitter-benchmark.jpg", width: 2088, height: 1218,
-  alt: "Median error and peak boost across 14 cases. YinYang PEQdB has the lowest RMS error through 10 kHz at 0.13 dB. YinYang Movable Bands has the lowest RMS error through 20 kHz at 0.42 dB. Studio Standard has the lowest peak boost at 1.64 dB.",
-};
 export const SHARE_IMAGE_SIZE = { width: 2400, height: 1260 };
 export const SHARE_MOTION_SIZE = { width: 1920, height: 1008 };
 export const SHARE_MOTION_FPS = 60;
 export const SHARE_MOTION_SECONDS = 3.6;
 // Bump when the generated artwork changes so unfurlers fetch the new images.
-const SHARE_ART_REVISION = "20261220-product";
+const SHARE_ART_REVISION = "20261222-fitters";
 // Verified source for the generated stills and motion cards. The preview check
 // catches changes to the homepage fallback before stale artwork can ship again.
 export const SHARE_SCENE_SHA256 = "f68c51a7d1876ee6a87da7a4f83d4d6ec9a9241c804c9e1964f4100777093265";
@@ -85,8 +81,9 @@ export const sharePages = [
   {
     path: FITTER_GUIDE_PATH, slug: "eq-fitter-benchmark-all-band", kind: "benchmark", stillOnly: true,
     title: "EQ fitter benchmark | YinYang EQ",
-    description: "Compare measured error and peak boost across fitting methods using the same seven headphone and target pairs.",
+    description: "Compare how closely 15 AutoEQ tools match the same seven headphone and target pairs, then look up fit scores for your own headphones.",
     tagline: "Featuring All-Band Fit.",
+    imageAlt: "The four closest of 22 fitter setups at 10 bands, by median RMS to 10 kHz. YinYang All-Band Fit is first at 0.161 dB.",
   },
   { path: "/wallpapers", slug: "wallpapers", kind: "wallpaper", stillOnly: true, tagline: "Background art for phone and desktop.", title: "Wallpapers | YinYang EQ", description: "Free YinYang EQ background art for your phone or desktop." },
   { path: "/miscellaneous", slug: "miscellaneous", kind: "extras", stillOnly: true, tagline: "Android apps and wallpapers.", title: "Miscellaneous | YinYang EQ", description: "YinYang EQ apps for Android and free background art wallpapers for your phone or desktop." },

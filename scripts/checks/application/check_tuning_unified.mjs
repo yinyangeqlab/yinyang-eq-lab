@@ -150,7 +150,7 @@ const toneControl=(label)=>h.find(n=>n.props?.['aria-label']===label);
 const collect=(n,predicate)=>!n||typeof n!=='object'?[]:Array.isArray(n)?n.flatMap(item=>collect(item,predicate)):[...(predicate(n)?[n]:[]),...collect(n.props?.children,predicate)];
 h.find(n=>n.props?.['data-tab']==='filters').props.onClick();h.render();
 const methodPicker=()=>toneControl('AutoEQ fitter'), limitPicker=()=>toneControl('AutoEQ band limit');
-check(collect(methodPicker(),n=>n.type==='option').length===5 && collect(limitPicker(),n=>n.type==='option').length===5,'Target fitting separates the five methods from their five band limits');
+check(collect(methodPicker(),n=>n.type==='option').map(n=>n.props.value).join()==='joint,peqdb-standard,peqdb-precise' && collect(limitPicker(),n=>n.type==='option').length===5,'Target fitting offers All-Band Fit and PEQdB Studio, separate from their five band limits');
 limitPicker().props.onChange({target:{value:'30'}});h.render();
 methodPicker().props.onChange({target:{value:'peqdb-standard'}});h.render();
 check(limitPicker().props.value===30 && methodPicker().props.value==='peqdb-standard','Changing the fitter preserves the target band limit');

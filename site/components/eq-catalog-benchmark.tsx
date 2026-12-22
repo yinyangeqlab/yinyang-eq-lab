@@ -1,7 +1,7 @@
 "use client";
 
 import {useDeferredValue, useEffect, useId, useMemo, useRef, useState} from "react";
-import {FIT_BANDS, fitterNames, type FitBands, type FitterMethod} from "@/lib/fitter-settings";
+import {FIT_BANDS, fitterNames, isRetiredMethod, type FitBands, type FitterMethod} from "@/lib/fitter-settings";
 
 type Case = {
   id: string;
@@ -86,9 +86,11 @@ export default function EqCatalogBenchmark() {
     setScores({status:"loading"});
     setActive(entry);
   }
-  const results = scores.status==="ready" ? scores.data.fits.filter(f=>f.bands===bands)
+  // The case files also hold the fitters the site no longer offers.
+  const shownAtLimit = (f:{method:FitterMethod; bands:FitBands}) => f.bands===bands && !isRetiredMethod(f.method);
+  const results = scores.status==="ready" ? scores.data.fits.filter(shownAtLimit)
     .sort((a,b)=>Number(!!a.fallbackReason)-Number(!!b.fallbackReason) || a.shapeRms-b.shapeRms) : [];
-  const failures = scores.status==="ready" ? scores.data.failures.filter(f=>f.bands===bands) : [];
+  const failures = scores.status==="ready" ? scores.data.failures.filter(shownAtLimit) : [];
 
   return (
     <details className="fitter-coverage catalog-benchmark" id={sectionId} ref={details} onToggle={event=>setOpen(event.currentTarget.open)}>
@@ -97,7 +99,7 @@ export default function EqCatalogBenchmark() {
       {open && index.status==="error" && <p role="status">The measurement index could not load. <button type="button" onClick={()=>{setIndex({status:"loading"});setVersion(value=>value+1);}}>Retry</button></p>}
       {open && index.status==="ready" && <>
         <p>{index.data.tested.toLocaleString("en-US")} of {index.data.count.toLocaleString("en-US")} test cases checked.</p>
-        <p>Each catalog measurement uses one reference target selected for the measurement source or rig when available, or for the headphone type. Select a case to compare the five Tuning fitters at each band limit.</p>
+        <p>Each catalog measurement uses one reference target selected for the measurement source or rig when available, or for the headphone type. Select a case to compare All-Band Fit with PEQdB at each band limit.</p>
         <label className="catalog-search" htmlFor={searchId}>Headphone name, source or rig
           <input id={searchId} type="search" value={query} placeholder="Search headphones or IEMs" onChange={event=>{setQuery(event.currentTarget.value);setShown(pageSize);setActive(undefined);}} />
         </label>

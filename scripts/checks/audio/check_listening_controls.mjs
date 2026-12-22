@@ -17,16 +17,30 @@ for (const bands of settings.FIT_BANDS) {
   assert.doesNotThrow(() => core.validateRequest({ ...jointRequest, bands }));
 }
 assert.throws(() => core.validateRequest({ ...jointRequest, bands: 12 }), /Unsupported EQ request/);
-assert.equal(settings.WEB_FIT_CANDIDATE_COUNT, 25);
+assert.equal(settings.WEB_FIT_CANDIDATE_COUNT, 15);
+assert.equal(settings.MAX_SAVED_FIT_COUNT, 25, 'Sets saved with the retired fitters still open');
 assert.equal(settings.jointFitterVersion(20), settings.JOINT_FITTER_VERSION);
 assert.equal(new Set([5, 10, 20].map(settings.jointFitterVersion)).size, 3, 'Each All-Band algorithm has its own version');
 assert.equal(settings.validExportFitter(jointRequest), true);
-savedSettings.set(settings.FITTER_STORAGE, JSON.stringify({ method: 'precise', bands: 10 }));
-assert.equal(settings.readDefaultFitter().method, 'precise');
-assert.equal(settings.readDefaultFitter('tuning').method, 'joint');
-assert.equal(settings.readDefaultFitter('tuning').bands, 20);
-savedSettings.set(settings.fitterStorage('tuning'), JSON.stringify({ method: 'standard', bands: 15 }));
-assert.equal(settings.readDefaultFitter('tuning').bands, 15);
+const savedDefault = (scope, value) => {
+  if (value) savedSettings.set(settings.fitterStorage(scope), JSON.stringify(value)); else savedSettings.delete(settings.fitterStorage(scope));
+  const { method, bands } = settings.readDefaultFitter(scope);
+  return `${method}:${bands}`;
+};
+for (const scope of ['listening', 'tuning']) {
+  assert.equal(savedDefault(scope), 'joint:20');
+  for (const method of ['standard', 'precise']) {
+    assert.equal(savedDefault(scope, { method, bands: 10 }), 'joint:10', 'A default saved with a retired fitter keeps its band limit');
+    assert.equal(settings.validFitter({ method, bands: 10 }), true, 'EQs saved with a retired fitter stay valid');
+  }
+  assert.equal(savedDefault(scope, { method: 'joint', bands: 15 }), 'joint:15');
+  assert.equal(savedDefault(scope, { method: 'peqdb', bands: 10 }), 'peqdb:10');
+}
+assert.equal(savedDefault('listening', { method: 'peqdb-precise', bands: 10 }), 'joint:20');
+assert.ok(!settings.WEB_FIT_METHODS.some(settings.isRetiredMethod));
+for (const file of ['site/components/fitter-controls.tsx', 'site/app/preference-tuning/guide.tsx']) {
+  assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /fitterNames\.(standard|precise)|value="(standard|precise)"|Preset Frequencies|Sequential Fit/, `${file} does not offer a retired fitter`);
+}
 let assertions=0;const check=(value,message)=>{assert.ok(value,message);assertions++;};
 for(const method of ['standard','precise'])for(const bands of [5,10,15,20,30]){
  const fits=core.legacyBatch({...request,method,bands},'');

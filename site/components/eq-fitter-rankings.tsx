@@ -21,21 +21,25 @@ const metrics = [
 
 const androidTool = "Loundess PEQ";
 
+// Preset Frequencies and Sequential Fit under their original names. The site no longer offers them, so only the CSV files list them.
+const retired = ["YinYang Fixed Bands", "YinYang Movable Bands"];
+const offered = (row: { fitter: string }) => !retired.includes(row.fitter);
+const rankedScores = snapshot.scores.filter(offered);
+const sampleScores = studioSample.scores.filter(offered);
+
 function displayFitter(name: string) {
-  if (name === "YinYang Fixed Bands") return `YinYang ${fitterNames.standard}`;
-  if (name === "YinYang Movable Bands") return `YinYang ${fitterNames.precise}`;
   if (name.startsWith("YinYang Joint Fit ")) return `YinYang ${fitterNames.joint}`;
   if (name === "Loundess PEQ Squig AutoEQ") return "Loundess PEQ Squig Live";
   return name;
 }
 
-const tools = [...new Set(snapshot.scores.map(row => row.tool))].map(tool => ({
+const tools = [...new Set(rankedScores.map(row => row.tool))].map(tool => ({
   tool,
-  budgets: FIT_BANDS.filter(budget => snapshot.scores.some(row => row.tool === tool && row.budget === budget)),
+  budgets: FIT_BANDS.filter(budget => rankedScores.some(row => row.tool === tool && row.budget === budget)),
 }));
 type Metric = (typeof metrics)[number];
 
-const sampleAt = (budget: number) => studioSample.scores.filter(row => row.budget === budget);
+const sampleAt = (budget: number) => sampleScores.filter(row => row.budget === budget);
 
 export function EqStudioSample() {
   const five = new Map(sampleAt(5).map(row => [displayFitter(row.fitter), row.medians[core]]));
@@ -59,7 +63,7 @@ export function EqStudioSample() {
 export default function EqFitterRankings() {
   const [budget, setBudget] = useState<FitBands>(10);
   const [metric, setMetric] = useState<Metric>(metrics[0]);
-  const rows = snapshot.scores.filter(row => row.budget === budget)
+  const rows = rankedScores.filter(row => row.budget === budget)
     .sort((a, b) => a.medians[metric.key] - b.medians[metric.key] || a.fitter.localeCompare(b.fitter));
   const baseline = snapshot.baseline.find(row => row.budget === budget)!;
   const supportingMetric = metric.key === core ? metrics[1] : metrics[0];

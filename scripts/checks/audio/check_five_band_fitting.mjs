@@ -66,31 +66,38 @@ const rankings = json('site/data/eq-fitter-rankings.json');
 const measures = ['rms_20Hz_to_10kHz_db', 'rms_20Hz_to_20kHz_db', 'rms_10kHz_to_20kHz_db', 'rms_5kHz_to_10kHz_db', 'rms_20Hz_to_200Hz_db',
   'rms_30Hz_to_6kHz_db', 'p95_absolute_error_db', 'max_absolute_error_db'];
 const narrow = 'rms_30Hz_to_6kHz_db', bass = 'rms_20Hz_to_200Hz_db';
-const at = bands => rankings.scores.filter(row => row.budget === bands);
+// The CSV files keep the two fitters the site no longer offers. The page leaves them out.
+const retired = ['YinYang Fixed Bands', 'YinYang Movable Bands'];
+assert.ok(read('site/components/eq-fitter-rankings.tsx').includes(`const retired = ${JSON.stringify(retired).replace(',', ', ')};`));
+const at = bands => rankings.scores.filter(row => row.budget === bands && !retired.includes(row.fitter));
 const byScore = (bands, key) => at(bands).toSorted((a, b) => a.medians[key] - b.medians[key]);
 const allBandWins = bands => measures.filter(key => byScore(bands, key)[0].fitter === `YinYang Joint Fit ${bands}`);
 for (const bands of [20, 30]) assert.equal(allBandWins(bands).length, 8);
 for (const bands of [10, 15]) assert.deepEqual(allBandWins(bands), measures.filter(key => key !== narrow));
-const ours = ['YinYang Joint Fit 5', 'YinYang Movable Bands'];
-for (const key of measures.filter(key => key !== bass && key !== narrow)) assert.deepEqual(byScore(5, key).slice(0, 2).map(row => row.fitter), ours);
+assert.deepEqual(allBandWins(5), measures.filter(key => key !== bass && key !== narrow));
 for (const bands of [5, 10, 15, 20, 30]) assert.notEqual(byScore(bands, 'peak_combined_boost_db')[0].fitter, `YinYang Joint Fit ${bands}`, 'Other fits use less peak boost');
 const [bassFirst, bassSecond] = byScore(5, bass);
-assert.deepEqual([bassFirst.fitter, bassSecond.fitter], ['modernGraphTool Treble-safe', ours[0]]);
+assert.deepEqual([bassFirst.fitter, bassSecond.fitter], ['modernGraphTool Treble-safe', 'YinYang Joint Fit 5']);
 assert.equal((bassSecond.medians[bass] - bassFirst.medians[bass]).toFixed(3), '0.007');
 const narrowBest = byScore(5, narrow)[0].medians[narrow];
 assert.equal(new Set(at(5).filter(row => row.medians[narrow] === narrowBest).map(row => row.tool)).size, 4);
-assert.equal(at(5).length, 24);
-assert.equal(byScore(5, measures[0]).findIndex(row => row.fitter === 'YinYang Fixed Bands'), 20);
+assert.equal(at(5).length, 22);
 for (const bands of [5, 10, 15, 20, 30]) for (const fitter of ['Loundess PEQ Squig AutoEQ', 'Loundess PEQ MEOW']) {
   assert.equal(at(bands).filter(row => row.fitter === fitter).length, 1, `${fitter} is ranked at ${bands} bands`);
 }
 assert.ok(rankings.scores.every(row => row.cases === rankings.fixtureCount), 'Every ranked median uses all seven pairs');
 
+// The share card and its description state the same 10-band result as the page.
+const [closest] = byScore(10, measures[0]);
+const card = read('site/lib/share-pages.mjs');
+assert.ok(card.includes(`The four closest of ${at(10).length} fitter setups at 10 bands`) && card.includes(`first at ${closest.medians[measures[0]].toFixed(3)} dB`));
+assert.ok(card.includes(`Compare how closely ${new Set(rankings.scores.map(row => row.tool)).size} AutoEQ tools match`));
+
 const sample = json('site/data/eq-fitter-studio-sample.json');
-const sampled = bands => sample.scores.filter(row => row.budget === bands);
+const sampled = bands => sample.scores.filter(row => row.budget === bands && !retired.includes(row.fitter));
 const sampleBest = (bands, key) => sampled(bands).toSorted((a, b) => a.medians[key] - b.medians[key])[0].fitter;
 const others = sampled(10).filter(row => row.tool !== 'YinYang EQ');
-assert.deepEqual([sample.pairs, others.length, new Set(others.map(row => row.tool)).size, sampled(5).length, sampled(10).length], [600, 11, 8, 16, 16]);
+assert.deepEqual([sample.pairs, others.length, new Set(others.map(row => row.tool)).size, sampled(5).length, sampled(10).length], [600, 11, 8, 14, 14]);
 for (const key of measures) {
   assert.equal(sampleBest(5, key), 'YinYang Joint Fit 5');
   assert.equal(sampleBest(10, key), key === bass || key === narrow ? 'modernGraphTool Treble-safe' : 'YinYang Joint Fit 10');
@@ -129,10 +136,10 @@ const count = value => value.toLocaleString('en-US');
 const direct = ({ fits }, method, bands) => fits.find(row => row.method === method && row.bands === bands && !row.fallbackReason);
 const matched = (method, bands = 5) => Object.values(cases).map(row => [direct(row, 'joint', bands), direct(row, method, bands)]).filter(([joint, other]) => joint && other);
 const lower = pairs => pairs.filter(([joint, other]) => joint.shapeRms < other.shapeRms).length;
-assert.deepEqual([lower(matched('standard')), matched('standard').length], [20364, 20365], 'The page says all but one pair');
-for (const method of ['peqdb-smoothed', 'peqdb', 'precise']) {
+for (const method of ['peqdb-smoothed', 'peqdb']) {
   assert.ok(page.includes(`${count(lower(matched(method)))} of ${count(matched(method).length)}`), `The page states the ${method} catalog result`);
 }
+for (const method of ['standard', 'precise']) assert.ok(lower(matched(method)) > matched(method).length / 2, 'The page says All-Band Fit usually came closer');
 const saved = Object.values(cases).map(row => direct(row, 'joint', 5).shapeRms - direct(row, 'joint', 10).shapeRms);
 assert.ok(page.includes(`Going from 5 to 10 bands reduced All-Band Fit’s RMS by a median of ${median(saved).toFixed(2)} dB`));
 const smoothed = matched('peqdb-smoothed', 20), noLouder = smoothed.filter(([joint, other]) => joint.peakBoost <= other.peakBoost).length;

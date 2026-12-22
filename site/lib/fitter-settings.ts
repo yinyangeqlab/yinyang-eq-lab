@@ -12,10 +12,12 @@ export const isPeqdbMethod = (method: unknown) => method === "peqdb" || method =
 /** These fitters leave the overall level free, so a constant offset is neither a fit error nor a loudness choice. */
 export const hasFreeLevel = (fit: { engine?: string; method?: unknown; bands?: number }) =>
   fit.engine === "joint" || fit.engine === "legacy" && fit.bands === 5 || fit.engine === "peqdb" && isPeqdbStudioMethod(fit.method);
-/** The website generates PEQdB's configurations. FIT_METHODS keeps the fixed-reference variants for listening tests and the companion app. */
-export const WEB_FIT_METHODS = ["standard", "precise", ...PEQDB_STUDIO_METHODS] as const;
+/** The website generates All-Band Fit and PEQdB's configurations. FIT_METHODS keeps the earlier methods and fixed-reference variants for past records and the companion app. */
+export const WEB_FIT_METHODS = PEQDB_STUDIO_METHODS;
+/** The website no longer offers these. Saved EQs, past votes and the PEQdB backup still use them. */
+const RETIRED_FIT_METHODS: readonly unknown[] = ["standard", "precise"];
+export const isRetiredMethod = (method: unknown) => RETIRED_FIT_METHODS.includes(method);
 export type FitterSettings = { method: FitterMethod; bands: FitBands };
-export const DEFAULT_FITTER: FitterSettings = { method: "standard", bands: 10 };
 export const FITTER_STORAGE = "yinyang-default-fitter-v1";
 export const FIT_BANDS = [5, 10, 15, 20, 30] as const;
 export const JOINT_FITTER = { method: "joint", bands: 20 } as const;
@@ -24,6 +26,8 @@ export const FIT_CANDIDATE_COUNT = FIT_METHODS.length * FIT_BANDS.length;
 export const jointFitterVersion = (bands: FitBands) => bands === JOINT_FITTER.bands ? JOINT_FITTER_VERSION
   : bands === 5 ? "yinyang-joint-fit-five-band-v1" : "yinyang-joint-fit-band-limits-v1";
 export const WEB_FIT_CANDIDATE_COUNT = (WEB_FIT_METHODS.length + 1) * FIT_BANDS.length;
+/** Results saved before the earlier methods were retired hold five fitters at five band limits. */
+export const MAX_SAVED_FIT_COUNT = 25;
 export const MAIN_FITTER_COHORT = "standard:10:legacy:yinyang-standard-close@listening-fitter-v1";
 export const JOINT_FITTER_COHORT = `joint:20:joint:${JOINT_FITTER_VERSION}`;
 export type FitProvenance = { method?: FitterMethod; bands: number; filterCount?: number; engine: string; engineVersion: string; sampleRate: number; rms: number; preamp: number };
@@ -51,9 +55,11 @@ export const fitterStorage = (scope: "tuning" | "listening") => scope === "tunin
 export function readDefaultFitter(scope: "tuning" | "listening" = "listening"): FitterSettings {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(fitterStorage(scope)) || "null");
-    if (validFitter(value) && (scope === "tuning" || value.method !== "joint" && !isPeqdbStudioMethod(value.method))) return value;
+    // A default saved with a retired method moves to All-Band Fit and keeps its band limit.
+    if (validFitter(value) && isRetiredMethod(value.method)) return { ...JOINT_FITTER, bands: value.bands };
+    if (validFitter(value) && (scope === "tuning" || !isPeqdbStudioMethod(value.method))) return value;
   } catch {}
-  return { ...(scope === "tuning" ? JOINT_FITTER : DEFAULT_FITTER) };
+  return { ...JOINT_FITTER };
 }
 export const fitterNames: Record<FitterMethod, string> = {
   standard: "Preset Frequencies",

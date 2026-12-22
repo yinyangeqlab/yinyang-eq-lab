@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { isPublicAsset, publicAssetBypassPatterns, serveCompanionTrailer } from '../../../infra/pulumi/public-assets.mjs';
-import { FITTER_GUIDE_PATH, EQ_FITTER_CHART, SHARE_MOTION_FPS, SHARE_MOTION_SECONDS, SHARE_SCENE_SHA256, LISTENING_METHODOLOGY_PATH, sharePages, sharePreviewCards, shareStillCards, sharePageFor, shareHtml, shareImageUrl, shareAnimationUrl, shareMetadataFields, isUnfurlCrawler, isPublicAudioFactRoute, previewTitle } from '../../../site/lib/share-pages.mjs';
+import { FITTER_GUIDE_PATH, SHARE_MOTION_FPS, SHARE_MOTION_SECONDS, SHARE_SCENE_SHA256, LISTENING_METHODOLOGY_PATH, sharePages, sharePreviewCards, shareStillCards, sharePageFor, shareHtml, shareImageUrl, shareAnimationUrl, shareMetadataFields, isUnfurlCrawler, isPublicAudioFactRoute, previewTitle } from '../../../site/lib/share-pages.mjs';
 
 assert.equal(createHash("sha256").update(readFileSync(new URL('../../../site/components/first-listen/night-scene.webp', import.meta.url))).digest("hex"), SHARE_SCENE_SHA256, "Homepage artwork changed: regenerate the still and motion cards, then update SHARE_SCENE_SHA256 and SHARE_ART_REVISION.");
 
@@ -207,7 +207,8 @@ for (const [path, title, assetPath] of refreshedPreviews) {
     assert.doesNotMatch(html, /fixture-secret/);
   }
 }
-assert.ok(existsSync(new URL('../../../public' + EQ_FITTER_CHART.path, import.meta.url)), 'The historical chart is still linked by the guide');
+assert.ok(existsSync(new URL('../../../public/share/eq-fitter-benchmark.jpg', import.meta.url)), 'Posts that already use the old chart still load it');
+assert.doesNotMatch(readFileSync(new URL('../../../site/components/eq-fitting-guide.tsx', import.meta.url), 'utf8'), /share\/eq-fitter-benchmark\.jpg|Original chart/, 'The guide no longer links the old chart');
 const phoneShare = sharePageFor("/android", "?tour=phone-eq");
 assert.equal(previewTitle(phoneShare), "YYEQ PhoneEQ");
 assert.equal(shareAnimationUrl(phoneShare), null);

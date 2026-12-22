@@ -1,4 +1,4 @@
-import {FIT_CANDIDATE_COUNT,WEB_FIT_CANDIDATE_COUNT,fitterLabel} from './fitter-settings';
+import {FIT_BANDS,FIT_CANDIDATE_COUNT,fitterLabel} from './fitter-settings';
 import {collectEqCandidates} from './eq-candidate-core';
 import {recommendCandidates,recommendDeviceFits,CLOSE_FIT_RMS_DB} from './eq-recommendation';
 import {createFitRunner} from './autoeq-runner';
@@ -34,7 +34,7 @@ const gainOK=db=>Number.isFinite(db)&&Math.abs(db)<=24;
 const bandWeights=fitGrid.map(weightAt);
 export async function search({raw,target,match,plus,type,allBand=false},progress=()=>{}){
   const includeAllBand=allBand===true;
-  const fitCount=includeAllBand?WEB_FIT_CANDIDATE_COUNT:FIT_CANDIDATE_COUNT;
+  const fitCount=FIT_CANDIDATE_COUNT+(includeAllBand?FIT_BANDS.length:0);
   const wanted=correction(raw,target,'export').map(p=>p[1]);
   const user=[], matches=[];
   const custom=match?.channelMatchMode==='custom' && match.channelMatchPreset;

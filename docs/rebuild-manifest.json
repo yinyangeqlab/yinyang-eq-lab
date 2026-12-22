@@ -87,7 +87,7 @@
     },
     {
       "path": "docs/PEQDB_AUTOEQ.md",
-      "sha256": "c1e04ccdec6803c67ad09061d73cd21326dd02f6c537dc057594c014d7c0aa27",
+      "sha256": "99776887a0489bd52fc395f3e9c39ed2b0da3d22364c3e2e7264f086fdc69cdc",
       "executable": false
     },
     {
@@ -6077,7 +6077,7 @@
     },
     {
       "path": "public/share/eq-fitter-benchmark-all-band.jpg",
-      "sha256": "aec4d5f89ae85481bccffed0ebde8bbd7255bfd2073d1a269778413814ecb442",
+      "sha256": "c065910782f5aef254507086e9c75faee7e6fbcb045721c3751f4570d10681e0",
       "executable": false
     },
     {
@@ -6977,7 +6977,7 @@
     },
     {
       "path": "scripts/checks/application/check_share_previews.mjs",
-      "sha256": "2680c3923d71f60edcb5a635e10fa745e72f59acd5938ad5959bb001179bc785",
+      "sha256": "1472d22f62942a4d705fc5a3bf7a2be705b40cebb0178f9d5bdbf99e5ddc517d",
       "executable": false
     },
     {
@@ -7012,7 +7012,7 @@
     },
     {
       "path": "scripts/checks/application/check_tuning_unified.mjs",
-      "sha256": "b7e8d25852302fc938a1a0d2731936bb3111a088ceb17fd11da662673b73ca32",
+      "sha256": "a5282555dc33751491b10d504ee06e8d6b4966d56d80fb1c981dc010072b1e71",
       "executable": false
     },
     {
@@ -7057,7 +7057,7 @@
     },
     {
       "path": "scripts/checks/audio/check_five_band_fitting.mjs",
-      "sha256": "3a45f4c2901aeee552d91a38447352a0994dc0df97324397f0cd8cc4c081a37f",
+      "sha256": "920023bd9fde47dbeb77ab5ecda527b3010b6275756cf8688ce296ccc816e7f3",
       "executable": false
     },
     {
@@ -7082,7 +7082,7 @@
     },
     {
       "path": "scripts/checks/audio/check_listening_controls.mjs",
-      "sha256": "e9b2eabde5d430d985053cbd7eadd038f77e38b6be7de19cc1752f37a0273b5a",
+      "sha256": "c2557fd22358d082f24650587d7ea9b1119f778542650d43f83f83e5ba7261c7",
       "executable": false
     },
     {
@@ -7137,7 +7137,7 @@
     },
     {
       "path": "scripts/checks/audio/check_peqdb_autoeq.mjs",
-      "sha256": "e8087bbdf17d423f253d36fd929a86b9200f64792562869553c4e92313061665",
+      "sha256": "4e61ca45836e6d31c91dd36208cc50883389575c1f31d7ed7e53aac6ff1b6476",
       "executable": false
     },
     {
@@ -7377,7 +7377,7 @@
     },
     {
       "path": "scripts/experiments/autoeq/README.md",
-      "sha256": "d13eee0dd6eea0014addf867ae8ab7f3923f27e0b4c0faadc408b21c97899105",
+      "sha256": "f28cd44cc569778715f7807eee6d3cb0cf1ab4b5bc261941d354a38f5917fcc4",
       "executable": false
     },
     {
@@ -7457,7 +7457,7 @@
     },
     {
       "path": "scripts/generate-share-cards.mjs",
-      "sha256": "1447f38ed6456e3b9f28ef010b35d2b97d0730081309d96f7ea54235b9616398",
+      "sha256": "c5ae5db27df1ed1eae1a31dc25cc73554b199a37db09f43792d1c3873644a2a9",
       "executable": false
     },
     {
@@ -8297,7 +8297,7 @@
     },
     {
       "path": "site/app/ear-tuning/page.tsx",
-      "sha256": "3a1e1fd6ca0ee063456cce62b5fad928b0042e2107eb3e32f970b87c2580e35b",
+      "sha256": "e65c3f2e22801761e83f9a684ddfc284bb5730b7e3fbbe138f8e2ba6701887ce",
       "executable": false
     },
     {
@@ -8602,7 +8602,7 @@
     },
     {
       "path": "site/app/preference-tuning/guide.tsx",
-      "sha256": "22702aed1cd0f37ccc07ee7cf58d41da6fee0db8c60fed67840e8731e63b32d5",
+      "sha256": "bbbdfd517a247e932120d829fe91c0b48083e34f90e8b3e82c5e22329c1e329a",
       "executable": false
     },
     {
@@ -9207,12 +9207,12 @@
     },
     {
       "path": "site/components/eq-candidate-results.tsx",
-      "sha256": "ff1de0c5a5fcb0167f5b8bf8835ae67bb1c263dff3d85f9d26a0a09d703ca80b",
+      "sha256": "da65ea84f796b7ed96830aba42608c2caa3a39203fb59d7c9ac3cac2be52b481",
       "executable": false
     },
     {
       "path": "site/components/eq-catalog-benchmark.tsx",
-      "sha256": "fd5b57925952d1847d02553c29712341fff7862d3ffa14d68c13e215e8929db9",
+      "sha256": "529675465ea8573d9adf4d3accd18bb60b27890b3d92521e3747291ed0a91827",
       "executable": false
     },
     {
@@ -9232,12 +9232,12 @@
     },
     {
       "path": "site/components/eq-fitter-rankings.tsx",
-      "sha256": "74d4db911cec2a5a5604a0be4d5179a6b673db5b6c86819aad956a1d5babf0a8",
+      "sha256": "0e74e8bab70d5d70fdb5965a44cdb87c48c73d60affd7cdc53e0de1dd70bb7a0",
       "executable": false
     },
     {
       "path": "site/components/eq-fitting-guide.tsx",
-      "sha256": "e9ed6a36aeea6eeb1ded8ef0ae9568073d5bc6d902de7de817915393a16de0b6",
+      "sha256": "78006cc11720f9e02fa2702bb889070b1ff1c3994b2134586ec368a0b3586849",
       "executable": false
     },
     {
@@ -9317,7 +9317,7 @@
     },
     {
       "path": "site/components/fitter-controls.tsx",
-      "sha256": "16da814b8d5283f90f537624791a648b2fb795b5b2b6885d4ac1a92eced707c5",
+      "sha256": "db5c1b7d8b6aa887cab4117ecf39959bdcc8f83732a603cd7325b297f1394c69",
       "executable": false
     },
     {
@@ -11247,7 +11247,7 @@
     },
     {
       "path": "site/lib/companion-fitter.js",
-      "sha256": "9f2c9d7bf94a4ae2669d5c2bdaccfe8a18566751e61bfce204801a0ab44a1cce",
+      "sha256": "d1e6e9cc230e6a895cbf24c753b4d25bb89caa41abdcaf9491c6a46967f46838",
       "executable": false
     },
     {
@@ -11427,12 +11427,12 @@
     },
     {
       "path": "site/lib/fitter-settings.ts",
-      "sha256": "b6abef76e2ebf7ee14be1b10ad786ae93505c8c9b4c63df303dca2ab6d62815d",
+      "sha256": "d462ca0a3c0b6a33c8329aa448b30ad62131f97bdc206aab173603c5c8d116ec",
       "executable": false
     },
     {
       "path": "site/lib/generated-eq-comparison.ts",
-      "sha256": "1800f2d50cd85c5b4588004a2ec377a3c2c245236944e4cb2a14a73f5bc17c03",
+      "sha256": "0d94b5374b437dd51cd1c2edaa78f650ed85c35468481a55b96360c07fcd11cd",
       "executable": false
     },
     {
@@ -11787,7 +11787,7 @@
     },
     {
       "path": "site/lib/release-history.ts",
-      "sha256": "633a856530c27dfc5be3169daee34e8912085b0da34e0188184fe46b8c51e4bf",
+      "sha256": "40c1122090f48508edca4af069d082c647a385b11d5a0f8c9a8de61a928483cd",
       "executable": false
     },
     {
@@ -11862,12 +11862,12 @@
     },
     {
       "path": "site/lib/share-pages.d.mts",
-      "sha256": "35f154d46128ea71c6ce77dbd48d14bcff32a924bae04f0caa2a6c1c3aa54d8d",
+      "sha256": "a09a70df0c36cbacc26eea2fbb24bfdb216bf33f5c4ec1bb798c57eb7b33e6ac",
       "executable": false
     },
     {
       "path": "site/lib/share-pages.mjs",
-      "sha256": "1c75c163baa2a3cf2c5be189b173037072defdd8649b22e0780d5979b0d146c6",
+      "sha256": "e3e99a2638eff0739d7f010f5fa2133c78fc1a4adcaf52978b96e38476665edd",
       "executable": false
     },
     {
@@ -12002,12 +12002,12 @@
     },
     {
       "path": "site/lib/use-fitter-settings.ts",
-      "sha256": "4a487ececf66e33f581bbafe4516c47e38602e8389d7da19f1329efc69cd1193",
+      "sha256": "1d41a8db22263389d0ebcf3cb7288fa6ead583b0d469a76cc350166a4bd8c4b7",
       "executable": false
     },
     {
       "path": "site/lib/use-generated-eq-results.ts",
-      "sha256": "bb3b2a65450a99c9f8e57a54428036ed579f538147ffb736d4492ae68f165e4d",
+      "sha256": "d35e80650005bc0b0400668fb22941e28ed5c97888309f17b121fe622bfdf5e8",
       "executable": false
     },
     {
