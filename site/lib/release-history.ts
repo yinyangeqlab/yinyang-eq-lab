@@ -824,6 +824,7 @@ export const candidateChanges = [
   "Shootout EQ results score every fit at its best overall level, so a level difference no longer counts as a mismatch.",
   "Every AutoEQ fitter now offers 5 bands, for EQ apps and devices with few filters. All-Band Fit, Preset Frequencies and Sequential Fit have their own 5-band versions.",
   "The EQ fitter benchmark adds a 5-band ranking, ranks Squig Live and MEOW with every other fitter, and explains what MEOW is.",
+  "The headphone catalog benchmark grows from 7,605 to 20,365 measurement–target pairs with measurements from PEQdB Studio. Search it by headphone, IEM or source.",
   "Research rankings load faster when filters share the same votes. Scores, ties and uncertainty ranges use the same rules as before.",
 ] as const;
 

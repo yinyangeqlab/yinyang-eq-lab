@@ -60,15 +60,12 @@ export default function EqCatalogBenchmark() {
     return ()=>request.abort();
   },[open,version]);
 
+  const searchable = useMemo(()=>index.status==="ready"
+    ? index.data.entries.map(entry=>({entry,text:searchText(entry.name+" "+entry.source+" "+(entry.rig??""))})) : [],[index]);
   const matches = useMemo(()=>{
-    if (index.status!=="ready") return [];
     const words = deferred.split(/\s+/).filter(Boolean);
-    return index.data.entries.filter(entry=>{
-      if (type!=="all" && entry.type!==type) return false;
-      const text = searchText(entry.name+" "+entry.source+" "+(entry.rig??""));
-      return words.every(word=>text.includes(word));
-    });
-  },[index,deferred,type]);
+    return searchable.filter(({entry,text})=>(type==="all" || entry.type===type) && words.every(word=>text.includes(word))).map(({entry})=>entry);
+  },[searchable,deferred,type]);
 
   useEffect(()=>{
     if (!active || active.state==="pending" || active.state==="failed") return;

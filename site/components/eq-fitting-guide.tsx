@@ -1,5 +1,5 @@
 import { Link2 } from "lucide-react";
-import EqFitterRankings from "@/components/eq-fitter-rankings";
+import EqFitterRankings, { EqStudioSample } from "@/components/eq-fitter-rankings";
 import EqCatalogBenchmark from "@/components/eq-catalog-benchmark";
 import snapshot from "@/data/eq-fitter-rankings.json";
 import androidCatalog from "@/data/squig-live-vs-meow.json";
@@ -34,7 +34,7 @@ function AndroidCatalogComparison() {
       <li><strong>MEOW</strong> stands for Measurement, Equalization &amp; Optimization Wizard. It plays a sweep through your headphones, records it with a microphone, and fits an EQ to that recording.</li>
     </ul>
     <p><strong>Why we compare them.</strong> Both finish with the same job as every other tool here: they take a measured curve and a target, then choose the filters. We ran that step from the app’s source code on the same curves, so both have a place in the <a href="#benchmark">main ranking</a>. We didn’t test MEOW’s microphone recording.</p>
-    <p>We also ran both on {androidPairCount} headphone and IEM measurement–target pairs, rebuilt from checksum-verified source curves.</p>
+    <p>We also ran both on {androidPairCount} headphone and IEM measurement–target pairs, including the 12,760 from PEQdB Studio.</p>
     <p><strong>MEOW had lower median error across the full range at every cap. Squig Live had lower median error from 30 Hz to 6 kHz at every cap.</strong></p>
     <p><strong>Fitting ranges.</strong> Squig Live optimized over 30 Hz–6 kHz. MEOW optimized over 20 Hz–20 kHz. Both used their default match ranges at each filter cap.</p>
     <p><strong>Scoring windows.</strong> We scored each preset in both windows at 48 kHz, removing the average level offset separately in each window. The tables show median RMS error in dB. Lower is closer to the target.</p>
@@ -80,12 +80,15 @@ export default function EqFittingGuide() {
     <p><a href="/eq-fitting/eq-fitter-web-scores.csv">Download per-case scores (CSV)</a></p>
 
     <SectionHeading id="catalog-results" title="Results across the headphone catalog" />
-    <p>The catalog benchmark covers 7,605 measurement–target pairs. At 20 bands, 45 PEQdB Smoothed fits used a fallback, leaving 7,560 pairs for direct comparison. All-Band Fit had lower RMS error on every matched pair and equal or lower peak boost on 4,685 pairs (62%).</p>
-    <p>At 5 bands, All-Band Fit had lower RMS error than Preset Frequencies on every pair, PEQdB Smoothed on 7,589 of 7,598, PEQdB Unsmoothed on 7,291 of 7,597 (96%) and Sequential Fit on 5,930 of 7,605 (78%). These counts leave out PEQdB fits that used a fallback.</p>
-    <p><strong>When are more bands worth it?</strong> Going from 5 to 10 bands reduced All-Band Fit’s RMS by a median of 0.38 dB. Increasing it from 20 to 30 bands reduced RMS by a median of 0.033 dB. The reduction reached 0.15 dB in 406 of 7,605 cases (5.3%). Higher band limits take longer to generate. Use your device’s limit and check whether the extra filters correct features that repeat when you reseat your headphones.</p>
+    <p>The catalog benchmark covers 20,365 measurement–target pairs: the original 7,605 plus 12,760 from <a href="https://peqdb.com/studio/">PEQdB Studio</a> that weren’t already in the catalog. PEQdB Studio doesn’t list the measurement rig, so those pairs use the Harman target for their headphone type. That compares the fitters fairly, but the target may not suit the rig.</p>
+    <p>At 20 bands, 89 PEQdB Smoothed fits used a fallback, leaving 20,276 pairs for direct comparison. All-Band Fit had lower RMS error on every matched pair and equal or lower peak boost on 12,168 pairs (60%).</p>
+    <p>At 5 bands, All-Band Fit had lower RMS error than Preset Frequencies on all but one pair, PEQdB Smoothed on 20,329 of 20,351, PEQdB Unsmoothed on 19,716 of 20,348 (97%) and Sequential Fit on 16,034 of 20,365 (79%). These counts leave out PEQdB fits that used a fallback.</p>
+    <p><strong>When are more bands worth it?</strong> Going from 5 to 10 bands reduced All-Band Fit’s RMS by a median of 0.37 dB. Increasing it from 20 to 30 bands reduced RMS by a median of 0.024 dB. The reduction reached 0.15 dB in 558 of 20,365 cases (2.7%). Higher band limits take longer to generate. Use your device’s limit and check whether the extra filters correct features that repeat when you reseat your headphones.</p>
+    <p><strong>How do other tools compare on more headphones?</strong> We ran 11 setups from eight other web tools on 600 randomly chosen PEQdB Studio measurements. At 5 bands, All-Band Fit had the lowest median on all eight error measures. At 10 bands, it had the lowest on six. modernGraphTool Treble-safe came closer in the bass and from 30 Hz to 6 kHz. Several setups used less peak boost than All-Band Fit.</p>
+    <EqStudioSample />
     <details className="fitter-coverage catalog-case">
       <summary>Adaptive low-boost prototype results</summary>
-      <p>The prototype estimates a boost target from each curve. We compared it with PEQdB Smoothed using the same 7,560 pairs at 20 bands and 48 kHz.</p>
+      <p>The prototype estimates a boost target from each curve. We compared it with PEQdB Smoothed on 7,560 pairs from the original catalog, at 20 bands and 48 kHz. It hasn’t been run on the PEQdB Studio pairs.</p>
       <table className="fitter-score-table">
         <caption>Median scores in dB. Level-matched peak includes the gain needed to align the fitted curve with its target.</caption>
         <thead><tr><th scope="col">Fitter</th><th scope="col">RMS error</th><th scope="col">Level-matched peak</th></tr></thead>

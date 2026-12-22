@@ -86,6 +86,17 @@ for (const bands of [5, 10, 15, 20, 30]) for (const fitter of ['Loundess PEQ Squ
 }
 assert.ok(rankings.scores.every(row => row.cases === rankings.fixtureCount), 'Every ranked median uses all seven pairs');
 
+const sample = json('site/data/eq-fitter-studio-sample.json');
+const sampled = bands => sample.scores.filter(row => row.budget === bands);
+const sampleBest = (bands, key) => sampled(bands).toSorted((a, b) => a.medians[key] - b.medians[key])[0].fitter;
+const others = sampled(10).filter(row => row.tool !== 'YinYang EQ');
+assert.deepEqual([sample.pairs, others.length, new Set(others.map(row => row.tool)).size, sampled(5).length, sampled(10).length], [600, 11, 8, 16, 16]);
+for (const key of measures) {
+  assert.equal(sampleBest(5, key), 'YinYang Joint Fit 5');
+  assert.equal(sampleBest(10, key), key === bass || key === narrow ? 'modernGraphTool Treble-safe' : 'YinYang Joint Fit 10');
+}
+for (const bands of [5, 10]) assert.ok(sampled(bands).filter(row => row.medians.peak_combined_boost_db < sampled(bands).find(row => row.fitter === `YinYang Joint Fit ${bands}`).medians.peak_combined_boost_db).length > 3);
+
 const android = json('site/data/squig-live-vs-meow.json');
 const [head, ...rows] = read('public/eq-fitting/squig-live-vs-meow-scores.csv').trim().split(/\r?\n/).map(line => line.split(','));
 assert.equal(rows.length, android.pairs * 5);
@@ -102,21 +113,34 @@ for (const [cap, { ranges }] of Object.entries(android.by_filter_cap)) {
 
 const catalog = 'public/eq-fitting/catalog-v1/cases/';
 const cases = Object.assign({}, ...readdirSync(catalog).map(name => json(catalog + name)));
-assert.equal(Object.keys(cases).length, 7605);
+assert.equal(Object.keys(cases).length, 20365);
+const { entries, count: listed, tested } = json('public/eq-fitting/catalog-v1/index.json');
+assert.deepEqual([listed, tested, new Set(entries.map(entry => entry.id)).size], [20365, 20365, 20365]);
+assert.ok(entries.every(entry => cases[entry.id]), 'Every listed case has scores');
+const studio = new Set(entries.filter(entry => entry.source.endsWith('PEQdB Studio')).map(entry => entry.id));
+assert.equal(studio.size, 12760);
+assert.ok(entries.every(({ id, rig, type, target }) => !studio.has(id) || (rig === null && target === (type === 'ie' ? 'Harman in-ear 2019' : 'Harman over-ear 2018'))), 'PEQdB Studio does not list rigs, so its cases use the target for the headphone type');
+assert.equal(rows.filter(row => studio.has(row[0])).length, 12760 * 5);
 for (const { fits, failures } of Object.values(cases)) for (const bands of [5, 10, 15, 20, 30]) {
   assert.deepEqual([...fits, ...failures].filter(row => row.bands === bands).map(row => row.method).sort(), ['joint', 'peqdb', 'peqdb-smoothed', 'precise', 'standard']);
 }
 const page = read('site/components/eq-fitting-guide.tsx');
 const count = value => value.toLocaleString('en-US');
 const direct = ({ fits }, method, bands) => fits.find(row => row.method === method && row.bands === bands && !row.fallbackReason);
-const matched = method => Object.values(cases).map(row => [direct(row, 'joint', 5), direct(row, method, 5)]).filter(([joint, other]) => joint && other);
+const matched = (method, bands = 5) => Object.values(cases).map(row => [direct(row, 'joint', bands), direct(row, method, bands)]).filter(([joint, other]) => joint && other);
 const lower = pairs => pairs.filter(([joint, other]) => joint.shapeRms < other.shapeRms).length;
-assert.equal(lower(matched('standard')), 7605);
+assert.deepEqual([lower(matched('standard')), matched('standard').length], [20364, 20365], 'The page says all but one pair');
 for (const method of ['peqdb-smoothed', 'peqdb', 'precise']) {
   assert.ok(page.includes(`${count(lower(matched(method)))} of ${count(matched(method).length)}`), `The page states the ${method} catalog result`);
 }
 const saved = Object.values(cases).map(row => direct(row, 'joint', 5).shapeRms - direct(row, 'joint', 10).shapeRms);
 assert.ok(page.includes(`Going from 5 to 10 bands reduced All-Band Fit’s RMS by a median of ${median(saved).toFixed(2)} dB`));
-const partial = new Set(json('public/eq-fitting/catalog-v1/index.json').entries.filter(entry => entry.state === 'partial').map(entry => entry.id));
+const smoothed = matched('peqdb-smoothed', 20), noLouder = smoothed.filter(([joint, other]) => joint.peakBoost <= other.peakBoost).length;
+assert.equal(lower(smoothed), smoothed.length, 'The page says every matched pair at 20 bands');
+assert.ok(page.includes(`${20365 - smoothed.length} PEQdB Smoothed fits used a fallback, leaving ${count(smoothed.length)} pairs`));
+assert.ok(page.includes(`peak boost on ${count(noLouder)} pairs (${Math.round(100 * noLouder / smoothed.length)}%)`));
+const extra = Object.values(cases).map(row => direct(row, 'joint', 20).shapeRms - direct(row, 'joint', 30).shapeRms), worth = extra.filter(value => value >= .15).length;
+assert.ok(page.includes(`from 20 to 30 bands reduced RMS by a median of ${median(extra).toFixed(3)} dB. The reduction reached 0.15 dB in ${count(worth)} of 20,365 cases (${(100 * worth / 20365).toFixed(1)}%)`));
+const partial = new Set(entries.filter(entry => entry.state === 'partial').map(entry => entry.id));
 assert.ok(Object.entries(cases).every(([id, { fits, failures }]) => partial.has(id) === (failures.length > 0 || fits.some(row => row.fallbackReason))), 'Cases with a fallback are labeled partial');
 console.log('PASS five-band fits, published rankings, Android comparison and catalog coverage.');

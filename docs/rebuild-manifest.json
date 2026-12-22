@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "6946b6a01b141a85090d9f142ab6c4e141254091",
+  "baseRevision": "f6195e0f0732afc4a3305bbb846012d622df1607",
   "recordedLiveUpdate": 281,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
@@ -4612,1287 +4612,1287 @@
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/00.json",
-      "sha256": "a45ff66fa7778f52fb91ff8a01a4c5e29baab718c9243978883982878e19e90e",
+      "sha256": "845bf101e857d581e2a7c2b8bb906ed8a613ecfeab6650525b375cc75c5c6ae1",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/01.json",
-      "sha256": "155ad637099416aa2f1a7b1c21ed9a8951c782c207a4da1318eb2523fceac0ad",
+      "sha256": "6e0dcdad8147e54404d1a6b8945ca0effb6c7715354559e147d46e995676c0ee",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/02.json",
-      "sha256": "c45ddda12b2d1572b80763db936849034ea4ca34ebfa7f375874ea72e00fa2c2",
+      "sha256": "baacd48dcf055de613deda93df7ebe2962e87d3d02b4fbaa6bd10653b1f471d1",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/03.json",
-      "sha256": "47abf9dece15f2ec81493d9202659c1db6cd15d689900b06b0673d3baeecd3d5",
+      "sha256": "a7ae938a399b0adf2d5709055b0e69d16c5f3d35655290fea38f7648f2aa4f43",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/04.json",
-      "sha256": "96948a356218a8304856cc436645e0f535e49ab289c86699a597495f3a737d59",
+      "sha256": "6ac86f8544889aa086890b725c2b07348f4c5350ef0ea23bc111b5c56bf76510",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/05.json",
-      "sha256": "f5393bb7a16f6eef130e6d23e6d6e418e0bca19371182424a80a55b9af01660e",
+      "sha256": "643285ebe8a9d7d812ebd48f16ff06d1e8fb3ce32a8bfc31cfe692818e9e3845",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/06.json",
-      "sha256": "83fe8a9316df0879116947a6d96288872312adc8bff735f971fe780cd5eeae53",
+      "sha256": "8add39d6768e0342bae8279ee8aa108e4f49545b31f3228a3ba19d63c65ebb8e",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/07.json",
-      "sha256": "e11dc5498859fe4e282b41c0158a8eb87266f58c71809af4629850f2c6f1c259",
+      "sha256": "5ae0c2640023ec0e1f5ca795470040735685ff39c4ada2ae4687392a06a5a96a",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/08.json",
-      "sha256": "6ac01f33f5c285dbcfb2792ed703c2a4a661a458e4fb67e67ffd2817de98344c",
+      "sha256": "5732129964fc7e2b97e35e40b0db4b42822d74944c311c16226a657de62127d5",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/09.json",
-      "sha256": "5f3b7df61b61b0a9f50c8d3c6151ef3b7778fd07d30de72d74770777501e07a7",
+      "sha256": "6627cf7a6d594f05ae684d5c03f77f31254fbf0cf8b750da7d8e0f519eb78540",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/0a.json",
-      "sha256": "33d07909238abeef9e447155c5eb19208dc9b6f333e5f2720f1215cbb3a282d4",
+      "sha256": "2e5c0779c162f4ec5f608a4175e304951ab0d289f395e83f9a29bd2339c98da5",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/0b.json",
-      "sha256": "2994004b4a90fc558785c6f181710a7b54156dd2bdf08d4b77d215e48bdbe655",
+      "sha256": "c7050d00775b831d083301ebaf60227255b9283dd924c3d8dfe20b63c4cc0239",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/0c.json",
-      "sha256": "f44db434e99797fa8f0e821a1bdc52fb5e17c2b8d73defab68aab3a7c7bc6a68",
+      "sha256": "886f4eb027100da6e84d9231a0ff766b7ed0db5efa00b1d890d50db35cdb1136",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/0d.json",
-      "sha256": "3ecec268bbe8d4a08a8d3c5048532471134b72958009042917fc459225deec5e",
+      "sha256": "26d3a3af7838a3efb02b1e0a5afaf61dad09170966457625f798ee8346231319",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/0e.json",
-      "sha256": "1b2f3513d915def5fbb9d6f09ea8f8c28994ac63c6c769b2e1ef03f90085406a",
+      "sha256": "01f7bd1e760c54970c6eea93fe26d2069da0d0b0b19fb8bc28c03dcae0d5ef3f",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/0f.json",
-      "sha256": "e647d062725f76554a3c7c573b6d38ad841affbeff3a3e825f29a87d7fcbaaca",
+      "sha256": "823309edc082d6e8dee687339581a0515b02825877d82f685b5ce4ac90e8a2d0",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/10.json",
-      "sha256": "43d6a82533af3672a473f9eea3b29751b50e8e5b5b9949713cf8539b0460662c",
+      "sha256": "12cd03a937b2f3cb7b604557f2dabb7447e9e9e9a9f28222c76fb3f6a735989e",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/11.json",
-      "sha256": "8a7ac7782cd5a62c2cfe4e1c28715335b987cdb900604053d081bff5fc550c1c",
+      "sha256": "b2b161ebbdb5405bea8ee5c80ea7701c1ed45e09c30fbc6e27827bd1388f2f65",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/12.json",
-      "sha256": "a0acd2c9ce6188506c0c325f0cc4c75ac2b30089c480b078017717f10a2d4ca8",
+      "sha256": "dbfe1140531ba47596fef66fc49069450f41e43ccd8ccc21407cef0987dffb40",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/13.json",
-      "sha256": "30e734abd8fac05ca34541f17f806f900cd926b14ba74517ee2fdf42372e49c7",
+      "sha256": "e2ed09e43ee2000711187aeceb7781cdb3923c6e3ee9fd21221df8c6833dc54a",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/14.json",
-      "sha256": "847703f1056d48cc990d59d01c99b935808a7348e3d51e37b7e54ae6c8b26c27",
+      "sha256": "7326cdaff1c4f1a90845c6880eee6a0e3007ff5aff327dae83575fe0bc79287c",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/15.json",
-      "sha256": "ada573d2e375c9e1e3a689687a7d4b52407372b0b5bfd4de94434a1e35275929",
+      "sha256": "63bb4009774df150f5f78828d6d34a5240fc483d9e8aa180e6e7f740527c8d07",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/16.json",
-      "sha256": "4d828e2815b0f5a9107cc670ed2fc7bfeb4a544df0b73be708e8627e89edaa77",
+      "sha256": "bf838025161064f845ab6848e1a4edea56a3072b8e605f2e0eb3b897a34aa001",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/17.json",
-      "sha256": "745b2cfc4066b5acab91e56db1a2269661ca0b6413658c8190a60e515d95e2d3",
+      "sha256": "7bb1af98ab66259558a45c23f0b60025ecb52dde502f115a2577053301dd001d",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/18.json",
-      "sha256": "e3da1e26654425dd76ab40988920229ac8a2a42e0969d965d9881bd2ac29d0ce",
+      "sha256": "646b8ffec10cd5707cb2717bda77bc62b2c2a4bae8034aa3c93a909c4799ae04",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/19.json",
-      "sha256": "1e588a84414f3a077eae2905fd4d956addf299fa7fa6bc132e81e656e33b9c90",
+      "sha256": "e2dc32602cc07ede0a44a5f0d92889407eb8e834843d0e386cf79da5460ec819",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/1a.json",
-      "sha256": "6e5fe2674b76ad7e139c3e5ae0f7699e4deaca97daa2799e813ea96b242c2127",
+      "sha256": "a72b9672eb43cb0323ce79eb7dd6ff8600d8e1b05cf403b674a9fb92160504c1",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/1b.json",
-      "sha256": "943b53670fc1e18bd908b547eedc060592b7f05c90c961a247560815c27ad407",
+      "sha256": "d8bc37dba8b1f330d9bf67c59af7c5289929a0b94272b924762047633c58bfeb",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/1c.json",
-      "sha256": "c1cea88fdc41133e520eebb039f6afa124eec42b111f8171fbc6e557d59c4f15",
+      "sha256": "960bd24fd7ab354a22c2167792a1e6501a318c6e3787539acb88490f374112cb",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/1d.json",
-      "sha256": "5940430bd7e7aedf73f4fc7dfd317482fcaf73c6186c799a169974028fc50a38",
+      "sha256": "e51f4a018a57522b2f1fe9b8a58a9c11b4371f6fb3a4f5079986b9b8e14fcdaf",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/1e.json",
-      "sha256": "76dd9b015c1708d5335ab6e16ff13888500b3ddf3e29491d548bf9554fd74eb9",
+      "sha256": "f1f160be2ae4f5ea3ad7a25946659d40f460aa1823b75d5780a46781e900901f",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/1f.json",
-      "sha256": "517c1215ee4b6b383aef6a3207d91a817e65a991eabae1fd60ab25aaa05bea35",
+      "sha256": "87a8f3a4ceefad694ab580c92f82e7a3cbf709b1f081a5f6ee170417b800caf7",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/20.json",
-      "sha256": "f94e4669b6ac894d180dabeec45a7c6353049ec86ed25e853b83690211e02708",
+      "sha256": "3e51d419ae4186c76102274f96e4b6446f539bb8db7a0b39e21429c67cba9cc4",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/21.json",
-      "sha256": "456572ca16f693eb6be1c92cf9da6b3f3d9937b53285679101ddfbb891234e27",
+      "sha256": "28db5ad2a124e8e37d58252eeb9443ed0e7ed42f3b4c7012ccac58cef7ccd7cf",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/22.json",
-      "sha256": "ba619d0c47935b0a04f5d4581a51f575ac47d6b205ce89b59e03c27dc2ea1a6b",
+      "sha256": "3d3e4231fb41027bd8b8795d7f51da939752cb1fe01d9f9f3804426e61c14c38",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/23.json",
-      "sha256": "061c7bcfbaba3cc4e30eeadec0f7da50b9fc1626026b5c5b8adcc19d07120106",
+      "sha256": "a55308f78a4a1220960dcd411e63e60a869b9713579160654dc39f2a534ccc58",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/24.json",
-      "sha256": "5026bec885d83d82ebdeb27fc4577dfe45bdd23dd7dd596ef14afef34c40e458",
+      "sha256": "e6ec42e500446d0d50b6f57aaa22cc735f41c4699a974999130a98c5f62fce28",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/25.json",
-      "sha256": "966c29bec7c6c07f6c760afda5c1ff8899254def7a99e618851275db15694521",
+      "sha256": "8d02d7a19dfa27aaa01c21702212d9f6a1226523967e7992abbd70348617371b",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/26.json",
-      "sha256": "1f085dea16e94c2c6f269fad41b739358e34080f0eaf4bb5f28e860b76585760",
+      "sha256": "c5cfef5ccc4198db3599eaafeb98df41a9db0814369848803e4cfe4e327d882b",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/27.json",
-      "sha256": "290a4499dd0131cc3867c7e17a129ca85aedbf7d70861fd3b6896cbfb20797eb",
+      "sha256": "ef0711bcbc6689a660947f8063c70485b75bd03b3295cbe2e251fb7564a37e39",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/28.json",
-      "sha256": "d5f0ed751653ab6e6bb7d1638cd023882388626a5ca38f9fa3024d247ef0380d",
+      "sha256": "1f8f01b517673ae0b1624f291fd0fb6b5bc3d288b030e27bfc958971660ba1e0",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/29.json",
-      "sha256": "982ed23f266e10a80be38d2e4720b5c9f334a10158c5e45c733235ffd8104092",
+      "sha256": "16639444065ca0a5ec80afac046298a0c3a1c518f99ae81c760382eca21c0714",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/2a.json",
-      "sha256": "ec4931628cec5d68ee0e571ae843d4d5d6ccbbb693ad792e78e6d1abdc737c04",
+      "sha256": "7381acce968cd1ebc567b4bac9beccf97213f8fbc2780a736939683eb51c5303",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/2b.json",
-      "sha256": "083d5cc6db721335ac1a135355da283723f35c1464e36a99e3baf46f269dc2c4",
+      "sha256": "e3ae802ebf83b304f613b194c13bdc6381f475f6740be108f6d46496329a1d9c",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/2c.json",
-      "sha256": "1e4be24f684a8949f3d8d55d518e7a02cbb2c5ebc5fc6042e18254330a6f73c2",
+      "sha256": "8d02abc0244cd89c4763a4919611edfb854b1c1f1d30b4830970c5990441eed1",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/2d.json",
-      "sha256": "0cc4224e9f8999bdbaceae95490d0c2e66df40cf4a1059c9e9dc06103da5cde7",
+      "sha256": "6b7de71e13b93286e960db7becaa5e2758cec0b29589172fb68da4382960a24a",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/2e.json",
-      "sha256": "5bd987deec7c47a1754c8feab765acfec26c5efcbb34a58b9083c1947e20e4f5",
+      "sha256": "8fa32d37c8877903a6541f4ee3e4f349b96c51337df002aa655039aec38b133b",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/2f.json",
-      "sha256": "e363dca6b78eb917a1b71e43ea1889d1ae3c9d33d5eca04525ac8240bcbdaef5",
+      "sha256": "93bd2080b5e5160020c546bb016417e4fb7fc5607a9f074b81178ba76bded5d1",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/30.json",
-      "sha256": "37d067d1917c6d63daab184acb00979959d9d958f55ecf008aed274549ed14c4",
+      "sha256": "ebd275f443947f31bd6cef66024ecc2eb00ca72768f82fdf8e43297949cc991d",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/31.json",
-      "sha256": "32ec0ed5a421c66f3248b4246e1fd161a133f54381bd4e201da987d3bf56b67d",
+      "sha256": "f091c8c88992631d34627a302c23b9a2da6e2f6faba8cd9787002eba52f10d87",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/32.json",
-      "sha256": "2d46ad7bd0d6115f5815d2cf2041ff924cf7582aaa92e8f11b899ec0bc168ece",
+      "sha256": "3d0d217ebaf2f29c33377be4713f2940ae06675b6fe0225b9c87a1c2305fd389",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/33.json",
-      "sha256": "4515e13cbd4dd80e35099b81ba5ca7215e3f82eff196f6ab26c7e1630805e3bd",
+      "sha256": "a42df4e3d23c4883298b735c475f4383db8277333e913e94bc6e66f08fd6fd44",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/34.json",
-      "sha256": "384ed41719194130ee62a617e016bcd69062ca94aeb35ef2951c19638159d068",
+      "sha256": "b7c63583dbbf6e14e3b9bdfec4ba6094648550abfc26f64f4a962057617f6ba6",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/35.json",
-      "sha256": "bc4910ef93555f1a194b235b87d842da2127e6d1eddffbb6f9a771da712f6d5e",
+      "sha256": "fa9f1632fed5f0622d51af9f1a2b525b411574768d13902e3ed9da22d188e72c",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/36.json",
-      "sha256": "93e0d1236a94661c6e6f85dc0de123287810bcdd4267f5d91cb72a3e3a8b2b54",
+      "sha256": "6d44bdf2b51213abbe5a82c9bd132659612d4ea415bd6a17985d5c592f3574d3",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/37.json",
-      "sha256": "15c8c68710512bf58319ffb4b96498e2f8459c5082e2894957f0eadda2fa2b0d",
+      "sha256": "3b26db3926ee910426268a6bf343a94c8db1e645326e981ea9587ce440254785",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/38.json",
-      "sha256": "891f6c663b01c225a764d9bddf3036ecddb23875d1eeb50197bfbc392d3ac22d",
+      "sha256": "b46920f6121da475662452304977b1276ae14cd877d400fb5944010cdc96d0cb",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/39.json",
-      "sha256": "0f99912d09a3519e25b9ca6fc679fb80d41007dd50ca5ab1ee77305bf72c91bd",
+      "sha256": "de417aacc5d48c780ce6ad09df07264660cc29364b35779c417263e228cf0847",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/3a.json",
-      "sha256": "5e50101cd28efc1759bd36479da04e3d8627c76fea38841e7ff998c264f94761",
+      "sha256": "47cabe75db09891b8161a0940087ba94ca6a2dadaf23e3783eb63ab489ea0d2a",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/3b.json",
-      "sha256": "96dbb4f503eb0efc5f6e9b798a3468722319bb5409131b904286ebacd24915e6",
+      "sha256": "5e68a755498c66ee9dbbfdc143a95e10403cfd3f33d79396fb8b3f48f34461cb",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/3c.json",
-      "sha256": "b731ceb9ac0fd01f5e454ff4179c0a22f95b9bdc1baf3b6b6347538e7902b7bb",
+      "sha256": "852c969c359f246a8af62fe9318ad45406c3234173cb63422cba4a84ded81e77",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/3d.json",
-      "sha256": "b01faaa2f334d2911c7c2a911e6bda663f121445c26567cff0036f2f9129b823",
+      "sha256": "d9028da668e192b94d8c1a2aebc8de8650a1514c427bc62a7cd2d9943211836e",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/3e.json",
-      "sha256": "e5899a3e9484027bdace95ad05bfb9c8288295eb0aa6183c71b384e8b2a16d2f",
+      "sha256": "4d730ed1eb162cd19fee353f9fa91c572de13bbac74324685a2f7aeecd1f4b6b",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/3f.json",
-      "sha256": "eeb4465eda149a79d1729f49c224957b28369b0d135c1b0aa832db95f3d28946",
+      "sha256": "b9daffd08ea56f153c6db0180dd9ce2e51a8ffd189995a98958c0490da76b200",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/40.json",
-      "sha256": "0a1eef1eb56841d9cad638d1f1650ac729fe0f2dd3b35f1db9c013e48ac498f9",
+      "sha256": "47dfb082dd01967271323aaa865a23b640d2456961b0b663ac85fa1536ec815d",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/41.json",
-      "sha256": "3bf5c327d76640f3c7682141e466b21f245c9a60dbd4403c3fc0480d8c3e6399",
+      "sha256": "78f75b377bdc889b83029859d512142e0f30bf9b5d29d6f133a2b0e2ddc1d115",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/42.json",
-      "sha256": "45f071ffef203085de303febd4d1b4de85001f70b9f530b8a54cb824ed9c721d",
+      "sha256": "f66f27c9fddb25f517c70f9dac7b073eb66bfdfcf1c3e03188f924ea6bed9899",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/43.json",
-      "sha256": "209def5c30807b822a7d28a537a179290903574b0d6738c61e6789c9dae49ed5",
+      "sha256": "399cf53c43e519f631bddf160196bdd07e7d4df7ebec6e6cb84278a5be2542d4",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/44.json",
-      "sha256": "3741aff4c54a743630f796ef05e48a63e4d95e31d0a0ae55a4a378b3a841d6e5",
+      "sha256": "4ea4eb178fb961f8a4e8bf37f849b6fcdb6ae07c102f6510da970a8cec85bc07",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/45.json",
-      "sha256": "32469eb5d76cd58b8d1a86799c77afd73a4e4081a11662c0f00258e192809ba8",
+      "sha256": "cf886f3a900f04b3954aec8b55150e1190d5295e7509f8b856d00d6e206542a1",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/46.json",
-      "sha256": "8c5439e065f2634c714f1626c85e301a1c93fc57c2a1b89115a71f9400fa734a",
+      "sha256": "f164145148a767ae0e623bd45a589f510d2e8b292ea709acd8f39febb50de5aa",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/47.json",
-      "sha256": "565d7da4e4c0cde930c6474f0d2d0ecf0b02e934614823ed6aeb9d92002710e4",
+      "sha256": "ff28e81b800533274f758cac395705a9ad7b1377853488fda4958635bc9b9456",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/48.json",
-      "sha256": "0514071465ab5d6dae78a3d20e2b07184db8ab5c984604975ce0aade6675193e",
+      "sha256": "27603f3c9d2ac467c6fdbce015d706c195b8dd642e2a25b0a50036d6869c186f",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/49.json",
-      "sha256": "0b026068c7a66b1ee83628c1add70ed1aa40cc98bab0ac3c301fe079bc06a419",
+      "sha256": "b632acd6ce6d2d29c0ddaec6a2a620de84c7ea48d2513a83053f081bdb627586",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/4a.json",
-      "sha256": "95189faddde4dac12287f840c9ee49bb36c9896290aa401a1a8863c4247fcb2e",
+      "sha256": "b88dced7c65f17391ca1d9717458413deebcc829a03bece737443e0a4019f189",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/4b.json",
-      "sha256": "c1348a9dfc5cb0a2db7e939acd50c162ed4cb023375ccadeffdef8d7291ea2a6",
+      "sha256": "43b610bce7d22d7bbeb0a509f29b9a8ed4521e1aa1f57ab913919c6a92da93d6",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/4c.json",
-      "sha256": "14f5aaa5482c00b15c44b736d387a0303ae3af87953303adab26503c77d86278",
+      "sha256": "155faaee996d1013655d3376c349f996db8074feb1cd2d8d8312869dc3976468",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/4d.json",
-      "sha256": "e9fc45095f2fedd9addcfd3e177f433ac8802644212a0ae3f3d2d9d8ae4b02f2",
+      "sha256": "c8e948d263275f6ab27769671f4fe54c02b520c7bc4586e5cf7b0115bf0abae6",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/4e.json",
-      "sha256": "3bf407e0b8ec0eee2c0b9e5c29e502d24d7ab804cb696c09e61579c08fa57910",
+      "sha256": "4c1f8ca703837016bf0fb60cad88cc51cea6cdb6781509d348e3f4685a640a69",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/4f.json",
-      "sha256": "93223916e61f224eab8eab01b00439eaf2625dbb1b7266cb1590fde7f5a9ded4",
+      "sha256": "d9cc12e4c441e6bee41d49a0c0db143a2547644cd1bc67b6ff251084aa175edf",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/50.json",
-      "sha256": "501750beb18577845d4c06e35114281318a9243a3c04d198156090597f274570",
+      "sha256": "03f496055e66de35f7c04a4e19eb7c8991faea0dfb457fbae1da2019b2064b5c",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/51.json",
-      "sha256": "31e7f37893d6dbe47b4f383596e7688c6dce59779b5e69fe86fe98088a12c342",
+      "sha256": "3b691b297ce6233d30bc8d75a38e2ea9abc2beb095a2ae489015a8efef0ac88a",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/52.json",
-      "sha256": "d3f1c7a12a1fb2d347b196095963f4d6177e50621ccdb02a4d313154636c206e",
+      "sha256": "2c8173381e36a2b8c72dc22118c4a45a4789e0803fe1498a39849c16ac6750ed",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/53.json",
-      "sha256": "8419b7d686376a91beaa9e4abe0b053b296413d413639abf0dff0d891aa45d1f",
+      "sha256": "66d4d23a81665bfcd383eb8f5770082a1f9002c2e8a3d9bb911264065a5596de",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/54.json",
-      "sha256": "fe38d6afb3f954e45fbdd0b980d53014aa836b6cb93f2109c6183e97c5ddb17b",
+      "sha256": "681e6ea57df4873b2dbe71310e8d80244e54092e53c457519ffbbec2f00a5744",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/55.json",
-      "sha256": "705ad55468bb471e65e656cf4f9b4c10a80cd33c027e38866e69328f9ded7b4e",
+      "sha256": "1aaa48fda56eb56b458a44e6146e238f7d534fb672f5315fda184703893bc70e",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/56.json",
-      "sha256": "d7b54c7c86dc2e6389474d600117f75b9fb76cb8cf2a1e53927a253b0a9e8b5e",
+      "sha256": "51ce7c056494b5e7a068806bd0e6374c4690b29f52e0f2a4f812a28953ad6ff8",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/57.json",
-      "sha256": "b8cce7693691a3403c856aeb1e8f2942308a1032e4ffe8f9b5b23755841cb8c7",
+      "sha256": "9937ed06b2b4cf96898cad20689b543159d26d9a7ea6909f13cb880cbcd2957b",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/58.json",
-      "sha256": "25fa971591314e432cdf5d3a27c9322dc105a27173308aee665001c6264c3a92",
+      "sha256": "1834bbcb049aeac1dd270f3f3bdabf8810131e07b39973bad886f1e4045a669b",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/59.json",
-      "sha256": "726bb235386f8e3d70a2f6634c8c995212acc9bf60c87f685e7cb41505de6177",
+      "sha256": "28c386fb02a76fca494f0cf4e349ce8469dc1ef4c2976a21ce321a39d129fd45",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/5a.json",
-      "sha256": "e5781267a004e22d535a70c4cacaf22ff6f2e299fb747edb0ee05f09e8c10177",
+      "sha256": "9c882e72e6efa9b7d19f96f36dbaea899b02a79b79cfebca854e108a2f54beb2",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/5b.json",
-      "sha256": "c285777ccd5f944d0353b1630b95cff1a5dee8567264f6f0db445b48598c6899",
+      "sha256": "4afc258c8094bd6445910c9c0baf1e8ba52e61b397d8ce1de23e4a7293e040b1",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/5c.json",
-      "sha256": "86451ba5101a1c3791403488e24878e12d0c1a63404c75f2d13cfbcb292e7c1b",
+      "sha256": "e5269a3237bdba52de672b36dfc0eb2fd5ed53d21da518c2562a50e446a73f5f",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/5d.json",
-      "sha256": "355f4f8ca9f183a401b3843488ed45c8f4b301c4b722346a33615611b09a6988",
+      "sha256": "7643c9bbef51d3692619cf937eecfa3db9b2e637f3dd690b3ec225d13ec7a203",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/5e.json",
-      "sha256": "fa0d4bf1455070de5d906b6a2882afe9475563631b4e40565290336286b30b6e",
+      "sha256": "90ce3d19319b4abca85984210ca405c0120b29aa8f13ed1d90eb9d9bbc3b589b",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/5f.json",
-      "sha256": "3566ddfaf3c61ea25b71bdc33f4a7c65a4f892cc7429e2c44187d12bc486659f",
+      "sha256": "16169e61dcc4db551f2cb812d24174bf62f80702a740417d97693764f0b66379",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/60.json",
-      "sha256": "309c4b57a631f955b0c44c561abe2fd4f9229b73cd73b36520582bf8875da761",
+      "sha256": "3e4816184968a53141db1904d5382a9f37463e8ca7dd7e93d79c4c8ca39f3c3f",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/61.json",
-      "sha256": "2bc943f36704662485f6f069b400e39d026faecb299785008749e6c467a1bef6",
+      "sha256": "fb4ef1f075db36150eae9fab49ca14421dc9c150d292719fa3d8af943b0204fc",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/62.json",
-      "sha256": "8c5a599c2e0ee266421e11883169c8f41ccd28e2e85c1e68a9b2e52201424c66",
+      "sha256": "84842a9650935ff3dadf06e49beb676a3366a0a137e5067e9b8f692750c373ff",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/63.json",
-      "sha256": "0af0c0a86a0e79e652a29ae8d837814e33c584beeec0eef6b0892519e3cf3499",
+      "sha256": "276c8c3a4d7e2df979d484e35e54daf4a6b15271e3766dc3c76e323e4b4b0349",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/64.json",
-      "sha256": "f996ba64ae71c896e1960f6ddce246db93e7f90a36b4faab41520c58d9ce5490",
+      "sha256": "8f8fdeeaab81047ceb257f8afda7afa7525233ea1cea4e3527b83f3cc480d12f",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/65.json",
-      "sha256": "d93f25efbc0da082f4f52c8cc3defac2fa3990751fd16cf363c9812d9af0657f",
+      "sha256": "8ad23651b0b37380da2361ded3c47cdef211e0b44bccc595b6f5687d40b11cbb",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/66.json",
-      "sha256": "fce130107bad1430dca6fd7bfac1ead24432fc3928b88cd7eabfcb8e3c26bf3b",
+      "sha256": "7dd8f36a793b5465e78eacdb8864f59bf6647fc314e4af0d18673b7c0decd711",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/67.json",
-      "sha256": "f76aea802216043e4c010b5b8e80f6bdc9fba1f93caa75b3d3e0b370ed9a7993",
+      "sha256": "2154d63c11773f80efa66a2bb6b2c7ec45fbf82dc4b10f0fcda17cf840af3a30",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/68.json",
-      "sha256": "c0434e0c5b4542ba89635269829553a4ea63d8069f6c703623182a01fe5b8147",
+      "sha256": "445ad7964a2914f4ae763e2a5c64e52af96bda47461b9bab21fec91ec764c1d5",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/69.json",
-      "sha256": "b820d46a7e36bd13bd476dbdc122fd29176f2951c5d7a6eff2d5796ddcb3183a",
+      "sha256": "4959b1ec79bdf15bee6202b679e575b8cef083ee2962992cf22562a4f38ca9ca",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/6a.json",
-      "sha256": "1d2e72ee110cf20613cf4531d57a7c6e02a97fff2a50196cd51ae6b29b0944c6",
+      "sha256": "032a30ee37c5c0b6cbf8735dde4ee1ecda24ad0d450845fadbf9c1bafb3cf48e",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/6b.json",
-      "sha256": "faaf915251cdacbed891e1105239e6abb4a0a7835c393c2003df99a803e83570",
+      "sha256": "0daf50227c8e5ff32816b1cee8fa552bcb3be8833c6407da9af4703c6a71b385",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/6c.json",
-      "sha256": "a7fd0a41f73b349e6ff2618192d2f48ebf0dc51a6e2fc8946ee9be8f741a1784",
+      "sha256": "36519637bc982aa3de5bfa803823d2d598920fb1af6d2190c7b3556e9f4475d7",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/6d.json",
-      "sha256": "77ed2f4b1a91998e0a3b5a72c9dc48a2b849579bb73b11f31c43caa5dda772d0",
+      "sha256": "652281dd67bcd3ab9f59147ce716f6bc2ace5bf29b7fa278ef18d71d8437b5ae",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/6e.json",
-      "sha256": "91533dafaff0e59f82f54f7b53a26edd5e2503378145958620d406aaa3b4944f",
+      "sha256": "e1fe1d773f8033379e463950d82accb975fb7e1b91bd449d4a841428a9cde724",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/6f.json",
-      "sha256": "1ebb99b7ff1ab1c29ab4c9e8103f2eec9a3d091b4e0193819c681dcb60a74e69",
+      "sha256": "ecc13ccdb7aa42960a2ebbc96b332b710db277da936963cb9aaad75e9aea1f6b",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/70.json",
-      "sha256": "958f41eb10f85f8efe290632ef410ec35fb5e102b331a433955751835ac431e2",
+      "sha256": "487f0f3becbe3a02644b055eda9e749e1b6a6a2ce031c796497785c0159b8346",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/71.json",
-      "sha256": "209cad1581c37619bb5f4273e366360c903b90818192b66bc8b8821b0c441b50",
+      "sha256": "aa66fac978a32f62f5b443dce1d4fbf22132eb50574d8c8d61ae30b83712f6e1",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/72.json",
-      "sha256": "de274a8e03ee42e1d947c007e350542ff7bae3e026754cbc05e167c4353386c0",
+      "sha256": "f010cc0d5eaf4c8b4855f7a31dddf7bbeffb1c54c3d2386ab3ae2306988c5231",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/73.json",
-      "sha256": "270df1c0ac47498f3d3bb4298ae8b6c969e4bd1f6f98d2321016c68c4700314d",
+      "sha256": "bb05433eba3f37a0b57ff5d997405dca30424422ee8f4203316f009d7e1981ac",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/74.json",
-      "sha256": "7f8493429b527a191518e61f419011ffde77b210d946d0e458fc1521a249f999",
+      "sha256": "5b7c21bdc287c17f231e4b940bb471edac511ba946fb2ed710cff4f8ba9dcf6f",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/75.json",
-      "sha256": "ef36618385e201ff48c99f2d66380f850c3f64f00de04808e9a62df3ed2eff9f",
+      "sha256": "d35903ea3f6e12a8859e035f35660691ab97d0209112b981585bf217965a158d",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/76.json",
-      "sha256": "87e1384a0860fa329a1f0dba341278a8821d425979723d2954111624949c5a87",
+      "sha256": "fe83a189c2762723b48eccd79536d843a28a6623fbce8a74d7d57249c3135e0e",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/77.json",
-      "sha256": "c9db197876185bbe79798490cf77513e154fc433ad5fa7a3fbf535622c5ae8df",
+      "sha256": "25017f696d3c4bc5e85bbf9ab1127dcadb0a3b92980ed56a8067100472062907",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/78.json",
-      "sha256": "3bc5ebcf6637d0cfba15484baa49acef4d98788cf4fc7af85f29244e2569bd2c",
+      "sha256": "526c98d1a610734ebc4e96e2287e9050c4958dc23b53ba23de9fb95d99e1fe0a",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/79.json",
-      "sha256": "847edcf253be0fdcb8c6be34d2037e568a9f21cdef01414f1d8ab6f2f87ba8d4",
+      "sha256": "0cdb2e5ca13de1e9cb07d7dce9bc052647bc34721ce1d2006177a9e684a7bfca",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/7a.json",
-      "sha256": "24d6108f4e73894dee098625eab7209a6de36da23d68accc88cd3680326e5e9c",
+      "sha256": "32485fa0c8e1dc0ae57285b75ec292f4ce861e43ccc7119b6a9b6ba85c1e7744",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/7b.json",
-      "sha256": "5d9b3330cce494bc753ff4092a057d3821f25196897f3781e5d387f289b35c09",
+      "sha256": "128edb06e286c690363afc58b78ff333052d5ae08fa4060006a9a1e4ea84dee1",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/7c.json",
-      "sha256": "9b4a126757b0bd3aa02af4c6f8c6b9b66378f8957622b518c7e35cbc7194c84e",
+      "sha256": "fc3711e3138068324bcff0a09503961966bb0381c8492213d00262f175e28501",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/7d.json",
-      "sha256": "5e5f1b5d520fcc5d5601acb16a5d9424558b0860180c831c207ed3dfefecd366",
+      "sha256": "fd7bf324e05f21ccf781ea77b87d11c1d9e2454435a11947bd1c32e3a8a6f539",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/7e.json",
-      "sha256": "b41fe6739d07db6575825b53e8655f3332d09efb0009fff81773425dba66f305",
+      "sha256": "ac07256929e272015049f5b3d30c272f08ea3a9c95fa8e08a66f05c66e0100e2",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/7f.json",
-      "sha256": "792c058580860d5985e4a177bf89ff1c03da5b55affcb21fcc854d798c30a9ea",
+      "sha256": "eee91011cd57964b8820ebcb982579b19776fcad822b7b9117c4aff01e8468f4",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/80.json",
-      "sha256": "065d632237f8eac6688bf8c9ac4a4cf4fb62687938f321deac1c8ddb8477190f",
+      "sha256": "095878d26773a4c3eb0a17074e6e93be306385d156912dabfb955ba06e5daaae",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/81.json",
-      "sha256": "9fdba5c5414e5dab3622b69d73b07cb9e5a81ee382015e979ff4a3c0728f0f48",
+      "sha256": "719959e0f396e05aa6c95321bbed69810d5f63d9e4939073d40f72d963fbca84",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/82.json",
-      "sha256": "7299ed8f660a17ffb772d0554b700dfc98f3ae5d209d89682014bc26fd8f8f4a",
+      "sha256": "2f42cef11d77a577de74ba8067461bc9f33fb2a7463fd04b28725ac756216ddc",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/83.json",
-      "sha256": "677b71a050172d317f9732a01ba449b41d76e1d337d27af96e0d897f69db8c25",
+      "sha256": "0fdf7515fdedaa4d6c2ff52a1662cc7d8082f5245173b5a7431f1d2ffc870eb4",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/84.json",
-      "sha256": "5a9940175ef3f503549d5c835b97552df68e4101ce198209bb6505bd9bc7bab9",
+      "sha256": "ffb3d79eca9f05a8c5f617d4d63518d19f0a0cd706d6e0c96e6b496a0e6c7385",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/85.json",
-      "sha256": "0515548caabccad3df7bedc3cdca02f6617e319cabfec1a356c1298b59889579",
+      "sha256": "fc83ba334e4181af21dda50ebed64bac9c226b5b8846916459528337deeef18f",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/86.json",
-      "sha256": "7b905b995b9ea7d3388b1fe75b43c6835ff108107a26441ef413318b1d49ed7c",
+      "sha256": "61e437ad0413ce644198c664805a8f3b68db1f56bcd1ecc70fd2fdf0a60d83e9",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/87.json",
-      "sha256": "6cdd8730ce757b94ebce9ec7eddee2ab75eb0b541c3715318b95c055e96230f7",
+      "sha256": "759efb2ac6427c33cad7fa3786a69e5f2d998cf0fd39292c88b4af3a174bf84d",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/88.json",
-      "sha256": "550cf6164fdd6a76afbc1ff86a40133adbd9620a23d6ca8bd3e23e11a4963c91",
+      "sha256": "8704de7b0b2e5b13289eb729ea38466428149b175745901dde12facce424ed44",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/89.json",
-      "sha256": "b6c8259603a46e49dc87bf2698884ce1e3b79ae850e06336e7ee0434ebe5dda0",
+      "sha256": "2f0d410c868fb1e3dae4172e087aaf24d68a46474ca1f55ba1714d6e7f1c4ccf",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/8a.json",
-      "sha256": "e16878c01f7b48fe7d632c5bb6e2ac726ca092a9aeda456284b091500378f63a",
+      "sha256": "4cafcc09ae09a66eca4ea95263744e2b8947a7d8fc1569f9a9ad4b50e82ae909",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/8b.json",
-      "sha256": "d0069b2d4a8ff836849432b1b785d5a01c2e4baaeeeb1701862309803c9435a2",
+      "sha256": "b84e32caa89b1ca1f27837d750d2ef2218fc365f8301d68e7dc03eabb59578d8",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/8c.json",
-      "sha256": "8643f41839cc19a47e02ea7b05955ba786842d0c3e56c9591e611260d0b55cff",
+      "sha256": "09826af2255c1c721d504cbcbd6a63f4850a6a933a2d59a40cc7dbb3dbe0f895",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/8d.json",
-      "sha256": "86dfe2e625c0df221c15c4ca11b44815334428238eac25f9aeb7279cb0a14a33",
+      "sha256": "ffb49daf93cbb351ae2ebda4c7ad690ec6b2560d94d81aeebb9ca1b5a4d1a0c1",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/8e.json",
-      "sha256": "994dd871b0749b1bcb489d3a38193a57daa7222ff7a889c8f840577bcacb6a16",
+      "sha256": "f086fd73f04ed40a98ccca45bb9c05ab571342ab18f7545942ed556a103422c6",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/8f.json",
-      "sha256": "f6bc40db96fca424ddbc59d738ef714930e9a2e7de452f9052464b5585b82878",
+      "sha256": "1f5ba5b11611b6e35725f4a1ce432cc5f4601947681a4509b56ed212c9b86276",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/90.json",
-      "sha256": "a1d5990b0c1a223e76c32a7d4b78645743a31bb069038f5cb75d630d641f1bc3",
+      "sha256": "e3ef22f69b581c578f8e891e33ba47b9f931da06feb3439a7fd468d29f124e7d",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/91.json",
-      "sha256": "eba6d638be8dd68d8e2f613ae894271be4c00d0c26b08767702ed1bfa792c7f6",
+      "sha256": "ac93f34efc525a448cc2c245228de84f6cece5c179596aa57eb5971d3441f10c",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/92.json",
-      "sha256": "cad9c64980a36d7ee37a040a0688407ae898ebc8dccd9c59e56ee1fcdc533c46",
+      "sha256": "a7b38f3cd06458ab92a15f04552ac15b37d6ede6c3a03a79e1a97401dd66a8f5",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/93.json",
-      "sha256": "aab305af0eebc71093bcb7291f45736a564c2b6647b3e08f8bc7194b857c8ef4",
+      "sha256": "aaa4760cbd9971b138f588b62366b27e6009eb572705784c14ff8cbd4b27ccab",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/94.json",
-      "sha256": "d0bdef50158243f142f9d06c504ca8a4cf0fbdc10c51109d9f4c6ff0f34a5be9",
+      "sha256": "319584df8394a6772e273b783bdaca6595f4af22d6279c1d84672a7763d2fb07",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/95.json",
-      "sha256": "c01df584a8677a268067e3d7858c827a2212a201ea8b9c4cc7e29ed311ae5eec",
+      "sha256": "dbfec6078fb3e00e5427de788824421fae8913a16d2a2f11789381c994d19aaf",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/96.json",
-      "sha256": "3b4988cb84394ea927c0b9bacd82a88d5285e0170c8dd3b178c24a1b33fb9348",
+      "sha256": "d0565b55088cbbdbf4b76bbcae255f115fcabd60ee0dbb6f8ffa380877f2a2f5",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/97.json",
-      "sha256": "68ff255a7884835cd8713caba58cd28c5c872761f0815a2d40f65fe687e66cde",
+      "sha256": "72b339acf1b69cd63e39df4889f1d6198820f8917dc7cbae668d1ddb90a4d96d",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/98.json",
-      "sha256": "fb966d33949a22d81731013b97643ef0c396af08b3323de493409d6f550feded",
+      "sha256": "b5cb3280a00baea82ed07fd5169655555d5fab322978162e68cc3a878f21321e",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/99.json",
-      "sha256": "cf7b71f22d673e5422243edf230845ac7002337e4f5e3661b32c2c820f850822",
+      "sha256": "951b2323985e44b9ed77e94b56555719340b9f20efa9852546edd47fa7b85b91",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/9a.json",
-      "sha256": "7f4cd8e680b15476833c67adcad7a32300d5a0d88492ee9e4479e7b6f1267441",
+      "sha256": "66a4773b9aadfeee3ab287e694564a405c665562679019f0ba0d495452b22cd9",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/9b.json",
-      "sha256": "e81ffc14b8d392afaaabed21b8445befb0e4f2bb9d805d871eded2a55b5e1df4",
+      "sha256": "c3f59ec850029e99a83e5510879d1212a38ec7b0ca5183daea202f68331af326",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/9c.json",
-      "sha256": "5b64f0225766438a82fcdc5918f70c7eba154eb8537c1eae9cda38597037521d",
+      "sha256": "2847826606fac023d847596dc87f4152de151e2f39f50906f117fbae118543b2",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/9d.json",
-      "sha256": "77af0f9770ad996f05b9175f245baaf4adbbb40c0971ac8c6fd0eed472e8f0a5",
+      "sha256": "eb069d64a9fdc79ceeb67adad59ef1750495e62a6ff97df455832e7044dac268",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/9e.json",
-      "sha256": "b3f6555bffde6ecee018e279441b5b772ba3c15f44d7827f12caff3acced2d09",
+      "sha256": "2f90bd982a72ddfef79d211e4e9ce40f40165789e046bc2ce77a3601d6393dc6",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/9f.json",
-      "sha256": "8e8b6535727ed0c0403186c50df0458d86b799315f2d3ebbb9125f9691724a81",
+      "sha256": "bea754d6987419c8d7748e6103929c2f840289a7b784662774221480cf30ea73",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/a0.json",
-      "sha256": "91dddc57624667124b261b3bed90715a617509e809bccfc372d4439ee79ce993",
+      "sha256": "f62e24901ed4e29b2d58c7b997006ba6267baf142147ab6ff6d5ac69e7fc0507",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/a1.json",
-      "sha256": "bb6a8eee7d7a6c1160c5960ab8784d7724f2a94bec9cb5be6a25ea637cd1f904",
+      "sha256": "09b8894c2a767e199c2bbbd8e9f68f44660472ef7bd125cd1099acfb5aa2420d",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/a2.json",
-      "sha256": "a60ae6eb46c014cfbff03b432d41ec642c0ad5be212187ef45c98aa74a1cbcdf",
+      "sha256": "da02420e061dcae7cb0b0479c1abd9d01099c23c4c5f179d7bece0b386592214",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/a3.json",
-      "sha256": "31d79037cf5bedb3fac84d104881339c9e860af525330ac5da2f4bdef81f4fdd",
+      "sha256": "dd091a09afe67e1ba108c657fc7e4be9e3422d9336f72578bf7fc3300fa34269",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/a4.json",
-      "sha256": "00306657b15703ae65767bda060bc828a9fde5c84fb11b261ddf238a5b8f32ed",
+      "sha256": "b0a3ba296acbb3a4e7e137e2ff5a14a8fc2177e138cc67e7bd54d2f8e78763c0",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/a5.json",
-      "sha256": "ac27e08aebabdd6e2782bb03a7ff278f3a29fbbe66d802ddbd81af5c12480ece",
+      "sha256": "11bc2f4b1538d740907b3286086d2a6ead26e862b5262f7711fa43887807d526",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/a6.json",
-      "sha256": "369a60bf91fa79d205203abc6ed9d2e21d357f169f15720f1cd71ce6cb11fe2a",
+      "sha256": "664ed33fcf9eb186b8c89ff15ea75b1bbd83ad4c3892cb5b34525c881600d1d9",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/a7.json",
-      "sha256": "1b81d952424f255e339277c232666e251b453ee39ce4989b9dcd946de26d1c4f",
+      "sha256": "a2cdee1f0aeb278c01994df48bd3277c6d300536d594ebd9ddc42893042e5d8c",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/a8.json",
-      "sha256": "c9b8dbbfe850e4141cfdd8e9890b75ecefb49f90fbfbf6df7c6881993e7a5310",
+      "sha256": "d102729399c9a9c97853bb547007790b3293a2c2e45a0656d4dcb6d9398083a3",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/a9.json",
-      "sha256": "da640bbd5c5fabee3a4e534bbc50e03b483fe1653f466e1c3d987dba7baaa471",
+      "sha256": "5269739bff6c0208daf7e3ac5e23cb4323f9a8b36235cfefdad08e61e06779ea",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/aa.json",
-      "sha256": "70e8885b4229e95f12d81c63c6570f090264c47148702aebb9f4c734dd99aa0c",
+      "sha256": "e488b54a62962ed3fbb50874e5cf4b1fd5fed89d1ba5849dc595a6e0d7001296",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/ab.json",
-      "sha256": "2b21833cda3d5a33c3de0390b498657c24cb7411a09d018700e7da173f92b296",
+      "sha256": "fce2b45984bc253a5d51382defd912edd5e261fefdd9130930ce959fdaac6330",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/ac.json",
-      "sha256": "74cc3bee2589a93522e02d168600aab95b6767923266e69134782e954bf79df2",
+      "sha256": "34d2c0ea530b943115aca2696e98ef88795a66f1b3fbf409e83dedbe5d874d10",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/ad.json",
-      "sha256": "b02daf4cf99a983d893ac667c89069263ac1bcd4b184be0ef44cd4de7b4190b0",
+      "sha256": "d9040abacfc92820b8ba8ffce8b541e06cb7a2a14dd98eeadc917a783b696cf2",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/ae.json",
-      "sha256": "7878d33650c672d65d350a69189907b199489c8878fc6232332c4d93afaccaef",
+      "sha256": "d9ba539e644eec0daabf89a70799ff8c8632b0397a320bc80bf1dbba0bfd37cf",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/af.json",
-      "sha256": "79bfd19b3e071fe7b53d4298cea751a93c1757fa930faf7663c4474368da67d4",
+      "sha256": "fe1fa176f3fcc9abedeefcbff2798a059b48a0e1a43d450bafd0920a2e80afe0",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/b0.json",
-      "sha256": "5983c54bc2a4eeb5be97f7608fd5320eff723bce0724873397a9b0ca197357c9",
+      "sha256": "f26fc66d300f403cb1b79ead88276294c49d1a3e8cdbab5d3f862f6a68ff64ce",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/b1.json",
-      "sha256": "6a92ddfb6b905c60da47fb0ed237b4bb4e9d9b67b3440963aa7b48902e376192",
+      "sha256": "429fa053aac792640a12c10565c4fc67425bc11853b83986c4e184fd20c95b47",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/b2.json",
-      "sha256": "9383cc49eeb94729385ca770d7f5d6483eee096333fd13d21c0c61330e70f78e",
+      "sha256": "8b5b472dfdaf2fa24700002d0400286951557473f837d6a17e48df06897f577b",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/b3.json",
-      "sha256": "6e04ba1fad4d4f766446a7bb10f7453936e564f603ab655e5a1b48516b25df04",
+      "sha256": "b71ae4a6cbbe300df89ac0232645a7628158e8213a27f22b8a1f69059b69e003",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/b4.json",
-      "sha256": "814032da9827e0548100d22ee1f7ebb0bbe2300c150a5fa92151960416751674",
+      "sha256": "ef67970380351e9458e1dce166e77358614507106cb5f0b0b9e94c39c496fedb",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/b5.json",
-      "sha256": "2bed1f81cfee5804d4118e2dca24a902bdb750627f8cb48fd086b86345c8f237",
+      "sha256": "d3f4bb25d0e090da6d4a35680b67c4d131911247e64a7226ac7839b5057d4b1a",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/b6.json",
-      "sha256": "721a4302f45e95c8cff171187cab86e4afdb71b5c929fbff19e045b970107115",
+      "sha256": "7ffec57cc9b0cdd802dfdae72f18345f8f6f96b5538aa8dba6fc0fb6da370985",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/b7.json",
-      "sha256": "054ae84dc508a8ad3e3078467969a07428730d796519f7771cb89859b931a9ef",
+      "sha256": "a665fe3fefbf2952dc39250039ba8a393b593340cfb8b1aaa192846c74b95024",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/b8.json",
-      "sha256": "6f319d25850ff3fea803bc20b1f7bbf917ed399de563364e17f8ad8b02767e57",
+      "sha256": "7798d7433e8442eba568653aa9d792e53ef3e37b9c4e85912fd5ec6cd7463416",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/b9.json",
-      "sha256": "e2592224a2983bad65fff2649526c597200d53c72664cea4e0320073d264228c",
+      "sha256": "a0bdcc374ba8fbfed93936acb65e4e0e7c7538b27e4fa1f12ffed5a89f339327",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/ba.json",
-      "sha256": "0282c75cfe6c90d0aa94a7d32cb68b344344656f0c2a3dd3bfbaac72a75b7937",
+      "sha256": "41437b5a87174294759a89864708f6421012f7e9e595cfacabed7f83d79c9803",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/bb.json",
-      "sha256": "c5288ee42692445e00760a1e6895b189c203b6d0c6066f8c3811868ffe0e8535",
+      "sha256": "86ed52ee563b458c43ff3cfe5f406d48762513bda49049345e99fdf140a7b2e9",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/bc.json",
-      "sha256": "cbd9c1882935522ef2a7431576a8fc7b8ed82880c18d95d23b2ada242b46a8d6",
+      "sha256": "2461dab5e98f2018bbafaa5fb9834b34daa36ed7bf34400664bd5891a7170b92",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/bd.json",
-      "sha256": "8a6391a7e705faa8190767842aa6e1ae5b4f40328253a8629046ad2be853288d",
+      "sha256": "fcdf8ccfaf14e3b1bf0c3f81e0dedad9f30cff6fe38a429e0b0f646ea86eb5c9",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/be.json",
-      "sha256": "b2c7ece63e2c2fa916a801049a5d22fa41ee130690418c4cecb35333a9e58f12",
+      "sha256": "58cb6a1847e2aac132f7689c1608fa9c252269799a2bc0257c60cbcf870e7487",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/bf.json",
-      "sha256": "c7fab5400e843747285a5628c4780438326cfaa85967e6803f6b337048d4fe15",
+      "sha256": "c9f2b22e49b664aa2242db4368fb24e2373518689be858afda554bdc56e35e9c",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/c0.json",
-      "sha256": "6f3b83c146d259d12335865a9d67603834dcc3c20c5bb52ae42f91263f9af41c",
+      "sha256": "c28c411476f0a9960e2d2901f7e812fc8f91c82f8635afa149fd238c099b3a22",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/c1.json",
-      "sha256": "d447808412869b650ef8d73b209e1a93df59d68fd4f6cf6b289533ff43d6a165",
+      "sha256": "905d11cb5e218956142e6aaf308439c741c2320cfbb443e4f3acf3bd82788703",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/c2.json",
-      "sha256": "64e5398342d63990caee7e8a97670328868304cd7f6ca8952d3c9a9fb5727ebc",
+      "sha256": "594ca0d158e09adc86bc53d9c5722c2a91bda19757dee9c60e32f59871084939",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/c3.json",
-      "sha256": "5585252d6de90ad659d70b2df27ea63c3dd154ab427714037dee04f7831f1231",
+      "sha256": "83b691292333cfb2110c641d0740ee0b857c23efc2e6bface71c7583eae15e76",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/c4.json",
-      "sha256": "7f35321c737291ed8cddfba3f72766219f60becdf9d74ece760f810a6ae8759e",
+      "sha256": "ecf7467e8e4e5ac550c3ec53016ff0ea0cd236a721a948b7e97a72f6c02226d7",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/c5.json",
-      "sha256": "91dfe0feea182bccc8e8f1eaa998910be693d5351d9c8d45d353c4dccc5acb22",
+      "sha256": "41c3fd50bad23bd2536651d1bccf0c030281968ddd0dba4967739b5a8d082c15",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/c6.json",
-      "sha256": "a264dbe139e51143996f995db5ee8700a8ba966aeb79cedafbb51e0bd5b748c4",
+      "sha256": "3b15c56c1c103fe44402305f41721dbdfc6ffad063800e150167546bcbbacb4c",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/c7.json",
-      "sha256": "69f84ea98e1e76e17bf39479aaf33ddd9b71360b4a9a91186d20389fa070434d",
+      "sha256": "a7337e9207c3110d9f094b746933ea642c430d2cb1556307343ae110011b1a78",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/c8.json",
-      "sha256": "cee86e312ad823e584b62152dceb88dd7b7174b9afe6a2b618a4fee04ebae092",
+      "sha256": "1f9cae524ae95bdfd68eda00db16d5999e228351fdcdcb56d4faa9c4d5a46429",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/c9.json",
-      "sha256": "5ebd65493ddcf6697183e32b84333a6684f9f65a43cc6aaeaa3825db45091d85",
+      "sha256": "11652f1267efe52cb9cd05a7fef99af5af4e20fb3097a3a434c57596153846f0",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/ca.json",
-      "sha256": "da01b02cfa9845fa594d4442ed98ba81f01270a4cf2532b30a828cb9605e6578",
+      "sha256": "eba38061c3b7c0296c81a3413d668c3da93a6b088e4794ed4fdaaf9ad2233159",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/cb.json",
-      "sha256": "f1ecaf590dda34c441821e40277d24b879bc866bd18fba06fe60e6244849d05a",
+      "sha256": "af565489ba2931be3149ef048cc12d283fe04e5c2d16b3ac56c33a332f99a5f2",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/cc.json",
-      "sha256": "83894b36336fd2a7a3e9f8fc66e08efac58675c2042d0f9e9bc2d364fee63ada",
+      "sha256": "cf554cb1b4fa010da821afd1322f3298f7de5295d0350319a562b379732ffd74",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/cd.json",
-      "sha256": "c5a4cee3070fd48b037a8a6f665acf3900c1961259905be7aa4d864c2066dde5",
+      "sha256": "e7c0ad62d1cfb097a0a6e7c9c8dc52a89ac392f16a39a4e0c69c35eea4ef3414",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/ce.json",
-      "sha256": "e286d51b0938171d88a75c1e3d7bc3472310d72c8fdddcfb89b82f5551e4ce20",
+      "sha256": "1707307e29106263f1861e4c0bfbad435ee578e77bdc80a3756bf95326ca7f02",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/cf.json",
-      "sha256": "aeadfbcb8113ab3dddf43b0137bb48311d6ccbaee364aea76af21b03ecce8f0f",
+      "sha256": "6735336dada32b999c23279244dcbc2f8c7b138ba3e1e31ac0157a4a5d224280",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/d0.json",
-      "sha256": "403ddcb2bec5aac33805699b2a3b2ddceb147b2b691ff5715dbebea7ff0a1660",
+      "sha256": "20d0c82f8ae6a929f9dddc80b87d3ae26e898448941379679f441af1cac4f522",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/d1.json",
-      "sha256": "b642921a0c2991616285e5499b89d7fbe50e5e3e2823f30ae747f2e9973c5629",
+      "sha256": "8555a84ea935b792378ab57d8f944160ce78bcbecff0984099a83f9c77703732",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/d2.json",
-      "sha256": "8d567323fbeb968f7e9b9a3a5cdeb2e1a2f76dd8ab7384b3fa56931e58630a6b",
+      "sha256": "363d202a95c3fdd3c19488d1dd8504121228cc72a7376d3d4ebbe5ec7b9b4ee1",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/d3.json",
-      "sha256": "2b81cadbaaceaff099061b7df391ebaaed8a23258a3a94f66bd6399744897ba3",
+      "sha256": "4f5a2beacf3c4fafe27fe8173525cc939171b87b58b214fc047313ef94b7866d",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/d4.json",
-      "sha256": "eac2ee431399e6f62b22f81eb2a1a64954aa82205639feace5037207037e42e2",
+      "sha256": "80fb0f9fffc62711c88264e2cd0bc3568df0b7d6758b407fde9f427ebf54e2c5",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/d5.json",
-      "sha256": "4bd97d95766c774ef9f0433ea2d7ffffdd28ec3de3e56426a4c4481b85d2bcd0",
+      "sha256": "306ba1942a4b5a58e90c254b8b18071cbc747eb58d9f58ef9b83a9e5e8e6cf96",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/d6.json",
-      "sha256": "d01ce93d63c8a1a37f5d7e8ef28556e67d1606a9aecb595c4319b96e49aaa0f6",
+      "sha256": "6ba0a9f9aa9c325a5167ecc5480f7db5b8d5b1486c30f4d3c6adb77dec4f0a99",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/d7.json",
-      "sha256": "37acfa4028b284843a78931a9534cc07c6f7aedfdff4358e156a18a509b15b2a",
+      "sha256": "4de251a9154f4ccea8e0e2dcbb50da3c66b1267aab6881b9059ef82a6fadfd4f",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/d8.json",
-      "sha256": "587d7b847f83af5eebbff177c631b569a77aa0f08a723ec1ec126e8b040a2693",
+      "sha256": "bc5cdabd2563385549e484b1a133720b55b51c9353b1b6087a87d1c1b2e48fa4",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/d9.json",
-      "sha256": "26162ddb8eb8ded5c0b9eba0e3434d61b2e4d161b0f492c1e86e52cfd4ebf195",
+      "sha256": "673b9c845770e7ac8857013ee1d2f38110d0e26642603c3f042eb7e2641ffbb7",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/da.json",
-      "sha256": "284f80800f585801cee6c741575a14ab11ba578456964207c1ebc8a58dff28bb",
+      "sha256": "755e91d2b4449270a3eb5d66b39f9fce0e4022a495bcbed3947aa081801c716c",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/db.json",
-      "sha256": "19f7c4fc423340c9c315d9abcc25a836f4209e2082e5a0b8d5edcd4d0da3f639",
+      "sha256": "c56660477a701ab0fd151151ab28d09a893b8e10176ea976907c0e07535bac4b",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/dc.json",
-      "sha256": "1dd599a12336e2c328c0da8f57a0937f5894c19beb68dee6758d09c8c5c3d6d4",
+      "sha256": "8faf171f8badf08b9149b9e5c25212837939091dd0a60c7dcb73b623265baa56",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/dd.json",
-      "sha256": "99c8c6d6229a605f431934e27f5e4814a8b1a599ee6f8a49341714018792a55f",
+      "sha256": "cc5c56a10cf6e6599ed60af5e25a94dfc4939de71f7c8d6b2a4422a384ab7ab9",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/de.json",
-      "sha256": "3420b84dbfc604b8c41839a29773e733510a2286c0141f76191030c5e3fc102f",
+      "sha256": "f02a319aad7ab318e94a781d6ef93e89dca7685c8edfaad34c9b9e3bc9f49807",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/df.json",
-      "sha256": "5fec7bfa423d04564daca183a7290d3523e2626178fbe9676259294ca5abd620",
+      "sha256": "5540d3314fc7ff6f72dc42ed23dd40572d3aeb344f06ab98a1a02c972104a230",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/e0.json",
-      "sha256": "9813d5db4c55c3719192699961c5c83df0d0a9ad6542c704ff52a3aada3ef3e0",
+      "sha256": "29d96b19eb4a58362b7a3ef274279957d58238868fe75333af2f75a4438c9736",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/e1.json",
-      "sha256": "388e87d2266fe16a7342c76d7f71a0f1d4db8c6c22bd3ccf88503b4c861483b3",
+      "sha256": "a3919202b98885a9f64b9ed9c4677074b38750ca803e2f98e12801cbd1cb8ac7",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/e2.json",
-      "sha256": "7770462f5ae93ca912454095557785062b1890d7b1343d9a02f6c3612d626813",
+      "sha256": "a927891ca1e6a2d7002e1ca7ef9fd9c17a644d50413ce9ef4e64e39fa26ca31a",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/e3.json",
-      "sha256": "bcc35512281deb22896bf0ac0a7ba87ca08ced7ee417539bb1156dc5b04a14b1",
+      "sha256": "87bce615a2d41a6acae00aab5edb71fb19a4ce68b7362f629e10a03f5a630913",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/e4.json",
-      "sha256": "c824abc720ef9bf1e61dcd22e8d9f6b670d097c3622c3b0373353efd31e91791",
+      "sha256": "624273722a3dcc0c66bd6d80af029191822391615751e30bbaa5faaa06c7af1f",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/e5.json",
-      "sha256": "6796d55156463738656cfe81213f3fad203e4997127cbfee9761c000467845ec",
+      "sha256": "da9a36252519a4703ac9cf7366adbc509cfc4dd904e9ffb5ab03d9ed3a1c4b2e",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/e6.json",
-      "sha256": "5dcd05d1dca414e34ea5523eb71bc1b9a3bd2e00abe2781b228bdb0b5eafc85e",
+      "sha256": "e82bab0e10f9dd42055bd6f5466ed918d2ea1f425739d7df0eb1a34651d23475",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/e7.json",
-      "sha256": "52ae7fa3f5220bb93866f8d1e4c4b2471d30af0ff246f1002cb1d4dccd1f0bcc",
+      "sha256": "30c83a377580071d1dbcfab9bc0edf7e2b466e4cfcb5f5118f33d65e5651e3af",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/e8.json",
-      "sha256": "96cc2e7cbddeef9812e189adb2f2800da2a65b532e8df847d657d43087471b63",
+      "sha256": "8eb601dd36beb4d237a93a502aeb09764b54da5fd62385717f6ba5c005e6421a",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/e9.json",
-      "sha256": "00e20475d9648ce5c35233e383bb5f8a6d13798dc0bdbe3bd8b5ab306ceff3eb",
+      "sha256": "93880c7ee26ecdd23601fd441de6bf2453d1ec1b88a1f9673b18ab7e8b72ba79",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/ea.json",
-      "sha256": "45dce2f3b7b961709963617fc4f16bdee35107c70cd0369cc254f281eaf95e2e",
+      "sha256": "e41250dc62916a8f8e0929a979ebd0cd74b7f12f49fa12a6273b2b95bfacbdb9",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/eb.json",
-      "sha256": "5ecdaafaf4bf039f995d659e60f8baba1dc590180ecc82681c7ca80fe487f7e7",
+      "sha256": "7a6e224c3743a3729e2a9f0739465e92071349762c1d2806fe29f264819b892b",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/ec.json",
-      "sha256": "dcbabca37fd16f44bb90942ed1943a9984361d3b7719be43d9be8732f6fe6cae",
+      "sha256": "881d58c00714cf887f48a398e3e46da3e46af372a14fe31680fa17a8380a5209",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/ed.json",
-      "sha256": "55834ad550da63e8df133da34d22cebaf5e51ea1032993cf50dec6aea294ea27",
+      "sha256": "a4f914ea5b55fba504c1c5be3a44c36b4c1ca8715b4823c9b6c91fb66bff945a",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/ee.json",
-      "sha256": "1bdfdb90a09a5a74eb755d3b79c6ff17470717fbc77816ddfe94a008fe9f53c1",
+      "sha256": "8592b26a485438d7341a8b8939b2690a5857f2775e89d032b564ebd309f1bad5",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/ef.json",
-      "sha256": "327d88ab0629ee72f401899e095627beb0990dd28907eb0ede8a690bb981220d",
+      "sha256": "01738780a3afb844bfee447783802898e615bb2dbeca8e2258ed95813a173acd",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/f0.json",
-      "sha256": "6f0625754b66938e63a5c0e5a5d8658790fac22d7b14b89d704885fd21be53a3",
+      "sha256": "efe4c388fef359aa0a0999e9c357de31d79c0089b229201ffc7102ea0f9d4357",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/f1.json",
-      "sha256": "849b20e632f6e759646775eedb4142062e71d827cafb527350a9a8c600bea61d",
+      "sha256": "a59f46df3251595319e8c21ad35499f468598708b8d758cd2faf4698e6a8ae20",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/f2.json",
-      "sha256": "d7ceed2b1f7502439bfb264cdd4a070a2acc53581ad2413205cc1d3d48de9297",
+      "sha256": "217dc44d2c1a810f4eae9ab5d2e2a5a580ecd3d41908325266c00e9f41fb92b2",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/f3.json",
-      "sha256": "5329e83b87c8390a56aa766e97d3642ef18ba0bca3d07405adf88f25006a46c0",
+      "sha256": "8fb3ee8002078c675b385cc677e51e63086af49347b06930e183c384d51b5ad4",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/f4.json",
-      "sha256": "f15c997cd67a78c313fa639313acc409337df27222f6087b2d7c86de981db0f6",
+      "sha256": "05f83b392ae497c040d1ee63fb0f3cad7da4b3210f06587962be4c2bc46d83ba",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/f5.json",
-      "sha256": "d40fa9ef9ecce7e7385ddb6137def49ccd2dafccfc150f8ca16f3a77e42394cd",
+      "sha256": "7c9073fff76884f6cd332789822029519e5b3c030b1f253caaf1389ea0c8b5d2",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/f6.json",
-      "sha256": "7692ff9f069f4d2ee73a2e39212e69de8976ac240073f25be0f68ce01e61f4fe",
+      "sha256": "c9180fb95a0d505320b51235a31a9eca0a1bc2ef8eb0cbfa56c4756dac5885a2",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/f7.json",
-      "sha256": "0b375fafa81a676a9e84b1a56d566d0eda45e82d0eb6f3b88b1057c3cc47b5ad",
+      "sha256": "491b3aa180157201e5afdedc0af10909ed4df57a92ed65fff43d47fa4066cd5d",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/f8.json",
-      "sha256": "8687cb6341470eb4b2611d53d7905725b8a122eb8649ca547462a4d8df1a3bb3",
+      "sha256": "59abaf0826f22540a6d24c8b4b561a6a434e074c6ddfe840d6e740fa19161145",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/f9.json",
-      "sha256": "866e3aef819928247ab0d333898f75c337ca1639853ef12f9056328c0abb04ab",
+      "sha256": "ace8ae06db5a1334a8ec51a02b334519f9c2d1783b73353af2265a5af5a28f9a",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/fa.json",
-      "sha256": "eb7dfd37114dc74f3cd596f2fd335dd801aea2ff1df7b7f9aa5be47eacbfcee0",
+      "sha256": "866af16d48d5b52ebebc8998d794306cc6dcb5a38e7b1d7190084a634234f2e9",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/fb.json",
-      "sha256": "a0acbe1fa8bb998c176b95a700aa115cd9fc5e9a9887351a5fa26d0b8ba409c7",
+      "sha256": "95bd962e329e81aefe76f3bdef0c661691294ecbbe8f95de89769159607c04b5",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/fc.json",
-      "sha256": "071bfe8bbaa8c8c94a86396246b7ad2b22869add81f2bd4a8fde9b39376cc459",
+      "sha256": "62864d39d2ec6f8b1bf64138b40a29c5163ecc4e61c6be1ca2f224e3891ffe03",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/fd.json",
-      "sha256": "9857d920e292a93cdee5c306af747f5cf4e4a66568e1cf2a1f66ce1df4357cf9",
+      "sha256": "a05f04660ebd2081339cd654dc482f00925a7c984a603bf014d8546fc0f97e7d",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/fe.json",
-      "sha256": "7e1ed6441bd955214443836d27229b8d914230802e399934d618a6e39edf0543",
+      "sha256": "3b7c2ab2ea9419722d1fab76b2c6a9a0d9382e8399ed97d08897f0ea03858cb1",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/cases/ff.json",
-      "sha256": "414618818354b2ebf1e1a4e21571ec5b3f3dc7ae12e5ea0c9947849ddf88a9b4",
+      "sha256": "6778c11709647ec0a3021d87841c6dd0d7f07eb4bf4052cf3f1bb2b9781f3171",
       "executable": false
     },
     {
       "path": "public/eq-fitting/catalog-v1/index.json",
-      "sha256": "c053662afaaf882c4ee58756a07f92078203b1a7b6a9be4f828d09c4e622a69e",
+      "sha256": "e8f48d5c3284aae464dc5a9b04bfbbf980d3ecf5842c29a3dad68470bf8b0f8a",
       "executable": false
     },
     {
@@ -5912,7 +5912,7 @@
     },
     {
       "path": "public/eq-fitting/squig-live-vs-meow-scores.csv",
-      "sha256": "0fb15403292e6a4cb611ebde784137814637232a2baec548ed721e7413acfa1b",
+      "sha256": "c1fc43a5637871b263146e8ce711ebd21f6dff503223481df9b9c3954f96b5b4",
       "executable": false
     },
     {
@@ -7057,7 +7057,7 @@
     },
     {
       "path": "scripts/checks/audio/check_five_band_fitting.mjs",
-      "sha256": "f19fbef057b71daf32ccd8015de288b0ae274d583fd6bcc603bc6fa2cbdadf63",
+      "sha256": "3a45f4c2901aeee552d91a38447352a0994dc0df97324397f0cd8cc4c081a37f",
       "executable": false
     },
     {
@@ -7377,7 +7377,7 @@
     },
     {
       "path": "scripts/experiments/autoeq/README.md",
-      "sha256": "b82ac4521bb6dfa8b59c8cfe5bf618e81c26c9e293c07a7bae7048544808103f",
+      "sha256": "d13eee0dd6eea0014addf867ae8ab7f3923f27e0b4c0faadc408b21c97899105",
       "executable": false
     },
     {
@@ -8467,7 +8467,7 @@
     },
     {
       "path": "site/app/glossary/style.css",
-      "sha256": "78fccc2cae02bcdd1214fd1dbc444714f2d0c973264c2a0456efd20c047d1ff9",
+      "sha256": "a107baa4dbee2ddfebe9785f307db349550b3b3b5a92180834a954391023febf",
       "executable": false
     },
     {
@@ -9212,7 +9212,7 @@
     },
     {
       "path": "site/components/eq-catalog-benchmark.tsx",
-      "sha256": "304aa7c635a8e14cc15b6018f0170f5f564254bd0d5733a38fea892f019f0e0a",
+      "sha256": "fd5b57925952d1847d02553c29712341fff7862d3ffa14d68c13e215e8929db9",
       "executable": false
     },
     {
@@ -9232,12 +9232,12 @@
     },
     {
       "path": "site/components/eq-fitter-rankings.tsx",
-      "sha256": "9472f89361322f81606b365ad461a2fc6556a62bb24bceb2279a016e781be4b7",
+      "sha256": "74d4db911cec2a5a5604a0be4d5179a6b673db5b6c86819aad956a1d5babf0a8",
       "executable": false
     },
     {
       "path": "site/components/eq-fitting-guide.tsx",
-      "sha256": "264f4e2f54302acd317e19af68bef2fd10b2885ff9126baef631824bae09c02c",
+      "sha256": "e9ed6a36aeea6eeb1ded8ef0ae9568073d5bc6d902de7de817915393a16de0b6",
       "executable": false
     },
     {
@@ -10401,6 +10401,11 @@
       "executable": false
     },
     {
+      "path": "site/data/eq-fitter-studio-sample.json",
+      "sha256": "45d5a8b48421a3d78d29e3f0f4d26319fd6e8b85335c370a42562b16ece9a097",
+      "executable": false
+    },
+    {
       "path": "site/data/jaysaudio-catalog.json",
       "sha256": "db569a4743c5d500e7e16866abf2fc02d3d0fd475dc3bb75a3826ecd8e858402",
       "executable": false
@@ -10532,7 +10537,7 @@
     },
     {
       "path": "site/data/squig-live-vs-meow.json",
-      "sha256": "f7194601bf827397b1cbcdb4e03c3c6d14d7bcdd02f75e0d79cfa02e5ad4a046",
+      "sha256": "384d5f6566ffc57991f1c77d3bb9c56059ecc46f081f39e0bbe1b7e2edceaaf0",
       "executable": false
     },
     {
@@ -11782,7 +11787,7 @@
     },
     {
       "path": "site/lib/release-history.ts",
-      "sha256": "02b4083671612e32b3832cfafa5bc6f5d1839fead5622cfd50d444f84b72ac96",
+      "sha256": "633a856530c27dfc5be3169daee34e8912085b0da34e0188184fe46b8c51e4bf",
       "executable": false
     },
     {

@@ -144,6 +144,37 @@ Our five catalog fitters ran at 5 bands on all 7,605 catalog pairs. The original
 
 Squig Live and MEOW ran at a 5-filter cap on the same 7,560 pairs as their earlier caps.
 
+### PEQdB Studio measurements
+
+The catalog also covers 12,760 measurements from PEQdB Studio, for 20,365 pairs in total. The November and 5-band scores for the original 7,605 pairs are unchanged.
+
+- **Selection.** The saved Studio snapshot holds 13,994 measurements. We left out 1,215 already in the catalog (within 0.3 dB RMS of the same reviewer's curve from 30 Hz to 10 kHz, after removing the average level), 18 repeats within Studio and one flat curve. That leaves 9,253 in-ear and 3,507 over-ear.
+- **Targets.** Studio lists the reviewer but not the measurement rig. In-ear pairs use Harman in-ear 2019 and over-ear pairs use Harman over-ear 2018. Every fitter gets the same curve and target, so the comparison is fair, but these scores don't show whether that target suits the rig.
+- **Fitters.** All five catalog fitters ran at 5, 10, 15, 20 and 30 bands and 48 kHz: 319,000 fits, with no failures. PEQdB fell back on 233 fits across 106 measurements. Each is marked in its case file.
+- **Squig Live and MEOW** ran at the same five caps. Their rows follow the original rows in `squig-live-vs-meow-scores.csv`, and the page shows the combined 20,320 pairs.
+- **Mixed versions.** The original pairs keep their saved 10–30 band scores. Refitting 96 of them with the current code gave a median RMS difference of 0.0001 dB at 10 bands and 0.002 dB at 20 bands for All-Band Fit. Single 10-band pairs moved by up to 0.63 dB in either direction, because a faster search can settle on a different solution.
+- **Not rerun.** The adaptive low-boost prototype stays on its original 7,560 pairs, because its code wasn't kept.
+
+Only names, reviewers, targets and scores are published. The curves are not.
+
+#### Other tools on 600 Studio measurements
+
+The same eleven web configurations as the check below ran on 600 randomly chosen Studio measurements (seed 20261222; 426 in-ear, 174 over-ear) at 5 and 10 bands. Every configuration returned a fit for all 600. Our five catalog fitters ran on the same inputs, with the same scoring. Scores are medians in dB. "Best other" takes the lowest of the eleven separately for each measure. All medians are in `site/data/eq-fitter-studio-sample.json`.
+
+| Measure | All-Band, 5 bands | Best other, 5 bands | All-Band, 10 bands | Best other, 10 bands |
+| --- | ---: | ---: | ---: | ---: |
+| RMS to 10 kHz | 0.503 | 0.783 | 0.225 | 0.257 |
+| RMS to 20 kHz | 0.754 | 1.284 | 0.321 | 0.757 |
+| RMS 10–20 kHz | 1.632 | 2.163 | 0.576 | 1.296 |
+| RMS 5–10 kHz | 0.922 | 1.619 | 0.256 | 0.391 |
+| RMS 20–200 Hz | 0.163 | 0.171 | 0.101 | 0.079 |
+| RMS 30 Hz–6 kHz | 0.427 | 0.473 | 0.210 | 0.141 |
+| 95th percentile | 1.608 | 2.557 | 0.661 | 0.834 |
+| Worst error | 3.956 | 5.773 | 1.611 | 3.809 |
+| Peak boost | 6.124 | 5.406 | 6.123 | 3.785 |
+
+At 10 bands, modernGraphTool Treble-safe had the lowest bass and 30 Hz–6 kHz error. The seven-pair ranking of all 15 tools is unchanged.
+
 ### Check on 600 separate pairs
 
 These catalog pairs were not used for tuning or ranking. Eleven web configurations ran locally on all of them: both PEQdB Studio modes, both modernGraphTool modes, both Tryptify modes, Squiglink to 20 kHz, Hangout Audio, Unheard Lab, Audio Discourse and CurveLab. AutoEq.app was left out to avoid sending 600 requests to its server. The remaining graph tools use the same or closely related code. Scores are medians in dB. "Best other" takes the lowest of the eleven separately for each measure.

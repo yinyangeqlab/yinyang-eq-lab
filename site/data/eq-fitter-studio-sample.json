@@ -1,0 +1,519 @@
+{
+ "date": "2026-12-22",
+ "pairs": 600,
+ "sampleRate": 48000,
+ "scores": [
+  {
+   "fitter": "YinYang Joint Fit 5",
+   "tool": "YinYang EQ",
+   "budget": 5,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 0.5031,
+    "rms_20Hz_to_20kHz_db": 0.7545,
+    "rms_10kHz_to_20kHz_db": 1.6321,
+    "rms_5kHz_to_10kHz_db": 0.9222,
+    "rms_20Hz_to_200Hz_db": 0.163,
+    "rms_30Hz_to_6kHz_db": 0.4275,
+    "p95_absolute_error_db": 1.6079,
+    "max_absolute_error_db": 3.9557,
+    "peak_combined_boost_db": 6.1244
+   }
+  },
+  {
+   "fitter": "YinYang Movable Bands",
+   "tool": "YinYang EQ",
+   "budget": 5,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 0.5899,
+    "rms_20Hz_to_20kHz_db": 0.8281,
+    "rms_10kHz_to_20kHz_db": 1.746,
+    "rms_5kHz_to_10kHz_db": 1.0933,
+    "rms_20Hz_to_200Hz_db": 0.184,
+    "rms_30Hz_to_6kHz_db": 0.4797,
+    "p95_absolute_error_db": 1.7961,
+    "max_absolute_error_db": 4.0881,
+    "peak_combined_boost_db": 6.4529
+   }
+  },
+  {
+   "fitter": "YinYang PEQdB Unsmoothed",
+   "tool": "YinYang EQ",
+   "budget": 5,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 0.7667,
+    "rms_20Hz_to_20kHz_db": 1.1943,
+    "rms_10kHz_to_20kHz_db": 2.7331,
+    "rms_5kHz_to_10kHz_db": 1.5065,
+    "rms_20Hz_to_200Hz_db": 0.2007,
+    "rms_30Hz_to_6kHz_db": 0.5757,
+    "p95_absolute_error_db": 2.3748,
+    "max_absolute_error_db": 7.3872,
+    "peak_combined_boost_db": 7.5934
+   }
+  },
+  {
+   "fitter": "PEQdB Studio Precise",
+   "tool": "PEQdB Studio",
+   "budget": 5,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 0.7835,
+    "rms_20Hz_to_20kHz_db": 1.2839,
+    "rms_10kHz_to_20kHz_db": 3.1847,
+    "rms_5kHz_to_10kHz_db": 1.6192,
+    "rms_20Hz_to_200Hz_db": 0.2274,
+    "rms_30Hz_to_6kHz_db": 0.5622,
+    "p95_absolute_error_db": 2.5569,
+    "max_absolute_error_db": 7.8542,
+    "peak_combined_boost_db": 7.0353
+   }
+  },
+  {
+   "fitter": "modernGraphTool Exact match",
+   "tool": "modernGraphTool",
+   "budget": 5,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 0.8998,
+    "rms_20Hz_to_20kHz_db": 1.4186,
+    "rms_10kHz_to_20kHz_db": 3.1883,
+    "rms_5kHz_to_10kHz_db": 1.9431,
+    "rms_20Hz_to_200Hz_db": 0.2121,
+    "rms_30Hz_to_6kHz_db": 0.6217,
+    "p95_absolute_error_db": 3.05,
+    "max_absolute_error_db": 7.8138,
+    "peak_combined_boost_db": 6.4963
+   }
+  },
+  {
+   "fitter": "Squiglink Auto EQ (20 kHz)",
+   "tool": "Squiglink",
+   "budget": 5,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 0.9442,
+    "rms_20Hz_to_20kHz_db": 1.88,
+    "rms_10kHz_to_20kHz_db": 4.9771,
+    "rms_5kHz_to_10kHz_db": 2.1458,
+    "rms_20Hz_to_200Hz_db": 0.3507,
+    "rms_30Hz_to_6kHz_db": 0.5131,
+    "p95_absolute_error_db": 3.9608,
+    "max_absolute_error_db": 10.7073,
+    "peak_combined_boost_db": 6.5626
+   }
+  },
+  {
+   "fitter": "Unheard Lab Auto EQ",
+   "tool": "Unheard Lab",
+   "budget": 5,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 0.9555,
+    "rms_20Hz_to_20kHz_db": 1.9117,
+    "rms_10kHz_to_20kHz_db": 5.0841,
+    "rms_5kHz_to_10kHz_db": 2.1544,
+    "rms_20Hz_to_200Hz_db": 0.4102,
+    "rms_30Hz_to_6kHz_db": 0.5137,
+    "p95_absolute_error_db": 3.9896,
+    "max_absolute_error_db": 10.8342,
+    "peak_combined_boost_db": 7.0259
+   }
+  },
+  {
+   "fitter": "modernGraphTool Treble-safe",
+   "tool": "modernGraphTool",
+   "budget": 5,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 0.9663,
+    "rms_20Hz_to_20kHz_db": 1.6254,
+    "rms_10kHz_to_20kHz_db": 3.9893,
+    "rms_5kHz_to_10kHz_db": 2.458,
+    "rms_20Hz_to_200Hz_db": 0.1713,
+    "rms_30Hz_to_6kHz_db": 0.5044,
+    "p95_absolute_error_db": 3.8595,
+    "max_absolute_error_db": 8.7838,
+    "peak_combined_boost_db": 5.5046
+   }
+  },
+  {
+   "fitter": "PEQdB Studio Standard",
+   "tool": "PEQdB Studio",
+   "budget": 5,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 0.9914,
+    "rms_20Hz_to_20kHz_db": 1.887,
+    "rms_10kHz_to_20kHz_db": 4.9321,
+    "rms_5kHz_to_10kHz_db": 2.395,
+    "rms_20Hz_to_200Hz_db": 0.3282,
+    "rms_30Hz_to_6kHz_db": 0.4734,
+    "p95_absolute_error_db": 4.1504,
+    "max_absolute_error_db": 10.8668,
+    "peak_combined_boost_db": 6.1647
+   }
+  },
+  {
+   "fitter": "YinYang PEQdB Smoothed",
+   "tool": "YinYang EQ",
+   "budget": 5,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 1.0073,
+    "rms_20Hz_to_20kHz_db": 1.8746,
+    "rms_10kHz_to_20kHz_db": 4.8857,
+    "rms_5kHz_to_10kHz_db": 2.4374,
+    "rms_20Hz_to_200Hz_db": 0.3338,
+    "rms_30Hz_to_6kHz_db": 0.537,
+    "p95_absolute_error_db": 4.1479,
+    "max_absolute_error_db": 10.6603,
+    "peak_combined_boost_db": 5.6205
+   }
+  },
+  {
+   "fitter": "Tryptify Peaking",
+   "tool": "Tryptify",
+   "budget": 5,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 1.0098,
+    "rms_20Hz_to_20kHz_db": 1.8975,
+    "rms_10kHz_to_20kHz_db": 4.9201,
+    "rms_5kHz_to_10kHz_db": 2.2946,
+    "rms_20Hz_to_200Hz_db": 0.4029,
+    "rms_30Hz_to_6kHz_db": 0.6538,
+    "p95_absolute_error_db": 4.0297,
+    "max_absolute_error_db": 10.5326,
+    "peak_combined_boost_db": 5.5633
+   }
+  },
+  {
+   "fitter": "Hangout Audio Auto EQ",
+   "tool": "Hangout Audio",
+   "budget": 5,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 1.031,
+    "rms_20Hz_to_20kHz_db": 2.0268,
+    "rms_10kHz_to_20kHz_db": 5.2988,
+    "rms_5kHz_to_10kHz_db": 2.3818,
+    "rms_20Hz_to_200Hz_db": 0.4309,
+    "rms_30Hz_to_6kHz_db": 0.5219,
+    "p95_absolute_error_db": 4.3527,
+    "max_absolute_error_db": 11.2684,
+    "peak_combined_boost_db": 5.4061
+   }
+  },
+  {
+   "fitter": "Audio Discourse Auto EQ",
+   "tool": "Audio Discourse",
+   "budget": 5,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 1.0447,
+    "rms_20Hz_to_20kHz_db": 2.0055,
+    "rms_10kHz_to_20kHz_db": 5.218,
+    "rms_5kHz_to_10kHz_db": 2.3564,
+    "rms_20Hz_to_200Hz_db": 0.4021,
+    "rms_30Hz_to_6kHz_db": 0.5471,
+    "p95_absolute_error_db": 4.3111,
+    "max_absolute_error_db": 11.1012,
+    "peak_combined_boost_db": 5.9846
+   }
+  },
+  {
+   "fitter": "Tryptify Shelf ends",
+   "tool": "Tryptify",
+   "budget": 5,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 1.073,
+    "rms_20Hz_to_20kHz_db": 1.8971,
+    "rms_10kHz_to_20kHz_db": 4.7474,
+    "rms_5kHz_to_10kHz_db": 2.4443,
+    "rms_20Hz_to_200Hz_db": 0.4076,
+    "rms_30Hz_to_6kHz_db": 0.7013,
+    "p95_absolute_error_db": 4.0318,
+    "max_absolute_error_db": 10.5719,
+    "peak_combined_boost_db": 5.4217
+   }
+  },
+  {
+   "fitter": "YinYang Fixed Bands",
+   "tool": "YinYang EQ",
+   "budget": 5,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 1.226,
+    "rms_20Hz_to_20kHz_db": 1.8763,
+    "rms_10kHz_to_20kHz_db": 4.3251,
+    "rms_5kHz_to_10kHz_db": 2.6703,
+    "rms_20Hz_to_200Hz_db": 0.2127,
+    "rms_30Hz_to_6kHz_db": 0.9722,
+    "p95_absolute_error_db": 4.2952,
+    "max_absolute_error_db": 8.8591,
+    "peak_combined_boost_db": 5.653
+   }
+  },
+  {
+   "fitter": "CurveLab Auto PEQ",
+   "tool": "CurveLab",
+   "budget": 5,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 1.5304,
+    "rms_20Hz_to_20kHz_db": 1.6743,
+    "rms_10kHz_to_20kHz_db": 2.1635,
+    "rms_5kHz_to_10kHz_db": 1.8781,
+    "rms_20Hz_to_200Hz_db": 1.4819,
+    "rms_30Hz_to_6kHz_db": 1.3866,
+    "p95_absolute_error_db": 3.127,
+    "max_absolute_error_db": 5.7728,
+    "peak_combined_boost_db": 6.4982
+   }
+  },
+  {
+   "fitter": "YinYang Joint Fit 10",
+   "tool": "YinYang EQ",
+   "budget": 10,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 0.2247,
+    "rms_20Hz_to_20kHz_db": 0.3209,
+    "rms_10kHz_to_20kHz_db": 0.5764,
+    "rms_5kHz_to_10kHz_db": 0.2561,
+    "rms_20Hz_to_200Hz_db": 0.1008,
+    "rms_30Hz_to_6kHz_db": 0.2105,
+    "p95_absolute_error_db": 0.661,
+    "max_absolute_error_db": 1.6109,
+    "peak_combined_boost_db": 6.1227
+   }
+  },
+  {
+   "fitter": "YinYang PEQdB Unsmoothed",
+   "tool": "YinYang EQ",
+   "budget": 10,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 0.2459,
+    "rms_20Hz_to_20kHz_db": 0.6345,
+    "rms_10kHz_to_20kHz_db": 1.7989,
+    "rms_5kHz_to_10kHz_db": 0.3927,
+    "rms_20Hz_to_200Hz_db": 0.0981,
+    "rms_30Hz_to_6kHz_db": 0.2005,
+    "p95_absolute_error_db": 0.8452,
+    "max_absolute_error_db": 5.8723,
+    "peak_combined_boost_db": 8.0721
+   }
+  },
+  {
+   "fitter": "PEQdB Studio Precise",
+   "tool": "PEQdB Studio",
+   "budget": 10,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 0.2573,
+    "rms_20Hz_to_20kHz_db": 0.8421,
+    "rms_10kHz_to_20kHz_db": 2.4865,
+    "rms_5kHz_to_10kHz_db": 0.3907,
+    "rms_20Hz_to_200Hz_db": 0.1456,
+    "rms_30Hz_to_6kHz_db": 0.1973,
+    "p95_absolute_error_db": 0.8337,
+    "max_absolute_error_db": 7.926,
+    "peak_combined_boost_db": 7.4372
+   }
+  },
+  {
+   "fitter": "modernGraphTool Exact match",
+   "tool": "modernGraphTool",
+   "budget": 10,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 0.3539,
+    "rms_20Hz_to_20kHz_db": 0.7569,
+    "rms_10kHz_to_20kHz_db": 1.9262,
+    "rms_5kHz_to_10kHz_db": 0.6998,
+    "rms_20Hz_to_200Hz_db": 0.1117,
+    "rms_30Hz_to_6kHz_db": 0.2548,
+    "p95_absolute_error_db": 1.3475,
+    "max_absolute_error_db": 5.7211,
+    "peak_combined_boost_db": 7.2971
+   }
+  },
+  {
+   "fitter": "Squiglink Auto EQ (20 kHz)",
+   "tool": "Squiglink",
+   "budget": 10,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 0.4173,
+    "rms_20Hz_to_20kHz_db": 1.2559,
+    "rms_10kHz_to_20kHz_db": 3.6336,
+    "rms_5kHz_to_10kHz_db": 0.705,
+    "rms_20Hz_to_200Hz_db": 0.2413,
+    "rms_30Hz_to_6kHz_db": 0.2266,
+    "p95_absolute_error_db": 1.9949,
+    "max_absolute_error_db": 9.3969,
+    "peak_combined_boost_db": 7.7068
+   }
+  },
+  {
+   "fitter": "Unheard Lab Auto EQ",
+   "tool": "Unheard Lab",
+   "budget": 10,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 0.4929,
+    "rms_20Hz_to_20kHz_db": 1.4371,
+    "rms_10kHz_to_20kHz_db": 4.2021,
+    "rms_5kHz_to_10kHz_db": 0.9454,
+    "rms_20Hz_to_200Hz_db": 0.253,
+    "rms_30Hz_to_6kHz_db": 0.2453,
+    "p95_absolute_error_db": 2.2334,
+    "max_absolute_error_db": 10.1853,
+    "peak_combined_boost_db": 7.9746
+   }
+  },
+  {
+   "fitter": "YinYang Movable Bands",
+   "tool": "YinYang EQ",
+   "budget": 10,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 0.5626,
+    "rms_20Hz_to_20kHz_db": 0.715,
+    "rms_10kHz_to_20kHz_db": 1.4153,
+    "rms_5kHz_to_10kHz_db": 0.9469,
+    "rms_20Hz_to_200Hz_db": 0.3714,
+    "rms_30Hz_to_6kHz_db": 0.4836,
+    "p95_absolute_error_db": 1.5045,
+    "max_absolute_error_db": 3.2142,
+    "peak_combined_boost_db": 8.9171
+   }
+  },
+  {
+   "fitter": "Audio Discourse Auto EQ",
+   "tool": "Audio Discourse",
+   "budget": 10,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 0.5836,
+    "rms_20Hz_to_20kHz_db": 1.3916,
+    "rms_10kHz_to_20kHz_db": 3.9244,
+    "rms_5kHz_to_10kHz_db": 1.3293,
+    "rms_20Hz_to_200Hz_db": 0.2227,
+    "rms_30Hz_to_6kHz_db": 0.2964,
+    "p95_absolute_error_db": 2.5116,
+    "max_absolute_error_db": 9.8053,
+    "peak_combined_boost_db": 6.5941
+   }
+  },
+  {
+   "fitter": "Hangout Audio Auto EQ",
+   "tool": "Hangout Audio",
+   "budget": 10,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 0.5977,
+    "rms_20Hz_to_20kHz_db": 1.4165,
+    "rms_10kHz_to_20kHz_db": 4.0235,
+    "rms_5kHz_to_10kHz_db": 1.3596,
+    "rms_20Hz_to_200Hz_db": 0.2369,
+    "rms_30Hz_to_6kHz_db": 0.2981,
+    "p95_absolute_error_db": 2.57,
+    "max_absolute_error_db": 9.8266,
+    "peak_combined_boost_db": 6.0115
+   }
+  },
+  {
+   "fitter": "Tryptify Peaking",
+   "tool": "Tryptify",
+   "budget": 10,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 0.6284,
+    "rms_20Hz_to_20kHz_db": 1.4584,
+    "rms_10kHz_to_20kHz_db": 4.0334,
+    "rms_5kHz_to_10kHz_db": 1.4701,
+    "rms_20Hz_to_200Hz_db": 0.2559,
+    "rms_30Hz_to_6kHz_db": 0.3701,
+    "p95_absolute_error_db": 2.601,
+    "max_absolute_error_db": 9.7593,
+    "peak_combined_boost_db": 6.1953
+   }
+  },
+  {
+   "fitter": "Tryptify Shelf ends",
+   "tool": "Tryptify",
+   "budget": 10,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 0.6621,
+    "rms_20Hz_to_20kHz_db": 1.4779,
+    "rms_10kHz_to_20kHz_db": 4.0328,
+    "rms_5kHz_to_10kHz_db": 1.5239,
+    "rms_20Hz_to_200Hz_db": 0.2744,
+    "rms_30Hz_to_6kHz_db": 0.3983,
+    "p95_absolute_error_db": 2.6926,
+    "max_absolute_error_db": 9.6547,
+    "peak_combined_boost_db": 6.0612
+   }
+  },
+  {
+   "fitter": "modernGraphTool Treble-safe",
+   "tool": "modernGraphTool",
+   "budget": 10,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 0.7562,
+    "rms_20Hz_to_20kHz_db": 1.4625,
+    "rms_10kHz_to_20kHz_db": 3.848,
+    "rms_5kHz_to_10kHz_db": 2.1823,
+    "rms_20Hz_to_200Hz_db": 0.079,
+    "rms_30Hz_to_6kHz_db": 0.1414,
+    "p95_absolute_error_db": 3.6324,
+    "max_absolute_error_db": 8.2289,
+    "peak_combined_boost_db": 5.9146
+   }
+  },
+  {
+   "fitter": "YinYang PEQdB Smoothed",
+   "tool": "YinYang EQ",
+   "budget": 10,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 0.8162,
+    "rms_20Hz_to_20kHz_db": 1.7619,
+    "rms_10kHz_to_20kHz_db": 4.9459,
+    "rms_5kHz_to_10kHz_db": 2.1318,
+    "rms_20Hz_to_200Hz_db": 0.2741,
+    "rms_30Hz_to_6kHz_db": 0.2302,
+    "p95_absolute_error_db": 4.0092,
+    "max_absolute_error_db": 10.8908,
+    "peak_combined_boost_db": 5.7132
+   }
+  },
+  {
+   "fitter": "PEQdB Studio Standard",
+   "tool": "PEQdB Studio",
+   "budget": 10,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 0.8267,
+    "rms_20Hz_to_20kHz_db": 1.797,
+    "rms_10kHz_to_20kHz_db": 5.024,
+    "rms_5kHz_to_10kHz_db": 2.1609,
+    "rms_20Hz_to_200Hz_db": 0.2702,
+    "rms_30Hz_to_6kHz_db": 0.2191,
+    "p95_absolute_error_db": 3.997,
+    "max_absolute_error_db": 11.1259,
+    "peak_combined_boost_db": 3.7847
+   }
+  },
+  {
+   "fitter": "YinYang Fixed Bands",
+   "tool": "YinYang EQ",
+   "budget": 10,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 1.1064,
+    "rms_20Hz_to_20kHz_db": 1.8555,
+    "rms_10kHz_to_20kHz_db": 4.5901,
+    "rms_5kHz_to_10kHz_db": 2.7136,
+    "rms_20Hz_to_200Hz_db": 0.3777,
+    "rms_30Hz_to_6kHz_db": 0.6568,
+    "p95_absolute_error_db": 4.232,
+    "max_absolute_error_db": 10.3043,
+    "peak_combined_boost_db": 5.019
+   }
+  },
+  {
+   "fitter": "CurveLab Auto PEQ",
+   "tool": "CurveLab",
+   "budget": 10,
+   "medians": {
+    "rms_20Hz_to_10kHz_db": 1.2068,
+    "rms_20Hz_to_20kHz_db": 1.2633,
+    "rms_10kHz_to_20kHz_db": 1.2957,
+    "rms_5kHz_to_10kHz_db": 1.3267,
+    "rms_20Hz_to_200Hz_db": 1.1466,
+    "rms_30Hz_to_6kHz_db": 1.1147,
+    "p95_absolute_error_db": 2.4109,
+    "max_absolute_error_db": 3.8092,
+    "peak_combined_boost_db": 7.2129
+   }
+  }
+ ]
+}

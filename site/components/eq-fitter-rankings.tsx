@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import snapshot from "@/data/eq-fitter-rankings.json";
+import studioSample from "@/data/eq-fitter-studio-sample.json";
 import { FIT_BANDS, fitterNames, type FitBands } from "@/lib/fitter-settings";
 
 const core = "rms_20Hz_to_10kHz_db";
@@ -33,6 +34,27 @@ const tools = [...new Set(snapshot.scores.map(row => row.tool))].map(tool => ({
   budgets: FIT_BANDS.filter(budget => snapshot.scores.some(row => row.tool === tool && row.budget === budget)),
 }));
 type Metric = (typeof metrics)[number];
+
+const sampleAt = (budget: number) => studioSample.scores.filter(row => row.budget === budget);
+
+export function EqStudioSample() {
+  const five = new Map(sampleAt(5).map(row => [displayFitter(row.fitter), row.medians[core]]));
+  return <details className="fitter-coverage catalog-case">
+    <summary>Scores for the {studioSample.pairs} PEQdB Studio measurements</summary>
+    <table className="fitter-score-table">
+      <caption>Median RMS to 10 kHz, in dB. Sorted by the 10-band score.</caption>
+      <thead><tr><th scope="col">Fitter</th><th scope="col">5 bands</th><th scope="col">10 bands</th></tr></thead>
+      <tbody>{sampleAt(10).map(row => {
+        const name = displayFitter(row.fitter);
+        return <tr key={name}>
+          <th scope="row">{name}</th>
+          <td>{five.get(name)?.toFixed(3)}</td>
+          <td>{row.medians[core].toFixed(3)}</td>
+        </tr>;
+      })}</tbody>
+    </table>
+  </details>;
+}
 
 export default function EqFitterRankings() {
   const [budget, setBudget] = useState<FitBands>(10);
