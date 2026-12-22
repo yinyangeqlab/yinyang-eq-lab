@@ -282,7 +282,7 @@ for (const [index, stage] of apoChannels(pairedApo.files[0].text).entries()) {
 const jointBoost = build("easy-effects-json", "both", { fit: { ...cutHeavy, ...boost } });
 assert.ok(jointBoost.attenuationDb > 0 && jointBoost.headroomDb >= 2 - 1e-8);
 assert.equal(jointBoost.recoveredDb, 0);
-for (const method of ["standard", "precise", "peqdb", "peqdb-smoothed"]) {
+for (const method of ["standard", "precise", "peqdb", "peqdb-smoothed", "peqdb-standard", "peqdb-precise"]) {
   equal(build("easy-effects-json", "both", { fit: { ...cutHeavy, method } }).recoveredDb,
     build("easy-effects-json", "both", { fit: cutHeavy }).recoveredDb);
 }

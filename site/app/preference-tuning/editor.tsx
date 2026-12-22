@@ -29,7 +29,7 @@ import { useEqDeviceLimits, useGeneratedEqResults } from "@/lib/use-generated-eq
 import { generateEqCandidates } from "@/lib/eq-candidates";
 import FitterControls from "@/components/fitter-controls";
 import { useFitterSettings } from "@/lib/use-fitter-settings";
-import { FIT_BANDS, FIT_METHODS, JOINT_FITTER, WEB_FIT_CANDIDATE_COUNT, fitterLabel, fitterNames, type FitterSettings } from "@/lib/fitter-settings";
+import { FIT_BANDS, WEB_FIT_METHODS, JOINT_FITTER, WEB_FIT_CANDIDATE_COUNT, fitterLabel, fitterNames, type FitterSettings } from "@/lib/fitter-settings";
 import type { AutoEqFit } from "@/lib/autoeq-fit";
 import { replaceEqStage, safeGain, watchAudioInterruptions, type EqStage } from "@/lib/eq-playback";
 import { peakBoost, type FinalizedVariant } from "@/lib/preference-finalize";
@@ -143,7 +143,9 @@ const GAIN_CONTROLS: { key: GainKey; limit: number; hint: string; placement?: Pl
   { key: "treble", limit: 12, hint: "Cymbal detail", placement: "trebleHz" },
 ];
 const FOCUSED_FILTER_LIMIT = BAND_LIMIT - GAIN_CONTROLS.length;
-const FIT_CHOICES = [JOINT_FITTER.method, ...FIT_METHODS] as const;
+const FIT_CHOICES: readonly FitterSettings["method"][] = [JOINT_FITTER.method, ...WEB_FIT_METHODS];
+/** A fitter saved before PEQdB’s own settings were added stays listed while it is in use. */
+const fitChoices = (current: FitterSettings["method"]) => FIT_CHOICES.includes(current) ? FIT_CHOICES : [...FIT_CHOICES, current];
 const removedBand = (settings: Settings, index: number) => Boolean(settings.removed & (1 << index));
 /** Tone is the everyday view: broad gains. Filters is the exact view: shape, frequency, Q and narrow corrections. */
 type EditorView = "tone" | "filters";
@@ -2339,7 +2341,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     {quick && <QuickAutoEq ranking={targetRanking} ready={axisLoaded} headphones={targetHeadphones} targetId={selected} busy={finalizing} progress={finalProgress} message={finalizing ? "" : message}
       result={quickActive && finalized && measurement ? { variants: finalized.variants, raw: measurement.points, target: preferenceCurve, headphones: setupHeadphones ?? "Your headphones", targetName: target.name, match: activeMatch, fitter, limits: deviceLimits, isSaved: variant => savedKey === variantKey(variant) ? savedName : "" } : null}
       replacesEdits={soundMode === "target" && tweaksChanged} onGenerate={generateAutoEq} onChange={() => { stop(); finalizeAbort.current?.abort(); setQuickRun(null); }} onPick={variant => setFitter({ method: variant.method, bands: variant.bands })}
-      onSave={saveVariant} onDownload={(file, variant) => void downloadText(file.filename, file.text, file.mime, variant)} disclosure={exportDisclosure} advancedHref={TUNING_ROUTE} compare={compareSwitch} player={playerBar}/>}
+      onSave={saveVariant} onCompare={stop} onDownload={(file, variant) => void downloadText(file.filename, file.text, file.mime, variant)} disclosure={exportDisclosure} advancedHref={TUNING_ROUTE} compare={compareSwitch} player={playerBar}/>}
     {advancedOpened && <div className="pt-content" hidden={!advancedVisible}>
       <header className="pt-top">
         <h1>Advanced tuning</h1>
@@ -2674,10 +2676,10 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
               {soundMode === "target" && <div className="pt-fit-choice">
                 <label>AutoEQ fitter
                   <select aria-label="AutoEQ fitter" value={fitter.method} onChange={event => {
-                    const method = FIT_CHOICES.find(item => item === event.target.value);
+                    const method = fitChoices(fitter.method).find(item => item === event.target.value);
                     if (method) setFitter({ ...fitter, method });
                   }}>
-                    {FIT_CHOICES.map(method => <option key={method} value={method}>{fitterNames[method]}</option>)}
+                    {fitChoices(fitter.method).map(method => <option key={method} value={method}>{fitterNames[method]}</option>)}
                   </select>
                 </label>
                 <label>Band limit

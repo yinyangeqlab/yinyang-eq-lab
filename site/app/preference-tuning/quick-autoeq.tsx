@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Pencil, Save, ArrowUpRight, Check, Download, SlidersHorizontal, Sparkles } from "lucide-react";
 import PhoneAppStatus, { OpenInPhoneEq, useAndroidShare } from "@/components/phone-eq-link";
 import EqCurvePreview, { eqPreviewCurves, type EqPreviewCurves } from "@/components/eq-curve-preview";
+import PeqdbComparison from "@/components/peqdb-comparison";
 import { useEqExport } from "@/components/eq-export-controls";
 import { fitAutoEqAsync } from "@/lib/autoeq-client";
 import type { PeqFilter } from "@/lib/autoeq";
@@ -41,6 +42,8 @@ type Props = {
   ready: boolean; headphones: HeadphoneMeasurement | null; targetId: string; busy: boolean; progress: number; message: string; result: Result | null; replacesEdits: boolean;
   onGenerate: (headphones: HeadphoneMeasurement, target: { id: string; name: string; points: Point[] }) => void; onChange: () => void;
   onPick: (fit: FinalizedVariant) => void; onSave: (fit: FinalizedVariant) => boolean; onDownload: (file: EqExportFile, fit: FinalizedVariant) => void;
+  /** Pauses the page player before a separate listening comparison opens. */
+  onCompare: () => void;
   disclosure: string; advancedHref: string; compare: ReactNode; player: ReactNode;
 };
 
@@ -137,7 +140,7 @@ function OtherFits({ fits, best, chosen, limit, onPick }: { fits: FinalizedVaria
   </details>;
 }
 
-export default function QuickAutoEq({ ranking, ready, headphones, targetId, busy, progress, message, result, replacesEdits, onGenerate, onChange, onPick, onSave, onDownload, disclosure, advancedHref, compare, player }: Props) {
+export default function QuickAutoEq({ ranking, ready, headphones, targetId, busy, progress, message, result, replacesEdits, onGenerate, onChange, onPick, onSave, onDownload, onCompare, disclosure, advancedHref, compare, player }: Props) {
   const [pairPending, setPairPending] = useState(false);
   const [choice, setChoice] = useState<TargetStart>({ mode: "target", measurement: headphones, target: null });
   // The editor restores its headphones a moment after the first render; take them while nothing has been chosen here.
@@ -206,6 +209,7 @@ export default function QuickAutoEq({ ranking, ready, headphones, targetId, busy
           </div>}
           <QuickSave key={result.match ? "match" : "main"} fit={chosen} qudelix={qudelix} onDevice={setDevice} result={result} onSave={onSave} onDownload={onDownload} disclosure={disclosure}/>
           <OtherFits fits={ranked.fits} best={ranked.best} chosen={chosen} limit={limits.mainBands} onPick={fit => setManualKey(candidateKey(fit))}/>
+          <PeqdbComparison fit={chosen} variants={ranked.fits} context={{ headphones: result.headphones, target: result.targetName }} sharedMatch={result.match} onCompare={onCompare} onChoose={fit => setManualKey(candidateKey(fit))}/>
           <Link href={advancedHref} prefetch={false} className="pt-btn qa-adjust"><SlidersHorizontal size={16} aria-hidden="true"/>Advanced tuning</Link>
           <Link href={advancedHref + "#tuning-export"} prefetch={false} className="pt-btn qa-adjust">All fits &amp; export</Link>
         </div> : <>

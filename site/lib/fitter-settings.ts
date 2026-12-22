@@ -1,7 +1,16 @@
 export type FitBands = 10 | 15 | 20 | 30;
 export const FIT_METHODS = ["standard", "precise", "peqdb", "peqdb-smoothed"] as const;
-export type FitterMethod = typeof FIT_METHODS[number] | "joint";
-export const isPeqdbMethod = (method: unknown) => method === "peqdb" || method === "peqdb-smoothed";
+/** PEQdB's own published STANDARD and PRECISE configurations, including its free overall level. */
+export const PEQDB_STUDIO_METHODS = ["peqdb-standard", "peqdb-precise"] as const;
+/** The PEQdB band counts offered for listening comparisons. */
+export const PEQDB_COMPARISON_BANDS = [10, 15, 20] as const;
+export type PeqdbComparisonBands = typeof PEQDB_COMPARISON_BANDS[number];
+export type PeqdbStudioMethod = typeof PEQDB_STUDIO_METHODS[number];
+export type FitterMethod = typeof FIT_METHODS[number] | PeqdbStudioMethod | "joint";
+export const isPeqdbStudioMethod = (method: unknown): method is PeqdbStudioMethod => PEQDB_STUDIO_METHODS.includes(method as PeqdbStudioMethod);
+export const isPeqdbMethod = (method: unknown) => method === "peqdb" || method === "peqdb-smoothed" || isPeqdbStudioMethod(method);
+/** The website generates PEQdB's configurations. FIT_METHODS keeps the fixed-reference variants for listening tests and the companion app. */
+export const WEB_FIT_METHODS = ["standard", "precise", ...PEQDB_STUDIO_METHODS] as const;
 export type FitterSettings = { method: FitterMethod; bands: FitBands };
 export const DEFAULT_FITTER: FitterSettings = { method: "standard", bands: 10 };
 export const FITTER_STORAGE = "yinyang-default-fitter-v1";
@@ -10,7 +19,7 @@ export const JOINT_FITTER = { method: "joint", bands: 20 } as const;
 export const JOINT_FITTER_VERSION = "yinyang-joint-fit-v1";
 export const FIT_CANDIDATE_COUNT = FIT_METHODS.length * FIT_BANDS.length;
 export const jointFitterVersion = (bands: FitBands) => bands === JOINT_FITTER.bands ? JOINT_FITTER_VERSION : "yinyang-joint-fit-band-limits-v1";
-export const WEB_FIT_CANDIDATE_COUNT = FIT_CANDIDATE_COUNT + FIT_BANDS.length;
+export const WEB_FIT_CANDIDATE_COUNT = (WEB_FIT_METHODS.length + 1) * FIT_BANDS.length;
 export const MAIN_FITTER_COHORT = "standard:10:legacy:yinyang-standard-close@listening-fitter-v1";
 export const JOINT_FITTER_COHORT = `joint:20:joint:${JOINT_FITTER_VERSION}`;
 export type FitProvenance = { method?: FitterMethod; bands: number; filterCount?: number; engine: string; engineVersion: string; sampleRate: number; rms: number; preamp: number };
@@ -30,7 +39,7 @@ export function cleanFitMetadata(value: unknown): FitProvenance[] {
 export function validFitter(value: unknown): value is FitterSettings {
   if (!value || typeof value !== "object") return false;
   const v = value as FitterSettings;
-  return FIT_BANDS.includes(v.bands) && (v.method === "joint" || FIT_METHODS.includes(v.method));
+  return FIT_BANDS.includes(v.bands) && (v.method === "joint" || isPeqdbStudioMethod(v.method) || FIT_METHODS.includes(v.method));
 }
 export const validExportFitter = validFitter;
 
@@ -38,7 +47,7 @@ export const fitterStorage = (scope: "tuning" | "listening") => scope === "tunin
 export function readDefaultFitter(scope: "tuning" | "listening" = "listening"): FitterSettings {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(fitterStorage(scope)) || "null");
-    if (validFitter(value) && (scope === "tuning" || value.method !== "joint")) return value;
+    if (validFitter(value) && (scope === "tuning" || value.method !== "joint" && !isPeqdbStudioMethod(value.method))) return value;
   } catch {}
   return { ...(scope === "tuning" ? JOINT_FITTER : DEFAULT_FITTER) };
 }
@@ -47,6 +56,8 @@ export const fitterNames: Record<FitterMethod, string> = {
   precise: "Sequential Fit",
   peqdb: "PEQdB · Unsmoothed",
   "peqdb-smoothed": "PEQdB · Smoothed",
+  "peqdb-standard": "PEQdB Standard",
+  "peqdb-precise": "PEQdB Precise",
   joint: "All-Band Fit",
 };
 export const fitterLabel = (settings: FitterSettings) => `${fitterNames[settings.method]} · ${settings.bands} bands`;

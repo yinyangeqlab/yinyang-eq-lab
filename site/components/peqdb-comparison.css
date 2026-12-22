@@ -1,0 +1,16 @@
+.peqdb-comparison { display: grid; gap: 8px; min-width: 0; margin-block: 14px; }
+.peqdb-comparison h3, .peqdb-comparison p { margin: 0; }
+.peqdb-comparison h3 { font-size: 1rem; }
+.peqdb-comparison p { font-size: 13px; line-height: 1.5; opacity: .85; }
+.peqdb-comparison-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 8px; }
+.peqdb-comparison-choices button { min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 8px; background: color-mix(in srgb, currentColor 6%, transparent); color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.peqdb-comparison-choices button:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.peqdb-comparison-choices button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.peqdb-comparison-choices :is(strong, small) { display: block; overflow-wrap: anywhere; }
+.peqdb-comparison-choices small { margin-top: 2px; font-size: 12px; opacity: .85; }
+.peqdb-comparison-bands { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
+.peqdb-comparison-bands span { margin-inline-end: 4px; }
+.peqdb-comparison-bands button { min-width: 48px; min-height: 44px; padding: 8px 12px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.peqdb-comparison-bands button[aria-pressed="true"] { border-color: currentColor; background: color-mix(in srgb, currentColor 18%, transparent); }
+.peqdb-comparison-bands button:disabled { opacity: .5; cursor: not-allowed; }
+.peqdb-comparison-bands button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
