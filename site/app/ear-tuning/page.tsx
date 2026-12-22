@@ -19,7 +19,7 @@ import { autoEqPickerTargets, autoEqTargetStorageKey, isSourceAutoEqTarget, read
 import { downloadLocalFile } from "@/lib/channel-match-export";
 import type { Point } from "@/lib/curves";
 import { EarTuningAudio, EAR_ADJUSTMENT_LIMIT, EAR_LOW_HZ, EAR_HIGH_HZ, EAR_SWEEP_SECONDS, type EarSignal } from "@/lib/ear-tuning-audio";
-import { JOINT_FITTER } from "@/lib/fitter-settings";
+import { JOINT_FITTER, fitSampleRate, sampleRateNote } from "@/lib/fitter-settings";
 import type { HeadphoneMeasurement } from "@/lib/measurement";
 import { listeningPool } from "@/lib/music-catalog";
 import { LIBRARY_EQ_FILTER_LIMIT, libraryEqPreamp, loadLibraryEqs, saveLibraryEq, type LibraryEq } from "@/lib/music-library-eq";
@@ -395,14 +395,15 @@ export default function EarTuningPage() {
     try {
       const filters = [...baseFilters, ...activeAdjustments.map(({ hz, q, gain }) => ({ type: "PK" as const, hz, q, gain }))];
       const preamp = savedReference?.preamp ?? 0;
+      const sampleRate = savedReference ? savedReference.sampleRate : currentBase?.sampleRate;
       if (download) {
         const lines = filters.map((row, i) => `Filter ${i + 1}: ON ${row.type ?? "PK"} Fc ${row.hz} Hz Gain ${row.gain.toFixed(4)} dB Q ${row.q.toFixed(4)}`).join("\n");
-        downloadLocalFile("tune-by-ear.txt", `Preamp: ${libraryEqPreamp(filters, preamp).toFixed(1)} dB\n${lines}\n`, "text/plain");
+        downloadLocalFile("tune-by-ear.txt", `${sampleRateNote(fitSampleRate({ sampleRate }))}Preamp: ${libraryEqPreamp(filters, preamp).toFixed(1)} dB\n${lines}\n`, "text/plain");
         setSaveMessage("EQ settings downloaded.");
       } else {
         const presetName = (name.trim() || (referenceName ? `${referenceName} · peak and dip adjustments` : "Peak & dip finder · manual adjustments")).slice(0, 100);
         saveLibraryEq({
-          id: crypto.randomUUID(), name: presetName, filters, preamp,
+          id: crypto.randomUUID(), name: presetName, filters, preamp, sampleRate,
           source: savedReference ? "Peak & dip finder · saved EQ and manual adjustments" : currentBase ? "Peak & dip finder · target and manual adjustments" : "Peak & dip finder · manual adjustments",
           measurementId: referenceName ? measurement?.id : undefined,
           headphone: referenceName && measurement ? measurement.device || measurement.name : undefined,

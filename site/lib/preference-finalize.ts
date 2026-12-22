@@ -1,5 +1,5 @@
 import type { Point } from "@/lib/curves";
-import { isPeqdbMethod, type FitBands, type FitterMethod } from "./fitter-settings";
+import { fitSampleRate, isPeqdbMethod, sampleRateNote, type FitBands, type FitterMethod } from "./fitter-settings";
 import { autoEqReferenceOffset, peqCoefficients, response, type PeqFilter } from "@/lib/autoeq";
 
 export type FitMethod = FitterMethod;
@@ -16,6 +16,8 @@ export type FinalizedVariant = {
   preamp: number;
   peakBoost: number;
   rms: number;
+  /** The rate the filters were fitted for. Missing on older saved fits, which used 48 kHz. */
+  sampleRate?: number;
 };
 
 const fitGrid = Array.from({ length: 241 }, (_, i) => 20 * 1000 ** (i / 240));
@@ -44,17 +46,17 @@ function smooth(values: number[], sigma: number) {
 }
 
 export const weightAt = (hz: number) => hz < 40 ? .8 : hz > 10000 ? .65 : 1;
-function loss(target: number[], filters: PeqFilter[]) {
+function loss(target: number[], filters: PeqFilter[], rate: number) {
   return fitGrid.reduce((sum, hz, index) => {
-    const actual = filters.reduce((value, filter) => value + response(hz, filter), 0);
+    const actual = filters.reduce((value, filter) => value + response(hz, filter, rate), 0);
     return sum + weightAt(hz) * (target[index] - actual) ** 2;
   }, 0);
 }
 
-function standardFit(target: number[], bands: number, qDivisor: number) {
+function standardFit(target: number[], bands: number, qDivisor: number, rate: number) {
   const q = bands / qDivisor;
   const filters: PeqFilter[] = Array.from({ length: bands }, (_, i) => ({ hz: Math.round(20 * 1000 ** ((i + .5) / bands)), gain: 0, q: +q.toFixed(2) }));
-  const basis = filters.map(filter => fitGrid.map(hz => response(hz, { ...filter, gain: 1 })));
+  const basis = filters.map(filter => fitGrid.map(hz => response(hz, { ...filter, gain: 1 }, rate)));
   const prediction = fitGrid.map(() => 0);
   for (let pass = 0; pass < 10; pass++) for (let band = 0; band < bands; band++) {
     const row = basis[band], old = filters[band].gain;
@@ -71,7 +73,7 @@ function standardFit(target: number[], bands: number, qDivisor: number) {
   return filters.map(filter => ({ ...filter, gain: +filter.gain.toFixed(2) }));
 }
 
-function preciseFit(target: number[], bands: number, priority: FitPriority) {
+function preciseFit(target: number[], bands: number, priority: FitPriority, rate: number) {
   const filters: PeqFilter[] = [];
   const residual = [...target];
   const qChoices = priority === "smooth" ? [.45, .65, .9, 1.2, 1.7, 2.4] : [.55, .8, 1.2, 1.8, 2.8, 4.2, 6.5, 9];
@@ -86,12 +88,12 @@ function preciseFit(target: number[], bands: number, priority: FitPriority) {
     for (const index of centers) for (const q of qChoices) {
       const hz = fitGrid[index];
       if (filters.some(filter => Math.abs(Math.log2(filter.hz / hz)) < .12)) continue;
-      const basis = fitGrid.map(f => response(f, { hz, gain: 1, q }));
+      const basis = fitGrid.map(f => response(f, { hz, gain: 1, q }, rate));
       let top = 0, bottom = .02;
       for (let i = 0; i < fitGrid.length; i++) { const w = weightAt(fitGrid[i]); top += w * basis[i] * residual[i]; bottom += w * basis[i] ** 2; }
       const gain = clamp(top / bottom, -18, 18);
       const filter = { hz: Math.round(hz), gain, q };
-      const change = fitGrid.map(f => response(f, filter));
+      const change = fitGrid.map(f => response(f, filter, rate));
       let improvement = 0;
       for (let i = 0; i < fitGrid.length; i++) improvement += weightAt(fitGrid[i]) * (residual[i] ** 2 - (residual[i] - change[i]) ** 2);
       const score = improvement - (priority === "smooth" ? .025 * q * q : 0);
@@ -155,7 +157,7 @@ export function peakBoost(filters: PeqFilter[]) {
   return peak;
 }
 
-export function finalizeVariant<Bands extends number>(raw: Point[], desired: Point[], bands: Bands, method: FitMethod, priority: FitPriority, reference: "1khz" | "shootout" = "1khz"): Omit<FinalizedVariant, "bands"> & { bands: Bands } {
+export function finalizeVariant<Bands extends number>(raw: Point[], desired: Point[], bands: Bands, method: FitMethod, priority: FitPriority, reference: "1khz" | "shootout" = "1khz", rate = 48000): Omit<FinalizedVariant, "bands"> & { bands: Bands } {
   if (method === "joint") throw Error("Use the asynchronous Joint Fit export service.");
   if (isPeqdbMethod(method)) throw Error("Use the asynchronous PEQdB export service.");
   if (raw.length < 2 || desired.length < 2) throw new Error("Choose a headphone measurement and a target curve first.");
@@ -166,28 +168,28 @@ export function finalizeVariant<Bands extends number>(raw: Point[], desired: Poi
   let filters: PeqFilter[];
   if (method === "standard") {
     const candidates = priority === "close"
-      ? [standardFit(smooth(correction, 5.5), bands, 11), ...[11, 9, 7].map(divisor => standardFit(fitTarget, bands, divisor))]
-      : [standardFit(fitTarget, bands, 11)];
-    filters = candidates.reduce((best, candidate) => loss(correction, candidate) < loss(correction, best) ? candidate : best);
-  } else filters = preciseFit(fitTarget, bands, priority);
+      ? [standardFit(smooth(correction, 5.5), bands, 11, rate), ...[11, 9, 7].map(divisor => standardFit(fitTarget, bands, divisor, rate))]
+      : [standardFit(fitTarget, bands, 11, rate)];
+    filters = candidates.reduce((best, candidate) => loss(correction, candidate, rate) < loss(correction, best, rate) ? candidate : best);
+  } else filters = preciseFit(fitTarget, bands, priority, rate);
   const peak = peakBoost(filters);
   const preamp = -Math.ceil((Math.max(0, peak) + .5) * 10) / 10;
-  const rms = Math.sqrt(loss(correction, filters) / fitGrid.reduce((sum, hz) => sum + weightAt(hz), 0));
+  const rms = Math.sqrt(loss(correction, filters, rate) / fitGrid.reduce((sum, hz) => sum + weightAt(hz), 0));
   return { bands, method, priority, filters, preamp, peakBoost: peak, rms, engine: 'legacy', engineVersion: `yinyang-${method}-${priority}@update124;metrics=export-rms-v1` };
 }
 
 /** Same weighted, 241-point error for every card in the export comparison. */
-export function exportFitRms(raw: Point[], desired: Point[], filters: PeqFilter[]) {
+export function exportFitRms(raw: Point[], desired: Point[], filters: PeqFilter[], rate = 48000) {
   const rawAt1k = at(raw, 1000), desiredAt1k = at(desired, 1000);
   const correction = fitGrid.map(hz => at(desired, hz) - desiredAt1k - (at(raw, hz) - rawAt1k));
-  return Math.sqrt(loss(correction, filters) / fitGrid.reduce((sum, hz) => sum + weightAt(hz), 0));
+  return Math.sqrt(loss(correction, filters, rate) / fitGrid.reduce((sum, hz) => sum + weightAt(hz), 0));
 }
 
 /** Compare the shape of generated Tuning fits at the same overall level. */
-export function levelMatchedExportFit(raw: Point[], desired: Point[], filters: PeqFilter[]) {
+export function levelMatchedExportFit(raw: Point[], desired: Point[], filters: PeqFilter[], rate = 48000) {
   const reference = at(desired, 1000) - at(raw, 1000);
   const residuals = fitGrid.map(hz => at(raw, hz) - at(desired, hz) + reference +
-    filters.reduce((sum, filter) => sum + response(hz, filter), 0));
+    filters.reduce((sum, filter) => sum + response(hz, filter, rate), 0));
   const weights = fitGrid.map(weightAt);
   const total = weights.reduce((sum, weight) => sum + weight, 0);
   const offset = residuals.reduce((sum, residual, i) => sum + weights[i] * residual, 0) / total;
@@ -199,11 +201,11 @@ const versionFor = (variant: FinalizedVariant) => variant.engineVersion ?? `yiny
 
 export function exportPeq(variant: FinalizedVariant) {
   const heading = `# Engine: ${variant.engine ?? "legacy"} ${versionFor(variant)}\n# Preference Tuning Lab · ${variant.bands} bands · ${variant.method} · ${variant.priority}\n# Frequency-domain headroom checked at 44.1, 48 and 96 kHz, with 0.5 dB margin.`;
-  return `${heading}\nPreamp: ${variant.preamp.toFixed(1)} dB\n${variant.filters.map((filter, i) => `Filter ${i + 1}: ON ${filter.type ?? "PK"} Fc ${filter.hz} Hz Gain ${filter.gain.toFixed(6)} dB Q ${filter.q.toFixed(6)}`).join("\n")}\n`;
+  return `${heading}\n${sampleRateNote(fitSampleRate(variant))}Preamp: ${variant.preamp.toFixed(1)} dB\n${variant.filters.map((filter, i) => `Filter ${i + 1}: ON ${filter.type ?? "PK"} Fc ${filter.hz} Hz Gain ${filter.gain.toFixed(6)} dB Q ${filter.q.toFixed(6)}`).join("\n")}\n`;
 }
 
 export function exportEqualizerApo(variant: FinalizedVariant) {
-  return `# Engine: ${variant.engine ?? "legacy"} ${versionFor(variant)}\n# Preference Tuning Lab · ${variant.bands} bands · ${variant.method} · ${variant.priority}\nPreamp: ${variant.preamp.toFixed(1)} dB\n${variant.filters.map((filter, i) => `Filter ${i + 1}: ON ${filter.type ?? "PK"} Fc ${filter.hz} Hz Gain ${filter.gain.toFixed(6)} dB Q ${filter.q.toFixed(6)}`).join("\n")}\n`;
+  return `# Engine: ${variant.engine ?? "legacy"} ${versionFor(variant)}\n# Preference Tuning Lab · ${variant.bands} bands · ${variant.method} · ${variant.priority}\n${sampleRateNote(fitSampleRate(variant))}Preamp: ${variant.preamp.toFixed(1)} dB\n${variant.filters.map((filter, i) => `Filter ${i + 1}: ON ${filter.type ?? "PK"} Fc ${filter.hz} Hz Gain ${filter.gain.toFixed(6)} dB Q ${filter.q.toFixed(6)}`).join("\n")}\n`;
 }
 
 export function exportEasyEffects(variant: FinalizedVariant) {

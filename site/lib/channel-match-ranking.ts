@@ -28,9 +28,8 @@ export const CHANNEL_MATCH_MIN_IMPROVEMENT = .95;
 export const CHANNEL_MATCH_BOOST_WEIGHT = .25;
 // Prefer measured channel accuracy unless a small compromise frees meaningful headroom.
 export const CHANNEL_MATCH_MIN_BOOST_SAVING_DB = 1.5;
-const rate = 48_000;
 const rmsGrid = Array.from({ length: 161 }, (_, i) => 100 * 100 ** (i / 160));
-const peakGrid = [0, ...Array.from({ length: 241 }, (_, i) => 20 * 1000 ** (i / 240)), rate / 2];
+const peakGrid = [0, ...Array.from({ length: 241 }, (_, i) => 20 * 1000 ** (i / 240))];
 const byRms = (a: ChannelMatchPresetScore, b: ChannelMatchPresetScore) => a.rms - b.rms || a.peak - b.peak || a.bands - b.bands;
 const byPeak = (a: ChannelMatchPresetScore, b: ChannelMatchPresetScore) => a.peak - b.peak || a.rms - b.rms || a.bands - b.bands;
 const byCombined = (a: ChannelMatchPresetScore, b: ChannelMatchPresetScore) => a.combined - b.combined || byRms(a, b);
@@ -44,7 +43,7 @@ function stereo(filters: PresetFilter[], trim: number): ChannelMatchPreset {
   ] };
 }
 
-function makeScorer(difference: number[], device: boolean) {
+function makeScorer(difference: number[], device: boolean, rate: number) {
   const responses = new Map<string, ReturnType<typeof filterResponse>>();
   return (preset: ChannelMatchPreset): ChannelMatchPresetScore => {
     const [left, right] = preset.channels;
@@ -65,7 +64,7 @@ function makeScorer(difference: number[], device: boolean) {
     const remaining = rms(rmsGrid.map((hz, i) => difference[i] - 2 * correction(hz)));
     // Mirrored peaking filters are reciprocal. A single shared attenuation
     // changes neither L/R error nor the amount of boost the correction needs.
-    const peak = Math.max(...peakGrid.map(hz => Math.abs(correction(hz))),
+    const peak = Math.max(...[...peakGrid, rate / 2].map(hz => Math.abs(correction(hz))),
       ...filters.map(filter => Math.abs(correction(filter.hz))));
     return { preset: stereo(filters, trim), rms: remaining, peak, combined: remaining + CHANNEL_MATCH_BOOST_WEIGHT * peak, bands: filters.length };
   };
@@ -102,7 +101,7 @@ export function selectChannelMatchCandidates(candidates: ChannelMatchPresetScore
 }
 
 function lowerPeak(initial: ChannelMatchPresetScore, score: ReturnType<typeof makeScorer>,
-  difference: number[], ceiling: number, fits: (candidate: ChannelMatchPresetScore) => boolean) {
+  difference: number[], ceiling: number, fits: (candidate: ChannelMatchPresetScore) => boolean, rate: number) {
   let best = initial;
   for (let pass = 0; pass < 2; pass++) {
     const previous = best;
@@ -144,8 +143,8 @@ function withHeadroom(candidate: ChannelMatchPresetScore, device: boolean): Chan
   })) as ChannelMatchPreset["channels"] } };
 }
 
-/** Fit the available budgets together, retaining simpler candidates at larger limits. */
-export function rankAutomaticChannelMatches(match: ChannelMatch, requested: number[], device = false) {
+/** Fit the available budgets together for one sample rate, retaining simpler candidates at larger limits. */
+export function rankAutomaticChannelMatches(match: ChannelMatch, requested: number[], device = false, rate = 48_000) {
   const { leftPoints, rightPoints, leftLevelDb = 0, rightLevelDb = 0 } = match;
   if (!leftPoints || !rightPoints) throw new Error("AutoMatch needs paired Left and Right responses.");
   const left = interpolate(leftPoints), right = interpolate(rightPoints);
@@ -154,9 +153,9 @@ export function rankAutomaticChannelMatches(match: ChannelMatch, requested: numb
   const budgets = [...new Set([...requested, ...[1, 3, 5, 10, 15, 20].filter(bands => bands < Math.max(...requested))])]
     .sort((a, b) => a - b);
   const difference = rmsGrid.map(hz => 2 * halfDifference(hz));
-  const score = makeScorer(difference, device);
+  const score = makeScorer(difference, device, rate);
   const off = score(stereo([], 0));
-  const prototype = fitMatchCandidates(halfDifference, budgets);
+  const prototype = fitMatchCandidates(halfDifference, budgets, rate);
   const limit = device ? 24 : 40;
   const fits = (candidate: ChannelMatchPresetScore) =>
     Math.abs(candidate.preset.channels[0].preampDb) + candidate.peak + (device ? .65 : 1.5) <= limit;
@@ -168,7 +167,7 @@ export function rankAutomaticChannelMatches(match: ChannelMatch, requested: numb
   const legacyScores = new Map<number, ChannelMatchPresetScore>();
   for (const bands of requested) {
     if (!bands || off.rms <= 0 || legacyScores.has(bands)) continue;
-    const legacy = finalizeVariant([[20, 0], [20000, 0]], correction, bands, "precise", "close");
+    const legacy = finalizeVariant([[20, 0], [20000, 0]], correction, bands, "precise", "close", "1khz", rate);
     const previous = score(stereo(legacy.filters.map(filter => ({ ...filter, type: "PK" })), halfDifference(1000)));
     if (fits(previous)) legacyScores.set(bands, previous);
   }
@@ -183,7 +182,7 @@ export function rankAutomaticChannelMatches(match: ChannelMatch, requested: numb
       const previous = legacyScores.get(bands);
       if (previous) retained.push(previous);
       const initial = selectChannelMatchCandidates(retained, off, policy);
-      const refined = lowerPeak(initial.lowerBoost, score, difference, initial.ceiling, fits);
+      const refined = lowerPeak(initial.lowerBoost, score, difference, initial.ceiling, fits, rate);
       if (refined !== initial.lowerBoost) retained.push(refined);
       // Finalize only the four winners. For general TXT the more detailed
       // peak scan can occasionally disqualify a near-limit candidate.
@@ -220,7 +219,7 @@ export function rankAutomaticChannelMatches(match: ChannelMatch, requested: numb
         const searchCeiling = closest.rms + Math.min(0.15, 0.2 * Math.max(0, off.rms - closest.rms));
         const lowBoostSeed = [off, ...withinBudget].filter(candidate => candidate.rms <= searchCeiling).sort(byPeak)[0];
         if (lowBoostSeed) {
-          const lowBoost = lowerPeak(lowBoostSeed, score, difference, searchCeiling, fits);
+          const lowBoost = lowerPeak(lowBoostSeed, score, difference, searchCeiling, fits, rate);
           if (lowBoost.rms <= maxRms + 1e-9) {
             const ready = withHeadroom(lowBoost, device);
             if (ready.preset.channels.every(channel => Math.abs(channel.preampDb) <= limit)) refinements.push(ready);
@@ -256,7 +255,7 @@ export function rankAutomaticChannelMatches(match: ChannelMatch, requested: numb
           reference: () => {
             // Fit this budget independently, just as Quick AutoEQ does when the
             // listener selects the three-band limit.
-            widebandReference ??= rankAutomaticChannelMatches(match, [CHANNEL_MATCH_WIDEBAND_REFERENCE_BANDS], device)
+            widebandReference ??= rankAutomaticChannelMatches(match, [CHANNEL_MATCH_WIDEBAND_REFERENCE_BANDS], device, rate)
               .get(CHANNEL_MATCH_WIDEBAND_REFERENCE_BANDS)!;
             return widebandReference;
           },

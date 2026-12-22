@@ -5,20 +5,19 @@ import type { ChannelMatchPreset, PresetFilter } from "./peq-preset";
 type PeakingFilter = Omit<PresetFilter, "type">;
 type Fit = ReturnType<typeof assess>;
 
-const rate = 48_000;
 const tau = 2 * Math.PI;
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 const grid = Array.from({ length: 145 }, (_, i) => 20 * 1000 ** (i / 144));
 const weight = grid.map(hz => hz < 100 ? 0.4 : hz > 10_000 ? 0.25 : 1);
 const weightSum = weight.reduce((a, b) => a + b, 0);
-const sin = grid.map(hz => Math.sin(tau * hz / rate));
-const angle = grid.map(hz => tau * hz / rate);
+type Tables = { rate: number; sin: number[]; angle: number[]; dictionary: { filter: PeakingFilter; basis: Float64Array; energy: number }[] };
+const tables = new Map<number, Tables>();
 
 function mean(values: Float64Array) {
   return values.reduce((sum, value, i) => sum + value * weight[i], 0) / weightSum;
 }
 
-function peakShape({ hz, q, gain }: PeakingFilter) {
+function peakShape({ hz, q, gain }: PeakingFilter, { rate, sin, angle }: Tables) {
   const center = tau * hz / rate;
   const alpha = Math.sin(center) / (2 * q);
   const amplitude = 10 ** (gain / 20);
@@ -29,16 +28,23 @@ function peakShape({ hz, q, gain }: PeakingFilter) {
   });
 }
 
-const dictionary: { filter: PeakingFilter; basis: Float64Array; energy: number }[] = [];
-for (let i = 0; i <= 48; i++) {
-  for (const q of [0.15, 0.35, 0.7, 1.4, 2.8, 5.6, 10]) {
-    const filter = { hz: 24 * (19000 / 24) ** (i / 48), q, gain: 1 };
-    const shape = peakShape(filter);
-    const center = mean(shape);
-    const basis = shape.map(value => value - center);
-    const energy = basis.reduce((total, value, index) => total + value ** 2 * weight[index], 0);
-    dictionary.push({ filter, basis, energy });
+/** Filter shapes depend on the sample rate, so each rate keeps its own starting shapes. */
+function tablesFor(rate: number) {
+  const known = tables.get(rate);
+  if (known) return known;
+  const table: Tables = { rate, sin: grid.map(hz => Math.sin(tau * hz / rate)), angle: grid.map(hz => tau * hz / rate), dictionary: [] };
+  for (let i = 0; i <= 48; i++) {
+    for (const q of [0.15, 0.35, 0.7, 1.4, 2.8, 5.6, 10]) {
+      const filter = { hz: 24 * (19000 / 24) ** (i / 48), q, gain: 1 };
+      const shape = peakShape(filter, table);
+      const center = mean(shape);
+      const basis = shape.map(value => value - center);
+      const energy = basis.reduce((total, value, index) => total + value ** 2 * weight[index], 0);
+      table.dictionary.push({ filter, basis, energy });
+    }
   }
+  tables.set(rate, table);
+  return table;
 }
 
 function assess(target: Float64Array, shape: Float64Array) {
@@ -48,7 +54,7 @@ function assess(target: Float64Array, shape: Float64Array) {
   return { loss, trim, difference };
 }
 
-function chooseNewFilter(difference: Float64Array) {
+function chooseNewFilter(difference: Float64Array, { dictionary }: Tables) {
   let winner = { ...dictionary[0].filter, gain: 0, improvement: -Infinity };
   for (const { filter, basis, energy } of dictionary) {
     let dot = 0;
@@ -60,7 +66,7 @@ function chooseNewFilter(difference: Float64Array) {
   return winner;
 }
 
-function refine(target: Float64Array, filters: PeakingFilter[], originalShape: Float64Array, originalFit: Fit, sweeps: number) {
+function refine(target: Float64Array, filters: PeakingFilter[], originalShape: Float64Array, originalFit: Fit, sweeps: number, table: Tables) {
   let shape = originalShape;
   let fit = originalFit;
   for (let step = 0; step < sweeps; step++) {
@@ -69,7 +75,7 @@ function refine(target: Float64Array, filters: PeakingFilter[], originalShape: F
       // Trial filters use the exact peaking response. The trim is re-solved at
       // every trial so one band's job is never to compensate for a fixed trim.
       const from = filters[i];
-      const old = peakShape(from);
+      const old = peakShape(from, table);
       const remainder = shape.map((value, j) => value - old[j]);
       let best = from;
       for (const [key, min, max, delta] of [
@@ -82,7 +88,7 @@ function refine(target: Float64Array, filters: PeakingFilter[], originalShape: F
           const next = clamp(key === 'gain' ? start + direction * delta : start * Math.exp(direction * delta), min, max);
           if (next === start) continue;
           const candidate = { ...best, [key]: next };
-          const test = peakShape(candidate).map((value, j) => value + remainder[j]);
+          const test = peakShape(candidate, table).map((value, j) => value + remainder[j]);
           const score = assess(target, test);
           if (score.loss < fit.loss) {
             best = candidate;
@@ -115,7 +121,8 @@ function preset(filters: PeakingFilter[], trim: number, scale: number, trimScale
   };
 }
 
-export function fitMatchCandidates(readHalfDifference: (hz: number) => number, budgets: number[]) {
+export function fitMatchCandidates(readHalfDifference: (hz: number) => number, budgets: number[], rate = 48_000) {
+  const table = tablesFor(rate);
   const target = Float64Array.from(grid, readHalfDifference);
   let shape: Float64Array = new Float64Array(grid.length);
   let fit = assess(target, shape);
@@ -123,14 +130,14 @@ export function fitMatchCandidates(readHalfDifference: (hz: number) => number, b
   const result = new Map([[0, [preset([], fit.trim, 1, 1)]]]);
   const max = Math.max(...budgets);
   for (let count = 1; count <= max; count++) {
-    const { hz, q, gain, improvement } = chooseNewFilter(fit.difference);
+    const { hz, q, gain, improvement } = chooseNewFilter(fit.difference, table);
     if (improvement > 1e-6) {
       const filter = { hz, q, gain };
-      const next = peakShape(filter).map((value, i) => value + shape[i]);
+      const next = peakShape(filter, table).map((value, i) => value + shape[i]);
       const score = assess(target, next);
       if (score.loss < fit.loss) {
         filters.push(filter);
-        ({ shape, fit } = refine(target, filters, next, score, budgets.includes(count) ? 4 : 2));
+        ({ shape, fit } = refine(target, filters, next, score, budgets.includes(count) ? 4 : 2, table));
       }
     }
     if (budgets.includes(count)) {

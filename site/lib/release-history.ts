@@ -825,6 +825,7 @@ export const candidateChanges = [
   "Every AutoEQ fitter now offers 5 bands, for EQ apps and devices with few filters. All-Band Fit has its own 5-band version.",
   "All-Band Fit replaces Preset Frequencies and Sequential Fit wherever you choose a fitter on this site. The Music library and the Peak & dip finder now use it too. EQs you saved with the earlier fitters still work.",
   "Links to the EQ fitter benchmark show a new preview with the current 10-band ranking.",
+  "Choose 44.1, 48 or 96 kHz when you export an EQ from Quick AutoEQ, Advanced tuning or shootout results. The filters are fitted again for that rate. 48 kHz is still the default.",
   "The EQ fitter benchmark adds a 5-band ranking, ranks Squig Live and MEOW with every other fitter, and explains what MEOW is.",
   "The headphone catalog benchmark grows from 7,605 to 20,365 measurement–target pairs with measurements from PEQdB Studio. Search it by headphone, IEM or source.",
   "Research rankings load faster when filters share the same votes. Scores, ties and uncertainty ranges use the same rules as before.",

@@ -48,8 +48,10 @@ function fitOwn(request: AutoEqRequest, target: Point[]): PeqFilter[] {
     return (request.method === 'standard' ? fitFiveBandPresets : fitFiveBandSequential)(request.raw, target, rate);
   }
   const priority = request.legacyPriority ?? 'close';
-  if (request.method) return finalizeVariant(request.raw, target, request.bands, request.method === 'standard' ? 'standard' : 'precise', priority, request.kind === 'shootout' ? 'shootout' : '1khz').filters;
-  return request.kind === 'shootout' ? fitAutoEq(request.raw, target).filters : finalizeVariant(request.raw, target, request.bands, 'precise', priority).filters;
+  // Exports are fitted for the chosen rate. Listening tests keep their original 48 kHz design, so their results stay comparable.
+  const rate = request.kind === 'export' ? Math.min(192_000, Math.max(44_100, request.sampleRate)) : 48_000;
+  if (request.method) return finalizeVariant(request.raw, target, request.bands, request.method === 'standard' ? 'standard' : 'precise', priority, request.kind === 'shootout' ? 'shootout' : '1khz', rate).filters;
+  return request.kind === 'shootout' ? fitAutoEq(request.raw, target).filters : finalizeVariant(request.raw, target, request.bands, 'precise', priority, '1khz', rate).filters;
 }
 
 export function describeFit(request: AutoEqRequest, target: Point[], filters: PeqFilter[], engine: AutoEqFit['engine'], fallbackReason?: string): AutoEqFit {

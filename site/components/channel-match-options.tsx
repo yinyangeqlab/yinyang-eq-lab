@@ -14,6 +14,7 @@ type Props = {
   match: ChannelMatch;
   bands: number;
   priority: ChannelMatchPriority;
+  sampleRate: number;
   onChange: (priority: ChannelMatchPriority) => void;
 };
 
@@ -38,18 +39,18 @@ function explainSelection(priority: ChannelMatchPriority, rankings: ChannelMatch
   return `Saves ${saved} dB of peak boost for ${extra} dB more RMS error than the closest fit.`;
 }
 
-export default function ChannelMatchOptions({ match, bands, priority, onChange }: Props) {
+export default function ChannelMatchOptions({ match, bands, priority, sampleRate, onChange }: Props) {
   const id = useId();
   const stackedHelpId = priority === "recommended" ? `${id}-stacked` : undefined;
   const [open, setOpen] = useState(false);
   const result = useMemo(() => {
     if (!open) return;
     try {
-      return { fits: channelMatchIirRankings(match, bands) };
+      return { fits: channelMatchIirRankings(match, bands, sampleRate) };
     } catch (error) {
       return { error: error instanceof Error ? error.message : "Could not compare the Channel Match fits." };
     }
-  }, [open, match, bands]);
+  }, [open, match, bands, sampleRate]);
 
   return <details className="pt-help-details pt-match-options" onToggle={event => setOpen(event.currentTarget.open)}>
     <summary>Compare Channel Match fits</summary>

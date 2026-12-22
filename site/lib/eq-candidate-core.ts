@@ -3,7 +3,7 @@ import type { HeadphoneMeasurement } from "./measurement";
 import type { FinalizedVariant } from "./preference-finalize";
 import { exportFitRms } from "./preference-finalize";
 import { FIT_BANDS, FIT_METHODS, JOINT_FITTER, type FitterMethod } from "./fitter-settings";
-export async function collectEqCandidates(fitAutoEqAsync: typeof import("./autoeq-client").fitAutoEqAsync, raw: Point[], target: Point[], signal: AbortSignal, onProgress: (count: number) => void = () => {}, headphoneType?: HeadphoneMeasurement["type"], tuning = false, helper?: typeof fitAutoEqAsync, methods: readonly FitterMethod[] = FIT_METHODS) {
+export async function collectEqCandidates(fitAutoEqAsync: typeof import("./autoeq-client").fitAutoEqAsync, raw: Point[], target: Point[], signal: AbortSignal, onProgress: (count: number) => void = () => {}, headphoneType?: HeadphoneMeasurement["type"], tuning = false, helper?: typeof fitAutoEqAsync, methods: readonly FitterMethod[] = FIT_METHODS, sampleRate = 48000) {
   const candidates: FinalizedVariant[] = [];
   const settings = methods.flatMap(method => FIT_BANDS.map(bands => ({ method, bands })));
   const otherJointFits = FIT_BANDS.filter(bands => bands !== JOINT_FITTER.bands).map(bands => ({ ...JOINT_FITTER, bands }));
@@ -24,14 +24,14 @@ export async function collectEqCandidates(fitAutoEqAsync: typeof import("./autoe
         if (controller.signal.aborted) throw new DOMException("EQ calculation cancelled.", "AbortError");
         try {
           const request = { raw, targets: [target], kind: "export" as const, method, bands,
-            headphoneType: method === "peqdb-smoothed" || method === "peqdb-standard" ? headphoneType : undefined, sampleRate: 48000 };
+            headphoneType: method === "peqdb-smoothed" || method === "peqdb-standard" ? headphoneType : undefined, sampleRate };
           const [fit] = await run(request, controller.signal).catch(error => {
             // Worker quotas should only cost speed, never the 30-band option.
             if (!lane || controller.signal.aborted) throw error;
             return fitAutoEqAsync(request, controller.signal);
           });
           if (controller.signal.aborted) throw new DOMException("EQ calculation cancelled.", "AbortError");
-          candidates[index] = { ...fit, bands, method, priority: "close", rms: exportFitRms(raw, target, fit.filters) };
+          candidates[index] = { ...fit, bands, method, priority: "close", rms: exportFitRms(raw, target, fit.filters, sampleRate) };
         } catch (error) {
           // Keep established export choices if Joint Fit isn't supported.
           if (method !== "joint" || controller.signal.aborted) throw error;

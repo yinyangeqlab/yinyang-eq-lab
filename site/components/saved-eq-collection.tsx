@@ -9,6 +9,7 @@ import LibraryEqUpload from "./library-eq-upload";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { measurementChannelMatch, loadLibraryEqs, removeLibraryEqs, saveLibraryEq, type LibraryEq } from "@/lib/music-library-eq";
 import { downloadChannelMatch, downloadLocalFile } from "@/lib/channel-match-export";
+import { DEFAULT_EQ_SAMPLE_RATE, fitSampleRate, sampleRateLabel, sampleRateNote } from "@/lib/fitter-settings";
 import { parseChannelMatchPreset } from "@/lib/peq-preset";
 import type { ChannelMatch } from "@/lib/channel-balance";
 import type { HeadphoneMeasurement } from "@/lib/measurement";
@@ -64,10 +65,10 @@ export default function SavedEqCollection({ measurements, onUpdate, onSetAutomat
       matchesHeading.current?.focus({ preventScroll: true });
     }
   }
-  function matchDownloads(match: ChannelMatch, name: string) {
+  function matchDownloads(match: ChannelMatch, name: string, rate?: number) {
     return <div className="saved-eq-actions" role="group" aria-label={`Download ${match.channelMatchMode === "custom" ? "uploaded" : "automatic"} channel match for ${name}`}>
-      <button type="button" onClick={() => act(() => downloadChannelMatch(match, name, "txt"), "Channel match TXT downloaded.")}>Channel match TXT (IIR)</button>
-      <button type="button" onClick={() => act(() => downloadChannelMatch(match, name, "wav"), "Channel match WAV downloaded.")}>Channel match WAV (FIR)</button>
+      <button type="button" onClick={() => act(() => downloadChannelMatch(match, name, "txt", undefined, undefined, rate), "Channel match TXT downloaded.")}>Channel match TXT (IIR)</button>
+      <button type="button" onClick={() => act(() => downloadChannelMatch(match, name, "wav", undefined, undefined, rate), "Channel match WAV downloaded.")}>Channel match WAV (FIR)</button>
     </div>;
   }
   async function upload(file: File | undefined) {
@@ -109,14 +110,14 @@ export default function SavedEqCollection({ measurements, onUpdate, onSetAutomat
         const match = matches.get(chosenId);
         return <li key={eq.id} className={selectedIds.includes(eq.id) ? "is-selected" : undefined}>
           <div className="saved-eq-row-heading"><label className="saved-eq-check"><input type="checkbox" aria-label={`Select ${eq.name}`} checked={selectedIds.includes(eq.id)} onChange={event => { const checked = event.target.checked; setSelectedIds(ids => checked ? [...ids, eq.id] : ids.filter(id => id !== eq.id)); setDeleteRequest(null); }}/><span className="sr-only">Select EQ</span></label><div><h3>{eq.name}</h3><div className="saved-eq-dates"><SavedDate value={eq.createdAt} label="Saved"/>{eq.updatedAt && eq.updatedAt !== eq.createdAt && <SavedDate value={eq.updatedAt} label="Updated"/>}</div></div></div>
-          <p>{eq.headphone && `${eq.headphone} · `}{eq.source} · {eq.filters.length} filters · {eq.preamp.toFixed(1)} dB preamp</p><small>{eq.channelMatch ? "Left/Right correction saved. Channel match is on by default while listening." : ""}</small>
+          <p>{eq.headphone && `${eq.headphone} · `}{eq.source} · {eq.filters.length} filters · {eq.preamp.toFixed(1)} dB preamp{fitSampleRate(eq) !== DEFAULT_EQ_SAMPLE_RATE && ` · fitted for ${sampleRateLabel(fitSampleRate(eq))}`}</p><small>{eq.channelMatch ? "Left/Right correction saved. Channel match is on by default while listening." : ""}</small>
           <div className="saved-eq-actions">
             <Link className="saved-eq-try" aria-label={`Try ${eq.name} in Tuning`} href={`/preference-tuning#saved-eq=${encodeURIComponent(eq.id)}`} prefetch={false}>Try in Tuning</Link>
-            <button type="button" onClick={() => act(() => downloadLocalFile("saved-eq.txt", `# ${eq.name.replace(/[\r\n]/g, " ")}\n# EQ only; channel match is a separate download.\nPreamp: ${eq.preamp} dB\n${eq.filters.map((f, i) => `Filter ${i + 1}: ON ${f.type || "PK"} Fc ${f.hz} Hz Gain ${f.gain} dB Q ${f.q}`).join("\n")}\n`, "text/plain"), "EQ settings downloaded.")}>Download EQ TXT</button>
-            <OpenInPhoneEq eq={{ name: eq.name, filters: eq.filters, preamp: eq.preamp, match: eq.channelMatch }}/>
+            <button type="button" onClick={() => act(() => downloadLocalFile("saved-eq.txt", `# ${eq.name.replace(/[\r\n]/g, " ")}\n# EQ only; channel match is a separate download.\n${sampleRateNote(fitSampleRate(eq))}Preamp: ${eq.preamp} dB\n${eq.filters.map((f, i) => `Filter ${i + 1}: ON ${f.type || "PK"} Fc ${f.hz} Hz Gain ${f.gain} dB Q ${f.q}`).join("\n")}\n`, "text/plain"), "EQ settings downloaded.")}>Download EQ TXT</button>
+            <OpenInPhoneEq eq={{ name: eq.name, filters: eq.filters, preamp: eq.preamp, match: eq.channelMatch, sampleRate: eq.sampleRate }}/>
             <button type="button" onClick={() => {setDeleteRequest([eq.id]);requestAnimationFrame(()=>document.querySelector(".saved-eq-confirm")?.scrollIntoView({block:"center"}));}}>Delete EQ</button>
           </div>
-          {eq.channelMatch && matchDownloads(eq.channelMatch, eq.name)}
+          {eq.channelMatch && matchDownloads(eq.channelMatch, eq.name, fitSampleRate(eq))}
           <details className="saved-eq-correction"><summary>Channel correction</summary><p>This balances differences between your headphones’ Left and Right earpieces. Choose the same headphones this EQ was made for, then copy their correction into this EQ. Your EQ filters stay the same.</p>
             <label>Headphones for this EQ<select value={chosen?.id ?? ""} onChange={event => setEqModels(ids => ({ ...ids, [eq.id]: event.target.value }))}><option value="">Choose headphones</option>{measurements.map(row => <option key={row.id} value={row.id}>{row.name} · {row.device}</option>)}</select></label>
             <p>{match ? `A Left/Right correction is available for ${chosen?.name}.` : chosen ? "Add Left and Right responses or a two-channel preset in Headphones to enable correction." : "Choose a saved headphone measurement first."} Channel match starts on when a correction is available; you can turn it off while listening.</p>
@@ -163,7 +164,7 @@ export default function SavedEqCollection({ measurements, onUpdate, onSetAutomat
         <label>Attach or replace this model’s channel-match preset<input type="file" accept=".txt,text/plain" onChange={event => { void upload(event.target.files?.[0]); event.target.value = ""; }}/></label><a href="/shootout?tab=measurements#saved-measurements">Edit headphone responses and match mode</a></>}
       <details><summary>Using channel-match downloads</summary>
         <p><strong>TXT (IIR)</strong> contains editable left/right parametric EQ settings. AutoMatch TXT approximates the automatic correction. Uploaded TXT preserves the preset settings.</p>
-        <p><strong>WAV (FIR)</strong> is a 48 kHz stereo impulse. Load it into a stereo convolver at 48 kHz or use a convolver that resamples impulses. It adds about 85 ms of delay. Use one channel match at a time.</p>
+        <p><strong>WAV (FIR)</strong> is a stereo impulse. Its file name gives its rate: 48 kHz, unless the EQ was fitted for another one. Load it into a stereo convolver at that rate or use a convolver that resamples impulses. At 48 kHz it adds about 85 ms of delay. Use one channel match at a time.</p>
       </details>
     </section>
     <CompanionPresetHistory part="history"/>

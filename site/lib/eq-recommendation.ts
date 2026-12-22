@@ -1,12 +1,14 @@
 import { response } from "./autoeq";
 import { exportFitRms, peakBoost, type FinalizedVariant } from "./preference-finalize";
 import type { Point } from "./curves";
+import { fitSampleRate } from "./fitter-settings";
 export const candidateKey = (fit: FinalizedVariant) => `${fit.method}:${fit.bands}:${fit.engine}:${fit.engineVersion}`;
 const deepBassFrequencies = Array.from({ length: 97 }, (_, index) => 20 * 4 ** (index / 96));
 
 export function deepBassBoost(fit: FinalizedVariant) {
+  const rate = fitSampleRate(fit);
   return Math.max(0, ...deepBassFrequencies.map(hz =>
-    fit.filters.reduce((sum, filter) => sum + response(hz, filter), 0)
+    fit.filters.reduce((sum, filter) => sum + response(hz, filter, rate), 0)
   ));
 }
 
@@ -36,7 +38,7 @@ function reduceBoost(fit: FinalizedVariant, deepBass: number, raw: Point[], targ
     engineVersion: `${fit.engineVersion ?? fit.method};gain-scaled-v1`,
     peakBoost: peak,
     preamp: -Math.ceil((peak + .5) * 10) / 10,
-    rms: exportFitRms(raw, target, filters),
+    rms: exportFitRms(raw, target, filters, fitSampleRate(fit)),
   };
 }
 
