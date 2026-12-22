@@ -1,0 +1,122 @@
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import ts from 'typescript';
+
+const urls = new Map();
+function load(path) {
+  path = resolve(path);
+  if (urls.has(path)) return urls.get(path);
+  let code = ts.transpileModule(readFileSync(path, 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText;
+  code = code.replace(/from ["']([^"']+)["']/g, (_all, name) => {
+    if (!name.startsWith('.') && !name.startsWith('@/')) return `from ${JSON.stringify(name)}`;
+    const file = name.startsWith('@/') ? resolve('site', name.slice(2)) : resolve(path, '..', name);
+    return `from ${JSON.stringify(load(file.endsWith('.ts') ? file : file + '.ts'))}`;
+  });
+  const url = 'data:text/javascript;base64,' + Buffer.from(code).toString('base64');
+  urls.set(path, url);
+  return url;
+}
+const { createFitRunner } = await import(load('site/lib/autoeq-runner.ts'));
+const { hasFreeLevel } = await import(load('site/lib/fitter-settings.ts'));
+const { levelMatchedExportFit } = await import(load('site/lib/preference-finalize.ts'));
+const read = path => readFileSync(path, 'utf8');
+const json = path => JSON.parse(read(path));
+const median = values => {
+  const sorted = values.toSorted((a, b) => a - b), middle = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+};
+
+// Our own fitters never touch the PEQdB engine at five bands.
+const fit = createFitRunner(() => { throw Error('The PEQdB engine is not part of this check.'); });
+const curve = shape => Array.from({ length: 200 }, (_, i) => 20 * 1000 ** (i / 199)).map(hz => [hz, shape(Math.log2(hz / 1000))]);
+const rounded = ({ type, hz, gain, q }) => [type, hz, gain, q].map(value => typeof value === 'number' ? value.toFixed(4) : value);
+const bump = (octave, center, gain, width) => gain * Math.exp(-(((octave - center) / width) ** 2));
+const pairs = [
+  { raw: curve(o => bump(o, -3, 4, 1.2) + bump(o, 1.6, 7, .5) + bump(o, 3.1, -6, .4)), target: curve(o => o < -2 ? 6 : 0) },
+  { raw: curve(o => 2 * Math.sin(o * 1.7) + bump(o, 2.6, -8, .3)), target: curve(o => bump(o, 1.5, 9, .9) - Math.max(0, o - 2.5) * 3) },
+  { raw: curve(o => -1.5 * o), target: curve(() => 0) },
+];
+const versions = { joint: 'yinyang-joint-fit-five-band-v1', standard: 'yinyang-standard-five-band-v1', precise: 'yinyang-precise-five-band-v1' };
+for (const { raw, target } of pairs) for (const sampleRate of [44_100, 48_000, 96_000]) {
+  const error = {};
+  for (const method of Object.keys(versions)) {
+    const request = { raw, targets: [target], kind: 'export', bands: 5, method, sampleRate };
+    const { results: [result] } = await fit(request);
+    assert.equal(result.filters.length, 5, `${method} uses the five filters it is allowed`);
+    assert.equal(result.engineVersion, versions[method]);
+    assert.equal(result.engine, method === 'joint' ? 'joint' : 'legacy');
+    assert.equal(result.fallbackReason, undefined);
+    assert.ok(hasFreeLevel(result) && result.preamp <= -result.peakBoost, 'The preamp covers the largest boost');
+    for (const { hz, gain, q } of result.filters) assert.ok(hz >= 20 && hz <= 20_000 && Math.abs(gain) <= 16 && q >= .35 && q <= 8, `${method} stays inside its limits`);
+    if (method === 'standard') assert.deepEqual(result.filters.map(filter => filter.hz).toSorted((a, b) => a - b), [40, 159, 632, 2518, 10024], 'Preset centers never move');
+    error[method] = levelMatchedExportFit(raw, target, result.filters).rms;
+    // A louder target is the same shape, so it needs the same filters and gets the same score.
+    const { results: [louder] } = await fit({ ...request, targets: [target.map(([hz, db]) => [hz, db + 12])] });
+    assert.deepEqual(louder.filters.map(rounded), result.filters.map(rounded), `${method} leaves the overall level free`);
+    assert.ok(Math.abs(louder.rms - result.rms) < 1e-6);
+  }
+  const before = levelMatchedExportFit(raw, target, []).rms;
+  assert.ok(Object.values(error).every(value => value < before), 'Every five-band fit improves on no EQ');
+  if (sampleRate === 48_000) assert.ok(error.joint < error.standard && error.precise < error.standard, 'Exports are fitted at 48 kHz, where movable filters follow these curves more closely than fixed centers');
+}
+
+// The page states who came first, so those statements must follow from the published scores.
+const rankings = json('site/data/eq-fitter-rankings.json');
+const measures = ['rms_20Hz_to_10kHz_db', 'rms_20Hz_to_20kHz_db', 'rms_10kHz_to_20kHz_db', 'rms_5kHz_to_10kHz_db', 'rms_20Hz_to_200Hz_db',
+  'rms_30Hz_to_6kHz_db', 'p95_absolute_error_db', 'max_absolute_error_db'];
+const narrow = 'rms_30Hz_to_6kHz_db', bass = 'rms_20Hz_to_200Hz_db';
+const at = bands => rankings.scores.filter(row => row.budget === bands);
+const byScore = (bands, key) => at(bands).toSorted((a, b) => a.medians[key] - b.medians[key]);
+const allBandWins = bands => measures.filter(key => byScore(bands, key)[0].fitter === `YinYang Joint Fit ${bands}`);
+for (const bands of [20, 30]) assert.equal(allBandWins(bands).length, 8);
+for (const bands of [10, 15]) assert.deepEqual(allBandWins(bands), measures.filter(key => key !== narrow));
+const ours = ['YinYang Joint Fit 5', 'YinYang Movable Bands'];
+for (const key of measures.filter(key => key !== bass && key !== narrow)) assert.deepEqual(byScore(5, key).slice(0, 2).map(row => row.fitter), ours);
+for (const bands of [5, 10, 15, 20, 30]) assert.notEqual(byScore(bands, 'peak_combined_boost_db')[0].fitter, `YinYang Joint Fit ${bands}`, 'Other fits use less peak boost');
+const [bassFirst, bassSecond] = byScore(5, bass);
+assert.deepEqual([bassFirst.fitter, bassSecond.fitter], ['modernGraphTool Treble-safe', ours[0]]);
+assert.equal((bassSecond.medians[bass] - bassFirst.medians[bass]).toFixed(3), '0.007');
+const narrowBest = byScore(5, narrow)[0].medians[narrow];
+assert.equal(new Set(at(5).filter(row => row.medians[narrow] === narrowBest).map(row => row.tool)).size, 4);
+assert.equal(at(5).length, 24);
+assert.equal(byScore(5, measures[0]).findIndex(row => row.fitter === 'YinYang Fixed Bands'), 20);
+for (const bands of [5, 10, 15, 20, 30]) for (const fitter of ['Loundess PEQ Squig AutoEQ', 'Loundess PEQ MEOW']) {
+  assert.equal(at(bands).filter(row => row.fitter === fitter).length, 1, `${fitter} is ranked at ${bands} bands`);
+}
+assert.ok(rankings.scores.every(row => row.cases === rankings.fixtureCount), 'Every ranked median uses all seven pairs');
+
+const android = json('site/data/squig-live-vs-meow.json');
+const [head, ...rows] = read('public/eq-fitting/squig-live-vs-meow-scores.csv').trim().split(/\r?\n/).map(line => line.split(','));
+assert.equal(rows.length, android.pairs * 5);
+// Names can contain commas, so count the numeric columns from the end.
+const column = name => head.indexOf(name) - head.length;
+for (const [cap, { ranges }] of Object.entries(android.by_filter_cap)) {
+  const capped = rows.filter(row => row.at(column('filter_cap')) === cap);
+  assert.equal(capped.length, android.pairs);
+  for (const [range, scores] of Object.entries(ranges)) for (const mode of ['squig', 'meow']) {
+    assert.ok(Math.abs(median(capped.map(row => Number(row.at(column(`${mode}_${range}_rms_db`))))) - scores[`${mode}_median_rms_db`]) < 1e-9);
+  }
+  assert.ok(ranges['20hz_20khz'].meow_median_rms_db < ranges['20hz_20khz'].squig_median_rms_db && ranges['30hz_6khz'].squig_median_rms_db < ranges['30hz_6khz'].meow_median_rms_db);
+}
+
+const catalog = 'public/eq-fitting/catalog-v1/cases/';
+const cases = Object.assign({}, ...readdirSync(catalog).map(name => json(catalog + name)));
+assert.equal(Object.keys(cases).length, 7605);
+for (const { fits, failures } of Object.values(cases)) for (const bands of [5, 10, 15, 20, 30]) {
+  assert.deepEqual([...fits, ...failures].filter(row => row.bands === bands).map(row => row.method).sort(), ['joint', 'peqdb', 'peqdb-smoothed', 'precise', 'standard']);
+}
+const page = read('site/components/eq-fitting-guide.tsx');
+const count = value => value.toLocaleString('en-US');
+const direct = ({ fits }, method, bands) => fits.find(row => row.method === method && row.bands === bands && !row.fallbackReason);
+const matched = method => Object.values(cases).map(row => [direct(row, 'joint', 5), direct(row, method, 5)]).filter(([joint, other]) => joint && other);
+const lower = pairs => pairs.filter(([joint, other]) => joint.shapeRms < other.shapeRms).length;
+assert.equal(lower(matched('standard')), 7605);
+for (const method of ['peqdb-smoothed', 'peqdb', 'precise']) {
+  assert.ok(page.includes(`${count(lower(matched(method)))} of ${count(matched(method).length)}`), `The page states the ${method} catalog result`);
+}
+const saved = Object.values(cases).map(row => direct(row, 'joint', 5).shapeRms - direct(row, 'joint', 10).shapeRms);
+assert.ok(page.includes(`Going from 5 to 10 bands reduced All-Band Fit’s RMS by a median of ${median(saved).toFixed(2)} dB`));
+const partial = new Set(json('public/eq-fitting/catalog-v1/index.json').entries.filter(entry => entry.state === 'partial').map(entry => entry.id));
+assert.ok(Object.entries(cases).every(([id, { fits, failures }]) => partial.has(id) === (failures.length > 0 || fits.some(row => row.fallbackReason))), 'Cases with a fallback are labeled partial');
+console.log('PASS five-band fits, published rankings, Android comparison and catalog coverage.');

@@ -16,7 +16,8 @@ const filterTypes = { PK: "PK", LSQ: "LSC", HSQ: "HSC" } as const;
 const captureTypes = { PK: "PK", LSC: "LSQ", HSC: "HSQ" } as const;
 const snapshotDate = "2026-11-25";
 const sampleRate = 48_000;
-const all = FIT_BANDS;
+const addedBudget = 5;
+const all = FIT_BANDS.filter(bands => bands !== addedBudget);
 const upTo20 = [10, 15, 20];
 const sources = [
   { tool: "YinYang EQ", name: "YinYang Fixed Bands", capture: "yinyang-standard", budgets: all },
@@ -41,6 +42,10 @@ const sources = [
   { tool: "Unheard Lab", name: "Unheard Lab Auto EQ", capture: "unheard-lab-extended", budgets: upTo20 },
   { tool: "CSI-Zone", name: "CSI-Zone Auto EQ", capture: "csi-zone-6000-extended", budgets: upTo20 },
 ];
+/** Both fitters come from the same Android app. Squig Live was captured with the original snapshot. */
+const androidTool = "Loundess PEQ";
+const squigLive = "Loundess PEQ Squig AutoEQ";
+const meow = "Loundess PEQ MEOW";
 
 function average(values: number[]) {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
@@ -87,18 +92,20 @@ function measure(fixture: Fixture, capture: Capture) {
   };
 }
 
-const [inputDirectory, csvPath, summaryPath, jointFlag, jointDate, additionalFlag, additionalDate, ...extra] = process.argv.slice(2);
+const [inputDirectory, csvPath, summaryPath, jointFlag, jointDate, additionalFlag, additionalDate, updateFlag, updateDate, ...extra] = process.argv.slice(2);
 assert(inputDirectory && csvPath && summaryPath, "Provide the input directory and destinations for the scores and ranking summary.");
 assert(extra.length === 0 && (!jointFlag || jointFlag === "--joint-fit-date" && jointDate) &&
-  (!additionalFlag || jointDate && additionalFlag === "--additional-joint-fit-date" && additionalDate),
-  "Use --joint-fit-date YYYY-MM-DD followed optionally by --additional-joint-fit-date YYYY-MM-DD.");
-for (const value of [jointDate, additionalDate].filter(Boolean)) {
+  (!additionalFlag || jointDate && additionalFlag === "--additional-joint-fit-date" && additionalDate) &&
+  (!updateFlag || additionalDate && updateFlag === "--five-band-date" && updateDate),
+  "Use --joint-fit-date, --additional-joint-fit-date and --five-band-date in that order, each with YYYY-MM-DD.");
+for (const value of [jointDate, additionalDate, updateDate].filter(Boolean)) {
   const date = new Date(value);
   assert(/^\d{4}-\d{2}-\d{2}$/.test(value) && value > snapshotDate &&
     Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value,
     "New fits need a measurement date after the original snapshot.");
 }
 assert(!additionalDate || additionalDate >= jointDate);
+assert(!updateDate || updateDate >= additionalDate);
 const read = (filename: string) => JSON.parse(readFileSync(join(inputDirectory, filename), "utf8"));
 const fixtures: Fixture[] = [...read("fixtures.json"), read("studio-fixture.json")];
 assert.equal(fixtures.length, 7);
@@ -140,8 +147,9 @@ const summarize = (fitter: string, tool: string, budget: number, captures: Captu
     medians: Object.fromEntries(keys.map(key => [key, round(median(scores.map(score => score[key])))])),
   };
 };
-const baseline = all.map(budget => summarize("Before EQ", "", budget,
-  fixtures.map(({ name }) => ({ name, bands: budget, filters: [] })), "reference"));
+const beforeEq = (budget: number, date = snapshotDate) => summarize("Before EQ", "", budget,
+  fixtures.map(({ name }) => ({ name, bands: budget, filters: [] })), "reference", date);
+const baseline = all.map(budget => beforeEq(budget));
 const scores = sources.flatMap(({ tool, name, capture, budgets, extended }) => {
   const captures: Capture[] = [...read(capture + "-fits.json"), ...(extended ? read(extended + "-fits.json") : [])];
   assert.equal(captures.length, fixtures.length * budgets.length, `Unexpected case count for ${name}`);
@@ -149,8 +157,7 @@ const scores = sources.flatMap(({ tool, name, capture, budgets, extended }) => {
 });
 const androidCaptures: Capture[] = read("loundess-peq-fits.json");
 assert.equal(androidCaptures.length, fixtures.length * all.length);
-const androidReference = all.map(budget =>
-  summarize("Loundess PEQ Squig AutoEQ", "Loundess PEQ", budget, androidCaptures, "android"));
+scores.push(...all.map(budget => summarize(squigLive, androidTool, budget, androidCaptures, "android")));
 
 function scoreJointFit(bands: typeof FIT_BANDS[number], date: string) {
   const captures = fixtures.map(({ name, points, target }) => {
@@ -164,17 +171,29 @@ function scoreJointFit(bands: typeof FIT_BANDS[number], date: string) {
 }
 
 if (jointDate) scoreJointFit(JOINT_FITTER.bands, jointDate);
-const additionalBudgets = FIT_BANDS.filter(bands => bands !== JOINT_FITTER.bands);
+const additionalBudgets = all.filter(bands => bands !== JOINT_FITTER.bands);
 if (additionalDate) for (const bands of additionalBudgets) scoreJointFit(bands, additionalDate);
+
+if (updateDate) {
+  // Every tool at five bands, plus MEOW at the budgets already published for the other Android fitter.
+  baseline.push(beforeEq(addedBudget, updateDate));
+  for (const { tool, name, capture } of sources) scores.push(summarize(name, tool, addedBudget, read(`${capture}-five-fits.json`), "web", updateDate));
+  scoreJointFit(addedBudget, updateDate);
+  scores.push(summarize(squigLive, androidTool, addedBudget, read("loundess-peq-five-fits.json"), "android", updateDate));
+  const meowCaptures: Capture[] = read("loundess-meow-fits.json");
+  assert.equal(meowCaptures.length, fixtures.length * FIT_BANDS.length);
+  scores.push(...FIT_BANDS.map(budget => summarize(meow, androidTool, budget, meowCaptures, "android", updateDate)));
+}
 
 const csvCell = (value: string | number) => typeof value === "string" && /[",\r\n]/.test(value)
   ? `"${value.replaceAll('"', '""')}"`
   : value;
 writeFileSync(csvPath, [columns, ...rows].map(row => row.map(csvCell).join(",")).join("\n") + "\n");
 const snapshot = {
-  date: snapshotDate, fixtureCount: fixtures.length, sampleRate, baseline, scores, androidReference,
+  date: snapshotDate, fixtureCount: fixtures.length, sampleRate, baseline, scores,
   ...(jointDate ? { jointFit: { date: jointDate, version: jointFitterVersion(JOINT_FITTER.bands) } } : {}),
   ...(additionalDate ? { additionalJointFit: { date: additionalDate, budgets: additionalBudgets, version: jointFitterVersion(additionalBudgets[0]) } } : {}),
+  ...(updateDate ? { fiveBand: { date: updateDate, jointVersion: jointFitterVersion(addedBudget) } } : {}),
 };
 writeFileSync(summaryPath, JSON.stringify(snapshot, null, 2) + "\n");
-console.log(`Scored ${scores.length * fixtures.length} web fits across ${new Set(sources.map(({ tool }) => tool)).size} tools, plus ${androidCaptures.length} Android fits and before-EQ baselines.`);
+console.log(`Scored ${scores.length * fixtures.length} fits across ${new Set(scores.map(({ tool }) => tool)).size} tools, plus before-EQ baselines.`);

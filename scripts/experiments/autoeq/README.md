@@ -98,7 +98,7 @@ The six oratory1990 measurements and Harman targets use the Git blobs in `prepar
 | [Unheard Lab](https://sai.squig.link/) | 10, 15, 20 | November 25 graph tool, 20–15,000 Hz centers, ±12 dB gain, Q 0.5–3 and 85-phon normalization. |
 | [CSI-Zone](https://csi-zone.squig.link/) | 10, 15, 20 | November 25 graph tool, automatic preset and the same settings as Super* Review’s 6 kHz configuration. |
 
-RootlessJamesDSP and Quve are Android DSP applications. Poweramp Equalizer’s AutoEq feature installs or imports presets. Loundess PEQ, a RootlessJamesDSP fork, adds the Squig AutoEQ optimizer. We replayed that fork’s Kotlin fitter at `a89c5a6f37536613febe9e04873617235e205109` with the shared curves, 500 Hz normalization, its default 30 Hz–6 kHz matching range and all four filter caps. It returned the same fits at every cap, with a median of three active filters. Its 28 Android reference results are in the CSV. The replay covered the JVM fitter and its response calculator. [RootlessJamesDSP](https://github.com/timschneeb/RootlessJamesDSP) · [Loundess PEQ fork](https://github.com/evoeram/Loundess-PEQ-RootlessJamesDSP/tree/a89c5a6f37536613febe9e04873617235e205109) · [Quve](https://github.com/nanbeimerco/Quve) · [Poweramp Equalizer](https://forum.powerampapp.com/files/file/84-powerampequalizer-build-963-uniapk/?changelog=27)
+RootlessJamesDSP and Quve are Android DSP applications. Poweramp Equalizer’s AutoEq feature installs or imports presets. Loundess PEQ, a RootlessJamesDSP fork, adds the Squig AutoEQ optimizer. We replayed that fork’s Kotlin fitter at `a89c5a6f37536613febe9e04873617235e205109` with the shared curves, 500 Hz normalization, its default 30 Hz–6 kHz matching range and all four filter caps. It returned the same fits at every cap, with a median of three active filters. Its 28 Android results are in the CSV and are ranked with the other tools. The replay covered the JVM fitter and its response calculator. [RootlessJamesDSP](https://github.com/timschneeb/RootlessJamesDSP) · [Loundess PEQ fork](https://github.com/evoeram/Loundess-PEQ-RootlessJamesDSP/tree/a89c5a6f37536613febe9e04873617235e205109) · [Quve](https://github.com/nanbeimerco/Quve) · [Poweramp Equalizer](https://forum.powerampapp.com/files/file/84-powerampequalizer-build-963-uniapk/?changelog=27)
 
 The captured graph engines ran locally on each site’s 1/48-octave input grid with site normalization. The benchmark uses the original 384-point logarithmic evaluation grid from 20 Hz to 20 kHz. At each sample the error is post-EQ measurement minus target. A single mean residual is removed over the full grid for the original RMS ranges. For the separate 30 Hz–6 kHz RMS score, only samples within that range contribute to the mean residual and RMS. Peak boost is the largest positive combined response on the full grid before preamp attenuation. P95 error is the nearest-rank 95th percentile of the absolute residual. Worst error is its maximum. The no-EQ reference reproduces all five original RMS ranges for all seven measurements to CSV precision.
 
@@ -120,7 +120,42 @@ To rescore the snapshot, keep curves and preset captures outside Git. The input 
 ```sh
 node_modules/.bin/esbuild scripts/experiments/autoeq/score-web-fitters.ts \
   --bundle --platform=node --format=esm --outfile=/tmp/score-web-fitters.mjs
-node /tmp/score-web-fitters.mjs /path/to/captures /tmp/eq-fitter-web-scores.csv /tmp/eq-fitter-rankings.json --joint-fit-date 2026-11-27 --additional-joint-fit-date 2026-11-27
+node /tmp/score-web-fitters.mjs /path/to/captures /tmp/eq-fitter-web-scores.csv /tmp/eq-fitter-rankings.json --joint-fit-date 2026-11-27 --additional-joint-fit-date 2026-11-27 --five-band-date 2026-12-22
 cmp /tmp/eq-fitter-web-scores.csv public/eq-fitting/eq-fitter-web-scores.csv
 cmp /tmp/eq-fitter-rankings.json site/data/eq-fitter-rankings.json
 ```
+
+Leave out `--five-band-date` to reproduce the November rows alone. With it, the input directory also needs `loundess-meow-fits.json` and a `-five-fits.json` file for each capture.
+
+## December 22, 2026 five-band benchmark
+
+All 24 configurations from the 15 tools ran at 5 bands on the same seven pairs, with the same evaluation grid and level offset. No tool had to be left out. The added CSV rows carry their own date, and the November rows are unchanged byte for byte.
+
+- **Web tools** ran from the November captures listed above. Their existing budgets were rerun first and reproduced, except one CurveLab fit, whose optimizer uses unseeded random numbers. AutoEq.app fits on its own server, so its 5-band fits came from the live endpoint, which still served the same application file.
+- **MEOW** is the Measurement, Equalization & Optimization Wizard in the same Loundess PEQ source. It records a sweep through a microphone and then fits an EQ. Only the fitting step was replayed, at its default 20 Hz–20 kHz range and all five caps. It is ranked as its own configuration.
+- **All-Band Fit, Sequential Fit and Preset Frequencies** use separate 5-band algorithms (`yinyang-joint-fit-five-band-v1`, `yinyang-precise-five-band-v1`, `yinyang-standard-five-band-v1`). Their weights were chosen on 240 catalog pairs that exclude the seven ranked pairs. Preset Frequencies keeps its centers at 40, 159, 632, 2,518 and 10,024 Hz.
+- **PEQdB Unsmoothed and Smoothed** use the unchanged engine at 5 bands.
+
+A low shelf boost and a high shelf cut with the same center and Q have the same shape once the overall level is free. The 5-band search places low shelves below 1 kHz and high shelves above it, so rounding can't pick between the two and the reported peak boost keeps the conventional level.
+
+### Headphone catalog
+
+Our five catalog fitters ran at 5 bands on all 7,605 catalog pairs. The original inputs were not kept, so they were rebuilt from the checksum-verified source curves. Refitting the saved 10-band Preset Frequencies case for every pair reproduced its score within 0.002 dB, with a median difference of 0.00001 dB. The AKG K52 replay uses a +0.3 dB peak at 2.5 kHz with Q 0.9 for its mids adjustment, because that reproduces its saved scores. PEQdB fell back on 15 of the 15,210 added PEQdB fits. Each is marked in its case file.
+
+Squig Live and MEOW ran at a 5-filter cap on the same 7,560 pairs as their earlier caps.
+
+### Check on 600 separate pairs
+
+These catalog pairs were not used for tuning or ranking. Eleven web configurations ran locally on all of them: both PEQdB Studio modes, both modernGraphTool modes, both Tryptify modes, Squiglink to 20 kHz, Hangout Audio, Unheard Lab, Audio Discourse and CurveLab. AutoEq.app was left out to avoid sending 600 requests to its server. The remaining graph tools use the same or closely related code. Scores are medians in dB. "Best other" takes the lowest of the eleven separately for each measure.
+
+| Measure | All-Band | Sequential | Preset | Best other |
+| --- | ---: | ---: | ---: | ---: |
+| RMS to 10 kHz | 0.555 | 0.622 | 1.261 | 0.831 |
+| RMS to 20 kHz | 0.873 | 0.942 | 1.875 | 1.325 |
+| RMS 10–20 kHz | 1.984 | 2.180 | 4.259 | 2.524 |
+| RMS 5–10 kHz | 1.022 | 1.245 | 2.554 | 1.745 |
+| RMS 20–200 Hz | 0.171 | 0.216 | 0.243 | 0.207 |
+| RMS 30 Hz–6 kHz | 0.464 | 0.505 | 1.004 | 0.528 |
+| 95th percentile | 1.842 | 2.007 | 4.257 | 2.690 |
+| Worst error | 4.711 | 4.988 | 9.105 | 6.171 |
+| Peak boost | 5.831 | 6.416 | 5.875 | 5.552 |

@@ -14,6 +14,8 @@ check('New Joint Fit tournament settings round-trip as exactly 20 bands',()=>{
  const run={...initial(),fitter:{method:"joint",bands:20}};
  assert.deepEqual(parsePersonalRuns(JSON.stringify([run]))[0].fitter,run.fitter);
  assert.throws(()=>parsePersonalRuns(JSON.stringify([{...run,fitter:{method:"joint",bands:15}}])),/Invalid saved fitter settings/);
+ const fiveBand={...run,fitter:{method:"precise",bands:5}};
+ assert.deepEqual(parsePersonalRuns(JSON.stringify([fiveBand]))[0].fitter,fiveBand.fitter);
 });
 check('Full legacy history leaves room for eight active 20-band setups',()=>{
  const archive=Array.from({length:MAX_PERSONAL_SETUPS},(_,i)=>({...initial(),context:"old"+i,fitter:i%2?{method:"standard",bands:10}:undefined}));

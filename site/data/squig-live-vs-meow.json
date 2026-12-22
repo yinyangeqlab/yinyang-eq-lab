@@ -3,8 +3,36 @@
   "sample_rate_hz": 48000,
   "scoring_full_grid_points": 384,
   "scoring_narrow_grid_points": 294,
-  "filter_presets": 60480,
+  "filter_presets": 75600,
   "by_filter_cap": {
+    "5": {
+      "median_active_filters": {
+        "squig": 3.0,
+        "meow": 4.0
+      },
+      "ranges": {
+        "20hz_20khz": {
+          "squig_median_rms_db": 3.6350643593443563,
+          "meow_median_rms_db": 3.1778821581567804,
+          "squig_p90_rms_db": 7.902799495404954,
+          "meow_p90_rms_db": 5.708336230424655,
+          "median_paired_meow_minus_squig_db": -0.22314268693661043,
+          "squig_lower": 2462,
+          "meow_lower": 4275,
+          "ties_within_1e_9_db": 823
+        },
+        "30hz_6khz": {
+          "squig_median_rms_db": 0.539173048215273,
+          "meow_median_rms_db": 1.4742929529913895,
+          "squig_p90_rms_db": 3.47572849135018,
+          "meow_p90_rms_db": 3.6356941436399173,
+          "median_paired_meow_minus_squig_db": 0.3686792201578483,
+          "squig_lower": 5531,
+          "meow_lower": 1206,
+          "ties_within_1e_9_db": 823
+        }
+      }
+    },
     "10": {
       "median_active_filters": {
         "squig": 3.0,

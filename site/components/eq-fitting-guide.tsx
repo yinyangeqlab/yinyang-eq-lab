@@ -28,7 +28,13 @@ function AndroidCatalogComparison() {
 
   return <>
     <SectionHeading id="squig-live-vs-meow" title="Squig Live vs. MEOW" />
-    <p>We ran both Android fitters on the same {androidPairCount} headphone and IEM measurement–target pairs, rebuilt from checksum-verified source curves.</p>
+    <p>Squig Live and MEOW are the two AutoEQ features in Loundess PEQ, an Android equalizer app.</p>
+    <ul>
+      <li><strong>Squig Live</strong> loads a published headphone measurement and fits an EQ to it.</li>
+      <li><strong>MEOW</strong> stands for Measurement, Equalization &amp; Optimization Wizard. It plays a sweep through your headphones, records it with a microphone, and fits an EQ to that recording.</li>
+    </ul>
+    <p><strong>Why we compare them.</strong> Both finish with the same job as every other tool here: they take a measured curve and a target, then choose the filters. We ran that step from the app’s source code on the same curves, so both have a place in the <a href="#benchmark">main ranking</a>. We didn’t test MEOW’s microphone recording.</p>
+    <p>We also ran both on {androidPairCount} headphone and IEM measurement–target pairs, rebuilt from checksum-verified source curves.</p>
     <p><strong>MEOW had lower median error across the full range at every cap. Squig Live had lower median error from 30 Hz to 6 kHz at every cap.</strong></p>
     <p><strong>Fitting ranges.</strong> Squig Live optimized over 30 Hz–6 kHz. MEOW optimized over 20 Hz–20 kHz. Both used their default match ranges at each filter cap.</p>
     <p><strong>Scoring windows.</strong> We scored each preset in both windows at 48 kHz, removing the average level offset separately in each window. The tables show median RMS error in dB. Lower is closer to the target.</p>
@@ -60,17 +66,23 @@ export default function EqFittingGuide() {
       <li><strong>Check where the error is.</strong> Use the response plot to see whether the fit overshoots a peak, leaves a dip, or misses a broad stretch of bass or mids. A higher RMS may come from leaving a sharp treble feature alone. Check whether that feature stays in the same place when you reseat the earphone before correcting it.</li>
       <li id="listening-preference"><strong>Compare at the same playback level.</strong> Listen for the changes that matter to you. If both fits sound the same, use Recommended.</li>
     </ul>
-    <p><a href="#benchmark">See the benchmark results</a> · <a href="#benchmark-by-headphone">Find your headphones or IEMs</a> · <a href="#squig-live-vs-meow">Squig Live vs. MEOW</a> · <a href="#peqdb-optimizer">What the fitter names mean</a></p>
+    <p><a href="#benchmark">See the benchmark results</a> · <a href="#benchmark-by-headphone">Find your headphones or IEMs</a> · <a href="#squig-live-vs-meow">What Squig Live and MEOW are</a> · <a href="#peqdb-optimizer">What the fitter names mean</a></p>
 
     <SectionHeading id="benchmark" title="Benchmark results" />
-    <p>We compared {toolCount} browser-based tools on seven measurement–target pairs at 48 kHz, with four in-ear and three over-ear. Each ranking uses the same pairs at the selected filter limit. These scores compare Main EQ curve fitting. Paired Channel Match and how it shares a device’s filter budget require a separate test.</p>
-    <p><strong>YinYang All-Band Fit had the lowest median on all seven error measures at 10, 15, 20 and 30 bands.</strong> Several fits used less peak boost. <a href="#eq-fitting-title">Choose a fit for your device</a>.</p>
+    <p>We compared {toolCount} AutoEQ tools on seven measurement–target pairs at 48 kHz, with four in-ear and three over-ear. All but one run in a browser. Loundess PEQ is an Android app, and its two fitters are <a href="#squig-live-vs-meow">Squig Live and MEOW</a>. Each ranking uses the same pairs at the selected filter limit. These scores compare Main EQ curve fitting. Paired Channel Match and how it shares a device’s filter budget require a separate test.</p>
+    <ul>
+      <li><strong>At 20 and 30 bands,</strong> YinYang All-Band Fit had the lowest median on all eight error measures.</li>
+      <li><strong>At 10 and 15 bands,</strong> it had the lowest on seven. Other fitters came closer from 30 Hz to 6 kHz.</li>
+      <li><strong>At 5 bands,</strong> it had the lowest on six, with YinYang Sequential Fit second on each. modernGraphTool Treble-safe had the lowest bass error by 0.007 dB, and four tools tied for the lowest from 30 Hz to 6 kHz. YinYang Preset Frequencies ranked 21st of 24 through 10 kHz, because its filter centers can’t move.</li>
+    </ul>
+    <p>Several fits used less peak boost at every band count. <a href="#eq-fitting-title">Choose a fit for your device</a>.</p>
     <EqFitterRankings />
     <p><a href="/eq-fitting/eq-fitter-web-scores.csv">Download per-case scores (CSV)</a></p>
 
     <SectionHeading id="catalog-results" title="Results across the headphone catalog" />
     <p>The catalog benchmark covers 7,605 measurement–target pairs. At 20 bands, 45 PEQdB Smoothed fits used a fallback, leaving 7,560 pairs for direct comparison. All-Band Fit had lower RMS error on every matched pair and equal or lower peak boost on 4,685 pairs (62%).</p>
-    <p><strong>When are more bands worth it?</strong> Increasing All-Band Fit from 20 to 30 bands reduced RMS by a median of 0.033 dB. The reduction reached 0.15 dB in 406 of 7,605 cases (5.3%). Higher band limits take longer to generate. Use your device’s limit and check whether the extra filters correct features that repeat when you reseat your headphones.</p>
+    <p>At 5 bands, All-Band Fit had lower RMS error than Preset Frequencies on every pair, PEQdB Smoothed on 7,589 of 7,598, PEQdB Unsmoothed on 7,291 of 7,597 (96%) and Sequential Fit on 5,930 of 7,605 (78%). These counts leave out PEQdB fits that used a fallback.</p>
+    <p><strong>When are more bands worth it?</strong> Going from 5 to 10 bands reduced All-Band Fit’s RMS by a median of 0.38 dB. Increasing it from 20 to 30 bands reduced RMS by a median of 0.033 dB. The reduction reached 0.15 dB in 406 of 7,605 cases (5.3%). Higher band limits take longer to generate. Use your device’s limit and check whether the extra filters correct features that repeat when you reseat your headphones.</p>
     <details className="fitter-coverage catalog-case">
       <summary>Adaptive low-boost prototype results</summary>
       <p>The prototype estimates a boost target from each curve. We compared it with PEQdB Smoothed using the same 7,560 pairs at 20 bands and 48 kHz.</p>
@@ -104,7 +116,7 @@ export default function EqFittingGuide() {
         <li><strong>{fitterNames.peqdb}</strong> keeps the overall level fixed for listening tests and fits the detailed measurement. Try it when the narrow peaks and dips you want to correct show up consistently in repeat measurements. <a href="https://github.com/peqdb/autoeq-c">PEQdB source</a></li>
         <li><strong>{fitterNames["peqdb-smoothed"]}</strong> softens narrow peaks and dips before fitting. Try it when those features move between measurements. In 14 original comparisons, smoothing used less peak boost in 13 and left more RMS error in all 14.</li>
       </ul>
-      <p>Settings and versions vary by tool. Identical scores share a rank. The original snapshot is from <time dateTime={snapshot.date}>{benchmarkDate.format(new Date(snapshot.date))}</time>. All-Band Fit was measured on <time dateTime={snapshot.jointFit.date}>{benchmarkDate.format(new Date(snapshot.jointFit.date))}</time>. The CSV records the date and active filter count for each fit.</p>
+      <p>Settings and versions vary by tool. Identical scores share a rank. The original snapshot is from <time dateTime={snapshot.date}>{benchmarkDate.format(new Date(snapshot.date))}</time>. All-Band Fit was measured on <time dateTime={snapshot.jointFit.date}>{benchmarkDate.format(new Date(snapshot.jointFit.date))}</time>. MEOW and every 5-band result were added on <time dateTime={snapshot.fiveBand.date}>{benchmarkDate.format(new Date(snapshot.fiveBand.date))}</time>, using the same curves, scoring and saved copy of each tool. AutoEq.app fits on its own server, so its 5-band results came from the live site. The CSV records the date and active filter count for each fit.</p>
       <p><a href="/eq-fitting/eq-fitter-scores.csv">Original six-fitter scores (CSV)</a> · <a href={EQ_FITTER_CHART.path}>Original chart</a></p>
     </details>
   </section>;

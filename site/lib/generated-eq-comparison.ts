@@ -1,7 +1,10 @@
 import type { FinalizedVariant } from "./preference-finalize";
 import type { EqPreset } from "./blind-eq";
+import { WEB_FIT_CANDIDATE_COUNT } from "./fitter-settings";
 import { createPersonalRun, nextPersonalPair, personalStandings, personalFinalistReadiness, confirmationComplete, recordPersonalChoice, parsePersonalRuns, type PersonalRun } from "./personal-shootout";
 
+/** A full generated set fits in one comparison. */
+export const MAX_GENERATED_COMPARISON = WEB_FIT_CANDIDATE_COUNT;
 export const GENERATED_EQ_STORAGE = "yinyang-generated-eq-comparisons-v1";
 export type GeneratedComparison = { version: 1; signature: string; selected: number[]; run: PersonalRun; revealed: boolean; sampleRate: number };
 export const generatedSignature = (context: unknown, variants: FinalizedVariant[]) => JSON.stringify({ context, variants });
@@ -30,7 +33,7 @@ export function generatedNextPair(run: PersonalRun, random = Math.random): [stri
 }
 export function createGeneratedComparison(signature: string, selected: number[], variants: FinalizedVariant[], random = Math.random, sampleRate = 48000): GeneratedComparison {
   if (!Number.isFinite(sampleRate) || sampleRate < 3000 || sampleRate > 768000) throw Error("The playback sample rate is unavailable.");
-  if (selected.length < 2 || selected.length > 20 || new Set(selected).size !== selected.length || selected.some(i => !Number.isInteger(i) || !variants[i])) throw Error("Select 2–20 generated results to compare.");
+  if (selected.length < 2 || selected.length > MAX_GENERATED_COMPARISON || new Set(selected).size !== selected.length || selected.some(i => !Number.isInteger(i) || !variants[i])) throw Error(`Select 2–${MAX_GENERATED_COMPARISON} generated results to compare.`);
   const run = createPersonalRun(signature, "Selected generated EQ results", selected.map(i => ({ id: String(i), name: `Generated result ${i + 1}`, family: String(i) })));
   run.pending = generatedNextPair(run, random);
   return { version: 1, signature, selected: [...selected], run, revealed: false, sampleRate };

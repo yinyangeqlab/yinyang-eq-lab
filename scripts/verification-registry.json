@@ -1073,6 +1073,19 @@
       "scope": "Actual prepared engine regressions; synthetic fallback fixtures unless optional lab inputs exist"
     },
     {
+      "id": "five-band-fitting",
+      "path": "scripts/checks/audio/check_five_band_fitting.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 120000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "audio",
+      "scope": "Five-band fitter output on synthetic curves, and published benchmark claims against their committed scores"
+    },
+    {
       "id": "peqdb-browser",
       "path": "scripts/checks/audio/check_peqdb_browser.mjs",
       "runtime": "node",

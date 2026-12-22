@@ -84,7 +84,7 @@ for (const fixture of fixtures) {
   const raw = fitGrid.map(hz => [hz, 70 + 4 * Math.sin(2 * Math.log(hz)) + 3 * Math.exp(-(((Math.log2(hz / 8000)) * 6) ** 2))]);
   const target = [[20, 6], [120, 2], [1000, 0], [3000, 8], [20000, -6]];
   const base = { raw, targets: [target], kind: 'export', sampleRate: 48000 };
-  for (const kind of ['export', 'shootout']) for (const headphoneType of ['ie', 'oe']) for (const bands of [10, 20]) for (const [method, smooth] of [['peqdb-standard', headphoneType], ['peqdb-precise', 'none']]) {
+  for (const kind of ['export', 'shootout']) for (const headphoneType of ['ie', 'oe']) for (const bands of [5, 10, 20]) for (const [method, smooth] of [['peqdb-standard', headphoneType], ['peqdb-precise', 'none']]) {
     const { results: [fit] } = await run({ ...base, kind, method, bands, headphoneType });
     assert.equal(fit.engine, 'peqdb'); assert.equal(fit.fallbackReason, undefined); assert.equal(fit.smoothing, smooth);
     assert.deepEqual(fit.filters, engine.fit(raw, target, smooth, bands, 3000, 48000, true).filters, `${method} matches PEQdB's ${smooth} configuration`);
@@ -97,10 +97,10 @@ for (const fixture of fixtures) {
     (await run({ ...base, method: 'peqdb-standard', bands: 10, headphoneType: 'oe' })).results[0].filters, 'Standard uses the smoothing for the headphone type');
   const requests = [];
   const website = await collectEqCandidates(async request => { requests.push(request); return (await run(request)).results; }, raw, target, new AbortController().signal, undefined, 'oe', true, undefined, fitters.WEB_FIT_METHODS);
-  assert.equal(website.length, fitters.WEB_FIT_CANDIDATE_COUNT); assert.equal(website.length, 20, 'A full set still fits one listening comparison');
+  assert.equal(website.length, fitters.WEB_FIT_CANDIDATE_COUNT); assert.equal(website.length, 25, 'Five fitters at five band counts');
   assert.ok(requests.filter(r => r.method === 'peqdb-standard').every(r => r.headphoneType === 'oe'));
   const chosen = website.find(fit => fit.method === 'joint' && fit.bands === 15);
-  assert.deepEqual([...fitters.PEQDB_COMPARISON_BANDS], [10, 15, 20]);
+  assert.deepEqual([...fitters.PEQDB_COMPARISON_BANDS], [5, 10, 15, 20]);
   for (const bands of fitters.PEQDB_COMPARISON_BANDS) assert.deepEqual(peqdbCounterparts(chosen, website, bands).map(fit => [fit.method, fit.bands]), [['peqdb-standard', bands], ['peqdb-precise', bands]]);
   const own = website.find(fit => fit.method === 'peqdb-standard' && fit.bands === 15);
   assert.deepEqual(peqdbCounterparts(own, website, 15).map(fit => fit.method), ['peqdb-precise'], 'An EQ is never compared with itself');

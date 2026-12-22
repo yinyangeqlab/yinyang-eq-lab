@@ -15,7 +15,7 @@ import type { Point } from "@/lib/curves";
 import { intervalStats, selectedPassageIntervals, selectedPassageProgress, type Interval } from "@/lib/listening";
 import { fitAutoEqAsync } from "@/lib/autoeq-client";
 import { midrangeEqTrim } from "@/lib/autoeq";
-import { JOINT_FITTER, type FitProvenance, type FitterSettings } from "@/lib/fitter-settings";
+import { hasFreeLevel, JOINT_FITTER, type FitProvenance, type FitterSettings } from "@/lib/fitter-settings";
 import { preparePassageLevelMatch } from "@/lib/blind-eq-audio";
 import type { EqPreset } from "@/lib/blind-eq";
 import { PASSAGE_LEVEL_MATCH_METHOD, type PassageLevelMatch } from "@/lib/listening-protocol";
@@ -677,7 +677,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
         current.preamp.gain.cancelScheduledValues(current.context.currentTime);
         current.preamp.gain.setValueAtTime(10 ** (-Math.max(0, current.balanceBoostDb) / 20), current.context.currentTime);
       } else {
-        const trims = fits.map(fit => fit.engine === "joint" ? midrangeEqTrim(fit.filters, current.context.sampleRate) : 0);
+        const trims = fits.map(fit => hasFreeLevel(fit) ? midrangeEqTrim(fit.filters, current.context.sampleRate) : 0);
         const headroom = Math.min(0, ...fits.map((fit, index) => fit.preamp - trims[index]));
         safeGain(current.preamp, 10 ** ((headroom - current.balanceBoostDb - 1 + loudnessGainDb) / 20), current.context.currentTime, balanceChanged);
         current.sideTrims.forEach((node, index) => safeGain(node, 10 ** (trims[index] / 20), current.context.currentTime));

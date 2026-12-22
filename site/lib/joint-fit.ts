@@ -11,6 +11,12 @@ const weightsFor = (trebleWeight: number) => fitGrid.map(hz =>
 const defaultWeights = weightsFor(1);
 // With ten filters, emphasize the lower treble so broad corrections do not crowd it out.
 const tenBandWeights = weightsFor(1.75);
+// Five filters cannot follow everything, so bass and the range up to 10 kHz come before the top octave.
+const fiveBandWeights = fitGrid.map(hz => Math.sqrt(hz <= 200 ? 7 : hz <= 10_000 ? 2.5 : 1));
+const FIVE_BANDS = 5;
+// Prefer smaller gains when two five-band fits are about as accurate. Many devices stop at ±12 dB.
+const FIVE_BAND_GAIN_PENALTY = .3;
+const PRESET_GAIN_PENALTY = 1;
 const clamp = (x: number, low: number, high: number) => Math.max(low, Math.min(high, x));
 type Kind = 0 | 1 | -1;
 type Section = { center: number; gain: number; logQ: number; kind: Kind };
@@ -139,31 +145,39 @@ function step(normal: Float64Array, gradient: Float64Array, damping: number, loc
   return answer;
 }
 
-function refine(initial: Section[], grid: Float64Array, desired: Float64Array, weights: number[]): Candidate {
+function refine(initial: Section[], grid: Float64Array, desired: Float64Array, weights: number[],
+  { iterations = 105, fixedCenters = false, gainPenalty = 0 } = {}): Candidate {
   let sections = initial, damping = .01;
   const size = sections.length * 3;
   const low = sections.flatMap(() => [grid[0], -16, Math.log(.35)]);
   const high = sections.flatMap(({ kind }) => [grid.at(-1)!, 16, Math.log(kind ? 3 : 8)]);
   const columns = Array.from({ length: size }, () => new Float64Array(grid.length * 2));
   const normal = new Float64Array(size * size);
+  const penalized = (cost: number, values: Section[]) => cost + gainPenalty * values.reduce((total, { gain }) => total + gain * gain, 0);
   let current = evaluate(sections, grid, desired, weights, columns);
-  for (let iteration = 0; iteration < 105; iteration++) {
+  let currentCost = penalized(current.cost, sections);
+  for (let iteration = 0; iteration < iterations; iteration++) {
     const gradient = Float64Array.from(columns, column => dot(column, current.error, current.rows));
     for (let i = 0; i < size; i++) for (let j = 0; j <= i; j++) normal[i * size + j] = dot(columns[i], columns[j], current.rows);
+    if (gainPenalty) sections.forEach(({ gain }, i) => {
+      gradient[i * 3 + 1] += gainPenalty * gain;
+      normal[(i * 3 + 1) * size + i * 3 + 1] += gainPenalty;
+    });
     const values = sections.flatMap(value => [value.center, value.gain, value.logQ]);
-    const locked = values.map((value, i) => value <= low[i] + 1e-9 && gradient[i] > 0 || value >= high[i] - 1e-9 && gradient[i] < 0);
+    const locked = values.map((value, i) => fixedCenters && i % 3 === 0 || value <= low[i] + 1e-9 && gradient[i] > 0 || value >= high[i] - 1e-9 && gradient[i] < 0);
     let accepted = false;
     for (let attempt = 0; attempt < 9; attempt++) {
       const delta = step(normal, gradient, damping, locked);
       const movement = Math.max(1, ...delta.map((value, i) => Math.abs(value) / (i % 3 === 1 ? 5 : .7)));
       const next = values.map((value, i) => clamp(value + delta[i] / movement, low[i], high[i]));
       const trial = sections.map((value, i) => ({ ...value, center: next[i * 3], gain: next[i * 3 + 1], logQ: next[i * 3 + 2] }));
-      const candidate = evaluate(trial, grid, desired, weights);
-      if (candidate.cost < current.cost) {
-        const improvement = current.cost - candidate.cost;
+      const trialCost = penalized(evaluate(trial, grid, desired, weights).cost, trial);
+      if (trialCost < currentCost) {
+        const improvement = currentCost - trialCost;
         sections = trial;
         current = evaluate(sections, grid, desired, weights, columns);
-        if (improvement < 1e-8 * Math.max(1, current.cost)) return { sections, cost: current.cost };
+        currentCost = penalized(current.cost, sections);
+        if (improvement < 1e-8 * Math.max(1, currentCost)) return { sections, cost: currentCost };
         damping = Math.max(1e-7, damping / 2.5);
         accepted = true;
         break;
@@ -172,7 +186,7 @@ function refine(initial: Section[], grid: Float64Array, desired: Float64Array, w
     }
     if (!accepted) break;
   }
-  return { sections, cost: current.cost };
+  return { sections, cost: currentCost };
 }
 
 let prepared: {
@@ -188,7 +202,7 @@ function solverContext(raw: Point[], target: Point[], rate: number, bandLimit: F
     prepared = { rate, grid, shapes: new Map() };
   }
   const { grid } = prepared;
-  const weights = bandLimit === 10 ? tenBandWeights : defaultWeights;
+  const weights = bandLimit === FIVE_BANDS ? fiveBandWeights : bandLimit === 10 ? tenBandWeights : defaultWeights;
   let shapes = prepared.shapes.get(weights);
   if (!shapes) {
     shapes = dictionary(grid, weights);
@@ -199,7 +213,9 @@ function solverContext(raw: Point[], target: Point[], rate: number, bandLimit: F
 }
 
 function jointSolution(raw: Point[], target: Point[], rate: number, bandLimit: FitBands) {
-  const { prepared, grid, weights, shapes, desired } = solverContext(raw, target, rate, bandLimit);
+  const context = solverContext(raw, target, rate, bandLimit);
+  const { prepared, grid, weights, shapes, desired } = context;
+  if (bandLimit === FIVE_BANDS) return { best: fiveBandSolution(context), grid, desired, weights };
   let candidates: Map<number, Candidate> | undefined;
   if (weights === defaultWeights) {
     // The 15-, 20-, and 30-band fits run the same search through their shared band limits.
@@ -221,6 +237,89 @@ function jointSolution(raw: Point[], target: Point[], rate: number, bandLimit: F
     }
   }
   return { best, grid, desired, weights };
+}
+
+type SolverContext = ReturnType<typeof solverContext>;
+const lowestCost = (candidates: Candidate[]) => candidates.reduce((a, b) => a.cost <= b.cost ? a : b);
+
+/**
+ * The most useful single filters to add next, spaced apart so each one is a different idea.
+ * With a free overall level, a low shelf boost and the matching high shelf cut have the same shape.
+ * Low shelves stay below 1 kHz and high shelves above it, so rounding never picks between the two.
+ */
+function nextFilters(sections: Section[], count: number, { prepared, grid, desired, weights, shapes }: SolverContext) {
+  const { error } = evaluate(sections, grid, desired, weights);
+  const middle = Math.log(Math.tan(Math.PI * 1000 / prepared.rate));
+  const ranked = shapes.flatMap(({ definition, basis, power }) => {
+    if (definition.kind && (definition.kind * (definition.center - middle) > 0 ||
+      sections.filter(value => value.kind === definition.kind).length > 1)) return [];
+    const projection = -dot(basis, error);
+    const gain = clamp(projection / power, -16, 16);
+    return [{ improvement: 2 * projection * gain - power * gain * gain, section: { ...definition, gain } }];
+  }).sort((a, b) => b.improvement - a.improvement);
+  const chosen: Section[] = [];
+  for (const { section: next } of ranked) {
+    if (chosen.every(value => value.kind !== next.kind || Math.abs(value.center - next.center) > .35)) chosen.push(next);
+    if (chosen.length === count) break;
+  }
+  return chosen.map(next => [...sections, next]);
+}
+
+/** Add one filter at a time, retuning the ones already placed. */
+function sequentialSolution(context: SolverContext): Candidate {
+  const { grid, desired, weights } = context;
+  let best: Candidate = { sections: [], cost: Infinity };
+  while (best.sections.length < FIVE_BANDS) {
+    best = lowestCost(nextFilters(best.sections, 3, context)
+      .map(layout => refine(layout, grid, desired, weights, { gainPenalty: FIVE_BAND_GAIN_PENALTY })));
+  }
+  return best;
+}
+
+/**
+ * Five filters leave little room for a poor layout. Try several complete layouts, including the
+ * sequential one, then replace each filter in turn while that lowers the error.
+ */
+function fiveBandSolution(context: SolverContext): Candidate {
+  const { grid, desired, weights, shapes } = context;
+  const complete = (sections: Section[]) => {
+    while (sections.length < FIVE_BANDS) sections = nextFilters(sections, 1, context)[0];
+    return sections;
+  };
+  // Screen every layout briefly and finish only the most promising ones.
+  const settle = (layouts: Section[][]) => lowestCost(layouts
+    .map(layout => refine(layout, grid, desired, weights, { iterations: 12, gainPenalty: FIVE_BAND_GAIN_PENALTY }))
+    .sort((a, b) => a.cost - b.cost).slice(0, 3)
+    .map(({ sections }) => refine(sections, grid, desired, weights, { gainPenalty: FIVE_BAND_GAIN_PENALTY })));
+  let best = settle([
+    seed([], FIVE_BANDS, grid, desired, shapes, weights, false),
+    ...nextFilters([], 8, context).map(complete),
+    sequentialSolution(context).sections,
+  ]);
+  for (let round = 0; round < 6; round++) {
+    const next = settle(best.sections.flatMap((_, index) => nextFilters(best.sections.filter((_, i) => i !== index), 6, context)));
+    if (next.cost >= best.cost * (1 - 1e-4)) break;
+    best = next;
+  }
+  return best;
+}
+
+const rounded = (filters: PeqFilter[]) => filters.map(filter =>
+  ({ ...filter, hz: Math.round(filter.hz), gain: +filter.gain.toFixed(2), q: +filter.q.toFixed(2) }));
+
+/** Sequential Fit at five bands. */
+export function fitFiveBandSequential(raw: Point[], target: Point[], rate: number): PeqFilter[] {
+  return rounded(toFilters(sequentialSolution(solverContext(raw, target, rate, FIVE_BANDS)), rate));
+}
+
+/** Preset Frequencies at five bands: evenly spaced centers stay put, while gain, width and end shelves adapt. */
+export function fitFiveBandPresets(raw: Point[], target: Point[], rate: number): PeqFilter[] {
+  const { grid, desired, weights } = solverContext(raw, target, rate, FIVE_BANDS);
+  const centers = Array.from({ length: FIVE_BANDS }, (_, i) => Math.round(20 * 1000 ** ((i + .5) / FIVE_BANDS)));
+  const layouts = ([0, 1] as const).flatMap(low => ([0, -1] as const).map(high => centers.map((hz, i): Section => ({
+    center: Math.log(Math.tan(Math.PI * hz / rate)), kind: i === 0 ? low : i === FIVE_BANDS - 1 ? high : 0, gain: .01, logQ: Math.log(.7),
+  }))));
+  return rounded(toFilters(lowestCost(layouts.map(layout => refine(layout, grid, desired, weights, { fixedCenters: true, gainPenalty: PRESET_GAIN_PENALTY }))), rate));
 }
 
 function toFilters(candidate: Candidate, rate: number): PeqFilter[] {

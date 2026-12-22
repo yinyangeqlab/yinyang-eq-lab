@@ -1,24 +1,28 @@
-export type FitBands = 10 | 15 | 20 | 30;
+export type FitBands = 5 | 10 | 15 | 20 | 30;
 export const FIT_METHODS = ["standard", "precise", "peqdb", "peqdb-smoothed"] as const;
 /** PEQdB's own published STANDARD and PRECISE configurations, including its free overall level. */
 export const PEQDB_STUDIO_METHODS = ["peqdb-standard", "peqdb-precise"] as const;
 /** The PEQdB band counts offered for listening comparisons. */
-export const PEQDB_COMPARISON_BANDS = [10, 15, 20] as const;
+export const PEQDB_COMPARISON_BANDS = [5, 10, 15, 20] as const;
 export type PeqdbComparisonBands = typeof PEQDB_COMPARISON_BANDS[number];
 export type PeqdbStudioMethod = typeof PEQDB_STUDIO_METHODS[number];
 export type FitterMethod = typeof FIT_METHODS[number] | PeqdbStudioMethod | "joint";
 export const isPeqdbStudioMethod = (method: unknown): method is PeqdbStudioMethod => PEQDB_STUDIO_METHODS.includes(method as PeqdbStudioMethod);
 export const isPeqdbMethod = (method: unknown) => method === "peqdb" || method === "peqdb-smoothed" || isPeqdbStudioMethod(method);
+/** These fitters leave the overall level free, so a constant offset is neither a fit error nor a loudness choice. */
+export const hasFreeLevel = (fit: { engine?: string; method?: unknown; bands?: number }) =>
+  fit.engine === "joint" || fit.engine === "legacy" && fit.bands === 5 || fit.engine === "peqdb" && isPeqdbStudioMethod(fit.method);
 /** The website generates PEQdB's configurations. FIT_METHODS keeps the fixed-reference variants for listening tests and the companion app. */
 export const WEB_FIT_METHODS = ["standard", "precise", ...PEQDB_STUDIO_METHODS] as const;
 export type FitterSettings = { method: FitterMethod; bands: FitBands };
 export const DEFAULT_FITTER: FitterSettings = { method: "standard", bands: 10 };
 export const FITTER_STORAGE = "yinyang-default-fitter-v1";
-export const FIT_BANDS = [10, 15, 20, 30] as const;
+export const FIT_BANDS = [5, 10, 15, 20, 30] as const;
 export const JOINT_FITTER = { method: "joint", bands: 20 } as const;
 export const JOINT_FITTER_VERSION = "yinyang-joint-fit-v1";
 export const FIT_CANDIDATE_COUNT = FIT_METHODS.length * FIT_BANDS.length;
-export const jointFitterVersion = (bands: FitBands) => bands === JOINT_FITTER.bands ? JOINT_FITTER_VERSION : "yinyang-joint-fit-band-limits-v1";
+export const jointFitterVersion = (bands: FitBands) => bands === JOINT_FITTER.bands ? JOINT_FITTER_VERSION
+  : bands === 5 ? "yinyang-joint-fit-five-band-v1" : "yinyang-joint-fit-band-limits-v1";
 export const WEB_FIT_CANDIDATE_COUNT = (WEB_FIT_METHODS.length + 1) * FIT_BANDS.length;
 export const MAIN_FITTER_COHORT = "standard:10:legacy:yinyang-standard-close@listening-fitter-v1";
 export const JOINT_FITTER_COHORT = `joint:20:joint:${JOINT_FITTER_VERSION}`;

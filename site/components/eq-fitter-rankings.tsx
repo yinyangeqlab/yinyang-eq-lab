@@ -6,22 +6,25 @@ import { FIT_BANDS, fitterNames, type FitBands } from "@/lib/fitter-settings";
 
 const core = "rms_20Hz_to_10kHz_db";
 const full = "rms_20Hz_to_20kHz_db";
-const androidRange = "rms_30Hz_to_6kHz_db";
 const metrics = [
   { key: core, label: "Through 10 kHz", heading: "RMS to 10 kHz" },
   { key: full, label: "Through 20 kHz", heading: "RMS to 20 kHz" },
   { key: "rms_10kHz_to_20kHz_db", label: "10–20 kHz", heading: "RMS 10–20 kHz" },
   { key: "rms_5kHz_to_10kHz_db", label: "5–10 kHz", heading: "RMS 5–10 kHz" },
   { key: "rms_20Hz_to_200Hz_db", label: "Bass", heading: "RMS 20–200 Hz" },
+  { key: "rms_30Hz_to_6kHz_db", label: "30 Hz–6 kHz", heading: "RMS 30 Hz–6 kHz" },
   { key: "p95_absolute_error_db", label: "95th percentile error", heading: "95th percentile error" },
   { key: "max_absolute_error_db", label: "Worst error", heading: "Worst error" },
   { key: "peak_combined_boost_db", label: "Peak boost", heading: "Peak boost" },
 ] as const;
 
+const androidTool = "Loundess PEQ";
+
 function displayFitter(name: string) {
   if (name === "YinYang Fixed Bands") return `YinYang ${fitterNames.standard}`;
   if (name === "YinYang Movable Bands") return `YinYang ${fitterNames.precise}`;
   if (name.startsWith("YinYang Joint Fit ")) return `YinYang ${fitterNames.joint}`;
+  if (name === "Loundess PEQ Squig AutoEQ") return "Loundess PEQ Squig Live";
   return name;
 }
 
@@ -37,7 +40,6 @@ export default function EqFitterRankings() {
   const rows = snapshot.scores.filter(row => row.budget === budget)
     .sort((a, b) => a.medians[metric.key] - b.medians[metric.key] || a.fitter.localeCompare(b.fitter));
   const baseline = snapshot.baseline.find(row => row.budget === budget)!;
-  const android = snapshot.androidReference.find(row => row.budget === budget)!;
   const supportingMetric = metric.key === core ? metrics[1] : metrics[0];
 
   return <>
@@ -76,22 +78,13 @@ export default function EqFitterRankings() {
           const rank = rows.findIndex(other => other.medians[metric.key] === value) + 1;
           return <tr key={row.fitter}>
             <td>{rank}</td>
-            <th scope="row">{displayFitter(row.fitter)}</th>
+            <th scope="row">{displayFitter(row.fitter)}{row.tool === androidTool && <span className="fitter-reference-note">Android app</span>}</th>
             <td>{rank === 1 ? <strong>{value.toFixed(3)}</strong> : value.toFixed(3)}</td>
             <td>{row.medians[supportingMetric.key].toFixed(3)}</td>
           </tr>;
         })}
       </tbody>
       <tfoot>
-        <tr id="rootlessjamesdsp-reference">
-          <td />
-          <th scope="row">
-            <strong>Loundess PEQ (RootlessJamesDSP fork)</strong>
-            <span className="fitter-reference-note">Android reference. Fits 30 Hz–6 kHz. Median of {android.medians.active_filters} active filters.</span>
-          </th>
-          <td>{android.medians[metric.key].toFixed(3)}</td>
-          <td>{android.medians[supportingMetric.key].toFixed(3)}</td>
-        </tr>
         <tr>
           <td />
           <th scope="row">Before EQ</th>
@@ -100,27 +93,6 @@ export default function EqFitterRankings() {
         </tr>
       </tfoot>
     </table>
-    <section aria-labelledby="android-fit-adherence">
-      <h3 id="android-fit-adherence">RootlessJamesDSP fork, 30 Hz–6 kHz</h3>
-      <p>Only frequencies in this range set the level offset and count toward the error score.</p>
-      <table className="fitter-score-table">
-        <caption>Median across {snapshot.fixtureCount} pairs. Before EQ, {baseline.medians[androidRange].toFixed(3)} dB RMS.</caption>
-        <thead>
-          <tr>
-            <th scope="col">Band limit</th>
-            <th scope="col">Active filters</th>
-            <th scope="col">RMS error</th>
-          </tr>
-        </thead>
-        <tbody>
-          {snapshot.androidReference.map(row => <tr key={row.budget}>
-            <th scope="row">{row.budget} bands</th>
-            <td>{row.medians.active_filters}</td>
-            <td>{row.medians[androidRange].toFixed(3)} dB</td>
-          </tr>)}
-        </tbody>
-      </table>
-    </section>
     <details className="fitter-coverage">
       <summary>Band budgets tested by tool</summary>
       <p>Each ranking includes configurations that completed all seven pairs at the selected budget.</p>

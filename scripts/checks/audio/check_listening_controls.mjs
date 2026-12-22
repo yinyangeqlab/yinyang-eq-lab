@@ -17,9 +17,9 @@ for (const bands of settings.FIT_BANDS) {
   assert.doesNotThrow(() => core.validateRequest({ ...jointRequest, bands }));
 }
 assert.throws(() => core.validateRequest({ ...jointRequest, bands: 12 }), /Unsupported EQ request/);
-assert.equal(settings.WEB_FIT_CANDIDATE_COUNT, 20);
+assert.equal(settings.WEB_FIT_CANDIDATE_COUNT, 25);
 assert.equal(settings.jointFitterVersion(20), settings.JOINT_FITTER_VERSION);
-assert.notEqual(settings.jointFitterVersion(10), settings.JOINT_FITTER_VERSION);
+assert.equal(new Set([5, 10, 20].map(settings.jointFitterVersion)).size, 3, 'Each All-Band algorithm has its own version');
 assert.equal(settings.validExportFitter(jointRequest), true);
 savedSettings.set(settings.FITTER_STORAGE, JSON.stringify({ method: 'precise', bands: 10 }));
 assert.equal(settings.readDefaultFitter().method, 'precise');
@@ -28,7 +28,7 @@ assert.equal(settings.readDefaultFitter('tuning').bands, 20);
 savedSettings.set(settings.fitterStorage('tuning'), JSON.stringify({ method: 'standard', bands: 15 }));
 assert.equal(settings.readDefaultFitter('tuning').bands, 15);
 let assertions=0;const check=(value,message)=>{assert.ok(value,message);assertions++;};
-for(const method of ['standard','precise'])for(const bands of [10,15,20,30]){
+for(const method of ['standard','precise'])for(const bands of [5,10,15,20,30]){
  const fits=core.legacyBatch({...request,method,bands},'');
  check(fits.every(f=>f.method===method&&f.bands===bands&&f.filters.length===bands&&f.preamp<=0&&!f.fallbackReason),'Actual configured fitter returns requested bands and explicit provenance without a false fallback label');
  const provenance=fits.map(f=>({...f,filterCount:f.filters.length}));
