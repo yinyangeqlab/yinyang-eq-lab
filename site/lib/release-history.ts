@@ -819,6 +819,10 @@ const update277Changes = [
 ] as const;
 
 export const candidateChanges = [
+  "Research rankings load faster when filters share the same votes. Scores, ties and uncertainty ranges use the same rules as before.",
+] as const;
+
+const update281Changes = [
   "Choose a PEQdB Studio measurement in Quick AutoEQ or Compare EQs to load it directly. The source link opens Studio, and L + R loads separate channels when available.",
   "Find measurements from different sources in one list. Open About measurements to request a correction or removal.",
   "Browse the revised music selection with small cover images and artist credits.",
@@ -847,7 +851,8 @@ const update278Changes = [
 ] as const;
 
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 281, date: "2026-12-22", title: "Direct Studio measurements and music artwork", changes: candidateChanges },
+  { update: 282, date: "2026-12-22", title: "Faster research rankings", changes: candidateChanges },
+  { update: 281, date: "2026-12-22", title: "Direct Studio measurements and music artwork", changes: update281Changes, github: { commit: "ed36fc44135d3201d0666a9f808e1ab8036d74f2", releaseTag: "update281" } },
   { update: 280, date: "2026-12-20", title: "Blind voting and faster EQ comparisons", changes: update280Changes, github: { commit: "7e872f39d560379c4ccd0e98c474e511a3541e30", releaseTag: "update280" } },
   { update: 279, date: "2026-12-20", title: "Compare EQs playback and 30-band tuning", changes: update279Changes, github: { commit: "13a6c29759e8d4460e685472f172b62dac6c52ae", releaseTag: "update279" } },
   { update: 278, date: "2026-12-20", title: "Jukebox and a clearer Quick AutoEQ", changes: update278Changes, github: { commit: "fafc5e4a8b293b38fc8498dc7135bc47e217e648", releaseTag: "update278" } },

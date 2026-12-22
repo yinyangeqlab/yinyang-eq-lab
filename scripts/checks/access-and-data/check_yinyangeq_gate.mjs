@@ -231,12 +231,13 @@ console.log('PASS only failed submission POSTs go to the collector; response, pr
   assert.equal((await check()).metrics.studio.status,'warning');
   operations=0;assert.equal((await check()).studioStatus,'no-data');
   operations=null;assert.equal((await check()).metrics.studio.status,'unavailable');
+  assert.equal(calls,5,'two successful samples and three attempts for invalid metrics');
   requests=10000;assert.equal((await check()).status,'would-trip');
   requests=1;
   charges=['Workers','R2'].map((ServiceName,i)=>({ServiceName,ContractedCost:[24,1][i],BillingCurrency:'USD',BillingPeriodStart:'2026-12-18',ChargePeriodStart:'2026-12-18',ChargePeriodEnd:'2026-12-19'}));
   const trip=await check();
   assert.equal(trip.status,'would-trip');assert.equal(trip.metrics.usageDollars,25);
-  assert.match(trip.reasons[0],/usageDollars/);assert.equal(calls,3);
+  assert.match(trip.reasons[0],/usageDollars/);assert.equal(calls,5);
   charges=[];operations=1;daily=[{sum:{requests:10}}];
   assert.equal((await check()).studioStatus,'no-data');
   const max={payloadSize:21942592,metadataSize:128,objectCount:1,uploadCount:0};

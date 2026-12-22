@@ -1879,6 +1879,17 @@
       "scope": "Existing yinyangeq files regression assertions; synthetic/source scope in the script"
     },
     {
+      "id": "cost-guard",
+      "path": "scripts/checks/access-and-data/check_cost_guard.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 15000,
+      "requires": [],
+      "owner": "access-and-data",
+      "scope": "Synthetic retries, emergency block, manual reset and rule identity protection"
+    },
+    {
       "id": "yinyangeq-gate",
       "path": "scripts/checks/access-and-data/check_yinyangeq_gate.mjs",
       "runtime": "node",

@@ -1,7 +1,7 @@
 # Current release — update275 Update272 links and Qudelix release history
 
 <!-- release-state:start -->
-Recorded deployment: **update280**, source `7e872f39d560379c4ccd0e98c474e511a3541e30`.
+Recorded deployment: **update281**, source `ed36fc44135d3201d0666a9f808e1ab8036d74f2`.
 Current maintenance, publication and recovery status: [LIVE_STATE.md](deployment/LIVE_STATE.md).
 <!-- release-state:end -->
 

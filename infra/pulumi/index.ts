@@ -182,7 +182,7 @@ const worker = new cloudflare.WorkersScript("target-shootout-worker", {
   accountId,
   scriptName,
   // Bound per-request computation while allowing long native audio streams.
-  limits: { cpuMs: 5000 },
+  limits: { cpuMs: 2500 },
   mainModule: "private-gate.mjs",
   content: readFileSync(privateGate, "utf8"),
   files: modules,

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {rankPreferences} from '../site/lib/preference-ranking.ts';
+import {fitPreferenceScores,rankPreferences} from '../site/lib/preference-ranking.ts';
 const targets=['a','b','c'].map(id=>({id,name:id,creator:'Test'}));
 const vote=(id,voterId='one',winnerId='a',loserId='b',extra={})=>({id:String(id),voterId,winnerId,loserId,...extra});
 const get=(r,id='a')=>r.rows.find(t=>t.id===id);
@@ -77,4 +77,22 @@ console.log('Ranking checks passed: genuine repeats/reversals, ties, participant
   const alone=rankPreferences(four,[v('1','p','A','B')]);
   assert.ok(Math.abs(at(alone,'A').rating-at(split,'A').rating)<1e-7&&Math.abs(at(alone,'A').sd-at(split,'A').sd)<1e-7,'A separate group leaves this group unchanged');
   console.log('PASS comparison groups: separate groups ranked 1 and 2, bridges and ties join, removal splits, cycles and equal scores share places, unobserved targets unranked, one global fit.');
+}
+
+// Reference from the full dense solver, with leading zeros, fill-in,
+// reversed pairs and a tie. Check the full inverse's diagonal as well.
+{
+  const observations = [[0,2,1],[4,1,0],[2,3,.5],[1,0,1],[3,1,.25]]
+    .map(([a,b,score]) => ({a,b,score,weight:1}));
+  const expected = [
+    [1531.3526348877028, 245.53688954076546],
+    [1723.7816242574074, 234.87975542652728],
+    [1378.1300294855482, 243.1265033215933],
+    [1463.1253188564742, 247.49705094125557],
+    [1403.6103925128673, 297.677890296839],
+  ];
+  const fit = fitPreferenceScores(expected.length, observations);
+  for (const [i,[rating,sd]] of expected.entries()) {
+    assert.ok(Math.abs(fit[i].rating-rating)<1e-7 && Math.abs(fit[i].sd-sd)<1e-7);
+  }
 }

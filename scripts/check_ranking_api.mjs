@@ -150,3 +150,28 @@ console.log('Source-linked targets receive ranked evidence without stored curve 
   targets.splice(targets.length-2,2);votes.splice(0,votes.length);
   console.log('PASS API comparison groups: two groups ranked 1 and 2, bridge joins, filters, moderation and deletion split them; cache keyed by revision and invalidated on changes.');
 }
+
+// Overlapping filters reuse a fit, but separate evidence and separate
+// requests must not share it, even when vote IDs happen to match.
+{
+  const shared = {...base,id:'same',winnerId:'a',loserId:'b',voterId:'one'};
+  const other = {...shared,winnerId:'b',loserId:'a'};
+  const evidence = {targets,votes:[shared],allFitterVotes:[shared],freeListeningVotes:[other]};
+  let calls = 0;
+  const local = {
+    ...deps,
+    '@/lib/ranking-evidence': {rankingEvidence: async()=>evidence},
+    '@/lib/preference-ranking': {rankPreferences(ts,vs) {
+      calls++;
+      return rankPreferences(ts,vs);
+    }},
+  };
+  const fixture = {exports:{},Response,require:name=>name==='@/lib/fitter-settings'?fitters:local[name]};
+  vm.runInNewContext(code,fixture);
+  for (let i=1;i<=2;i++) {
+    const data = await (await fixture.exports.GET()).json();
+    assert.equal(data.all.rows[0].id,'a');
+    assert.equal(data.freeListening.all.rows[0].id,'b');
+    assert.equal(calls,3*i,'Exactly three fits per request, including the empty selection');
+  }
+}

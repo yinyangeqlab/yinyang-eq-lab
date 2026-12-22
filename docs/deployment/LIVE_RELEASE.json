@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "13a6c29759e8d4460e685472f172b62dac6c52ae",
+  "baselineCommit": "7e872f39d560379c4ccd0e98c474e511a3541e30",
   "cpuLimitMs": 5000,
   "documentationFiles": [
     {
@@ -15,20 +15,20 @@
       "sha256": "f5bad268f049158768a11a7d53f8037803d37189f28105d0220b1371859b07a6"
     }
   ],
-  "evidence": "docs/releases/update280-verification.json",
+  "evidence": "docs/releases/update281-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "release/update-280-verified",
+    "branch": "review/combined-media280",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "7e872f39d560379c4ccd0e98c474e511a3541e30",
+    "implementationCommit": "ed36fc44135d3201d0666a9f808e1ab8036d74f2",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update280-publication.json",
+    "publicationEvidence": "docs/releases/update281-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publicationTag": "update280",
-    "publishedSourceCommit": "7e872f39d560379c4ccd0e98c474e511a3541e30",
+    "publicationTag": "update281",
+    "publishedSourceCommit": "ed36fc44135d3201d0666a9f808e1ab8036d74f2",
     "pushed": true,
-    "releaseTag": "update280",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update280",
+    "releaseTag": "update281",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update281",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -58,31 +58,42 @@
     "dailyWorkflowActive": true,
     "hostedValidationPassed": true,
     "hostedValidationPending": false,
-    "latestDataSnapshotUnchanged": true,
+    "latestDataSnapshotUnchanged": false,
     "latestHostedRunMode": "validate-only",
     "matchingCurrentReleaseBaseline": true,
-    "metadataOnlyHandoverVerified": true,
-    "metadataValidationPassed": true,
-    "newDataExport": false,
+    "matchingMediaDataSnapshot": true,
+    "newDataExport": true,
     "nextScheduledRunMayRefuseBaselineMismatch": false,
     "previousSchemaUpdate": 279,
+    "releaseMetadataHandover": {
+      "dataExportPerformed": true,
+      "evidence": "docs/releases/update281-recovery-verification.json",
+      "fullReconstructionVerified": true,
+      "hostedValidationPassed": true,
+      "independentDownloadDecryptionVerified": true,
+      "matchingPreparedSourceCommit": "ed36fc44135d3201d0666a9f808e1ab8036d74f2",
+      "newDataSnapshots": 1,
+      "registered": true,
+      "update": 281
+    },
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 280,
-    "sourceBaselineVerifiedAt": "2026-12-21T00:47:24Z",
+    "sourceBaselineUpdate": 281,
+    "sourceBaselineVerifiedAt": "2026-12-22T02:26:38Z",
     "sourceOnlyHandoverPending": false,
-    "update280SourceOnlyHandover": {
-      "databaseExport": false,
-      "evidence": "docs/releases/update280-recovery-verification.json",
-      "metadataOnly": true,
-      "newDataSnapshots": 0,
+    "update281MediaRecovery": {
+      "databaseExport": true,
+      "evidence": "docs/releases/update281-recovery-verification.json",
+      "exportedBeforeDeployment": true,
+      "metadataOnly": false,
+      "preDeploymentBackupCreatedAt": "2026-12-22T00:17:55.518648+00:00",
       "registrationPending": false
     }
   },
-  "scope": "Compare EQs hides both presets and shuffles A and B for each trial. Choose the trial count, listen to both sides and vote for A, B or a tie. Results show each preset\u2019s total. Music prepares while the listening reminder is open. Quick AutoEQ and Advanced tuning reuse catalog waveforms.",
+  "scope": "Load credited PEQdB Studio measurements directly in Quick AutoEQ and Compare EQs. Search measurements together and select L + R where available. The music library now includes compact cover artwork, artist credits and a revised listening selection.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "release/update-280-verified",
-  "sourceCommit": "7e872f39d560379c4ccd0e98c474e511a3541e30",
-  "update": 280,
-  "verifiedAt": "2026-12-20T23:57:37.422000Z",
+  "sourceBranch": "review/combined-media280",
+  "sourceCommit": "ed36fc44135d3201d0666a9f808e1ab8036d74f2",
+  "update": 281,
+  "verifiedAt": "2026-12-22T00:24:24.730047Z",
   "version": "0.2.0-beta.1"
 }

@@ -25,6 +25,21 @@ export async function GET(request?: Request) {
     }, { headers: { "Cache-Control": "no-store" } });
   }
   const qualified: EvidenceVote[]=evidence.votes;
+  const approvedTargets = allTargets.filter(target => target.status === "approved");
+  // Overlapping cohort, protocol and headphone filters often select exactly
+  // the same votes. Reuse fits only within this request, preserving order
+  // and object identity even when different sources share a vote ID.
+  type Fit = { votes: EvidenceVote[]; result: ReturnType<typeof rankPreferences> };
+  const fits = new Map<number, Fit[]>();
+  function rank(selected: EvidenceVote[]) {
+    const candidates = fits.get(selected.length) ?? [];
+    const match = candidates.find(fit => selected.every((vote, i) => vote === fit.votes[i]));
+    if (match) return match.result;
+    const result = rankPreferences(approvedTargets, selected);
+    candidates.push({ votes: selected, result });
+    fits.set(selected.length, candidates);
+    return result;
+  }
   function build(qualified: EvidenceVote[]) {
   const cohorts = new Map<string, Set<string>>();
   for (const vote of qualified) {
@@ -41,8 +56,6 @@ export async function GET(request?: Request) {
     if (!key) return false;
     return (cohorts.get(key)?.size ?? 0) >= 2;
   });
-  const approvedTargets = allTargets.filter(target => target.status === "approved");
-  const rank = (selected: EvidenceVote[]) => rankPreferences(approvedTargets, selected);
   const byType = (selected: EvidenceVote[], type: "ie" | "oe") => {
     return rank(selected.filter(v => v.headphoneType === type)).rows;
   };

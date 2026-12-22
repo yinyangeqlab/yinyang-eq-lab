@@ -108,7 +108,8 @@ export function validateRelease(state, receipt) {
   for (const field of ['physicalAudioQualityVerified', 'expandedNativeMenuPixelsCertified']) if (receipt.browserVerification && field in receipt.browserVerification) boolean(receipt.browserVerification[field], `browserVerification.${field}`);
   check(deployment?.deploymentVerified === true, 'deployment is not verified');
   check(deployment.at === state.verifiedAt, 'verification timestamp differs');
-  check(state.cpuLimitMs === 5000 && deployment.cpuMs === 5000 && deployment.abuseBindings === 6 && deployment.publicWorkerUrls === false, 'required deployment protections differ');
+  const expectedCpuMs = state.update >= 282 ? 2500 : 5000;
+  check(state.cpuLimitMs === expectedCpuMs && deployment.cpuMs === expectedCpuMs && deployment.abuseBindings === 6 && deployment.publicWorkerUrls === false, 'required deployment protections differ');
   boolean(state.maintenanceFreeze?.active, 'maintenanceFreeze.active');
   boolean(state.ownerOnlyMaintenance?.enabled, 'ownerOnlyMaintenance.enabled');
   boolean(deployment.maintenanceDisabled, 'receipt maintenanceDisabled');

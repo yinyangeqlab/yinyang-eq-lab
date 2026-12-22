@@ -23,26 +23,41 @@ export function listenerReliability(checks: CheckResult[]) {
 }
 const SCALE = 400 / Math.log(10), PRIOR_SD = 350, PRECISION = (SCALE / PRIOR_SD) ** 2;
 
-function cholesky(matrix: number[][]) {
-  const n = matrix.length, lower = Array.from({ length: n }, () => Array(n).fill(0) as number[]);
-  for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) {
-    let value = matrix[i][j];
-    for (let k = 0; k < j; k++) value -= lower[i][k] * lower[j][k];
-    lower[i][j] = i === j ? Math.sqrt(Math.max(value, 1e-12)) : value / lower[j][j];
+// Factor the lower triangle in place. A row's leading zeros remain zero
+// under Cholesky elimination, even when there is fill inside its profile.
+function cholesky(lower: Float64Array[]) {
+  const start = new Int32Array(lower.length);
+  for (let i = 0; i < lower.length; i++) {
+    const row = lower[i];
+    let first = 0;
+    while (first < i && row[first] === 0) first++;
+    start[i] = first;
+    for (let j = first; j <= i; j++) {
+      const other = lower[j];
+      let value = row[j];
+      for (let k = Math.max(first, start[j]); k < j; k++) value -= row[k] * other[k];
+      row[j] = i === j ? Math.sqrt(Math.max(value, 1e-12)) : value / other[j];
+    }
   }
-  return lower;
+  return { lower, start };
 }
-function solve(lower: number[][], rhs: number[]) {
-  const n = rhs.length, y = Array(n).fill(0) as number[], x = [...y];
-  for (let i = 0; i < n; i++) {
-    let value = rhs[i]; for (let j = 0; j < i; j++) value -= lower[i][j] * y[j];
-    y[i] = value / lower[i][i];
+
+// For diagonal entry i of the inverse, solve with RHS e_i. The prefix
+// of the forward solution is zero and the backward solve can stop at i.
+// Keep the original summation order for identical uncertainty estimates.
+function solve({ lower, start }: ReturnType<typeof cholesky>, rhs: Float64Array, first = 0) {
+  for (let i = first; i < lower.length; i++) {
+    const row = lower[i];
+    let value = rhs[i];
+    for (let j = Math.max(first, start[i]); j < i; j++) value -= row[j] * rhs[j];
+    rhs[i] = value / row[i];
   }
-  for (let i = n - 1; i >= 0; i--) {
-    let value = y[i]; for (let j = i + 1; j < n; j++) value -= lower[j][i] * x[j];
-    x[i] = value / lower[i][i];
+  for (let i = lower.length - 1; i >= first; i--) {
+    let value = rhs[i];
+    for (let j = i + 1; j < lower.length; j++) value -= lower[j][i] * rhs[j];
+    rhs[i] = value / lower[i][i];
   }
-  return x;
+  return rhs;
 }
 export type PairPreference = { a: number; b: number; score: number; weight: number };
 
@@ -50,13 +65,15 @@ export function fitPreferenceScores(n: number, observations: readonly PairPrefer
   const x = Array(n).fill(0) as number[];
   function derivatives() {
     const gradient = x.map(value => value * PRECISION);
-    const hessian = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => i === j ? PRECISION : 0));
+    const hessian = Array.from({ length: n }, (_, i) => new Float64Array(i + 1));
+    for (let i = 0; i < n; i++) hessian[i][i] = PRECISION;
     for (const { a, b, score, weight } of observations) {
       const probability = 1 / (1 + Math.exp(-(x[a] - x[b])));
       const error = weight * (probability - score), information = weight * probability * (1 - probability);
       gradient[a] += error; gradient[b] -= error;
       hessian[a][a] += information; hessian[b][b] += information;
-      hessian[a][b] -= information; hessian[b][a] -= information;
+      if (a >= b) hessian[a][b] -= information;
+      if (b >= a) hessian[b][a] -= information;
     }
     return { gradient, hessian };
   }
@@ -68,18 +85,20 @@ export function fitPreferenceScores(n: number, observations: readonly PairPrefer
     }
     return value;
   }
+  let converged: Float64Array[] | undefined;
   for (let iteration = 0; iteration < 40 && n; iteration++) {
     const { gradient, hessian } = derivatives();
-    if (Math.max(...gradient.map(Math.abs)) < 1e-8) break;
-    const step = solve(cholesky(hessian), gradient), before = objective(x);
+    if (Math.max(...gradient.map(Math.abs)) < 1e-8) { converged = hessian; break; }
+    const step = solve(cholesky(hessian), Float64Array.from(gradient)), before = objective(x);
     let fraction = 1;
     while (fraction > 1e-8 && objective(x.map((value, i) => value - fraction * step[i])) > before) fraction /= 2;
     for (let i = 0; i < n; i++) x[i] -= fraction * step[i];
   }
-  const lower = cholesky(derivatives().hessian);
+  const lower = cholesky(converged ?? derivatives().hessian);
+  const unit = new Float64Array(n);
   return x.map((value, i) => {
-    const unit = Array(n).fill(0); unit[i] = 1;
-    const sd = Math.sqrt(Math.max(0, solve(lower, unit)[i])) * SCALE;
+    unit.fill(0, i); unit[i] = 1;
+    const sd = Math.sqrt(Math.max(0, solve(lower, unit, i)[i])) * SCALE;
     const rating = 1500 + value * SCALE;
     return { rating, sd, lower: rating - 1.96 * sd, upper: rating + 1.96 * sd };
   });
