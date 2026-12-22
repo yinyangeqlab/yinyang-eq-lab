@@ -41,13 +41,15 @@ export function Cover({ row, size, fluid, eager }: { row: CoverRow; size: number
       if (url) URL.revokeObjectURL(url);
     };
   }, [file, image, input]);
-  const src = approved?.src ?? (input && local?.input === input ? local.url : row.own ? undefined : recordingCover(catalogUrl));
+  const personalSrc = input && local?.input === input ? local.url : undefined;
+  const thumbnail = !row.own && !approved && !personalSrc ? recordingCover(catalogUrl) : undefined;
+  const src = approved?.src ?? personalSrc ?? thumbnail;
   const title = musicDisplayTitle(row.title);
   const dimensions = fluid ? undefined : { width: size, height: size };
   const showMark = !fluid && !row.own && isAiMusic(catalogUrl);
   const cover = src && src !== failed ? (
     // eslint-disable-next-line @next/next/no-img-element -- Verified local thumbnails and browser-only object URLs are already sized by their source.
-    <img key={src} className="yy-cover" src={src} alt="" width={size} height={size} style={dimensions}
+    <img key={src} className="yy-cover" data-thumbnail={thumbnail ? true : undefined} src={src} alt="" width={size} height={size} style={dimensions}
       loading={eager ? "eager" : "lazy"} decoding="async" onError={() => setFailed(src)}/>
   ) : <span className="yy-cover yy-cover-blank" aria-hidden="true"
     style={{ ...dimensions, fontSize: size * .42, "--gt-hue": hue(title + row.artist) } as CSSProperties}>{title.trim()[0]?.toUpperCase() ?? "♪"}</span>;

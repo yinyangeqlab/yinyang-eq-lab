@@ -4,7 +4,7 @@ import { Check, Pencil, X } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { isImportedMeasurement, type HeadphoneMeasurement } from "@/lib/measurement";
 import { catalogSearchFields, catalogSourceLabel, CATALOG_MEASUREMENT_NOTICE, type CatalogMeasurement } from "@/lib/public-measurements";
-import { searchRows } from "@/lib/search";
+import { prepareSearchGroups, searchRows } from "@/lib/search";
 import { PeqdbStudioSearch } from "./peqdb-studio-search";
 import "./shootout-organization.css";
 
@@ -102,7 +102,9 @@ export default function HeadphonePicker({ rows, selectedId, headphoneType, onTyp
   };
   const searchType = tuningSearch && needle.trim() ? null : headphoneType;
   const eligibleCatalog = useMemo(() => searchType ? catalog.filter(row => row.type === searchType) : catalog, [catalog, searchType]);
-  const publicMatches = useMemo(() => open ? searchRows(eligibleCatalog, needle, catalogSearchFields) : [], [open, eligibleCatalog, needle]);
+  const searchCatalog = useMemo(() => prepareSearchGroups(eligibleCatalog, catalogSearchFields), [eligibleCatalog]);
+  const groups = useMemo(() => open ? searchCatalog(needle, () => true) : [], [open, searchCatalog, needle]);
+  const publicMatches = useMemo(() => groups.flat(), [groups]);
   const noMatches = tuningSearch ? "No matches. Try a shorter model name or another spelling." : "No matching headphones. Check the model spelling and headphone-type filter.";
   const publicRows = publicMatches.slice(0, limit);
   function closeResults(restoreFocus = true) {
@@ -157,15 +159,18 @@ export default function HeadphonePicker({ rows, selectedId, headphoneType, onTyp
           <p>Choose your exact model and variant. Studio uses a combined response. For Channel Match, choose an original L + R pair.</p>
           {!!rows.length && <p>Saved headphones appear in both views. Choosing one switches to its headphone type.</p>}
           <p>{CATALOG_MEASUREMENT_NOTICE}</p>
+          <p>Studio curves are resampled from <a href="https://peqdb.com/studio/" target="_blank" rel="noreferrer">PEQdB Studio</a>. For corrections or removal, include the model, variant and measurement source.</p>
+          <a href="mailto:yinyangeqlab@gmail.com?subject=Measurement%20credit%20or%20removal">Request a correction or removal</a>
         </details>}
-        {!!publicRows.length && <strong role="status">Headphone index · {publicMatches.length.toLocaleString()} {publicMatches.length === 1 ? "match" : "matches"}</strong>}
-        {publicRows.map(row => <button type="button" data-measurement-option aria-disabled={!!busyPath} key={row.path} onClick={() => { if (!busyPath) void importRow(row); }}><b>{row.name}</b><small>{row.type === "ie" ? "In-Ear" : "Over-Ear"} · {catalogSourceLabel(row)}{row.rig ? ` · Rig: ${row.rig}` : " · Rig not listed"}</small></button>)}
-        {!catalog.length ? <p role="status">{status || "Loading…"}</p> : !needle.trim() && !publicRows.length && <p>{noMatches}</p>}
+        <PeqdbStudioSearch groups={groups} query={needle} type={searchType}
+          emptyMessage={catalog.length > 0 && !ownRows.length ? noMatches : undefined}
+          measurements={eligibleCatalog} busy={!!busyPath} onChoose={importRow}>
+          {!!publicRows.length && <strong role="status">Headphone index · {publicMatches.length.toLocaleString()} {publicMatches.length === 1 ? "match" : "matches"}</strong>}
+          {publicRows.map(row => <button type="button" data-measurement-option aria-disabled={!!busyPath} key={row.path} onClick={() => { if (!busyPath) void importRow(row); }}><b>{row.name}</b><small>{row.type === "ie" ? "In-Ear" : "Over-Ear"} · {catalogSourceLabel(row)}{row.rig ? ` · Rig: ${row.rig}` : " · Rig not listed"}{row.leftPath && row.rightPath && <span className="peqdb-pair-action"> · L + R</span>}</small></button>)}
+          {publicRows.length < publicMatches.length && <button type="button" onClick={()=>setLimit(value=>value+30)}>Show more measurements</button>}
+        </PeqdbStudioSearch>
+        {!catalog.length && <p role="status">{status || "Loading…"}</p>}
         {!catalog.length && status && !status.startsWith("Loading") && <button type="button" onClick={() => void load()}>Try loading headphones again</button>}
-        {publicRows.length < publicMatches.length && <button type="button" onClick={()=>setLimit(value=>value+30)}>Show more measurements</button>}
-        {!!needle.trim() && <PeqdbStudioSearch query={needle} type={searchType}
-          emptyMessage={catalog.length > 0 && !publicRows.length && !ownRows.length ? noMatches : undefined}
-          measurements={eligibleCatalog} busy={!!busyPath} onChoose={importRow}/>}
         {busyPath && <p className="measurement-feedback" role="status">Loading measurement…</p>}
         {importError && <p className="measurement-feedback" role="alert">{importError}</p>}
       </div>}

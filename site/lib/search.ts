@@ -44,21 +44,44 @@ export function searchRows<T>(rows: readonly T[], query: string, fields: (row: T
 }
 
 /** Normalize and order a stable catalog once for repeated searches. */
-export function prepareSearchRows<T>(rows: readonly T[], fields: (row: T) => string[]) {
+export function prepareSearchGroups<T>(rows: readonly T[], fields: (row: T) => string[], preferName = true) {
   const indexed = rows.map(row => {
     const display = fields(row);
     return { row, order: displayOrder(display), fields: prepareFields(display) };
   }).sort((a, b) => compareDisplay(a.order, b.order));
   return (query: string, include: (row: T) => boolean) => {
     const prepared = prepareQuery(query);
-    const scores: T[][] = [[], [], [], []];
+    const scores: T[][] = [[], [], [], [], [], []];
     for (const { row, fields } of indexed) {
       if (!include(row)) continue;
       const score = scoreFields(prepared, fields);
-      if (score >= 0) scores[score].push(row);
+      if (score < 0) continue;
+      // Model matches outrank incidental mentions in rig or variant notes.
+      const model = fields.compact[0];
+      if (preferName && prepared.compact && model && prepared.tokens.every(token => model.includes(token))) {
+        scores[model === prepared.compact ? 5 : 4].push(row);
+      } else scores[score].push(row);
     }
-    return scores.reverse().flat();
+    return scores.reverse();
   };
+}
+
+export function prepareSearchRows<T>(rows: readonly T[], fields: (row: T) => string[]) {
+  const search = prepareSearchGroups(rows, fields, false);
+  return (query: string, include: (row: T) => boolean) => search(query, include).flat();
+}
+
+/** Preserve relevance across catalogs, alternating equally ranked matches. */
+export function mergeSearchGroups<A, B>(primary: A[][], secondary: B[][]): (A | B)[] {
+  const rows: (A | B)[] = [];
+  for (let rank = 0; rank < primary.length; rank++) {
+    const a = primary[rank], b = secondary[rank] ?? [];
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+      if (i < a.length) rows.push(a[i]);
+      if (i < b.length) rows.push(b[i]);
+    }
+  }
+  return rows;
 }
 
 // Keep leading numbers and symbols together after lettered titles in either direction.

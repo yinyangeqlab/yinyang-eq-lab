@@ -37,4 +37,10 @@ script="$(pulumi config --stack staging --non-interactive --json | node -e '
 ')"
 node "$scripts/production-release-preflight.mjs" "$workspace" "$account" "$script"
 if "$check_only"; then exit 0; fi
-PULUMI_EXPERIMENTAL=true pulumi up --stack staging --non-interactive --yes --skip-preview --plan "$plan" --json
+# Match the scope of a reviewed, bucket-only preparation plan. Keep the same
+# lock, production preflight and plan enforcement as for an application rollout.
+targets=()
+if [[ "${DEPLOY_STUDIO_BUCKET_ONLY:-}" == 1 ]]; then
+  targets=(--target 'urn:pulumi:staging::yinyangeq-cloudflare::cloudflare:index/r2Bucket:R2Bucket::studio-graphs')
+fi
+PULUMI_EXPERIMENTAL=true pulumi up --stack staging --non-interactive --yes --skip-preview --plan "$plan" "${targets[@]}" --json

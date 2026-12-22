@@ -78,7 +78,7 @@ function genresFor(genre:string, track?: MusicCandidate) {
   if (/instrumental/i.test(genre+" "+(track?.versionLabel??""))) return groups.filter(group=>group!=="Vocals");
   if (track && !groups.includes("Vocals")) {
     const vocalMix = /\b(vocals?|soprano|choir|singing)\b/i.test(track.focus+" "+(track.versionLabel??""));
-    const slipVocal = track.artist==="Nine Inch Nails" && ["1,000,000","Letting You","Discipline","Echoplex","Head Down","Lights in the Sky","Demon Seed"].includes(track.title);
+    const slipVocal = track.artist==="Nine Inch Nails" && ["Letting You","Echoplex","Head Down","Lights in the Sky"].includes(track.title);
     if(vocalMix || slipVocal)groups.push("Vocals");
   }
   return groups;
@@ -517,10 +517,14 @@ function Transport({output,cancelBrowse,onWave,song,request,mode,setMode,order,c
   const [analysis,setAnalysis]=useState<Pick<TrackAnalysis,"waveform">|null>(null);
   const [error,report]=useState(""),[ready,setReady]=useState(false);
   const previewEnd=useRef(0);
+  const lastPosition=useRef(0);
+  const resumeAt=useRef<number|null>(null);
   useEffect(()=>{
     const el=audio.current!;
     let live=true;
     const blob=song.file?URL.createObjectURL(song.file):undefined;
+    lastPosition.current=0;
+    resumeAt.current=null;
     el.src=blob||song.fileUrl||"";
     const analyze=()=>{
       const file=song.file;
@@ -552,6 +556,12 @@ function Transport({output,cancelBrowse,onWave,song,request,mode,setMode,order,c
   },[song.file,song.fileUrl,onWave]);
   useEffect(()=>{if(audio.current)audio.current.volume=volume;},[volume]);
   async function start(el:HTMLAudioElement){
+    // Media elements hide the HTTP status. Retry only on an explicit play
+    // action after failure, preserving the position without a polling loop.
+    if(el.error && song.fileUrl){
+      resumeAt.current=el.currentTime||lastPosition.current||position;
+      el.load();
+    }
     document.querySelectorAll("audio,video").forEach(node=>{if(node!==el)(node as HTMLMediaElement).pause();});
     window.dispatchEvent(new Event("yy-jukebox-start"));
     window.dispatchEvent(new Event(EQ_COMPARISON_PLAY_EVENT));
@@ -598,7 +608,10 @@ function Transport({output,cancelBrowse,onWave,song,request,mode,setMode,order,c
     const timer=window.setInterval(()=>{
       if(loop&&range&&(el.currentTime>=range.end||el.currentTime<range.start-.1))el.currentTime=range.start;
       else if(!loop&&previewEnd.current&&el.currentTime>=previewEnd.current){el.pause();previewEnd.current=0;}
-      time(el.currentTime);
+      if(el.readyState>=1 && !el.error && resumeAt.current===null){
+        lastPosition.current=el.currentTime;
+        time(el.currentTime);
+      }
     },50);
     return ()=>clearInterval(timer);
   },[playing,loop,range]);
@@ -614,8 +627,16 @@ function Transport({output,cancelBrowse,onWave,song,request,mode,setMode,order,c
   const max=song.file&&analysis?256:8;
   return <div className="jb-player">
     <audio preload="metadata" ref={audio} onPlay={()=>{setPlaying(true);report("");}} onPause={()=>setPlaying(false)}
+      onLoadedMetadata={e=>{
+        const el=e.currentTarget;
+        if(resumeAt.current!==null && Number.isFinite(el.duration)){
+          el.currentTime=Math.min(resumeAt.current,el.duration);
+          time(el.currentTime);
+          resumeAt.current=null;
+        }
+      }}
       onDurationChange={e=>{if(Number.isFinite(e.currentTarget.duration))length(e.currentTarget.duration);}}
-      onError={()=>report("This recording could not load. Choose another track.")}
+      onError={()=>{setPlaying(false);report(song.fileUrl?"Playback interrupted. Wait a minute, then press Play to resume.":"This recording could not load. Choose another track.");}}
       onEnded={e=>{if(loop){e.currentTarget.currentTime=range?.start??0;void start(e.currentTarget);}else if(mode==="Autoplay")next(1,true);}}/>
     <div className="jb-before-wave">
       <div className="jb-behavior"><div className="jb-switch" aria-label="When selecting a recording" role="group" onKeyDown={stepChoice}>{["Off","Preview","Autoplay"].map(m=><button type="button" key={m} title={m==="Preview"?"Play 15 seconds":m==="Off"?"Load without playing":"Play this song and continue"} aria-pressed={mode===m} onClick={()=>{setMode(m);previewEnd.current=0;}}>{m}</button>)}</div>

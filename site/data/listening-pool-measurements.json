@@ -97,13 +97,6 @@
     "crest_db": 16.528,
     "sha256": "053fa0e9dbb9a9ad8461b76738e021f459ca19f9271c788d5ae8e7d30380441d"
   },
-  "https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/c41gBeCJZzjSWdXDxfgOT7cA7UnT1IfHPRXAnjRz.mp3": {
-    "integrated_lufs": -13.1,
-    "true_peak_dbtp": -2.8,
-    "lra": 2.9,
-    "crest_db": 12.551,
-    "sha256": "75a0dfba02144f32fe90e9b49e62957e0c14d5d8cb243ecbcb5d3cf6b85dcc40"
-  },
   "https://files.freemusicarchive.org/storage-freemusicarchive-org/music/Music_for_Video/Cullah/Cullahsus/Cullah_-_01_-_Moonlove_Funk.mp3": {
     "integrated_lufs": -11.0,
     "true_peak_dbtp": -0.4,
@@ -215,13 +208,6 @@
     "lra": 5.4,
     "crest_db": 12.285,
     "sha256": "9e4106131dabaa55fa3e4917b6318db6724c130d4a8b97a6048ea1bb445eb1a4"
-  },
-  "https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/lKe8HZ0FdwhvzzOA9qkaUSMgzVIjTKFLpjtqGrjk.mp3": {
-    "integrated_lufs": -9.2,
-    "true_peak_dbtp": 1.6,
-    "lra": 5.6,
-    "crest_db": 12.105,
-    "sha256": "5a5378c7454b54d6b43e88ae5e3e91feb217e1a3a86360cbb7e47f494ec2f25c"
   },
   "https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/rRRZr1OwRBnpuVsCxdthHddc70r0YSblgNNc3Huh.mp3": {
     "integrated_lufs": -9.3,
@@ -558,13 +544,6 @@
     "lra": 2.6,
     "crest_db": 11.121,
     "sha256": "876b5a5bb72878fe1a6f0fa89cc0ccf0c325c2a3212957a1fdf7b4b90ed7c33a"
-  },
-  "/music/shantae/1948514459.flac": {
-    "integrated_lufs": -9.8,
-    "true_peak_dbtp": 0.3,
-    "lra": 7.1,
-    "crest_db": 12.658,
-    "sha256": "4f9458b59fb6f5a4491235c27947186f04f3348b86c7683ceba4093880c3fd4c"
   },
   "/music/shantae/1746654300.flac": {
     "integrated_lufs": -11.1,

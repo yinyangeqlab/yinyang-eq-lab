@@ -819,6 +819,12 @@ const update277Changes = [
 ] as const;
 
 export const candidateChanges = [
+  "Choose a PEQdB Studio measurement in Quick AutoEQ or Compare EQs to load it directly. The source link opens Studio, and L + R loads separate channels when available.",
+  "Find measurements from different sources in one list. Open About measurements to request a correction or removal.",
+  "Browse the revised music selection with small cover images and artist credits.",
+] as const;
+
+const update280Changes = [
   "Compare EQs now hides both presets by default. Begin a five-trial session or choose your own trial count. A and B shuffle each time.",
   "Listen to both sides, then vote for A, B or a tie. The results reveal each EQ and its vote total. Reloading clears your votes.",
   "Compare EQs prepares music silently while the listening reminder is open. The reminder puts volume and EQ setup first.",
@@ -841,7 +847,8 @@ const update278Changes = [
 ] as const;
 
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 280, date: "2026-12-20", title: "Blind voting and faster EQ comparisons", changes: candidateChanges },
+  { update: 281, date: "2026-12-22", title: "Direct Studio measurements and music artwork", changes: candidateChanges },
+  { update: 280, date: "2026-12-20", title: "Blind voting and faster EQ comparisons", changes: update280Changes, github: { commit: "7e872f39d560379c4ccd0e98c474e511a3541e30", releaseTag: "update280" } },
   { update: 279, date: "2026-12-20", title: "Compare EQs playback and 30-band tuning", changes: update279Changes, github: { commit: "13a6c29759e8d4460e685472f172b62dac6c52ae", releaseTag: "update279" } },
   { update: 278, date: "2026-12-20", title: "Jukebox and a clearer Quick AutoEQ", changes: update278Changes, github: { commit: "fafc5e4a8b293b38fc8498dc7135bc47e217e648", releaseTag: "update278" } },
   { update: 277, date: "2026-12-19", title: "Clearer EQ results and a new Guided tuning", changes: update277Changes, github: { commit: "c7a92cfe9c71b8fa63ec85c229cbf89844334d12", releaseTag: "update277" } },

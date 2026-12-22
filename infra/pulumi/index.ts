@@ -169,6 +169,15 @@ const failureLoggerSubdomain = new cloudflare.WorkersScriptSubdomain("shootout-f
   previewsEnabled: false,
 });
 
+// The pack is staged independently. Keep the private bucket during rollback,
+// and allow the Worker binding to be switched off without deleting any data.
+const studioBucketName = config.get("studioBucketName");
+const studioDirect = config.getBoolean("studioDirect") ?? false;
+if (studioDirect && !studioBucketName) throw new Error("studioDirect requires studioBucketName");
+const studioBucket = studioBucketName ? new cloudflare.R2Bucket("studio-graphs", {
+  accountId, name: studioBucketName,
+}, { protect: true }) : undefined;
+
 const worker = new cloudflare.WorkersScript("target-shootout-worker", {
   accountId,
   scriptName,
@@ -188,6 +197,9 @@ const worker = new cloudflare.WorkersScript("target-shootout-worker", {
     { name: "SHOOTOUT_FAILURE_LOGGER", type: "service", service: failureLogger.scriptName },
     { name: "ASSETS", type: "assets" },
     { name: "DB", type: "d1", databaseId: database.uuid },
+    ...(studioDirect && studioBucket ? [{
+      name: "STUDIO_GRAPHS", type: "r2_bucket" as const, bucketName: studioBucket.name,
+    }] : []),
     { name: "CANONICAL_ORIGIN", type: "plain_text", text: canonicalUrl.origin },
     ...(cspReportOnly ? [{ name: "CSP_REPORT_ONLY" as const, type: "plain_text" as const, text: "true" }] : []),
     ...(hstsCanonical ? [{ name: "HSTS_CANONICAL" as const, type: "plain_text" as const, text: "true" }] : []),

@@ -5,6 +5,11 @@ p=argparse.ArgumentParser();p.add_argument('--release-root',required=True);args=
 root=Path(__file__).resolve().parents[1];release=Path(args.release_root).resolve()
 originals=json.loads((root/'site/data/listening-pool-original-files.json').read_text())
 research=json.loads((root/'artifacts/expanded-music-research/results.json').read_text())['tracks']
+# The research archive includes recordings withdrawn from the listening pool.
+active={row['key'] for row in json.loads((root/'site/data/listening-pool-license-evidence.json').read_text())}
+research=[row for row in research if row['key'] in active]
+if {row['key'] for row in research} != active or len(research) != len(active):
+ raise ValueError('Missing or duplicate active research recordings')
 files=[(t['key'],root/t['local_file'],t['sha256']) for t in originals]+[(t['key'],root/'artifacts/expanded-music-research'/t['local_file'],t['sha256']) for t in research]
 manifest={};partsize=8*1024*1024
 for key,source,expected in files:
@@ -16,7 +21,7 @@ for key,source,expected in files:
    parts.append({'path':f'/music/listening-pool-chunks/{key}/{name}','bytes':len(data)})
  assert digest.hexdigest()==expected,key
  manifest[key]={'bytes':total,'sha256':expected,'mime':{'.mp3':'audio/mpeg','.wav':'audio/wav','.flac':'audio/flac','.m4a':'audio/mp4','.ogg':'audio/ogg'}.get(source.suffix.lower(),'application/octet-stream'),'parts':parts}
-# Reuse the 32 existing, already-protected Shantae assets without duplicating media.
+# Reuse the existing, already-protected Shantae assets without duplicating media.
 audit={t['file_url']:t for t in json.loads((root/'artifacts/music-dynamics-audit/measurements.json').read_text())['tracks']}
 for key,url in json.loads((root/'site/data/shantae-audio.json').read_text()).items():
  source=release/('public'+url);digest=hashlib.sha256(source.read_bytes()).hexdigest();assert digest==audit[url]['sha256'],key

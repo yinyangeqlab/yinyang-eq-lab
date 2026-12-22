@@ -26,17 +26,17 @@ export function approvedMusicArtwork(url?: string) {
 
 // Optional local build input. Only thumbs referenced by the current index
 // can be selected. A checkout without media retains the waveform fallback.
-const localIndex = Object.values(import.meta.glob<Record<string, { key: string; source?: string }>>(
-  "../../artifacts/recording-covers/index.json", { eager: true, import: "default" },
+const localIndex = Object.values(import.meta.glob<Record<string, { key: string; source?: string; credit?: string }>>(
+  "../../artifacts/recording-thumbnails/index.json", { eager: true, import: "default" },
 ))[0];
-const localImages = import.meta.glob<string>("../../artifacts/recording-covers/*.webp", {
+const localImages = import.meta.glob<string>("../../artifacts/recording-thumbnails/*.webp", {
   eager: true, import: "default", query: "?url&no-inline",
 });
 export function recordingCover(url?: string) {
   const key = url && localIndex?.[url]?.key;
-  return key ? localImages[`../../artifacts/recording-covers/${key}.webp`] : undefined;
+  return key ? localImages[`../../artifacts/recording-thumbnails/${key}.webp`] : undefined;
 }
 
-export function recordingCoverSource(url: string) {
-  return localIndex?.[url]?.source;
+export function recordingCoverDetails(url: string) {
+  return localIndex?.[url];
 }

@@ -28,6 +28,7 @@ const htmlLimitedBots = new RegExp([
 ].join("|"), "i");
 
 const localBindingConfig = {
+  assets: { binding: "ASSETS" },
   main: join(repositoryRoot, "scripts/build/sites-worker.ts"),
   compatibility_flags: ["nodejs_compat"],
   d1_databases: d1

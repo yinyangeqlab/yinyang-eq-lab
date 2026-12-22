@@ -2057,6 +2057,17 @@
       "scope": "Headphone catalog source credit, PEQdB Studio index references, maintenance gate and synthetic mono/paired imports"
     },
     {
+      "id": "studio-storage",
+      "path": "scripts/checks/application/check_studio_storage.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "worker",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "application",
+      "scope": "Studio local R2 range reads, row validation, missing and truncated object fallback"
+    },
+    {
       "id": "peqdb-studio-index",
       "path": "scripts/checks/application/check_peqdb_studio_index.py",
       "runtime": "python3",

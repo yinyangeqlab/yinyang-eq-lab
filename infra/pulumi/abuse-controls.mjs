@@ -33,6 +33,14 @@ async function allow(env,name,value) {
   if(typeof result?.success!=='boolean')throw Error('Abuse protection unavailable');
   return result.success;
 }
+const audioPath = path => path.startsWith('/api/listening-audio/') || path.startsWith('/music/');
+function allowListenerRequest(env,method,path,subject) {
+  if(!safe(method))return allow(env,'WRITE_LISTENER_LIMIT',subject);
+  // Same 300/minute policy, distinct counters for waveform detail and playback.
+  // Keep the prefix independent of recording and resolution at both gate stages.
+  if(path.startsWith('/api/listening-waveform/'))return allow(env,'MEDIA_LISTENER_LIMIT','waveform:'+subject);
+  return allow(env,audioPath(path)?'MEDIA_LISTENER_LIMIT':'READ_LISTENER_LIMIT',subject);
+}
 export async function preDatabaseGuard(request,env,owner) {
   const path=new URL(request.url).pathname;
   if(!['GET','HEAD','OPTIONS','POST','PATCH','PUT','DELETE'].includes(request.method))return rejection('Method not allowed.',405);
@@ -54,8 +62,7 @@ export async function preDatabaseGuard(request,env,owner) {
   // BEFORE the session lookup; a forged token still cannot gain access.
   const token=request.headers.get('Cookie')?.split(';').map(v=>v.trim()).find(v=>v.startsWith('__Host-yinyangeq_tester='))?.slice('__Host-yinyangeq_tester='.length);
   if(/^[A-Za-z0-9_-]{43}$/.test(token||'') && !['/my-data','/api/my-data','/api/my-data/legacy','/api/my-data/retrospective'].includes(path)) {
-    const name=!safe(request.method)?'WRITE_LISTENER_LIMIT':path.startsWith('/api/listening-audio/')||path.startsWith('/music/')?'MEDIA_LISTENER_LIMIT':'READ_LISTENER_LIMIT';
-    if(!await allow(env,name,'credential:'+token))return rejection('Too many requests. Please wait a minute.');
+    if(!await allowListenerRequest(env,request.method,path,'credential:'+token))return rejection('Too many requests. Please wait a minute.');
   }
   return null;
 }
@@ -72,8 +79,7 @@ export async function listenerGuard(request,env,subject) {
   const path=new URL(request.url).pathname;
   // Privacy controls and erasure remain reachable during listener throttling.
   if(['/my-data','/api/my-data','/api/my-data/legacy','/api/my-data/retrospective'].includes(path))return null;
-  const name=!safe(request.method)?'WRITE_LISTENER_LIMIT':path.startsWith('/api/listening-audio/')||path.startsWith('/music/')?'MEDIA_LISTENER_LIMIT':'READ_LISTENER_LIMIT';
-  return await allow(env,name,subject)?null:rejection(name==='MEDIA_LISTENER_LIMIT'?'Too many audio requests. Please wait a minute before trying playback again.':'Too many requests. Please wait a minute.');
+  return await allowListenerRequest(env,request.method,path,subject)?null:rejection(safe(request.method)&&audioPath(path)?'Too many audio requests. Please wait a minute before trying playback again.':'Too many requests. Please wait a minute.');
 }
 export async function boundedBody(request) {
   if(safe(request.method)||!request.body)return request;
@@ -83,4 +89,44 @@ export async function boundedBody(request) {
     if(size>max){await reader.cancel();return rejection('Request is too large.',413);}chunks.push(value);}
   const bytes=new Uint8Array(size);let offset=0;for(const part of chunks){bytes.set(part,offset);offset+=part.byteLength;}
   return new Request(request,{body:bytes});
+}
+
+// Separate key spaces reuse the existing 60, 30 and 300 per-minute policies.
+// Never include paths, subjects, addresses or other visitor data in these events.
+const nextNotice=new Map();
+function notice(event) {
+  const now=Date.now();
+  if(now<(nextNotice.get(event)??0))return;
+  nextNotice.set(event,now+60000);
+  console.warn(JSON.stringify({event}));
+}
+
+export async function audioTransferGuard(env,subject,bytes) {
+  // Charge the validated response length before any asset read. These are
+  // conservative request tiers, not metering of bytes actually played.
+  if(bytes<=4*1024*1024)return null;
+  try {
+    const xl=bytes>16*1024*1024;
+    if((xl && !await allow(env,'WRITE_LISTENER_LIMIT','media-xl:'+subject)) ||
+       !await allow(env,'WRITE_IP_LIMIT','media-large:'+subject) ||
+       (xl && !await allow(env,'MEDIA_LISTENER_LIMIT','media-xl:location'))){
+      notice('audio_transfer_limited');
+      return rejection('Large audio requests are temporarily limited. Please wait a minute.');
+    }
+    return null;
+  } catch {
+    notice('audio_guard_unavailable');
+    return rejection('Audio temporarily unavailable.',503);
+  }
+}
+
+export async function waveformOverviewOnly(env,subject) {
+  try {
+    if(await allow(env,'WRITE_LISTENER_LIMIT','wave-detail:'+subject) &&
+       await allow(env,'MEDIA_LISTENER_LIMIT','wave-detail:location'))return false;
+  } catch {
+    // Failure of the optional detail budget must not suppress the overview.
+  }
+  notice('waveform_detail_reduced');
+  return true;
 }

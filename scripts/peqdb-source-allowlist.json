@@ -1,6 +1,9 @@
 [
   "site/lib/graphics-check.worker.ts",
   "scripts/prepare-recording-artwork.mjs",
+  "scripts/prepare-recording-thumbnails.mjs",
+  "scripts/recording-thumbnails.json",
+  "scripts/checks/application/check_studio_storage.mjs",
   "site/lib/local-preview-waveform.ts",
   "scripts/checks/audio/check_music_artwork.mjs",
   "site/app/music-library/personal-covers.tsx",

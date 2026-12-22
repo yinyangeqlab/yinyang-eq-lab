@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "fafc5e4a8b293b38fc8498dc7135bc47e217e648",
+  "baselineCommit": "13a6c29759e8d4460e685472f172b62dac6c52ae",
   "cpuLimitMs": 5000,
   "documentationFiles": [
     {
@@ -15,20 +15,20 @@
       "sha256": "f5bad268f049158768a11a7d53f8037803d37189f28105d0220b1371859b07a6"
     }
   ],
-  "evidence": "docs/releases/update279-verification.json",
+  "evidence": "docs/releases/update280-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "release/update-279",
+    "branch": "release/update-280-verified",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "13a6c29759e8d4460e685472f172b62dac6c52ae",
+    "implementationCommit": "7e872f39d560379c4ccd0e98c474e511a3541e30",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update279-publication.json",
+    "publicationEvidence": "docs/releases/update280-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publicationTag": "update279",
-    "publishedSourceCommit": "13a6c29759e8d4460e685472f172b62dac6c52ae",
+    "publicationTag": "update280",
+    "publishedSourceCommit": "7e872f39d560379c4ccd0e98c474e511a3541e30",
     "pushed": true,
-    "releaseTag": "update279",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update279",
+    "releaseTag": "update280",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update280",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -65,24 +65,24 @@
     "metadataValidationPassed": true,
     "newDataExport": false,
     "nextScheduledRunMayRefuseBaselineMismatch": false,
-    "previousSchemaUpdate": 278,
+    "previousSchemaUpdate": 279,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 279,
-    "sourceBaselineVerifiedAt": "2026-12-20T23:10:46Z",
+    "sourceBaselineUpdate": 280,
+    "sourceBaselineVerifiedAt": "2026-12-21T00:47:24Z",
     "sourceOnlyHandoverPending": false,
-    "update279SourceOnlyHandover": {
+    "update280SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update279-recovery-verification.json",
+      "evidence": "docs/releases/update280-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "Compare EQs plays music again and puts Listen blind below the A/B cards. Advanced tuning supports up to 30 manual bands, separate target fitting controls and clearer response curves. Jukebox has a simpler track view. Shared previews show each tool and reduced motion skips unused homepage images.",
+  "scope": "Compare EQs hides both presets and shuffles A and B for each trial. Choose the trial count, listen to both sides and vote for A, B or a tie. Results show each preset\u2019s total. Music prepares while the listening reminder is open. Quick AutoEQ and Advanced tuning reuse catalog waveforms.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "release/update-279",
-  "sourceCommit": "13a6c29759e8d4460e685472f172b62dac6c52ae",
-  "update": 279,
-  "verifiedAt": "2026-12-20T22:21:15.904838Z",
+  "sourceBranch": "release/update-280-verified",
+  "sourceCommit": "7e872f39d560379c4ccd0e98c474e511a3541e30",
+  "update": 280,
+  "verifiedAt": "2026-12-20T23:57:37.422000Z",
   "version": "0.2.0-beta.1"
 }

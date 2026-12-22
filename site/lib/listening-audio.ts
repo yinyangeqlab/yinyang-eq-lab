@@ -3,7 +3,7 @@ type AssetFetcher = { fetch(request: Request): Promise<Response> };
 
 // The site's private gate checks identity and participation before this route.
 // Source bytes are streamed, never decoded, normalized or joined in memory.
-export async function serveListeningAudio(request: Request, asset: AudioAsset, assets: AssetFetcher) {
+export async function serveListeningAudio(request: Request, asset: AudioAsset, assets: AssetFetcher, authorizeBytes?: (bytes:number)=>Promise<Response|null>) {
   const headers = new Headers({ "Content-Type": asset.mime, "Accept-Ranges": "bytes", "Cache-Control": "private, no-store", ETag: `"${asset.sha256}"`, "X-Content-Type-Options": "nosniff" });
   let start = 0, end = asset.bytes - 1;
   const range = request.headers.get("Range");
@@ -14,11 +14,18 @@ export async function serveListeningAudio(request: Request, asset: AudioAsset, a
     start = match[1] ? Number(match[1]) : Math.max(0, asset.bytes - Number(match[2]));
     end = match[1] && match[2] ? Math.min(asset.bytes - 1, Number(match[2])) : asset.bytes - 1;
     if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start > end || start >= asset.bytes) return invalidRange();
+    // A media element may abandon a seek after a few packets. Keep each
+    // open-ended 206 bounded. Explicit ranges and full-file fetches stay exact.
+    if (match[1] && !match[2] && request.headers.get("Sec-Fetch-Dest")==="audio") {
+      end=Math.min(end,start+4*1024*1024-1);
+    }
     partial = true; headers.set("Content-Range", `bytes ${start}-${end}/${asset.bytes}`);
   }
   headers.set("Content-Length", String(end-start+1));
   headers.set("X-Listening-Content-Length", String(end-start+1));
   if (request.method === "HEAD") return new Response(null, { status: partial ? 206 : 200, headers });
+  const limited = await authorizeBytes?.(end-start+1);
+  if (limited) return limited;
   // Pipe range-capable asset bodies natively. Reading every network chunk in
   // JavaScript can exhaust the Free Worker's CPU budget on a large FLAC seek.
   const output = new TransformStream<Uint8Array, Uint8Array>();

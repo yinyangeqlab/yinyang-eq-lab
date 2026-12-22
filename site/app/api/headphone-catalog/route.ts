@@ -17,12 +17,32 @@ type GraphStorage = {
   } | null>;
 };
 
+// Per-location budget across all subjects. Count one operation before each
+// storage call, including availability probes. The catalog still works offline.
+let nextStorageWarning = 0;
+async function studioReadAllowed() {
+  const limiter = (env as unknown as { MEDIA_LISTENER_LIMIT?: {
+    limit(input:{key:string}):Promise<{success:boolean}>
+  } }).MEDIA_LISTENER_LIMIT;
+  try {
+    if ((await limiter?.limit({key:"studio-reads:location"}))?.success === true) return true;
+  } catch { /* Fail closed for storage without disabling local search. */ }
+  if (Date.now() >= nextStorageWarning) {
+    console.warn("studio_storage_limited");
+    nextStorageWarning = Date.now() + 60000;
+  }
+  return false;
+}
+
 async function studioCurve(bucket: GraphStorage | undefined, query: URLSearchParams) {
   const unavailable = () => new Response("Measurement unavailable", { status: 503, headers: { "Cache-Control": "no-store" } });
   const index = query.get("row") ?? "";
   if (!/^\d{1,7}$/.test(index) || Number(index) >= studio.entries.length) return new Response(null, { status: 404 });
   if (query.get("version") !== studio.graphVersion) return new Response(null, { status: 409 });
   if (!bucket) return unavailable();
+  if (!await studioReadAllowed()) return new Response("Please retry in a minute", {
+    status: 429, headers: { "Cache-Control": "private, no-store", "Retry-After": "60" },
+  });
   try {
     const [kind, source, model, variant] = studio.entries[Number(index)];
     const object = await bucket.get(packKey, { range: { offset: Number(index) * recordBytes, length: recordBytes } });
@@ -55,10 +75,13 @@ export async function GET(request: Request) {
   if (query.get("catalog") === "peqdb-studio") {
     const storage = (env as unknown as { STUDIO_GRAPHS?: GraphStorage }).STUDIO_GRAPHS;
     if (query.has("row")) return studioCurve(storage, query);
-    const pack = await storage?.head(packKey).catch(() => null);
+    const pack = storage && await studioReadAllowed() ? await storage.head(packKey).catch(() => null) : null;
     const direct = pack?.size === studio.entries.length * recordBytes ? true : undefined;
     const jaysSourceFiles = jaysDownloads.graphVersion === studio.graphVersion ? jaysDownloads : undefined;
-    return Response.json({ ...studio, direct, jaysSourceFiles }, cache);
+    // Recheck availability after an object upload, outage or binding rollback.
+    return Response.json({ ...studio, direct, jaysSourceFiles }, {
+      headers: { "Cache-Control": "private, no-cache" },
+    });
   }
   return Response.json({ source: "AutoEq + Jay's Audio", checkedAt: autoEq.checkedAt,
     entries: [

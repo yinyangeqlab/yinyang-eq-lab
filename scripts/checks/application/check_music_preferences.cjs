@@ -16,17 +16,38 @@ const json = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
 const catalogImports = Object.fromEntries(['permission-music','listening-pool-original-audio','music-candidates','shantae-cc-tracks','shantae-audio','listening-pool-local','listening-pool-measurements'].map(name=>['@/data/'+name+'.json',json('site/data/'+name+'.json')]));
 const catalog = load('site/lib/music-catalog.ts',catalogImports);
 const productionCatalog = load('site/lib/music-catalog.ts',catalogImports,'production');
-assert.equal(productionCatalog.listeningPool.length,224);
+assert.equal(productionCatalog.listeningPool.length,208);
 assert(productionCatalog.listeningPool.every(t=>!t.fileUrl.includes('__local-listening-pool')));
-assert.equal(productionCatalog.listeningPool.filter(t=>t.fileUrl.startsWith('/api/listening-audio/')).length,224);
+assert.equal(productionCatalog.listeningPool.filter(t=>t.fileUrl.startsWith('/api/listening-audio/')).length,208);
+const manifest = json('site/data/listening-pool-audio-manifest.json');
+const withdrawn = [
+  "fma-54d7ba3e8787",
+  "fma-67e25b62a103",
+  "fma-8f38b160217c",
+  "fma-dafd1173d5a8",
+  "fma-eb7cc008e243",
+  "fma-f81fbc6ed159",
+  "fma-fed3d92e511c",
+  "jason-1461212007",
+  "jason-1512249349",
+  "jason-2564538229",
+  "jason-274836058",
+  "jason-2865556487",
+  "jason-3773044507",
+  "library-015",
+  "library-032",
+  "shantae-1948514459"
+];
+for (const id of withdrawn) assert.ok(!Object.hasOwn(manifest, id), id);
+assert.deepEqual(productionCatalog.listeningPool.map(t=>t.fileUrl.split('/').pop()).sort().join(','), Object.keys(manifest).sort().join(','));
 const tracks = catalog.listeningPool;
-assert.equal(tracks.length,224);
-assert.equal(new Set(tracks.map(t=>t.url)).size,224);
-assert.equal(new Set(tracks.map(t=>t.songFamily || t.url)).size,217);
+assert.equal(tracks.length,208);
+assert.equal(new Set(tracks.map(t=>t.url)).size,208);
+assert.equal(new Set(tracks.map(t=>t.songFamily || t.url)).size,201);
 const counts = Object.fromEntries(tracks.map((t, i) => [t.url, { keep: i, pass: 0 }]));
 const pool = musicRotation(tracks, counts, () => .4);
-assert.equal(pool.length, 217);
-assert.equal(new Set(pool.map(t => t.url)).size, 217);
+assert.equal(pool.length, 201);
+assert.equal(new Set(pool.map(t => t.url)).size, 201);
 assert.deepEqual(musicRotation(tracks, {}, () => .4), pool);
 assert.equal(musicRotation([{ url: 'x', group: 'unmeasured' }], {}).length, 1);
 const versions = [{url:'a1',songFamily:'a'}, {url:'a2',songFamily:'a'}, {url:'b'}];
@@ -73,7 +94,7 @@ assert.equal(playbackGain(undefined),1);
   assert.deepEqual([...withoutOwnDownvotes(four, {'not-in-the-pool':'pass'})].map(t => t.url), ['a1','a2','b','c']);
   const mine = { [tracks[0].url]: 'pass', [tracks[5].url]: 'pass', [tracks[9].url]: 'keep' };
   const left = withoutOwnDownvotes(tracks, mine);
-  assert.equal(left.length, 222);
+  assert.equal(left.length, tracks.length - 2);
   for (let seed = 1; seed <= 50; seed++) {
     const cycle = musicRotation(left, counts, (s => () => { s = (1664525 * s + 1013904223) >>> 0; return s / 4294967296; })(seed)).map(t => t.url);
     assert(!cycle.includes(tracks[0].url) && !cycle.includes(tracks[5].url));
@@ -118,10 +139,10 @@ for(let seed=1;seed<=100;seed++) {
 const seen=new Set(), appearances=new Map();
 for(let seed=1;seed<=1000;seed++) {
  const cycle=musicRotation(tracks,{},seeded(seed));
- assert.equal(new Set(cycle.map(t=>t.songFamily || t.url)).size,217);
+ assert.equal(new Set(cycle.map(t=>t.songFamily || t.url)).size,201);
  for(const t of cycle){seen.add(t.url); appearances.set(t.url,(appearances.get(t.url)||0)+1)}
 }
-assert.equal(seen.size,224);
+assert.equal(seen.size,208);
 for(const track of tracks) {
  const siblings=tracks.filter(t=>(t.songFamily||t.url)===(track.songFamily||track.url)).length;
  assert(siblings===1 ? appearances.get(track.url)===1000 : appearances.get(track.url)>400 && appearances.get(track.url)<600);
@@ -191,7 +212,7 @@ const request = (choice,trackUrl = tracks[0].url) => new Request('http://localho
   user = null;
   assert.equal((await endpoint.POST(request('keep'))).status, 401);
   assert.deepEqual((await (await endpoint.GET()).json()).mine, {});
-  console.log('Listening pool passed: all 224 versions vote/replace/undo; 217 families per cycle; 100 exact seeded vote-invariance comparisons; 1000-cycle coverage of every version; 49/50 distinct-account review boundary, independent masters, privacy and signed-out rejection.');
+  console.log('Listening pool passed: all 208 versions vote/replace/undo; 201 families per cycle; 100 exact seeded vote-invariance comparisons; 1000-cycle coverage of every version; 49/50 distinct-account review boundary, independent masters, privacy and signed-out rejection.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
 
 const scores = {early:{keep:2,pass:0}, established:{keep:70,pass:30}, allDown:{keep:0,pass:18}};

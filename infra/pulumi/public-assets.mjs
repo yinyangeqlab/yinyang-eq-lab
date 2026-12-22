@@ -30,6 +30,8 @@ export const publicAssetPaths = [
 // Worker serves them without a visitor identity. They stay out of the static
 // bypass list, so the Worker's asset routing configuration does not change.
 const publicPageFiles = [
+  "/sample-assets/guide-figure-02.webp", "/sample-assets/guide-figure-04.webp",
+  "/sample-assets/guide-figure-16.webp", "/sample-assets/wallpaper-swatch.webp",
   "/theme-init.js", "/fonts/public-sans/bold-latin-dace7416.woff2", "/fonts/public-sans/OFL.txt",
   "/android/qudelix-5k-cutout.webp", "/android/qudelix-5k-plus-cutout.webp",
   "/android/screens/phone-eq/home.webp", "/android/screens/phone-eq/create-eq.webp",

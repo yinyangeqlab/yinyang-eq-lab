@@ -1,14 +1,21 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "13a6c29759e8d4460e685472f172b62dac6c52ae",
-  "recordedLiveUpdate": 279,
+  "baseRevision": "7e872f39d560379c4ccd0e98c474e511a3541e30",
+  "recordedLiveUpdate": 280,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
     "node": "26.12.0",
     "npm": "npm@12.2.1"
   },
-  "reviewedUntrackedFiles": [],
+  "reviewedUntrackedFiles": [
+    "docs/releases/update280-publication.json",
+    "docs/releases/update280-recovery-verification.json",
+    "docs/releases/update280-verification.json",
+    "scripts/checks/application/check_studio_storage.mjs",
+    "scripts/prepare-recording-thumbnails.mjs",
+    "scripts/recording-thumbnails.json"
+  ],
   "files": [
     {
       "path": ".gitignore",
@@ -52,7 +59,7 @@
     },
     {
       "path": "THIRD_PARTY.md",
-      "sha256": "4ac28b9fb9c9f205638671a09f9539f5fdb1470eb9a949984f141c43d1222924",
+      "sha256": "e6408c140d3b916e455a426e48b9ec4fbd048496010c2706c6b0c1b8f230338c",
       "executable": false
     },
     {
@@ -72,7 +79,7 @@
     },
     {
       "path": "docs/HANDOFF.md",
-      "sha256": "98b1b27b9462fbc13d4c94cbb38b4118bb4faeae8aaf1b1a09749158cfac9a20",
+      "sha256": "2e1fbd75856c9ece961f945eec49bd166074ae328cd12a6360146271fa7bd139",
       "executable": false
     },
     {
@@ -97,12 +104,12 @@
     },
     {
       "path": "docs/REBUILD.md",
-      "sha256": "c9c7613c7e44064ba7c8cdc90409465b489ffffc3275efa2318b50abf3fbd646",
+      "sha256": "e04fd133612ea71d5180c340d1b4422229a808593b393dbb86dcf68a4f32577a",
       "executable": false
     },
     {
       "path": "docs/RECOVERY.md",
-      "sha256": "4e60ca3770e191e59b245e3c37bdb217445273ee8b5644778e248538bf2a5f51",
+      "sha256": "02e4a840e1d49ed0a9610d5c364a3a8940a4df61407a7228522076b957992441",
       "executable": false
     },
     {
@@ -112,17 +119,17 @@
     },
     {
       "path": "docs/deployment/HOSTING_HANDOFF.md",
-      "sha256": "967697546773c92772a953223c27a61538744f64c6fa30f7de5f08eec952def1",
+      "sha256": "e5ca3a5f9eba7afd840b9d96ce97dcb6a80bbdfa92329204abe222fac7da7715",
       "executable": false
     },
     {
       "path": "docs/deployment/LIVE_RELEASE.json",
-      "sha256": "2ce04837dba9a40983bb9aab689719b53db142c9f1876375e37dfa3bb0e242e0",
+      "sha256": "f870ced3329e7d6e8e0926342d998b8b31a01d5281ca3351a6d81fc65af07f3a",
       "executable": false
     },
     {
       "path": "docs/deployment/LIVE_STATE.md",
-      "sha256": "209985b5cc751b4c8812812ad01b1ecf7451702d72b8c8b04a53ef94064c10a7",
+      "sha256": "7ac6410ea55a387542584282aa11259d26b181e863261e11092aebf50007cf99",
       "executable": false
     },
     {
@@ -2056,6 +2063,21 @@
       "executable": false
     },
     {
+      "path": "docs/releases/update280-publication.json",
+      "sha256": "7765bbd9cf2ddef11e939f014251f38b1203502e86f377382b1c5d55d56a5149",
+      "executable": false
+    },
+    {
+      "path": "docs/releases/update280-recovery-verification.json",
+      "sha256": "863f507924f5217c2494c92f5a1e87df4fb14053a962d7d5ec229f68e5477cc9",
+      "executable": false
+    },
+    {
+      "path": "docs/releases/update280-verification.json",
+      "sha256": "0ce4412d05f1afcfefb69bce9b96ffe57fcfe2371ff1d09b5149d1f7637b2db0",
+      "executable": false
+    },
+    {
       "path": "docs/releases/update97-recovery-verification.json",
       "sha256": "7eb509e52dcd9a9a7b76f350479230dfb4da15653870a9129e7b7ddc72835c31",
       "executable": false
@@ -2482,7 +2504,7 @@
     },
     {
       "path": "infra/cost-guard/worker.mjs",
-      "sha256": "02ea01c0ad60cd9c612ccbac0309ef286dc0eb3df675bd7e62366c5f38afe34a",
+      "sha256": "b7601373fd916e0311d9d6f2f6a32b4eab375a72494ae5be773308eb34c036a7",
       "executable": false
     },
     {
@@ -2497,12 +2519,12 @@
     },
     {
       "path": "infra/pulumi/abuse-controls.mjs",
-      "sha256": "d7a517dabc1e6ff444087b9ace4fdd67d51d50975e072b4fe648bd936871a0d4",
+      "sha256": "17a8a8fbae436d100f3f884efbce0376f9f37eefcf7249b74677e540bb1ac820",
       "executable": false
     },
     {
       "path": "infra/pulumi/index.ts",
-      "sha256": "b94d99ce261e20db937e2eaf0daf03e80e2ff148134b81165190e8c1c5168247",
+      "sha256": "f0fc7dca5bff88aa25cbdebd3b71c60a2732903eefaca9ace247a9542f699eec",
       "executable": false
     },
     {
@@ -2517,7 +2539,7 @@
     },
     {
       "path": "infra/pulumi/private-gate.mjs",
-      "sha256": "6191dcbe02baef71cdafd63c8d2232f1df13e2b437f83c15ef363907c5607ee3",
+      "sha256": "7bc5d16b471166860aa94b77b502b39e523709ea9f2718b6d81be9c038fcd677",
       "executable": false
     },
     {
@@ -2527,7 +2549,7 @@
     },
     {
       "path": "infra/pulumi/public-assets.mjs",
-      "sha256": "f19f83f12a2407d5d0562aec8af3d5fca096391d1f3dc326ba9170f71972178e",
+      "sha256": "fde8b3f90df1515989e696b25fb397744844aa8fc9e01b1f21f640ab7c208465",
       "executable": false
     },
     {
@@ -6677,7 +6699,7 @@
     },
     {
       "path": "scripts/checks/access-and-data/check_open_access_identity.mjs",
-      "sha256": "85dac7bb3c747fae16e321c68f5e3ed28feb853319b54b41df46641474df902b",
+      "sha256": "83226b88fb13a4d52ba146e4d7eb77dc04cc34a23491d766af310fef5be01318",
       "executable": false
     },
     {
@@ -6687,7 +6709,7 @@
     },
     {
       "path": "scripts/checks/access-and-data/check_permission_music.mjs",
-      "sha256": "9171454819dac29e85aebcbef834cc97e5a255eb7fd649f01b666199e2d570c1",
+      "sha256": "a0ba5725f24842f8c5b78c2d15e1ccfdb2cbc052a32e4a41591544825f165ade",
       "executable": false
     },
     {
@@ -6697,7 +6719,7 @@
     },
     {
       "path": "scripts/checks/access-and-data/check_source_bitrate.mjs",
-      "sha256": "bfd41ecc9f1db526ff0324d9ee3154d15521a5edab04fecdd865b07ba9389875",
+      "sha256": "f918f228aae883236d8611ef1b2262d7ce6540e6f1f087d9458f213c3109eee3",
       "executable": false
     },
     {
@@ -6722,7 +6744,7 @@
     },
     {
       "path": "scripts/checks/access-and-data/check_yinyangeq_gate.mjs",
-      "sha256": "fc6ab59ba0efb69f7af58fce8975cad48de5b62d25ca5ea414262c00fa9ce40f",
+      "sha256": "1693d10cd7bda1a607d611009b1fb0df08cb827cc998640dcd9f257ceddc0f02",
       "executable": false
     },
     {
@@ -6792,7 +6814,7 @@
     },
     {
       "path": "scripts/checks/application/check_headphone_catalog_provenance.mjs",
-      "sha256": "c232105d0669347746845211f238facb5f33b780cbbc2e6c22765443b59c37ce",
+      "sha256": "12aa03751461a1d78951f896d3568cc716ec67ab87bea81dda725a95f591b68f",
       "executable": false
     },
     {
@@ -6832,7 +6854,7 @@
     },
     {
       "path": "scripts/checks/application/check_music_preferences.cjs",
-      "sha256": "864bb5b139843d5b9a1f02c310c02a3afe48ebd2fdac91fa1f058d9613315140",
+      "sha256": "ef74c0c49a4738ca0918eef12b1ab89c43c9b445a76cafd632c71a5a5bbc5719",
       "executable": false
     },
     {
@@ -6956,6 +6978,11 @@
       "executable": false
     },
     {
+      "path": "scripts/checks/application/check_studio_storage.mjs",
+      "sha256": "c6e731d0f0e858df63938f55118692e0154279f43867af7fa8adbd7df967cd0b",
+      "executable": false
+    },
+    {
       "path": "scripts/checks/application/check_style_cleanup.mjs",
       "sha256": "a70cdd6f2727d7974bf30f5dc1f4628ab8dbfc94473b4fc514f314e7bab0ce57",
       "executable": false
@@ -6977,7 +7004,7 @@
     },
     {
       "path": "scripts/checks/application/check_worker_media_route.mjs",
-      "sha256": "a94bf137c8f30364edfd358f02878a2f35fa698e1b22ba5ad54e344ebfdba2c7",
+      "sha256": "4b5281bbbc4842a41410505b86417bb64770404d855aba66932f52d8609ff13d",
       "executable": false
     },
     {
@@ -7027,7 +7054,7 @@
     },
     {
       "path": "scripts/checks/audio/check_listening_audio.cjs",
-      "sha256": "de0bb99b41352cfcc7e8e74ecc801638a508db366013dceacbb2b6b9bdf7529c",
+      "sha256": "538d7343a5813d2b93729fdd98d8c7f05e6563b448dd08b6004a79159c87812d",
       "executable": false
     },
     {
@@ -7047,7 +7074,7 @@
     },
     {
       "path": "scripts/checks/audio/check_music_artwork.mjs",
-      "sha256": "8f50d984d9503ec0c7f34762857e30f4a1b32f864e0e4f7deae34ab81342def2",
+      "sha256": "6d3026f3954f1ca85dd57b87ad90fc0614d3f61bced878cd815c75536e6236ee",
       "executable": false
     },
     {
@@ -7137,7 +7164,7 @@
     },
     {
       "path": "scripts/checks/audio/check_waveform_peaks.mjs",
-      "sha256": "757e3c5bb5c1bc792f8cf50b3104d2fce18c67cc42612f560dca9e1e1dc7bb99",
+      "sha256": "c2bb7ec65b448282930e858e491e76618a5f3a111317fbb6508841460aacfcf1",
       "executable": false
     },
     {
@@ -7317,7 +7344,7 @@
     },
     {
       "path": "scripts/deploy-reviewed.sh",
-      "sha256": "e53546887b1285277b081ab13e365f46d60fdf24f33422666338a69a046f2720",
+      "sha256": "9e93adcb5b92a3823cfa514a53dfb1b1a1a277e76bf1aeee51350f34a3a3d483",
       "executable": false
     },
     {
@@ -7462,7 +7489,7 @@
     },
     {
       "path": "scripts/package-listening-pool.py",
-      "sha256": "1de1f785575e8d7b83a6e682b18042f90f86ebb051625a8059f9764a3a33e47b",
+      "sha256": "1cde13f0366801997233eb53c0aadee367ce695d1b852da3424e25f4a91c4e04",
       "executable": false
     },
     {
@@ -7477,7 +7504,7 @@
     },
     {
       "path": "scripts/peqdb-source-allowlist.json",
-      "sha256": "14f1d1724f63ef7b94aa3b482cf3b6a063008c28d6f46c3750a57f60c3df3c80",
+      "sha256": "067d3993d7eed12d1a0392e767f4477f6e4214ec8a53066d6b5d47ff1fff7adb",
       "executable": false
     },
     {
@@ -7503,6 +7530,11 @@
     {
       "path": "scripts/prepare-recording-artwork.mjs",
       "sha256": "42dbf21b08d0e5dc7e74136c76de8e6a24a7cbdeef11d2392fda8b058a42abbe",
+      "executable": false
+    },
+    {
+      "path": "scripts/prepare-recording-thumbnails.mjs",
+      "sha256": "3a5f5c62f336024042894fa0517f287e6dfa2b9b434b91ec8a72f275ca41c65b",
       "executable": false
     },
     {
@@ -7543,6 +7575,11 @@
     {
       "path": "scripts/record-ui-snapshot.py",
       "sha256": "2eb250b901b37fb3774738851a87db5ecf26da62c58f7293aeb95788f65e8f37",
+      "executable": false
+    },
+    {
+      "path": "scripts/recording-thumbnails.json",
+      "sha256": "f37e0ef33e65ccc9326aeac83ae842e138d00c4d07d829c2c246098cac59c0c6",
       "executable": false
     },
     {
@@ -7652,7 +7689,7 @@
     },
     {
       "path": "scripts/verification-registry.json",
-      "sha256": "a8f2964eadbd47cf8cf9039a32195266f9a008e0ea30cafda9df17eca146b959",
+      "sha256": "8ce538c878088de073921a74303a2a2c22db1010e2c03589aa255e7d05039571",
       "executable": false
     },
     {
@@ -7907,7 +7944,7 @@
     },
     {
       "path": "site/app/api/headphone-catalog/route.ts",
-      "sha256": "3f45078061ae09e2f44ac83d2b40d668d82cc4d15d6347665b1663d4b51ee1d9",
+      "sha256": "079300b494fb56174c0cdf9b1ea6b2aab2dfb545a11ce6205ef1d5247103fd78",
       "executable": false
     },
     {
@@ -8327,7 +8364,7 @@
     },
     {
       "path": "site/app/eq-compare/picker.tsx",
-      "sha256": "9d1b0b739a3cbbfb6a2cfb5e5515a3183b03f29de8b2602268fe12e86e52b0ef",
+      "sha256": "df489adfc77187095aa2f34c66985564d1ccfd8092091ea10e712f5787e4c927",
       "executable": false
     },
     {
@@ -8462,12 +8499,12 @@
     },
     {
       "path": "site/app/music-library/page.tsx",
-      "sha256": "f4886a822893e671b149b33f146d76fe2d979fc658cdb9b4674abc432ca86c92",
+      "sha256": "561b7ad82b1b326759e1db4e87199a3e0b932da3c6d7c1a5c1c572e2052c2bc8",
       "executable": false
     },
     {
       "path": "site/app/music-library/personal-covers.tsx",
-      "sha256": "ba975877d7cf95c61db90d6250f1d3324edcb2f03ae5459bcd422f8edd4c98bf",
+      "sha256": "bd795476c5f170fc9ac7f74099a7e29600b578866570044fc386911c10e3a4a8",
       "executable": false
     },
     {
@@ -9282,7 +9319,7 @@
     },
     {
       "path": "site/components/headphone-picker.tsx",
-      "sha256": "be11f39fcb32ac4fd647fb845c2692e7f8ea948e680657c67f046572f696d1c2",
+      "sha256": "240cdd2ae3d2e966f3eb74e79bbb51754358d501e91d5beecf3b8ab3313e289c",
       "executable": false
     },
     {
@@ -9312,7 +9349,7 @@
     },
     {
       "path": "site/components/jukebox.tsx",
-      "sha256": "cb02ea27b1ab766ceb2729b6adf8398cda3cf8aae924d57416aa077d64efc88c",
+      "sha256": "c2d44d50f0d68bbb6f2dcb084eb8a0ff36c0a0478b17fb455a44eee4ac85c88e",
       "executable": false
     },
     {
@@ -9447,12 +9484,12 @@
     },
     {
       "path": "site/components/music-cover.css",
-      "sha256": "ae085af7ecaa9de43b7650df9494325856335f7907d5380ba56ff72213ed79a7",
+      "sha256": "df491687a1033bd5444165db9d8ff26b306cd348206ff5e4fe0ae26514579003",
       "executable": false
     },
     {
       "path": "site/components/music-cover.tsx",
-      "sha256": "08f71508d98008a3f439c2c2a7bed9c249e565606d6f4cf15aa5dabb85e70939",
+      "sha256": "6348698b9fca9150c88ebe86d61d8deaeffa827c375e3856a3d14018b384eb19",
       "executable": false
     },
     {
@@ -9507,12 +9544,12 @@
     },
     {
       "path": "site/components/peqdb-studio-search.css",
-      "sha256": "aa469fd9d09da61f96fc4407f3a741d003a72772b85322c78567e16c660880f3",
+      "sha256": "6f2189af5fd3d0c5bdba4f18467dc600fe7d59b78c511aa540d53cdc70e76d3a",
       "executable": false
     },
     {
       "path": "site/components/peqdb-studio-search.tsx",
-      "sha256": "d1a581d7bbb0ec5883a2b21a2f9ca3992e7232f44ddd0c96d5261dc5cb0ea51a",
+      "sha256": "157e155bdfa47cb03e07596302d6819cd71f29afdfa9711eaf325476dbd288bc",
       "executable": false
     },
     {
@@ -10247,7 +10284,7 @@
     },
     {
       "path": "site/components/use-waveform-peaks.ts",
-      "sha256": "b2030749505870a0b9a9866b18c64089ea3a0966eccfb07cbdca6a84381ba40b",
+      "sha256": "65351218961e956cb1903f1ccba9c708a1383482f8bf59d291d9d5c2e2993304",
       "executable": false
     },
     {
@@ -10342,42 +10379,42 @@
     },
     {
       "path": "site/data/listening-pool-audio-manifest.json",
-      "sha256": "85cb6112a2f689caa39d2eeeb0ab239d2314413426b18b7384e94310462f4a84",
+      "sha256": "e97c7c6cac961e5ea97627925bb2ec1c46c55668cee02db249abbdac53f8ee56",
       "executable": false
     },
     {
       "path": "site/data/listening-pool-license-evidence.json",
-      "sha256": "a09d16581b3c30922ef32b902be5972fd2f0e23c9ff6e6012ecfadb34fc0b158",
+      "sha256": "8e8c19bcb35bd26309958463774c897b38a46437ddf8512decfd993d0b8d88e3",
       "executable": false
     },
     {
       "path": "site/data/listening-pool-local.json",
-      "sha256": "07e9ffa6a37eb4f7952cc2bbf8bf5eb993fde058373e344c422360e6132916d9",
+      "sha256": "230915e93201c990e4673aa6b5d0ab75bad0a324548dee7c6f5e94fda44b1c87",
       "executable": false
     },
     {
       "path": "site/data/listening-pool-measurements.json",
-      "sha256": "3d2caa56e34294fe030935c5e09bea80dcde5342a51312dcdf463c6287a40254",
+      "sha256": "9fa4c0ace55a6a40735fa9e84a0df77622f1d37c19aed498fb7fb076dfaff5bd",
       "executable": false
     },
     {
       "path": "site/data/listening-pool-original-audio.json",
-      "sha256": "f456389af28fbb3939cd86f69c0863f010f3d4c88365c8d5f2dffaaa022e1a63",
+      "sha256": "b495f444d2e2468413d474b61f0e8a66f51428af0a79cd82e207ff27824a9faa",
       "executable": false
     },
     {
       "path": "site/data/listening-pool-original-files.json",
-      "sha256": "1064a188a03973f775265af2c958f4a206ff1790c0a236b1604dfac144d4622e",
+      "sha256": "273f66ee33501fbf8620fa0d5b82467edc877d12e97af6eccb25b9b289f929a2",
       "executable": false
     },
     {
       "path": "site/data/listening-pool-waveforms.json",
-      "sha256": "5a36b921ba7a2b632d13bf311c7eb31e88f7a5402a1c56a0348d9d3f6c9dcb47",
+      "sha256": "9629157fb0a5c7b54c88d236801753ab7c583066bb5abe14c6c40f0da6b32c13",
       "executable": false
     },
     {
       "path": "site/data/listening-source-details.json",
-      "sha256": "b56b5ac28160a88c8c163805a3de28e6fd4b659d370a359a337fc50b53b974d4",
+      "sha256": "e78f89299e8425dd3bb3821e95c3e84808b58be990db675ed9d11870b06b2e0c",
       "executable": false
     },
     {
@@ -10422,22 +10459,22 @@
     },
     {
       "path": "site/data/music-candidates.json",
-      "sha256": "2258abe100bafdf00417a6ca7e5d5fafdb61086f549659a51f892f201f1effe4",
+      "sha256": "946f389f564645520406c4fc46bb9c70ac8fb81799ac186fca6853ce9c9f8843",
       "executable": false
     },
     {
       "path": "site/data/music-waveform-hashes.json",
-      "sha256": "8b0d16334970418059f339c5cdacd0aa52e37ac840b6ed3927b040e0c1ceb560",
+      "sha256": "23285fd247f3caef2f853854f9c4e310f2074e900e30b2eef3f34a698eb05e65",
       "executable": false
     },
     {
       "path": "site/data/music-waveforms.json",
-      "sha256": "1647f0e80709b259f2261f986e63914cb4149b169ae7dde54e73ae51020df361",
+      "sha256": "eb7c7ce82026626987839364a8b72de1546035e4ff9be1cea2e0855e4ec9d48a",
       "executable": false
     },
     {
       "path": "site/data/open-music.json",
-      "sha256": "0c5a003b28f3255f086fb9c022ebbebd3a23482b095b4017ee370d6c8e7ba986",
+      "sha256": "2c6552a199e3e638eda813370e6fffe117253c682dda0c3848f68d506b0cae2d",
       "executable": false
     },
     {
@@ -10452,17 +10489,17 @@
     },
     {
       "path": "site/data/permission-music.json",
-      "sha256": "249a465bc92dc3fadc2119409c5f4fbd502b1b3677fcb6edc126558913df7c8a",
+      "sha256": "8b65756bbcf228d5f4bb2e969332b04485c191459ba72486761a02a67f502f97",
       "executable": false
     },
     {
       "path": "site/data/shantae-audio.json",
-      "sha256": "abc7068c8981d67d00d1515170bd590a6272a4ae94cd629cbab97c28aafbbb9e",
+      "sha256": "02cfcc27286758b490720e6106090a47c96be147088656a31e7cc9b56dbcb23b",
       "executable": false
     },
     {
       "path": "site/data/shantae-cc-tracks.json",
-      "sha256": "caf2506bb9d4e2aa190e28f7ba9e6681f1723409d75d292c2728cb9dd72b089d",
+      "sha256": "18fd0f9f3efa648377bfa27bf49f681df211a85d2f53d10eff0a0ff1a1ff2ac1",
       "executable": false
     },
     {
@@ -11447,7 +11484,7 @@
     },
     {
       "path": "site/lib/listening-audio.ts",
-      "sha256": "8308b676eaa8842af5151e70e551f509a735b79b98d2b610d72b6618bcb42133",
+      "sha256": "866c194a0d369cb12f52bf9488c8817c12b0cf1d8bba124bec66e4d1f68c0bd8",
       "executable": false
     },
     {
@@ -11507,7 +11544,7 @@
     },
     {
       "path": "site/lib/music-artwork.ts",
-      "sha256": "dbeedb92455dfc48b817ced54dd84041e31cf36e5a3104f569f779975b168ebe",
+      "sha256": "541a0d06109ddaf6bda51e77b2aeecf75e59470fd7da5f5c28c06548036f2cb0",
       "executable": false
     },
     {
@@ -11517,7 +11554,7 @@
     },
     {
       "path": "site/lib/music-display.ts",
-      "sha256": "7aad4a5e7c1e628d2de2f1f466c48ffe39f3319903502459e05ea9ca0dd135fd",
+      "sha256": "692f9a5bb5a09aaed482f607fc15891e785d9b2ee767db042358463ddbeff4fb",
       "executable": false
     },
     {
@@ -11712,12 +11749,12 @@
     },
     {
       "path": "site/lib/release-history.ts",
-      "sha256": "4aba28ae584b2d51e2b65b4226f5298cfae105c08eef2716d5f7aa4aabf600cf",
+      "sha256": "b3adf299856b826e9c28f68a6e9e6506cbb0f5a87a306170a1532bef59817d1a",
       "executable": false
     },
     {
       "path": "site/lib/release-info.ts",
-      "sha256": "7b4e111f3f7b13454a75a34eb66c9d491db2d83131b2cd59c1638a1f72238ffc",
+      "sha256": "5b102f5914248c2a5ba53319e5a984ca96cfeb36a3a3abef14d04352313cc920",
       "executable": false
     },
     {
@@ -11762,12 +11799,12 @@
     },
     {
       "path": "site/lib/search.ts",
-      "sha256": "2bb6c43d8778373e95479a12c51f387961fccd1b696717272f150ca9ca2d68d5",
+      "sha256": "caa640d6d16b946a7e0d7adb2543cf987ec1a6501ce07c42cd554efe01bb23c8",
       "executable": false
     },
     {
       "path": "site/lib/serve-waveform-peaks.ts",
-      "sha256": "b70a1da2534e2612a86fab2b2a328f830135aa30403fa72f1386fefa1b518dce",
+      "sha256": "eb17e591811217032a1f584f52b8d71b82a09060bbd2b502a1d036eedea9ba8a",
       "executable": false
     },
     {
@@ -11977,12 +12014,12 @@
     },
     {
       "path": "site/lib/worker-media-response.mjs",
-      "sha256": "fead84ba7f5078aa282f25bb763b89ac538c62fe27ccb3bfccfd23efc967c4b8",
+      "sha256": "11b96a10045ad913ea184b9920a2400066a33bb926e089b1571a199b6bc3dfe7",
       "executable": false
     },
     {
       "path": "site/lib/worker-media-route.mjs",
-      "sha256": "244479a12cbd1a98d205d4a8f1a833bb161ae21ef96804705ad4f9c255708b28",
+      "sha256": "d87b3084942c696ced9e9931ffd607443877f226d3ac6d3cc21b10c2f0e5cc0c",
       "executable": false
     },
     {
@@ -12042,7 +12079,7 @@
     },
     {
       "path": "site/vite.config.ts",
-      "sha256": "8ea8585cfaecae9517195539f25be83e58c72ef773dbbaebd97daacb0a6543b1",
+      "sha256": "ed4bdee3cb34cb96f2bfea59243cf5286beb04256dc28c3d667e59528823aaa9",
       "executable": false
     }
   ]

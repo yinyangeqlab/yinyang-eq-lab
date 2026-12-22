@@ -14,6 +14,18 @@ assert.equal(waveformRecordingId('/api/listening-audio/library-001'),'library-00
 const {serveWaveformPeaks}=load('site/lib/serve-waveform-peaks.ts');const hash='a'.repeat(64),fine=new Uint8Array(32),coarse=new Uint8Array(16);const header=new TextEncoder().encode(JSON.stringify({version:1,sourceSha256:hash,levels:[{offset:1024,count:1,bytes:16},{offset:1040,count:2,bytes:32}]}).padEnd(1024,' '));const asset=new Uint8Array(1072);asset.set(header);asset.set(coarse,1024);asset.set(fine,1040);let reads=[];
 const assets={async fetch(request){const range=request.headers.get('Range'),m=/bytes=(\d+)-(\d+)/.exec(range);reads.push(range);return new Response(asset.slice(+m[1],+m[2]+1),{status:206,headers:{'Content-Range':`bytes ${m[1]}-${m[2]}/${asset.length}`}});}};
 let response=await serveWaveformPeaks(new Request('https://fixture.invalid/api/listening-waveform/a?bins=2'),hash,assets);assert.equal(response.status,200);assert.equal((await response.arrayBuffer()).byteLength,32);assert.deepEqual(reads,['bytes=0-1023','bytes=1040-1071']);assert.equal(response.headers.get('Cache-Control'),'private, no-store');
+reads=[];
+response=await serveWaveformPeaks(new Request('https://fixture.invalid/api/listening-waveform/a?bins=4096',{headers:{'x-yinyang-overview-only':'1'}}),hash,assets);
+assert.equal(response.headers.get('X-Waveform-Overview'),null,'short source retains full detail');
+assert.equal((await response.arrayBuffer()).byteLength,32);
+{
+ const levels=[{offset:1024,count:128,bytes:2048},{offset:3072,count:2048,bytes:32768},{offset:35840,count:4096,bytes:65536}];
+ const content=new Uint8Array(101376);
+ content.set(new TextEncoder().encode(JSON.stringify({version:1,sourceSha256:hash,levels}).padEnd(1024,' ')));
+ const reduced=await serveWaveformPeaks(new Request('https://fixture.invalid/api/listening-waveform/a?bins=4096',{headers:{'x-yinyang-overview-only':'1'}}),hash,{fetch:async()=>new Response(content)});
+ assert.equal(reduced.headers.get('X-Waveform-Overview'),'1');
+ assert.equal((await reduced.arrayBuffer()).byteLength,32768);
+}
 reads=[];response=await serveWaveformPeaks(new Request('https://fixture.invalid/api/listening-waveform/a?bins=999999999'),hash,assets);assert.equal(response.status,400);assert.equal(reads.length,0,'Unbounded requests cannot fetch assets');
 response=await serveWaveformPeaks(new Request('https://fixture.invalid/api/listening-waveform/a?bins=1',{method:'HEAD'}),hash,assets);assert.equal(response.body,null);assert.equal(response.headers.get('Content-Length'),'16');
 response=await serveWaveformPeaks(new Request('https://fixture.invalid/api/listening-waveform/a'),hash,{fetch:async()=>new Response(new Uint8Array(10))});assert.equal(response.status,503,'Truncated asset metadata fails closed');
@@ -50,4 +62,66 @@ console.log('PASS waveform peaks (versions 1 and 2, RMS and clipping columns): p
  assert.equal(results[0].waveform, wave);
  assert.equal(results[1], results[0]);
  console.log('PASS duration and memory limits, cancellation and shared preview decode');
+}
+
+// Drive the real hook with a deterministic timer and two independent consumers.
+{
+ const calls=[],timers=new Set(),exports={};
+ let now=0,throttle=false,coarse=true,overview=false;
+ const tick=async ms=>{
+   await new Promise(resolve=>setImmediate(resolve));
+   now+=ms;
+   for(const t of [...timers])if(t.at<=now){timers.delete(t);t.fn();}
+   await new Promise(resolve=>setImmediate(resolve));
+ };
+ let drawn=null;
+ const react={useState:v=>v===null?[drawn,change=>{drawn=typeof change==='function'?change(drawn):change;}]:[v,()=>{}],useEffect:fn=>{react.cleanup=fn();}};
+ const browser={matchMedia:()=>({matches:coarse}),clearTimeout:t=>timers.delete(t),
+   setTimeout(fn,ms){const t={fn,at:now+ms};timers.add(t);return t;}};
+ const fetch=async(url,{signal,priority})=>{
+   calls.push({url,signal,priority});
+   if(throttle)return new Response(null,{status:429,headers:{'Retry-After':'2'}});
+   if(overview)return new Response(new ArrayBuffer(512*16),{headers:{'X-Waveform-Overview':'1','Retry-After':'60'}});
+   const bins=Number(url.split('=')[1]);
+   return new Response(new ArrayBuffer(bins*16));
+ };
+ const code=ts.transpileModule(readFileSync('site/components/use-waveform-peaks.ts','utf8'),{
+   compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}
+ }).outputText;
+ vm.runInNewContext(code,{exports,fetch,window:browser,navigator:{deviceMemory:8},AbortController,
+   Date:{now:()=>now,parse:Date.parse},require:name=>name==='react'?react:{waveformRecordingId,decodePeakLevel}});
+ function show(id,bins=512){
+   exports.useWaveformPeaks('/api/listening-audio/'+id,bins);
+   return react.cleanup;
+ }
+ const skip=show('skip');await tick(100);skip();await tick(50);
+ assert.equal(calls.length,0);
+ const one=show('shared',4096),two=show('shared');
+ await tick(150);one();two();
+ assert.equal(calls.length,1);
+ assert.equal(calls[0].priority,'low');
+ for(const id of ['a','b','c','d','shared']){const stop=show(id);await tick(150);stop();}
+ assert.equal(calls.length,5,'revisit uses higher-resolution detail after four other songs');
+ throttle=true;
+ const leaving=show('limited');await tick(150);leaving();
+ const current=show('current');await tick(1999);
+ assert.equal(calls.length,6,'cooldown survives switching songs');
+ throttle=false;await tick(1);current();
+ assert.match(calls.at(-1).url,/current\?bins/);
+ throttle=true;
+ const retry=show('retry');await tick(150);await tick(2000);await tick(3000);retry();
+ assert.equal(calls.length,9,'only one automatic retry after repeated throttling');
+ throttle=false;
+ for(const id of ['large1','large2','large3','large1']){const stop=show(id,131072);await tick(150);stop();}
+ assert.equal(calls.length,13,'coarse pointer cache holds only two 2 MiB arrays');
+ coarse=false;
+ for(const id of ['large4','large5','large1']){const stop=show(id,131072);await tick(150);stop();}
+ assert.equal(calls.length,15,'desktop budget retains larger details');
+ const low=show('pressure',2048);await tick(150);low();
+ overview=true;
+ const zoomIn=show('pressure',8192);await tick(150);
+ assert.equal(drawn.bins,2048,'zoom keeps already displayed detail during pressure');
+ overview=false;await tick(59999);assert.equal(calls.length,17);
+ await tick(1);assert.equal(calls.length,18,'limited overview is not cached as full resolution');zoomIn();
+ console.log('PASS waveform debounce, shared requests, memory limits, resolution reuse and bounded retries');
 }

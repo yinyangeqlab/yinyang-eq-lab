@@ -2,7 +2,6 @@
 // Match the source ID only. Never infer a label from an artist, title or cover.
 const aiRecordings = new Set([
   "https://freemusicarchive.org/music/soundwave-sphere/single/neon-collapse/",
-  "https://freemusicarchive.org/music/soundwave-sphere/single/dark-desiresmp3/",
   "https://freemusicarchive.org/music/soundwave-sphere/single/eternal-lightmp3/",
 ]);
 export const aiMusicNote = "This recording contains AI-generated music, in whole or in part.";

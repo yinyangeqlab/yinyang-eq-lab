@@ -70,11 +70,6 @@
     "sha256": "053fa0e9dbb9a9ad8461b76738e021f459ca19f9271c788d5ae8e7d30380441d"
   },
   {
-    "key": "library-015",
-    "local_file": "artifacts/listening-pool-original-audio/library-015.mp3",
-    "sha256": "75a0dfba02144f32fe90e9b49e62957e0c14d5d8cb243ecbcb5d3cf6b85dcc40"
-  },
-  {
     "key": "library-016",
     "local_file": "artifacts/listening-pool-original-audio/library-016.mp3",
     "sha256": "8fb7c202ea084ea7b6ac647f7bfb721070bbab7833328f3bd223593f8e5d6c43"
@@ -153,11 +148,6 @@
     "key": "library-031",
     "local_file": "artifacts/listening-pool-original-audio/library-031.mp3",
     "sha256": "9e4106131dabaa55fa3e4917b6318db6724c130d4a8b97a6048ea1bb445eb1a4"
-  },
-  {
-    "key": "library-032",
-    "local_file": "artifacts/listening-pool-original-audio/library-032.mp3",
-    "sha256": "5a5378c7454b54d6b43e88ae5e3e91feb217e1a3a86360cbb7e47f494ec2f25c"
   },
   {
     "key": "library-033",

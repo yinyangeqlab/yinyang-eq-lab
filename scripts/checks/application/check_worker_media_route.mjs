@@ -9,9 +9,18 @@ const script=stream+route+helper+`
 const manifest={song:{bytes:100,sha256:'hash',mime:'audio/flac',parts:[{path:'/0',bytes:40},{path:'/1',bytes:30},{path:'/2',bytes:30}]}};
 const bytes=new Uint8Array(100).map((_,i)=>i);
 const env={ASSETS:{async fetch(request){const [start,end]=request.headers.get('Range').slice(6).split('-').map(Number);const index=Number(new URL(request.url).pathname.slice(1)),offset=[0,40,70][index],size=[40,30,30][index];return new Response(bytes.slice(offset+start,offset+end+1),{status:206,headers:{'Content-Range':\`bytes \${start}-\${end}/\${size}\`}})}}};
-export default{async fetch(request){return withMediaLength(request,await serveWorkerMedia(request,env))}};`;
+export default{async fetch(request){
+ if(new URL(request.url).searchParams.has('deny')){
+   const guarded={ASSETS:{fetch:async()=>{throw Error("read before approval")}}};
+   return serveWorkerMedia(request,guarded,async n=>new Response(String(n),{status:429}));
+ }
+ return withMediaLength(request,await serveWorkerMedia(request,env));
+}};`;
 const mf=new Miniflare(convertV4MiniflareOptions({modules:true,script,compatibilityDate:'2026-05-15',cf:false}));
 try{
+ const denied=await mf.dispatchFetch('http://example.test/api/listening-audio/song?deny',{headers:{Range:'bytes=15-48'}});
+ assert.equal(denied.status,429);
+ assert.equal(await denied.text(),'34');
  for(const[method,range,status,length]of[['HEAD',null,200,100],['GET',null,200,100],['GET','bytes=30-39',206,10],['HEAD','bytes=30-39',206,10]]){
   console.log('Checking',method,range);
   const r=await mf.dispatchFetch('http://example.test/api/listening-audio/song',{method,headers:range?{Range:range}:{}});

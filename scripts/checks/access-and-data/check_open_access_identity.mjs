@@ -85,6 +85,10 @@ for (const [label, path, headers] of [
   assert.equal(response.status, 401, label + ' gets no identity and no private content');
   assert.equal(response.headers.get('cache-control'), 'no-store');
 }
+for (const internal of ['/music/listening-pool-chunks/fixture/000.bin','/__waveform-peaks/fixture.bin']) {
+  assert.equal((await unchanged('internal media', () => send(internal, inAppFetch))).status, 404);
+}
+assert.equal((await unchanged('withdrawn direct audio', () => send('/music/shantae/1948514459.flac', inAppFetch))).status, 404);
 for (const [label, path, headers, status] of [['API', '/api/trials', inAppFetch, 401], ['protected media', '/music/shantae/fixture.flac', { 'Sec-Fetch-Mode': 'no-cors', 'Sec-Fetch-Dest': 'audio' }, 401], ['HEAD', '/shootout', page, 303]]) {
   assert.equal((await unchanged(label, () => send(path, headers, '', label === 'HEAD' ? { method: 'HEAD' } : {}))).status, status, label);
 }
@@ -102,6 +106,7 @@ for (const theme of ['yinyangeq', 'blue', 'amoled', 'light', 'green']) {
   for (const file of files) assert.ok(isPublicAsset(`/android/screens/theme-tour/${theme}/${file}`), theme + '/' + file);
 }
 const rejectedScreens = [
+  '/sample-assets/guide-figure-03.webp', '/sample-assets/unlisted.webp',
   '/android/screens/theme-tour/other/main-eq.webp', '/android/screens/theme-tour/blue/unlisted.webp',
   '/android/screens/theme-tour/blue/nested/main-eq.webp', '/android/screens/theme-tour/other/main-eq.png',
   '/android/screens/theme-tour/blue/main-eq.jpg', '/android/screens/theme-tour/blue/../../private.png',
@@ -111,6 +116,8 @@ for (const path of rejectedScreens) assert.equal(isPublicAsset(path), false, pat
 const phoneScreens = ['/android/screens/phone-eq/home.webp', '/android/screens/phone-eq/create-eq.webp'];
 for (const path of phoneScreens) assert.ok(existsSync('public' + path), path + ' exists');
 const pageFiles = [
+  '/sample-assets/guide-figure-02.webp', '/sample-assets/guide-figure-04.webp',
+  '/sample-assets/guide-figure-16.webp', '/sample-assets/wallpaper-swatch.webp',
   ...phoneScreens, '/android/screens/theme-tour/blue/main-eq.png', '/android/screens/theme-tour/blue/main-eq.webp',
   '/theme-init.js', '/fonts/public-sans/bold-latin-dace7416.woff2', '/fonts/public-sans/OFL.txt',
   '/android/qudelix-5k-cutout.webp', '/android/qudelix-5k-plus-cutout.webp',

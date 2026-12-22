@@ -201,17 +201,6 @@
       }
     ]
   },
-  "library-015": {
-    "bytes": 5194989,
-    "sha256": "75a0dfba02144f32fe90e9b49e62957e0c14d5d8cb243ecbcb5d3cf6b85dcc40",
-    "mime": "audio/mpeg",
-    "parts": [
-      {
-        "path": "/music/listening-pool-chunks/library-015/000.bin",
-        "bytes": 5194989
-      }
-    ]
-  },
   "library-016": {
     "bytes": 8260948,
     "sha256": "8fb7c202ea084ea7b6ac647f7bfb721070bbab7833328f3bd223593f8e5d6c43",
@@ -425,21 +414,6 @@
       {
         "path": "/music/listening-pool-chunks/library-031/001.bin",
         "bytes": 4701873
-      }
-    ]
-  },
-  "library-032": {
-    "bytes": 10033154,
-    "sha256": "5a5378c7454b54d6b43e88ae5e3e91feb217e1a3a86360cbb7e47f494ec2f25c",
-    "mime": "audio/mpeg",
-    "parts": [
-      {
-        "path": "/music/listening-pool-chunks/library-032/000.bin",
-        "bytes": 8388608
-      },
-      {
-        "path": "/music/listening-pool-chunks/library-032/001.bin",
-        "bytes": 1644546
       }
     ]
   },
@@ -845,36 +819,6 @@
       }
     ]
   },
-  "fma-f81fbc6ed159": {
-    "bytes": 8720884,
-    "sha256": "8caf66f14790674ef3748fd4b7a13babfc749e058248e0a7b86b894bb4ec38dc",
-    "mime": "audio/mpeg",
-    "parts": [
-      {
-        "path": "/music/listening-pool-chunks/fma-f81fbc6ed159/000.bin",
-        "bytes": 8388608
-      },
-      {
-        "path": "/music/listening-pool-chunks/fma-f81fbc6ed159/001.bin",
-        "bytes": 332276
-      }
-    ]
-  },
-  "fma-fed3d92e511c": {
-    "bytes": 10448099,
-    "sha256": "3c074d67fce88f623b11e592a09938336a089bd749a49727bc03e2bd6119d5f1",
-    "mime": "audio/mpeg",
-    "parts": [
-      {
-        "path": "/music/listening-pool-chunks/fma-fed3d92e511c/000.bin",
-        "bytes": 8388608
-      },
-      {
-        "path": "/music/listening-pool-chunks/fma-fed3d92e511c/001.bin",
-        "bytes": 2059491
-      }
-    ]
-  },
   "fma-09f70bdc3295": {
     "bytes": 860054,
     "sha256": "59d12144fe805ec9bbed6bc2225fa8de0379c5236ffa039baef62d633ebb7e8e",
@@ -923,17 +867,6 @@
       }
     ]
   },
-  "fma-8f38b160217c": {
-    "bytes": 8145153,
-    "sha256": "df674f19ac51bf95d3b8b87edbeda7b22d65c9cc6b743f51ed15c8fc7471c726",
-    "mime": "audio/mpeg",
-    "parts": [
-      {
-        "path": "/music/listening-pool-chunks/fma-8f38b160217c/000.bin",
-        "bytes": 8145153
-      }
-    ]
-  },
   "fma-4d249a142760": {
     "bytes": 8649665,
     "sha256": "64ccc321c8ac0a2d96c119ce15b42582b8b350e7f323663c06acc283ba84fb9e",
@@ -957,21 +890,6 @@
       {
         "path": "/music/listening-pool-chunks/fma-e3dcbee2153a/000.bin",
         "bytes": 608965
-      }
-    ]
-  },
-  "fma-eb7cc008e243": {
-    "bytes": 12398963,
-    "sha256": "9e93cdc4220411442439aa11082788a3a96fcc6352eed231f45c45fa73d6384a",
-    "mime": "audio/mpeg",
-    "parts": [
-      {
-        "path": "/music/listening-pool-chunks/fma-eb7cc008e243/000.bin",
-        "bytes": 8388608
-      },
-      {
-        "path": "/music/listening-pool-chunks/fma-eb7cc008e243/001.bin",
-        "bytes": 4010355
       }
     ]
   },
@@ -2208,21 +2126,6 @@
       }
     ]
   },
-  "fma-dafd1173d5a8": {
-    "bytes": 8489110,
-    "sha256": "386fd2702ab6e774138bc08f4d8677256e847f022767a14d3c999d16d2c69094",
-    "mime": "audio/mpeg",
-    "parts": [
-      {
-        "path": "/music/listening-pool-chunks/fma-dafd1173d5a8/000.bin",
-        "bytes": 8388608
-      },
-      {
-        "path": "/music/listening-pool-chunks/fma-dafd1173d5a8/001.bin",
-        "bytes": 100502
-      }
-    ]
-  },
   "fma-9b98a00bf77b": {
     "bytes": 8463626,
     "sha256": "2958b9e39e024e8c911b1c8f30bf9b238cb66552229fb1451cd2bbe3e34c8648",
@@ -2235,21 +2138,6 @@
       {
         "path": "/music/listening-pool-chunks/fma-9b98a00bf77b/001.bin",
         "bytes": 75018
-      }
-    ]
-  },
-  "fma-67e25b62a103": {
-    "bytes": 8671907,
-    "sha256": "c179a0d90c360f877f7de907bd63455d39888f40862698c3390a3d40abd60a4e",
-    "mime": "audio/mpeg",
-    "parts": [
-      {
-        "path": "/music/listening-pool-chunks/fma-67e25b62a103/000.bin",
-        "bytes": 8388608
-      },
-      {
-        "path": "/music/listening-pool-chunks/fma-67e25b62a103/001.bin",
-        "bytes": 283299
       }
     ]
   },
@@ -2321,21 +2209,6 @@
       {
         "path": "/music/listening-pool-chunks/fma-2c9c1e829aeb/001.bin",
         "bytes": 191605
-      }
-    ]
-  },
-  "fma-54d7ba3e8787": {
-    "bytes": 10088369,
-    "sha256": "88191ac6fafc4f57aaaaa3b2e175ee8940c03dd2278937f3c30140dfafa73db7",
-    "mime": "audio/mpeg",
-    "parts": [
-      {
-        "path": "/music/listening-pool-chunks/fma-54d7ba3e8787/000.bin",
-        "bytes": 8388608
-      },
-      {
-        "path": "/music/listening-pool-chunks/fma-54d7ba3e8787/001.bin",
-        "bytes": 1699761
       }
     ]
   },
@@ -2534,17 +2407,6 @@
       {
         "path": "/music/shantae/283037815.m4a",
         "bytes": 3860309
-      }
-    ]
-  },
-  "shantae-1948514459": {
-    "bytes": 6072507,
-    "sha256": "4f9458b59fb6f5a4491235c27947186f04f3348b86c7683ceba4093880c3fd4c",
-    "mime": "audio/flac",
-    "parts": [
-      {
-        "path": "/music/shantae/1948514459.flac",
-        "bytes": 6072507
       }
     ]
   },
@@ -2801,17 +2663,6 @@
       }
     ]
   },
-  "jason-274836058": {
-    "bytes": 6592503,
-    "sha256": "0a3e53c60c99ad60b2eab048bbacdb85fb097aead53bb9346c64fd0478929bcb",
-    "mime": "audio/mp4",
-    "parts": [
-      {
-        "path": "/music/listening-pool-chunks/jason-274836058/000.bin",
-        "bytes": 6592503
-      }
-    ]
-  },
   "jason-543813018": {
     "bytes": 4906080,
     "sha256": "f79e7bc4eacf4c093c6c412429dadac401ebc479a40b59708bfcc9e6a2c393c8",
@@ -2897,61 +2748,6 @@
       {
         "path": "/music/listening-pool-chunks/jason-3531107584/000.bin",
         "bytes": 4649046
-      }
-    ]
-  },
-  "jason-2564538229": {
-    "bytes": 4530155,
-    "sha256": "844a0c4f244af94ed5ca043feb99cee4e2db17f7884764965a08f2d843e3ca4b",
-    "mime": "audio/mp4",
-    "parts": [
-      {
-        "path": "/music/listening-pool-chunks/jason-2564538229/000.bin",
-        "bytes": 4530155
-      }
-    ]
-  },
-  "jason-1461212007": {
-    "bytes": 3735220,
-    "sha256": "923aceb6b2fc14dc254023c1bde84e706272d56662e44f9141eddf7476f275e0",
-    "mime": "audio/mp4",
-    "parts": [
-      {
-        "path": "/music/listening-pool-chunks/jason-1461212007/000.bin",
-        "bytes": 3735220
-      }
-    ]
-  },
-  "jason-2865556487": {
-    "bytes": 4940904,
-    "sha256": "5cd6db7d3365f54177c3495a3193949cd7f6ef060a6ea494e4c11d3d6b22164e",
-    "mime": "audio/mp4",
-    "parts": [
-      {
-        "path": "/music/listening-pool-chunks/jason-2865556487/000.bin",
-        "bytes": 4940904
-      }
-    ]
-  },
-  "jason-3773044507": {
-    "bytes": 5258858,
-    "sha256": "a7f06eda7906511f4e5da5479c01ec5995fb07ea07d61a35408c705ca78b56a7",
-    "mime": "audio/mp4",
-    "parts": [
-      {
-        "path": "/music/listening-pool-chunks/jason-3773044507/000.bin",
-        "bytes": 5258858
-      }
-    ]
-  },
-  "jason-1512249349": {
-    "bytes": 2827385,
-    "sha256": "e4e61ee512423a9f6b117f2ad0b0d129f7e671d48cde6885422f533af50ad111",
-    "mime": "audio/mp4",
-    "parts": [
-      {
-        "path": "/music/listening-pool-chunks/jason-1512249349/000.bin",
-        "bytes": 2827385
       }
     ]
   }

@@ -8,6 +8,15 @@ const asset={bytes:103,sha256:'verified-source-hash',mime:'audio/wav',parts:size
 const binding={fetch:async request=>{fetches++;return new Response(parts.get(new URL(request.url).pathname))}};
 const request=(headers={},method='GET')=>new Request('https://example.test/api/listening-audio/song',{headers,method});
 (async()=>{
+ const billed=[];
+ const refuse=async n=>{billed.push(n);return new Response(null,{status:429});};
+ for(const [headers,method,status] of [[{},'HEAD',200],[{Range:'bytes=300-'},'GET',416],[{Range:'bytes=-9'},'GET',429],[{Range:'bytes=5-12'},'GET',429],[{Range:'bytes=0-1','If-Range':'other'},'GET',429]]){
+   assert.equal((await serveListeningAudio(request(headers,method),asset,binding,refuse)).status,status);
+ }
+ assert.deepEqual(billed,[9,8,103]);assert.equal(fetches,0);
+ await serveListeningAudio(request({Range:'bytes=500-','Sec-Fetch-Dest':'audio'}),{...asset,bytes:80*1024*1024},binding,refuse);
+ assert.equal(billed.at(-1),4*1024*1024);
+ assert.equal(fetches,0);
  let r=await serveListeningAudio(request({},'HEAD'),asset,binding);assert.equal(r.status,200);assert.equal(r.headers.get('content-length'),'103');assert.equal(fetches,0);assert.equal(r.headers.get('cache-control'),'private, no-store');
  r=await serveListeningAudio(request(),asset,binding);assert.deepEqual(Buffer.from(await r.arrayBuffer()),bytes);
  for(const [range,start,end] of [['bytes=0-9',0,9],['bytes=28-33',28,33],['bytes=29-71',29,71],['bytes=-6',97,102],['bytes=100-',100,102],['bytes=0-999',0,102]]){

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FileUp, Pencil, Search, X } from "lucide-react";
-import { searchRows } from "@/lib/search";
+import { prepareSearchGroups, searchRows } from "@/lib/search";
 import { catalogSearchFields, catalogSourceLabel, CATALOG_MEASUREMENT_NOTICE, importCatalogEntry, type CatalogMeasurement } from "@/lib/public-measurements";
 import { measurementChannelMatch, type LibraryEq } from "@/lib/music-library-eq";
 import { parseEqPresetText, savedEqToBlindPreset, type EqPreset } from "@/lib/blind-eq";
@@ -95,7 +95,8 @@ export default function ComparePicker({ picker, saved, devices, songs, onDevice,
     for (const device of devices) options.push({ id: device.id, title: device.name, detail: device.detail || "Saved headphones", choose: () => onDevice(device), device });
   }
   const filtered = searchRows(options, query, row => [row.title, row.detail ?? ""]);
-  const models = picker.kind === "headphones" ? searchRows(catalog, query, catalogSearchFields) : [];
+  const searchCatalog = useMemo(() => prepareSearchGroups(catalog, catalogSearchFields), [catalog]);
+  const groups = useMemo(() => searchCatalog(query, () => true), [query, searchCatalog]);
   const title = picker.kind === "eq" ? `Load EQ on ${picker.side === 0 ? "A" : "B"}` : picker.kind === "song" ? "Choose a song" : "Your headphones";
   function closePicker() {
     dialog.current?.close();
@@ -118,14 +119,15 @@ export default function ComparePicker({ picker, saved, devices, songs, onDevice,
         <summary>About measurements</summary>
         <p>Studio uses the combined response. Choose an original L + R pair for Channel Match.</p>
         <p>{CATALOG_MEASUREMENT_NOTICE}</p>
+          <p>Studio curves are resampled from <a href="https://peqdb.com/studio/" target="_blank" rel="noreferrer">PEQdB Studio</a>. For corrections or removal, include the model, variant and measurement source.</p>
+          <a href="mailto:yinyangeqlab@gmail.com?subject=Measurement%20credit%20or%20removal">Request a correction or removal</a>
         <a href="/shootout?tab=measurements">Import a measurement file</a>
       </details>}
-      {models.slice(0,Math.max(0,limit-filtered.length)).map(row => <button type="button" disabled={busy} key={row.path} onClick={() => void chooseCatalog(row)}><strong>{row.name}</strong><small>{catalogSourceLabel(row)}{row.rig && ` · ${row.rig}`}</small></button>)}
+      {filtered.length > limit && <button type="button" onClick={() => setLimit(value => value + 30)}>Show more</button>}
+      {picker.kind === "headphones" && <PeqdbStudioSearch groups={groups} query={query} measurements={catalog} busy={busy} onChoose={chooseCatalog}
+        emptyMessage={!loading && !error && !filtered.length ? "No matching measurements." : undefined}/>}
       {loading && <p role="status">Loading headphones…</p>}
-      {!loading && !filtered.length && !models.length && (picker.kind !== "headphones" || !query.trim()) && <p>No matches.</p>}
-      {filtered.length + models.length > limit && <button type="button" onClick={() => setLimit(value => value + 30)}>Show more</button>}
-      {picker.kind === "headphones" && !!query.trim() && <PeqdbStudioSearch query={query} measurements={catalog} busy={busy} onChoose={chooseCatalog}
-        emptyMessage={!loading && !error && !filtered.length && !models.length ? "No matching measurements." : undefined}/>}
+      {picker.kind !== "headphones" && !filtered.length && <p>No matches.</p>}
     </div>
     {removing && <dialog ref={removeDialog} className="measurement-remove-dialog" aria-labelledby="quick-remove-title" aria-describedby="quick-remove-text" onClose={() => setRemoving(null)}>
       <h2 id="quick-remove-title">Remove {removing.name}?</h2>

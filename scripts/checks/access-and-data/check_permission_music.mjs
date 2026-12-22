@@ -5,12 +5,17 @@ import {createHash} from 'node:crypto';
 const tracks=JSON.parse(readFileSync('site/data/permission-music.json','utf8'));
 const manifest=JSON.parse(readFileSync('site/data/listening-pool-audio-manifest.json','utf8'));
 const waveforms=JSON.parse(readFileSync('site/data/music-waveforms.json','utf8'));
-assert.equal(tracks.length,24);
+assert.equal(tracks.length,18);
+const retiredId = 'jason-274836058';
+const retiredUrl = '/api/listening-audio/' + retiredId;
+assert.ok(!tracks.some(track => track.fileUrl === retiredUrl));
+assert.ok(!Object.hasOwn(manifest, retiredId));
+assert.ok(!Object.hasOwn(waveforms, retiredUrl));
 assert.ok(tracks.every(t=>t.filename.endsWith('.m4a')));
 const sourceArg=process.argv.indexOf('--source-dir');
 const sourceFiles=new Map();
 function visit(folder){for(const entry of readdirSync(folder,{withFileTypes:true})){const path=join(folder,entry.name);if(entry.isDirectory())visit(path);else if(entry.isFile()&&entry.name.endsWith('.m4a')){assert.ok(!sourceFiles.has(entry.name));sourceFiles.set(entry.name,path);}}}
-if(sourceArg>=0){assert.ok(process.argv[sourceArg+1]);visit(process.argv[sourceArg+1]);assert.equal(sourceFiles.size,24);}
+if(sourceArg>=0){assert.ok(process.argv[sourceArg+1]);visit(process.argv[sourceArg+1]);assert.ok([tracks.length,24].includes(sourceFiles.size));}
 assert.equal(new Set(tracks.map(t=>t.url)).size,tracks.length);
 for(const track of tracks){
  assert.equal(track.artist,'Jason J. Chevallier');
@@ -28,9 +33,9 @@ for(const track of tracks){
   assert.equal(bytes,asset.bytes);assert.equal(hash.digest('hex'),asset.sha256);
  }
 }
-assert.equal(tracks.reduce((sum,t)=>sum+manifest[t.fileUrl.split('/').pop()].bytes,0),98252313);
+assert.equal(tracks.reduce((sum,t)=>sum+manifest[t.fileUrl.split('/').pop()].bytes,0),70367288);
 const page=readFileSync('site/app/music-library/page.tsx','utf8');
 assert.ok(page.includes('track.permissionOnly ? <span>Used with permission'));
 assert.ok(page.includes('This permission does not grant visitors a license to reuse or redistribute the music'));
 assert.ok(!page.includes('OPENLY LICENSED MUSIC'));
-console.log('PASS: 24 permission-only recordings, unique source links, measured loudness, complete waveforms'+(process.argv.includes('--assets')?', exact protected audio hashes.':'.'));
+console.log('PASS: 18 permission-only recordings, unique source links, measured loudness, complete waveforms'+(process.argv.includes('--assets')?', exact protected audio hashes.':'.'));

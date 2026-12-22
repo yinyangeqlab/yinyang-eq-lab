@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {isPublicAudioFactRoute} from '../../../site/lib/share-pages.mjs';
 import {searchSitemapPaths} from '../../../site/lib/search-sitemap.ts';
-import {preDatabaseGuard,abuseBindings} from '../../../infra/pulumi/abuse-controls.mjs';
+import {preDatabaseGuard,listenerGuard,abuseBindings} from '../../../infra/pulumi/abuse-controls.mjs';
 const source=readFileSync('infra/pulumi/private-gate.mjs','utf8'),AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
 const start=source.indexOf('const guidePdfPath ='),end=source.indexOf('const password =',start);assert.ok(start>0&&end>start);
 const publicRead=new AsyncFunction('request','env','context','isPublicAsset','app','preDatabaseGuard','isPublicAudioFactRoute','isCompanionTrailer','serveCompanionTrailer',`const url=new URL(request.url),path=url.pathname;${source.slice(start,end)}return null;`);
@@ -155,3 +155,117 @@ try {
 }
 assert.match(source,/return blockedSubmission\("test_account", json\(\{error:"Private test account:/);
 console.log('PASS only failed submission POSTs go to the collector; response, privacy and test denials are preserved, including fallback on collector failure.');
+
+{
+  // Exercise both the credential and listener counters with real key derivation.
+  const counts=new Map();
+  const limits={ABUSE_RATE_SECRET:'local waveform isolation fixture'.repeat(2)};
+  for(const binding of abuseBindings){
+    limits[binding.name]={limit:async({key})=>{
+      const id=binding.name+key;
+      const n=(counts.get(id)??0)+1;
+      counts.set(id,n);
+      return {success:n<=binding.simple.limit};
+    }};
+  }
+  const request=path=>new Request('https://fixture.invalid/api/'+path,{headers:{
+    'CF-Connecting-IP':'192.0.2.1',Cookie:'__Host-yinyangeq_tester='+'a'.repeat(43)
+  }});
+  for(const guard of [r=>preDatabaseGuard(r,limits,false),r=>listenerGuard(r,limits,'listener:fixture')]){
+    counts.clear();
+    for(let i=0;i<300;i++)assert.equal(await guard(request('listening-waveform/'+i+'?bins=512')),null);
+    const limited=await guard(request('listening-waveform/another?bins=4096'));
+    assert.equal(limited.status,429);
+    assert.equal(limited.headers.get('retry-after'),'60');
+    assert.equal(await guard(request('listening-audio/another')),null);
+    assert.equal(await guard(request('headphone-catalog')),null);
+  }
+  console.log('PASS waveform limits are independent of audio and general reads at both gate stages');
+}
+
+{
+  const {audioTransferGuard,waveformOverviewOnly}=await import('../../../infra/pulumi/abuse-controls.mjs');
+  const counts=new Map();
+  const limits={ABUSE_RATE_SECRET:'local cost control fixture'.repeat(2)};
+  for(const binding of abuseBindings)limits[binding.name]={limit:async({key})=>{
+    const n=(counts.get(key)??0)+1;
+    counts.set(key,n);
+    return {success:n<=binding.simple.limit};
+  }};
+  for(let i=0;i<30;i++){
+    assert.equal(await audioTransferGuard(limits,'a',20*1024*1024),null);
+    assert.equal(await waveformOverviewOnly(limits,'a'),false);
+  }
+  assert.equal((await audioTransferGuard(limits,'a',20*1024*1024)).status,429);
+  assert.equal(await waveformOverviewOnly(limits,'a'),true);
+  assert.equal(await waveformOverviewOnly(limits,'b'),false);
+  assert.equal(await audioTransferGuard(limits,'a',1024),null);
+  assert.equal(await audioTransferGuard(limits,'b',20*1024*1024),null);
+  for(let i=0;i<60;i++)assert.equal(await audioTransferGuard(limits,'c',5*1024*1024),null);
+  assert.equal((await audioTransferGuard(limits,'c',5*1024*1024)).status,429);
+  assert.equal(await waveformOverviewOnly({},'a'),true);
+  assert.equal((await audioTransferGuard({},'a',20*1024*1024)).status,503);
+  for(let i=0;i<31;i++)assert.equal((await audioTransferGuard(limits,'a',20*1024*1024)).status,429);
+  assert.equal(await audioTransferGuard(limits,'a',5*1024*1024),null,'denied XL does not consume smaller tier');
+  console.log('PASS tiered audio requests, listener isolation and waveform pressure fallback');
+}
+
+{
+  const {runGuard,DESCRIPTION,EXPRESSION}=await import('../../../infra/cost-guard/worker.mjs');
+  const env={STUDIO_BUCKET_NAME:'isolated-fixture',RULE_ID:'fixture'};
+  let requests=1,operations=2500,calls=0,storage=[],daily=[],charges=[];
+  const fetcher=async(url,init)=>{
+    assert.notEqual(init.method,'PATCH');
+    if(url.includes('rulesets'))return Response.json({result:{rules:[{id:'fixture',enabled:false,description:DESCRIPTION,expression:EXPRESSION,action:'block'}]}});
+    if(url.includes('billable-usage'))return Response.json({success:true,result:charges});
+    const {query,variables}=JSON.parse(init.body);
+    if(query.includes('r2OperationsAdaptiveGroups')){
+      calls++;assert.equal(variables.bucket,'isolated-fixture');
+      assert.match(query,/r2StorageAdaptiveGroups\(limit: 1/);
+      assert.match(query,/datetime_DESC/);
+      return Response.json({data:{viewer:{accounts:[{recent:[{sum:{requests:operations}}],daily,storage}]}}});
+    }
+    return Response.json({data:{viewer:{accounts:[{short:[{sum:{requests,cpuTimeUs:0}}],day:[],cycle:[],dbDay:[],dbCycle:[]}]}}});
+  };
+  const check=()=>runGuard(env,{fetcher,dryRun:true});
+  assert.equal((await check()).metrics.studio.status,'warning');
+  operations=0;assert.equal((await check()).studioStatus,'no-data');
+  operations=null;assert.equal((await check()).metrics.studio.status,'unavailable');
+  requests=10000;assert.equal((await check()).status,'would-trip');
+  requests=1;
+  charges=['Workers','R2'].map((ServiceName,i)=>({ServiceName,ContractedCost:[24,1][i],BillingCurrency:'USD',BillingPeriodStart:'2026-12-18',ChargePeriodStart:'2026-12-18',ChargePeriodEnd:'2026-12-19'}));
+  const trip=await check();
+  assert.equal(trip.status,'would-trip');assert.equal(trip.metrics.usageDollars,25);
+  assert.match(trip.reasons[0],/usageDollars/);assert.equal(calls,3);
+  charges=[];operations=1;daily=[{sum:{requests:10}}];
+  assert.equal((await check()).studioStatus,'no-data');
+  const max={payloadSize:21942592,metadataSize:128,objectCount:1,uploadCount:0};
+  storage=[{max}];
+  assert.equal((await check()).studioStatus,'normal');
+  Object.assign(max,{payloadSize:99999872,objectCount:4,uploadCount:1});
+  const warning=await check();
+  assert.equal(warning.status,'healthy');assert.equal(warning.studioStatus,'warning');
+  assert.deepEqual(warning.metrics.studio.warnings,['bytes','objects','incomplete-uploads']);
+  max.metadataSize=null;
+  assert.equal((await check()).studioStatus,'unavailable');
+  daily[0].sum.requests=100000;
+  assert.equal((await check()).status,'would-trip','invalid storage snapshot cannot suppress cutoff');
+  Object.assign(max,{payloadSize:43885184,metadataSize:256,objectCount:2,uploadCount:0});
+  daily[0].sum.requests=24999;
+  assert.equal((await check()).studioStatus,'normal');
+  max.objectCount=3;
+  assert.deepEqual((await check()).metrics.studio.warnings,['objects']);
+  max.objectCount=2;
+  daily[0].sum.requests=25000;
+  assert.deepEqual((await check()).metrics.studio.warnings,['operations']);
+  daily[0].sum.requests=99999;
+  assert.equal((await check()).status,'healthy');
+  daily[0].sum.requests=100000;
+  const cutoff=await check();
+  assert.equal(cutoff.status,'would-trip');
+  assert.match(cutoff.reasons[0],/Studio operations24h/);
+  const beforeDisabled=calls;
+  delete env.STUDIO_BUCKET_NAME;
+  assert.equal((await check()).metrics.studio,undefined);assert.equal(calls,beforeDisabled);
+  console.log('PASS optional Studio warning, absent metrics and independent core trip in dry run');
+}

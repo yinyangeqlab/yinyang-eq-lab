@@ -52,6 +52,59 @@ export async function readMetrics(env, now = new Date(), fetcher = fetch) {
   };
 }
 
+// Count all operations as a conservative upper bound on GET and HEAD. Keep this
+// separate: an unavailable optional dataset must not take down the whole site.
+const STUDIO_DAY_LIMIT = 100_000;
+export async function studioUsage(env, now, fetcher) {
+  const query = `query StudioUsage($account: string!, $bucket: string!, $short: Time!, $day: Time!, $end: Time!) {
+    viewer { accounts(filter: {accountTag: $account}) {
+      recent: r2OperationsAdaptiveGroups(limit: 1, filter: {bucketName: $bucket, datetime_geq: $short, datetime_leq: $end}) { sum { requests } }
+      storage: r2StorageAdaptiveGroups(limit: 1, filter: {bucketName: $bucket, datetime_geq: $day, datetime_leq: $end}, orderBy: [datetime_DESC]) {
+        max { payloadSize metadataSize objectCount uploadCount }
+        dimensions { datetime }
+      }
+      daily: r2OperationsAdaptiveGroups(limit: 1, filter: {bucketName: $bucket, datetime_geq: $day, datetime_leq: $end}) { sum { requests } }
+    } }
+  }`;
+  const variables = {account:env.ACCOUNT_ID, bucket:env.STUDIO_BUCKET_NAME,
+    short:new Date(+now-900_000).toISOString(), day:new Date(+now-86_400_000).toISOString(), end:now.toISOString()};
+  const response = await api(env,'/graphql',{method:'POST',body:JSON.stringify({query,variables})},fetcher);
+  const accounts = response.data?.viewer?.accounts;
+  if (!Array.isArray(accounts) || accounts.length !== 1) throw Error('Missing Studio metrics');
+  const operations15m = groupSum(accounts[0].recent,'requests');
+  const operations24h = groupSum(accounts[0].daily,'requests');
+  // Read the latest snapshot. Adding successive samples would count the same
+  // files repeatedly. Keep advisory limits separate from the site cutoff.
+  const counts = {operations15m,operations24h};
+  const warnings = [];
+  if (operations15m >= 2500 || operations24h >= 25000) warnings.push('operations');
+  try {
+    return studioSnapshot(accounts[0], counts, warnings);
+  } catch {
+    // Bad storage data must never discard a valid operation count.
+    return {...counts,status:'unavailable',warnings,storage:null};
+  }
+}
+
+function studioSnapshot(account, counts, warnings) {
+  const samples = account.storage;
+  if (!Array.isArray(samples) || samples.length > 1) throw Error('Invalid Studio storage metrics');
+  let storage = null;
+  if (samples.length) {
+    const {payloadSize,metadataSize,objectCount,uploadCount} = samples[0].max;
+    if (![payloadSize,metadataSize,objectCount,uploadCount].every(n => Number.isSafeInteger(n) && n >= 0)) {
+      throw Error('Invalid Studio storage snapshot');
+    }
+    const bytes = payloadSize + metadataSize;
+    if (bytes >= 100_000_000) warnings.push('bytes');
+    if (objectCount > 2) warnings.push('objects');
+    if (uploadCount > 0) warnings.push('incomplete-uploads');
+    storage = {bytes,objectCount,uploadCount,asOf:samples[0].dimensions?.datetime};
+  }
+  const status = warnings.length ? 'warning' : storage && account.daily.length ? 'normal' : 'no-data';
+  return {status,...counts,storage,warnings};
+}
+
 export function assertRule(rule, expression = EXPRESSION) {
   if (rule?.action !== 'block' || rule?.expression !== expression || !rule?.description?.startsWith(DESCRIPTION)) throw new Error('Budget rule identity changed; refusing to edit another rule');
 }
@@ -71,7 +124,15 @@ export async function runGuard(env, {now = new Date(), fetcher = fetch, dryRun =
     // API itself is unavailable, shutdown can fail: this is not a hard cap.
     decision = {trip: true, reasons: ['Monitoring unavailable or response invalid']};
   }
-  if (!decision.trip || dryRun) return {status: decision.trip ? 'would-trip' : 'healthy', changed: false, metrics, reasons: decision.reasons};
+  if (!decision.trip && env.STUDIO_BUCKET_NAME) {
+    metrics.studio = await studioUsage(env, now, fetcher).catch(() => ({status:'unavailable'}));
+    const count = metrics.studio.operations24h;
+    if (count >= STUDIO_DAY_LIMIT) {
+      decision = {trip:true, reasons:[`Studio operations24h: ${count} >= ${STUDIO_DAY_LIMIT}`]};
+    }
+  }
+  const studioStatus = metrics?.studio?.status;
+  if (!decision.trip || dryRun) return {...(studioStatus ? {studioStatus} : {}), status: decision.trip ? 'would-trip' : 'healthy', changed: false, metrics, reasons: decision.reasons};
   const updated = (await api(env, base + `/rules/${env.RULE_ID}`, {
     method: 'PATCH', body: JSON.stringify({action: 'block', expression: env.BUDGET_EXPRESSION || EXPRESSION, description: DESCRIPTION, enabled: true, position: {index: 1}}),
   }, fetcher)).result;

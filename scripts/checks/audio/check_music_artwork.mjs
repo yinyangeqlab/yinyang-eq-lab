@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
 import sharp from "sharp";
@@ -176,3 +176,40 @@ for (const [id, artwork] of Object.entries(manifest)) {
 }
 assert.deepEqual(readdirSync(artworkDir).sort(), files.sort());
 console.log(`PASS ${fixtures.length} extraction cases across six formats, five excluded or damaged tags, five folder matching cases, and ${hashes.size} unique verified thumbnails for ${urls.size} recordings.`);
+
+// Separate identification thumbnails never inherit an artwork license.
+const selection = JSON.parse(readFileSync("scripts/recording-thumbnails.json"));
+const folder = "artifacts/recording-thumbnails";
+const staged = existsSync(folder) ? JSON.parse(readFileSync(join(folder, "index.json"))) : undefined;
+const selected = new Set(), images = new Set();
+assert.equal(Object.keys(selection).length, 84);
+for (const [digest, { recordings, source, credit }] of Object.entries(selection)) {
+  assert.match(digest, /^[0-9a-f]{64}$/);
+  assert.ok(recordings.length);
+  for (const url of recordings) {
+    assert.ok(!selected.has(url) && !urls.has(url));
+    assert.ok(catalog.some(row => row.url === url && row.artist));
+    assert.ok(![url, source].some(value => value && new URL(value).hostname.endsWith("bandcamp.com")));
+    selected.add(url);
+    if (!staged) continue;
+    const item = staged[url];
+    assert.equal(item.source, source);
+    assert.equal(item.credit, credit);
+    assert.match(item.key, /^[0-9a-f]{24}$/);
+    const file = item.key + ".webp";
+    if (images.has(file)) continue;
+    images.add(file);
+    const data = readFileSync(join(folder, file));
+    assert.equal(createHash("sha256").update(data).digest("hex").slice(0, 24), item.key);
+    const info = await sharp(data).metadata();
+    assert.ok(info.format === "webp" && info.width <= 96 && info.height <= 96);
+    await sharp(data).raw().toBuffer();
+  }
+}
+assert.equal(selected.size, 119);
+if (staged) {
+  assert.equal(images.size, 84);
+  assert.deepEqual(Object.keys(staged).sort(), [...selected].sort());
+  assert.deepEqual(readdirSync(folder).sort(), [...images, "index.json"].sort());
+}
+console.log("PASS 84 selected designs for 119 recordings.", staged ? "All thumbnails decoded." : "No offline media staged.");

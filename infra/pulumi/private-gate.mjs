@@ -4,7 +4,7 @@ import { withMediaLength } from "./media-response.mjs";
 import app from "./index.js";
 import {readServiceStatus} from "./service-status.mjs";
 import {featureMaintenanceResponse,ownerOnlyMaintenanceResponse} from "./maintenance-options.mjs";
-import { preDatabaseGuard, listenerGuard, boundedBody, allowNewBrowser } from "./abuse-controls.mjs";
+import { preDatabaseGuard, listenerGuard, boundedBody, allowNewBrowser, audioTransferGuard, waveformOverviewOnly } from "./abuse-controls.mjs";
 import { isPublicAsset, isOpenSiteDownload, isCompanionTrailer, serveCompanionTrailer } from "./public-assets.mjs";
 import { invitesEnabled, testerSubject } from "./invite-settings.mjs";
 import { browserPairing, linkedTester } from "./browser-pairing.mjs";
@@ -220,6 +220,10 @@ const privateGate = {
       const owner = typeof secret === "string" && secret.length >= 32 && await validOwnerSession(request, secret);
       if (!owner) return blockedSubmission("maintenance", ownerOnlyMaintenanceResponse(request, env.OWNER_ONLY_MAINTENANCE_MESSAGE));
     }
+    // Backing objects are read only through the internal ASSETS binding.
+    if (path.startsWith("/music/listening-pool-chunks/") || path.startsWith("/__waveform-peaks/")) {
+      return new Response(null, {status:404,headers:{"Cache-Control":"private, no-store"}});
+    }
     // Link-preview crawlers (Discord, Slack, iMessage...) cannot sign in, so gated
     // pages would redirect them to a generic page. Answer with public copy only:
     // no session, no database, no app content.
@@ -251,6 +255,10 @@ const privateGate = {
     if ((request.method === "GET" || request.method === "HEAD") && path.toLowerCase() === "/q5k4android" && path !== "/q5k4android") {
       url.pathname = "/q5k4android";
       return Response.redirect(url, 308);
+    }
+    // This former direct link can outlive the catalog in shared asset storage.
+    if (path === "/music/shantae/1948514459.flac") {
+      return new Response(null, {status: 404, headers: {"Cache-Control": "private, no-store"}});
     }
     const guidePdfPath = "/guides/iem-measurement/yinyang-eq-iem-711-measurement-guide.pdf";
     if ((request.method === "GET" || request.method === "HEAD") && path === "/guides/iem-measurement/technical-guide.pdf") {
@@ -470,6 +478,17 @@ const privateGate = {
       }
       if (data) headersForApp.set("x-yinyang-data-session", data.tokenHash);
       if (owner && path.startsWith("/api/owner-research")) headersForApp.set("Authorization", `Bearer ${env.OWNER_ANALYTICS_TOKEN}`);
+      // Never trust a browser to choose its own detail budget.
+      headersForApp.delete("x-yinyang-overview-only");
+      const mediaSubject = tester ? testerSubject(tester.id) : owner ? "owner" : null;
+      const audioRoute = path.startsWith("/api/listening-audio/") || path.startsWith("/music/shantae/");
+      const waveformRoute = path.startsWith("/api/listening-waveform/");
+      if ((audioRoute || waveformRoute) && !mediaSubject) return finish(json({error:"Sign in required."},401));
+      const bins = Number(url.searchParams.get("bins"));
+      if (waveformRoute && ["GET","HEAD"].includes(request.method) && Number.isInteger(bins)
+          && bins>2048 && bins<=524288 && await waveformOverviewOnly(env,mediaSubject)) {
+        headersForApp.set("x-yinyang-overview-only","1");
+      }
       const appRequest = new Request(request, { headers: headersForApp });
       // This cache is consulted only AFTER owner/tester validation. Cache only
       // aggregate rankings; never research records, music, HTML or auth responses.
@@ -487,8 +506,8 @@ const privateGate = {
           if (cached) { const hit=rankingResponse(cached, "HIT"); if(data?.setCookie) hit.headers.append("Set-Cookie",data.setCookie); return hit; }
         } catch { console.warn("ranking_cache_read_failed"); }
       }
-      const staticAsset = path.startsWith("/_next/static/") || path.startsWith("/music/shantae/") || path.startsWith("/wallpapers/") || peqdbAssetPaths.has(path);
-      const response = path.startsWith("/api/listening-audio/") ? await serveWorkerMedia(request, env)
+      const staticAsset = path.startsWith("/_next/static/") || path.startsWith("/wallpapers/") || peqdbAssetPaths.has(path);
+      const response = audioRoute ? await serveWorkerMedia(request, env, bytes => audioTransferGuard(env,mediaSubject,bytes))
         : staticAsset ? await env.ASSETS.fetch(request) : await app.fetch(appRequest, env, context);
       if (cacheRanking && response.status === 200 && rankingCache) {
         const cached = new Response(response.clone().body, { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=30" } });

@@ -10,7 +10,7 @@ const compiled = await build({
     contents: `
       export { GET } from "./site/app/api/headphone-catalog/route.ts";
       export * from "./site/lib/public-measurements.ts";
-      export { prepareSearchRows, searchRows } from "./site/lib/search.ts";
+      export { prepareSearchGroups, mergeSearchGroups, prepareSearchRows, searchRows } from "./site/lib/search.ts";
       export { env } from "cloudflare:workers";
     `,
     resolveDir: process.cwd(),
@@ -52,6 +52,7 @@ delete env.MAINTENANCE_MODE;
 
 const studioResponse = await GET(studioRequest);
 assert.equal(studioResponse.status, 200);
+assert.match(studioResponse.headers.get("Cache-Control"), /no-cache/);
 const studio = await studioResponse.json();
 assert.deepEqual(Object.keys(studio), ["graphVersion", "entries", "jaysSourceFiles"]);
 assert.equal(studio.graphVersion, "3145035286");
@@ -66,6 +67,22 @@ assert.ok(studio.entries.some(([type, source, model]) => studio.entries.some(([o
   type === otherType && model === otherModel && source !== otherSource)), "Keep same model from different contributors");
 const referenceFields = ([type, source, model, variant]) =>
   [model, source, variant, type === "ie" ? "In-ear" : "Over-ear", "peqdb"];
+const primary = lib.prepareSearchGroups(entries, catalogSearchFields);
+const secondary = lib.prepareSearchGroups(studio.entries, referenceFields);
+for (const query of ["", "HD 600", "Moondrop"]) {
+  const a = primary(query, () => true), b = secondary(query, () => true);
+  const combined = lib.mergeSearchGroups(a, b);
+  assert.equal(combined.length, a.flat().length + b.flat().length);
+  assert.deepEqual(combined.filter(Array.isArray), b.flat());
+  assert.deepEqual(combined.filter(row => !Array.isArray(row)), a.flat());
+  if (query === "Moondrop") {
+    for (const hit of combined.slice(0, 30)) assert.match(Array.isArray(hit) ? hit[2] : hit.name, /moondrop/i);
+  }
+  assert.ok(combined.slice(0, 6).some(Array.isArray));
+  assert.ok(combined.slice(0, 6).some(row => !Array.isArray(row)));
+}
+assert.deepEqual(lib.mergeSearchGroups([[], ["partial"]], [["exact"], ["other"]]), ["exact", "partial", "other"]);
+assert.deepEqual(lib.mergeSearchGroups([["offline"]], []), ["offline"]);
 const searchReferences = prepareSearchRows(studio.entries, referenceFields);
 for (const query of ["peqdb", "AKG EO-IG955", "Jay’s Audio 64 Audio U4S foam", "LCD-MX4", "no-matching-model-8d1ac"]) {
   const expected = searchRows(studio.entries, query, referenceFields);
@@ -115,6 +132,21 @@ const size = studio.entries.length * payload.length;
 const query = (row, version = graphVersion) => request(`?catalog=peqdb-studio&version=${version}&row=${row}`);
 assert.equal((await GET(query(index))).status, 503);
 let read;
+let storageAttempts = 0;
+env.STUDIO_GRAPHS = { head:async()=>{storageAttempts++;}, get:async()=>{storageAttempts++;} };
+for (const limiter of [undefined, {limit:async()=>({success:false})}, {limit:async()=>{throw Error("offline");}}]) {
+  env.MEDIA_LISTENER_LIMIT = limiter;
+  assert.equal((await (await GET(studioRequest)).json()).direct, undefined);
+  const response = await GET(query(index));
+  assert.equal(response.status, 429);
+  assert.equal(response.headers.get("Retry-After"), "60");
+}
+assert.equal(storageAttempts, 0);
+env.MEDIA_LISTENER_LIMIT = {limit:async()=>({success:true})};
+for (const head of [async () => null, async () => ({ size: size - 1 }), async () => { throw Error("offline"); }]) {
+  env.STUDIO_GRAPHS = { head };
+  assert.equal((await (await GET(studioRequest)).json()).direct, undefined);
+}
 env.STUDIO_GRAPHS = {
   head: async () => ({ size }),
   get: async (key, options) => {
@@ -161,8 +193,11 @@ try {
 
 for (const path of ["site/components/headphone-picker.tsx", "site/app/eq-compare/picker.tsx"]) {
   const source = readFileSync(path, "utf8");
-  assert.match(source, /searchRows\([^;]*catalogSearchFields\)/);
-  assert.match(source, /\{catalogSourceLabel\(row\)\}/);
+  assert.match(source, /prepareSearchGroups\([^;]*catalogSearchFields\)/);
+  assert.match(source, /<PeqdbStudioSearch groups=\{groups\}/);
   assert.match(source, /\{CATALOG_MEASUREMENT_NOTICE\}/);
 }
+const mixed = readFileSync("site/components/peqdb-studio-search.tsx", "utf8");
+assert.match(mixed, /catalogSourceLabel\(match\)/);
+assert.match(mixed, /catalogSourceLabel\(\{ source, catalogProvider: provider \}\)/);
 console.log(`PASS: ${entries.length} existing entries and ${studio.entries.length} distinct Studio references; maintenance gate, source credit, and synthetic mono/paired imports.`);

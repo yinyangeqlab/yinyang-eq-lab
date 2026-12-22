@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
-import { approvedMusicArtwork, recordingCover, recordingCoverSource } from "@/lib/music-artwork";
+import { approvedMusicArtwork, recordingCover, recordingCoverDetails } from "@/lib/music-artwork";
 import { musicDisplayTitle } from "@/lib/music-display";
 import {
   coverFileTypes, importCoverFolder, removePersonalCover, setPersonalCover, usePersonalCover,
@@ -9,12 +9,15 @@ import type { MusicCandidate } from "@/lib/music-catalog";
 
 export function RecordingCoverDetails({ track }: { track: MusicCandidate }) {
   const artwork = approvedMusicArtwork(track.url);
-  const release = recordingCoverSource(track.url);
+  const thumbnail = recordingCoverDetails(track.url);
   if (artwork) return <p className="library-artwork-credit">
     Artwork. <a href={artwork.source}>{artwork.title}</a> by {artwork.attribution} · <a href={artwork.licenseUrl}>{artwork.license}</a>. {artwork.changes}.
   </p>;
   return <>
-    {recordingCover(track.url) && <p className="library-artwork-credit">{release ? "Release artwork" : "Embedded artwork"} · <a href={release ?? track.url}>{track.artist}</a></p>}
+    {recordingCover(track.url) && <p className="library-artwork-credit">
+      {thumbnail?.source ? "Release" : "Recording"} · <a href={thumbnail?.source ?? track.sourceUrl ?? track.url}>{track.artist}</a>
+      {thumbnail?.credit && <> · {thumbnail.credit}</>}
+    </p>}
     <PersonalCoverPicker url={track.url} title={musicDisplayTitle(track.title, track.url)}/>
   </>;
 }
