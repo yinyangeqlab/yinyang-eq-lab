@@ -10,6 +10,9 @@ import type { ChannelMatch } from "@/lib/channel-balance";
 import { musicDisplayTitle } from "@/lib/music-display";
 import { removeSavedMeasurement } from "@/lib/saved-measurements";
 import { PeqdbStudioSearch } from "@/components/peqdb-studio-search";
+import { fitAutoEqAsync } from "@/lib/autoeq-client";
+import { PEQDB_STUDIO_METHODS, fitterNames, type PeqdbStudioMethod } from "@/lib/fitter-settings";
+import { comparisonBands, fitPeqdbForSavedEq, savedEqMeasurement } from "@/lib/peqdb-comparison";
 import { original, type Side, type Song } from "./audio";
 
 /** `saved` marks a measurement saved in this browser: only those can be edited or removed here. */
@@ -18,8 +21,9 @@ export type Loaded = { preset: EqPreset; eq?: LibraryEq };
 export type Picker = { kind: "headphones" | "song" } | { kind: "eq"; side: Side };
 let catalogCache: CatalogMeasurement[] | undefined;
 
-export default function ComparePicker({ picker, saved, devices, songs, onDevice, onRemoveDevice, onEq, onSong, onClose }: {
-  picker: Picker; saved: LibraryEq[]; devices: Device[]; songs: Song[];
+export default function ComparePicker({ picker, saved, other, devices, songs, onDevice, onRemoveDevice, onEq, onSong, onClose }: {
+  /** The saved EQ on the opposite side, which PEQdB can be compared with. */
+  picker: Picker; saved: LibraryEq[]; other?: LibraryEq; devices: Device[]; songs: Song[];
   onDevice: (value: Device) => void; onRemoveDevice: (value: Device) => void; onEq: (value: Loaded) => void; onSong: (value: Song) => void; onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -83,9 +87,24 @@ export default function ComparePicker({ picker, saved, devices, songs, onDevice,
     } catch (cause) { if (alive.current) setError(cause instanceof Error ? cause.message : "Couldn’t open this file."); }
     finally { if (alive.current) setBusy(false); }
   }
-  const options: { id: string; title: string; detail?: string; choose: () => void; device?: Device }[] = [];
+  const fitRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => fitRequest.current?.abort(), []);
+  const canFit = useMemo(() => picker.kind === "eq" && !!other?.target && !!savedEqMeasurement(other), [picker.kind, other]);
+  async function choosePeqdb(method: PeqdbStudioMethod) {
+    if (!other) return;
+    fitRequest.current?.abort(); const request = new AbortController(); fitRequest.current = request;
+    setError(""); setBusy(true);
+    try {
+      const eq = await fitPeqdbForSavedEq(other, method, fitAutoEqAsync, request.signal);
+      if (alive.current && !request.signal.aborted) onEq({ preset: savedEqToBlindPreset(eq), eq });
+    } catch (cause) { if (alive.current && !request.signal.aborted) setError(cause instanceof Error ? cause.message : "Couldn’t make a PEQdB fit."); }
+    finally { if (alive.current && fitRequest.current === request) setBusy(false); }
+  }
+  const options: { id: string; title: string; detail?: string; choose?: () => void; peqdb?: PeqdbStudioMethod; device?: Device }[] = [];
   if (picker.kind === "eq") {
     options.push({ id: "original", title: original.name, detail: "Bypass preset filters", choose: () => onEq({ preset: original }) });
+    if (other && canFit) for (const method of PEQDB_STUDIO_METHODS) options.push({ id: method, title: fitterNames[method],
+      detail: `Made for ${other.headphone || "your headphones"} → ${other.target!.name} · ${comparisonBands(other)} bands`, peqdb: method });
     for (const eq of saved) options.push({ id: eq.id, title: eq.name, detail: eq.headphone || eq.source, choose: () => {
       try { onEq({ preset: savedEqToBlindPreset(eq), eq }); } catch (cause) { setError(cause instanceof Error ? cause.message : "Couldn’t load this EQ."); }
     } });
@@ -108,12 +127,13 @@ export default function ComparePicker({ picker, saved, devices, songs, onDevice,
     {picker.kind !== "headphones" && <label className="quick-file"><FileUp size={17}/>{picker.kind === "eq" ? "Open EQ settings TXT" : "Open local audio"}<input disabled={busy} type="file" accept={picker.kind === "eq" ? ".txt,text/plain" : "audio/*,.flac,.wav,.mp3,.aac,.m4a,.ogg"} onChange={event => { void upload(event.target.files?.[0]); event.target.value = ""; }}/></label>}
     {error && <p role="alert">{error}</p>}
     {busy && <p role="status">Loading…</p>}
+    {picker.kind === "eq" && !canFit && saved.length > 0 && <p>{other ? "PEQdB needs the headphone measurement and target saved with the other EQ." : "To compare with PEQdB, load your saved AutoEQ or personalized EQ on the other side first."}</p>}
     <div className="quick-options">
       {filtered.slice(0,limit).map(row => row.device?.saved ? <div className="quick-option-row" key={row.id}>
         <button type="button" disabled={busy} onClick={row.choose}><strong>{row.title}</strong><small>{row.detail}</small></button>
         <a className="quick-option-action" href="/shootout?tab=measurements" aria-label={`Edit ${row.title}`} title="Edit in Headphones"><Pencil size={16} aria-hidden="true"/></a>
         <button type="button" className="quick-option-action" disabled={busy} aria-label={`Remove ${row.title}`} title="Remove" onClick={() => setRemoving(row.device!)}><X size={17} aria-hidden="true"/></button>
-      </div> : <button type="button" disabled={busy} key={row.id} onClick={row.choose}><strong>{row.title}</strong><small>{row.detail}</small></button>)}
+      </div> : <button type="button" disabled={busy} key={row.id} onClick={() => row.peqdb ? void choosePeqdb(row.peqdb) : row.choose?.()}><strong>{row.title}</strong><small>{row.detail}</small></button>)}
       {picker.kind === "headphones" && query.trim() && <button type="button" disabled={busy} onClick={() => onDevice({ id: "named-" + query.trim(), name: query.trim() })}><strong>Use “{query.trim()}”</strong><small>Preset filters only</small></button>}
       {picker.kind === "headphones" && (catalog.length > 0 || !!query.trim()) && <details className="measurement-about">
         <summary>About measurements</summary>

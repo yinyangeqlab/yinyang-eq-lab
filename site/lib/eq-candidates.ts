@@ -1,5 +1,6 @@
 import { createAutoEqService, fitAutoEqAsync } from "./autoeq-client";
 import { collectEqCandidates } from "./eq-candidate-core";
+import { WEB_FIT_METHODS } from "./fitter-settings";
 import type { Point } from "./curves";
 import type { HeadphoneMeasurement } from "./measurement";
 
@@ -14,5 +15,5 @@ function parallelFit() {
 }
 
 export function generateEqCandidates(raw: Point[], target: Point[], signal: AbortSignal, onProgress?: (count: number) => void, headphoneType?: HeadphoneMeasurement["type"]) {
-  return collectEqCandidates(fitAutoEqAsync, raw, target, signal, onProgress, headphoneType, true, parallelFit());
+  return collectEqCandidates(fitAutoEqAsync, raw, target, signal, onProgress, headphoneType, true, parallelFit(), WEB_FIT_METHODS);
 }

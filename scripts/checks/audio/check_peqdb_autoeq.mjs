@@ -73,6 +73,47 @@ for (const fixture of fixtures) {
   for (let i = 0; i < fit.filters.length; i++) assert.ok(Math.abs(parsed.filters[i].q - fit.filters[i].q) < 1e-6);
   measurements.push({ name: fixture.name, peqdbRms: fit.rms, legacyRms: legacy.rms, fitMs: result.fitMs });
 }
+// PEQdB Standard and Precise must be PEQdB's published configurations, called exactly as its own wrapper calls them.
+{
+  const { createFitRunner } = await import(load('site/lib/autoeq-runner.ts'));
+  const { collectEqCandidates } = await import(load('site/lib/eq-candidate-core.ts'));
+  const { comparisonBands, peqdbCounterparts, fitPeqdbForSavedEq } = await import(load('site/lib/peqdb-comparison.ts'));
+  const { fitGrid } = await import(load('site/lib/peqdb-engine.ts'));
+  const run = createFitRunner(async () => engine);
+  // An uneven response with an overall level difference, which PEQdB removes before fitting.
+  const raw = fitGrid.map(hz => [hz, 70 + 4 * Math.sin(2 * Math.log(hz)) + 3 * Math.exp(-(((Math.log2(hz / 8000)) * 6) ** 2))]);
+  const target = [[20, 6], [120, 2], [1000, 0], [3000, 8], [20000, -6]];
+  const base = { raw, targets: [target], kind: 'export', sampleRate: 48000 };
+  for (const kind of ['export', 'shootout']) for (const headphoneType of ['ie', 'oe']) for (const bands of [10, 20]) for (const [method, smooth] of [['peqdb-standard', headphoneType], ['peqdb-precise', 'none']]) {
+    const { results: [fit] } = await run({ ...base, kind, method, bands, headphoneType });
+    assert.equal(fit.engine, 'peqdb'); assert.equal(fit.fallbackReason, undefined); assert.equal(fit.smoothing, smooth);
+    assert.deepEqual(fit.filters, engine.fit(raw, target, smooth, bands, 3000, 48000, true).filters, `${method} matches PEQdB's ${smooth} configuration`);
+    assert.equal(fit.engineVersion, `${core.PEQDB_VERSION}:${method}${smooth === 'none' ? '' : `-${smooth}`}-v1`);
+    // A different overall level is the same fitting problem and the same score.
+    const louder = (await run({ ...base, kind, method, bands, headphoneType, targets: [target.map(([hz, db]) => [hz, db + 16])] })).results[0];
+    assert.ok(Math.abs(louder.rms - fit.rms) < .1, 'The free overall level is not scored as a fit error');
+  }
+  assert.notDeepEqual((await run({ ...base, method: 'peqdb-standard', bands: 10, headphoneType: 'ie' })).results[0].filters,
+    (await run({ ...base, method: 'peqdb-standard', bands: 10, headphoneType: 'oe' })).results[0].filters, 'Standard uses the smoothing for the headphone type');
+  const requests = [];
+  const website = await collectEqCandidates(async request => { requests.push(request); return (await run(request)).results; }, raw, target, new AbortController().signal, undefined, 'oe', true, undefined, fitters.WEB_FIT_METHODS);
+  assert.equal(website.length, fitters.WEB_FIT_CANDIDATE_COUNT); assert.equal(website.length, 20, 'A full set still fits one listening comparison');
+  assert.ok(requests.filter(r => r.method === 'peqdb-standard').every(r => r.headphoneType === 'oe'));
+  const chosen = website.find(fit => fit.method === 'joint' && fit.bands === 15);
+  assert.deepEqual(peqdbCounterparts(chosen, website).map(fit => [fit.method, fit.bands]), [['peqdb-standard', 15], ['peqdb-precise', 15]]);
+  assert.deepEqual(peqdbCounterparts(chosen, website.map(fit => ({ ...fit, engine: 'legacy' }))), [], 'A fallback is never offered as PEQdB');
+  // Saved AutoEQ and personalized EQs are compared with a PEQdB fit of their own headphones and target.
+  const measurement = { id: 'm', name: 'Synthetic', device: 'Synthetic', type: 'oe', rig: 'Synthetic', points: raw };
+  const rows = [measurement]; globalThis.localStorage = { getItem: () => JSON.stringify(rows) };
+  const saved = { id: 'eq', name: 'Mine', source: 'Guided personal EQ', filters: Array.from({ length: 12 }, () => ({ hz: 100, gain: 1, q: 1 })), preamp: -3, measurementId: 'm', headphone: 'Synthetic', target: { name: 'Mine', points: target } };
+  assert.equal(comparisonBands(saved), 15); assert.equal(comparisonBands({ ...saved, fitter: { method: 'joint', bands: 20 } }), 20);
+  const fitted = await fitPeqdbForSavedEq(saved, 'peqdb-standard', async request => (await run(request)).results);
+  assert.equal(fitted.filters.length, 15); assert.equal(fitted.name, 'PEQdB Standard · Mine'); assert.match(fitted.engineVersion, /peqdb-standard-oe-v1$/);
+  await assert.rejects(fitPeqdbForSavedEq(saved, 'peqdb-precise', async request => core.legacyBatch({ ...request, method: undefined }, 'test')), /engine couldn’t run/);
+  await assert.rejects(fitPeqdbForSavedEq({ ...saved, target: undefined }, 'peqdb-precise', async () => []), /needs its headphone measurement and target/);
+  rows.length = 0; await assert.rejects(fitPeqdbForSavedEq(saved, 'peqdb-precise', async () => []), /needs its headphone measurement/);
+  delete globalThis.localStorage;
+}
 // Execute the actual export endpoint with disposable ownership/database adapters.
 const routeModule = { exports: {} }, inserts = [];
 const routeJs = ts.transpileModule(readFileSync('site/app/api/preference-exports/route.ts', 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;
@@ -94,6 +135,11 @@ assert.equal(inserts.length, 1, 'Invalid exports must not write');
 assert.equal((await post({ ...exportBody, variant: { ...exportVariant, method: 'peqdb-smoothed' } })).status, 201);
 assert.equal((await post({ ...exportBody, variant: { ...exportVariant, method: 'peqdb-smoothed', priority: 'smooth' } })).status, 400);
 assert.equal(inserts.length, 2, 'Only a valid smoothed EQ export adds a row');
+for (const method of fitters.PEQDB_STUDIO_METHODS) {
+  assert.equal((await post({ ...exportBody, variant: { ...exportVariant, method } })).status, 201);
+  assert.equal((await post({ ...exportBody, variant: { ...exportVariant, method, priority: 'smooth' } })).status, 400);
+  inserts.pop();
+}
 assert.equal((await post({ ...exportBody, targetId: 'linked-fixture' })).status, 400);
 assert.equal(inserts.length, 2, 'Source curve export cannot upload the curve to research');
 

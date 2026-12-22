@@ -17,9 +17,11 @@ import "./generated-eq-comparison.css";
 
 const emptyEvidence = (): ListeningEvidence => ({ heard: [0, 0], start: 0, seconds: 0 });
 export type GeneratedEqContext = { headphones: string; target: string };
+type QuickText = { title: string; labels: [string, string]; actions?: [string, string] };
+const lowerBoostText: QuickText = { title: "Target match and lower boost", labels: ["Target match", "Lower boost"], actions: ["Select target match", "Select lower boost"] };
 type ComparisonSong = EqSong & { recordingId: string };
 
-export default function GeneratedEqComparison({ variants, signature, context, sharedMatch, onClose, onChoose, quick = false }: { variants: FinalizedVariant[]; signature: string; context: GeneratedEqContext; sharedMatch?: ChannelMatch; quick?: boolean; onClose: () => void; onChoose: (fit: FinalizedVariant) => void }) {
+export default function GeneratedEqComparison({ variants, signature, context, sharedMatch, onClose, onChoose, quick = false, quickText = lowerBoostText }: { variants: FinalizedVariant[]; signature: string; context: GeneratedEqContext; sharedMatch?: ChannelMatch; quick?: boolean; quickText?: QuickText; onClose: () => void; onChoose: (fit: FinalizedVariant) => void }) {
   const dialog = useRef<HTMLDialogElement>(null), audio = useRef<AudioContext | null>(null), sourceCache = useRef<{ id: string; buffer: AudioBuffer } | null>(null), active = useRef<GeneratedComparison | null>(null);
   const [sessionContext, setSessionContext] = useState<AudioContext | undefined>();
   const [selected, setSelected] = useState(() => variants.map((_, i) => i));
@@ -125,10 +127,10 @@ export default function GeneratedEqComparison({ variants, signature, context, sh
     key={`${session?.run.choices.length ?? 0}:${pair?.join(":") ?? "quick"}:${song.id}`}
     song={song} presets={presets} match freeListening context={sessionContext} sourceCache={sourceCache}
     sharedMatch={sharedMatch} initialVolume={volume} onVolumeChange={setVolume} onEvidence={setEvidence}
-    sideLabels={quick ? ["Target match", "Lower boost"] : undefined}
+    sideLabels={quick ? quickText.labels : undefined}
   />;
   return createPortal(<dialog ref={dialog} className="generated-eq-dialog eq-compare" aria-labelledby="generated-eq-title" onCancel={event => { event.preventDefault(); onClose(); }}>
-    <header className="generated-eq-header"><div><p className="eq-eyebrow">{quick ? "EQ listening preview" : "Generated results comparison"}</p><h2 id="generated-eq-title" tabIndex={-1}>{quick ? "Target match and lower boost" : `Compare ${session?.selected.length ?? selected.length} generated EQ results`}</h2></div><button type="button" onClick={onClose}>Close comparison</button></header>
+    <header className="generated-eq-header"><div><p className="eq-eyebrow">{quick ? "EQ listening preview" : "Generated results comparison"}</p><h2 id="generated-eq-title" tabIndex={-1}>{quick ? quickText.title : `Compare ${session?.selected.length ?? selected.length} generated EQ results`}</h2></div><button type="button" onClick={onClose}>Close comparison</button></header>
     <p className="generated-eq-scope"><strong>{context.headphones}</strong> → <strong>{context.target}</strong></p>
     {!quick && <p>This compares the selected results from this generation only, for these headphones and this target. Your listening result describes preference within this compared set.</p>}
     <p className="eq-privacy">{quick ? "Local audio stays on this device." : "Progress stays in this browser, outside research, public rankings and Account Sync. Local audio stays on this device. Choose it again to resume after closing."} {sharedMatch ? "The same channel correction is used for every result." : "Channel correction is off for every result."} Dynamics are off.</p>
@@ -136,8 +138,7 @@ export default function GeneratedEqComparison({ variants, signature, context, sh
       {musicPicker}
       {listener}
       {song && <div className="eq-actions">
-        <button type="button" disabled={!eligible} onClick={() => onChoose(variants[0])}>Select target match</button>
-        <button type="button" disabled={!eligible} onClick={() => onChoose(variants[1])}>Select lower boost</button>
+        {([0, 1] as const).map(side => <button type="button" key={side} disabled={!eligible} onClick={() => onChoose(variants[side])}>{quickText.actions?.[side] ?? `Use ${quickText.labels[side]}`}</button>)}
       </div>}
     </>}
     {!quick && !session && <section className="eq-card"><h3>EQ results to include</h3><p>Select at least two results. Names, graphs and recommendation badges will be hidden during listening. Each included result gets at least two comparisons before the leading results are checked on different recordings.</p><div className="eq-actions"><button type="button" onClick={() => setSelected(variants.map((_, i) => i))}>Include all results</button><button type="button" onClick={() => setSelected([])}>Clear selection</button></div><fieldset className="generated-eq-selection"><legend>Select generated results</legend>{variants.map((fit, i) => <label className="eq-check" key={i}><input type="checkbox" checked={selected.includes(i)} onChange={event => setSelected(rows => event.target.checked ? [...rows, i].sort((a, b) => a - b) : rows.filter(n => n !== i))}/><span>{fitterLabel(fit)}{fit.fallbackReason ? " · fallback" : ""}</span></label>)}</fieldset>{saved && <p>A saved comparison of {saved.selected.length} results is available for this exact generated set.</p>}<div className="eq-actions">{saved && <button type="button" disabled={!loaded} onClick={() => start(true)}>{saved.revealed ? "View saved comparison results" : `Resume comparison of ${saved.selected.length} results`}</button>}<button type="button" className="eq-primary" disabled={!loaded || selected.length < 2 || selected.length > 20} onClick={() => saved ? setConfirmNew(true) : start()}>Hide names &amp; compare {selected.length} selected results</button></div>{confirmNew && <div role="group" aria-label="Replace saved comparison"><p>Start a new comparison for this generated set? This replaces its saved comparison progress. Open the saved results and download them first if you want to keep them.</p><button type="button" onClick={() => start()}>Start new comparison</button><button type="button" onClick={() => setConfirmNew(false)}>Keep saved comparison</button></div>}</section>}

@@ -1,4 +1,4 @@
-import { FIT_BANDS, jointFitterVersion, validFitter, isPeqdbMethod, type FitBands, type FitterMethod } from "./fitter-settings";
+import { FIT_BANDS, jointFitterVersion, validFitter, isPeqdbMethod, isPeqdbStudioMethod, type FitBands, type FitterMethod } from "./fitter-settings";
 import { fitAutoEq, autoEqReferenceOffset, response, type PeqFilter } from './autoeq';
 import { finalizeVariant, peakBoost } from './preference-finalize';
 import { at, fitGrid, validatePoints, type SmoothMode } from './peqdb-engine';
@@ -24,7 +24,13 @@ export function correction(raw: Point[], target: Point[], kind: AutoEqRequest['k
 }
 
 export const fitSmoothing = (request: AutoEqRequest): SmoothMode =>
-  request.method === 'peqdb-smoothed' ? request.headphoneType ?? 'ie' : 'none';
+  request.method === 'peqdb-smoothed' || request.method === 'peqdb-standard' ? request.headphoneType ?? 'ie' : 'none';
+
+const peqdbConfiguration = (request: AutoEqRequest) => {
+  const smoothing = fitSmoothing(request);
+  if (isPeqdbStudioMethod(request.method)) return `${request.method}${smoothing === 'none' ? '' : `-${smoothing}`}-v1`;
+  return `${smoothing === 'none' ? 'unsmoothed' : `smoothed-${smoothing}`}-fixed-reference-v1`;
+};
 
 export function describeFit(request: AutoEqRequest, target: Point[], filters: PeqFilter[], engine: AutoEqFit['engine'], fallbackReason?: string): AutoEqFit {
   if (filters.length < 1 || filters.length > request.bands || filters.some(f => !['PK', 'LSC', 'HSC'].includes(f.type ?? 'PK') || ![f.hz, f.gain, f.q].every(Number.isFinite) || f.hz < 20 || f.hz >= request.sampleRate / 2 || Math.abs(f.gain) > 24 || f.q < .1 || f.q > 20)) throw Error('The EQ engine returned invalid filters.');
@@ -35,11 +41,12 @@ export function describeFit(request: AutoEqRequest, target: Point[], filters: Pe
     peak = Math.max(peak, filters.reduce((sum, filter) => sum + response(hz, filter, request.sampleRate), 0));
   }
   const residual = desired.map(([hz, db]) => db - filters.reduce((s, f) => s + response(hz, f, request.sampleRate), 0));
-  const offset = engine === 'joint' ? residual.reduce((sum, value) => sum + value, 0) / residual.length : 0;
+  // These fitters leave the overall level free, so a constant offset is not a fit error.
+  const offset = engine === 'joint' || engine === 'peqdb' && isPeqdbStudioMethod(request.method) ? residual.reduce((sum, value) => sum + value, 0) / residual.length : 0;
   const rms = Math.sqrt(residual.reduce((sum, value) => sum + (value - offset) ** 2, 0) / desired.length);
   if (![peak, rms].every(Number.isFinite)) throw Error('The EQ engine returned an invalid response.');
   return { filters, peakBoost: peak, preamp: -Math.ceil((Math.max(0, peak) + (request.kind === 'shootout' ? 1 : .5)) * 10) / 10,
-    rms, engine, ...(request.method ? { method: request.method, bands: request.bands } : {}), engineVersion: engine === 'joint' ? jointFitterVersion(request.bands) : engine === 'peqdb' ? `${PEQDB_VERSION}:${request.method === 'peqdb-smoothed' ? `smoothed-${fitSmoothing(request)}` : 'unsmoothed'}-fixed-reference-v1` : request.method && !isPeqdbMethod(request.method) ? `yinyang-${request.method}-${request.legacyPriority ?? 'close'}@listening-fitter-v1` : `yinyang-${request.kind === 'shootout' ? 'shootout' : `precise-${request.legacyPriority ?? 'close'}`}@update124;metrics=autoeq-fit-v1`, sampleRate: request.sampleRate,
+    rms, engine, ...(request.method ? { method: request.method, bands: request.bands } : {}), engineVersion: engine === 'joint' ? jointFitterVersion(request.bands) : engine === 'peqdb' ? `${PEQDB_VERSION}:${peqdbConfiguration(request)}` : request.method && !isPeqdbMethod(request.method) ? `yinyang-${request.method}-${request.legacyPriority ?? 'close'}@listening-fitter-v1` : `yinyang-${request.kind === 'shootout' ? 'shootout' : `precise-${request.legacyPriority ?? 'close'}`}@update124;metrics=autoeq-fit-v1`, sampleRate: request.sampleRate,
     smoothing: engine === 'joint' ? 'none' : engine === 'peqdb' ? fitSmoothing(request) : 'legacy', ...(fallbackReason ? { fallbackReason } : {}) };
 }
 

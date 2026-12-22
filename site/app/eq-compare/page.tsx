@@ -341,7 +341,7 @@ export default function EqCompare() {
     {mismatch && <p role="status" className="quick-note">A loaded EQ was saved for a different headphone. You’re hearing its original filters on {device.name}.</p>}
     {error && <p role="alert" className="quick-error">{error}</p>}
     {picker?.kind === "song" && <SongPicker songs={songs} own={ownMusic.own} song={song} onAdd={ownMusic.add} onSong={chooseSong} onClose={() => setPicker(null)}/>}
-    {picker && picker.kind !== "song" && <ComparePicker picker={picker} devices={devices} saved={saved} songs={lastLocal ? [lastLocal, ...songs] : songs} onClose={() => setPicker(null)} onSong={chooseSong}
+    {picker && picker.kind !== "song" && <ComparePicker picker={picker} other={picker.kind === "eq" ? slots[1 - order[picker.side]]?.eq : undefined} devices={devices} saved={saved} songs={lastLocal ? [lastLocal, ...songs] : songs} onClose={() => setPicker(null)} onSong={chooseSong}
       onEq={value => { if (picker.kind === "eq") choosePreset(picker.side, value); }}
       onDevice={next => { newSession(); setDevice(next); setUseCorrection(true); setPicker(null); }}
       onRemoveDevice={removed => { setDevices(current => current.filter(row => row.id !== removed.id)); if (device?.id === removed.id) { newSession(); setDevice(null); } }}/>}

@@ -1,14 +1,18 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "a37ca7c00efb17796ce442837499874fea2a1c17",
+  "baseRevision": "9525eee40255706e3a74204c8a0428837c0eb9e8",
   "recordedLiveUpdate": 281,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
     "node": "26.12.0",
     "npm": "npm@12.2.1"
   },
-  "reviewedUntrackedFiles": [],
+  "reviewedUntrackedFiles": [
+    "site/components/peqdb-comparison.css",
+    "site/components/peqdb-comparison.tsx",
+    "site/lib/peqdb-comparison.ts"
+  ],
   "files": [
     {
       "path": ".gitignore",
@@ -87,7 +91,7 @@
     },
     {
       "path": "docs/PEQDB_AUTOEQ.md",
-      "sha256": "084fdf370d9840cdb40f735fce0bba072e19f4d2e2671ca687d22d14b155f654",
+      "sha256": "f77772ccf68a08de321bf8d0ed854c71e80e7acd43e9b689f7e7a59dfca4bde2",
       "executable": false
     },
     {
@@ -7012,7 +7016,7 @@
     },
     {
       "path": "scripts/checks/application/check_tuning_unified.mjs",
-      "sha256": "9760169de2470acc74d48c63ccf2a4021072fb9c0511d35e1915666753b9bae9",
+      "sha256": "4b93ecfa80c33e4891684708d4e093956a24ccb26096c99b15decbebfdd09cd2",
       "executable": false
     },
     {
@@ -7132,7 +7136,7 @@
     },
     {
       "path": "scripts/checks/audio/check_peqdb_autoeq.mjs",
-      "sha256": "ae4ab8988a97f2ccb8b553fc202024f6396e5fa73de759d7f9b6476874c2479b",
+      "sha256": "4e03e002f9c940e6d25e22cd7992a6b665806f564dfb05d79fa3177f9cc9fcc3",
       "executable": false
     },
     {
@@ -7152,7 +7156,7 @@
     },
     {
       "path": "scripts/checks/audio/check_platform_eq_export.mjs",
-      "sha256": "0fdc40bb03a1c0b12c6fdcc360d2d65b00320df6b07fdecc5b76c791d1dea1fa",
+      "sha256": "5ce5e9ecd7b4836d852f9d8d71b47ce464f021c8a6d79d868de5aa9fac552378",
       "executable": false
     },
     {
@@ -8372,12 +8376,12 @@
     },
     {
       "path": "site/app/eq-compare/page.tsx",
-      "sha256": "57060e50cd63756a24658a6f05f90218f23ebb3bef4137c94126463c9d683c1a",
+      "sha256": "8ac16bca9cff6050f553e0ffdcdb2f68474587c0e5faf484522760146dba2325",
       "executable": false
     },
     {
       "path": "site/app/eq-compare/picker.tsx",
-      "sha256": "df489adfc77187095aa2f34c66985564d1ccfd8092091ea10e712f5787e4c927",
+      "sha256": "aba9c138f18205bcd27f83e7719b909e90fa145710b5144347866970b59a5c3b",
       "executable": false
     },
     {
@@ -8592,12 +8596,12 @@
     },
     {
       "path": "site/app/preference-tuning/editor.tsx",
-      "sha256": "dc31aab11aae2e99b1ec1234fef8beba5d5b450335ae9e56efc1aee99708499a",
+      "sha256": "3beebc1573c7bcc45be9e311c674a82a144ef2174c6dd0cfa5651f3e0b96ecef",
       "executable": false
     },
     {
       "path": "site/app/preference-tuning/guide.tsx",
-      "sha256": "7932416a8c47c8daf1993c073e9b6c18967f4bb5ed05a6bb4d9c98be6b726550",
+      "sha256": "b231762bd11bfe159936801e82b488eeff34403e4b546d9b6dde8cee64acd178",
       "executable": false
     },
     {
@@ -8657,7 +8661,7 @@
     },
     {
       "path": "site/app/preference-tuning/quick-autoeq.tsx",
-      "sha256": "01cf5b36aab205b25a6c32af2a90f43c785a742e6112b479d4f1d395b5b20c3a",
+      "sha256": "4c34e2aa7d0d24986bd9b21ce28320995eee5912b0b8caef6e2e4c6eb0b61342",
       "executable": false
     },
     {
@@ -9202,7 +9206,7 @@
     },
     {
       "path": "site/components/eq-candidate-results.tsx",
-      "sha256": "a18e40bfe773f68910b8e630edc0689d8149df3dcc58f64d1185f022816387ec",
+      "sha256": "ff1de0c5a5fcb0167f5b8bf8835ae67bb1c263dff3d85f9d26a0a09d703ca80b",
       "executable": false
     },
     {
@@ -9232,7 +9236,7 @@
     },
     {
       "path": "site/components/eq-fitting-guide.tsx",
-      "sha256": "528a87d5e51c02c98c32092e8b6fd950a8a00245abb005caf03e97759bd8b55f",
+      "sha256": "e84f038424ef7b142b8a30a1baf4ab5037efc168ba402ac52b4daab70ee48fb8",
       "executable": false
     },
     {
@@ -9312,7 +9316,7 @@
     },
     {
       "path": "site/components/fitter-controls.tsx",
-      "sha256": "53cdc26f09701e7cb3af49d0950249a57c87bc7978ef015234c0e045d386b52f",
+      "sha256": "16da814b8d5283f90f537624791a648b2fb795b5b2b6885d4ac1a92eced707c5",
       "executable": false
     },
     {
@@ -9322,7 +9326,7 @@
     },
     {
       "path": "site/components/generated-eq-comparison.tsx",
-      "sha256": "37964d3da0e3275e2ec2b3fa635095a1f87fc632568c79b6099a10ba18b9af27",
+      "sha256": "dd076b3d350b103b5747549bc9fd8a834086c2db46c5538291686f5152a96e26",
       "executable": false
     },
     {
@@ -9553,6 +9557,16 @@
     {
       "path": "site/components/passage-time-editor.tsx",
       "sha256": "913b14873151edb2b46fbd62c3737a775d6a93c357ff04648c07a22eaefa31d4",
+      "executable": false
+    },
+    {
+      "path": "site/components/peqdb-comparison.css",
+      "sha256": "a9ef320c2c480676226e850f396af32518db01e3cf06d347705f614d8fda26cd",
+      "executable": false
+    },
+    {
+      "path": "site/components/peqdb-comparison.tsx",
+      "sha256": "a75810cf2c4b910ff851e347ccc1bc9c38d78bc601487712b5d473039b00c940",
       "executable": false
     },
     {
@@ -11087,12 +11101,12 @@
     },
     {
       "path": "site/lib/autoeq-fit.ts",
-      "sha256": "914609fd52b2dc973bc8cb854fa028524321ae017fade53b36d3633adca90a62",
+      "sha256": "657ddd1d1b33b1b208f0eb0a87efc2237c8d8bde0a12524e65bd7620d51ed5df",
       "executable": false
     },
     {
       "path": "site/lib/autoeq-runner.ts",
-      "sha256": "ed74d1dadba8e6f031134f3ff3155b7b0a374ab394d5dce493cb284d401e50da",
+      "sha256": "f784ce31e3187c62423310381cde97fb4a5140d44ef78022010997f79ea140a6",
       "executable": false
     },
     {
@@ -11362,12 +11376,12 @@
     },
     {
       "path": "site/lib/eq-candidate-core.ts",
-      "sha256": "c3986b94adfac141c74feebce3f13d657ad6bc2ca706ee4468dc080654d5df91",
+      "sha256": "14fce0a84158b746b93c30f5557c3d791f3a90b3975bbfb5e24836daa7c6648a",
       "executable": false
     },
     {
       "path": "site/lib/eq-candidates.ts",
-      "sha256": "717d34419e68c12d727712697db4086757c31a3cbd505e17a4c6dd5ebeb9ddc5",
+      "sha256": "d83218a24064f1b0d880e0cfba3e41491f8649f89f032fcbc51f1a129680cbc1",
       "executable": false
     },
     {
@@ -11407,7 +11421,7 @@
     },
     {
       "path": "site/lib/fitter-settings.ts",
-      "sha256": "b3c3b455f3ade7ae355317957b899e13436d16676cab6389abab14e9f04a03bf",
+      "sha256": "21f1bca411ee32e1a3cf1659d9d2761b48e3ecef4844de9036a9dd2e22195ab3",
       "executable": false
     },
     {
@@ -11616,6 +11630,11 @@
       "executable": false
     },
     {
+      "path": "site/lib/peqdb-comparison.ts",
+      "sha256": "eb64a18e16944fcb0c27f9194a28fc52874a9cdb212526a89314a912155481f3",
+      "executable": false
+    },
+    {
       "path": "site/lib/peqdb-engine.ts",
       "sha256": "bf8938a998030c1fc523419e2f62d6cabe9db1dc31ab25b87f20df8258fcca33",
       "executable": false
@@ -11762,7 +11781,7 @@
     },
     {
       "path": "site/lib/release-history.ts",
-      "sha256": "e1679d5dc4829b827c3d6fa1af1d18457dbed59138af8ad519df8467bcb3cefb",
+      "sha256": "9196e8fc0459b0c3969bfc7660124acfdeb43ce5d2d79bfdcd8f6fce957b8523",
       "executable": false
     },
     {
@@ -11852,7 +11871,7 @@
     },
     {
       "path": "site/lib/site-help-guide.ts",
-      "sha256": "e2e85828eb9d0512a63fe66fd3fc0921a41dd6d39d2bbc4bbccb50817a468708",
+      "sha256": "b83cd81ec64dbfac01a798a46022548ea77b2235fa99eaae01f0fb25c24321fc",
       "executable": false
     },
     {

@@ -819,6 +819,9 @@ const update277Changes = [
 ] as const;
 
 export const candidateChanges = [
+  "Quick AutoEQ, Advanced tuning and shootout results now include PEQdB Standard and PEQdB Precise. They run PEQdB’s open-source fitter with its own published settings.",
+  "Listen to your AutoEQ against PEQdB from your results. In Compare EQs, load a saved AutoEQ or personalized EQ, then choose a PEQdB fit for the other side.",
+  "Shootout EQ results score every fit at its best overall level, so a level difference no longer counts as a mismatch.",
   "Research rankings load faster when filters share the same votes. Scores, ties and uncertainty ranges use the same rules as before.",
 ] as const;
 

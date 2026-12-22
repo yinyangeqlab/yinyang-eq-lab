@@ -2,10 +2,10 @@ import type { Point } from "./curves";
 import type { HeadphoneMeasurement } from "./measurement";
 import type { FinalizedVariant } from "./preference-finalize";
 import { exportFitRms } from "./preference-finalize";
-import { FIT_BANDS, FIT_METHODS, JOINT_FITTER } from "./fitter-settings";
-export async function collectEqCandidates(fitAutoEqAsync: typeof import("./autoeq-client").fitAutoEqAsync, raw: Point[], target: Point[], signal: AbortSignal, onProgress: (count: number) => void = () => {}, headphoneType?: HeadphoneMeasurement["type"], tuning = false, helper?: typeof fitAutoEqAsync) {
+import { FIT_BANDS, FIT_METHODS, JOINT_FITTER, type FitterMethod } from "./fitter-settings";
+export async function collectEqCandidates(fitAutoEqAsync: typeof import("./autoeq-client").fitAutoEqAsync, raw: Point[], target: Point[], signal: AbortSignal, onProgress: (count: number) => void = () => {}, headphoneType?: HeadphoneMeasurement["type"], tuning = false, helper?: typeof fitAutoEqAsync, methods: readonly FitterMethod[] = FIT_METHODS) {
   const candidates: FinalizedVariant[] = [];
-  const settings = FIT_METHODS.flatMap(method => FIT_BANDS.map(bands => ({ method, bands })));
+  const settings = methods.flatMap(method => FIT_BANDS.map(bands => ({ method, bands })));
   const otherJointFits = FIT_BANDS.filter(bands => bands !== JOINT_FITTER.bands).map(bands => ({ ...JOINT_FITTER, bands }));
   const requested = tuning ? [JOINT_FITTER, ...otherJointFits, ...settings] : settings;
   // Keep the original order for ties and exports, independent of completion time.
@@ -24,7 +24,7 @@ export async function collectEqCandidates(fitAutoEqAsync: typeof import("./autoe
         if (controller.signal.aborted) throw new DOMException("EQ calculation cancelled.", "AbortError");
         try {
           const request = { raw, targets: [target], kind: "export" as const, method, bands,
-            headphoneType: method === "peqdb-smoothed" ? headphoneType : undefined, sampleRate: 48000 };
+            headphoneType: method === "peqdb-smoothed" || method === "peqdb-standard" ? headphoneType : undefined, sampleRate: 48000 };
           const [fit] = await run(request, controller.signal).catch(error => {
             // Worker quotas should only cost speed, never the 30-band option.
             if (!lane || controller.signal.aborted) throw error;

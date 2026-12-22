@@ -22,6 +22,14 @@ Loudness-only gain reductions and protected Library changes ramp over 5 ms; imme
 
 PEQdB receives a correction normalized to the app's existing reference: mean 250–2500 Hz for playback comparisons, 1 kHz for exports. The application disables both adaptive smoothing and the optimizer's free overall-gain parameter. PEQdB's upstream top-octave rolloff remains. This explicit `unsmoothed-fixed-reference-v1` configuration differs from the earlier experimental benchmark's free-gain configuration. Do not mix their RMS values. Playback metadata records actual engine, configuration/version, sample rate, band count, RMS and preamp; the listening-run endpoint preserves these technical fields. Old records without those fields remain historical and are not relabeled.
 
+## PEQdB Standard and Precise
+
+`peqdb-standard` and `peqdb-precise` reproduce `CONFIGS.STANDARD` and `CONFIGS.PRECISE` from upstream `example/autoeq.js`: the original curves on the 384-point grid, one low shelf, one high shelf and peaks, 20 Hz–16 kHz, ±16 dB, shelf Q 0.4–3, peak Q 0.4–4, 3,000 steps, mean removal and a free overall level. Standard applies the in-ear or over-ear smoothing for the measurement's headphone type. Precise applies none. Scores remove the free overall level.
+
+Website EQ generation (Quick AutoEQ, Advanced tuning, shootout and personal exports) uses these two through `WEB_FIT_METHODS`. Listening-test choices, the reference fitter and the companion app keep `peqdb` and `peqdb-smoothed` with their fixed reference, so research cohorts and published benchmarks are not relabeled. Version strings are `<commit>:peqdb-standard-ie-v1`, `<commit>:peqdb-standard-oe-v1` and `<commit>:peqdb-precise-v1`.
+
+Results pages compare the chosen EQ with both at the same band count. Compare EQs can fit a saved EQ's own headphones and target with either one. These comparisons are refused when PEQdB cannot run; a fallback is never labeled PEQdB.
+
 ## Build and local preview
 
 Use pinned Node 26.12.0/npm 12.2.1 and the locked project dependencies. Install Emscripten 4.0.14 outside Git using its official emsdk distribution. Keep all downloaded C source/toolchain/measurement inputs outside Git.

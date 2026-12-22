@@ -1,6 +1,7 @@
 import { at, createEngine } from './peqdb-engine';
 import type { Point } from './curves';
 import { fitJointEq } from './joint-fit';
+import { isPeqdbStudioMethod } from './fitter-settings';
 import { correction, describeFit, fitSmoothing, legacyBatch, validateRequest, type AutoEqRequest } from './autoeq-fit';
 export function createFitRunner(loadEngine: () => ReturnType<typeof createEngine>) {
   let engine: ReturnType<typeof createEngine> | undefined;
@@ -21,6 +22,11 @@ export function createFitRunner(loadEngine: () => ReturnType<typeof createEngine
       engine ??= loadEngine().catch(error => { unavailable = true; throw error; });
       const loaded = await engine;
       results = request.targets.map(target => {
+        if (isPeqdbStudioMethod(request.method)) {
+          // PEQdB's published configuration: original curves, its own smoothing choice, 3,000 steps and a free overall level.
+          const fit = loaded.fit(request.raw, target, fitSmoothing(request), request.bands, 3000, request.sampleRate, true);
+          return describeFit(request, target, fit.filters, 'peqdb');
+        }
         const desired = correction(request.raw, target, request.kind);
         const smoothing = fitSmoothing(request);
         // Smoothing acts on the measurement. Preserve the fixed reference computed from the original curves.
