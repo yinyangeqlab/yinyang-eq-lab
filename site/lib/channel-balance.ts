@@ -5,6 +5,8 @@ import { presetResponse } from "./peq-preset";
 // A measured magnitude response has no acoustic phase information. The matched
 // response is therefore checked against the measured magnitude model only.
 const LENGTH = 8192;
+/** The match impulse is centered, so it delays the sound by half its length. */
+export const CHANNEL_MATCH_DELAY_FRAMES = LENGTH / 2;
 export type ChannelMatch = Pick<HeadphoneMeasurement, "leftPoints" | "rightPoints" | "leftLevelDb" | "rightLevelDb" | "channelMatchMode" | "channelMatchPreset">;
 
 export function at(points: Point[], hz: number) {

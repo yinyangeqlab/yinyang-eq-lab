@@ -9,7 +9,7 @@ import { listeningPool } from "@/lib/music-catalog";
 import { confirmationComplete, confirmationEvidence, personalStandings } from "@/lib/personal-shootout";
 import { GENERATED_EQ_STORAGE, MAX_GENERATED_COMPARISON, createGeneratedComparison, confirmGeneratedComparison, generatedLeadingResult, generatedPreset, generatedReadiness, generatedRecordingId, recordGeneratedComparison, restoreGeneratedComparison, type GeneratedComparison } from "@/lib/generated-eq-comparison";
 import { validateEqSampleRate } from "@/lib/blind-eq";
-import { fitterLabel } from "@/lib/fitter-settings";
+import { DEFAULT_EQ_SAMPLE_RATE, fitSampleRate, fitterLabel } from "@/lib/fitter-settings";
 import type { FinalizedVariant } from "@/lib/preference-finalize";
 import type { ChannelMatch } from "@/lib/channel-balance";
 import "../app/eq-compare/style.css";
@@ -64,7 +64,9 @@ export default function GeneratedEqComparison({ variants, signature, context, sh
     setMessage("");
     try {
       if (resume && saved?.revealed) { update(saved); return; }
-      audio.current ??= new AudioContext(); setSessionContext(audio.current);
+      // EQs made for another rate are heard at that rate, so listening matches the file.
+      const rate = fitSampleRate(variants[0]);
+      audio.current ??= rate === DEFAULT_EQ_SAMPLE_RATE ? new AudioContext() : new AudioContext({ sampleRate: rate }); setSessionContext(audio.current);
       if (resume && saved && saved.sampleRate !== audio.current.sampleRate) throw Error("This saved comparison used a different playback sample rate. Start a new comparison on this device to keep its choices separate.");
       validateEqSampleRate((resume && saved ? saved.selected : selected).map(i => generatedPreset(variants[i])), audio.current.sampleRate);
       const next = resume && saved ? saved : createGeneratedComparison(signature, selected, variants, Math.random, audio.current.sampleRate);

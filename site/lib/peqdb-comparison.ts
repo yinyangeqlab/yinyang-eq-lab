@@ -1,5 +1,5 @@
 import type { AutoEqFit, AutoEqRequest } from "./autoeq-fit";
-import { PEQDB_STUDIO_METHODS, fitterLabel, type PeqdbComparisonBands, type PeqdbStudioMethod } from "./fitter-settings";
+import { PEQDB_STUDIO_METHODS, fitSampleRate, fitterLabel, type PeqdbComparisonBands, type PeqdbStudioMethod } from "./fitter-settings";
 import { parseMeasurement, type HeadphoneMeasurement } from "./measurement";
 import type { LibraryEq } from "./music-library-eq";
 import type { FinalizedVariant } from "./preference-finalize";
@@ -27,9 +27,9 @@ export async function fitPeqdbForSavedEq(eq: LibraryEq, method: PeqdbStudioMetho
   const measurement = savedEqMeasurement(eq);
   if (!measurement || !eq.target) throw Error("This saved EQ needs its headphone measurement and target to make a PEQdB fit.");
   const [result] = await fit({ raw: measurement.points, targets: [eq.target.points], kind: "export", method, bands,
-    headphoneType: measurement.type, sampleRate: 48000 }, signal);
+    headphoneType: measurement.type, sampleRate: fitSampleRate(eq) }, signal);
   if (result.engine !== "peqdb") throw Error("PEQdB’s engine couldn’t run in this browser. Reload the page to try again.");
   return { id: `${method}:${bands}:${eq.id}`, name: `${fitterLabel({ method, bands })} · ${eq.target.name}`.slice(0, 100), source: fitterLabel({ method, bands }),
-    fitter: { method, bands }, engine: result.engine, engineVersion: result.engineVersion, filters: result.filters, preamp: result.preamp,
+    fitter: { method, bands }, engine: result.engine, engineVersion: result.engineVersion, sampleRate: result.sampleRate, filters: result.filters, preamp: result.preamp,
     measurementId: eq.measurementId, headphone: eq.headphone, channelMatch: eq.channelMatch, target: eq.target };
 }

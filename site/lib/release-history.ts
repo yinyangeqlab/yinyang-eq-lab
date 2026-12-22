@@ -823,6 +823,7 @@ export const candidateChanges = [
   "Listen to your AutoEQ against PEQdB at 5, 10, 15 or 20 bands from your results. In Compare EQs, load a saved AutoEQ or personalized EQ, then choose a PEQdB fit for the other side.",
   "Shootout EQ results score every fit at its best overall level, so a level difference no longer counts as a mismatch.",
   "Every AutoEQ fitter now offers 5 bands, for EQ apps and devices with few filters. All-Band Fit, Preset Frequencies and Sequential Fit have their own 5-band versions.",
+  "Choose 44.1, 48 or 96 kHz when you export an EQ from Quick AutoEQ, Advanced tuning or shootout results. The filters are fitted again for that rate. 48 kHz is still the default.",
   "The EQ fitter benchmark adds a 5-band ranking, ranks Squig Live and MEOW with every other fitter, and explains what MEOW is.",
   "Research rankings load faster when filters share the same votes. Scores, ties and uncertainty ranges use the same rules as before.",
 ] as const;

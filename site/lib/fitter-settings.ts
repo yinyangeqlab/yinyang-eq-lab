@@ -18,6 +18,20 @@ export type FitterSettings = { method: FitterMethod; bands: FitBands };
 export const DEFAULT_FITTER: FitterSettings = { method: "standard", bands: 10 };
 export const FITTER_STORAGE = "yinyang-default-fitter-v1";
 export const FIT_BANDS = [5, 10, 15, 20, 30] as const;
+/** Sample rates an exported EQ can be fitted for. A digital filter changes shape near the top treble at another rate. */
+export const EQ_SAMPLE_RATES = [44_100, 48_000, 96_000] as const;
+export type EqSampleRate = typeof EQ_SAMPLE_RATES[number];
+export const DEFAULT_EQ_SAMPLE_RATE = 48_000;
+export const isEqSampleRate = (value: unknown): value is EqSampleRate => EQ_SAMPLE_RATES.includes(value as EqSampleRate);
+/** The rate a fit was made for. Fits saved before the rate was recorded were made for 48 kHz. */
+export const fitSampleRate = (value?: { sampleRate?: unknown }) => {
+  const rate = value?.sampleRate;
+  return typeof rate === "number" && rate >= 44_100 && rate <= 192_000 ? rate : DEFAULT_EQ_SAMPLE_RATE;
+};
+export const sampleRateLabel = (rate: number) => `${rate / 1000} kHz`;
+/** Files for 48 kHz keep the names and contents they have always had. */
+export const sampleRateSuffix = (rate: number) => rate === DEFAULT_EQ_SAMPLE_RATE ? "" : `-${rate / 1000}khz`;
+export const sampleRateNote = (rate: number) => rate === DEFAULT_EQ_SAMPLE_RATE ? "" : `# Fitted for ${sampleRateLabel(rate)}\n`;
 export const JOINT_FITTER = { method: "joint", bands: 20 } as const;
 export const JOINT_FITTER_VERSION = "yinyang-joint-fit-v1";
 export const FIT_CANDIDATE_COUNT = FIT_METHODS.length * FIT_BANDS.length;

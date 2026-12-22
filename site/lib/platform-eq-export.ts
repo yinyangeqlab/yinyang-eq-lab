@@ -8,6 +8,7 @@ import {
 } from "./channel-match-ranking";
 import { peqCoefficients, response, type PeqFilter } from "./autoeq";
 import type { ChannelMatchPreset } from "./peq-preset";
+import { fitSampleRate, sampleRateNote, sampleRateSuffix } from "./fitter-settings";
 import { exportEasyEffects, exportPeq, weightAt, type FinalizedVariant } from "./preference-finalize";
 
 export const EXPORT_CONTENTS = {
@@ -37,10 +38,13 @@ type ExportSelection = {
   contents: ExportContents;
   destination: ExportDestination;
   model: QudelixModel;
-  fit?: FinalizedVariant | Pick<FinalizedVariant, "filters" | "preamp">;
+  fit?: FinalizedVariant | Pick<FinalizedVariant, "filters" | "preamp" | "sampleRate">;
   match?: ChannelMatchPreset;
   mainLimit: number;
+  /** The rate Channel Match was fitted for when there is no Main EQ. Otherwise the Main EQ's own rate applies. */
+  sampleRate?: number;
 };
+const selectionRate = ({ fit, sampleRate }: Pick<ExportSelection, "fit" | "sampleRate">) => fitSampleRate(fit ?? { sampleRate });
 export type EqExportFile = {
   filename: string;
   text: string;
@@ -340,31 +344,32 @@ function allocatePlatformEq(selection: ExportSelection) {
 
 export function buildPlatformEq(selection: ExportSelection, basename: string) {
   const { destination, contents, fit, model } = selection;
+  const rate = selectionRate(selection);
   const allocation = allocatePlatformEq(selection);
   const { main, attenuationDb, recoveredDb, headroomDb, outputMakeupDb } = allocation;
   let { ears } = allocation;
   const gainAt1kHz = ([0, 1] as const).map(index => {
     const ear = ears?.[index];
     return [...(main?.filters ?? []), ...(ear?.filters ?? [])].reduce(
-      (db, filter) => db + response(1000, filter),
+      (db, filter) => db + response(1000, filter, rate),
       (main?.preampDb ?? 0) + (ear?.preampDb ?? 0) + outputMakeupDb,
     );
   });
   const scope = contents === "main" ? "" : contents === "match" ? "-channel-match" : "-paired";
   const file = (suffix: string, text: string, mime: EqExportFile["mime"] = "text/plain", label?: string): EqExportFile =>
-    ({ filename: basename + scope + suffix, text, mime, label });
+    ({ filename: basename + sampleRateSuffix(rate) + scope + suffix, text, mime, label });
   let files: EqExportFile[];
   switch (destination) {
     case "txt":
     case "easyeffects": {
       const variant = { ...fit!, preamp: main!.preampDb };
-      files = !("bands" in variant) ? [file(destination === "txt" ? ".txt" : "-easyeffects.txt", apoText(main))] : destination === "txt" ? [file(".txt", exportPeq(variant))] : [file("-easyeffects.txt", exportEasyEffects(variant))];
+      files = !("bands" in variant) ? [file(destination === "txt" ? ".txt" : "-easyeffects.txt", sampleRateNote(rate) + apoText(main))] : destination === "txt" ? [file(".txt", exportPeq(variant))] : [file("-easyeffects.txt", exportEasyEffects(variant))];
       break;
     }
     case "equalizerapo":
     case "peace":
     case "apomac":
-      files = [file("-equalizerapo.txt", apoText(main, ears))];
+      files = [file("-equalizerapo.txt", sampleRateNote(rate) + apoText(main, ears))];
       break;
     case "phone-eq":
       files = [file("-phone-eq.txt", apoText(main, ears))];
@@ -510,7 +515,7 @@ function selectStackedChannelMatch(rankings: ChannelMatchRankings, selection: St
   const shortRanking = guard.reference();
   const shortMatch = selectStackedWithAttenuationCap(shortRanking, selection).candidate;
   if (!assessStackedMatch(selection, shortMatch)) return current;
-  const measureMatch = makeQuickMatchMeasurement(guard.match, undefined, selection.destination === "qudelix");
+  const measureMatch = makeQuickMatchMeasurement(guard.match, selectionRate(selection), undefined, selection.destination === "qudelix");
   const ceiling = measureMatch(shortMatch.preset).mismatch;
   const currentWideband = measureMatch(current.candidate.preset).mismatch;
   if (currentWideband <= ceiling + WIDEBAND_RMS_EPSILON) return current;
@@ -580,7 +585,7 @@ const quickScoreOctavePoints = Math.round(Math.log(2) / Math.log(quickScoreGrid[
 const quickScoreWeights = quickScoreGrid.map(weightAt);
 const quickScoreTotal = quickScoreWeights.reduce((sum, w) => sum + w, 0);
 
-function makeQuickMatchMeasurement(match: ChannelMatch, target?: Point[], roundForQudelix = true) {
+function makeQuickMatchMeasurement(match: ChannelMatch, rate: number, target?: Point[], roundForQudelix = true) {
   const goal = target?.length ? quickScoreGrid.map(interpolate(target)) : undefined;
   const base = [match.leftPoints!, match.rightPoints!].map((points, side) => {
     const level = (side ? match.rightLevelDb : match.leftLevelDb) ?? 0;
@@ -590,7 +595,7 @@ function makeQuickMatchMeasurement(match: ChannelMatch, target?: Point[], roundF
   return (preset: ChannelMatchPreset) => {
     const channels = roundForQudelix ? preset.channels.map(quantize) : preset.channels;
     const [left, right] = channels.map((ear, index) => {
-      const gain = filterResponse(ear.filters, 48000);
+      const gain = filterResponse(ear.filters, rate);
       return quickScoreGrid.map((hz, i) => base[index][i] + ear.preampDb + gain(hz));
     });
     const center = left.map((db, i) => (db + right[i]) / 2);
@@ -616,12 +621,14 @@ function rankPlusPairs(fits: readonly FinalizedVariant[], match: ChannelMatch, t
     destination: "qudelix", model: "5k-plus", contents: "main", mainLimit, fit,
   }));
   if (!candidates.length) return [];
+  // A generated set is fitted for one rate, so its Channel Match and scores use that rate too.
+  const rate = fitSampleRate(candidates[0]);
   const budgetFor = (fit: FinalizedVariant) => qudelixChannelBudget("5k-plus", channelLimit, fit.filters.length);
-  const rankings = rankAutomaticChannelMatches(safeChannelMatch(match), [...new Set(candidates.map(budgetFor))], true);
-  const measureMatch = makeQuickMatchMeasurement(match, target);
+  const rankings = rankAutomaticChannelMatches(safeChannelMatch(match), [...new Set(candidates.map(budgetFor))], true, rate);
+  const measureMatch = makeQuickMatchMeasurement(match, rate, target);
   function scoreFit(fit: FinalizedVariant, stats: ReturnType<typeof measureMatch>): PairScore {
     const { filters } = quantize({ filters: fit.filters, preampDb: fit.preamp });
-    const gain = filterResponse(filters, 48000);
+    const gain = filterResponse(filters, rate);
     const combined = stats.center.map((db, i) => db + gain(quickScoreGrid[i]));
     const offset = combined.reduce((sum, db, i) => sum + quickScoreWeights[i] * db, 0) / quickScoreTotal;
     const error = combined.reduce((sum, db, i) => sum + quickScoreWeights[i] * (db - offset) ** 2, 0) / quickScoreTotal;
@@ -668,11 +675,12 @@ export function buildQuickQudelixExport({ preferred, ranked, match, target, manu
 }): { fit?: FinalizedVariant; mainFile?: EqExportFile; matchFile?: EqExportFile; score?: PairScore; matchRms?: QuickMatchRms; balancePreferred?: boolean; capGainRecoveredDb?: number; issue?: string; matchIssue?: string } {
   let preset: ChannelMatchPreset | undefined;
   let matchIssue: string | undefined;
+  const rate = fitSampleRate(preferred);
   const canRankPair = model === "5k-plus" && match && match.channelMatchMode !== "custom" && !!target?.length;
   if (match && !limits.channelBands) matchIssue = "Set the Channel Match limit above zero in Advanced tuning to export it.";
   if (match && limits.channelBands && !canRankPair && match.channelMatchMode === "custom") {
     try {
-      preset = channelMatchIirPreset(match, qudelixChannelBudget(model, limits.channelBands), "recommended", true);
+      preset = channelMatchIirPreset(match, qudelixChannelBudget(model, limits.channelBands), "recommended", true, rate);
     } catch (reason) {
       matchIssue = reason instanceof Error ? reason.message : "Could not prepare Channel Match.";
     }
@@ -717,8 +725,8 @@ export function buildQuickQudelixExport({ preferred, ranked, match, target, manu
       const compatible = [preferred, ...ranked].filter(fit => !platformEqIssue({ ...selection, fit }));
       const budget = qudelixChannelBudget(model, limits.channelBands);
       const safeMatch = safeChannelMatch(match);
-      const rankings = rankAutomaticChannelMatches(safeMatch, [budget], true).get(budget)!;
-      const measureMatch = makeQuickMatchMeasurement(safeMatch);
+      const rankings = rankAutomaticChannelMatches(safeMatch, [budget], true, rate).get(budget)!;
+      const measureMatch = makeQuickMatchMeasurement(safeMatch, rate);
       for (const fit of compatible) {
         const stacked = { ...selection, contents: "both" as const, fit };
         try {

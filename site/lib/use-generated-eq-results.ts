@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { FIT_BANDS, WEB_FIT_CANDIDATE_COUNT, validExportFitter } from "./fitter-settings";
+import { DEFAULT_EQ_SAMPLE_RATE, FIT_BANDS, WEB_FIT_CANDIDATE_COUNT, isEqSampleRate, validExportFitter, type EqSampleRate } from "./fitter-settings";
 import { MAX_CHANNEL_MATCH_BANDS } from "./channel-match-export";
 import type { FinalizedVariant } from "./preference-finalize";
 
@@ -11,6 +11,7 @@ type GeneratedResults = { key: string; variants: FinalizedVariant[]; saved: bool
 function readVariants(value: unknown): value is FinalizedVariant[] {
   if (!Array.isArray(value) || value.length < 1 || value.length > WEB_FIT_CANDIDATE_COUNT) return false;
   return value.every((fit: FinalizedVariant) => fit && validExportFitter(fit) && fit.priority === "close" &&
+    (fit.sampleRate === undefined || isEqSampleRate(fit.sampleRate)) &&
     (fit.engine === "legacy" || fit.engine === "peqdb" || fit.engine === "joint") &&
     Number.isFinite(fit.rms) && fit.rms >= 0 &&
     Number.isFinite(fit.peakBoost) && fit.peakBoost >= 0 &&
@@ -113,4 +114,41 @@ export function useEqDeviceLimits() {
     } catch { /* The limits still apply in this tab. */ }
   }
   return { limits, changeLimits };
+}
+
+const SAMPLE_RATE_KEY = "yinyang-eq-sample-rate-v1";
+export function readEqSampleRate(): EqSampleRate {
+  try {
+    const rate = Number(localStorage.getItem(SAMPLE_RATE_KEY));
+    if (isEqSampleRate(rate)) return rate;
+  } catch { /* Use the default if browser storage is unavailable. */ }
+  return DEFAULT_EQ_SAMPLE_RATE;
+}
+
+/** The rate new EQ files are fitted for. One choice covers Quick AutoEQ, Advanced tuning and shootout results. */
+export function useEqSampleRate() {
+  const [sampleRate, setSampleRate] = useState<EqSampleRate>(DEFAULT_EQ_SAMPLE_RATE);
+  useEffect(() => {
+    const refresh = () => setSampleRate(readEqSampleRate());
+    refresh();
+    window.addEventListener("storage", refresh);
+    window.addEventListener(SAMPLE_RATE_KEY, refresh);
+    return () => {
+      window.removeEventListener("storage", refresh);
+      window.removeEventListener(SAMPLE_RATE_KEY, refresh);
+    };
+  }, []);
+  function changeSampleRate(next: EqSampleRate) {
+    setSampleRate(next);
+    try {
+      localStorage.setItem(SAMPLE_RATE_KEY, String(next));
+      window.dispatchEvent(new Event(SAMPLE_RATE_KEY));
+    } catch { /* The choice still applies in this tab. */ }
+  }
+  return { sampleRate, changeSampleRate };
+}
+
+/** Results for 48 kHz keep the keys they had before the rate could be chosen, so saved sets still open. */
+export function sampleRateResultKeys(key: string, priorKey: string, rate: EqSampleRate): [string, string?] {
+  return rate === DEFAULT_EQ_SAMPLE_RATE ? [key, priorKey] : [JSON.stringify([key, rate])];
 }

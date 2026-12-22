@@ -2,6 +2,7 @@ import { channelBalance, type ChannelMatch } from "./channel-balance";
 import { parseChannelMatchPreset, type ChannelMatchPreset } from "./peq-preset";
 import type { Point } from "./curves";
 import { rankAutomaticChannelMatches, type ChannelMatchPriority } from "./channel-match-ranking";
+import { sampleRateNote, sampleRateSuffix } from "./fitter-settings";
 
 export function channelMatchText(match: ChannelMatch) {
   if (!match.channelMatchPreset) throw new Error("No uploaded channel-match preset is attached.");
@@ -10,7 +11,7 @@ export function channelMatchText(match: ChannelMatch) {
 
 export const MAX_CHANNEL_MATCH_BANDS = 32;
 
-export function channelMatchIirPreset(match: ChannelMatch, maxBands = 10, priority: ChannelMatchPriority = "recommended", device = false): ChannelMatchPreset {
+export function channelMatchIirPreset(match: ChannelMatch, maxBands = 10, priority: ChannelMatchPriority = "recommended", device = false, rate = 48000): ChannelMatchPreset {
   if (!Number.isInteger(maxBands) || maxBands < 1 || maxBands > MAX_CHANNEL_MATCH_BANDS) {
     throw new Error("Select a Channel Match limit from 1 to 32 filters per side for TXT export.");
   }
@@ -23,21 +24,21 @@ export function channelMatchIirPreset(match: ChannelMatch, maxBands = 10, priori
     }
     return preset;
   }
-  return rankAutomaticChannelMatches(safe, [maxBands], device).get(maxBands)!.choices[priority].preset;
+  return rankAutomaticChannelMatches(safe, [maxBands], device, rate).get(maxBands)!.choices[priority].preset;
 }
 
-export function channelMatchIirRankings(match: ChannelMatch, maxBands: number) {
+export function channelMatchIirRankings(match: ChannelMatch, maxBands: number, rate = 48000) {
   if (!Number.isInteger(maxBands) || maxBands < 1 || maxBands > MAX_CHANNEL_MATCH_BANDS) {
     throw new Error("Select a Channel Match limit from 1 to 32 filters per side for TXT export.");
   }
-  return rankAutomaticChannelMatches(safeChannelMatch(match), [maxBands]).get(maxBands)!;
+  return rankAutomaticChannelMatches(safeChannelMatch(match), [maxBands], false, rate).get(maxBands)!;
 }
 
-export function channelMatchIirText(match: ChannelMatch, maxBands = 10, priority?: ChannelMatchPriority) {
-  const preset = channelMatchIirPreset(match, maxBands, priority);
+export function channelMatchIirText(match: ChannelMatch, maxBands = 10, priority?: ChannelMatchPriority, rate = 48000) {
+  const preset = channelMatchIirPreset(match, maxBands, priority, false, rate);
   const text = channelMatchText({ channelMatchPreset: preset });
   if (match.channelMatchMode === "custom") return text;
-  return `# YinYang AutoMatch channel match · approximate IIR fit · up to ${maxBands} filters per side\n# CH: 0 is Left. CH: 1 is Right.\n${text}`;
+  return `# YinYang AutoMatch channel match · approximate IIR fit · up to ${maxBands} filters per side\n# CH: 0 is Left. CH: 1 is Right.\n${sampleRateNote(rate)}${text}`;
 }
 
 export function safeChannelMatch(value: ChannelMatch): ChannelMatch {
@@ -75,13 +76,13 @@ export function downloadLocalFile(name: string, contents: BlobPart, type: string
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function autoMatchFilename(name: string, uploaded = false, format: "txt" | "wav" = "wav") {
+export function autoMatchFilename(name: string, uploaded = false, format: "txt" | "wav" = "wav", rate = 48000) {
   const model = name.replace(/[^a-z0-9_-]/gi, "-").replace(/-+/g,"-").slice(0,70) || "headphones";
-  return `${model}-${uploaded ? "uploaded-channel-match" : "YinYang-AutoMatch"}-${format === "txt" ? "IIR.txt" : "48k.wav"}`;
+  return `${model}-${uploaded ? "uploaded-channel-match" : "YinYang-AutoMatch"}-${format === "txt" ? `IIR${uploaded ? "" : sampleRateSuffix(rate)}.txt` : `${rate / 1000}k.wav`}`;
 }
 
-export function downloadChannelMatch(match: ChannelMatch, name: string, format: "txt" | "wav", maxBands?: number, priority?: ChannelMatchPriority) {
-  const filename = autoMatchFilename(name, match.channelMatchMode === "custom", format);
-  if (format === "txt") downloadLocalFile(filename, channelMatchIirText(match, maxBands, priority), "text/plain");
-  else downloadLocalFile(filename, channelMatchWav(match), "audio/wav");
+export function downloadChannelMatch(match: ChannelMatch, name: string, format: "txt" | "wav", maxBands?: number, priority?: ChannelMatchPriority, rate = 48000) {
+  const filename = autoMatchFilename(name, match.channelMatchMode === "custom", format, rate);
+  if (format === "txt") downloadLocalFile(filename, channelMatchIirText(match, maxBands, priority, rate), "text/plain");
+  else downloadLocalFile(filename, channelMatchWav(match, rate), "audio/wav");
 }

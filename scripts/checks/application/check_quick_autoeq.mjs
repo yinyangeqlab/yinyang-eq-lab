@@ -25,7 +25,7 @@ const exportControls = read("site/components/eq-export-controls.tsx");
 assert.doesNotMatch(quick, /ChannelMatchOptions|matchPriority/, "Quick AutoEQ stays automatic and has no Advanced ranking picker");
 assert.match(editor, /useState<ChannelMatchPriority>\("recommended"\)/);
 assert.match(editor, /<ChannelMatchOptions[^>]+priority=\{matchPriority\}/);
-assert.match(editor, /downloadChannelMatch\(activeMatch,[^\n]+deviceLimits\.channelBands, matchPriority\)/);
+assert.match(editor, /downloadChannelMatch\(activeMatch,[^\n]+deviceLimits\.channelBands, matchPriority, sampleRate\)/);
 assert.match(editor, /<EqExportControls[^>]+matchPriority=\{matchPriority\}/);
 assert.match(exportControls, /rankings\?\.choices\[matchPriority\]\.preset/);
 assert.match(options, /CHANNEL_MATCH_PRIORITIES/);

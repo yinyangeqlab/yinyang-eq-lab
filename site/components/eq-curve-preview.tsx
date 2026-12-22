@@ -10,9 +10,9 @@ import "./eq-curve-preview.css";
 
 export type EqPreviewCurves = { raw?: Point[]; target?: Point[]; after?: Point[]; change?: Point[] };
 /** A measured headphone, its target and the EQ’s predicted result, each at the target’s level. */
-export function eqPreviewCurves(raw: Point[], target?: Point[], filters?: PeqFilter[]): EqPreviewCurves {
+export function eqPreviewCurves(raw: Point[], target?: Point[], filters?: PeqFilter[], sampleRate = 48000): EqPreviewCurves {
   const goal = target && [...target].sort((a, b) => a[0] - b[0]);
-  const plot = tuningResponsePlot(raw, goal, filters ?? [], [], 48000, "shootout", true, 75, { alignPrediction: true });
+  const plot = tuningResponsePlot(raw, goal, filters ?? [], [], sampleRate, "shootout", true, 75, { alignPrediction: true });
   if (!filters) return { raw: plot.raw, target: plot.target };
   const rawAt = new Map(plot.raw);
   return { raw: plot.raw, target: plot.target, after: plot.after, change: plot.after?.map(([hz, db]): Point => [hz, db - (rawAt.get(hz) ?? db)]) };
