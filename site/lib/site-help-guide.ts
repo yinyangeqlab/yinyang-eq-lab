@@ -138,11 +138,11 @@ export const helpTopics: readonly HelpTopic[] = [
     steps: ["Open Music to choose a library song or a file or folder from your device. If the folder picker shows Load track, select it to load the track.", "The Dynamics control becomes available when the loaded track has been analyzed. Use the playback volume control to set a comfortable level."],
   },
   {
-    id: "tuning-loop", title: "Loop a passage in Advanced Tuning", href: tuning,
+    id: "tuning-loop", title: "Loop part of a song", href: tuning,
     targets: [".pt-loop-toggle:not(:disabled)", ".pt-strip-expand", ".pt-music-toggle"],
-    terms: "loop a part; repeat a chorus; replay a verse; repeat a section in tuning; loop start and end; repetitive playback",
-    steps: ["Load a track in Advanced Tuning, then open Music and turn on Loop. Use the Start and End fields to set the part you want to repeat.",
-      "Switch between AutoEQ and Your adjustments while the same passage repeats. Turn Loop off to resume normal playback."],
+    terms: "loop a part; drag to loop; highlight a section; remove a loop; repeat a chorus; replay a verse; repeat a section in tuning; loop start and end; repetitive playback",
+    steps: ["Hold and drag across the waveform to highlight a part and loop it. This works in every player on the site. Press Loop to remove it and play on.",
+      "In Advanced Tuning, open Music to set exact Start and End times. The loop keeps repeating while you switch between AutoEQ and Your adjustments."],
   },
   {
     id: "graphs", title: "Show measurement, target and EQ response graphs", href: tuning, targets: [".pt-response-overlays", ".pt-axis-button", "#tuning-curve"],

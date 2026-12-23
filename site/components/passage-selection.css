@@ -105,3 +105,6 @@
 .track-waveform[data-paper] .waveform-seek-guide{background:rgba(16,24,29,.85);box-shadow:none}
 .track-waveform[data-paper] .wf-passage{background:rgba(137,96,25,.12);box-shadow:inset 0 0 0 1px rgba(137,96,25,.7)}
 .track-waveform[data-paper] .wf-passage.is-active,.track-waveform[data-paper] .wf-passage:hover{background:rgba(137,96,25,.18);box-shadow:inset 0 0 0 1px rgba(137,96,25,.95)}
+
+/* Hold and drag across the waveform or its time scale to choose a part. A vertical swipe still scrolls the page. */
+.track-waveform[data-selectable] .waveform-canvas-area>canvas,.track-waveform[data-selectable] .waveform-ruler{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}

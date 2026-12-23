@@ -10,7 +10,7 @@ import { FieldDayArt, GroveArt, RetroArcadeArt } from '@/components/personal-the
 import { listenHref } from '@/lib/site-nav';
 import '@/components/play-button.css';
 import '@/components/first-listen/home.css';
-import { ArrowDown, Pause, Play, Sparkles } from 'lucide-react';
+import { ArrowDown, Pause, Play, Repeat, Sparkles } from 'lucide-react';
 import { BANDS } from './preference-tuning/regions';
 import { graphColor } from '@/lib/graph-theme';
 import NightScene from '@/components/night-scene';
@@ -162,7 +162,11 @@ export default function FirstListenHome() {
               <p className="artist">{sampleCredit.artist}</p>
               <p className="license"><a href={sampleCredit.licenseUrl} rel="license">{sampleCredit.license}</a> · Excerpt, EQ applied</p>
             </> : null}
-            <div className="rail"><span className="rail-bar" aria-hidden="true"><i /></span><input id="seek" type="range" aria-label="Sample position" aria-valuetext="0 seconds" min="0" max={(sampleWaveform.duration - .01).toFixed(2)} step="0.01" defaultValue="0" disabled /></div>
+            {/* Hold and drag across the bar to loop a part; audio.js draws it here. */}
+            <div className="rail-row">
+              <div className="rail"><span className="rail-bar" aria-hidden="true"><i /></span><span className="rail-loop" aria-hidden="true" hidden><i data-edge="start" /><i data-edge="end" /></span><input id="seek" type="range" aria-label="Sample position" aria-valuetext="0 seconds" min="0" max={(sampleWaveform.duration - .01).toFixed(2)} step="0.01" defaultValue="0" disabled /></div>
+              <button type="button" id="sample-loop" className="sample-loop" aria-pressed="false" title="Loop a few seconds from here, or hold and drag across the bar to choose a part" disabled><Repeat size={15} aria-hidden="true"/>Loop</button>
+            </div>
           </div>
         </div>
       </section>

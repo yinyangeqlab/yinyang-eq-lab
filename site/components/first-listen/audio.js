@@ -1,5 +1,7 @@
 import { sampleWaveform } from './sample-waveform.js';
 import { LIVE_BANDS, liveLevels } from './live-levels.js';
+import { LOOP_BOUNDS, insideLoop, loopAt } from '../../lib/playback-loop';
+import { adjustResizablePassage, draggedPassage } from '../../lib/comparison-passage';
 
 // The choice unlocks when Play is first pressed, so nobody picks a sound before hearing one. A sound is only
 // A or B until its button has been pressed. Then the button and the announcements name its EQ.
@@ -13,7 +15,10 @@ export function mountSample(root) {
   const desk = root.querySelector('#sample');
   const transport = root.querySelector('#transport');
   const seek = root.querySelector('#seek');
+  const rail = root.querySelector('#sample .rail');
   const bar = root.querySelector('#sample .rail-bar');
+  const loopMark = root.querySelector('#sample .rail-loop');
+  const loopToggle = root.querySelector('#sample-loop');
   // Levels for the artwork (see live-levels.js): each band's level plus its hits
   // above a recent average, and a sharp rise in the deep bass as the kick.
   const bandLevels = new Float32Array(LIVE_BANDS), bandAverage = new Float32Array(LIVE_BANDS);
@@ -31,8 +36,15 @@ export function mountSample(root) {
   let context, output, decoded, startedAt = 0, offset = 0, ticket = 0, frame = 0;
   let voices = [];
   let pending = false;
+  // The part that repeats, or null for the whole clip, and the part being dragged out now.
+  let loop = null, press = null;
   const active = () => voices.length > 0;
-  const current = () => active() ? (offset + context.currentTime - startedAt) % length : offset;
+  const repeating = () => loop ?? { start: 0, end: length };
+  const current = () => {
+    if (!active()) return offset;
+    const { start, end } = repeating();
+    return start + (offset - start + context.currentTime - startedAt) % (end - start);
+  };
 
   function renderControls(errorMessage) {
     const label = active() ? 'Pause sample' : pending ? 'Cancel loading' : 'Play sample';
@@ -62,6 +74,27 @@ export function mountSample(root) {
     seek.value = String(t);
     seek.setAttribute('aria-valuetext', seconds + ' of ' + Math.round(length) + ' seconds');
     bar.style.setProperty('--played', String(Math.min(1, t / length)));
+  }
+  function paintLoop() {
+    const shown = press?.range ?? loop;
+    loopMark.hidden = !shown;
+    if (shown) {
+      loopMark.style.left = 100 * shown.start / length + '%';
+      loopMark.style.width = 100 * (shown.end - shown.start) / length + '%';
+    }
+    loopToggle.setAttribute('aria-pressed', String(!!loop));
+  }
+  /** Repeats one part, or the whole clip again with null. The music carries on when it is already inside the part. */
+  function setLoop(next) {
+    const t = current();
+    loop = next;
+    paintLoop();
+    if (insideLoop(loop, t) !== t) { seekTo(t); return; }
+    if (!active()) return;
+    offset = t;
+    startedAt = context.currentTime;
+    const { start, end } = repeating();
+    for (const { source } of voices) { source.loopStart = start; source.loopEnd = end; }
   }
   // Publish the side playing, its per-band excitement and its kick for the artwork's ridge lines.
   // Returns whether anything is still lit, so the levels can settle after playback stops.
@@ -154,7 +187,7 @@ export function mountSample(root) {
   function unlock() {
     if (!desk.hasAttribute('data-locked')) return;
     desk.removeAttribute('data-locked');
-    for (const control of [...buttons, seek]) control.disabled = false;
+    for (const control of [...buttons, seek, loopToggle]) control.disabled = false;
     choiceJustUnlocked = true;
   }
   async function play() {
@@ -183,8 +216,10 @@ export function mountSample(root) {
       voices = buffers.map((buffer, i) => {
         const source = context.createBufferSource(), gain = context.createGain();
         source.buffer = buffer;
-        // Loop the whole clip: it is cut to a whole number of bars, so it repeats seamlessly.
+        // The whole clip is cut to a whole number of bars, so it repeats seamlessly.
         source.loop = true;
+        source.loopStart = repeating().start;
+        source.loopEnd = repeating().end;
         gain.gain.value = 0;
         gain.gain.setTargetAtTime(sides[i] === selected ? 1 : 0, startedAt, .004);
         source.connect(gain); gain.connect(output);
@@ -216,7 +251,7 @@ export function mountSample(root) {
   function seekTo(t) {
     const resume = active() || pending;
     pause();
-    offset = Math.max(0, Math.min(length - .01, t));
+    offset = Math.max(0, Math.min(length - .01, insideLoop(loop, t)));
     paint();
     if (resume) void play();
   }
@@ -230,6 +265,32 @@ export function mountSample(root) {
   buttons.forEach(button => button.addEventListener('click', () => choose(button.dataset.side), options));
   transport.addEventListener('click', () => active() || pending ? pause() : void play(), options);
   seek.addEventListener('input', () => seekTo(Number(seek.value)), options);
+  loopToggle.addEventListener('click', () => setLoop(loop ? null : loopAt(current(), length)), options);
+  // The same gesture as every other player: a click moves the playhead, holding and dragging chooses the part to loop,
+  // and a loop can be moved or resized by dragging it or its ends.
+  const timeAt = x => { const box = rail.getBoundingClientRect(); return Math.max(0, Math.min(length, (x - box.left) / box.width * length)); };
+  rail.addEventListener('pointerdown', event => {
+    if (seek.disabled || !event.isPrimary || event.button !== 0) return;
+    event.preventDefault();
+    seek.focus({ preventScroll: true });
+    const mode = loop && loopMark.contains(event.target) ? event.target.dataset.edge ?? 'move' : 'new';
+    press = { id: event.pointerId, x: event.clientX, from: timeAt(event.clientX), mode, slack: event.pointerType === 'touch' ? 8 : 4, range: null };
+    rail.setPointerCapture(event.pointerId);
+  }, options);
+  rail.addEventListener('pointermove', event => {
+    if (press?.id !== event.pointerId || !press.range && Math.abs(event.clientX - press.x) < press.slack) return;
+    const to = timeAt(event.clientX);
+    press.range = press.mode === 'new' ? draggedPassage(press.from, to, length, LOOP_BOUNDS) : adjustResizablePassage(loop, press.mode, to - press.from, length, LOOP_BOUNDS);
+    paintLoop();
+  }, options);
+  for (const type of ['pointerup', 'pointercancel']) rail.addEventListener(type, event => {
+    if (press?.id !== event.pointerId) return;
+    const { range, from } = press;
+    press = null;
+    if (type === 'pointerup' && range) setLoop(range);
+    else if (type === 'pointerup') seekTo(from);
+    paintLoop();
+  }, options);
   seek.addEventListener('keydown', event => {
     if (['ArrowRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft'].includes(event.key)) {
       event.preventDefault();

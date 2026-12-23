@@ -1,6 +1,6 @@
 /* Guided tuning. Built on the kit's variables (theme.css); every class starts with gt-. */
 /* The main button is no larger than the others (its color: app/accent.css). */
-.gt :is(.gt-actions, .gt-pair, .gt-looks) .yy-button { border-radius: var(--yy-radius-pill); }
+.gt :is(.gt-actions, .gt-pair, .gt-looks, .gt-quick) .yy-button { border-radius: var(--yy-radius-pill); }
 .gt .yy-button[data-weight="primary"] { padding-inline: 1.4rem; }
 .gt { display: grid; gap: var(--yy-space-4); width: 100%; max-width: 46rem; margin-inline: auto; padding: var(--yy-space-6) var(--yy-space-4) var(--yy-space-8); color: var(--yy-text); font-family: var(--yy-font); min-width: 0; }
 .gt-head { display: grid; gap: var(--yy-space-2); }
@@ -65,13 +65,14 @@
 /* The site-wide dark menu colors would otherwise stay on in the light theme. */
 [data-site-theme="light"] .gt :is(select, option, optgroup) { color-scheme: light; background-color: var(--yy-menu); color: var(--yy-text); }
 
-/* The source passage waveform stays identical for both blind sides. */
-.gt-passage-player { display: grid; gap: var(--yy-space-1); flex: 1 1 100%; min-width: 0; }
-.gt-passage-player .track-waveform { margin: 0; padding: 0; border: 0; background: transparent; min-width: 0; }
-.gt-passage-player .track-waveform canvas { height: 54px; }
+/* The song's own waveform, the same for both blind sides. */
+.gt-song-player { display: grid; gap: var(--yy-space-1); flex: 1 1 100%; min-width: 0; }
+.gt-song-player .track-waveform { margin: 0; padding: 0; border: 0; background: transparent; min-width: 0; }
+.gt-song-player .track-waveform canvas { height: 54px; }
 /* On a phone the channel letters beside the waveform would run off the page. */
-@media (max-width: 71.99rem) { .gt-passage-player .track-waveform { margin-inline-start: .5rem; } }
-.gt-passage-player > small { color: var(--yy-text-dim); font-size: var(--yy-text-xs); font-variant-numeric: tabular-nums; }
+@media (max-width: 71.99rem) { .gt-song-player .track-waveform { margin-inline-start: .5rem; } }
+.gt-song-player > div:last-child { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--yy-space-1) var(--yy-space-3); }
+.gt-song-player small { color: var(--yy-text-dim); font-size: var(--yy-text-xs); font-variant-numeric: tabular-nums; }
 
 /* The tuning steps. How far the listener is, one question, the curve, the control and its buttons, and then the music.
    The control is as large as it can be with all of that but the music still on one screen, and never under 14rem. */
@@ -161,8 +162,15 @@
   .gt-tune:not([data-hidden]) .gt-work > :not(.gt-pad) { max-width: 29rem; }
 }
 
-.gt:has(.gt-jukebox) { max-width: 65rem; grid-template-columns: minmax(0,1fr); }
-.gt-jukebox, .gt-change { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.gt-setup { grid-template-columns: minmax(0, 1fr); }
+.gt:has(.gt-jukebox) { max-width: 65rem; }
+/* The quickest way in, then the choices for those who want them. */
+.gt-quick { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--yy-space-3) var(--yy-space-4); padding-block: var(--yy-space-4); border-block: 1px solid var(--yy-line); }
+.gt-quick > div { display: grid; gap: var(--yy-space-1); flex: 1 1 16rem; min-width: 0; }
+.gt-quick .gt-error { flex: 1 1 100%; }
+.gt-own { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--yy-space-4); min-width: 0; }
+.gt-own h3 { margin: 0; font: 600 1rem/1.3 var(--yy-font); }
+.gt-jukebox, .gt-change { min-width: 0; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 .gt-change-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding-inline: 12px; font: 600 .95rem var(--yy-font); color: var(--yy-text); border: 1px solid var(--yy-line-strong); background: var(--yy-glass); border-radius: 12px; cursor: pointer; }
 .gt-change-button:hover { background: var(--yy-glass-strong); }
 .gt-steps { display: flex; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; color: var(--yy-text-dim); font: 600 .88rem var(--yy-font); }

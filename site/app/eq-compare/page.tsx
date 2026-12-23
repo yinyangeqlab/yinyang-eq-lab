@@ -5,7 +5,9 @@ import { ChevronDown, Eye, EyeClosed, Headphones } from "lucide-react";
 import BeforeYouListen from "@/components/before-you-listen";
 import PlayButton from "@/components/play-button";
 import type { LoudnessTarget } from "./levels";
+import LoopToggle from "@/components/loop-toggle";
 import TrackWaveform from "@/components/track-waveform";
+import { insideLoop, loopAt, type LoopRange } from "@/lib/playback-loop";
 import { curatedWaveform } from "@/lib/curated-waveforms";
 import { musicDisplayTitle } from "@/lib/music-display";
 import { listeningPool } from "@/lib/music-catalog";
@@ -66,6 +68,7 @@ export default function EqCompare() {
   const [song, setSong] = useState<Song>(songs[0]), [lastLocal, setLastLocal] = useState<Song>();
   const ownMusic = useOwnMusic();
   const [duration, setDuration] = useState(song.duration), [position, setPosition] = useState(0);
+  const [loop, setLoop] = useState<LoopRange | null>(null);
   const [wave, setWave] = useState<ReturnType<typeof curatedWaveform>>(null);
   const [picker, setPicker] = useState<Picker | null>(null), [error, setError] = useState("");
   const [target, setTarget] = useState<LoudnessTarget>(-14), [useCorrection, setUseCorrection] = useState(true);
@@ -151,6 +154,7 @@ export default function EqCompare() {
       });
       audio.current = engine;
       engine.player.seek(cursor.current);
+      engine.loop = loop;
       engine.player.setVolume(volume);
     }
     return audio.current;
@@ -159,7 +163,7 @@ export default function EqCompare() {
     setPicker(null);
     if (next === song) return;
     setSession(null); invalidate(); remindedForSong.current = false; audio.current?.close(); audio.current = null;
-    cursor.current = 0; setPosition(0); setDuration(next.duration); setWave(null); setZoom(1); setSong(next);
+    cursor.current = 0; setPosition(0); setDuration(next.duration); setWave(null); setZoom(1); setLoop(null); setSong(next);
     if (next.file) {
       setLastLocal(next);
       try {
@@ -217,6 +221,13 @@ export default function EqCompare() {
     playRequest.current++; engine?.stop(); engine?.player.seek(time);
     cursor.current = time; setPosition(time); setPending(null);
     if (side != null) void listen(order[side]);
+  }
+  function changeLoop(next: LoopRange | null) {
+    setLoop(next);
+    if (audio.current) audio.current.loop = next;
+    // The same sound picks up again at once, inside the new loop.
+    const now = audio.current?.player.time ?? position, from = insideLoop(next, now);
+    if (audio.current?.side != null || from !== now) seek(from);
   }
   function toggleBlind() {
     if (blind) { setBlind(false); return; }
@@ -315,7 +326,7 @@ export default function EqCompare() {
         </div>
         <section className="yy-deck" aria-label="Player">
           <PlayerFrame volume={volume} onVolume={next => { audible.current = next > 0; setVolume(next); audio.current?.player.setVolume(next); }} time={`${clock(position)} / ${clock(duration)}`} optionsId="quick-options" onOptions={() => setOptionsOpen(true)}
-            zoom={zoom} maxZoom={8} zoomDisabled={!waveform} onZoom={setZoom} status={<span id="quick-status">{status}</span>} alert={!!error}
+            zoom={zoom} maxZoom={8} zoomDisabled={!waveform} onZoom={setZoom} tools={<LoopToggle loop={loop} disabled={!duration} onToggle={() => changeLoop(loop ? null : loopAt(audio.current?.player.time ?? position, duration))}/>} status={<span id="quick-status">{status}</span>} alert={!!error}
             lead={<>
               <PlayButton size="lg" className="yy-play" playing={inProgress} disabled={playDisabled} aria-describedby={playDisabled ? "quick-status" : undefined} playLabel={`Play with EQ ${nameOf(transportSide)}`} pauseLabel="Pause playback" onClick={() => { if (inProgress) stopPlayback(); else requestListen(transportSide); }}/>
               <button type="button" className="yy-song quick-song" disabled={active} aria-haspopup="dialog" aria-label={`Choose song, ${musicDisplayTitle(song.title, song.catalogUrl)}`} onClick={() => setPicker({ kind: "song" })}>
@@ -324,7 +335,7 @@ export default function EqCompare() {
                 <ChevronDown size={16} aria-hidden="true"/>
               </button>
             </>}>
-            <TrackWaveform compact maxPixelRatio={4} hideZoom hideHeading zoom={zoom} onZoom={setZoom} analysis={waveform} sourceUrl={song.url} position={position} duration={duration} playing={playing !== null} getPlaybackPosition={() => audio.current?.player.time ?? cursor.current} onSeek={seek} dynamicRange={0} onDynamicRangeChange={() => {}} placeholder="Loading waveform…"/>
+            <TrackWaveform compact maxPixelRatio={4} hideZoom hideHeading zoom={zoom} onZoom={setZoom} analysis={waveform} sourceUrl={song.url} position={position} duration={duration} playing={playing !== null} getPlaybackPosition={() => audio.current?.player.time ?? cursor.current} passage={loop} onLoopChange={changeLoop} onSeek={seek} dynamicRange={0} onDynamicRangeChange={() => {}} placeholder="Loading waveform…"/>
           </PlayerFrame>
         </section>
         {active && <Ballot locked={heard !== 3} reason={volume === 0 ? "Raise the volume to listen before voting." : heard ? `Listen to ${heard & (1 << order[0]) ? "B" : "A"} to unlock voting.` : "Listen to both first"} onVote={choice => vote(choice === "a" ? 0 : choice === "b" ? 1 : null)}

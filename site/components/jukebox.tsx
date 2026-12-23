@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import { Check, ChevronLeft, ChevronRight, Dices, Info, Minus, Pause, Play, Plus, Repeat, Shuffle, SkipBack, SkipForward, SlidersHorizontal, Star, Volume2, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Dices, Info, Minus, Pause, Play, Plus, Shuffle, SkipBack, SkipForward, SlidersHorizontal, Star, Volume2, X } from "lucide-react";
 import { JukeboxIcon } from "./jukebox-button";
 import { shelfIcons, viewIcons } from "./jukebox-icons";
 import { listeningPool, type MusicCandidate } from "@/lib/music-catalog";
@@ -14,6 +14,8 @@ import { curatedWaveform } from "@/lib/curated-waveforms";
 import type { TrackAnalysis } from "@/lib/loudness";
 import { canAnalyzePreview, localPreviewWaveform } from "@/lib/local-preview-waveform";
 import { EQ_COMPARISON_PLAY_EVENT } from "@/lib/blind-eq-audio";
+import { insideLoop, loopAt, type LoopRange } from "@/lib/playback-loop";
+import LoopToggle from "./loop-toggle";
 import { AiMark, Cover } from "./music-cover";
 import TrackWaveform from "./track-waveform";
 import "./jukebox.css";
@@ -616,7 +618,8 @@ function Transport({output,cancelBrowse,onWave,song,request,mode,setMode,order,c
   const audio=useRef<HTMLAudioElement>(null),ctx=useRef<AudioContext|null>(null),fx=useRef<AudioWorkletNode|null>(null);
   const [playing,setPlaying]=useState(false),[position,time]=useState(0),[duration,length]=useState(song.duration||0);
   const [loop,repeat]=useState(false),[zoom,magnify]=useState(1),[amount,dynamics]=useState(0);
-  const [range,highlight]=useState<{start:number;end:number}|null>(null);
+  /** The part being looped, or the part Preview is playing. Only a loop is drawn on the waveform. */
+  const [range,highlight]=useState<LoopRange|null>(null);
   const [analysis,setAnalysis]=useState<Pick<TrackAnalysis,"waveform">|null>(null);
   const [error,report]=useState(""),[ready,setReady]=useState(false);
   const previewEnd=useRef(0);
@@ -709,7 +712,7 @@ function Transport({output,cancelBrowse,onWave,song,request,mode,setMode,order,c
     if(!playing)return;
     const el=audio.current!;
     const timer=window.setInterval(()=>{
-      if(loop&&range&&(el.currentTime>=range.end||el.currentTime<range.start-.1))el.currentTime=range.start;
+      if(loop&&range){if(!el.seeking&&(el.currentTime>=range.end||el.currentTime<range.start-.1))el.currentTime=range.start;}
       else if(!loop&&previewEnd.current&&el.currentTime>=previewEnd.current){el.pause();previewEnd.current=0;}
       if(el.readyState>=1 && !el.error && resumeAt.current===null){
         lastPosition.current=el.currentTime;
@@ -725,7 +728,13 @@ function Transport({output,cancelBrowse,onWave,song,request,mode,setMode,order,c
   function seek(n:number){
     const el=audio.current;if(!el)return;
     previewEnd.current=0;
-    el.currentTime=loop&&range?Math.max(range.start,Math.min(n,range.end)):n;time(el.currentTime);
+    el.currentTime=insideLoop(loop?range:null,n);time(el.currentTime);
+  }
+  /** Dragging across the waveform or pressing Loop repeats that part; null removes it. */
+  function chooseLoop(next:LoopRange|null){
+    const el=audio.current;
+    previewEnd.current=0;highlight(next);repeat(!!next);
+    if(el&&next&&insideLoop(next,el.currentTime)!==el.currentTime){el.currentTime=next.start;time(next.start);}
   }
   const max=song.file&&analysis?256:8;
   return <div className="jb-player" data-expanded={expanded}>
@@ -743,25 +752,13 @@ function Transport({output,cancelBrowse,onWave,song,request,mode,setMode,order,c
       onEnded={e=>{if(loop){e.currentTarget.currentTime=range?.start??0;void start(e.currentTarget);}else if(mode==="Autoplay")next(1,true);}}/>
     <div className="jb-before-wave">
       <div className="jb-behavior"><div className="jb-switch" aria-label="When selecting a recording" role="group" onKeyDown={stepChoice}>{["Off","Preview","Autoplay"].map(m=><button type="button" key={m} title={m==="Preview"?"Play 15 seconds":m==="Off"?"Load without playing":"Play this song and continue"} aria-pressed={mode===m} onClick={()=>{setMode(m);previewEnd.current=0;}}>{m}</button>)}</div>
-        <button type="button" title="Loop passage or entire song" aria-label="Loop" aria-pressed={loop} onClick={()=>{if(!loop&&range)seek(range.start);repeat(!loop);}}><Repeat/>Loop</button>
       </div>
-      <button className="jb-passage" type="button" disabled={duration<1} aria-pressed={!!range}
-        aria-label={range ? "Clear highlighted passage" : "Highlight passage"}
-        title={range ? "Clear highlighted passage" : "Highlight passage"} onClick={()=>{
-          const start=position>0?Math.min(position,duration-1):previewStart(previewWave,duration);previewEnd.current=0;
-          highlight(range?null:{start,end:Math.min(duration,start+15)});
-        }}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M8 4H4v16h4M16 4h4v16h-4"/>
-        </svg>
-        {range?clock(range.start)+"–"+clock(range.end):"Highlight passage"}
-      </button>
+      <LoopToggle className="jb-passage" loop={loop?range:null} disabled={duration<=0} onToggle={()=>chooseLoop(loop?null:range??loopAt(audio.current?.currentTime??position,duration))}/>
     </div>
     <TrackWaveform deferDetail showLevelKey compact hideHeading hideZoom playing={playing} getPlaybackPosition={()=>audio.current?.currentTime??position}
       sourceUrl={song.fileUrl} analysis={song.fileUrl?curatedWaveform(song.fileUrl):analysis}
       duration={duration} position={position} onSeek={seek} dynamicRange={amount} onDynamicRangeChange={adjust}
-      zoom={zoom} onZoom={magnify} maxZoom={max} passage={range} passageActive={loop} resizablePassage
-      passageBounds={{minimum:1,endPadding:0}} onPassageChange={r=>{previewEnd.current=0;highlight(r);}}/>
+      zoom={zoom} onZoom={magnify} maxZoom={max} passage={loop?range:null} onLoopChange={chooseLoop}/>
     <div className="jb-controls" data-expanded={expanded}>
       <div className="jb-main">
         <button type="button" aria-label="Previous song" onClick={()=>next(-1)}><SkipBack/></button>

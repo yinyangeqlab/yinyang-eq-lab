@@ -19,7 +19,7 @@ import Link from "next/link";
 import { Menu } from "@base-ui/react/menu";
 import { Popover } from "@base-ui/react/popover";
 import { usePathname, useSearchParams } from "next/navigation";
-import { CircleDot, ListFilter, ArrowUpRight, AudioLines, BookOpen, ChartSpline, Check, ChevronDown, Download, FileAudio, FolderOpen, Headphones, Music2, Repeat, RotateCcw, Redo2, Scale, Shuffle, SlidersHorizontal, Trash2, Undo2, Upload, Volume2, X } from "lucide-react";
+import { CircleDot, ListFilter, ArrowUpRight, AudioLines, BookOpen, ChartSpline, Check, ChevronDown, Download, FileAudio, FolderOpen, Headphones, Music2, RotateCcw, Redo2, Scale, Shuffle, SlidersHorizontal, Trash2, Undo2, Upload, Volume2, X } from "lucide-react";
 import { parseCurve, type Point } from "@/lib/curves";
 import { packRegionLabels, placeMarkerLabels } from "@/lib/curve-label-layout";
 import { peakingHalfGainEdges, presetFilterResponse, tuningFilterEffectRange, type PresetFilter } from "@/lib/peq-preset";
@@ -55,7 +55,9 @@ import QuickAutoEq, { rankQuickFits } from "./quick-autoeq";
 import { BANDS, MAX_VIEW_HZ, SHORT_REGION } from "./regions";
 import PlaybackEdgeToggle from "@/components/playback-edge-toggle";
 import PlayButton from "@/components/play-button";
+import LoopToggle from "@/components/loop-toggle";
 import TrackWaveform from "@/components/track-waveform";
+import { insideLoop } from "@/lib/playback-loop";
 import { curatedWaveform } from "@/lib/curated-waveforms";
 import { analyzeTrack, type TrackAnalysis } from "@/lib/loudness";
 import { blindEqHref } from "@/lib/blind-eq";
@@ -68,7 +70,7 @@ import { TONE_LANDMARKS, toneLandmarks, tonePin } from "@/lib/tone-map";
 import { responseAt } from "@/lib/guided-tuning";
 import TuningTargetPicker, { RecommendedStarts } from "./target-picker";
 import TuningGuide, { type GuideTopic } from "./guide";
-import { FIRST_CUT_DB, LOOP_DEFAULT_SECONDS, LOOP_MIN_SECONDS, LOUDNESS_MIN_FRAMES, SILENCE_POWER, accumulateBandPowers, boundedLoop, curveFingerprint, flippedGain, loopAt, loudnessBands, matchTrims, optionLevel, poolBandPowers, slewTrim, trimDb, type LoopPassage, type LoudnessBands } from "./listening";
+import { FIRST_CUT_DB, LOOP_MIN_SECONDS, LOUDNESS_MIN_FRAMES, SILENCE_POWER, accumulateBandPowers, boundedLoop, curveFingerprint, flippedGain, loopAt, loudnessBands, matchTrims, optionLevel, poolBandPowers, slewTrim, trimDb, type LoopPassage, type LoudnessBands } from "./listening";
 import "@/components/kit/theme.css";
 import "@/components/kit/kit.css";
 import "./style.css";
@@ -124,7 +126,6 @@ const defaults: Settings = {
 const CURVE_VIEW = { min: 55, max: 90, anchor: 75 } as const;
 const EXPANDED_GAIN_LIMIT = 20;
 const BASS_GAIN_LIMIT = 12;
-const TUNING_LOOP_BOUNDS = { minimum: LOOP_MIN_SECONDS, endPadding: 0 };
 type AxisView = { freqMin: number; freqMax: number; dbMin: number; dbMax: number; autoDb: boolean; width: number; height: number; alignPrediction: boolean };
 const defaultAxis: AxisView = { freqMin: 20, freqMax: 20000, dbMin: 55, dbMax: 90, autoDb: true, width: 100, height: 0, alignPrediction: true };
 const formatHz = (hz: number) => hz >= 1000 ? `${hz / 1000}k` : String(hz);
@@ -1631,8 +1632,8 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     // Whole-track loops use the media element, including tracks shorter than the minimum selection.
     audio.loop = !!loop && duration > 0 && loop.start === 0 && loop.end >= duration;
     if (!loop || audio.loop) { loopInside.current = false; return; }
-    // Selecting a range that ends behind the playhead cues its start without starting playback.
-    if (edited && !audio.seeking && audio.currentTime >= loop.end) {
+    // Choosing a part somewhere else in the song cues its start without starting playback.
+    if (edited && !audio.seeking && insideLoop(loop, audio.currentTime) !== audio.currentTime) {
       audio.currentTime = loop.start;
       setPosition(loop.start);
     }
@@ -2305,7 +2306,8 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
           : playerNote ? <p className="pt-player-note" role="status">{playerNote}</p>
           : matchLoudness && <p className="pt-loudness-status" role="status">Match loudness · {loudnessStatus}</p>}</div>
       <div className="pt-strip-seek" hidden={!audioUrl || !(duration > 0) || (!quick && shown === "music")}>
-        {visible && audioUrl && duration > 0 && (quick || shown !== "music") && <TrackWaveform playing={playing} getPlaybackPosition={() => media.current?.currentTime ?? position} compact hideZoom hideHeading analysis={audioAnalysis} sourceUrl={audioUrl} position={position} duration={duration} passage={loop} passageActive={!!loop} resizablePassage passageBounds={TUNING_LOOP_BOUNDS} onPassageChange={changeLoop} onSeek={seekPlayback} dynamicRange={dynamicRange} onDynamicRangeChange={updateDynamicRange} dynamicRangeDisabled={!dynamicsReady} placeholder={analysisFailed ? "Waveform unavailable" : "Preparing waveform…"}/>}
+        {visible && audioUrl && duration > 0 && (quick || shown !== "music") && <TrackWaveform playing={playing} getPlaybackPosition={() => media.current?.currentTime ?? position} compact hideZoom hideHeading analysis={audioAnalysis} sourceUrl={audioUrl} position={position} duration={duration} passage={loop} onLoopChange={changeLoop} onSeek={seekPlayback} dynamicRange={dynamicRange} onDynamicRangeChange={updateDynamicRange} dynamicRangeDisabled={!dynamicsReady} placeholder={analysisFailed ? "Waveform unavailable" : "Preparing waveform…"}/>}
+        {duration > 0 && <LoopToggle className="pt-tool pt-strip-loop" loop={loop} onToggle={toggleLoop}/>}
         <span className="pt-strip-time">{duration > 0 ? `${playbackClock(position)} / ${playbackClock(duration)}` : ""}</span>
       </div>
     </div>
@@ -2435,17 +2437,16 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
             {musicOpened && <TuningMusicList playingName={audioName} libraryIndex={selectedCuratedIndex} onLibrary={index => loadCurated(index)} onFile={file => void loadAudio(file)}/>}
             <div className="pt-full" id="pt-playback-full" role="group" aria-label="Waveform and level" hidden={shown !== "music"}>{advancedVisible && shown === "music" && <>
               {audioUrl ? <div className={`pt-playback-deck${playing ? " is-playing" : ""}`}>
-                <TrackWaveform playing={playing && visible} getPlaybackPosition={()=>media.current?.currentTime??position} compact hideZoom zoom={waveZoom} onZoom={setWaveZoom} analysis={audioAnalysis} sourceUrl={audioUrl} position={position} duration={duration} passage={loop} passageActive={!!loop} resizablePassage passageBounds={TUNING_LOOP_BOUNDS} onPassageChange={changeLoop} onSeek={seekPlayback} dynamicRange={dynamicRange} onDynamicRangeChange={updateDynamicRange} dynamicSliderEnabled={dynamicSliderEnabled} dynamicRangeDisabled={!dynamicsReady} placeholder={trackError ? "No waveform for this track" : analysisFailed ? "No waveform for this track. It can still play." : "Reading the waveform…"}/>
+                <TrackWaveform playing={playing && visible} getPlaybackPosition={()=>media.current?.currentTime??position} compact hideZoom zoom={waveZoom} onZoom={setWaveZoom} analysis={audioAnalysis} sourceUrl={audioUrl} position={position} duration={duration} passage={loop} onLoopChange={changeLoop} onSeek={seekPlayback} dynamicRange={dynamicRange} onDynamicRangeChange={updateDynamicRange} dynamicSliderEnabled={dynamicSliderEnabled} dynamicRangeDisabled={!dynamicsReady} placeholder={trackError ? "No waveform for this track" : analysisFailed ? "No waveform for this track. It can still play." : "Reading the waveform…"}/>
               </div> : <p className="pt-full-hint">Choose a song to see its waveform.</p>}
               <div className="pt-loop-row">
-              <button type="button" className="pt-tool pt-loop-toggle" aria-pressed={!!loop} disabled={!audioUrl} title={loop ? "Return to normal playback" : `Repeat about ${LOOP_DEFAULT_SECONDS} seconds from the playhead`} onClick={toggleLoop}><Repeat size={16} aria-hidden="true"/>Loop</button>
+              <LoopToggle className="pt-tool pt-loop-toggle" loop={loop} disabled={!audioUrl} onToggle={toggleLoop}/>
               {loop && <div className="pt-loop-bounds" role="group" aria-label="Loop passage range">
                 <SecondsField label="Start" value={loop.start} min={0} max={Math.max(0, loop.end - loopLeast)} onCommit={start => changeLoop({ start, end: loop.end })}/>
                 <SecondsField label="End" value={loop.end} min={loop.start + loopLeast} max={duration > 0 ? duration : undefined} onCommit={end => changeLoop({ start: loop.start, end })}/>
                 <output aria-label="Loop length">{(loop.end - loop.start).toFixed(1)} s</output>
                 <button type="button" title="Move the loop start to the playhead" onClick={() => loopBoundHere("start")}>Start here</button>
                 <button type="button" title="Move the loop end to the playhead" onClick={() => loopBoundHere("end")}>End here</button>
-                <button type="button" onClick={() => setLoop(null)}>Clear loop</button>
               </div>}
               <div className="pt-zoom" role="group" aria-label="Waveform zoom" hidden={!audioUrl}>
                 <button type="button" aria-label="Zoom out of the waveform" disabled={!audioAnalysis || waveZoom <= 1} onClick={() => setWaveZoom(zoom => Math.max(1, zoom / 2))}>−</button>
@@ -2761,10 +2762,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
           position={position}
           duration={duration}
           passage={loop}
-          passageActive={!!loop}
-          resizablePassage
-          passageBounds={TUNING_LOOP_BOUNDS}
-          onPassageChange={changeLoop}
+          onLoopChange={changeLoop}
           onSeek={seekPlayback}
           dynamicRange={dynamicRange}
           onDynamicRangeChange={updateDynamicRange}
@@ -2797,7 +2795,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
               : <strong className="tuning-dock-sound">{dockSound}</strong>}
             {canCompare && auditionSlot && <strong className="tuning-dock-sound">{dockSound}</strong>}
           </div>
-          <button type="button" className="tuning-dock-loop" aria-label={loop ? `Loop passage, ${playbackClock(loop.start)} to ${playbackClock(loop.end)}` : "Loop passage"} aria-pressed={!!loop} title={loop ? "Return to normal playback" : "Repeat about 5 seconds from the playhead. Drag its edges on the waveform to resize it."} onClick={toggleLoop}><Repeat size={13} aria-hidden="true"/>{loop ? `Loop passage ${playbackClock(loop.start)}–${playbackClock(loop.end)}` : "Loop passage"}</button>
+          <LoopToggle className="tuning-dock-loop" size={13} loop={loop} onToggle={toggleLoop}/>
         </div>}
         {dockOpen && dockNotice && <p className="tuning-dock-notice" role="status">{dockNotice}</p>}
       </div>

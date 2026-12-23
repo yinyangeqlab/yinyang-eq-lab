@@ -106,20 +106,21 @@ function mount(path, imports, globals, props) {
     check(off.gains[0] === off.gains[1], 'Off preserves relative preset levels');
   }
 }
+const loopRules = load('site/lib/playback-loop.ts', id => { throw Error(id); });
 function listenerFixture(options = {}) {
   const intervals = new Set(), events = new Map(), requests = [], evidence = [], volumes = [], players = [], renders = [];
   const decoded = { duration: 30, length: 1_440_000, numberOfChannels: 2 };
   const document = { visibilityState: 'visible', addEventListener(n, fn) { events.set(n, fn); }, removeEventListener(n) { events.delete(n); } };
-  const window = { addEventListener: document.addEventListener, removeEventListener: document.removeEventListener, setInterval(fn) { intervals.add(fn); return fn; }, clearInterval(fn) { intervals.delete(fn); } };
+  const window = { addEventListener: document.addEventListener, removeEventListener: document.removeEventListener, dispatchEvent() {}, setInterval(fn) { intervals.add(fn); return fn; }, clearInterval(fn) { intervals.delete(fn); } };
   class Player {
     playing = false; elapsed = 0; time = 0; playCalls = 0; closed = false; volume = .25; nextResume = options.resume;
     context = { decodeAudioData: async () => { this.decodeCalls = (this.decodeCalls || 0) + 1; return options.decode ? await options.decode.promise : decoded; } };
     constructor() { players.push(this); } setVolume(v) { this.volume = v; } resume() { const value = this.nextResume; this.nextResume = null; return value?.promise || Promise.resolve(); }
-    play() { assert.ok(!this.closed); this.playCalls++; this.playing = true; } switch() {} pause() { this.playing = false; } restart() { this.pause(); this.time = 0; } async close() { this.closed = true; this.pause(); }
+    play() { assert.ok(!this.closed); this.playCalls++; this.playing = true; } playTrack(track, presets, gains, side, loop) { this.play(); this.loop = loop; } seek(at) { this.time = at; } switch() {} pause() { this.playing = false; } restart() { this.pause(); this.time = 0; } async close() { this.closed = true; this.pause(); }
   }
-  async function prepare(buffer, presets, at, seconds, match, signal) { renders.push({ at, signal }); if (options.silent && at === 9) throw Error('This passage is silent or too quiet to compare. Choose another passage.'); return { buffers: [], seconds }; }
+  async function prepare(buffer, presets, at, seconds, match, signal) { renders.push({ at, signal, seconds }); if (options.failFrom !== undefined && at >= options.failFrom) throw Error('This passage is silent or too quiet to compare. Choose another passage.'); if (options.silent && at === 9) throw Error('This passage is silent or too quiet to compare. Choose another passage.'); return { buffers: [], seconds, gains: [1, 1] }; }
   const fetch = async (url, config) => { requests.push(config); if (options.fetch) return await options.fetch.promise; return { ok: !options.maintenance, status: options.maintenance ? 503 : 200, headers: { get: n => options.maintenance && n === 'X-YinYang-Service' ? 'owner-only-maintenance' : null }, arrayBuffer: async () => new ArrayBuffer(10) }; };
-  const h = mount('site/components/blind-eq-listener.tsx', { './music-preview': { RecordingTitle: 'title' }, './track-waveform': { default: 'waveform' }, '@/lib/loudness': { measureSourceWaveform: () => ({}) }, '@/lib/blind-eq-audio': { BlindEqPlayer: Player, prepareComparison: prepare } }, { document, window, fetch }, { song: options.song || { id: 'synthetic', title: 'Synthetic', artist: 'Fixture', url: '/tone.wav' }, presets: [flat('one'), flat('two')], match: true, sourceCache:options.sourceCache, initialVolume: .07, onVolumeChange: v => volumes.push(v), onEvidence: value => evidence.push(value) });
+  const h = mount('site/components/blind-eq-listener.tsx', { './music-preview': { RecordingTitle: 'title' }, './loop-toggle': { default: 'loop-toggle' }, '@/lib/playback-loop': loopRules, './track-waveform': { default: 'waveform' }, '@/lib/loudness': { measureSourceWaveform: () => ({}) }, '@/lib/blind-eq-audio': { BlindEqPlayer: Player, prepareComparison: prepare } }, { document, window, fetch, Event }, { freeListening: options.free, song: options.song || { id: 'synthetic', title: 'Synthetic', artist: 'Fixture', url: '/tone.wav' }, presets: [flat('one'), flat('two')], match: true, sourceCache:options.sourceCache, initialVolume: .07, onVolumeChange: v => volumes.push(v), onEvidence: value => evidence.push(value) });
   return Object.assign(h, { players, requests, evidence, volumes, renders, async prepare() { h.button('Get this song ready').props.onClick(); await flush(); h.render(); }, hide() { document.visibilityState = 'hidden'; events.get('visibilitychange')?.(); }, show() { document.visibilityState = 'visible'; }, tick(seconds = .2) { players[0].elapsed += seconds; for (const fn of intervals) fn(); h.render(); } });
 }
 {
@@ -128,7 +129,7 @@ function listenerFixture(options = {}) {
   h.find(n => n.type === 'input' && n.props['aria-label'] === 'Section start').props.onChange({ target: { value: '0' } }); h.render(); h.button('Prepare this section').props.onClick(); await flush(); h.render();
   check(all(h.tree, n => n.type === 'button' && text(n) === 'Play A').length === 1 && h.renders.at(-1).at === 0, 'A non-silent passage can be prepared without skipping or discarding the session');
   check(h.players[0].volume === .07, 'The saved volume is applied before this song can play');
-  h.button('Play A').props.onClick(); await flush(); h.render(); h.tick(); const heard = h.evidence.at(-1).heard[0];
+  h.button('Play A').props.onClick(); await flush(); h.render(); h.tick(); const heard = h.evidence.at(-1).heard[0]; check(h.players[0].playing && heard > 0, 'Playing at an audible volume earns listening time');
   h.find(n => n.type === 'input' && n.props['aria-label'] === 'Listening volume').props.onChange({ target: { value: '0' } }); h.tick();
   check(h.evidence.at(-1).heard[0] === heard && h.volumes.at(-1) === 0, 'Muting earns no listening time and reports the new session volume');
   h.hide(); h.tick(); check(!h.players[0].playing && h.evidence.at(-1).heard[0] === heard, 'Hidden tabs pause and earn no listening time'); h.unmount();
@@ -154,6 +155,29 @@ for (const action of ['hide', 'unmount', 'change-passage']) {
   const h = listenerFixture({ maintenance: true }); await h.prepare();
   const link = h.find(n => n.type === 'a' && n.props.href === '/admin-login');
   check(link.props.target === '_blank' && link.props.rel.includes('noopener') && text(h.tree).includes('without losing your session'), 'Expired maintenance access has a safe new-tab admin sign-in recovery path'); h.unmount();
+}
+// Free listening: a loop is matched on its own part, keeps playing, and is removed without preparing anything again.
+{
+  const wave = h => h.find(n => n.type === 'waveform'), toggle = h => h.find(n => n.type === 'loop-toggle'), range = value => value && [value.start, value.end];
+  const sourceCache = { current: null }, h = listenerFixture({ free: true, sourceCache }); await h.prepare(); const player = h.players[0], first = h.renders.length;
+  check(wave(h).props.passage === null && typeof wave(h).props.onLoopChange === 'function' && !wave(h).props.displayOnly && wave(h).props.passageBounds.minimum === 5, 'The whole song plays until a part is looped, and a loop is long enough to match');
+  h.button('Play A').props.onClick(); await flush(); h.render(); check(player.playing && player.loop === undefined, 'Playback starts without a loop');
+  player.time = 2; wave(h).props.onLoopChange({ start: 10, end: 18 }); await flush(); h.render();
+  check(h.renders.length === first + 1 && h.renders.at(-1).at === 10 && h.renders.at(-1).seconds === 8, 'Both EQs are matched on exactly the looped part');
+  check(player.playing && player.time === 10 && assert.deepEqual(range(player.loop), [10, 18]) === undefined, 'Music outside the new loop moves to its start and keeps playing');
+  player.time = 14; wave(h).props.onLoopChange({ start: 12, end: 20 }); await flush(); h.render(); check(player.time === 14, 'Music already inside the loop stays where it is');
+  const matched = h.renders.length; toggle(h).props.onToggle(); await flush(); h.render();
+  check(h.renders.length === matched && player.playing && player.loop === undefined && wave(h).props.passage === null, 'Turning Loop off plays on without another match');
+  player.time = 6; toggle(h).props.onToggle(); await flush(); h.render(); check(assert.deepEqual(range(player.loop), [6, 11]) === undefined && player.time === 6, 'Loop repeats five seconds from the playhead');
+  h.unmount();
+  const next = listenerFixture({ free: true, sourceCache }); await next.prepare(); check(sourceCache.current ? next.renders[0].at === 6 : true, 'The next pair keeps the loop'); next.unmount();
+}
+{
+  const h = listenerFixture({ free: true, failFrom: 20 }); await h.prepare(); h.button('Play A').props.onClick(); await flush(); h.render();
+  h.find(n => n.type === 'waveform').props.onLoopChange({ start: 22, end: 28 }); await flush(); h.render();
+  check(h.find(n => n.type === 'waveform').props.passage === null && text(h.tree).includes('silent or too quiet') && all(h.tree, n => n.type === 'button' && text(n) === 'Play A').length === 1, 'A part too quiet to match is refused and the song can still play'); h.unmount();
+  const fixed = listenerFixture(); await fixed.prepare(); const props = fixed.find(n => n.type === 'waveform').props;
+  check(props.displayOnly && props.onLoopChange === undefined && !all(fixed.tree, n => n.type === 'loop-toggle').length, 'The fixed level-matched section has no loop to change'); fixed.unmount();
 }
 // Exercise cancellation in the real DSP renderer, including between the two EQs.
 {

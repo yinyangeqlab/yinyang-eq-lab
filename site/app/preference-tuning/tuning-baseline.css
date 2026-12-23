@@ -25,3 +25,32 @@
 .gt .tuning-curve-file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 .gt .tuning-curve-file:focus-within { outline: 2px solid var(--yy-accent); }
 .gt .measurement-picker .headphone-type-switch button { font: 600 .9rem var(--yy-font); }
+
+/* Your own measurement: one file, or a left and a right one. Quick AutoEQ and Guided share these. */
+:is(#tuning-page .qa-panel, .gt) .tuning-pair-upload {
+  /* The last column takes the rest of the row, so a long note below never widens the buttons. */
+  display: grid; grid-template-columns: minmax(0, auto) auto minmax(0, auto) minmax(0, 1fr); gap: 6px;
+  min-width: 0; align-items: center;
+}
+:is(#tuning-page .qa-panel, .gt) .tuning-pair-upload > :is(small, .pt-link-button) { grid-column: 1/-1; overflow-wrap: anywhere; justify-self: start; }
+:is(#tuning-page .qa-panel, .gt) .tuning-pair-upload .pt-btn {
+  display: inline-flex; justify-content: center; align-items: center; gap: 6px;
+  position: relative; min-width: 44px; min-height: 44px; padding: 5px 8px; border: 1px solid var(--yy-line-strong);
+  color: var(--yy-text); background: var(--yy-glass); border-radius: 10px; font: 600 .93rem/1.2 var(--yy-font); cursor: pointer;
+}
+:is(#tuning-page .qa-panel, .gt) .tuning-pair-upload label:focus-within { outline: 2px solid var(--yy-accent); outline-offset: -3px; }
+:is(#tuning-page .qa-panel, .gt) .tuning-measurement-or { margin: 0; text-align: center; color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
+:is(#tuning-page .qa-panel, .gt) .tuning-pair-sides {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; min-width: 0;
+  padding: 3px; border: 1px solid var(--yy-line-strong); border-radius: 12px;
+}
+:is(#tuning-page .qa-panel, .gt) .tuning-pair-sides[data-active] { border-color: var(--yy-text-dim); }
+:is(#tuning-page .qa-panel, .gt) .tuning-pair-upload [data-channel=left] { color: light-dark(#135a9b, #a0ceff); }
+:is(#tuning-page .qa-panel, .gt) .tuning-pair-upload [data-channel=right] { color: light-dark(#b62e41, #ff9aa6); }
+:is(#tuning-page .qa-panel, .gt) .tuning-pair-upload [data-added] { border-color: currentColor; }
+:is(#tuning-page .qa-panel, .gt) .tuning-pair-upload :is(button:disabled, label:has(input:disabled)) { opacity: .55; cursor: default; }
+:is(#tuning-page .qa-panel, .gt) .tuning-pair-upload input:disabled { cursor: default; }
+:is(#tuning-page .qa-panel, .gt) .tuning-pair-upload input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+:is(#tuning-page .qa-panel, .gt) .tuning-pair-upload .pt-btn:hover { background: var(--yy-glass-strong); border-color: var(--yy-text-dim); }
+.gt .tuning-baseline-fields h4 { margin: .25rem 0 0; font: 600 var(--yy-text-sm)/1.3 var(--yy-font); color: var(--yy-text-dim); }
+.gt .tuning-pair-upload .pt-link-button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--yy-accent); font: inherit; font-size: .875rem; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }

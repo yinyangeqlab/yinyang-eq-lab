@@ -86,3 +86,14 @@ export function adjustResizablePassage(passage: ComparisonPassage, mode: "move" 
   const start = Math.max(0, Math.min(limit - length, round(baseStart + delta)));
   return { start, end: start + length };
 }
+
+/** The part highlighted by holding and dragging from one time to another, in either direction. A drag shorter than the minimum still selects the minimum. */
+export function draggedPassage(from: number, to: number, duration: number, { minimum, endPadding }: ResizablePassageBounds = defaultResizablePassageBounds): ComparisonPassage | null {
+  if (!Number.isFinite(from) || !Number.isFinite(to) || !Number.isFinite(duration) || duration <= 0) return null;
+  const limit = duration >= minimum + endPadding ? duration - endPadding : duration;
+  const inside = (seconds: number) => Math.max(0, Math.min(limit, Math.round(seconds * 100) / 100));
+  const start = inside(Math.min(from, to)), end = inside(Math.max(from, to)), least = Math.min(minimum, limit);
+  if (end - start >= least) return { start, end };
+  const anchored = Math.max(0, Math.min(limit - least, to < from ? inside(from) - least : start));
+  return { start: anchored, end: anchored + least };
+}

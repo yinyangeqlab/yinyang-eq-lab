@@ -133,8 +133,8 @@ const tours: Partial<Record<string, readonly HelpStep[]>> = {
   ],
   "tuning-loop": [
     { text: "Open Music and load a track from the library or your device.", target: musicTab },
-    { text: "Turn on Loop to repeat part of the loaded track.", target: ".pt-loop-toggle", open: ["tuning-music"], prerequisite: "Load a track to enable Loop." },
-    { text: "Use Start and End under the waveform to refine the passage.", target: ".pt-loop-bounds input", open: ["tuning-music"], ifMissing: ".pt-loop-toggle", prerequisite: "Turn on Loop to see the Start and End fields." },
+    { text: "Hold and drag across the waveform to loop a part, or press Loop to repeat a few seconds from the playhead.", target: ".pt-loop-toggle", open: ["tuning-music"], prerequisite: "Load a track to enable Loop." },
+    { text: "Use Start and End under the waveform to set exact times. Press Loop again to remove the loop.", target: ".pt-loop-bounds input", open: ["tuning-music"], ifMissing: ".pt-loop-toggle", prerequisite: "Turn on Loop to see the Start and End fields." },
   ],
   "make-eq": [
     { text: "Use Target mode and choose a headphone measurement to fit the EQ for your headphones.", target: ".sound-headphones .measurement-picker", open: sound, ifMissing: ".sound-mode", prerequisite: "Choose Target mode to see the measurement picker." },

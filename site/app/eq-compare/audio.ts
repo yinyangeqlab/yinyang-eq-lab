@@ -3,6 +3,7 @@ import { validateEqSampleRate, type EqPreset } from "@/lib/blind-eq";
 import type { ChannelMatch } from "@/lib/channel-balance";
 import { measureSourceWaveform, type TrackAnalysis } from "@/lib/loudness";
 
+import type { LoopRange } from "@/lib/playback-loop";
 import { comparisonLevels, measureComparison, type LoudnessTarget } from "./levels";
 
 export type Side = 0 | 1;
@@ -41,6 +42,8 @@ export class ComparisonAudio {
   private source?: Promise<AudioBuffer>;
   private levels?: ReturnType<typeof measureComparison>;
   headroomDb = 0;
+  /** The part of the song to repeat, or null for the whole song. Used from the next play or seek. */
+  loop: LoopRange | null = null;
   private songRequest = new AbortController();
   private mixRequest = new AbortController();
   private generation = 0;
@@ -98,7 +101,7 @@ export class ComparisonAudio {
       if (token !== this.generation || document.hidden) return;
       const { gains, headroomDb } = comparisonLevels(measured, target);
       this.headroomDb = headroomDb;
-      this.player.playTrack(buffer, presets, gains, side, undefined, match);
+      this.player.playTrack(buffer, presets, gains, side, this.loop ?? undefined, match);
       this.active = side;
     } finally { if (token === this.generation) this.requested = null; }
   }

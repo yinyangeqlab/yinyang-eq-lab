@@ -4,11 +4,15 @@ import { presetFilterResponse, type PresetFilter } from "./peq-preset";
 import type { HeadphoneType } from "./target-type";
 
 /** Runs tuned step by step: the whole sound, each band, then each band again with the directions hidden. */
-export const GUIDED_PROTOCOL = "guided-steps-1";
+export const GUIDED_PROTOCOL = "guided-steps-2";
+/** The same steps over a fixed fifteen-second part of the song. Now the whole song plays unless the listener loops a part. */
+export const GUIDED_PASSAGE_PROTOCOL = "guided-steps-1";
+/** Runs that went through the steps, so they have both tries. */
+export const isStepsRun = (protocol: unknown): boolean => protocol === GUIDED_PROTOCOL || protocol === GUIDED_PASSAGE_PROTOCOL;
 /** Runs tuned on one sound wheel screen, and before that one band at a time. Saved runs keep their name until they are tuned again. */
 export const GUIDED_WHEEL_PROTOCOL = "guided-sound-wheel-1";
 export const GUIDED_BANDS_PROTOCOL = "guided-three-bands-1";
-export type GuidedProtocol = typeof GUIDED_PROTOCOL | typeof GUIDED_WHEEL_PROTOCOL | typeof GUIDED_BANDS_PROTOCOL;
+export type GuidedProtocol = typeof GUIDED_PROTOCOL | typeof GUIDED_PASSAGE_PROTOCOL | typeof GUIDED_WHEEL_PROTOCOL | typeof GUIDED_BANDS_PROTOCOL;
 export const DRAFT_KEY = "guided-tuning-three-bands-v1";
 export const LEGACY_DRAFT_KEY = "guided-tuning-draft-v1";
 export const BLIND_ROUNDS = 5;
@@ -184,7 +188,7 @@ export function parseDraft(text: string | null): GuidedDraft | null {
   try {
     let d: GuidedDraft | null = JSON.parse(text);
     if (d?.protocol === GUIDED_WHEEL_PROTOCOL || d?.protocol === GUIDED_BANDS_PROTOCOL) d = upgradeDraft(d);
-    else if (d?.protocol !== GUIDED_PROTOCOL) return null;
+    else if (!isStepsRun(d?.protocol)) return null;
     const s = d?.sound;
     if (!d || !validBaseline(d.baseline) || !s || !(s.kind === "noise" ? Number.isInteger(s.seed) && s.seed > 0 && s.seed <= 0xffffffff :
       (s.kind === "file" || s.kind === "track") && validText(s.name, 255) && /^[a-f0-9]{64}$/.test(s.digest) && (s.kind !== "track" || validText(s.trackKey, 500)))) return null;

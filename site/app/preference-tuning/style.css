@@ -224,7 +224,7 @@
 #tuning-page .pt-full { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: var(--yy-space-3); }
 #tuning-page .pt-full > .pt-full-hint { flex: 1; display: grid; place-items: center; min-height: 8rem; border-radius: var(--yy-radius-lg); background: var(--yy-glass); font-size: var(--yy-text-md); }
 /* The waveform takes the height that is left. */
-#tuning-page .pt-playback-deck { flex: 1; display: grid; min-width: 0; min-height: 8rem; }
+#tuning-page .pt-playback-deck { flex: 1; display: grid; min-width: 0; min-height: min-content; }
 #tuning-page .pt-playback-deck .track-waveform { display: flex; flex-direction: column; gap: var(--yy-space-1); margin: 0; padding: 0 0 0 24px; border: 0; border-radius: 0; background: none; }
 #tuning-page .pt-playback-deck .waveform-canvas-area { flex: 1; min-height: 6rem; }
 #tuning-page .pt-playback-deck canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: var(--yy-radius-md); }
@@ -531,8 +531,9 @@ html[data-motion="reduced"] #tuning-page :is(.pt-tone-controls, .pt-filter-edito
   #tuning-page .pt-transport:not(:has([data-error="true"])) .pt-now {display:contents}
   #tuning-page .pt-transport .pt-now-line {grid-area:1/2;min-width:0}
   #tuning-page .pt-transport:not(:has([data-error="true"])) .jb-dock {grid-area:1/3}
-  #tuning-page .pt-strip-seek:not([hidden]) {grid-area:2/1/auto/-1;display:grid;grid-template-columns:minmax(0,1fr)}
+  #tuning-page .pt-strip-seek:not([hidden]) {grid-area:2/1/auto/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--yy-space-2)}
   #tuning-page .pt-strip-seek .track-waveform {grid-area:1/1}
+  #tuning-page .pt-strip-seek .pt-strip-loop {grid-area:1/2;padding-inline:10px}
   #tuning-page .pt-strip-seek .pt-strip-time {grid-area:1/1;align-self:start;justify-self:start;line-height:30px;font-size:.75rem;pointer-events:none}
 }
 @media(max-width: 22rem) {

@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { savedChoices } from "@/components/use-consent-prompt";
 import { guidedResearchRecord } from "@/lib/guided-research";
 import { GUIDED_RESEARCH_NOTICE_VERSION, guidedAgreement } from "@/lib/guided-research-notice";
-import { GUIDED_PROTOCOL, type GuidedDraft } from "@/lib/guided-tuning";
+import { isStepsRun, type GuidedDraft } from "@/lib/guided-tuning";
 
 /**
  * Saves a finished run for private research when the listener agreed to it, in the data agreement or when asked once. It stays out of the
@@ -11,7 +11,7 @@ import { GUIDED_PROTOCOL, type GuidedDraft } from "@/lib/guided-tuning";
  */
 export function useRecordedRun(draft: GuidedDraft, onChange: (next: GuidedDraft) => void) {
   // Runs from earlier versions were made when sessions were only sent by choice, so they stay on the device.
-  const record = draft.runId && draft.protocol === GUIDED_PROTOCOL ? guidedResearchRecord(draft) : null;
+  const record = draft.runId && isStepsRun(draft.protocol) ? guidedResearchRecord(draft) : null;
   const signature = record ? JSON.stringify(record) : "";
   const settled = !signature || draft.shared?.signature === signature;
   const latest = useRef({ draft, onChange }), sending = useRef<Promise<void>>(Promise.resolve());

@@ -1,7 +1,9 @@
 /** How loud a passage will sound through an EQ, worked out from its spectrum, so the level can follow the EQ while it is being changed. */
 import type { Point } from "./curves";
 
-const SIZE = 8192, WINDOWS = 60;
+const SIZE = 8192;
+/** One window for each second, within these limits. */
+const FEWEST_WINDOWS = 60, MOST_WINDOWS = 240;
 /** The passage's power as the ear counts it, in twelfths of an octave: [frequency, power]. */
 export type PassageEnergy = readonly Point[];
 
@@ -34,17 +36,19 @@ export function earWeight(hz: number, rate: number) {
   const d = 1 + k / q + k * k;
   return shelf * size([1, -2, 1]) / size([1, 2 * (k * k - 1) / d, (1 - k / q + k * k) / d]);
 }
-/** Measures a passage from 60 windows spread over it. */
+/** Measures a passage, or a whole song, from windows spread evenly over it. */
 export function passageEnergy(buffer: AudioBuffer, passage: { start: number; end: number }): PassageEnergy {
   const rate = buffer.sampleRate, from = Math.max(0, Math.floor(passage.start * rate)), to = Math.min(buffer.length, Math.ceil(passage.end * rate));
-  const power = new Float64Array(SIZE / 2), hop = Math.max(SIZE / 2, Math.floor((to - from - SIZE) / WINDOWS));
-  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
-    const data = buffer.getChannelData(channel);
+  const power = new Float64Array(SIZE / 2), windows = Math.max(FEWEST_WINDOWS, Math.min(MOST_WINDOWS, Math.round((to - from) / rate)));
+  const hop = Math.max(SIZE / 2, Math.floor((to - from - SIZE) / windows));
+  const taper = Float64Array.from({ length: SIZE }, (_, i) => .5 - .5 * Math.cos(2 * Math.PI * i / SIZE)), re = new Float64Array(SIZE), im = new Float64Array(SIZE);
+  for (let channel = 0; channel < buffer.numberOfChannels; channel += 2) {
+    // One transform measures two channels: the second goes in as the imaginary part, and the two halves of the result add up to both powers.
+    const left = buffer.getChannelData(channel), right = channel + 1 < buffer.numberOfChannels ? buffer.getChannelData(channel + 1) : null;
     for (let at = from; at + SIZE <= to; at += hop) {
-      const re = new Float64Array(SIZE), im = new Float64Array(SIZE);
-      for (let i = 0; i < SIZE; i++) re[i] = data[at + i] * (.5 - .5 * Math.cos(2 * Math.PI * i / SIZE));
+      for (let i = 0; i < SIZE; i++) { re[i] = left[at + i] * taper[i]; im[i] = right ? right[at + i] * taper[i] : 0; }
       fft(re, im);
-      for (let i = 1; i < SIZE / 2; i++) power[i] += re[i] * re[i] + im[i] * im[i];
+      for (let i = 1, j = SIZE - 1; i < SIZE / 2; i++, j--) power[i] += (re[i] * re[i] + im[i] * im[i] + re[j] * re[j] + im[j] * im[j]) / 2;
     }
   }
   const groups = new Map<number, { power: number; moment: number }>();

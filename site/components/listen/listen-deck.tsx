@@ -7,6 +7,7 @@ import { JukeboxPicker } from "@/components/jukebox-button";
 import { forwardRef, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, Play, Shuffle, Square, ThumbsDown, ThumbsUp } from "lucide-react";
+import LoopToggle from "@/components/loop-toggle";
 import TrackWaveform from "@/components/track-waveform";
 import { Cover } from "@/components/music-cover";
 import PlayButton from "@/components/play-button";
@@ -43,7 +44,7 @@ const FOLDER_COVERS = 200;
 
 const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(function ListenDeck({ options, settingsSlot, surfaces, musicSource, onPickSong, songNote, ownMusic, ...props }, ref) {
   const { levelMatchPassage = false, freeListening = false, fixedReferenceProtocol = false, comparisonNotes, excludedRecordingIds, includedRecordingIds, pair, testMode, personalOnly = false, measurement, onPassagePlay, comparisonComplete = false, onPlaybackChange } = props;
-  const { adminTestOnly, agreement, analysis, audioRef, bitrateDetails, cancelPassage, candidateUrl, changeOpenMusicSource, changeSelectedPassage, chooseFile, chooseFolder, chooseRandomSample, chooserButton, chooserOpen, clock, closeChooser, closeInterval, completePassageSide, curatedPreview, displayedLoudness, duration, dynamicRange, dynamicRangeUnavailable, dynamicSliderEnabled, engine, file, fitNotice, fitStatus, fitter, hashing, isPlaying, lastPlaybackPosition, levelMatchError, loopAtSectionEnd, loopSection, loudnessStatus, mediaRecovery, meta, musicChoices, musicSaving, musicSignedIn, musicVoteMessage, musicVotesReady, openMusicSource, passage, passageDone, passageReady, passageRun, passageRunRef, passageTrackKey, playQueued, poolRankText, position, preparePlaybackFit, queuePlayback, queuedPlayRef, sampleChoice, sampleStatus, samples, selectedPoolTrack, setAudioReady, setCandidateUrl, setChooserOpen, setDuration, setDynamicSliderEnabled, setIsPlaying, setLoopSection, setMeta, setMusicVoteMessage, setPosition, setSampleChoice, setSourceError, setVolume, setWaveformFocus, setWaveformZoom, setupEngine, shufflePassage, shuffleStatus, side, sourceError, sourceKindRef, startInterval, toggleMusicPlayback, updateDynamicRange, volume, voteForMusic, waveformFocus, waveformZoom } = useMusicEngine(props, ref, { surfaces });
+  const { adminTestOnly, agreement, analysis, audioRef, bitrateDetails, cancelPassage, candidateUrl, changeLoop, changeOpenMusicSource, changeSelectedPassage, chooseFile, chooseFolder, chooseRandomSample, chooserButton, chooserOpen, clock, closeChooser, closeInterval, completePassageSide, curatedPreview, displayedLoudness, duration, dynamicRange, dynamicRangeUnavailable, dynamicSliderEnabled, engine, file, fitNotice, fitStatus, fitter, hashing, isPlaying, lastPlaybackPosition, levelMatchError, loop, loopAtSectionEnd, loudnessStatus, mediaRecovery, meta, musicChoices, musicSaving, musicSignedIn, musicVoteMessage, musicVotesReady, openMusicSource, passage, passageDone, passageReady, passageRun, passageRunRef, passageTrackKey, playQueued, poolRankText, position, preparePlaybackFit, queuePlayback, queuedPlayRef, sampleChoice, sampleStatus, samples, selectedPoolTrack, setAudioReady, setCandidateUrl, setChooserOpen, setDuration, setDynamicSliderEnabled, setIsPlaying, setMeta, setMusicVoteMessage, setPosition, setSampleChoice, setSourceError, setVolume, setWaveformFocus, setWaveformZoom, setupEngine, shufflePassage, shuffleStatus, side, sourceError, sourceKindRef, startInterval, toggleLoop, toggleMusicPlayback, updateDynamicRange, volume, voteForMusic, waveformFocus, waveformZoom } = useMusicEngine(props, ref, { surfaces });
   const [optionsOpen, setOptionsOpen] = useState(false);
   const pageMusic = useOwnMusic(), own = ownMusic ?? pageMusic;
 
@@ -94,13 +95,7 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(function Listen
   }
 
   const tools = freeListening
-    ? passage && <>
-        <Button aria-pressed={loopSection} onClick={() => {
-          setLoopSection(!loopSection);
-          const audio = audioRef.current;
-          if (!loopSection && audio && (audio.currentTime < passage.start || audio.currentTime >= passage.end)) { closeInterval(); audio.currentTime = passage.start; }
-        }}>Loop section</Button>
-      </>
+    ? <LoopToggle loop={loop} disabled={!duration} onToggle={toggleLoop}/>
     : pair && onPassagePlay && !comparisonComplete && <>
         {personalOnly && passage
           ? <PassageTimeEditor key={`${passageTrackKey}:${passage.start}:${passage.end}`} passage={passage} duration={duration} disabled={!!passageRun} onChange={changeSelectedPassage}/>
@@ -137,8 +132,9 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(function Listen
       </span>}>
         <TrackWaveform showRuler playing={isPlaying} getPlaybackPosition={() => audioRef.current?.currentTime ?? position} resizablePassage={personalOnly} viewCenter={personalOnly ? waveformFocus : null} maxZoom={maxZoom} compact hideZoom hideHeading zoom={waveformZoom} onZoom={setWaveformZoom} analysis={analysis ?? curatedPreview} sourceUrl={curatedMusic.find(track => track.url === candidateUrl)?.fileUrl}
           placeholder={file ? (loudnessStatus.startsWith("Audio analysis unavailable") ? "Waveform unavailable" : "Reading the song…") : "Press Play"}
-          position={position} duration={duration} passage={pair ? passage : null} passageActive={!!passageRun} onPassageChange={comparisonComplete ? undefined : changeSelectedPassage}
-          onSeek={seconds => { if (levelMatchPassage && passage) seconds = Math.max(passage.start, Math.min(passage.end, seconds)); cancelPassage(); if (loopSection && passage && (seconds < passage.start || seconds >= passage.end)) setLoopSection(false); closeInterval(); if (audioRef.current) audioRef.current.currentTime = seconds; setPosition(seconds); if (personalOnly) setWaveformFocus(seconds); }}
+          position={position} duration={duration} passage={freeListening ? loop : pair ? passage : null} passageActive={!!passageRun}
+          onPassageChange={freeListening || comparisonComplete ? undefined : changeSelectedPassage} onLoopChange={freeListening ? changeLoop : undefined}
+          onSeek={seconds => { if (levelMatchPassage && passage) seconds = Math.max(passage.start, Math.min(passage.end, seconds)); cancelPassage(); closeInterval(); if (audioRef.current) audioRef.current.currentTime = seconds; setPosition(seconds); if (personalOnly) setWaveformFocus(seconds); }}
           dynamicRange={dynamicRange} onDynamicRangeChange={updateDynamicRange} dynamicSliderEnabled={testMode === "open" && dynamicSliderEnabled} dynamicRangeDisabled={dynamicRangeUnavailable}/>
         {/* The audio element and its handlers are the same as the old player's (music-panel.tsx). Keep the two in step until that view is removed. */}
         <audio ref={audioRef} crossOrigin="anonymous" preload="auto" onCanPlay={() => setAudioReady(true)} onEmptied={() => setAudioReady(false)}

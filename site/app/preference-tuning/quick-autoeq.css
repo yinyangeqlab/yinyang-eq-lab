@@ -93,32 +93,13 @@
 }
 #tuning-page .qa-panel .measurement-picker .headphone-type-switch button svg { display: block; width: 18px; height: 18px; flex: none; }
 #tuning-page .qa-panel .measurement-picker .headphone-type-switch button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
-#tuning-page .qa-panel .tuning-pair-upload {
-  display: grid; grid-template-columns: minmax(0, auto) auto minmax(0, auto); gap: 6px;
-  justify-self: start; min-width: 0; max-width: 100%; align-items: center;
-}
-#tuning-page .qa-panel .tuning-pair-upload > :is(small, .pt-link-button) { grid-column: 1/-1; overflow-wrap: anywhere; justify-self: start; }
-#tuning-page .qa-panel .tuning-pair-upload .pt-btn, #tuning-page .qa-panel .tuning-curve-file {
+#tuning-page .qa-panel .tuning-curve-file {
   display: inline-flex; justify-content: center; align-items: center; gap: 6px;
   position: relative; min-width: 0; min-height: 44px; padding: 5px; border: 1px solid var(--yy-line-strong);
   color: var(--yy-text); background: var(--yy-glass); border-radius: 10px; font: 600 .93rem/1.2 var(--yy-font); cursor: pointer;
 }
-#tuning-page .qa-panel .tuning-pair-upload .pt-btn { min-width: 44px; padding-inline: 8px; }
-#tuning-page .qa-panel .tuning-pair-upload label:focus-within { outline: 2px solid var(--yy-accent); outline-offset: -3px; }
-#tuning-page .qa-panel .tuning-measurement-or { margin: 0; text-align: center; color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
-#tuning-page .qa-panel .tuning-pair-sides {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; min-width: 0;
-  padding: 3px; border: 1px solid var(--yy-line-strong); border-radius: 12px;
-}
-#tuning-page .qa-panel .tuning-pair-sides[data-active] { border-color: var(--yy-text-dim); }
-#tuning-page .qa-panel .tuning-pair-upload [data-channel=left] { color: light-dark(#135a9b, #a0ceff); }
-#tuning-page .qa-panel .tuning-pair-upload [data-channel=right] { color: light-dark(#b62e41, #ff9aa6); }
-#tuning-page .qa-panel .tuning-pair-upload [data-added] { border-color: currentColor; }
-#tuning-page .qa-panel .tuning-pair-upload :is(button:disabled, label:has(input:disabled)) { opacity: .55; cursor: default; }
-#tuning-page .qa-panel .tuning-pair-upload input:disabled { cursor: default; }
-#tuning-page .qa-panel .tuning-pair-upload input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 #tuning-page .qa-panel .tuning-curve-file { padding-inline: 12px; }
-#tuning-page .qa-panel :is(.tuning-pair-upload .pt-btn,.tuning-curve-file):hover { background: var(--yy-glass-strong); border-color: var(--yy-text-dim); }
+#tuning-page .qa-panel .tuning-curve-file:hover { background: var(--yy-glass-strong); border-color: var(--yy-text-dim); }
 #tuning-page .qa-panel .pt-target-picker > label { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; }
 #tuning-page .qa-panel .qa-go { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; border-top: 1px solid var(--yy-line); padding-top: 12px; }
 #tuning-page .qa-panel .qa-go .qa-note { flex: 1 1 8rem; margin: 0; line-height: 1.3; }

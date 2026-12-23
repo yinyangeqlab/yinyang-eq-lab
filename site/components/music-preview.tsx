@@ -4,7 +4,9 @@ import { canAnalyzePreview, localPreviewWaveform } from "@/lib/local-preview-wav
 import type { TrackAnalysis } from "@/lib/loudness";
 import { musicDisplayTitle } from "@/lib/music-display";
 import { Cover } from "./music-cover";
+import LoopToggle from "./loop-toggle";
 import TrackWaveform from "./track-waveform";
+import { useMediaLoop } from "./use-media-loop";
 
 type Recording = { title: string; artist: string; url?: string; catalogUrl?: string; file?: File };
 
@@ -24,6 +26,7 @@ export default function MusicPreview({ song, audio, playing, onSeek }: {
   const [preview, setPreview] = useState<{key: File | string; data: Pick<TrackAnalysis, "waveform">}>();
   const oversized = song.file && duration > 0 && !canAnalyzePreview(song.file, duration);
   const [failed, setFailed] = useState(false);
+  const { loop, setLoop, toggleLoop } = useMediaLoop(audio, { playing, onMove: setPosition });
   useEffect(() => {
     const element = audio.current;
     if (!element) return;
@@ -52,13 +55,16 @@ export default function MusicPreview({ song, audio, playing, onSeek }: {
     return () => { active = false; };
   }, [song.file, song.url, duration, oversized]);
   return <div style={{minWidth: 0}}>
-    <RecordingTitle song={song}/>
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+      <div style={{ flex: "1 1 220px", minWidth: 0 }}><RecordingTitle song={song}/></div>
+      <LoopToggle loop={loop} onToggle={toggleLoop} disabled={!duration}/>
+    </div>
     <TrackWaveform compact hideHeading hideZoom deferDetail playing={playing}
       analysis={preview && preview.key === (song.file ?? song.url) ? preview.data : null}
       sourceUrl={song.file ? undefined : song.url} duration={duration} position={position}
       placeholder={song.file && !oversized && !failed ? "Reading waveform…" : "Waveform unavailable"}
       getPlaybackPosition={() => audio.current?.currentTime ?? position}
-      onSeek={onSeek}
+      onSeek={onSeek} passage={loop} onLoopChange={setLoop}
       dynamicRange={0} onDynamicRangeChange={() => {}}/>
   </div>;
 }

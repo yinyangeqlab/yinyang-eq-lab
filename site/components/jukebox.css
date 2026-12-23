@@ -214,7 +214,7 @@ html[data-motion="reduced"] .jb .jb-deck button[data-jb-song]{transition:none}
 @container(max-width:430px){
  .jb .jb-order{width:100%;justify-content:space-evenly}
  .jb .jb-order button,.jb .jb-before-wave .jb-switch button{padding-inline:5px;flex:1;min-width:0}
- .jb .jb-before-wave .jb-switch,.jb .jb-before-wave .jb-passage{flex:1 1 auto;justify-content:center}
+ .jb .jb-before-wave .jb-switch{flex:1 1 auto;justify-content:center}
 }
 
 .jb .jb-behavior{display:flex;align-items:center;gap:6px;min-width:0}
@@ -236,7 +236,8 @@ html[data-motion="reduced"] .jb .jb-deck button[data-jb-song]{transition:none}
 }
 .jb .jb-behavior>button{padding:5px 9px;gap:4px}
 @container(max-width:440px) {
- .jb .jb-behavior{width:100%;flex-wrap:wrap;gap:4px}
+ .jb .jb-before-wave{flex-wrap:nowrap;gap:6px}
+ .jb .jb-behavior{flex:1 1 0;flex-wrap:wrap;gap:4px}
  .jb .jb-behavior .jb-switch{flex:1 1 auto}
  .jb .jb-behavior .jb-switch button,.jb .jb-behavior>button{padding-inline:6px;min-height:38px}
 }

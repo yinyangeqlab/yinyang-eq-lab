@@ -34,7 +34,7 @@ const tries = {method:g.TRIES_METHOD,first:settings,again:otherTry,kept:'first',
 const d = {protocol:g.GUIDED_PROTOCOL,baseline:target,sound:{kind:'noise',seed:867},bands:settings,step:0,tries,stage:'result',chosen:'start',savedId:'fixture-saved',blind:{state:'chosen',differenceLu:.012,rounds:Array.from({length:5},()=>({tunedSide:'B',preferred:'start'}))}};
 assert.deepEqual(copy(g.parseDraft(JSON.stringify(d))), d, 'Continue preserves the frozen baseline, both tries and the finished selection, exactly');
 assert.equal(g.parseDraft(JSON.stringify({...d,baseline:{...target,filters:[]}})),null);
-assert.equal(g.GUIDED_PROTOCOL,'guided-steps-1');assert.equal(g.GUIDED_WHEEL_PROTOCOL,'guided-sound-wheel-1');assert.equal(g.GUIDED_BANDS_PROTOCOL,'guided-three-bands-1');
+assert.equal(g.GUIDED_PROTOCOL,'guided-steps-2');assert.equal(g.parseDraft(JSON.stringify({...d,protocol:'guided-steps-1'})).protocol,'guided-steps-1','runs made over a fixed passage still open under their own name');assert.equal(g.GUIDED_WHEEL_PROTOCOL,'guided-sound-wheel-1');assert.equal(g.GUIDED_BANDS_PROTOCOL,'guided-three-bands-1');
 assert.equal(g.parseDraft(JSON.stringify({...d,protocol:'guided-other-1'})),null);
 assert.match(g.exactEqText([],-12,'Old',g.GUIDED_BANDS_PROTOCOL),/^# Old\n# guided-three-bands-1\n/);
 // Runs saved by the two earlier methods open with their name and settings, a flat fourth band, and no invented tries.
@@ -185,18 +185,39 @@ tuner.setBands(settings,'tuned');
 assert.equal(tuner.preampDb,target.preamp-g.GUIDED_HEADROOM_DB);
 audioContext.currentTime=2.02; near(tuner.time,2,1e-8);
 tuner.seek(6); assert.equal(lastOffset,6); assert.equal(tuner.time,6);
-audioContext.currentTime=6.04; near(tuner.time,0,1e-8); // the original 10-second passage wraps
+audioContext.currentTime=6.04; near(tuner.time,0,1e-8); // the 10-second song starts again at its end
 const loop=tuner.loop; tuner.pause(); const paused=tuner.time; audioContext.currentTime+=3; near(tuner.time,paused,1e-8);
-tuner.seek(30); assert.ok(tuner.time<loop.end && tuner.time>=loop.start); assert.deepEqual(tuner.loop,loop);
+assert.equal(tuner.segment,null,'the whole song plays until the listener loops a part');assert.deepEqual(copy(loop),{start:0,end:10});
+tuner.seek(30); assert.ok(tuner.time<loop.end && tuner.time>=loop.start,'a seek past the end stays in the song');
+// A loop inside a playing song: it plays on when the playhead is inside, starts at the part otherwise, and stays there until it is removed.
+tuner.seek(4); pending=tuner.play();completes();await pending; const startsBefore=starts, songMatch=tuner.matchDb;
+tuner.setLoop({start:3,end:8.5});assert.equal(starts,startsBefore,'music already inside the part plays on without a restart');near(tuner.time,4,.021);
+audioContext.currentTime+=4.5;near(tuner.time,3,1e-6);
+tuner.seek(1);assert.equal(tuner.time,3,'a seek outside the part goes to its start');tuner.seek(8.5);assert.equal(tuner.time,3,'its end counts as outside');tuner.seek(6);assert.equal(tuner.time,6);
+tuner.setLoop({start:0,end:5});assert.equal(tuner.time,0,'a new part away from the playhead starts at once');assert.equal(lastOffset,0);
+tuner.setLoop(null);assert.equal(tuner.segment,null);assert.deepEqual(copy(tuner.loop),{start:0,end:10});assert.equal(tuner.playing,true,'removing the loop plays on');
+near(tuner.matchDb,songMatch,1e-9);
+tuner.pause();tuner.load(music);assert.equal(tuner.segment,null,'another song starts without a loop');assert.equal(tuner.time,0);
+// The blind comparison is matched on a short part itself, and on pieces from the whole of a long one, with room for its highest peak.
+const plain=(seconds,rate=100)=>{const arrays=[0,1].map(()=>new Float32Array(seconds*rate).fill(.25));return {numberOfChannels:2,length:seconds*rate,duration:seconds,sampleRate:rate,getChannelData:i=>arrays[i],copyToChannel:(data,i,at=0)=>arrays[i].set(data,at)};};
+const pieces={createBuffer:(_channels,length,rate)=>plain(length/rate,rate)};
+const shortSong=plain(80),longSong=plain(300);
+{const part=engine.comparisonSource(pieces,shortSong,{start:0,end:80});assert.equal(part.buffer,shortSong);assert.deepEqual([part.start,part.end,part.trim],[0,80,1]);}
+assert.equal(engine.comparisonSource(pieces,longSong,{start:20,end:60}).buffer,longSong);
+for(let i=0;i<longSong.length;i++)for(const c of [0,1])longSong.getChannelData(c)[i]=Math.floor(i/100)/1000;
+const whole=engine.comparisonSource(pieces,longSong,{start:0,end:300});
+assert.equal(whole.buffer.duration,engine.MATCH_SECONDS);assert.equal(whole.end,engine.MATCH_SECONDS);assert.equal(whole.trim,1);
+near(whole.buffer.getChannelData(0)[0],0,1e-6);near(whole.buffer.getChannelData(1).at(-1),.299,1e-6);assert.ok(whole.buffer.getChannelData(0).every((v,i,a)=>!i||v>=a[i-1]),'the pieces keep the order of the song');
+longSong.getChannelData(0)[151]=.9;near(engine.comparisonSource(pieces,longSong,{start:0,end:300}).trim,.299/.9,1e-6);
 const sourcePcm=[Float32Array.from([-.9,.2,.3,-.4,1,-.5,.6,-.7]),Float32Array.from([.8,-.2,-.3,.4,-1,.5,-.6,.7])];
-const waveform=engine.guidedPassageWaveform({sampleRate:2,length:8,numberOfChannels:2,getChannelData:i=>sourcePcm[i]}, {start:1,end:3}).waveform;
-assert.deepEqual(Array.from(waveform.minL),Array.from(sourcePcm[0].slice(2,6)));
-assert.deepEqual(Array.from(waveform.maxR),Array.from(sourcePcm[1].slice(2,6)));
-assert.deepEqual(Array.from(waveform.rmsL),Array.from(sourcePcm[0].slice(2,6),Math.abs));
-assert.deepEqual(Array.from(waveform.clip),[0,0,0,0],'Isolated full-scale peaks are not marked');
+const waveform=engine.guidedWaveform({sampleRate:2,length:8,numberOfChannels:2,getChannelData:i=>sourcePcm[i]}).waveform;
+assert.deepEqual(Array.from(waveform.minL),Array.from(sourcePcm[0]));
+assert.deepEqual(Array.from(waveform.maxR),Array.from(sourcePcm[1]));
+assert.deepEqual(Array.from(waveform.rmsL),Array.from(sourcePcm[0],Math.abs));
+assert.deepEqual(Array.from(waveform.clip),[0,0,0,0,0,0,0,0],'Isolated full-scale peaks are not marked');
 const flattened=Float32Array.from([0,1,1,1,0,1.02,0,0]);
-const clippedWaveform=engine.guidedPassageWaveform({sampleRate:2,length:8,numberOfChannels:2,getChannelData:i=>i?sourcePcm[1]:flattened},{start:1,end:3}).waveform;
-assert.deepEqual(Array.from(clippedWaveform.clip),[1,1,0,1],'Clipping detection uses source samples outside the passage boundary');
+const clippedWaveform=engine.guidedWaveform({sampleRate:2,length:8,numberOfChannels:2,getChannelData:i=>i?sourcePcm[1]:flattened}).waveform;
+assert.deepEqual(Array.from(clippedWaveform.clip),[0,1,1,1,0,1,0,0],'Clipping detection uses the source samples of the whole song');
 
 const fakeNoise={sampleRate:8000,createBuffer:(channels,length)=>{const arrays=Array.from({length:channels},()=>new Float32Array(length));return {getChannelData:i=>arrays[i]};}};
 assert.deepEqual(engine.pinkNoise(fakeNoise,7,.1).getChannelData(0),engine.pinkNoise(fakeNoise,7,.1).getChannelData(0));
@@ -209,7 +230,7 @@ assert.match(ui,/findSavedMeasurement\(b\.measurementId\)/);
 assert.match(ui,/restoreTargetId=\{r\?\.mode === "target" \? r\.targetId : undefined\}/);
 assert.match(ui,/setSource\(sourceFor\(run\.sound\)\)/);
 assert.match(ui,/Before you continue, choose again:/);
-assert.match(ui,/disabled=\{busy \|\| agreement\.checking \|\| missing\.length > 0\}/);
+assert.match(ui,/disabled=\{waiting \|\| missing\.length > 0\}/);
 assert.match(ui,/if \(!sameStart\(refit, saved\)\) throw Error/);
 // Curves of a target that is not stored come only from the same choices still on the page, and never go into a saved EQ.
 assert.match(ui,/picked\.measurement\?\.id === baseline\.measurementId \? /);assert.match(ui,/picked\.target\?\.id === baseline\.targetId \? /);
@@ -227,7 +248,7 @@ assert.match(ui,/claimTuningPlayback\("guided"\)/);
 // A changed song is written down, and the hidden rounds show no curve, value or direction, on screen or to a screen reader.
 assert.match(ui,/run\.stage === "tune" && run\.step > 0 && !sameSound\(run\.sound, sound\) \? \{ songChanged: true as const \} : \{\}/);
 assert.equal(ui.match(/\.\.\.songNote\(/g)?.length,2);
-assert.match(ui,/headphoneType:baseline\.mode === "target" \? baseline\.measurement\?\.type : undefined/,'the headphone type is filled in from the chosen measurement');
+assert.match(ui,/headphoneType:from\.baseline\.mode === "target" \? from\.baseline\.measurement\?\.type : undefined/,'the headphone type is filled in from the chosen measurement');
 const steps=fs.readFileSync('site/app/preference-tuning/guided/guided-tune.tsx','utf8'), pad=fs.readFileSync('site/app/preference-tuning/guided/guided-pad.tsx','utf8');
 assert.match(steps,/\{!hidden && <GuidedGraph /);
 assert.match(steps,/const value = choosing \? `Version \$\{"AB"\[side\]\}` : hidden \? "Directions hidden" :/);
@@ -236,7 +257,7 @@ assert.match(steps,/setFirstIs\(Math\.random\(\) < \.5 \? 0 : 1\)/,'which try is
 assert.match(steps,/kept: side === firstIs \? "first" : "again", how: "blind"/);
 assert.doesNotMatch(steps+pad,/%\}|percent|score|average/i);assert.doesNotMatch(steps+pad,/fetch\(|sendBeacon/);
 assert.match(pad,/role=\{active \? "slider" : "img"\}/);assert.match(pad,/"aria-valuetext": value/);
-assert.match(ui,/displayOnly=\{!seek\}/, "blind comparison shows the same source waveform without modifying the fixed passage");
+assert.match(ui,/onLoopChange=\{fixedLoop \? undefined : changeLoop\}/, "the blind comparison shows the same waveform, and the loop stays as it was matched");assert.equal(ui.match(/seek=\{jump\} fixedLoop\/>/g)?.length,1);assert.equal(ui.match(/<GuidedSongPlayer /g)?.length,ui.match(/ fixedLoop\/>/g).length+ui.match(/<GuidedSongPlayer (?:(?!fixedLoop)[^\n])*\/>/g).length);
 assert.match(ui,/claimTuningPlayback\("blind"\)/);
 assert.match(ui,/disabled=\{!both\}/);
 assert.match(ui,/new Uint8Array\(BLIND_ROUNDS\)/);
@@ -253,7 +274,7 @@ assert.equal(Array.from({length:80}).reduce(walk=>g.walkOn(walk,2,d.bands),[]).l
 assert.deepEqual(copy(g.parseDraft(JSON.stringify({...d,walk:logged})).walk),copy(logged));
 for(const walk of [[{step:10,bands:d.bands}],[{step:1,bands:d.bands.slice(1)}],'x',Array(61).fill(logged[0])])assert.equal(g.parseDraft(JSON.stringify({...d,walk})),null);
 assert.match(ui,/draft\.stage === "result" \? \{ \.\.\.newRecord\(\), walk:undefined \} : \{\}/);assert.match(ui,/now\.stage === "result" \? newRecord\(\) : \{\}/);
-assert.equal(ui.match(/agreement\.ask\(\(\)=>void begin\(/g)?.length,2);assert.doesNotMatch(ui,/Share this|ResearchShare/);
+assert.equal(ui.match(/agreement\.ask\(\(\)=>void begin\(/g)?.length,3);assert.doesNotMatch(ui,/Share this|ResearchShare/);
 // The EQ download is the main action on the result, and every download carries the download icon.
 assert.match(ui,/<Button weight="primary" onClick=\{\(\)=>\{try\{download\("guided-tuning-eq\.txt".*<Download size=\{18\} aria-hidden="true"\/>Download EQ<\/Button>\n\s*<Button disabled=\{!!collectedId\} onClick=\{save\}>/);
 assert.match(ui,/<Download size=\{18\} aria-hidden="true"\/>\{row\.label\}<\/Button>/);

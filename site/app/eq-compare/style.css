@@ -57,6 +57,7 @@
 .eq-ab button{display:flex;flex-direction:column;min-height:44px;gap:2px;padding:6px 10px;background:var(--workbench-soft)}
 .eq-ab strong{font-size:22px;font-weight:500}
 .eq-ab span{font-size:13px;font-weight:400}
+.eq-actions .eq-loop[aria-pressed=true]{border-color:var(--yy-accent);color:var(--yy-accent)}
 .eq-ab button[aria-pressed=true]{border:2px solid var(--workbench-teal-edge);background:var(--workbench-soft);color:var(--workbench-teal-ink)}
 .eq-volume{display:flex!important;align-items:center;gap:14px;flex-wrap:wrap;margin:24px 0}
 .eq-volume input{flex:1;min-width:100px;max-width:250px}

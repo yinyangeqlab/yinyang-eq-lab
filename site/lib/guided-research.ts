@@ -7,7 +7,7 @@
  * full EQ of a run that started from a private target, because its filters follow that target.
  */
 import type { PresetFilter } from "./peq-preset";
-import { BLIND_ROUNDS, GUIDED_HEADROOM_DB, GUIDED_PROTOCOL, REGIONS, TRIES_METHOD, frequencyGrid, guidedFilters, portableFilters, responseAt, sameBands, triesAreClose, validBand, validWalk, type Answer, type Band, type Bands, type BlindRound, type GuidedDraft, type Tries } from "./guided-tuning";
+import { BLIND_ROUNDS, GUIDED_HEADROOM_DB, REGIONS, TRIES_METHOD, frequencyGrid, guidedFilters, isStepsRun, portableFilters, responseAt, sameBands, triesAreClose, validBand, validWalk, type Answer, type Band, type Bands, type BlindRound, type GuidedDraft, type Tries } from "./guided-tuning";
 import type { HeadphoneType } from "./target-type";
 
 export const GUIDED_RESEARCH_PROTOCOL = "guided-research-2";
@@ -91,9 +91,9 @@ function validSteps2(steps: unknown, tries: unknown, tuningProtocol: unknown) {
   if (!Array.isArray(steps) || steps.length !== REGIONS.length || !steps.every((step, i) => isObject(step) && onlyKeys(step, ["band", "hz", "gain"]) &&
     step.band === REGIONS[i].key && isBand({ hz: step.hz, gain: step.gain }, i)) || !isObject(tries)) return false;
   // Every finished run of the current method has both tries. Earlier methods have none.
-  if (tries.state === "none") return onlyKeys(tries, ["state"]) && tuningProtocol !== GUIDED_PROTOCOL;
+  if (tries.state === "none") return onlyKeys(tries, ["state"]) && !isStepsRun(tuningProtocol);
   const { first, again, kept, how } = tries;
-  return tries.state === "done" && tuningProtocol === GUIDED_PROTOCOL && onlyKeys(tries, ["state", "method", "first", "again", "kept", "how"]) && tries.method === TRIES_METHOD && isBands(first) && isBands(again) &&
+  return tries.state === "done" && isStepsRun(tuningProtocol) && onlyKeys(tries, ["state", "method", "first", "again", "kept", "how"]) && tries.method === TRIES_METHOD && isBands(first) && isBands(again) &&
     (how === "blind" && (kept === "first" || kept === "again") || how === "close" && kept === "again" && triesAreClose(first, again)) && sameBands(kept === "first" ? first : again, steps as Band[]);
 }
 

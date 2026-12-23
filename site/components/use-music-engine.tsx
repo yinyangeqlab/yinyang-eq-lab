@@ -26,6 +26,7 @@ import type { HeadphoneMeasurement } from "@/lib/measurement";
 import { analyzeTrack, type TrackAnalysis } from "@/lib/loudness";
 import {stablePassageSelection,type StablePassageSelection} from "@/lib/stable-passage";
 import { shuffleComparisonPassage, rememberComparisonPassage, comparisonOrder, type PassageShuffleBook, type ComparisonPassage } from "@/lib/comparison-passage";
+import { insideLoop, loopAt } from "@/lib/playback-loop";
 import { curatedWaveform } from "@/lib/curated-waveforms";
 import { estimateWaveformSpread, previewDynamics } from "@/lib/dynamics-preview";
 import { matchSongSuggestion, type SongSuggestion } from "@/lib/song-match";
@@ -408,6 +409,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
     // Media time, not a wall-clock timeout: buffering never earns progress.
     if (!audio || audio.paused || audio.seeking) return;
     if (run && !run.transitioning && audio.currentTime >= run.range.end) void completePassageSide();
+    else if (!run && loopAtSectionEnd(audio)) setPosition(audio.currentTime);
     else if (!run && levelMatchPassage && passage && audio.currentTime >= passage.end) {
       closeInterval(passage.end);
       audio.pause();
@@ -1174,8 +1176,19 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
     audio.currentTime = passage.start;
     return true;
   }
+  /** Free listening: the part being repeated, or null while the whole song plays. */
+  const loop = freeListening && loopSection ? passage : null;
+  /** Repeats a part without stopping the music; null plays on through the song. Only free listening loops, so no matched passage is touched. */
+  function changeLoop(next: ComparisonPassage | null) {
+    setLoopSection(!!next);
+    if (!next) return;
+    setPassageOverride(next);
+    const audio = audioRef.current;
+    if (audio && insideLoop(next, audio.currentTime) !== audio.currentTime) { closeInterval(); audio.currentTime = next.start; setPosition(next.start); }
+  }
+  function toggleLoop() { changeLoop(loop ? null : loopAt(audioRef.current?.currentTime ?? position, duration)); }
   function changeSelectedPassage(next:ComparisonPassage){cancelPassage();audioRef.current?.pause();closeInterval();setPassageDone(false);setPassageOverride(next);}
-  return { adminTestOnly, agreement, analysis, audioRef, bitrateDetails, cancelPassage, candidateUrl, changeOpenMusicSource, changeSelectedPassage, chooseFile, chooseFolder, chooseRandomSample, chooserButton, chooserId, chooserOpen, clock, closeChooser, closeInterval, completePassageSide, curatedPreview, displayedLoudness, duration, dynamicOutputGain, dynamicRange, dynamicRangeUnavailable, dynamicReduction, dynamicSliderEnabled, dynamicsAdjusted, dynamicsExpanding, engine, file, fitNotice, fitStatus, fitter, hashing, isPlaying, lastPlaybackPosition, levelMatchError, loopAtSectionEnd, loopSection, loudnessStatus, mediaRecovery, meta, musicChoices, musicSaving, musicSignedIn, musicVoteMessage, musicVotesReady, openMusicSource, passage, passageDone, passageHost, passageReady, passageRun, passageRunRef, passageTrackKey, playQueued, poolRankText, position, preparePlaybackFit, queuePlayback, queuedPlayRef, sampleChoice, sampleStatus, samples, selectedPoolTrack, setAudioReady, setCandidateUrl, setChooserOpen, setDuration, setDynamicSliderEnabled, setIsPlaying, setLoopSection, setMeta, setMusicVoteMessage, setPosition, setSampleChoice, setSourceError, setVolume, setVolumeOpen, setWaveformFocus, setWaveformZoom, setupEngine, shufflePassage, shuffleStatus, side, sourceError, sourceKindRef, spreadChange, startInterval, toggleMusicPlayback, updateDynamicRange, volume, volumeButton, volumeOpen, voteForMusic, waveformFocus, waveformZoom };
+  return { adminTestOnly, agreement, analysis, audioRef, bitrateDetails, cancelPassage, candidateUrl, changeLoop, changeOpenMusicSource, changeSelectedPassage, chooseFile, chooseFolder, chooseRandomSample, chooserButton, chooserId, chooserOpen, clock, closeChooser, closeInterval, completePassageSide, curatedPreview, displayedLoudness, duration, dynamicOutputGain, dynamicRange, dynamicRangeUnavailable, dynamicReduction, dynamicSliderEnabled, dynamicsAdjusted, dynamicsExpanding, engine, file, fitNotice, fitStatus, fitter, hashing, isPlaying, lastPlaybackPosition, levelMatchError, loop, loopAtSectionEnd, loudnessStatus, mediaRecovery, meta, musicChoices, musicSaving, musicSignedIn, musicVoteMessage, musicVotesReady, openMusicSource, passage, passageDone, passageHost, passageReady, passageRun, passageRunRef, passageTrackKey, playQueued, poolRankText, position, preparePlaybackFit, queuePlayback, queuedPlayRef, sampleChoice, sampleStatus, samples, selectedPoolTrack, setAudioReady, setCandidateUrl, setChooserOpen, setDuration, setDynamicSliderEnabled, setIsPlaying, setMeta, setMusicVoteMessage, setPosition, setSampleChoice, setSourceError, setVolume, setVolumeOpen, setWaveformFocus, setWaveformZoom, setupEngine, shufflePassage, shuffleStatus, side, sourceError, sourceKindRef, spreadChange, startInterval, toggleLoop, toggleMusicPlayback, updateDynamicRange, volume, volumeButton, volumeOpen, voteForMusic, waveformFocus, waveformZoom };
 }
 
 export { MAX_MATCHED_POOL_TRACK_SECONDS, sourceBitrateLabel };

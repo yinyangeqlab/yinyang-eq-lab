@@ -2,12 +2,13 @@ import { peqCoefficients, type PeqFilter } from "./autoeq";
 import { measureSourceWaveform, type TrackAnalysis } from "./loudness";
 import { GUIDED_HEADROOM_DB, REGIONS, freshBands, guidedFilters, responseAt, type Bands } from "./guided-tuning";
 import { loudnessChange, passageEnergy, type PassageEnergy } from "./passage-loudness";
+import { insideLoop } from "./playback-loop";
 
 export type Heard = "tuned" | "start";
 export type Passage = { start: number; end: number };
-export const PASSAGE_SECONDS = 15;
-/** The level-matched comparison needs at least this much audio. */
+/** The level-matched comparison needs at least this much audio, so a loop is never shorter. */
 export const PASSAGE_MIN_SECONDS = 5;
+const NOISE_SECONDS = 15;
 
 const NATIVE_TYPE = { PK: "peaking", LSC: "lowshelf", HSC: "highshelf" } as const;
 
@@ -21,7 +22,7 @@ export function toStereo(context: BaseAudioContext, buffer: AudioBuffer) {
 }
 
 /** Pink noise, the most revealing test sound for tone changes. Independent left and right, about −20 dBFS RMS. */
-export function pinkNoise(context: BaseAudioContext, seed: number, seconds = PASSAGE_SECONDS) {
+export function pinkNoise(context: BaseAudioContext, seed: number, seconds = NOISE_SECONDS) {
   let random = seed >>> 0 || 1;
   const buffer = context.createBuffer(2, Math.floor(seconds * context.sampleRate), context.sampleRate);
   for (let channel = 0; channel < 2; channel++) {
@@ -41,33 +42,53 @@ export function pinkNoise(context: BaseAudioContext, seed: number, seconds = PAS
   return buffer;
 }
 
-/** A passage of the default length centred in the track, or the whole track when it is shorter. */
-export function defaultPassage(duration: number): Passage {
-  const length = Math.min(PASSAGE_SECONDS, duration);
-  const start = Math.max(0, Math.min(duration - length, duration / 2 - length / 2));
-  return { start, end: start + length };
+const waveforms = new WeakMap<AudioBuffer, Pick<TrackAnalysis, "waveform">>();
+/** A peak-preserving overview of the whole song from its decoded source PCM (never an EQ side), measured once. */
+export function guidedWaveform(buffer: AudioBuffer): Pick<TrackAnalysis, "waveform"> {
+  let analysis = waveforms.get(buffer);
+  if (!analysis) waveforms.set(buffer, analysis = { waveform: measureSourceWaveform(buffer) });
+  return analysis;
 }
 
-/** A peak-preserving overview of the exact fixed passage, using decoded source PCM (never an EQ side). */
-export function guidedPassageWaveform(buffer: AudioBuffer, passage: Passage): Pick<TrackAnalysis, "waveform"> {
-  const start = Math.max(0, Math.floor(passage.start * buffer.sampleRate));
-  const end = Math.min(buffer.length, Math.ceil(passage.end * buffer.sampleRate));
-  return { waveform: measureSourceWaveform(buffer, start, end) };
+/** Longer parts are matched in loudness on this many one-second pieces spread evenly over them. */
+export const MATCH_SECONDS = 90;
+function samplePeak(buffer: AudioBuffer, from: number, to: number) {
+  let peak = 0;
+  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+    const data = buffer.getChannelData(channel);
+    for (let i = from; i < to; i++) { const size = Math.abs(data[i]); if (size > peak) peak = size; }
+  }
+  return peak;
+}
+/** What the blind comparison is matched on: the part itself, or pieces from all over it when it is long.
+ * `trim` turns both sides down together when the part has a higher peak than its pieces, so neither can clip. */
+export function comparisonSource(context: BaseAudioContext, buffer: AudioBuffer, { start, end }: Passage): { buffer: AudioBuffer; start: number; end: number; trim: number } {
+  const rate = buffer.sampleRate, from = Math.max(0, Math.floor(start * rate)), to = Math.min(buffer.length, Math.ceil(end * rate));
+  if (to - from <= MATCH_SECONDS * rate) return { buffer, start, end, trim: 1 };
+  const piece = Math.floor(rate), pieces = context.createBuffer(buffer.numberOfChannels, piece * MATCH_SECONDS, rate), step = (to - from - piece) / (MATCH_SECONDS - 1);
+  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+    const data = buffer.getChannelData(channel);
+    for (let i = 0; i < MATCH_SECONDS; i++) { const at = from + Math.floor(i * step); pieces.copyToChannel(data.subarray(at, at + piece), channel, i * piece); }
+  }
+  const sampled = samplePeak(pieces, 0, pieces.length), whole = samplePeak(buffer, from, to);
+  return { buffer: pieces, start: 0, end: pieces.duration, trim: sampled > 0 ? Math.min(1, sampled / whole) : 1 };
 }
 
-/** One source, one baseline fit and a native biquad for each band. The starting sound sets every band to 0 dB
- * on that same playhead. The level follows each change, so a louder setting never wins for being louder. */
+/** One source, one baseline fit and a native biquad for each band. The whole song plays and starts again at its end,
+ * unless the listener loops a part of it. The starting sound sets every band to 0 dB on that same playhead. The level follows each change, so a louder setting never wins for being louder. */
 export class GuidedTuner {
   readonly context: AudioContext;
   private volume: GainNode;
   private buffer: AudioBuffer | null = null;
-  private passage: Passage = { start: 0, end: PASSAGE_SECONDS };
+  private part: Passage | null = null;
   private base: PeqFilter[] = [];
   private basePreampDb = 0;
   private settings: Bands = freshBands();
   private heard: Heard = "tuned";
-  /** The passage as the starting sound plays it, so its loudness through any setting can be worked out at once. */
+  /** What plays, as the starting sound plays it, so its loudness through any setting can be worked out at once. */
   private energy: PassageEnergy = [];
+  /** The whole song without the starting EQ. It is measured once, so removing a loop does not measure it again. */
+  private song: PassageEnergy = [];
   private trim: GainNode | null = null;
   private nodes: AudioNode[] = [];
   private source: AudioBufferSourceNode | null = null;
@@ -84,24 +105,44 @@ export class GuidedTuner {
   }
   get playing() { return !!this.source && this.context.state === "running"; }
   get track() { return this.buffer; }
-  /** Absolute source time, wrapping around the same passage used for comparison. */
+  /** Time in the song, wrapping around whatever repeats. */
   get time() {
     if (!this.source) return this.offset;
-    const elapsed = Math.max(0, this.context.currentTime - this.began);
-    return this.passage.start + (this.offset - this.passage.start + elapsed) % (this.passage.end - this.passage.start);
+    const elapsed = Math.max(0, this.context.currentTime - this.began), { start, end } = this.loop;
+    return start + (this.offset - start + elapsed) % (end - start);
   }
   seek(seconds: number) {
     if (!this.buffer || !Number.isFinite(seconds)) return;
     const resume = this.playing;
     this.pause();
-    this.offset = Math.max(this.passage.start, Math.min(this.passage.end - 1 / this.buffer.sampleRate, seconds));
+    this.offset = Math.max(0, Math.min(this.buffer.duration - 1 / this.buffer.sampleRate, insideLoop(this.part, seconds)));
     if (resume) this.startSource();
   }
-  get loop() { return this.passage; }
+  /** The part the listener loops, or null while the whole song plays. */
+  get segment() { return this.part; }
+  /** What repeats: that part, or the whole song. */
+  get loop(): Passage { return this.part ?? { start: 0, end: this.buffer?.duration ?? NOISE_SECONDS }; }
+  /** Loops one part, or the whole song again with null. Music already inside the part plays on without a gap; otherwise it moves to the part's start. */
+  setLoop(part: Passage | null) {
+    if (!this.buffer) return;
+    const time = this.time;
+    this.part = part; this.energy = [];
+    if (insideLoop(part, time) !== time) { this.seek(time); return; }
+    if (!this.source) return;
+    this.offset = time; this.began = this.context.currentTime;
+    const { start, end } = this.loop;
+    this.source.loopStart = start; this.source.loopEnd = end;
+    this.setLevel();
+  }
   /** The finished EQ's fixed preamp. */
   get preampDb() { return this.basePreampDb - GUIDED_HEADROOM_DB; }
   setVolume(value: number) { this.volume.gain.setTargetAtTime(Math.max(0, Math.min(1, value)), this.context.currentTime, .015); }
-  load(buffer: AudioBuffer) { this.pause(); this.buffer = toStereo(this.context, buffer); this.passage = defaultPassage(buffer.duration); this.offset = this.passage.start; this.energy = []; }
+  load(buffer: AudioBuffer) {
+    this.pause();
+    this.buffer = toStereo(this.context, buffer); this.part = null; this.offset = 0; this.energy = [];
+    // Measured while the song is still loading, so the first play and the first drag do not have to wait for it.
+    this.song = passageEnergy(this.buffer, this.loop);
+  }
   setBase(filters: readonly PeqFilter[], preamp: number) {
     this.pause();
     this.base = filters.map(f => ({...f})); this.basePreampDb = preamp; this.energy = [];
@@ -110,7 +151,7 @@ export class GuidedTuner {
   private measure() {
     if (!this.buffer || this.energy.length) return;
     const base = this.base.map(f => ({ ...f, type: f.type ?? "PK" as const })), rate = this.context.sampleRate;
-    this.energy = passageEnergy(this.buffer, this.passage).map(([hz, power]) => [hz, power * 10 ** (responseAt(hz, base, rate) / 10)]);
+    this.energy = (this.part ? passageEnergy(this.buffer, this.part) : this.song).map(([hz, power]) => [hz, power * 10 ** (responseAt(hz, base, rate) / 10)]);
   }
   /** The gain that keeps the present setting as loud as the starting sound. It never uses more than the fixed headroom. */
   get matchDb() {
@@ -128,8 +169,9 @@ export class GuidedTuner {
       node.frequency.setTargetAtTime(bands[i].hz, time, .012);
       node.gain.setTargetAtTime(this.gain(i), time, .012);
     });
-    this.trim?.gain.setTargetAtTime(10 ** ((this.preampDb + this.matchDb) / 20), time, .012);
+    this.setLevel();
   }
+  private setLevel() { this.trim?.gain.setTargetAtTime(10 ** ((this.preampDb + this.matchDb) / 20), this.context.currentTime, .012); }
   async play() {
     if (!this.buffer) return false;
     this.pause();
@@ -144,7 +186,7 @@ export class GuidedTuner {
     this.measure();
     const {context} = this;
     const source = context.createBufferSource(), trim = context.createGain();
-    source.buffer = this.buffer; source.loop = true; source.loopStart = this.passage.start; source.loopEnd = this.passage.end;
+    source.buffer = this.buffer; source.loop = true; source.loopStart = this.loop.start; source.loopEnd = this.loop.end;
     trim.gain.value = 10 ** ((this.preampDb + this.matchDb) / 20);
     source.connect(trim);
     this.source = source; this.trim = trim; this.nodes = [source, trim];
