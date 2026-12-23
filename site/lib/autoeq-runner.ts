@@ -1,16 +1,23 @@
 import { at, createEngine } from './peqdb-engine';
 import type { Point } from './curves';
 import { fitJointEq } from './joint-fit';
+import { headroomLimit, limitedTarget } from './headroom-mode';
 import { isPeqdbStudioMethod } from './fitter-settings';
 import { correction, describeFit, fitSmoothing, legacyBatch, validateRequest, type AutoEqRequest } from './autoeq-fit';
-export function createFitRunner(loadEngine: () => ReturnType<typeof createEngine>) {
+/** Installed companion apps download a fitter built from this file, so headroom mode is on only where it is asked for. */
+export function createFitRunner(loadEngine: () => ReturnType<typeof createEngine>, { headroomMode = false } = {}) {
   let engine: ReturnType<typeof createEngine> | undefined;
   let unavailable = false;
   return async (request: AutoEqRequest) => {
     validateRequest(request);
     let results;
     if (request.method === "joint") {
-      results = request.targets.map(target => describeFit(request, target, fitJointEq(request.raw, target, request.sampleRate, request.bands), "joint"));
+      const limit = headroomMode ? headroomLimit(request.raw, request.targets) : null;
+      const headroom = limit !== null;
+      results = request.targets.map(target => {
+        const goal = headroom ? limitedTarget(request.raw, target, limit) : target;
+        return describeFit(request, target, fitJointEq(request.raw, goal, request.sampleRate, request.bands, headroom), "joint", undefined, headroom);
+      });
       return { results, unavailable: false };
     }
     if (request.method === "standard" || request.method === "precise") {

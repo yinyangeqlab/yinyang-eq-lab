@@ -6,6 +6,13 @@ import type { Point } from "./curves";
 const DB = 10 / Math.LN10;
 const LOG_GAIN = Math.LN10 / 40;
 const PEAK_CAP = 6;
+/** Headroom mode also counts boost outside 20 Hz to 20 kHz, which nobody hears but every export has to leave room for. */
+const OUTSIDE_WEIGHT = 2;
+const outsideFrequencies = (rate: number) => [
+  1, 4, 8, 12, 16,
+  ...[.1, .3, .5, .7, .9, .99].map(share => 20_000 + share * (rate / 2 - 20_000)),
+];
+type Outside = { grid: Float64Array; ceiling: number };
 const weightsFor = (trebleWeight: number) => fitGrid.map(hz =>
   Math.sqrt((hz <= 10_000 ? 1.7 : 1) * (hz <= 200 ? 2.3 : 1) * (hz >= 5_000 && hz <= 10_000 ? trebleWeight : 1)));
 const defaultWeights = weightsFor(1);
@@ -62,12 +69,12 @@ function section(section: Section, grid: Float64Array, output: Float64Array, col
   }
 }
 
-function evaluate(sections: Section[], grid: Float64Array, desired: Float64Array, weights: number[], columns?: Float64Array[]) {
+function evaluate(sections: Section[], grid: Float64Array, desired: Float64Array, weights: number[], columns?: Float64Array[], outside?: Outside) {
   const response = new Float64Array(grid.length);
   sections.forEach((value, i) => section(value, grid, response, columns?.slice(i * 3, i * 3 + 3)));
   const residual = response.map((value, i) => value - desired[i]);
   const offset = mean(residual);
-  const error = new Float64Array(grid.length * 2);
+  const error = new Float64Array(grid.length * 2 + (outside?.grid.length ?? 0));
   const activePeaks: number[] = [];
   for (let i = 0; i < grid.length; i++) {
     error[i] = weights[i] * (residual[i] - offset);
@@ -77,7 +84,21 @@ function evaluate(sections: Section[], grid: Float64Array, desired: Float64Array
     }
   }
   // Inactive peak penalties are zero. Keeping the active rows in frequency order preserves the sums.
-  const rows = grid.length + activePeaks.length;
+  let rows = grid.length + activePeaks.length;
+  if (outside) {
+    const firstRow = rows;
+    const beyond = new Float64Array(outside.grid.length);
+    const slopes = columns?.map(() => new Float64Array(outside.grid.length));
+    sections.forEach((value, i) => section(value, outside.grid, beyond, slopes?.slice(i * 3, i * 3 + 3)));
+    // The fitted curve peaks near its highest in-band goal. Only boost above that costs extra headroom.
+    const active = Array.from(beyond.keys()).filter(i => beyond[i] - offset > outside.ceiling);
+    active.forEach((point, i) => { error[firstRow + i] = OUTSIDE_WEIGHT * (beyond[point] - offset - outside.ceiling); });
+    columns?.forEach((column, k) => {
+      const shift = mean(column.subarray(0, grid.length));
+      active.forEach((point, i) => { column[firstRow + i] = OUTSIDE_WEIGHT * (slopes![k][point] - shift); });
+    });
+    rows += active.length;
+  }
   if (columns) for (const column of columns) {
     const offset = mean(column.subarray(0, grid.length));
     for (let i = 0; i < activePeaks.length; i++) column[grid.length + i] = 2 * column[activePeaks[i]];
@@ -146,15 +167,15 @@ function step(normal: Float64Array, gradient: Float64Array, damping: number, loc
 }
 
 function refine(initial: Section[], grid: Float64Array, desired: Float64Array, weights: number[],
-  { iterations = 105, fixedCenters = false, gainPenalty = 0 } = {}): Candidate {
+  { iterations = 105, fixedCenters = false, gainPenalty = 0, outside }: { iterations?: number; fixedCenters?: boolean; gainPenalty?: number; outside?: Outside } = {}): Candidate {
   let sections = initial, damping = .01;
   const size = sections.length * 3;
   const low = sections.flatMap(() => [grid[0], -16, Math.log(.35)]);
   const high = sections.flatMap(({ kind }) => [grid.at(-1)!, 16, Math.log(kind ? 3 : 8)]);
-  const columns = Array.from({ length: size }, () => new Float64Array(grid.length * 2));
+  const columns = Array.from({ length: size }, () => new Float64Array(grid.length * 2 + (outside?.grid.length ?? 0)));
   const normal = new Float64Array(size * size);
   const penalized = (cost: number, values: Section[]) => cost + gainPenalty * values.reduce((total, { gain }) => total + gain * gain, 0);
-  let current = evaluate(sections, grid, desired, weights, columns);
+  let current = evaluate(sections, grid, desired, weights, columns, outside);
   let currentCost = penalized(current.cost, sections);
   for (let iteration = 0; iteration < iterations; iteration++) {
     const gradient = Float64Array.from(columns, column => dot(column, current.error, current.rows));
@@ -171,11 +192,11 @@ function refine(initial: Section[], grid: Float64Array, desired: Float64Array, w
       const movement = Math.max(1, ...delta.map((value, i) => Math.abs(value) / (i % 3 === 1 ? 5 : .7)));
       const next = values.map((value, i) => clamp(value + delta[i] / movement, low[i], high[i]));
       const trial = sections.map((value, i) => ({ ...value, center: next[i * 3], gain: next[i * 3 + 1], logQ: next[i * 3 + 2] }));
-      const trialCost = penalized(evaluate(trial, grid, desired, weights).cost, trial);
+      const trialCost = penalized(evaluate(trial, grid, desired, weights, undefined, outside).cost, trial);
       if (trialCost < currentCost) {
         const improvement = currentCost - trialCost;
         sections = trial;
-        current = evaluate(sections, grid, desired, weights, columns);
+        current = evaluate(sections, grid, desired, weights, columns, outside);
         currentCost = penalized(current.cost, sections);
         if (improvement < 1e-8 * Math.max(1, currentCost)) return { sections, cost: currentCost };
         damping = Math.max(1e-7, damping / 2.5);
@@ -193,10 +214,10 @@ let prepared: {
   rate: number;
   grid: Float64Array;
   shapes: Map<number[], ReturnType<typeof dictionary>>;
-  continuation?: { desired: Float64Array; candidates: Map<number, Candidate> };
+  continuation?: { desired: Float64Array; limited: boolean; candidates: Map<number, Candidate> };
 } | undefined;
 
-function solverContext(raw: Point[], target: Point[], rate: number, bandLimit: FitBands) {
+function solverContext(raw: Point[], target: Point[], rate: number, bandLimit: FitBands, limitOutside = false) {
   if (!prepared || prepared.rate !== rate) {
     const grid = Float64Array.from(fitGrid, hz => Math.log(Math.tan(Math.PI * hz / rate)));
     prepared = { rate, grid, shapes: new Map() };
@@ -209,19 +230,23 @@ function solverContext(raw: Point[], target: Point[], rate: number, bandLimit: F
     prepared.shapes.set(weights, shapes);
   }
   const desired = Float64Array.from(fitGrid, hz => at(target, hz) - at(raw, hz));
-  return { prepared, grid, weights, shapes, desired };
+  const outside = limitOutside ? {
+    grid: Float64Array.from(outsideFrequencies(rate), hz => Math.log(Math.tan(Math.PI * hz / rate))),
+    ceiling: Math.max(...desired),
+  } : undefined;
+  return { prepared, grid, weights, shapes, desired, outside };
 }
 
-function jointSolution(raw: Point[], target: Point[], rate: number, bandLimit: FitBands) {
-  const context = solverContext(raw, target, rate, bandLimit);
-  const { prepared, grid, weights, shapes, desired } = context;
+function jointSolution(raw: Point[], target: Point[], rate: number, bandLimit: FitBands, limitOutside: boolean) {
+  const context = solverContext(raw, target, rate, bandLimit, limitOutside);
+  const { prepared, grid, weights, shapes, desired, outside } = context;
   if (bandLimit === FIVE_BANDS) return { best: fiveBandSolution(context), grid, desired, weights };
   let candidates: Map<number, Candidate> | undefined;
   if (weights === defaultWeights) {
     // The 15-, 20-, and 30-band fits run the same search through their shared band limits.
     const previous = prepared.continuation;
-    if (!previous || !desired.every((value, index) => value === previous.desired[index])) {
-      prepared.continuation = { desired, candidates: new Map() };
+    if (!previous || previous.limited !== limitOutside || !desired.every((value, index) => value === previous.desired[index])) {
+      prepared.continuation = { desired, limited: limitOutside, candidates: new Map() };
     }
     candidates = prepared.continuation!.candidates;
   }
@@ -232,7 +257,7 @@ function jointSolution(raw: Point[], target: Point[], rate: number, bandLimit: F
     else {
       const layouts = [seed(best.sections, bands, grid, desired, shapes, weights, true), seed([], bands, grid, desired, shapes, weights, false)];
       if (best.sections.length) layouts.push(seed([], bands, grid, desired, shapes, weights, true));
-      best = layouts.map(layout => refine(layout, grid, desired, weights)).reduce((a, b) => a.cost <= b.cost ? a : b);
+      best = layouts.map(layout => refine(layout, grid, desired, weights, { outside })).reduce((a, b) => a.cost <= b.cost ? a : b);
       candidates?.set(bands, best);
     }
   }
@@ -267,11 +292,11 @@ function nextFilters(sections: Section[], count: number, { prepared, grid, desir
 
 /** Add one filter at a time, retuning the ones already placed. */
 function sequentialSolution(context: SolverContext): Candidate {
-  const { grid, desired, weights } = context;
+  const { grid, desired, weights, outside } = context;
   let best: Candidate = { sections: [], cost: Infinity };
   while (best.sections.length < FIVE_BANDS) {
     best = lowestCost(nextFilters(best.sections, 3, context)
-      .map(layout => refine(layout, grid, desired, weights, { gainPenalty: FIVE_BAND_GAIN_PENALTY })));
+      .map(layout => refine(layout, grid, desired, weights, { gainPenalty: FIVE_BAND_GAIN_PENALTY, outside })));
   }
   return best;
 }
@@ -281,16 +306,16 @@ function sequentialSolution(context: SolverContext): Candidate {
  * sequential one, then replace each filter in turn while that lowers the error.
  */
 function fiveBandSolution(context: SolverContext): Candidate {
-  const { grid, desired, weights, shapes } = context;
+  const { grid, desired, weights, shapes, outside } = context;
   const complete = (sections: Section[]) => {
     while (sections.length < FIVE_BANDS) sections = nextFilters(sections, 1, context)[0];
     return sections;
   };
   // Screen every layout briefly and finish only the most promising ones.
   const settle = (layouts: Section[][]) => lowestCost(layouts
-    .map(layout => refine(layout, grid, desired, weights, { iterations: 12, gainPenalty: FIVE_BAND_GAIN_PENALTY }))
+    .map(layout => refine(layout, grid, desired, weights, { iterations: 12, gainPenalty: FIVE_BAND_GAIN_PENALTY, outside }))
     .sort((a, b) => a.cost - b.cost).slice(0, 3)
-    .map(({ sections }) => refine(sections, grid, desired, weights, { gainPenalty: FIVE_BAND_GAIN_PENALTY })));
+    .map(({ sections }) => refine(sections, grid, desired, weights, { gainPenalty: FIVE_BAND_GAIN_PENALTY, outside })));
   let best = settle([
     seed([], FIVE_BANDS, grid, desired, shapes, weights, false),
     ...nextFilters([], 8, context).map(complete),
@@ -332,6 +357,7 @@ function toFilters(candidate: Candidate, rate: number): PeqFilter[] {
   })).sort((a, b) => a.hz - b.hz);
 }
 
-export function fitJointEq(raw: Point[], target: Point[], rate: number, bandLimit: FitBands = 20): PeqFilter[] {
-  return toFilters(jointSolution(raw, target, rate, bandLimit).best, rate);
+/** Headroom mode passes its limited target and sets limitOutside. Without it, results are the same as before that mode existed. */
+export function fitJointEq(raw: Point[], target: Point[], rate: number, bandLimit: FitBands = 20, limitOutside = false): PeqFilter[] {
+  return toFilters(jointSolution(raw, target, rate, bandLimit, limitOutside).best, rate);
 }

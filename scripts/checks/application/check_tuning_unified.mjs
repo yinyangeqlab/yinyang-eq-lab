@@ -122,6 +122,8 @@ const linkedStored={...stored,measurementId:measurementA.id,headphone:measuremen
 const unlinkedStored={...stored,id:'unlinked',name:'Imported without headphones'};
 const store=new Map([['target-lab-library-eqs-v1',JSON.stringify([linkedStored,unlinkedStored])],['target-lab-measurements',JSON.stringify([measurementA,measurementB])],['target-lab-active-measurement',measurementB.id]]);
 const h=mount('site/app/preference-tuning/editor.tsx',{imports:{'@/lib/music-catalog':{listeningPool:[]}},globals:{crypto,localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},fetch:async()=>({ok:true,json:async()=>[]})}});
+// Save & Export has one panel for the current EQ. It is there only when the EQ can be kept as it plays.
+const currentEqPanel=(view,type='@/components/eq-export-controls')=>{view.find(n=>n.props?.['data-tab']==='export').props.onClick();view.render();const found=collect(view.tree,n=>n.type===type);assert.ok(found.length<=1,'Save & Export shows one save and download panel');return found[0]?.props;};
 const setup=()=>h.find(n=>n.type==='@/components/sound-setup'), bass=()=>h.find(n=>n.props?.['aria-label']==='Bass gain');
 const responseCurve=()=>h.find(n=>typeof n.type==='function'&&n.type.name==='CurveChart').props;
 const rawOverlay=()=>responseCurve().overlays.find(row=>row.key==='raw').points;
@@ -139,15 +141,15 @@ setup().props.onPreset('unlinked');h.render();check(!rawOverlay(),'Imported EQ w
 setup().props.onPreset('saved');h.render();bass().props.onChange({target:{value:'2'}});h.render();
 check(h.find(n=>n.type==='audio') && h.find(n=>n.props?.id==='saved-eq-listening'),'Tuning has one audio element and one shared player');
 store.set('target-lab-library-eqs-v1','[]');h.events.get('library-eqs-changed').forEach(fn=>fn());h.render();h.render();
-check(setup().props.presetId==='saved' && bass().props.value===2 && h.button('Save as new EQ').props.disabled,'External deletion preserves the draft but blocks playback and saving against a different baseline');
+check(setup().props.presetId==='saved' && bass().props.value===2 && !currentEqPanel(h),'External deletion preserves the draft but blocks playback and saving against a different baseline');
 store.set('target-lab-library-eqs-v1',JSON.stringify([linkedStored]));h.events.get('library-eqs-changed').forEach(fn=>fn());h.render();setup().props.onPreset('saved');h.render();
 setup().props.onMode('target');h.render();bass().props.onChange({target:{value:'4'}});h.render();
 store.set('target-lab-library-eqs-v1','[]');h.events.get('library-eqs-changed').forEach(fn=>fn());h.render();h.render();
 check(setup().props.presetId==='saved' && bass().props.value===4,'Deleting the inactive saved EQ preserves the active Target tuning draft');
-setup().props.onMode('saved');h.render();check(bass().props.value===2 && h.button('Save as new EQ').props.disabled,'A missing saved baseline leaves its own draft accessible without enabling save');
+setup().props.onMode('saved');h.render();check(bass().props.value===2 && !currentEqPanel(h),'A missing saved baseline leaves its own draft accessible without enabling save');
 setup().props.onMode('target');h.render();
 const toneControl=(label)=>h.find(n=>n.props?.['aria-label']===label);
-const collect=(n,predicate)=>!n||typeof n!=='object'?[]:Array.isArray(n)?n.flatMap(item=>collect(item,predicate)):[...(predicate(n)?[n]:[]),...collect(n.props?.children,predicate)];
+function collect(n,predicate){return !n||typeof n!=='object'?[]:Array.isArray(n)?n.flatMap(item=>collect(item,predicate)):[...(predicate(n)?[n]:[]),...collect(n.props?.children,predicate)];}
 h.find(n=>n.props?.['data-tab']==='filters').props.onClick();h.render();
 const methodPicker=()=>toneControl('AutoEQ fitter'), limitPicker=()=>toneControl('AutoEQ band limit');
 check(collect(methodPicker(),n=>n.type==='option').map(n=>n.props.value).join()==='joint,peqdb-standard,peqdb-precise' && collect(limitPicker(),n=>n.type==='option').length===5,'Target fitting offers All-Band Fit and PEQdB Studio, separate from their five band limits');
@@ -489,6 +491,7 @@ const personal = () => mount('site/app/preference-tuning/editor.tsx',{
   globals:{crypto,localStorage:storage,fetch:personalFetch},
   imports:{'@/lib/music-catalog':{listeningPool:[]},'@/components/eq-export-controls':{default:'export-controls',channelMatchSource:()=> 'Synthetic matching'},'@/lib/channel-match-export':{...load('site/lib/channel-match-export.ts'),downloadLocalFile:(...parts)=>downloads.push(parts)}},
 });
+const panel=()=>currentEqPanel(draft,'export-controls');
 const settle=async view=>{for(let i=0;i<20;i++)await Promise.resolve();view.render();view.render();};
 let draft=personal();await settle(draft);
 const mode=()=>draft.find(n=>n.type==='@/components/sound-setup').props;
@@ -496,21 +499,21 @@ const circle=()=>draft.find(n=>typeof n.type==='function'&&n.type.name==='Person
 const selection=()=>draft.find(n=>typeof n.type==='function'&&n.type.name==='TuningTargetPicker').props.selected;
 check(mode().mode==='stock','Fresh headphone-only tuning starts from stock');
 circle().onBegin();circle().onChange({bass:3,ear:0,treble:-2});circle().onEnd();draft.render();
-draft.button('Save this EQ').props.onClick();draft.render();
+panel().save.onSave();draft.render();
 const savedKey='target-lab-library-eqs-v1';
 const exact=JSON.parse(personalStore.get(savedKey))[0];
 const downloadedPreamp=()=>Number(/^Preamp: ([-.\d]+) dB$/m.exec(downloads.at(-1)[1])[1]);
 check(exact.filters.length===2&&exact.filters[0].gain===3&&exact.filters[1].gain===-2&&!exact.target,'Stock save carries the two active filters and no target or measurement');
-draft.button('Download EQ TXT').props.onClick();
+panel().exact.onDownload();
 check(downloads.at(-1)[1].includes('LSC Fc 105 Hz Gain 3 dB')&&downloads.at(-1)[1].includes('HSC Fc 6500 Hz Gain -2 dB'),'The exact TXT contains the same active shelf settings');
 check(Math.abs(downloadedPreamp()-exact.preamp)<1e-6,'Stock TXT and collection carry the same base-plus-tone headroom');
-circle().onChange({bass:0,ear:0,treble:0});draft.render();draft.button('Save this EQ').props.onClick();draft.button('Download EQ TXT').props.onClick();
+circle().onChange({bass:0,ear:0,treble:0});draft.render();panel().save.onSave();panel().exact.onDownload();
 check(downloadedPreamp()===-1.5 && JSON.parse(personalStore.get(savedKey))[0].preamp===downloadedPreamp(),'Unchanged stock preserves the same 1.5 dB headroom in both formats');
 circle().onChange({bass:3,ear:0,treble:-2});draft.render();
-draft.button('Original').props.onClick();draft.render();check(draft.button('Save this EQ').props.disabled,'Listening without the adjustments prevents saving an unheard live draft');
+draft.button('Original').props.onClick();draft.render();check(!panel(),'Listening without the adjustments prevents saving an unheard live draft');
 draft.button('Your adjustments').props.onClick();draft.render();
 const full=Array.from({length:30},(_,i)=>({...exact,id:'full-'+i}));personalStore.set(savedKey,JSON.stringify(full));
-draft.button('Save this EQ').props.onClick();check(JSON.parse(personalStore.get(savedKey)).at(-1).id==='full-29','An exact save never evicts an older preset at capacity');
+panel().save.onSave();check(JSON.parse(personalStore.get(savedKey)).at(-1).id==='full-29','An exact save never evicts an older preset at capacity');
 mode().onMode('target');await settle(draft);
 const sample=Array.from({length:20},(_,i)=>[20*1000**(i/19),6-i/3].join(',')).join('\n');
 draft.find(n=>n.props?.['aria-label']==='Import a target CSV or TXT').props.onChange({currentTarget:{files:[{name:'fixture-tilt.csv',text:async()=>sample}]}});
@@ -538,7 +541,7 @@ draft.unmount();approvedCatalog=[{...originalCatalog,points:[[20,4],[1000,0],[20
 draft=personal();await settle(draft);check(circle().disabled && draft.button('Use updated target'),'A same-ID changed target blocks its old draft until explicitly accepted');
 draft.button('Use updated target').props.onClick();draft.render();check(!circle().disabled,'Explicit acceptance resumes the changed target draft');draft.unmount();
 personalStore.set('target-lab-measurements',JSON.stringify([{...measurementA,points:measurementB.points},measurementB]));
-draft=personal();await settle(draft);check(circle().disabled && draft.button('Save this EQ').props.disabled,'A same-ID changed measurement cannot silently enter preview or an exact export');
+draft=personal();await settle(draft);check(circle().disabled && !panel(),'A same-ID changed measurement cannot silently enter preview or an exact export');
 headphones().onSelect(measurementA.id);draft.render();check(!circle().disabled,'Reselecting the changed headphone accepts the new measurements');draft.unmount();
 catalogOk=false;draft=personal();await settle(draft);
 check(selection().id===pinnedId && draft.button('Retry catalog') && circle().disabled,'A failed catalog fetch keeps the original selection and offers retry');
@@ -555,14 +558,14 @@ eqSwitch().props.onClick();draft.render();
 check(!eqSwitch().props['aria-checked'] && draft.find(n=>n.props?.['aria-label']==='Enable channel match').props.checked,'Bypass keeps channel matching independent');
 eqSwitch().props.onClick();draft.render();
 check(eqSwitch().props['aria-checked'] && draft.button('Your adjustments').props['aria-pressed'],'Turning EQ back on restores the audible draft');
-draft.button('Save as new EQ').props.onClick();draft.render();
+check(panel().save.label==='Save as new EQ','A tuned saved EQ is kept as a new one');panel().save.onSave();draft.render();
 check(JSON.parse(personalStore.get(savedKey)).length===1 && JSON.stringify(draft.tree).includes('41 filters'),'A 41-filter draft explains the collection cap without replacing an EQ');
-draft.button('Download EQ TXT').props.onClick();
+panel().exact.onDownload();
 const matchedPreamp=downloadedPreamp();
 check((downloads.at(-1)[1].match(/^Filter /gm)||[]).length===41 && downloads.at(-1)[1].includes('Convolution: personal-tuning-channel-match.wav'),'All 41 filters and the matching WAV reference remain downloadable');
-draft.button('Download matching WAV').props.onClick();const wav=new DataView(downloads.at(-1)[1]);
+panel().exact.matchFile();const wav=new DataView(downloads.at(-1)[1]);
 check(wav.getUint16(22,true)===2 && wav.getUint32(24,true)===48000,'The matching companion file is a stereo FIR at the audition rate');
-draft.find(n=>n.props?.['aria-label']==='Enable channel match').props.onChange({target:{checked:false}});draft.render();draft.button('Download EQ TXT').props.onClick();
+draft.find(n=>n.props?.['aria-label']==='Enable channel match').props.onChange({target:{checked:false}});draft.render();check(!panel().exact.matchFile,'The matching WAV is offered only while the match plays');panel().exact.onDownload();
 check(!downloads.at(-1)[1].includes('Convolution:') && Math.abs(matchedPreamp-downloadedPreamp()-1.5)<1e-6,'Without matching, the TXT omits the FIR and its 1.5 dB compensation');
 draft.unmount();
 // The wheel: every position gives its gains and every set of gains its position, and a marked target is really reached.

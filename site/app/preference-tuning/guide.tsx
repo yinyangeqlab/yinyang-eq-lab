@@ -65,7 +65,7 @@ const TOPICS: Topic[] = [
       ["EQ off", "Bypasses the AutoEQ or saved EQ and your adjustments. Channel match and playback dynamics have their own controls. Turn EQ back on to resume the sound you selected."],
       ["Channel match on / off", "Beside the EQ switch when a match is available. Applies the left and right balance correction for your headphones, from paired measurements or an uploaded preset. It is unavailable when the selected headphones have no channel match."],
       ["Compare Channel Match fits", "In Save & Export, open Channel match, then Compare Channel Match fits. Recommended starts with the closest left/right fit. It accepts a small increase in mismatch only when the correction saves at least 1.5 dB of peak boost. You can also select lowest RMS error, lowest peak boost, or lowest combined score for parametric downloads. Quick AutoEQ uses Recommended automatically."],
-      ["Channel match downloads", "In Save & Export, under Channel match. Download EQ TXT (IIR) gives editable left and right parametric EQ settings. For an automatic match it approximates the correction. Download WAV (FIR) gives a stereo impulse to load into a convolver, which applies the channel correction and adds about 85 ms of delay at 48 kHz. Both follow your sample rate choice. Saved channel matches links to the ones you have kept."],
+      ["Channel match downloads", "In Save & Export. Set What to include to Channel Match only for editable left and right parametric EQ settings. For an automatic match it approximates the correction. Under Channel Match, Download WAV (FIR) gives a stereo impulse to load into a convolver, which applies the channel correction and adds about 85 ms of delay at 48 kHz. Both follow your sample rate choice. Saved channel matches links to the ones you have kept."],
     ],
   },
   {
@@ -154,6 +154,7 @@ const TOPICS: Topic[] = [
     rows: [
       ["The line above it", "Names the fit in use for the AutoEQ. “Preparing fit” means a new fit is being calculated. Press Play when it is ready. With a saved EQ it describes the stored filters instead, and nothing can be changed."],
       ["AutoEQ fitter", "Choose a target to fit. All-Band Fit is the default and adjusts every filter together. PEQdB Standard smooths narrow peaks and dips first. PEQdB Precise follows the original response."],
+      ["Headroom mode", "Many measurements fall steeply above 10 kHz. Boosting all of it back takes headroom, so the whole EQ has to play quieter. When a target needs more than 10 dB of boost over 1 kHz because of that range, All-Band Fit limits the boost above 10 kHz to the most needed below it, if that saves at least 3 dB. Below 10 kHz it follows the same target. The fit’s name shows when it was used."],
       ["Band limit", "Allow up to 5, 10, 15, 20 or 30 filters for the target fit. Any manual PEQ bands you add are separate and can increase the total in your export."],
       ["Use this as my default", "Keeps the selected method and band count for new sessions in this browser. Uncheck it to return to the site default."],
     ],
@@ -161,19 +162,19 @@ const TOPICS: Topic[] = [
   {
     id: "export", title: "Making, saving and downloading EQ settings", where: "Save & Export",
     rows: [
-      ["Save this EQ / Download EQ TXT", "Keeps the AutoEQ and your adjustments together. Return from a snapshot or the AutoEQ before saving. When channel matching is on, save to your collection or download both the Equalizer APO TXT and matching WAV into the same folder."],
+      ["Choose an EQ", "Best fit is the closest generated fit within your filter limit. The Qudelix rows use those devices’ full filter count. Current EQ is what you’re hearing, with your adjustments. Everything below the list works on the EQ you pick here."],
+      ["Save or download", `Pick a format and select Download, or save the EQ to ${PERSONAL_AREA_TITLE} to load it later in Tuning or the Music Library. Choosing a Qudelix row sets the format and model for you.`],
+      ["Exact tuning (TXT)", "For Current EQ. Keeps the AutoEQ and your adjustments at the level you hear. Return from a snapshot or the AutoEQ first. When channel matching is on, download the matching WAV into the same folder."],
+      ["What to include", "Appears when your headphones have a channel match. Choose Main EQ only, Channel Match only, or both."],
       ["Kept as you go", "Each starting mode keeps a separate draft in this browser."],
       ["Generate My EQ", "Creates optional fits to the adjusted target within your device limit. These can differ from the exact filters you tuned. It needs a headphone measurement. No agreement is needed; if you have agreed to data sharing, downloads are also kept for private research. Regenerate EQ does it again after more tuning. A note appears when your sound or headphones have changed since the last set."],
-      ["Sample rate", "Fits your EQ for 44.1, 48 or 96 kHz. A filter changes shape near the top treble when it runs at another rate, so match the rate your EQ app or device runs at. Keep 48 kHz if you’re not sure. A higher rate doesn’t make the EQ sound better. After changing it, generate your EQ again."],
-      ["EQ results", `Best fit is selected by default: the closest match to your target within your filter limit. The Qudelix rows use those devices' full filter count. Each EQ can be compared by ear, saved to ${PERSONAL_AREA_TITLE}, or downloaded.`],
-      ["View generated EQ results", "Jumps to the most recent results for this setup. Select a result to change which EQ you’ll save or download."],
-      ["Listen to both EQs", "Compares Target match and Lower boost using the same recording."],
-      ["Result graph", "Response shows the predicted sound. Deviation from target shows the difference from your adjusted target. Align fits to target moves each fit vertically for shape comparison. It leaves the RMS score and audio unchanged."],
-      ["Advanced EQ results", "Opens the full set of fitters and band counts. Choose a result to inspect its fit or use Compare generated EQ results to listen to your top settings."],
-      [`Download selected EQ and Save selected EQ to ${PERSONAL_AREA_TITLE}`, `Download uses the selected format. Save adds the selected filters to ${PERSONAL_AREA_TITLE}, where you can load them in Tuning or Music Library.`],
-      ["Download formats", "A parametric EQ text file, Equalizer APO, EasyEffects (use its Import APO action and set its input gain to the listed preamp if needed) and a Qudelix 5K manual-entry guide."],
+      ["Sample rate", "Under Filter limits and sample rate. Fits your EQ for 44.1, 48 or 96 kHz. A filter changes shape near the top treble when it runs at another rate, so match the rate your EQ app or device runs at. Keep 48 kHz if you’re not sure. A higher rate doesn’t make the EQ sound better. After changing it, generate your EQ again."],
+      ["All fits", "Every fitter and band count that was generated. Pick any of them to save or download it."],
+      ["Graph", "Response shows the predicted sound. Deviation from target shows the difference from your adjusted target. Open Graph options to show other curves or to align the fits to the target. Aligning changes the graph only."],
+      ["Compare by ear", "Pick a second EQ and listen to both with the same recording, or rank every fit without seeing the names. Levels are matched while you listen."],
+      ["Download formats", "A parametric EQ text file, Equalizer APO, Peace, Easy Effects, SoundSource, APOMac, YYEQ PhoneEQ and files for the Qudelix 5K and 5K Plus."],
       ["Download original target / Download preference target", "The original target is the curve you started from. The preference target includes your tuning changes. Both are available as CSV or TXT."],
-      ["Export gain and headroom", "The Main EQ preamp is one gain setting. Gain at 1 kHz includes the filters and any selected Channel Match. Main EQ exports aim for 2 dB of estimated peak headroom within the format’s gain limits. Actual peaks depend on the recording and the rest of the playback chain."],
+      ["Export gain and headroom", "The Main EQ preamp is one gain setting. Gain at 1 kHz includes the filters and any selected Channel Match, and Total gain in the results is the same figure. Main EQ exports aim for 2 dB of estimated peak headroom within the format’s gain limits. Actual peaks depend on the recording and the rest of the playback chain."],
       ["Save as new EQ (saved EQ mode)", `Saves the saved EQ plus your adjustments as a new EQ in ${PERSONAL_AREA_TITLE}, named “… · tuned”. The original EQ is unchanged.`],
     ],
   },
@@ -207,7 +208,7 @@ const STEPS: [LucideIcon, string, string][] = [
   [CircleDot, "Shape the sound", "Drag the dot on the Wheel. Sliders change one part at a time, and Filters take exact values."],
   [ArrowLeftRight, "Compare", "Switch between AutoEQ and Your adjustments at the top. Loop, in Music, repeats the same few seconds."],
   [Bookmark, "Keep versions", "Open Save & Export and press Save tuning snapshot whenever you like what you hear. Undo takes back any step."],
-  [Download, "Save or download", "In Save & Export, choose Save this EQ or Download EQ TXT."],
+  [Download, "Save or download", "In Save & Export, pick an EQ from the list, then Save or Download."],
 ];
 
 export default function TuningGuide({ topic }: { topic?: GuideTopic | null }) {

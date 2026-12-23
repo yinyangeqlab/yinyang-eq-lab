@@ -38,8 +38,9 @@ export default function GeneratedEqComparison({ variants, signature, context, sh
   }, [pair, quick, variants]);
 
   useEffect(() => {
-    live.current = true; const element = dialog.current!; element.showModal(); element.querySelector<HTMLElement>("h2")?.focus();
-    return () => { live.current = false; element.close(); sourceCache.current = null; const retired = audio.current; audio.current = null; if (retired && retired.state !== "closed") void retired.close(); };
+    live.current = true; const element = dialog.current!, opener = document.activeElement; element.showModal(); element.querySelector<HTMLElement>("h2")?.focus();
+    // The window has left the page by now, so the browser cannot hand focus back to the button that opened it.
+    return () => { live.current = false; element.close(); if (opener instanceof HTMLElement) opener.focus(); sourceCache.current = null; const retired = audio.current; audio.current = null; if (retired && retired.state !== "closed") void retired.close(); };
   }, []);
   useEffect(() => {
     if (quick) return;

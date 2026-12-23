@@ -1099,6 +1099,19 @@
       "scope": "EQ exports fitted for 44.1, 48 and 96 kHz, the recorded rate, and unchanged 48 kHz results and files"
     },
     {
+      "id": "headroom-mode",
+      "path": "scripts/checks/audio/check_headroom_mode.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 120000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "audio",
+      "scope": "All-Band Fit headroom mode on synthetic curves: mode choice, shared pair limit, export level, unchanged full mode and companion fits, vote cohorts"
+    },
+    {
       "id": "five-band-fitting",
       "path": "scripts/checks/audio/check_five_band_fitting.mjs",
       "runtime": "node",

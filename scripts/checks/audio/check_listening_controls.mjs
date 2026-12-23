@@ -20,7 +20,7 @@ assert.throws(() => core.validateRequest({ ...jointRequest, bands: 12 }), /Unsup
 assert.equal(settings.WEB_FIT_CANDIDATE_COUNT, 15);
 assert.equal(settings.MAX_SAVED_FIT_COUNT, 25, 'Sets saved with the retired fitters still open');
 assert.equal(settings.jointFitterVersion(20), settings.JOINT_FITTER_VERSION);
-assert.equal(new Set([5, 10, 20].map(settings.jointFitterVersion)).size, 3, 'Each All-Band algorithm has its own version');
+assert.equal(new Set([5, 10, 20].map(bands => settings.jointFitterVersion(bands))).size, 3, 'Each All-Band algorithm has its own version');
 assert.equal(settings.validExportFitter(jointRequest), true);
 const savedDefault = (scope, value) => {
   if (value) savedSettings.set(settings.fitterStorage(scope), JSON.stringify(value)); else savedSettings.delete(settings.fitterStorage(scope));

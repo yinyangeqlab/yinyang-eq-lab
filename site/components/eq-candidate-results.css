@@ -52,11 +52,9 @@
 }
 
 .eq-results-actions button:disabled { opacity: .55; cursor: not-allowed; }
-[aria-label="Lower boost comparison"] button + button { margin-inline-start: 8px; }
 @media (max-width: 420px) {
   .eq-device-limits { grid-template-columns: minmax(0, 1fr); }
   .eq-device-limits select { font-size: 16px; }
-  [aria-label="Lower boost comparison"] button { margin-block: 4px; }
 }
 
 .eq-results-advanced {
@@ -98,7 +96,8 @@
   color: var(--workbench-teal-ink);
 }
 .eq-plot-caption {
-  margin: 10px 12px 0;
+  align-self: center;
+  margin: 0;
   color: var(--workbench-muted);
   font-size: 13px;
   line-height: 1.45;
@@ -170,54 +169,9 @@
 
 @media (max-width: 500px) {
   .eq-plot-tools { gap: 7px; }
-  .eq-plot-tools > div {
-    display: grid;
-    grid-template-columns: 1.5fr 1fr;
-    width: 100%;
-  }
   .eq-plot-tools button { padding-inline: 5px; }
 }
 
-.eq-smoothing-comparison {
-  margin-block: 14px;
-  padding: 14px;
-  border: 1px solid var(--workbench-line);
-  border-radius: 9px;
-}
-.eq-smoothing-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-}
-.eq-smoothing-header h3 { margin: 0; }
-.eq-smoothing-header label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-.eq-smoothing-header select {
-  min-height: 36px;
-  padding: 5px 8px;
-  border: 1px solid var(--workbench-line);
-  border-radius: 6px;
-  background: var(--workbench-soft);
-  color: var(--workbench-ink);
-  color-scheme: inherit;
-}
-.eq-smoothing-header option {
-  background: var(--workbench-soft);
-  color: var(--workbench-ink);
-}
-.eq-smoothing-comparison p { font-size: 13px; color: var(--workbench-muted); }
-.eq-smoothing-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.eq-smoothing-choices .eq-fit-advantage { display: block; color: var(--workbench-teal); font-weight: 700; }
-.eq-smoothing-comparison .eq-results-audition { padding-bottom: 0; }
-@media (max-width: 360px) {
-  .eq-smoothing-choices { grid-template-columns: minmax(0, 1fr); }
-}
-
-.eq-selected-fit {
-  justify-content: space-between;
-  padding-block: 14px 10px;
-}
 .eq-export-controls {
   display: grid;
   gap: 8px;
@@ -255,22 +209,17 @@
 }
 
 .eq-export-levels {
-  flex-basis: 100%;
-  min-width: 0;
-  margin-block: 3px;
-  padding-block: 10px;
-  border-block: 1px solid var(--workbench-line);
-}
-.eq-export-levels dl {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 24px;
-  margin: 0 0 6px;
+  flex-basis: 100%;
+  gap: 2px 18px;
+  min-width: 0;
+  margin: 0;
 }
+.eq-export-levels > div { display: flex; gap: 6px; }
 .eq-export-levels dd {
-  margin: 3px 0 0;
+  margin: 0;
   color: var(--workbench-ink);
-  font-size: 14px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -323,7 +272,6 @@
 .eq-device-limits p { font-size: 14px; }
 
 .eq-results-heading { margin: 22px 0 8px; color: var(--workbench-ink); font-size: 18px; font-weight: 700; }
-.eq-selected-fit .eq-results-heading { margin: 0; }
 
 .eq-fit-table { width: 100%; border-collapse: collapse; color: var(--workbench-ink); font-size: 14px; font-variant-numeric: tabular-nums; }
 .eq-fit-table th, .eq-fit-table td { padding: 12px 10px; border-bottom: 1px solid var(--workbench-line); text-align: left; vertical-align: top; }
@@ -351,3 +299,36 @@
 
 .eq-export-controls { padding: 0; border: 0; background: none; }
 .eq-results-advanced { margin-top: 18px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--workbench-line); border-radius: 0; background: none; }
+
+/* The one gold button on the page is the download. */
+.eq-export-controls .eq-results-actions button.eq-main-action {
+  border-color: transparent;
+  background: var(--yy-main, var(--yy-accent)) border-box;
+  color: var(--yy-main-ink, var(--yy-accent-ink));
+  font-weight: 700;
+}
+.eq-export-controls .eq-results-actions button.eq-main-action:hover:not(:disabled) { filter: brightness(1.06); }
+.eq-candidates > .eq-export-controls { margin-top: 26px; }
+.eq-export-controls > .eq-results-heading { margin-top: 0; }
+.eq-export-controls .eq-results-actions label, .eq-compare-by-ear label { flex: 1 1 190px; min-width: 0; max-width: 22rem; }
+.eq-compare-by-ear .eq-results-actions { align-items: end; padding: 0; }
+.eq-compare-by-ear select { width: 100%; min-height: 42px; }
+.eq-compare-by-ear button { min-height: 42px; }
+.eq-compare-by-ear .eq-results-caveat { margin: 8px 0 0; }
+.eq-compare-by-ear :is(button, select):focus-visible { outline: 2px solid var(--workbench-teal-ink); outline-offset: 2px; }
+.eq-plot-series .eq-plot-tools { align-items: center; margin: 6px 0 0; padding: 0; }
+.eq-results-advanced > summary, .eq-plot-series .eq-results-advanced > summary { min-height: 32px; color: var(--workbench-ink); font-size: 14px; }
+/* The same arrow as the other folded rows on the tuning page. */
+:is(.eq-results-advanced, .eq-plot-series) > summary { display: flex; align-items: center; gap: 8px; width: fit-content; list-style: none; }
+:is(.eq-results-advanced, .eq-plot-series) > summary::-webkit-details-marker { display: none; }
+:is(.eq-results-advanced, .eq-plot-series) > summary::before { content: ""; flex: none; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: -45deg; }
+:is(.eq-results-advanced, .eq-plot-series)[open] > summary::before { rotate: 45deg; }
+.eq-results-advanced > .eq-results-caveat { margin: 6px 0 0; }
+.eq-fit-table + .eq-results-advanced { border-top: 0; margin-top: 2px; }
+@media (max-width: 540px) {
+  :is(.eq-export-controls, .eq-compare-by-ear) .eq-results-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+  :is(.eq-export-controls, .eq-compare-by-ear) .eq-results-actions label { grid-column: 1 / -1; max-width: none; }
+  .eq-compare-by-ear select { font-size: 16px; }
+}
+.eq-export-controls label, .eq-compare-by-ear label { color: var(--workbench-muted); font-size: 13px; }
+.eq-export-controls .eq-results-actions button:not(.eq-main-action), .eq-compare-by-ear button, .eq-hidden-fits button { color: var(--workbench-ink); font-weight: 600; }

@@ -130,16 +130,16 @@
 @media (45em <= width < 57em){.yy-tabs a:not([data-tab=android]) svg{display:none}}
 
 /* Navigation and collection tools */
-.yy-shell :is(.collection-tools,.data-section-links,.pt-output-links) {
+.yy-shell :is(.collection-tools,.data-section-links) {
  display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-block:12px;
 }
-.yy-shell :is(.collection-tools,.data-section-links,.pt-output-links) a,
+.yy-shell :is(.collection-tools,.data-section-links) a,
 .yy-shell .glossary-guides li a {
  display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:6px 12px;
  background:var(--yy-glass);border:1px solid var(--yy-line);border-radius:10px;
  font:600 .9rem/1.25 var(--yy-font);text-decoration:none;color:var(--yy-text);
 }
-.yy-shell :is(.collection-tools,.data-section-links,.pt-output-links,.glossary-guides) a:hover {border-color:var(--yy-accent)}
+.yy-shell :is(.collection-tools,.data-section-links,.glossary-guides) a:hover {border-color:var(--yy-accent)}
 .yy-shell .collection-import {border-block:1px solid var(--yy-line);margin:12px 0;padding:12px 0;color:var(--yy-text)}
 .yy-shell .collection-import>summary {cursor:pointer;font:600 .96rem/1.4 var(--yy-font);padding:6px}
 .yy-shell .collection-import[open]>summary{margin-bottom:14px}

@@ -22,15 +22,17 @@ import { PERSONAL_AREA_TITLE } from "@/lib/personal-area";
 import { buildQuickQudelixExport, EXPORT_DESTINATIONS, MAX_STACKED_EXTRA_ATTENUATION_DB, supportsContents, type EqExportFile, type ExportDestination, type QudelixModel } from "@/lib/platform-eq-export";
 import { levelMatchedExportFit, type FinalizedVariant } from "@/lib/preference-finalize";
 import { FIRST_TARGET_ID } from "@/lib/tuning-target-options";
+import { headroomNote, scoringTarget } from "@/lib/headroom-mode";
 import { quickPlusLimits, type EqDeviceLimits } from "@/lib/use-generated-eq-results";
 import { TargetSetup, type TargetStart } from "./tuning-baseline-picker";
 import "./quick-autoeq.css";
 
 /** The fits ranked as Export ranks them: measured error at the best overall level, closest first, and the one to suggest. */
 export function rankQuickFits(variants: FinalizedVariant[], raw: Point[], target: Point[], limit: number) {
-  const fits = variants.map(fit => ({ ...fit, rms: levelMatchedExportFit(raw, target, fit.filters, fitSampleRate(fit)).rms })).sort((a, b) => a.rms - b.rms);
+  const goal = scoringTarget(variants, raw, target);
+  const fits = variants.map(fit => ({ ...fit, rms: levelMatchedExportFit(raw, goal.points, fit.filters, fitSampleRate(fit)).rms })).sort((a, b) => a.rms - b.rms);
   const { best } = fitsWithinBandLimit(fits, limit);
-  return { fits, best: best ?? fits[0] };
+  return { fits, best: best ?? fits[0], goal };
 }
 
 type Result = {
@@ -174,8 +176,8 @@ export default function QuickAutoEq({ ranking, ready, headphones, targetId, busy
   const manual = manualKey ? ranked?.fits.find(fit => candidateKey(fit) === manualKey) : undefined;
   const preferred = manual ?? ranked?.best;
   const qudelix = useMemo(() => device && ranked && preferred && limits
-    ? buildQuickQudelixExport({ preferred, ranked: ranked.fits, manual: !!manual, target: goal, match, limits, model: device, basename: MAIN_NAME })
-    : undefined, [device, ranked, preferred, manual, goal, match, limits]);
+    ? buildQuickQudelixExport({ preferred, ranked: ranked.fits, manual: !!manual, target: ranked.goal.points, match, limits, model: device, basename: MAIN_NAME })
+    : undefined, [device, ranked, preferred, manual, match, limits]);
   const score = qudelix?.score;
   const chosen = score?.fit ?? preferred;
   // Selecting a model can also change the Main fit. Keep the editor's audition on the displayed method and size.
@@ -184,7 +186,7 @@ export default function QuickAutoEq({ ranking, ready, headphones, targetId, busy
   }, [chosen, result, onPick]);
   const curves = useMemo<EqPreviewCurves | null>(() => raw && goal && chosen ? eqPreviewCurves(raw, goal, chosen.filters, fitSampleRate(chosen))
     : measurement?.points.length ? eqPreviewCurves(measurement.points, target?.points, previewed?.filters) : null, [raw, goal, chosen, measurement, target, previewed]);
-  const before = useMemo(() => raw && goal ? levelMatchedExportFit(raw, goal, []).rms : 0, [raw, goal]);
+  const before = useMemo(() => raw && ranked ? levelMatchedExportFit(raw, ranked.goal.points, []).rms : 0, [raw, ranked]);
   const heading = useRef<HTMLHeadingElement>(null), done = !!result;
   useEffect(() => { if (done) heading.current?.focus({ preventScroll: true }); }, [done]);
   const fitting = !result && !!measurement && !!target && !previewed;
@@ -208,6 +210,7 @@ export default function QuickAutoEq({ ranking, ready, headphones, targetId, busy
               : <>{fitterLabel(chosen)}. Typical distance from the target: {before.toFixed(1)} dB before, <b>{fitDistance(chosen.rms)} dB with AutoEQ</b>.</>}
             {manual && <> <button type="button" className="pt-link-button" onClick={() => setManualKey(undefined)}>Back to best fit</button></>}
           </p>
+          {ranked.goal.limit !== null && <p className="qa-note">{headroomNote(ranked.goal.limit)}</p>}
           {qudelix?.matchRms && <div className="qa-note" role="status">
             <div><strong>Channel Match RMS</strong> · {qudelix.matchRms.recommended.toFixed(3)} dB · 100 Hz–10 kHz · used by Recommended</div>
             <div><strong>Wideband L/R RMS</strong> · {qudelix.matchRms.wideband.toFixed(2)} dB · 20 Hz–20 kHz, weighted · Recommended guard above {CHANNEL_MATCH_WIDEBAND_REFERENCE_BANDS} bands</div>

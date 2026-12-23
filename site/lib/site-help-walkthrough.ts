@@ -129,7 +129,7 @@ const tours: Partial<Record<string, readonly HelpStep[]>> = {
   "tuning-channels": [
     { text: "Use a headphone measurement with Left and Right responses or a supported two-channel preset.", target: ".sound-headphones .measurement-picker", open: sound, ifMissing: soundTab },
     { text: "Open Save & Export to find Channel match. It becomes available when a supported match is loaded.", target: "input[aria-label='Enable channel match']", open: ["tuning-export"], prerequisite: "Choose a paired measurement or a supported match preset first." },
-    { text: "Open the Channel match section to find its parametric TXT and stereo WAV downloads.", target: "#tuning-channel-match", open: ["tuning-export"], prerequisite: "A channel match is needed before downloads are available." },
+    { text: "Open Channel Match for its stereo WAV. For editable filters, set What to include above to Channel Match only.", target: "#tuning-channel-match", open: ["tuning-export"], prerequisite: "A channel match is needed before downloads are available." },
   ],
   "tuning-loop": [
     { text: "Open Music and load a track from the library or your device.", target: musicTab },
@@ -139,7 +139,7 @@ const tours: Partial<Record<string, readonly HelpStep[]>> = {
   "make-eq": [
     { text: "Use Target mode and choose a headphone measurement to fit the EQ for your headphones.", target: ".sound-headphones .measurement-picker", open: sound, ifMissing: ".sound-mode", prerequisite: "Choose Target mode to see the measurement picker." },
     { text: "Open Save & Export and choose Generate My EQ once your sound and measurement are ready.", target: eqMaker, open: ["tuning-export"], manual: true, ifMissing: soundTab, prerequisite: "Choose a target and a measurement first." },
-    { text: "In EQ results, choose a fitting to listen to, save, or download for a compatible app.", target: "#tuning-eq-results", open: ["tuning-export"], ifMissing: eqMaker, prerequisite: "Generate EQ first to see the results." },
+    { text: "Choose an EQ from the list, then save it or download it for a compatible app.", target: "#tuning-eq-results", open: ["tuning-export"], ifMissing: eqMaker, prerequisite: "Generate EQ first to see the results." },
   ],
   "curve-export": [
     { text: "Use Target mode to download the starting or edited response curve.", target: ".sound-mode", open: sound },

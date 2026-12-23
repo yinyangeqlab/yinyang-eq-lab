@@ -4,11 +4,11 @@ import { JOINT_FITTER, FIT_BANDS, PEQDB_STUDIO_METHODS, isPeqdbStudioMethod, fit
 import { FITTER_GUIDE_PATH } from "@/lib/share-pages.mjs";
 import "./fitter-controls.css";
 
-export default function FitterControls({ value, defaultValue, onChange, onDefault, disabled = false, notice = "", advanced = false }: { value: FitterSettings; defaultValue: FitterSettings; onChange: (value: FitterSettings) => void; onDefault: (value: FitterSettings) => void; disabled?: boolean; notice?: string; advanced?: boolean }) {
+export default function FitterControls({ value, defaultValue, onChange, onDefault, disabled = false, notice = "", advanced = false, status = "" }: { value: FitterSettings; defaultValue: FitterSettings; onChange: (value: FitterSettings) => void; onDefault: (value: FitterSettings) => void; disabled?: boolean; notice?: string; advanced?: boolean; status?: string }) {
   const id = useId();
   const isDefault = value.method === defaultValue.method && value.bands === defaultValue.bands;
   return <details className="fitter-controls">
-    <summary>{advanced ? "Advanced EQ settings" : <>Fitter: {fitterLabel(value)} <span>{isDefault ? "Default" : "Temporary"}</span></>}</summary>
+    <summary>{advanced ? <>Advanced EQ settings{status && <span role="status">{status}</span>}</> : <>Fitter: {fitterLabel(value)} <span>{isDefault ? "Default" : "Temporary"}</span></>}</summary>
     <div className="fitter-panel">
       <fieldset disabled={disabled}>
         <legend>{advanced ? "Preview EQ calculation" : "EQ calculation"}</legend>

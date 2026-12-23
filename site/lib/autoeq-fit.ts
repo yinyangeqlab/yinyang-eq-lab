@@ -54,7 +54,7 @@ function fitOwn(request: AutoEqRequest, target: Point[]): PeqFilter[] {
   return request.kind === 'shootout' ? fitAutoEq(request.raw, target).filters : finalizeVariant(request.raw, target, request.bands, 'precise', priority, '1khz', rate).filters;
 }
 
-export function describeFit(request: AutoEqRequest, target: Point[], filters: PeqFilter[], engine: AutoEqFit['engine'], fallbackReason?: string): AutoEqFit {
+export function describeFit(request: AutoEqRequest, target: Point[], filters: PeqFilter[], engine: AutoEqFit['engine'], fallbackReason?: string, headroom = false): AutoEqFit {
   if (filters.length < 1 || filters.length > request.bands || filters.some(f => !['PK', 'LSC', 'HSC'].includes(f.type ?? 'PK') || ![f.hz, f.gain, f.q].every(Number.isFinite) || f.hz < 20 || f.hz >= request.sampleRate / 2 || Math.abs(f.gain) > 24 || f.q < .1 || f.q > 20)) throw Error('The EQ engine returned invalid filters.');
   const desired = correction(request.raw, target, request.kind);
   let peak = peakBoost(filters);
@@ -67,7 +67,7 @@ export function describeFit(request: AutoEqRequest, target: Point[], filters: Pe
   const rms = Math.sqrt(residual.reduce((sum, value) => sum + (value - offset) ** 2, 0) / desired.length);
   if (![peak, rms].every(Number.isFinite)) throw Error('The EQ engine returned an invalid response.');
   return { filters, peakBoost: peak, preamp: -Math.ceil((Math.max(0, peak) + (request.kind === 'shootout' ? 1 : .5)) * 10) / 10,
-    rms, engine, ...(request.method ? { method: request.method, bands: request.bands } : {}), engineVersion: engine === 'joint' ? jointFitterVersion(request.bands) : engine === 'peqdb' ? `${PEQDB_VERSION}:${peqdbConfiguration(request)}` : ownFitterVersion(request), sampleRate: request.sampleRate,
+    rms, engine, ...(request.method ? { method: request.method, bands: request.bands } : {}), engineVersion: engine === 'joint' ? jointFitterVersion(request.bands, headroom) : engine === 'peqdb' ? `${PEQDB_VERSION}:${peqdbConfiguration(request)}` : ownFitterVersion(request), sampleRate: request.sampleRate,
     smoothing: engine === 'joint' ? 'none' : engine === 'peqdb' ? fitSmoothing(request) : 'legacy', ...(fallbackReason ? { fallbackReason } : {}) };
 }
 

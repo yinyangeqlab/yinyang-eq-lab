@@ -1,6 +1,8 @@
 .music-track-picker{position:relative;flex:1 1 220px;min-width:0;color:var(--workbench-teal-ink)}
 .music-track-picker>svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--workbench-blue-ink)}
 .music-track-picker>input{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:40px;margin:0;padding:9px 12px 9px 35px;border:1px solid var(--workbench-line);border-radius:6px;background:var(--workbench-soft);color:var(--workbench-ink);font:inherit;font-size:14px;color-scheme:inherit;text-overflow:ellipsis}
+/* Pages that style every input keep the room for the search icon. */
+.music-track-picker.music-track-picker.music-track-picker>input{padding-left:35px}
 .music-track-picker>input::placeholder{color:var(--workbench-muted);opacity:1}
 .music-track-picker>input:focus-visible{outline:2px solid var(--workbench-teal);outline-offset:3px}
 .music-track-results{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:20;padding:5px;border:1px solid var(--workbench-line);border-radius:7px;background:var(--workbench-surface);box-shadow:0 8px 24px #0009}

@@ -1,6 +1,6 @@
 import { oratoryInEarId, oratoryInEarLabel } from "@/lib/target-labels";
 import { autoEqRankingTargets } from "@/lib/autoeq-target-sources";
-import { cleanFitMetadata, fitterCohort, isJointFitPair, JOINT_FITTER_COHORT, MAIN_FITTER_COHORT } from "@/lib/fitter-settings";
+import { cleanFitMetadata, fitterCohort, isJointCohort, isJointFitPair, MAIN_FITTER_COHORT } from "@/lib/fitter-settings";
 import { isTestSubject } from "@/lib/admin-contributions";
 import { getDb } from "@/db";
 import { runFileFingerprint } from "@/lib/file-fingerprint";
@@ -89,8 +89,8 @@ export async function rankingEvidence() {
  }
  const eligible = [...decisive,...ties].filter(v=>v.fitterCohort.key!=="mixed");
  const rankedVotes = eligible.filter(v => {
-   if (v.protocolVersion !== LEVEL_MATCHED_LISTENING_PROTOCOL) return v.fitterCohort.key !== JOINT_FITTER_COHORT;
-   if (v.fitterCohort.key !== JOINT_FITTER_COHORT) return false;
+   if (v.protocolVersion !== LEVEL_MATCHED_LISTENING_PROTOCOL) return !isJointCohort(v.fitterCohort.key);
+   if (!isJointCohort(v.fitterCohort.key)) return false;
    if (v.result === "tie") return true;
    const run = levelMatchedDecisions.get(v.id);
    return run?.winnerId === v.winnerId && run.loserId === v.loserId && run.headphoneType === v.headphoneType && run.testMode === v.testMode;
@@ -100,7 +100,7 @@ export async function rankingEvidence() {
      const submittedBy=credits.get(ownership.get("target:"+target.id)??"");
      return submittedBy ? {...target,submittedBy} : target;
    }),
-   votes: rankedVotes.filter(v => v.fitterCohort.key === MAIN_FITTER_COHORT || v.fitterCohort.key === JOINT_FITTER_COHORT),
+   votes: rankedVotes.filter(v => v.fitterCohort.key === MAIN_FITTER_COHORT || isJointCohort(v.fitterCohort.key)),
    allFitterVotes: rankedVotes,
    freeListeningVotes,
  };

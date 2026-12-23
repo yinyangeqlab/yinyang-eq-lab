@@ -1,24 +1,25 @@
 "use client";
 import { PERSONAL_AREA_TITLE } from "@/lib/personal-area";
+import { peqdbCounterparts } from "@/lib/peqdb-comparison";
 import { graphColor } from "@/lib/graph-theme";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type {Point} from "@/lib/curves";
 import {eqResponse} from "@/lib/eq-response";
 import {candidateKey,fitsWithinBandLimit,recommendCandidates} from "@/lib/eq-recommendation";
-import {FIT_BANDS, PEQDB_STUDIO_METHODS, fitterLabel, fitterNames, isPeqdbMethod, type FitBands, fitSampleRate, sampleRateLabel } from "@/lib/fitter-settings";
+import {FIT_BANDS, PEQDB_COMPARISON_BANDS, fitterLabel, fitterName, isPeqdbMethod, isPeqdbStudioMethod, fitSampleRate, sampleRateLabel } from "@/lib/fitter-settings";
 import { levelMatchedExportFit, type FinalizedVariant } from "@/lib/preference-finalize";
 import { buildQuickQudelixExport, type EqExportFile, type QudelixModel } from "@/lib/platform-eq-export";
-import EqExportControls from "./eq-export-controls";
+import EqExportControls, { type EqExportProps } from "./eq-export-controls";
 import { MAX_MAIN_EQ_BANDS, type EqDeviceLimits } from "@/lib/use-generated-eq-results";
 import type { ChannelMatchPriority } from "@/lib/channel-match-ranking";
 import { MAX_CHANNEL_MATCH_BANDS } from "@/lib/channel-match-export";
 import "./eq-candidate-results.css";
-import PeqdbComparison from "./peqdb-comparison";
 import GeneratedEqComparison, { type GeneratedEqContext } from "./generated-eq-comparison";
 import { generatedSignature } from "@/lib/generated-eq-comparison";
 import type { ChannelMatch } from "@/lib/channel-balance";
 import { CHANNEL_MATCH_BAND_OPTIONS, useEqDeviceLimits } from "@/lib/use-generated-eq-results";
-import { buildPlatformEq, exportPeakDb } from "@/lib/platform-eq-export";
+import { buildPlatformEq } from "@/lib/platform-eq-export";
+import { headroomNote, scoringTarget } from "@/lib/headroom-mode";
 import { channelMatchIirPreset } from "@/lib/channel-match-export";
 const curveColors = [
   ["#ffdc83", "#805504"], ["#6de7cd", "#00665a"], ["#f3a3e2", "#8a3575"],
@@ -34,28 +35,26 @@ const QUDELIX_PLUS_TOTAL = 30;
 const QUDELIX_LIMITS = { "5k": { mainBands: 10, channelBands: 10 }, "5k-plus": { mainBands: MAX_MAIN_EQ_BANDS, channelBands: 20 } } satisfies Record<QudelixModel, EqDeviceLimits>;
 /** pairRms: when the 5K Plus split is chosen, the deviation it was chosen on, across both ears with Channel Match applied. */
 /** Names the count as Main EQ, so it is not read against the Channel Match count beside it. */
-const mainEqNote = (fit: FinalizedVariant) => `${fitterNames[fit.method]} · ${fit.filters.length} Main EQ filters`;
+const mainEqNote = (fit: FinalizedVariant) => `${fitterName(fit)} · ${fit.filters.length} Main EQ filters`;
 type DeviceChoice = { model: QudelixModel; fit: FinalizedVariant; matchBands: number; balancePreferred: boolean; pairRms?: number; gain?: number; mainGain?: number };
-const flatStage = (filters: FinalizedVariant["filters"]) => ({ preampDb: 0, filters });
 /**
- * The level the download gives up so the combined filters do not clip: Main EQ plus Channel Match when one is given.
- * It comes from the same calculation as the export panel, so a card and its download agree.
+ * How much the download changes the level at 1 kHz, filters and preamp together: Main EQ plus Channel Match when one is
+ * given, averaged over both ears. It comes from the same calculation as the export panel, so a card and its download agree.
  */
 function totalGainChange(fit: FinalizedVariant, preset: ReturnType<typeof channelMatchIirPreset> | undefined,
   target: { destination: "equalizerapo" | "qudelix"; model: QudelixModel; mainLimit: number }) {
-  const ears = preset && [flatStage(preset.channels[0].filters), flatStage(preset.channels[1].filters)] as [ReturnType<typeof flatStage>, ReturnType<typeof flatStage>];
   try {
-    const { headroomDb } = buildPlatformEq({ ...target, contents: preset ? "both" : "main", fit, match: preset }, "gain");
-    return -headroomDb - exportPeakDb(flatStage(fit.filters), ears);
+    const { gainAt1kHz: [left, right] } = buildPlatformEq({ ...target, contents: preset ? "both" : "main", fit, match: preset }, "gain");
+    return (left + right) / 2;
   } catch { return undefined; }
 }
 const targetColor = graphColor("#c0c5cb", "#58656f");
 const rawColor = graphColor("#839ba9", "#466170");
-type Plot = { fit: FinalizedVariant; rows: NonNullable<ReturnType<typeof eqResponse>> };
+type Plot = { id: string; label: string; fit: FinalizedVariant; rows: NonNullable<ReturnType<typeof eqResponse>> };
 type CurveSelection = "selected" | "all" | Set<string>;
 type PlotAlignment = { enabled: boolean; onChange: (enabled: boolean) => void };
 
-function EqResultsPlot({ plots, active, levelMatched, alignment }: { plots: Plot[]; active: FinalizedVariant; levelMatched: boolean; alignment?: PlotAlignment }) {
+function EqResultsPlot({ plots, activeKey, levelMatched, alignment }: { plots: Plot[]; activeKey: string; levelMatched: boolean; alignment?: PlotAlignment }) {
   const [deviation, setDeviation] = useState(true);
   const [selection, setSelection] = useState<CurveSelection>("selected");
   const surface = useRef<HTMLDivElement>(null);
@@ -70,15 +69,14 @@ function EqResultsPlot({ plots, active, levelMatched, alignment }: { plots: Plot
     return () => observer.disconnect();
   }, []);
 
-  const series = plots.map(({ fit, rows }, index) => ({
-    id: candidateKey(fit),
+  const series = plots.map(({ id, label, fit, rows }, index) => ({
+    id,
     rows,
     rms: fit.rms,
     color: curveColors[index % curveColors.length],
-    line: candidateKey(fit) === candidateKey(active) ? undefined : index % 4,
-    label: fitterLabel(fit) + (fit.reducedBoost ? " · reduced boost" : fit.fallbackReason ? " · fallback" : ""),
+    line: id === activeKey ? undefined : index % 4,
+    label,
   }));
-  const activeKey = candidateKey(active);
   const visible = series.filter(row => selection === "all" || (selection === "selected" ? row.id === activeKey : selection.has(row.id)));
   const base = plots[0].rows;
   const levels = (row: Plot["rows"][number]) => deviation ? row.after - row.target! : row.after;
@@ -114,27 +112,17 @@ function EqResultsPlot({ plots, active, levelMatched, alignment }: { plots: Plot
         <button type="button" aria-pressed={deviation} onClick={() => setDeviation(true)}>Deviation from target</button>
         <button type="button" aria-pressed={!deviation} onClick={() => setDeviation(false)}>Response</button>
       </div>
-      <div role="group" aria-label="Curves to show">
-        <button type="button" onClick={() => setSelection("all")}>Show all EQs</button>
-        <button type="button" onClick={() => setSelection("selected")}>Show selected EQ</button>
-      </div>
-      {alignment && <label className="eq-plot-align">
-        <input type="checkbox" checked={alignment.enabled} onChange={event => alignment.onChange(event.target.checked)}/>
-        Align fits to target
-      </label>}
+      <p className="eq-plot-caption">{deviation ? "The dotted line is your target." : "Dotted: target. Thin: headphones without EQ."}{!levelMatched && alignment ? " Each curve is at its Main EQ level." : ""}</p>
     </div>
-    <p className="eq-plot-caption">{levelMatched ? "Each fit is aligned to the target’s overall level. " : alignment && "Each fit is shown at its Main EQ level. "}{deviation
-      ? "The gray dotted line is the target at 0 dB. Above it means more level than the target. Below it means less."
-      : "Compare the solid predictions with the gray dotted target and the muted raw headphone response."}</p>
     <div className="eq-plot-surface" ref={surface}>
-      <svg viewBox={`0 0 ${width} 248`} role="img" aria-label={deviation ? "Predicted EQ deviation from the target in decibels" : "Raw response, target and predicted EQ responses"}>
+      <svg viewBox={`0 -6 ${width} 254`} role="img" aria-label={deviation ? "Predicted EQ deviation from the target in decibels" : "Raw response, target and predicted EQ responses"}>
         {ticks.map(db => <g key={db}>
           <line x1={left} x2={right} y1={y(db)} y2={y(db)} stroke={graphColor("#253946", "#c5d4d5")}/>
           <text x={left - 7} y={y(db) + 4} textAnchor="end">{deviation && db > 0 ? "+" : ""}{db}</text>
         </g>)}
         {(width < 380 ? [20, 100, 1000, 5000, 20000] : [20, 100, 1000, 10000, 20000]).map(hz => <text key={hz} x={x(hz)} y="227" textAnchor={hz === 20000 ? "end" : "middle"}>{hz >= 1000 ? `${hz / 1000}k` : hz}</text>)}
         <text x={right} y="244" textAnchor="end">Hz</text>
-        <text x={left - 7} y="11" textAnchor="end">dB</text>
+        <text x={left - 7} y="6" textAnchor="end">dB</text>
         {!deviation && <path d={path(base, row => row.raw)} fill="none" stroke={rawColor} strokeWidth="1.6"/>}
         {drawn.map(row => <path key={row.id} data-eq-curve={row.id} data-line={row.line} d={path(row.rows, levels)} fill="none"
           stroke={row.color} opacity={row.id === activeKey ? 1 : .88} strokeWidth={row.id === activeKey ? 2.8 : 1.7} strokeLinejoin="round">
@@ -145,7 +133,15 @@ function EqResultsPlot({ plots, active, levelMatched, alignment }: { plots: Plot
       </svg>
     </div>
     <details className="eq-plot-series">
-      <summary>Advanced curve selection · {visible.length} of {series.length} shown</summary>
+      <summary>Graph options · {visible.length} of {series.length} curves shown</summary>
+      <p className="eq-plot-tools">
+        <button type="button" onClick={() => setSelection("all")}>Show all</button>
+        <button type="button" onClick={() => setSelection("selected")}>Only the chosen EQ</button>
+        {alignment && <label className="eq-plot-align">
+          <input type="checkbox" checked={alignment.enabled} onChange={event => alignment.onChange(event.target.checked)}/>
+          Align fits to target
+        </label>}
+      </p>
       <div role="group" aria-label="Individual EQ curves">
         {series.map(row => <label key={row.id}>
           <input type="checkbox" checked={visible.includes(row)} onChange={event => {
@@ -182,7 +178,7 @@ export function EqDeviceLimitFields({ limits, onChange }: { limits: EqDeviceLimi
         {channelBandOptions.map(bands => <option key={bands} value={bands}>{bands} each L/R ({bands === MAX_CHANNEL_MATCH_BANDS ? "software EQ" : bands === 10 ? "Qudelix 5K limit" : "Qudelix 5K Plus limit"})</option>)}
       </select>
     </label>
-    <p>Set these to what your EQ app or device can hold. Total gain includes Channel Match when left and right measurements are loaded.</p>
+    <p>Set these to what your EQ app or device can hold.</p>
   </fieldset>;
 }
 
@@ -202,20 +198,25 @@ type EqCandidateResultsProps = {
   onCompare?: () => void;
   tuning?: boolean;
   alignment?: PlotAlignment;
+  /** The note under the save button once the chosen fit is saved. */
+  savedNote?: (fit: FinalizedVariant) => ReactNode;
+  /** The tuning as it plays now, listed beside the generated fits. */
+  current?: { fit: Pick<FinalizedVariant, "filters" | "preamp" | "sampleRate">; save: EqExportProps["save"]; exact: EqExportProps["exact"] };
 };
 
-export default function EqCandidateResults({ variants: generatedVariants, raw, target, limits, onDownload, onSave, comparisonContext, channelMatch, availableMatch = channelMatch, matchPriority, exportBase, savesLocally, onCompare, tuning = false, alignment }: EqCandidateResultsProps) {
+export default function EqCandidateResults({ variants: generatedVariants, raw, target, limits, onDownload, onSave, comparisonContext, channelMatch, availableMatch = channelMatch, matchPriority, exportBase, savesLocally, onCompare, tuning = false, alignment, savedNote, current }: EqCandidateResultsProps) {
+ const goal = useMemo(() => scoringTarget(generatedVariants, raw, target), [generatedVariants, raw, target]);
  const scored = useMemo(() => {
    const offsets = new Map<FinalizedVariant, number>();
    // All-Band and PEQdB fits leave the overall level free, so every fit is scored at its best level.
    const fits = generatedVariants.map(variant => {
-     const { rms, offset } = levelMatchedExportFit(raw, target, variant.filters, fitSampleRate(variant));
+     const { rms, offset } = levelMatchedExportFit(raw, goal.points, variant.filters, fitSampleRate(variant));
      const fit = { ...variant, rms };
      offsets.set(fit, offset);
      return fit;
    });
    return { fits, offsets };
- }, [generatedVariants, raw, target]);
+ }, [generatedVariants, raw, goal]);
  /** Only fits within the chosen Main EQ filter limit are offered, so every fit shown can be saved and downloaded. */
  const variants = useMemo(() => scored.fits.filter(fit => fit.filters.length <= limits.mainBands), [scored, limits.mainBands]);
  const hiddenFits = scored.fits.length - variants.length;
@@ -231,7 +232,7 @@ export default function EqCandidateResults({ variants: generatedVariants, raw, t
      const device = QUDELIX_LIMITS[model];
      const preferred = fitsWithinBandLimit(ranked, device.mainBands).best;
      if (!preferred) return [model, undefined];
-     const result = buildQuickQudelixExport({ preferred, ranked, match: availableMatch, target, limits: device, model, basename: "qudelix" });
+     const result = buildQuickQudelixExport({ preferred, ranked, match: availableMatch, target: goal.points, limits: device, model, basename: "qudelix" });
      const fit = result.score?.fit ?? result.fit;
      if (!fit) return [model, undefined];
      // The gain is worked out for the split this device actually gets: the Channel Match the selection kept, on the device itself.
@@ -245,50 +246,54 @@ export default function EqCandidateResults({ variants: generatedVariants, raw, t
      return [model, { model, fit, matchBands, balancePreferred: !!result.balancePreferred, pairRms: result.score?.rms, gain: totalGainChange(fit, preset, { destination: "qudelix", model, mainLimit: device.mainBands }),
        mainGain: totalGainChange(fit, undefined, { destination: "qudelix", model, mainLimit: device.mainBands }) }];
    })) as Record<QudelixModel, DeviceChoice | undefined>;
- }, [scored, availableMatch, target]);
+ }, [scored, availableMatch, goal]);
  const qudelix5kFit = qudelix["5k"]?.fit;
  const qudelixFit = qudelix["5k-plus"]?.fit;
  const overall = recommended;
  const lowerBoost = useMemo(() => {
    if (!tuning) return null;
-   const fit = recommendCandidates(variants.filter(fit => fit.filters.length <= limits.mainBands), { raw, target })?.lowerBoost;
-   return fit?.reducedBoost ? { ...fit, rms: levelMatchedExportFit(raw, target, fit.filters, fitSampleRate(fit)).rms } : fit;
- }, [variants, tuning, raw, target, limits.mainBands]);
+   const fit = recommendCandidates(variants.filter(fit => fit.filters.length <= limits.mainBands), { raw, target: goal.points })?.lowerBoost;
+   return fit?.reducedBoost ? { ...fit, rms: levelMatchedExportFit(raw, goal.points, fit.filters, fitSampleRate(fit)).rms } : fit;
+ }, [variants, tuning, raw, goal, limits.mainBands]);
+ const exactFit = current?.fit;
+ /** Method and bands are placeholders: the row and the graph name this one “Current EQ”. */
+ const currentFit = useMemo<FinalizedVariant | undefined>(() => exactFit && { ...exactFit, bands: 30, method: "joint", priority: "close", peakBoost: 0,
+   rms: levelMatchedExportFit(raw, goal.points, exactFit.filters, fitSampleRate(exactFit)).rms }, [exactFit, raw, goal]);
  const [selected, setSelected] = useState("");
  const tableId = useId();
  /** Two rows can hold the same fit (Best fit and a Qudelix row, say), so the clicked row is remembered as well as the fit. */
  const [pickedRow, setPickedRow] = useState("");
  const { changeLimits } = useEqDeviceLimits();
- const [comparison, setComparison] = useState<"pair" | "all" | "smoothing" | null>(null);
- const [comparisonBands, setComparisonBands] = useState<FitBands>();
- const smoothingHeading = useId();
- const smoothingBandLabel = useId();
- const quickPair = recommended && lowerBoost ? [recommended, lowerBoost] : null;
+ const [comparison, setComparison] = useState<"pair" | "all" | null>(null);
+ /** What the chosen EQ is compared with by ear. */
+ const [against, setAgainst] = useState("");
  /** The Qudelix choices can use more filters than the limit allows, so they join the list when picked. */
  const candidates = useMemo(() => [...new Set([...variants, ...(lowerBoost?.reducedBoost ? [lowerBoost] : []),
-   ...[qudelix5kFit, qudelixFit].filter((fit): fit is FinalizedVariant => !!fit)])], [lowerBoost, variants, qudelix5kFit, qudelixFit]);
- const active = candidates.find(fit => candidateKey(fit) === selected) ?? recommended;
+   ...[qudelix5kFit, qudelixFit, currentFit].filter((fit): fit is FinalizedVariant => !!fit)])], [lowerBoost, variants, qudelix5kFit, qudelixFit, currentFit]);
+ const keyOf = (fit: FinalizedVariant) => fit === currentFit ? "current" : candidateKey(fit) + (fit.reducedBoost ? ":reduced" : "");
+ const nameOf = (fit: FinalizedVariant) => fit === currentFit ? "Current EQ" : fitterLabel(fit) + (fit.reducedBoost ? " · reduced boost" : fit.fallbackReason ? " · fallback" : "");
+ const active = candidates.find(fit => keyOf(fit) === selected) ?? recommended;
  /**
   * The Qudelix row in use, if any: the one that was clicked, or the one whose fit is selected when that fit is
   * outside the filter limits. Its download then follows the device's limits and its own Channel Match split.
   */
  const activeDevice = (["5k-plus", "5k"] as const).map(model => qudelix[model])
    .find(device => device && device.fit === active && pickedRow === `Recommended fits:${device.model}`)
-   ?? (active && !variants.includes(active) ? (["5k-plus", "5k"] as const).map(model => qudelix[model]).find(device => device?.fit === active) : undefined);
+   ?? (active && active !== currentFit && !variants.includes(active) ? (["5k-plus", "5k"] as const).map(model => qudelix[model]).find(device => device?.fit === active) : undefined);
  const exportLimits = activeDevice ? { mainBands: QUDELIX_LIMITS[activeDevice.model].mainBands,
    channelBands: availableMatch ? activeDevice.matchBands : QUDELIX_LIMITS[activeDevice.model].channelBands } : limits;
  const levelMatched = alignment?.enabled ?? true;
  const plots = useMemo(() => candidates.map(fit => {
    const rows = eqResponse(raw, target, fit.filters, [], fitSampleRate(fit), "1khz") ?? [];
-   const displayGain = levelMatched ? -(scored.offsets.get(fit) ?? levelMatchedExportFit(raw, target, fit.filters, fitSampleRate(fit)).offset) : fit.preamp;
+   const displayGain = levelMatched ? -(scored.offsets.get(fit) ?? levelMatchedExportFit(raw, goal.points, fit.filters, fitSampleRate(fit)).offset) : fit.preamp;
    return { fit, rows: displayGain ? rows.map(row => ({ ...row, after: row.after + displayGain })) : rows };
- }), [candidates, raw, target, scored, levelMatched]);
+ }), [candidates, raw, target, goal, scored, levelMatched]).map(plot => ({ ...plot, id: keyOf(plot.fit), label: nameOf(plot.fit) }));
  const showAllFits = hiddenFits > 0 && <p className="eq-hidden-fits">
-   {variants.length ? `Best fit stays within your ${limits.mainBands}-filter limit. Qudelix rows always use the device's full filter count.` : `No generated fit uses ${limits.mainBands} filters or fewer.`}
+   {variants.length ? `Fits with more than ${limits.mainBands} filters are left out, as your limit asks.` : `No generated fit uses ${limits.mainBands} filters or fewer.`}
    <button type="button" onClick={() => changeLimits({ ...limits, mainBands: MAX_MAIN_EQ_BANDS })}>Raise the limit to {MAX_MAIN_EQ_BANDS}</button>
  </p>;
  /**
-  * The level the download gives up so the combined filters do not clip: Main EQ plus Channel Match when one is attached.
+  * The level change of the download at 1 kHz: Main EQ plus Channel Match when one is attached.
   * It comes from the same calculation as the export panel, so a card and its download agree.
   */
  const gainChange = useMemo(() => {
@@ -302,17 +307,20 @@ export default function EqCandidateResults({ variants: generatedVariants, raw, t
  if (!variants.length) return showAllFits ? <div className="eq-candidates">{showAllFits}</div> : null;
  if (!overall || !active || !plots[0]?.rows.length) return null;
 
- const availableBands = FIT_BANDS.filter(bands => PEQDB_STUDIO_METHODS.every(method =>
-   variants.some(fit => fit.bands === bands && fit.method === method && fit.engine === "peqdb")));
- const compareBands = comparisonBands && availableBands.includes(comparisonBands) ? comparisonBands
-   : availableBands.includes(active.bands) ? active.bands : availableBands[0];
- const smoothingPair = PEQDB_STUDIO_METHODS
-   .map(method => variants.find(fit => fit.bands === compareBands && fit.method === method && fit.engine === "peqdb"))
-   .filter((fit): fit is FinalizedVariant => !!fit);
- const listeningFits = comparison === "smoothing" ? smoothingPair : comparison === "pair" && quickPair ? quickPair : variants;
+ /** Listening compares generated fits with each other, so Current EQ stands aside for the best one. */
+ const listener = active === currentFit ? overall : active;
+ const opponents = [...variants, ...(lowerBoost?.reducedBoost ? [lowerBoost] : [])].filter(fit => fit !== listener);
+ const studio = opponents.filter(fit => isPeqdbStudioMethod(fit.method) && fit.engine === "peqdb");
+ const others = opponents.filter(fit => !studio.includes(fit));
+ // Starts at PEQdB's own fit with the closest filter count.
+ const closest = PEQDB_COMPARISON_BANDS.filter(bands => peqdbCounterparts(listener, variants, bands).length)
+   .sort((a, b) => Math.abs(a - listener.bands) - Math.abs(b - listener.bands))[0];
+ const opponent = opponents.find(fit => keyOf(fit) === against) ?? (closest && peqdbCounterparts(listener, variants, closest)[0]) ?? opponents[0];
+ const listeningFits = comparison === "pair" && opponent ? [listener, opponent] : variants;
  const signature = comparison ? generatedSignature({ raw, target, comparisonContext, channelMatch }, listeningFits) : "";
+ const peqdbFellBack = variants.some(fit => isPeqdbMethod(fit.method) && fit.engine !== "peqdb");
 
- function openComparison(mode: "pair" | "all" | "smoothing") {
+ function openComparison(mode: "pair" | "all") {
    onCompare?.();
    setComparison(mode);
  }
@@ -350,13 +358,13 @@ export default function EqCandidateResults({ variants: generatedVariants, raw, t
  function fitTable(rows: Row[], caption: string) {
    return <table className="eq-fit-table">
      <caption className="sr-only">{caption}</caption>
-     <thead><tr><th scope="col">Main EQ fit</th><th scope="col">Deviation from target</th><th scope="col">Total gain</th><th scope="col">Channel Match</th></tr></thead>
+     <thead><tr><th scope="col">EQ</th><th scope="col">Deviation from target</th><th scope="col">Total gain</th><th scope="col">Channel Match</th></tr></thead>
      <tbody>{rows.map(row => {
        const id = `${tableId}-${caption}-${row.key}`;
        const rowKey = `${caption}:${row.key}`;
        const checked = active === row.fit && (pickedRow.startsWith(`${caption}:`) && rows.some(other => `${caption}:${other.key}` === pickedRow && other.fit === active)
          ? pickedRow === rowKey : rows.find(other => other.fit === active) === row);
-       const pick = () => { setPickedRow(rowKey); setSelected(candidateKey(row.fit)); };
+       const pick = () => { setPickedRow(rowKey); setSelected(keyOf(row.fit)); };
        return <tr key={row.key} className={`${checked ? "is-selected" : ""}${row.best ? " is-best" : ""}`} onClick={pick}>
          <th scope="row"><div className="eq-fit-choice">
            <input type="radio" id={id} name={`${tableId}-${caption}`} checked={checked} onChange={pick}/>
@@ -373,72 +381,59 @@ export default function EqCandidateResults({ variants: generatedVariants, raw, t
    ...(recommended ? [{ key: "best", label: "Best fit", fit: recommended, best: true, note: mainEqNote(recommended) }] : []),
    ...(qudelix5kFit ? [{ key: "5k", label: "Qudelix 5K", fit: qudelix5kFit, device: qudelix["5k"], note: mainEqNote(qudelix5kFit) }] : []),
    ...(qudelixFit ? [{ key: "5k-plus", label: "Qudelix 5K Plus", fit: qudelixFit, device: qudelix["5k-plus"], note: mainEqNote(qudelixFit) }] : []),
+   ...(currentFit ? [{ key: "current", label: "Current EQ", fit: currentFit, note: `Exactly as you hear it · ${currentFit.filters.length} filters` }] : []),
  ];
+ const deviceName = activeDevice && (activeDevice.model === "5k" ? "Qudelix 5K" : "Qudelix 5K Plus");
+ const isCurrent = !!current && active === currentFit;
+ const chosenName = isCurrent ? "Current EQ" : deviceName ?? (active === recommended ? "Best fit" : nameOf(active));
  return <div className="eq-candidates">
    {comparison && <GeneratedEqComparison
      key={`${comparison}:${signature}`}
      variants={listeningFits}
      quick={comparison === "pair"}
+     quickText={comparison === "pair" ? { title: `${nameOf(listeningFits[0])} and ${nameOf(listeningFits[1])}`, labels: [nameOf(listeningFits[0]), nameOf(listeningFits[1])] } : undefined}
      signature={signature}
      context={comparisonContext}
      sharedMatch={channelMatch}
      onClose={() => setComparison(null)}
-     onChoose={fit => { setSelected(candidateKey(fit)); setComparison(null); }}
+     onChoose={fit => { setSelected(keyOf(fit)); setComparison(null); }}
    />}
-   <h3 className="eq-results-heading">Choose a Fit</h3>
+   <h3 className="eq-results-heading">Choose an EQ</h3>
    {choiceRows.length ? fitTable(choiceRows, "Recommended fits") : <p className="eq-results-caveat">No generated fit uses {limits.mainBands} filters or fewer.</p>}
-   {hiddenFits > 0 ? showAllFits
-     : <p className="eq-results-caveat">{qudelixFit ? "Best fit follows your limits. Qudelix rows always use the device's full filter count." : "No generated fit works on the Qudelix 5K Plus."}</p>}
-   <div className="eq-results-actions eq-selected-fit">
-     <h3 className="eq-results-heading">Selected · {activeDevice && `Qudelix ${activeDevice.model === "5k" ? "5K" : "5K Plus"} · `}{fitterLabel(active)}</h3>
-     <button type="button" onClick={() => onSave(active)}>Save selected EQ to {PERSONAL_AREA_TITLE}</button>
-   </div>
-   <EqExportControls basename={exportBase(active)} fit={active} match={availableMatch} matchName={comparisonContext.headphones}
-     limits={exportLimits} matchPriority={matchPriority} onRecordedDownload={onDownload} savesLocally={savesLocally}/>
-   {activeDevice && <p className="eq-results-caveat">For the device files, set Download format to Qudelix and the model to {activeDevice.model === "5k" ? "Qudelix 5K" : "Qudelix 5K Plus"}.</p>}
-   <EqResultsPlot plots={plots} active={active} levelMatched={levelMatched} alignment={tuning ? alignment : undefined}/>
-   <PeqdbComparison fit={active} variants={variants} context={comparisonContext} sharedMatch={channelMatch} onCompare={onCompare} onChoose={fit => setSelected(candidateKey(fit))}/>
+   {goal.limit !== null && <p className="eq-results-caveat">{headroomNote(goal.limit)}</p>}
+   {hiddenFits > 0 && showAllFits}
    <details className="eq-results-advanced">
-     <summary>Compare all fits</summary>
-     <div className="eq-results-audition">
-       <button type="button" onClick={() => openComparison("all")}>Listen to {variants.length} generated EQs</button>
-       <p>Choose Tie if both fits sound the same to you. If there’s no clear preference, use the best fit.</p>
-     </div>
-     {fitTable(variants.map(fit => ({ key: candidateKey(fit), label: fitterLabel(fit), fit, best: fit === overall,
-       note: isPeqdbMethod(fit.method) && fit.engine !== "peqdb" ? fitSampleRate(fit) > 48_000 ? `Backup method used · PEQdB couldn’t fit this at ${sampleRateLabel(fitSampleRate(fit))}` : "Backup method used · PEQdB unavailable" : fit === overall ? "Closest to target" : "" })), "All generated fits")}
-     {quickPair && lowerBoost && <section className="eq-results-audition" aria-label="Lower boost comparison">
-       <button type="button" onClick={() => setSelected(candidateKey(lowerBoost))}>Select lower boost</button>
-       <button type="button" onClick={() => openComparison("pair")}>Listen to both EQs</button>
-       <p>{lowerBoost.rms.toFixed(3)} dB from target · {lowerBoost.peakBoost.toFixed(1)} dB peak boost</p>
-     </section>}
- {smoothingPair.length === 2 ? <section className="eq-smoothing-comparison" aria-labelledby={smoothingHeading}>
-   <div className="eq-smoothing-header">
-     <h3 id={smoothingHeading}>Compare PEQdB Standard and Precise</h3>
-     <label><span id={smoothingBandLabel}>Band count</span><select aria-labelledby={smoothingBandLabel} value={compareBands} onChange={event => setComparisonBands(Number(event.target.value) as FitBands)}>
-       {availableBands.map(bands => <option key={bands} value={bands}>{bands} bands</option>)}
-     </select></label>
-   </div>
-   <p>Lower deviation means a closer match to your target. Lower peak boost needs less headroom.</p>
-   <div className="eq-smoothing-choices" role="group" aria-label="PEQdB fits with the same band count">
-     {smoothingPair.map((fit, index) => {
-       const other = smoothingPair[1 - index];
-       const error = fit.rms.toFixed(2), boost = fit.peakBoost.toFixed(1);
-       const closer = fit.rms < other.rms;
-       const lessBoost = Number(boost) < Number(other.peakBoost.toFixed(1));
-       return <button type="button" className="eq-candidate" key={fit.method} aria-pressed={active === fit}
-         onClick={() => { setComparisonBands(fit.bands); setSelected(candidateKey(fit)); }}>
-         <strong>{fitterNames[fit.method]}</strong>
-         <small>{index === 0 ? "Softens narrow peaks and dips before fitting." : "Follows finer details in the measurement."}</small>
-         <span>Average deviation from target <b>{error} dB</b>{closer && <small className="eq-fit-advantage">Closer to target</small>}</span>
-         <span>Peak boost <b>{boost} dB</b>{lessBoost && <small className="eq-fit-advantage">Less peak boost</small>}</span>
-       </button>;
-     })}
-   </div>
-   <div className="eq-results-audition"><button type="button" onClick={() => openComparison("smoothing")}>Listen to both PEQdB fits</button></div>
- </section> : variants.some(fit => isPeqdbMethod(fit.method) && fit.engine !== "peqdb") ?
-   <p className="eq-results-caveat">{fitSampleRate(variants[0]) > 48_000 ? `PEQdB couldn’t fit this headphone at ${sampleRateLabel(fitSampleRate(variants[0]))}.` : "PEQdB was unavailable for this generation."} The backup results can’t stand in for PEQdB Standard and Precise.</p> :
-   <p className="eq-results-caveat">Regenerate EQ settings to compare PEQdB Standard and Precise.</p>}
+     <summary>All {variants.length} fits</summary>
+     {fitTable([...variants, ...(lowerBoost?.reducedBoost ? [lowerBoost] : [])].map(fit => ({ key: keyOf(fit), label: nameOf(fit), fit, best: fit === overall,
+       note: isPeqdbMethod(fit.method) && fit.engine !== "peqdb" ? fitSampleRate(fit) > 48_000 ? `Backup method used · PEQdB couldn’t fit this at ${sampleRateLabel(fitSampleRate(fit))}` : "Backup method used · PEQdB unavailable" : fit === overall ? "Closest to target" : fit === lowerBoost ? "Needs the least headroom" : "" })), "All generated fits")}
    </details>
-   <p className="eq-results-caveat">Deviation from target is the average gap between the predicted response and the target. Lower is closer. Total gain is how much quieter the download plays, Main EQ and Channel Match together, so the filters keep safe headroom. The export controls show the full gain at 1 kHz.</p>
+   <EqExportControls key={isCurrent ? "current" : activeDevice?.model ?? "fit"} title={`Save or download · ${chosenName}`}
+     basename={isCurrent ? "current-eq" : exportBase(active)} fit={isCurrent ? current.fit : active} match={availableMatch} matchName={comparisonContext.headphones}
+     limits={exportLimits} matchPriority={matchPriority} onRecordedDownload={isCurrent ? undefined : onDownload} savesLocally={savesLocally}
+     exact={isCurrent ? current.exact : undefined}
+     save={isCurrent ? current.save : { label: `Save to ${PERSONAL_AREA_TITLE}`, onSave: () => onSave(active), saved: savedNote?.(active) }}
+     start={activeDevice && { contents: channelMatch && activeDevice.matchBands ? "both" : "main", destination: "qudelix", model: activeDevice.model }}/>
+   <EqResultsPlot plots={plots} activeKey={keyOf(active)} levelMatched={levelMatched} alignment={tuning ? alignment : undefined}/>
+   {opponent && <section className="eq-compare-by-ear" aria-label="Compare by ear">
+     <h3 className="eq-results-heading">Compare by ear</h3>
+     <div className="eq-results-actions">
+       <label>{nameOf(listener)} against<select value={keyOf(opponent)} onChange={event => setAgainst(event.target.value)}>
+         {studio.length > 0 && <optgroup label="PEQdB’s own fits">{studio.map(fit => <option key={keyOf(fit)} value={keyOf(fit)}>{nameOf(fit)}</option>)}</optgroup>}
+         {others.length > 0 && <optgroup label="Other fits">{others.map(fit => <option key={keyOf(fit)} value={keyOf(fit)}>{nameOf(fit)}</option>)}</optgroup>}
+       </select></label>
+       <button type="button" onClick={() => openComparison("pair")}>Listen to both</button>
+       {variants.length > 2 && <button type="button" onClick={() => openComparison("all")}>Rank all {variants.length} blind</button>}
+     </div>
+     <p className="eq-results-caveat">From target: {listener.rms.toFixed(2)} and {opponent.rms.toFixed(2)} dB. Peak boost: {listener.peakBoost.toFixed(1)} and {opponent.peakBoost.toFixed(1)} dB. Levels are matched while you listen.</p>
+     {studio.length === 0 && listener.engine !== "peqdb" && <p className="eq-results-caveat">{!peqdbFellBack ? "Generate the EQs again to add PEQdB’s own fits."
+       : fitSampleRate(variants[0]) > 48_000 ? `PEQdB couldn’t fit this headphone at ${sampleRateLabel(fitSampleRate(variants[0]))}.` : "PEQdB was unavailable for this set."}</p>}
+   </section>}
+   <details className="eq-results-advanced">
+     <summary>What the numbers mean</summary>
+     <p className="eq-results-caveat"><strong>Deviation from target</strong> is the average gap between the predicted response and your target, with the overall level aligned. Lower is closer.</p>
+     <p className="eq-results-caveat"><strong>Total gain</strong> is the level change at 1 kHz with the filters and preamp applied, Main EQ and Channel Match together.</p>
+     <p className="eq-results-caveat"><strong>Peak headroom</strong> is worked out from the filters at 44.1, 48, 88.2 and 96 kHz and aims for 2 dB within the format’s gain limits. A recording’s peaks and other effects can change the actual level.</p>
+     <p className="eq-results-caveat"><strong>Qudelix rows</strong> use the device’s full filter count, whatever your limits say.{!qudelixFit && " No generated fit works on the Qudelix 5K Plus."}</p>
+   </details>
  </div>;
 }

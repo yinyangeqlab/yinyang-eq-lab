@@ -38,13 +38,20 @@ export const sampleRateSuffix = (rate: number) => rate === DEFAULT_EQ_SAMPLE_RAT
 export const sampleRateNote = (rate: number) => rate === DEFAULT_EQ_SAMPLE_RATE ? "" : `# Fitted for ${sampleRateLabel(rate)}\n`;
 export const JOINT_FITTER = { method: "joint", bands: 20 } as const;
 export const JOINT_FITTER_VERSION = "yinyang-joint-fit-v1";
-export const jointFitterVersion = (bands: FitBands) => bands === JOINT_FITTER.bands ? JOINT_FITTER_VERSION
-  : bands === 5 ? "yinyang-joint-fit-five-band-v1" : "yinyang-joint-fit-band-limits-v1";
+/** Headroom mode changes the filters, so its fits and votes are recorded apart from full mode's. */
+export const HEADROOM_FITTER_VERSION = "yinyang-joint-headroom-v1";
+export const jointFitterVersion = (bands: FitBands, headroom = false) => {
+  if (bands === JOINT_FITTER.bands) return headroom ? HEADROOM_FITTER_VERSION : JOINT_FITTER_VERSION;
+  return `yinyang-joint-${headroom ? "headroom" : "fit"}-${bands === 5 ? "five-band" : "band-limits"}-v1`;
+};
+export const isHeadroomFit = (fit: { engineVersion?: string }) => !!fit.engineVersion?.startsWith("yinyang-joint-headroom-");
 export const WEB_FIT_CANDIDATE_COUNT = (WEB_FIT_METHODS.length + 1) * FIT_BANDS.length;
 /** Results saved before the earlier methods were retired hold five fitters at five band limits. */
 export const MAX_SAVED_FIT_COUNT = 25;
 export const MAIN_FITTER_COHORT = "standard:10:legacy:yinyang-standard-close@listening-fitter-v1";
 export const JOINT_FITTER_COHORT = `joint:20:joint:${JOINT_FITTER_VERSION}`;
+/** Both All-Band Fit modes count in the rankings: each pair shares one mode and one treble limit, and is matched for level. */
+export const isJointCohort = (key: string) => key === JOINT_FITTER_COHORT || key === `joint:20:joint:${HEADROOM_FITTER_VERSION}`;
 export type FitProvenance = { method?: FitterMethod; bands: number; filterCount?: number; engine: string; engineVersion: string; sampleRate: number; rms: number; preamp: number };
 
 export function cleanFitMetadata(value: unknown): FitProvenance[] {
@@ -85,7 +92,9 @@ export const fitterNames: Record<FitterMethod, string> = {
   "peqdb-precise": "PEQdB Precise",
   joint: "All-Band Fit",
 };
-export const fitterLabel = (settings: FitterSettings) => `${fitterNames[settings.method]} · ${settings.bands} bands`;
+/** The fitter's name, with All-Band Fit's headroom mode when a fit used it. */
+export const fitterName = (fit: { method: FitterMethod; engineVersion?: string }) => fitterNames[fit.method] + (isHeadroomFit(fit) ? " (headroom mode)" : "");
+export const fitterLabel = (settings: FitterSettings & { engineVersion?: string }) => `${fitterName(settings)} · ${settings.bands} bands`;
 
 /** Missing historical provenance must never be inferred as today's default. */
 export function fitterCohort(context: string | null | undefined): { key: string; label: string } {
@@ -101,10 +110,10 @@ export function fitterCohort(context: string | null | undefined): { key: string;
 }
 function isJointFit(fit: FitProvenance) {
   return fit.method === JOINT_FITTER.method && fit.bands === JOINT_FITTER.bands &&
-    fit.engine === "joint" && fit.engineVersion === JOINT_FITTER_VERSION && fit.filterCount === JOINT_FITTER.bands &&
+    fit.engine === "joint" && (fit.engineVersion === JOINT_FITTER_VERSION || fit.engineVersion === HEADROOM_FITTER_VERSION) && fit.filterCount === JOINT_FITTER.bands &&
     fit.sampleRate >= 44_100 && fit.sampleRate <= 192_000;
 }
 
 export function isJointFitPair(fits: FitProvenance[]) {
-  return fits.length === 2 && fits[0].sampleRate === fits[1].sampleRate && fits.every(isJointFit);
+  return fits.length === 2 && fits[0].sampleRate === fits[1].sampleRate && fits[0].engineVersion === fits[1].engineVersion && fits.every(isJointFit);
 }

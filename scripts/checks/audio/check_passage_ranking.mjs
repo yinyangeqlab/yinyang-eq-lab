@@ -119,6 +119,15 @@ assert.deepEqual(combined.protocols.legacy, previous.protocols.legacy);
 assert.deepEqual(combined.freeListening, previous.freeListening);
 inactive.add("run:new-run");
 assert.equal((await (await route.GET()).json()).all.voteCount, previous.all.voteCount + 2);
+// Headroom mode votes join the same leaderboard but keep their own fitter cohort. A pair that mixes modes never counts.
+const headroom = { ...joint, engineVersion: fitters.HEADROOM_FITTER_VERSION };
+runs.push(
+  matchedRun("headroom-tie", "headroom-trial", "tie", pair(2, 7), { ...matchedContext, eqFits: [headroom, headroom] }),
+  matchedRun("mixed-modes", "mixed-modes-trial", "tie", pair(2, 7), { ...matchedContext, eqFits: [joint, headroom] }),
+);
+const withHeadroom = await (await route.GET()).json();
+assert.equal(withHeadroom.all.voteCount, previous.all.voteCount + 3);
+assert.equal(withHeadroom.fitterCohorts.find(({ label }) => label === "All-Band Fit (headroom mode) · 20 bands").view.all.voteCount, 1);
 checks++;
 console.log("PASS old and new preferences and ties share the same leaderboard; invalid level-match evidence is excluded.");
 runs=[];owners=[];inactive.clear();

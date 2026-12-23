@@ -282,6 +282,10 @@
 #tuning-page :is(.pt-help-details, .pt-match-download, .pt-finalize-note, .fitter-controls) > summary::-webkit-details-marker { display: none; }
 #tuning-page :is(.pt-help-details, .pt-match-download, .pt-finalize-note, .fitter-controls) > summary::before { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: -45deg; transition: rotate var(--yy-fast) var(--yy-ease); }
 #tuning-page :is(.pt-help-details, .pt-match-download, .pt-finalize-note, .fitter-controls)[open] > summary::before { rotate: 45deg; }
+/* What a folded row is set to, so it can stay closed. */
+#tuning-page .pt-keep .fitter-controls > summary { padding: 0; border: 0; background: none; }
+#tuning-page :is(.pt-match-download, .pt-finalize-note, .fitter-controls) > summary { flex-wrap: wrap; column-gap: var(--yy-space-3); row-gap: 0; }
+#tuning-page :is(.pt-match-download, .pt-finalize-note, .fitter-controls) > summary > span { color: var(--yy-text-dim); font-weight: 400; }
 #tuning-page .pt-help-details :is(p, dd) { color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
 #tuning-page .pt-help-details :is(p, dl) + :is(p, dl) { margin-top: var(--yy-space-2); }
 #tuning-page .pt-help-details dt { font-weight: 600; font-size: var(--yy-text-sm); }
@@ -290,12 +294,11 @@
 /* Saving */
 #tuning-page .pt-keep > * + * { border-top: 1px solid var(--yy-line); }
 #tuning-page .pt-keep > details + * { padding-top: var(--yy-space-1); }
-#tuning-page :is(.pt-snapshot-card, .pt-personal-exact) { display: grid; gap: var(--yy-space-3); align-content: start; min-width: 0; }
+#tuning-page .pt-snapshot-card { display: grid; gap: var(--yy-space-3); align-content: start; min-width: 0; }
 #tuning-page .pt-snapshot-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--yy-space-3); }
 #tuning-page .pt-snapshot-head > span { color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
 #tuning-page .pt-snapshot-status:empty { display: none; }
-#tuning-page :is(.pt-slot-row, .pt-personal-exact-actions, .pt-snapshot-actions) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-2) var(--yy-space-3); }
-#tuning-page .pt-personal-exact-actions .pt-btn { min-height: var(--yy-control); }
+#tuning-page :is(.pt-slot-row, .pt-snapshot-actions) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-2) var(--yy-space-3); }
 #tuning-page .pt-slot span { overflow: hidden; text-overflow: ellipsis; max-width: 10rem; }
 #tuning-page .pt-snapshots { display: grid; gap: var(--yy-space-4); }
 #tuning-page .pt-snapshot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--yy-space-1) var(--yy-space-3); align-items: center; }
@@ -303,10 +306,10 @@
 #tuning-page .pt-snapshot-legend { display: grid; gap: var(--yy-space-2); padding-inline-start: 1.1rem; color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
 
 #tuning-page .pt-match-heading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-1) var(--yy-space-4); color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
-#tuning-page .pt-match-heading strong { color: var(--yy-text); }
 #tuning-page .pt-nav-link { display: inline-flex; align-items: center; gap: var(--yy-space-1); min-height: 32px; font-size: var(--yy-text-sm); }
-#tuning-page .pt-match-formats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--yy-space-4); margin-block: var(--yy-space-3); color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
-#tuning-page .pt-match-formats p { margin-top: var(--yy-space-2); }
+#tuning-page .pt-match-formats { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-2) var(--yy-space-4); margin-block: var(--yy-space-2); }
+#tuning-page .pt-match-formats p { flex: 1 1 18rem; }
+#tuning-page .pt-match-download > p, #tuning-page .pt-match-formats p { color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
 #tuning-page .pt-compare-link { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--yy-space-3); min-height: 40px; color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
 #tuning-page .pt-compare-link a { font-weight: 600; }
 
@@ -317,6 +320,9 @@
 #tuning-page .pt-finalize-intro > div:first-child { flex: 1 1 24rem; }
 #tuning-page .pt-finalize-intro p { color: var(--yy-text-dim); }
 #tuning-page .pt-finalize-action { display: grid; gap: var(--yy-space-1); justify-items: start; }
+#tuning-page .pt-fit-settings .eq-device-limits { margin: var(--yy-space-2) 0 var(--yy-space-4); }
+#tuning-page .pt-fit-settings .eq-device-limits legend { font-size: var(--yy-text-md); }
+#tuning-page .pt-curve-downloads { display: grid; gap: var(--yy-space-2); }
 #tuning-page .pt-export-downloads { display: flex; flex-wrap: wrap; gap: var(--yy-space-2); }
 #tuning-page .pt-finalize-note p { color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
 
@@ -432,7 +438,6 @@
   #tuning-page .pt-now-line > .pt-player-note { white-space: normal; }
   #tuning-page .pt-strip-search { flex-basis: 100%; max-width: none; }
   #tuning-page .pt-loop-row .pt-zoom { margin-inline-start: 0; }
-  #tuning-page .pt-personal-exact-actions .pt-btn { flex: 0 1 auto; }
 }
 @media (pointer: coarse), (max-width: 40rem) {
   #tuning-page :is(.pt-btn, .pt-tool, .pt-instructions-button, .pt-axis-button, .pt-history button, .pt-chip-toggle, .pt-zoom button, .pt-slot, .pt-compare button, .pt-view-switch button, .sound-mode button, .pt-link-button, .pt-fx-add button) { min-height: 44px; }
@@ -501,7 +506,7 @@ html[data-motion="reduced"] #tuning-page :is(.pt-tone-controls, .pt-filter-edito
 }
 #tuning-page :is(.pt-link-button, .pt-compare-link a, .eq-results-jump, a[href*="curve-credits"], a[href="/account-sync"], .pt-saved-note a):hover { background: var(--yy-glass-strong); text-decoration: none; }
 @media (pointer: fine) and (min-width: 750px) {
-  #tuning-page :is(.pt-view-switch button, .pt-personal-exact-actions .pt-btn, .qa-actions .pt-btn) { min-height: 36px; }
+  #tuning-page :is(.pt-view-switch button, .qa-actions .pt-btn) { min-height: 36px; }
 }
 @media (max-width: 480px) {
   #tuning-page .pt-stage-switch { grid-template-columns: repeat(2,minmax(0,1fr)); grid-auto-flow: row; border-radius: 14px; }
@@ -516,7 +521,6 @@ html[data-motion="reduced"] #tuning-page :is(.pt-tone-controls, .pt-filter-edito
 }
 #tuning-page .pt-finalize > * { min-width:0; }
 #tuning-page .pt-finalize .pt-keep { min-height:max-content; grid-auto-rows:max-content; }
-#tuning-page .pt-finalize .pt-personal-exact { grid-template-columns:minmax(0,1fr); }
 
 /* Keep the channel labels clear of Play. On phones let the song share
    the transport row and give the entire width below it to seeking. */

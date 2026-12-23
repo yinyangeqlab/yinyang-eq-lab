@@ -70,6 +70,7 @@ const ranking = <>
     <li><strong>YinYang All-Band Fit came closest at every band limit,</strong> up to 10&nbsp;kHz and up to 20&nbsp;kHz.</li>
     <li><strong>Other tools came closer from 30 Hz to 6 kHz</strong> at 5, 10 and 15 bands, and one was closer in the bass at 5.</li>
     <li><strong>Some fits use less peak boost</strong> than All-Band Fit at every band limit.</li>
+    <li><strong>These scores are for the full range.</strong> On this site, All-Band Fit switches to a headroom mode when a target needs a large boost above 10&nbsp;kHz. It limits that boost, so it follows the target less closely there and plays louder.</li>
   </ul>
   <EqFitterRankings />
 
@@ -91,10 +92,10 @@ const headphones = <>
 
 const whichFit = <>
   <ul>
-    <li><strong>Start with Recommended.</strong> It has the lowest error within the band limit you set in Advanced Tuning.</li>
-    <li><strong>Try Lower boost</strong> if a big bass boost sounds strained, or if playback is too quiet after the preamp. A +6 dB peak needs about −6 dB of preamp.</li>
+    <li><strong>Start with Best fit.</strong> It has the lowest error within the band limit you set in Advanced Tuning.</li>
+    <li><strong>Try the fit that needs the least headroom</strong>, under All fits, if a big bass boost sounds strained, or if playback is too quiet after the preamp. A +6 dB peak needs about −6 dB of preamp.</li>
     <li><strong>Look at the graph.</strong> A higher score can come from one sharp treble peak. Before you correct a peak like that, reseat the earphone and check that it’s still in the same place.</li>
-    <li id="listening-preference"><strong>Compare at the same volume.</strong> If two fits sound the same to you, use Recommended.</li>
+    <li id="listening-preference"><strong>Compare at the same volume.</strong> If two fits sound the same to you, use Best fit.</li>
     <li><strong>On a Qudelix 5K Plus,</strong> Main EQ and Channel Match share one set of filters.</li>
   </ul>
   <div className="fitter-actions">
