@@ -27,7 +27,7 @@
 .peqdb-studio-result b, .peqdb-studio-result small { display: block; overflow-wrap: anywhere; }
 
 .peqdb-studio-result > :first-child { min-width: 0; }
-.peqdb-studio-result > svg, .peqdb-pair-action { flex: none; }
+.peqdb-pair-action { flex: none; }
 .peqdb-pair-action { font-size: .8rem; font-weight: 600; color: var(--workbench-teal-ink, currentColor); }
 .measurement-about, .peqdb-studio-file-links {
   flex: none;
@@ -85,18 +85,3 @@
   font-size: .8125rem;
   color: inherit;
 }
-
-.peqdb-studio-entry:has(> .studio-credit-link) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px;
-  align-items: center;
-}
-.peqdb-studio-entry > .studio-credit-link {
-  display: grid;
-  place-items: center;
-  min-height: 44px;
-  color: inherit;
-  border-radius: 8px;
-}
-.studio-credit-link:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
-.studio-credit-link:hover { background: var(--workbench-soft, var(--line)); }

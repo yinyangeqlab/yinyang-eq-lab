@@ -69,6 +69,8 @@ export async function importCatalogEntry(entry: CatalogMeasurement): Promise<Hea
     const query = new URLSearchParams({ catalog: "peqdb-studio", version: entry.studio.version, row: String(entry.studio.row) });
     const response = await fetch("/api/headphone-catalog?" + query);
     if (response.status === 409) throw new Error("The measurement index changed. Reload to choose the updated version.");
+    if (response.status === 429) throw new Error("Too many measurements are loading right now. Try again in a minute.");
+    if (response.status === 503) throw new Error("This measurement isn’t available right now. Try again later, or choose another one.");
     if (!response.ok) throw new Error("Couldn’t load this Studio measurement. Please try again.");
     const points = parseCurve(await limitedResponseText(response, 64_000));
     if (points.length !== 384) throw new Error("This Studio measurement is incomplete.");

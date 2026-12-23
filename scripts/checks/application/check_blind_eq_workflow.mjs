@@ -168,6 +168,7 @@ for (const action of ['hide', 'unmount', 'change-passage']) {
   player.time = 14; wave(h).props.onLoopChange({ start: 12, end: 20 }); await flush(); h.render(); check(player.time === 14, 'Music already inside the loop stays where it is');
   const matched = h.renders.length; toggle(h).props.onToggle(); await flush(); h.render();
   check(h.renders.length === matched && player.playing && player.loop === undefined && wave(h).props.passage === null, 'Turning Loop off plays on without another match');
+  check(text(h.tree).includes('Levels are matched on 0:12 to 0:20'), 'Without a loop, the player still names the part its levels were matched on');
   player.time = 6; toggle(h).props.onToggle(); await flush(); h.render(); check(assert.deepEqual(range(player.loop), [6, 11]) === undefined && player.time === 6, 'Loop repeats five seconds from the playhead');
   h.unmount();
   const next = listenerFixture({ free: true, sourceCache }); await next.prepare(); check(sourceCache.current ? next.renders[0].at === 6 : true, 'The next pair keeps the loop'); next.unmount();

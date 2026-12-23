@@ -1,0 +1,47 @@
+{
+  "update": 283,
+  "sourceCommit": "a26cc3d7776cd98825528c7f1f505f232e3f1fa9",
+  "deploymentVerification": {
+    "at": "2026-12-23T05:04:58.661706Z",
+    "update": 283,
+    "revision": "a26cc3d7776cd98825528c7f1f505f232e3f1fa9",
+    "deploymentVerified": true,
+    "migrations": [],
+    "cpuMs": 2500,
+    "abuseBindings": 6,
+    "publicWorkerUrls": false,
+    "guardedRollout": true,
+    "maintenanceDisabled": true,
+    "ownerOnlyMaintenance": false,
+    "previousSourceVerified": "9525eee40255706e3a74204c8a0428837c0eb9e8",
+    "nonAppResourcesUnchanged": true,
+    "infrastructureDrift": false,
+    "productionAdminSessionUsed": false,
+    "newDataExport": false,
+    "affectedPagesVerified": true,
+    "protectedRecordingAccessRetained": true,
+    "matchingWorkerModules": 480,
+    "exactShareAssetsVerified": 3,
+    "signedOutPageResponsesMatchPreviousRelease": true,
+    "directChunkRequestsReturn404": true,
+    "discordAndSlackEmbedsVerified": true,
+    "gateAndBindingsUnchanged": true
+  },
+  "browserVerification": {
+    "productionAdminSessionUsed": false,
+    "authenticatedProductionChecks": [],
+    "liveVersionUpdate282LinksVerified": true,
+    "localPackagedPagesVerified": true,
+    "sourceCommit": "a26cc3d7776cd98825528c7f1f505f232e3f1fa9",
+    "desktopAndNarrowVerified": true,
+    "physicalAudioQualityVerified": false
+  },
+  "candidateVerification": {
+    "sourceRevision": "a26cc3d7776cd98825528c7f1f505f232e3f1fa9",
+    "regressionSuitesPassed": 163,
+    "regressionSuitesFailed": 0,
+    "publicOnlyPackage": false,
+    "protectedRecordings": 208
+  },
+  "recoveryRegistrationPending": true
+}

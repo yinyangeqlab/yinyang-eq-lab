@@ -819,6 +819,18 @@ const update277Changes = [
 ] as const;
 
 export const candidateChanges = [
+  "Hold and drag across a waveform to loop that part, and press Loop to remove it. This works in every player. Listening rounds that need the same passage on both sides keep their fixed five-second section.",
+  "Guided Personal EQ now plays the whole song, and you choose the part to loop. Quick Start begins with a random song, and the music list stays closed until you open it.",
+  "In Guided Personal EQ, your own measurement can be one file or a left and right pair. A pair is averaged into one curve.",
+  "All-Band Fit has a headroom mode. Some targets need so much boost above 10 kHz that the preamp has to turn the rest of the music down. The mode limits that boost, keeps the match below 10 kHz and leaves the music louder. It turns on by itself, and your results say when it is used.",
+  "Total gain in EQ results now shows the level change at 1 kHz, the same figure as the export panel.",
+  "EQ results in Advanced Tuning and shootouts are shorter. One list holds every EQ, including your current tuning, with one place to save and download and one row to compare by ear.",
+  "Peak & Dip Finder is back in the EQ menu.",
+  "Choosing a PEQdB Studio headphone always loads it here. The links beside those results are gone, so a tap no longer opens another site.",
+  "Closing an EQ comparison takes you back to the button that opened it, and the search icon no longer covers the text in its song search.",
+] as const;
+
+const update283Changes = [
   "The homepage and About Us have new snowy mountains that wrap around the water. A line of light follows the ridge and pulses with the beat on the side you are hearing.",
   "Quick AutoEQ, Advanced Tuning and shootout results now include PEQdB Standard and PEQdB Precise. They run PEQdB’s open-source fitter with its own published settings.",
   "Listen to your AutoEQ against PEQdB at 5, 10, 15 or 20 bands from your results. In A/B EQs, load a saved AutoEQ or personalized EQ, then choose a PEQdB fit for the other side.",
@@ -878,7 +890,8 @@ const update278Changes = [
 ] as const;
 
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 283, date: "2026-12-22", title: "New mountains, PEQdB fits and a rebuilt Guided Personal EQ", changes: candidateChanges },
+  { update: 284, date: "2026-12-23", title: "Drag to loop, more headroom and shorter EQ results", changes: candidateChanges },
+  { update: 283, date: "2026-12-22", title: "New mountains, PEQdB fits and a rebuilt Guided Personal EQ", changes: update283Changes, github: { commit: "a26cc3d7776cd98825528c7f1f505f232e3f1fa9", releaseTag: "update283" } },
   { update: 282, date: "2026-12-22", title: "Faster research rankings", changes: update282Changes, github: { commit: "9525eee40255706e3a74204c8a0428837c0eb9e8", releaseTag: "update282" } },
   { update: 281, date: "2026-12-22", title: "Direct Studio measurements and music artwork", changes: update281Changes, github: { commit: "ed36fc44135d3201d0666a9f808e1ab8036d74f2", releaseTag: "update281" } },
   { update: 280, date: "2026-12-20", title: "Blind voting and faster EQ comparisons", changes: update280Changes, github: { commit: "7e872f39d560379c4ccd0e98c474e511a3541e30", releaseTag: "update280" } },

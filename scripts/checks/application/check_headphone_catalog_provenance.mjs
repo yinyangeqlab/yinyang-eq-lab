@@ -182,6 +182,11 @@ try {
   delete env.STUDIO_GRAPHS;
   globalThis.fetch = async () => new Response(curve);
   await assert.rejects(importCatalogEntry(entry), /incomplete/);
+  for (const [status, message] of [[503, /isn’t available right now/], [429, /in a minute/], [500, /try again/i]]) {
+    globalThis.fetch = async () => new Response(null, { status });
+    await assert.rejects(importCatalogEntry(entry), message);
+  }
+  globalThis.fetch = async () => new Response(curve);
   for (const row of [synthetic, { ...synthetic, leftPath: "synthetic.csv", rightPath: "synthetic-right.csv" }]) {
     const measurement = await importCatalogEntry(row);
     assert.equal(measurement.name, "Synthetic headphone · Example reviewer");
@@ -199,5 +204,8 @@ for (const path of ["site/components/headphone-picker.tsx", "site/app/eq-compare
 }
 const mixed = readFileSync("site/components/peqdb-studio-search.tsx", "utf8");
 assert.match(mixed, /catalogSourceLabel\(match\)/);
+// Choosing a headphone loads it here. The only links are a reviewer's original files, inside a closed "Sources" section.
+assert.deepEqual([...mixed.matchAll(/<a\b[^>]*?href=\{([a-zA-Z]+)/g)].map(match => match[1]), ["jaysFileLink"], "No result may link to PEQdB Studio");
+assert.equal(mixed.match(/<a\b/g).length, 1);
 assert.match(mixed, /catalogSourceLabel\(\{ source, catalogProvider: provider \}\)/);
 console.log(`PASS: ${entries.length} existing entries and ${studio.entries.length} distinct Studio references; maintenance gate, source credit, and synthetic mono/paired imports.`);

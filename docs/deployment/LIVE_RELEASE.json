@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "ed36fc44135d3201d0666a9f808e1ab8036d74f2",
+  "baselineCommit": "9525eee40255706e3a74204c8a0428837c0eb9e8",
   "cpuLimitMs": 2500,
   "documentationFiles": [
     {
@@ -15,20 +15,20 @@
       "sha256": "f5bad268f049158768a11a7d53f8037803d37189f28105d0220b1371859b07a6"
     }
   ],
-  "evidence": "docs/releases/update282-verification.json",
+  "evidence": "docs/releases/update283-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "perf/research281",
+    "branch": "work/combined-283",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "9525eee40255706e3a74204c8a0428837c0eb9e8",
+    "implementationCommit": "a26cc3d7776cd98825528c7f1f505f232e3f1fa9",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update282-publication.json",
+    "publicationEvidence": "docs/releases/update283-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publicationTag": "update282",
-    "publishedSourceCommit": "9525eee40255706e3a74204c8a0428837c0eb9e8",
+    "publicationTag": "update283",
+    "publishedSourceCommit": "a26cc3d7776cd98825528c7f1f505f232e3f1fa9",
     "pushed": true,
-    "releaseTag": "update282",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update282",
+    "releaseTag": "update283",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update283",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -65,24 +65,24 @@
     "metadataValidationPassed": true,
     "newDataExport": false,
     "nextScheduledRunMayRefuseBaselineMismatch": false,
-    "previousSchemaUpdate": 281,
+    "previousSchemaUpdate": 282,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 282,
-    "sourceBaselineVerifiedAt": "2026-12-22T04:42:50Z",
+    "sourceBaselineUpdate": 283,
+    "sourceBaselineVerifiedAt": "2026-12-23T05:56:40Z",
     "sourceOnlyHandoverPending": false,
-    "update282SourceOnlyHandover": {
+    "update283SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update282-recovery-verification.json",
+      "evidence": "docs/releases/update283-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "Research rankings reuse calculations across matching filters. Scores, ties and uncertainty ranges follow the same rules. The site now uses a lower CPU limit per request.",
+  "scope": "Snowy mountains now follow the music on the homepage, and every page has a cleaner look with a gold accent and a black and white theme that reads clearly. Guided Personal EQ is rebuilt around a sound wheel and square, with a blind second run. PEQdB fits come in Standard and Precise, EQs can use 5 bands, and exports can be fitted for a chosen sample rate. The fitter benchmark adds 12,760 PEQdB Studio measurements. The four listening tools share one player, and each mode shows its settings on the page.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "perf/research281",
-  "sourceCommit": "9525eee40255706e3a74204c8a0428837c0eb9e8",
-  "update": 282,
-  "verifiedAt": "2026-12-22T03:51:31.787219Z",
+  "sourceBranch": "work/combined-283",
+  "sourceCommit": "a26cc3d7776cd98825528c7f1f505f232e3f1fa9",
+  "update": 283,
+  "verifiedAt": "2026-12-23T05:04:58.661706Z",
   "version": "0.2.0-beta.1"
 }

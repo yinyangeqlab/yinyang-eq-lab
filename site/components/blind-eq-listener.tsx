@@ -32,7 +32,7 @@ export default function BlindEqListener({ song, presets, match, context, onEvide
   const [busy, setBusy] = useState(false), [ready, setReady] = useState(false), [playing, setPlaying] = useState(false), [error, setError] = useState("");
   const [needsAdminSignIn, setNeedsAdminSignIn] = useState(false);
   const [side, setSide] = useState<0 | 1>(0), [volume, setVolume] = useState(initialVolume), [heard, setHeard] = useState<[number, number]>([0, 0]);
-  const [duration, setDuration] = useState(0), [start, setStart] = useState(0), [draftStart, setDraftStart] = useState(0), [position, setPosition] = useState(0);
+  const [duration, setDuration] = useState(0), [start, setStart] = useState(0), [matchedSeconds, setMatchedSeconds] = useState(0), [draftStart, setDraftStart] = useState(0), [position, setPosition] = useState(0);
 
   function resetEvidence() { heardRef.current = [0, 0]; setHeard([0, 0]); report.current({ heard: [0, 0], ...passageRef.current }); }
   function queuePlay(value: boolean) { queuedRef.current = value; setQueued(value); }
@@ -71,7 +71,7 @@ export default function BlindEqListener({ song, presets, match, context, onEvide
     if (sourceCache?.current?.id === song.id) sourceCache.current.start = at;
     player.current?.restart(); if (from) player.current?.seek(from);
     prepared.current = value; usable.current = value; passageRef.current = { start: at, seconds: value.seconds };
-    setStart(at); setDraftStart(at); resetEvidence(); setReady(true); setPosition(from);
+    setStart(at); setMatchedSeconds(value.seconds); setDraftStart(at); resetEvidence(); setReady(true); setPosition(from);
   }
   async function load() {
     const token = ++generation.current;
@@ -223,7 +223,7 @@ export default function BlindEqListener({ song, presets, match, context, onEvide
     {duration > 0 && <>
       {(!freeListening || !ready && !busy) && <><label className="eq-passage">Section start · {clock(draftStart)}<input type="range" aria-label="Section start" disabled={busy} min={0} max={Math.max(0, duration - Math.min(15, duration))} step={.1} value={draftStart} onChange={event => setDraftStart(Number(event.target.value))} /></label>
       <button type="button" disabled={busy || (ready && !changed)} onClick={() => void changePassage()}>{ready ? "Use this section" : "Prepare this section"}</button></>}
-      <p className="eq-muted">{freeListening ? `The song plays from start to finish. Hold and drag across the waveform to loop a part. Levels are matched on ${loop ? loop.end - loop.start > LONGEST_MATCH_SECONDS ? "the first minute of the loop" : "the loop" : `${clock(start)} to ${clock(Math.min(duration, start + 15))}`}, so loudness may vary elsewhere.` : <>{!ready ? "Choose another passage and prepare it, or skip this song. " : changed ? "The player still uses the previous passage until you apply this change. " : ""}Both EQs use the same {Math.min(15, duration).toFixed(0)} seconds. {match ? "Rendered stereo RMS levels are matched for this passage; perceived loudness can still differ." : "Preset preamp differences are preserved."} {sharedMatch && "The same channel correction is applied to both. "}Common headroom protects sample peaks. Start at a comfortable volume with other EQ disabled.</>}</p>
+      <p className="eq-muted">{freeListening ? `The song plays from start to finish. Hold and drag across the waveform to loop a part. Levels are matched on ${loop ? loop.end - loop.start > LONGEST_MATCH_SECONDS ? "the first minute of the loop" : "the loop" : `${clock(start)} to ${clock(start + matchedSeconds)}`}, so loudness may vary elsewhere.` : <>{!ready ? "Choose another passage and prepare it, or skip this song. " : changed ? "The player still uses the previous passage until you apply this change. " : ""}Both EQs use the same {Math.min(15, duration).toFixed(0)} seconds. {match ? "Rendered stereo RMS levels are matched for this passage; perceived loudness can still differ." : "Preset preamp differences are preserved."} {sharedMatch && "The same channel correction is applied to both. "}Common headroom protects sample peaks. Start at a comfortable volume with other EQ disabled.</>}</p>
     </>}
     {needsAdminSignIn && <p><a href="/admin-login" target="_blank" rel="noopener noreferrer">Open admin sign-in in a new tab</a></p>}
     {error && <p className="eq-error" role="alert">{error}</p>}
