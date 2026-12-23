@@ -97,7 +97,7 @@ function QuerySection({onChange, onRankingsViewChange}: {
   useEffect(() => {
     if (tab !== "rankings") return;
     function syncRankingsView() {
-      // The Peak & Dip Finder is archived, so its challenge is no longer a leaderboard view. Old links to it open Targets.
+      // The Peak & Dip Finder's challenge is no longer a leaderboard view. Old links to it open Targets.
       onRankingsViewChange(view === "presets" ? "presets" : "targets");
     }
     syncRankingsView();

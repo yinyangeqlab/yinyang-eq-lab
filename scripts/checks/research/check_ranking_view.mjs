@@ -143,7 +143,7 @@ assert.deepEqual(changes.splice(0), ['random']);
 assert.equal(findButton(defaults, 'Back to the default view'), undefined);
 console.log('All blind tests preserves API order; More views and the reset button select subsets and return to the default.');
 
-// Two tabs: targets and EQ presets. The ear-training challenge was archived with the Peak & Dip Finder; the device filter serves both rankings.
+// Two tabs: targets and EQ presets. The Peak & Dip Finder's ear-training challenge is no longer listed here; the device filter serves both rankings.
 const view = readFileSync('site/app/shootout/shootout-view.tsx', 'utf8');
 assert.match(view, /href="\/shootout\?tab=rankings&view=targets"[^>]*>Targets<\/Link>\s*<Link href="\/shootout\?tab=rankings&view=presets"[^>]*>EQ presets<\/Link>\s*<\/nav>/);
 assert.doesNotMatch(view, /view=practice|Peak and Dip challenge/);

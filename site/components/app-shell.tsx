@@ -20,7 +20,7 @@ const icons: Record<SiteTabId, LucideIcon | typeof AndroidMark> = { android: And
 
 // Shorter names that keep the section row on one line on narrow screens. Screen readers always get the full name.
 const shortLabels: Record<string, string> = {
-  "Quick AutoEQ": "Quick", "Guided Personal EQ": "Guided", "Advanced Tuning": "Advanced",
+  "Quick AutoEQ": "Quick", "Guided Personal EQ": "Guided", "Advanced Tuning": "Advanced", "Peak & Dip Finder": "Finder",
   "Music Library": "Music", "Targets & Credits": "Targets", "Community Preferences": "Community", "Glossary & Guides": "Guides",
   "Sync & Devices": "Sync",
 };

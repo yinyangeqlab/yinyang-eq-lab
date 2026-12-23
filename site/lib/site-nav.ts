@@ -29,6 +29,7 @@ export const SITE_TABS: readonly SiteTab[] = [
     { label: "Quick AutoEQ", href: "/preference-tuning/quick" },
     { label: "Guided Personal EQ", href: "/preference-tuning/guided" },
     { label: "Advanced Tuning", href: "/preference-tuning" },
+    { label: "Peak & Dip Finder", href: "/ear-tuning" },
   ] },
   { id: "library", label: "Library", href: "/music-library", items: [
     { label: "Music Library", href: "/music-library" },

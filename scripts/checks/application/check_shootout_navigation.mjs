@@ -90,11 +90,12 @@ const view = readFileSync('site/app/shootout/shootout-view.tsx', 'utf8');
 has(view, /<nav className="yy-segmented rankings-views" aria-label="Leaderboard views" ref=\{rankingsViews\}>/, 'leaderboard views use the Personal / Blind / Open treatment');
 for (const [id, label] of [['targets', 'Targets'], ['presets', 'EQ presets']])
   assert.ok(view.includes(`<Link href="/shootout?tab=rankings&view=${id}" scroll={false} aria-current={rankingsView === "${id}" ? "page" : undefined}>${label}</Link>`), `view ${id} keeps its URL and current state`);
-assert.doesNotMatch(view, /href="\/shootout\?tab=rankings&view=practice"/, 'The archived challenge stays out of public leaderboard tabs');
+assert.doesNotMatch(view, /href="\/shootout\?tab=rankings&view=practice"/, 'The finder challenge stays out of public leaderboard tabs');
 assert.ok(view.includes('useEffect(() => revealCurrent(rankingsViews.current), [rankingsView]);'), 'the current leaderboard view is revealed in a narrow row');
 assert.ok(!/PERSONAL_AREA_TABS\.map\(item=><button/.test(view) && !view.includes('onClick={()=>changeSection(item.section)}'), 'My Collection has one set of real links (the You row), not history-replacing buttons');
 assert.ok(view.includes('className="collection-page-title"') && !view.includes('Your results, headphones, saved targets and EQs.'), 'collection names the active page once');
 assert.ok(current(shell('/my-data','')).includes('/my-data'), 'data remains accessible from You');
+assert.equal(siteNav.SITE_TABS.find(tab => tab.id === 'tune').items.at(-1).href, '/ear-tuning', 'the EQ row ends with the Peak & Dip Finder'); assert.ok(current(shell('/ear-tuning', '')).includes('/ear-tuning'), 'the finder page marks itself current in the EQ row');
 assert.deepEqual(JSON.parse(JSON.stringify(siteNav.SITE_TABS.find(tab => tab.id === 'you').items.map(item => item.href).filter(href => href.startsWith('/shootout')))), ['/shootout?tab=profile', '/shootout?tab=measurements', '/shootout?tab=upload', '/shootout?tab=eqs'], 'the You row links all four collection pages');
 assert.ok(view.includes('useBlindOpenSession(initial)'));
 has(readFileSync('site/components/use-blind-open-session.tsx', 'utf8'), /useState<Tab>\(initial\?\.tab \?\? "shootout"\)[\s\S]{0,120}useState<RankingsView>\(initial\?\.rankingsView \?\? "targets"\)/);
