@@ -5,18 +5,18 @@ This view describes the recorded production release. It does not assert that thi
 
 | Field | Recorded value |
 | --- | --- |
-| Release | update283 |
-| Source | `a26cc3d7776cd98825528c7f1f505f232e3f1fa9` |
-| Verified at | 2026-12-23T05:04:58.661706Z |
-| Deployment | Verified by the [deployment receipt](../releases/update283-verification.json) |
+| Release | update284 |
+| Source | `7a1919af9cb9f1d2397c69240f76ff6032456f37` |
+| Verified at | 2026-12-23T07:56:22.323052Z |
+| Deployment | Verified by the [deployment receipt](../releases/update284-verification.json) |
 | Maintenance | Feature freeze off; owner-only maintenance off |
-| Publication | Reviewed source published as `a26cc3d7776cd98825528c7f1f505f232e3f1fa9`; publication authorized in this record |
+| Publication | Reviewed source published as `7a1919af9cb9f1d2397c69240f76ff6032456f37`; publication authorized in this record |
 | Recovery | Matching source-only metadata handover recorded as verified |
 
 Source/build metadata registration is separate from a fresh data export. Existing encrypted off-device backup data retains its original coverage and timestamp. Generating this view performs no recovery operation.
 
 The immutable source/build and infrastructure paths remain in [LIVE_RELEASE.json](LIVE_RELEASE.json). Owner snapshot checks use the owner's release record. Private inputs are intentionally absent from public clones. Candidate source hashes live separately in [docs/rebuild-manifest.json](../rebuild-manifest.json).
 
-The deployment receipt records 163 regression suites passed and 0 failed for its source; these are historical deployment results, not results for this working tree. Physical audio is not certified; native expanded-menu pixels are not certified. Read the receipt and review record for browser/device limits.
+The deployment receipt records 164 regression suites passed and 0 failed for its source; these are historical deployment results, not results for this working tree. Physical audio is not certified; native expanded-menu pixels are not certified. Read the receipt and review record for browser/device limits.
 
 Start new work at [docs/HANDOFF.md](../HANDOFF.md) and [docs/ENGINEERING.md](../ENGINEERING.md). The [historical source inventory](../history/foundation-20261031/README.md) records earlier source inputs.

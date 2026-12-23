@@ -819,6 +819,23 @@ const update277Changes = [
 ] as const;
 
 export const candidateChanges = [
+  "Graphs is a new tab. Open headphone measurements, targets and parametric EQs together, line them up at 1000 Hz or any frequency you type, and fit the view to your curves. Large curves always stay inside the graph.",
+  "In the Graph Viewer, targets are dotted and headphones are solid, in colors you pick. Drag the list to choose which curve sits in front, switch an EQ on and off on its headphone, and make a new EQ with Fit EQ. Files you open stay in your browser.",
+  "Song covers are back in the music lists, with new covers for Jason J. Chevallier’s songs, used with his permission.",
+  "The Jukebox is now the music picker wherever you choose a song. You can rate songs in every list, see the most liked ones under Music on the Leaderboards page, and find artists and sources on the renamed Credits page.",
+  "The Compare tab explains its four choices, then reopens the one you used last.",
+  "The site asks once whether you want to share listening data, and every tool works if you say no.",
+  "If you take part in research, EQs you save to My Collection from Quick AutoEQ and Advanced Tuning are now copied for it, and listening results note whether the song was picked or random. If you agreed earlier, you are asked before any saved EQ is copied. The privacy page lists what is stored.",
+  "Downloaded EQ and curve files say which tool, headphones, measurement and target they came from, and you can choose how their names are built.",
+  "Guided Personal EQ files are louder. Their preamp now comes from the finished filters instead of a fixed extra cut. EQs you saved earlier keep theirs.",
+  "Music volume sliders start at full. Test tones still start low.",
+  "Measurement files you attach show a check on Single, L or R with the file name, and the measurement form lists common rigs.",
+  "Linking another browser now shows a QR code to scan.",
+  "The revised Preference Target II takes over that name. The first version is no longer offered or ranked, and its past results are kept.",
+  "The accent color is silver, and the upload forms have Light colors.",
+] as const;
+
+const update284Changes = [
   "Hold and drag across a waveform to loop that part, and press Loop to remove it. This works in every player. Listening rounds that need the same passage on both sides keep their fixed five-second section.",
   "Guided Personal EQ now plays the whole song, and you choose the part to loop. Quick Start begins with a random song, and the music list stays closed until you open it.",
   "In Guided Personal EQ, your own measurement can be one file or a left and right pair. A pair is averaged into one curve.",
@@ -890,7 +907,8 @@ const update278Changes = [
 ] as const;
 
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 284, date: "2026-12-23", title: "Drag to loop, more headroom and shorter EQ results", changes: candidateChanges },
+  { update: 285, date: "2026-12-23", title: "Graph Viewer, song covers and labeled downloads", changes: candidateChanges },
+  { update: 284, date: "2026-12-23", title: "Drag to loop, more headroom and shorter EQ results", changes: update284Changes, github: { commit: "7a1919af9cb9f1d2397c69240f76ff6032456f37", releaseTag: "update284" } },
   { update: 283, date: "2026-12-22", title: "New mountains, PEQdB fits and a rebuilt Guided Personal EQ", changes: update283Changes, github: { commit: "a26cc3d7776cd98825528c7f1f505f232e3f1fa9", releaseTag: "update283" } },
   { update: 282, date: "2026-12-22", title: "Faster research rankings", changes: update282Changes, github: { commit: "9525eee40255706e3a74204c8a0428837c0eb9e8", releaseTag: "update282" } },
   { update: 281, date: "2026-12-22", title: "Direct Studio measurements and music artwork", changes: update281Changes, github: { commit: "ed36fc44135d3201d0666a9f808e1ab8036d74f2", releaseTag: "update281" } },

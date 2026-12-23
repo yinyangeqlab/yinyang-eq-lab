@@ -134,6 +134,11 @@ vm.runInNewContext(routeJs, { module: routeModule, exports: routeModule.exports,
   if (name === '@/db/schema') return { preferenceExports: {} };
   if (name.endsWith('fitter-settings')) return fitters;
   if (name.endsWith('request-json')) return { readJsonObject: request => request.json(), requestInputResponse: () => null };
+  // Saved EQs have their own check (check_saved_eq_research.mjs). A download must never reach that code.
+  const savedOnly = () => { throw Error('A download used the saved EQ path'); };
+  if (name === '@/lib/saved-eq-notice') return { SAVED_EQ_NOTICE_VERSION: 'fixture', coversSavedEqs: savedOnly };
+  if (name === '@/lib/saved-eq-record') return { parseSavedEqRecord: savedOnly, savedEqText: savedOnly };
+  if (name === 'cloudflare:workers') return { env: new Proxy({}, { get: savedOnly }) };
   throw Error(name);
 } });
 const exportVariant = { bands: 10, method: 'peqdb', priority: 'close', preamp: -6, rms: .3, filters: Array.from({ length: 10 }, (_, i) => ({ type: i === 0 ? 'LSC' : i === 1 ? 'HSC' : 'PK', hz: 100 + i * 100, gain: 2, q: .7 })) };
