@@ -32,7 +32,7 @@ for (const binding of abuseBindings) env[binding.name] = { limit: async ({ key }
 const maintenanceSource = ts.transpileModule(readFileSync('site/lib/maintenance-options.ts', 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText;
 const here = path => JSON.stringify(new URL(path, import.meta.url).href);
 const gateSource = readFileSync(new URL('../../../infra/pulumi/private-gate.mjs', import.meta.url), 'utf8')
-  .replace(/import\s*\{readServiceStatus\}\s*from ["']\.\/service-status\.mjs["'];/, 'const readServiceStatus=async()=>({active:false});')
+  .replace(/import\s*\{readServiceStatus\}\s*from ["']\.\/service-status\.mjs["'];/, 'const readServiceStatus=async()=>globalThis.fixtureStatus??({active:false});')
   .replace(/from ["']\.\/maintenance-options\.mjs["']/g, 'from ' + JSON.stringify('data:text/javascript;base64,' + Buffer.from(maintenanceSource).toString('base64')))
   .replace('import { invitesEnabled, testerSubject } from "./invite-settings.mjs";', `import {invitesEnabled,testerSubject} from ${here('../../../site/lib/invite-settings.mjs')};`)
   .replace('import { browserPairing, linkedTester } from "./browser-pairing.mjs";', `import {browserPairing,linkedTester} from ${here('../../../site/lib/browser-pairing.mjs')};`)
@@ -246,6 +246,19 @@ const beforeAdmin = listenerRows();
 assert.equal((await (await send('/shootout', page, ownerJar)).json()).subject, 'owner');
 assert.equal((await start('/shootout', { Origin: origin }, ownerJar)).status, 303);
 assert.deepEqual(listenerRows(), beforeAdmin, 'admin visits create no listener identity');
+
+// The gate names the pages a maintenance lock closes, so a page on the maintenance list alone would stay open.
+const lockedPage = async (path, lockedFeatures, jar = '') => {
+  globalThis.fixtureStatus = { active: true, pauseSubmissions: lockedFeatures.length > 0, lockedFeatures, message: 'Notice' };
+  try { const response = await send(path, page, jar); return [response.status, response.headers.get('X-YinYang-Maintenance-Feature')]; } finally { delete globalThis.fixtureStatus; }
+};
+const eqTools = ['/preference-tuning', '/preference-tuning/quick', '/preference-tuning/guided', '/personal-tuning', '/ear-tuning', '/graph-viewer'];
+for (const path of eqTools) {
+  for (const url of [path, path + '/']) assert.deepEqual(await lockedPage(url, ['preferenceTuning']), [503, 'preferenceTuning'], `${url} closes with EQ Tools`);
+  for (const locks of [[], ['shootouts'], ['listeningPool']]) assert.deepEqual(await lockedPage(path, locks), [200, null], `${path} stays open with ${locks}`);
+  assert.deepEqual(await lockedPage(path, ['preferenceTuning'], ownerJar), [200, null], `the admin still opens ${path}`);
+}
+assert.deepEqual(await lockedPage('/eq-compare', ['preferenceTuning']), [200, null], 'A/B EQs is under Compare and stays open');
 
 // 9. Invitation mode is unchanged: no automatic identities, the form redeems codes.
 sql.exec('INSERT INTO site_access_settings(id,invites_enabled) VALUES(1,1)');

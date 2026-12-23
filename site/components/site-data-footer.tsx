@@ -6,7 +6,7 @@ const repository = `${repositoryUrl}/blob/main`;
 // Tool pages get the short footer (owner, 2026-12-12: the full footer on every page was excessive). The
 // homepage and the reference pages (About, Privacy, Terms, Version, licences, credits, guides) keep the full one.
 // /shootout also covers Leaderboards, which shares its path.
-const TOOL_PAGE = /^\/(?:listen|shootout|preference-tuning|personal-tuning|ear-tuning|music-library|test-history|you|my-data|my-profile|profile-access|account-sync|sync-recovery|companion-link)(?:\/|$)/;
+const TOOL_PAGE = /^\/(?:listen|shootout|preference-tuning|personal-tuning|graph-viewer|ear-tuning|music-library|test-history|you|my-data|my-profile|profile-access|account-sync|sync-recovery|companion-link)(?:\/|$)/;
 
 /** The short footer keeps the beta notice, the legal links and both licence attributions. Bug reporting,
  * contact and the full list stay one step away on Version & Release Notes and About Us. */

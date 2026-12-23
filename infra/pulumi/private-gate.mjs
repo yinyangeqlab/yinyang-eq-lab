@@ -465,7 +465,7 @@ const privateGate = {
         if(data?.setCookie) blocked.headers.append("Set-Cookie",data.setCookie);
         return finish(blockedSubmission("agreement_required", blocked));
       }
-      if (!owner && (["/shootout","/music-library","/preference-tuning","/personal-tuning"].includes(path.replace(/\/$/,"")) || path.startsWith("/shootout/") || !["GET","HEAD","OPTIONS"].includes(request.method) && !dataRoute)) {
+      if (!owner && (["/shootout","/music-library","/preference-tuning","/preference-tuning/quick","/preference-tuning/guided","/personal-tuning","/ear-tuning","/graph-viewer"].includes(path.replace(/\/$/,"")) || path.startsWith("/shootout/") || !["GET","HEAD","OPTIONS"].includes(request.method) && !dataRoute)) {
         const paused = featureMaintenanceResponse(request, await readServiceStatus());
         if (paused) { if(data?.setCookie)paused.headers.append("Set-Cookie",data.setCookie); return finish(blockedSubmission("maintenance", paused)); }
       }

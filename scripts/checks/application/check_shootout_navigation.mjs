@@ -51,13 +51,14 @@ assert.match(shell('/', ''), /href="\/" data-tab="home" aria-current="page"/);
 assert.doesNotMatch(shell('/preference-tuning', ''), /yy-nav-short">Compare</, 'No page in the EQ row shares the Compare tab\'s name');
 for (const name of ['yy-tabs', 'yy-tabbar']) {
   const nav = shell('/android', '').match(new RegExp(`<nav class="${name}"[^>]*>(.*?)</nav>`))[1];
-  assert.deepEqual([...nav.matchAll(/data-tab="(\w+)"/g)].map(match => match[1]), ['home', 'listen', 'tune', 'library', 'android', 'you'], `${name}: Home and the five sections stay together`);
+  assert.deepEqual([...nav.matchAll(/data-tab="(\w+)"/g)].map(match => match[1]), ['home', 'listen', 'tune', 'graphs', 'library', 'android', 'you'], `${name}: Home and the six sections stay together`);
 }
 assert.deepEqual(current(shell('/android', '')), ['/android','/android']);
 // The Compare tab: four cards for a new listener, one click to the last comparison after that, and the cards again from inside one.
 assert.equal(siteNav.compareTabHref(null, false), '/listen'); assert.equal(siteNav.compareTabHref('open', false), '/listen?mode=open');
 assert.equal(siteNav.compareTabHref('compare', false), '/eq-compare'); assert.equal(siteNav.compareTabHref('open', true), '/listen');
 assert.equal(siteNav.lastComparison(), null, 'no storage: Compare opens the cards');
+assert.deepEqual(current(shell('/graph-viewer', '')), ['/graph-viewer','/graph-viewer'], 'Graphs has its own tab and no page row');
 for (const [path, search, section, page] of cases) {
   const html = shell(path, search), marked = current(html);
   assert.deepEqual(marked.filter(href => href === section).length, 2, `${path}?${search}: top tab and bottom tab both mark ${section}`);

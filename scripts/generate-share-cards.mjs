@@ -328,6 +328,10 @@ const headlines = {
     "Advanced Tuning",
     "Shape the curve by ear. Fine-tune up to 30 bands."
   ],
+  "graph-viewer": [
+    "Graph Viewer",
+    "Overlay headphones, targets and EQs. Align them anywhere."
+  ],
   "ear-tuning": [
     "Peak & Dip Finder",
     "Find the frequency behind a harsh or hollow sound."
@@ -459,6 +463,13 @@ function demo(page,progress,phase) {
       `<g transform="translate(16 51)">${motifs[page.kind](progress,phase)}</g>
        <g transform="translate(0 169) scale(1 .76)">${wave(progress,1)}</g>`+
       box(22,288,385,51,ACCENT,24)+label(95,321,page.kind==="library"?"▶   Play with EQ":"＋  Suggest a song",22,"#2a1c05");
+  }
+  if(page.kind==="graphs"){
+    const rise = (t, depth, peak) => 92 - 34 * gaussian(t, .7, peak) - depth * (1 - t) ** 3 + 30 * gaussian(t, 1, .13);
+    return label(24,42,"Graph Viewer",26)+`<g transform="translate(0 72) scale(1.08)"><path d="M32 35H366 M32 67H366 M32 99H366 M32 131H366" stroke="#2c3d45"/>
+      <path d="M220 28V138" stroke="${TEXT}" stroke-width="2" stroke-dasharray="3 5" opacity=".6"/>
+      <g stroke-dasharray="0.1 9" stroke-linecap="round">${plot(t => rise(t, 26, .17), ACCENT, 5)}</g>${plot(t => rise(t, -22, .15) + 5 * Math.sin(t * 38) * t ** 3, "#5ed3bd", 4)}</g>`+
+      label(26,258,"20 Hz",17,MUTED)+label(342,258,"20 kHz",17,MUTED)+box(22,286,385,50,"#233345")+label(52,319,"Headphones     Targets     EQs",20);
   }
   if(page.kind==="finder")return label(24,42,"Peak & Dip Finder",26)+
     `<g transform="translate(0 56) scale(1.08)">${motifs.finder(progress)}</g>`+

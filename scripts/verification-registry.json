@@ -2166,6 +2166,17 @@
       "requires": [],
       "owner": "application",
       "scope": "Offline PEQdB Studio HTML-to-metadata parser on synthetic pages; no graph data"
+    },
+    {
+      "id": "graph-viewer",
+      "path": "scripts/checks/application/check_graph_viewer.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "application",
+      "scope": "Graph Viewer alignment, view limits, fits, accepted files, and extreme, broken and partial curves on synthetic data"
     }
   ]
 }

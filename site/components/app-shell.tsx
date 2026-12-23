@@ -1,9 +1,9 @@
 "use client";
-// The site shell: Home and five sections in a top bar (all bottom tabs on phones) and, under it, the pages of the
+// The site shell: Home and six sections in a top bar (all bottom tabs on phones) and, under it, the pages of the
 // current section. It replaces the sidebar shell (the old alpha-shell). Pages that have not been rebuilt yet
 // still expect the old wrapper classes, so the content keeps them.
 import AndroidMark from "@/components/android-mark";
-import { Headphones, House, Library, SlidersHorizontal, UserRound, type LucideIcon } from "lucide-react";
+import { ChartSpline, Headphones, House, Library, SlidersHorizontal, UserRound, type LucideIcon } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import AccountAutoSync from "@/components/account-auto-sync";
@@ -16,7 +16,7 @@ import { revealCurrent, revealItem } from "@/lib/reveal-current";
 import { compareTabHref, lastComparison, SITE_TABS, siteTabFor, type SiteTabId } from "@/lib/site-nav";
 import { TUNE_TAB_ICONS } from "@/components/tune-tab-icons";
 
-const icons: Record<SiteTabId, LucideIcon | typeof AndroidMark> = { android: AndroidMark, listen: Headphones, tune: SlidersHorizontal, library: Library, you: UserRound };
+const icons: Record<SiteTabId, LucideIcon | typeof AndroidMark> = { android: AndroidMark, listen: Headphones, tune: SlidersHorizontal, graphs: ChartSpline, library: Library, you: UserRound };
 
 // Shorter names that keep the section row on one line on narrow screens. Screen readers always get the full name.
 const shortLabels: Record<string, string> = {

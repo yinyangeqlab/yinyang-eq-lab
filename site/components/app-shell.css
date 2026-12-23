@@ -34,6 +34,7 @@
 .yy-tabs a { transition: color .18s ease, background-color .18s ease, box-shadow .18s ease; }
 .yy-tabs a[data-tab="listen"] { --tab-move: rotate(-11deg) scale(1.12); }
 .yy-tabs a[data-tab="tune"] { --tab-move: translateX(3px) scale(1.12); }
+.yy-tabs a[data-tab="graphs"] { --tab-move: translateY(-3px) scale(1.12); }
 .yy-tabs a[data-tab="library"] { --tab-move: rotate(9deg) scale(1.12); }
 .yy-tabs a[data-tab="you"] { --tab-move: translateY(-3px) scale(1.12); }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
@@ -100,7 +101,7 @@
 @keyframes yy-sync-turn { to { transform: rotate(360deg); } }
 @media print { .yy-bar, .yy-tabbar { display: none !important; } }
 
-.yy-tabbar { grid-template-columns: repeat(6,minmax(0,1fr)); }
+.yy-tabbar { grid-template-columns: repeat(7,minmax(2.4rem,auto)); }
 .yy-tabs a,.yy-tabbar a,.yy-subnav a {font-weight:650;color:var(--yy-text);letter-spacing:-.01em}
 .yy-tabs a {font-size:1rem;padding-inline:13px}
 .yy-subnav a {font-size:.91rem;min-height:40px;color:var(--yy-text-dim);font-weight:550}

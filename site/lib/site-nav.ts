@@ -3,7 +3,7 @@
 import { BLIND_EQ_COMPARE_PATH } from "@/lib/blind-eq";
 import { PERSONAL_AREA_TABS } from "@/lib/personal-area";
 
-export type SiteTabId = "listen" | "tune" | "library" | "android" | "you";
+export type SiteTabId = "listen" | "tune" | "graphs" | "library" | "android" | "you";
 export type SiteNavItem = { label: string; href: string; hint?: string };
 export type SiteTab = { id: SiteTabId; label: string; href: string; items: readonly SiteNavItem[] };
 
@@ -42,6 +42,7 @@ export const SITE_TABS: readonly SiteTab[] = [
     { label: "Advanced Tuning", href: "/preference-tuning" },
     { label: "Peak & Dip Finder", href: "/ear-tuning" },
   ] },
+  { id: "graphs", label: "Graphs", href: "/graph-viewer", items: [] },
   { id: "library", label: "Library", href: "/music-library", items: [
     { label: "Music Library", href: "/music-library" },
     { label: "Leaderboards", href: "/shootout?tab=rankings" },
@@ -68,6 +69,7 @@ export function siteTabFor(path: string, search = ""): SiteTabId | null {
     return tab && tab !== "shootout" ? "you" : "listen";
   }
   if (path === "/listen" || path === BLIND_EQ_COMPARE_PATH || path.startsWith("/shootout/")) return "listen";
+  if (path === "/graph-viewer") return "graphs";
   if (path === "/android") return "android";
   if (path === "/you") return "you";
   const owner = SITE_TABS.find(tab => tab.items.some(item => { const base = item.href.split(/[?#]/)[0]; return base !== "/shootout" && (path === base || path.startsWith(base + "/")); }));
