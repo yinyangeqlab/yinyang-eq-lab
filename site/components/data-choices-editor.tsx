@@ -5,9 +5,10 @@ import type {ConsentStudy} from '@/lib/consent-studies';
 import {VOTE_DATA_NOTICE_VERSION} from '@/lib/vote-data-notice';
 import {ACTIVITY_MONITORING_NOTICE_VERSION} from '@/lib/activity-monitoring';
 import {notifySharingChoicesChanged} from '@/lib/browser-data';
+import {rememberSharingAnswer} from '@/lib/sharing-choice';
 import {participationChoiceBody,PERSONAL_SHARE_ASKED} from '@/lib/participation-choices';
 type Saved={publicUsername?:string;syncEnabled?:boolean;historicalStudies?:ConsentStudy[];submissionsEnabled:boolean;agreementVersion?:string;agreedAt?:number|null;shareMusic:boolean;activityMonitoringEnabled:boolean;activityMonitoringVersion?:string;personalResearchEnabled:boolean;communityEnabled:boolean;nickname?:string;sharedAdmin?:boolean;testOnly?:boolean;consentTestOnly?:boolean;protectedAccount?:boolean;error?:string};
-export default function DataChoicesEditor({forceReview=false,onClose,onSaved,fileConsent,context}:{forceReview?:boolean;onClose?:()=>void;onSaved?:(participating:boolean,preset?:ConsentPreset)=>void;fileConsent?:FileConsent;context?:string}){
+export default function DataChoicesEditor({forceReview=false,onClose,onDecline,onSaved,fileConsent,context}:{forceReview?:boolean;onClose?:()=>void;onDecline?:()=>void;onSaved?:(participating:boolean,preset?:ConsentPreset)=>void;fileConsent?:FileConsent;context?:string}){
  const reviewingFiles=!!fileConsent;
  const leaving=useRef(false);const saving=useRef(false);const [retry,setRetry]=useState(0);
  const [publicUsername,setPublicUsername]=useState("");
@@ -66,6 +67,7 @@ export default function DataChoicesEditor({forceReview=false,onClose,onSaved,fil
     saving.current=false;setBusy(false);setRetry(value=>value+1);return;
    }
    if(!response.ok)throw Error(result.error||'Your choices were not saved.');
+   if(!saved.consentTestOnly)rememberSharingAnswer(participating);
    // This form showed the Personal sharing choices and the listener just saved them, so the one-time Personal
    // question on Listen would only ask again what they answered here.
    if(participating){try{localStorage.setItem(PERSONAL_SHARE_ASKED,'1');}catch{/* Asked once more on Listen. */}}
@@ -86,10 +88,12 @@ export default function DataChoicesEditor({forceReview=false,onClose,onSaved,fil
  }
  const returning=!!saved?.submissionsEnabled&&saved.agreementVersion===VOTE_DATA_NOTICE_VERSION;
  function close(){if(saving.current)return;leaving.current=true;if(onClose){onClose();return;}window.location.assign(returning?next:'/');}
+ // "Don't share" needs no server: nothing is sent, and it works while the saved choices cannot be loaded.
+ function decline(){if(saving.current)return;leaving.current=true;rememberSharingAnswer(false);if(onDecline)onDecline();else if(onClose)onClose();else window.location.assign(next);}
  const changed=!saved||publicUsername.trim()!==(saved.publicUsername??"")||syncEnabled!==!!saved.syncEnabled||submit!==returning||music!==saved.shareMusic||monitor!==(saved.activityMonitoringEnabled&&saved.activityMonitoringVersion===ACTIVITY_MONITORING_NOTICE_VERSION)||personal!==saved.personalResearchEnabled||community!==saved.communityEnabled||nickname!==(saved.nickname||'')||!!fileConsent||Object.entries(historical).some(([id,value])=>value!==!!saved?.historicalStudies?.find(study=>study.id===id)?.opted_in);
  // Embedded editors open inside another page's main landmark; their dialog supplies its own heading.
  const Region=onClose?"div":"main";
  if(saved?.testOnly&&!saved.consentTestOnly&&onClose)return <div role="dialog"><p>Sharing is off for this test account.</p><button type="button" onClick={close}>Close</button></div>;
  if(saved?.testOnly&&!saved.consentTestOnly)return <Region className={onClose ? undefined : "participation-page"}><h1>Test Account</h1><p>Research and Community contributions are disabled for this account.</p><a href={next}>Return without changing participation</a></Region>;
- return <Region className={onClose ? undefined : "participation-page"}>{!onClose&&<h1>Your Participation Choices</h1>}<ComparisonDataSettings publicUsername={publicUsername} onPublicUsernameChange={setPublicUsername} showParticipation={!!saved?.agreedAt||!!saved?.agreementVersion||retry>0} onRetry={()=>setRetry(value=>value+1)} context={context} consentTestOnly={saved?.consentTestOnly} syncEnabled={syncEnabled} onSyncChange={setSyncEnabled} studies={saved?.historicalStudies} historical={historical} onHistoricalChange={(id,enabled)=>setHistorical(current=>({...current,[id]:enabled}))} fileConsent={fileConsent} protectedAccount={saved?.protectedAccount} personalResearch={personal} community={community} onPersonalResearchChange={setPersonal} onCommunityChange={setCommunity} savedActivityMonitoring={saved?.activityMonitoringEnabled??false} loadFailed={failed} nickname={nickname} sharedAdmin={saved?.sharedAdmin??false} loading={loading} onNicknameChange={setNickname} submit={submit} shareMusic={music} activityMonitoring={monitor} busy={busy||loading} closeDisabled={busy} error={error||stale} returning={returning} changed={changed} onClose={close} onSubmitChange={setSubmit} onMusicChange={setMusic} onActivityMonitoringChange={setMonitor} onSave={save}/></Region>;
+ return <Region className={onClose ? undefined : "participation-page"}>{!onClose&&<h1>Your Participation Choices</h1>}<ComparisonDataSettings publicUsername={publicUsername} onPublicUsernameChange={setPublicUsername} showParticipation={!!saved?.agreedAt||!!saved?.agreementVersion||retry>0} onRetry={()=>setRetry(value=>value+1)} context={context} consentTestOnly={saved?.consentTestOnly} syncEnabled={syncEnabled} onSyncChange={setSyncEnabled} studies={saved?.historicalStudies} historical={historical} onHistoricalChange={(id,enabled)=>setHistorical(current=>({...current,[id]:enabled}))} fileConsent={fileConsent} protectedAccount={saved?.protectedAccount} personalResearch={personal} community={community} onPersonalResearchChange={setPersonal} onCommunityChange={setCommunity} savedActivityMonitoring={saved?.activityMonitoringEnabled??false} loadFailed={failed} nickname={nickname} sharedAdmin={saved?.sharedAdmin??false} loading={loading} onNicknameChange={setNickname} submit={submit} shareMusic={music} activityMonitoring={monitor} busy={busy||loading} closeDisabled={busy} error={error||stale} returning={returning} changed={changed} onClose={close} onDecline={returning||reviewingFiles?undefined:decline} onSubmitChange={setSubmit} onMusicChange={setMusic} onActivityMonitoringChange={setMonitor} onSave={save}/></Region>;
 }

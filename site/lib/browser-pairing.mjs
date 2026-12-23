@@ -1,6 +1,7 @@
 import {ACCOUNT_SYNC_NOTICE_VERSION} from './account-sync-notice.mjs';
 import { testerSubject } from "./invite-settings.mjs";
 import { browserSyncScript, SYNC_MAX_BYTES } from "./browser-sync.mjs";
+import { QrCode } from './qr-code-nayuki.mjs';
 // Browser linking runs at the private gate, before application access is granted.
 // All times here are epoch seconds (privacy_sessions uses milliseconds).
 const testerCookie = "__Host-yinyangeq_tester", pairingCookie = "__Host-yinyangeq_pairing", dataCookie = "__Host-yinyangeq_data";
@@ -18,6 +19,18 @@ const form = (action, content, text) => {
 };
 const hidden = (name, value) => `<input type="hidden" name="${name}" value="${escape(value)}">`;
 const setCookie = (name, value, seconds) => `${name}=${value}; Max-Age=${seconds}; Path=/; Secure; HttpOnly; SameSite=Strict`;
+function pairingQr(link) {
+  const qr = QrCode.encodeText(link, QrCode.Ecc.MEDIUM);
+  const path = [];
+  const border = 4;
+  const size = qr.size + border * 2;
+  for (let y = 0; y < qr.size; y++) {
+    for (let x = 0; x < qr.size; x++) {
+      if (qr.getModule(x, y)) path.push(`M${x + border},${y + border}h1v1h-1z`);
+    }
+  }
+  return `<svg class="pairing-qr" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="208" height="208" shape-rendering="crispEdges" role="img" aria-label="QR code for linking a browser"><rect width="${size}" height="${size}" fill="#fff"/><path d="${path.join('')}" fill="#000"/></svg>`;
+}
 function renderPage(content, status = 200, refresh = false, invites = true) {
   const nonce=token();
   // Keep same-origin form Origin headers usable for CSRF checks. A no-referrer
@@ -26,8 +39,8 @@ function renderPage(content, status = 200, refresh = false, invites = true) {
   /* The theme kit's colours, type and shapes (site/components/kit/theme.css), inlined: this page allows only inline styles. */
   @font-face{font-family:"YinYang UI";src:url("/sample-assets/Barlow-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
   @font-face{font-family:"YinYang UI";src:url("/sample-assets/Barlow-SemiBold.ttf") format("truetype");font-weight:600 800;font-display:swap}
-  :root{color-scheme:dark;--bg:#090b10;--surface:rgb(255 255 255/.055);--line:rgb(255 255 255/.11);--line-strong:rgb(255 255 255/.2);--field:#141821;--text:#f1f3f7;--dim:#a8afbd;--accent:#f0cc7d;--accent-ink:#2a1c05;--warn:#e0b45c;--warn-soft:rgb(224 180 92/.1);--danger:#ff8a8a;--danger-soft:rgb(255 138 138/.08)}
-  html[data-site-theme=light]{color-scheme:light;--bg:#f3f5f8;--surface:rgb(255 255 255/.86);--line:rgb(16 24 40/.12);--line-strong:rgb(16 24 40/.24);--field:#fff;--text:#131722;--dim:#4a5262;--accent:#85590b;--accent-ink:#fff;--warn:#8a5a00;--warn-soft:#fff6e0;--danger:#b42318;--danger-soft:#fdecea}
+  :root{color-scheme:dark;--bg:#090b10;--surface:rgb(255 255 255/.055);--line:rgb(255 255 255/.11);--line-strong:rgb(255 255 255/.2);--field:#141821;--text:#f1f3f7;--dim:#a8afbd;--accent:#d9dee8;--accent-ink:#12161e;--warn:#e0b45c;--warn-soft:rgb(224 180 92/.1);--danger:#ff8a8a;--danger-soft:rgb(255 138 138/.08)}
+  html[data-site-theme=light]{color-scheme:light;--bg:#f3f5f8;--surface:rgb(255 255 255/.86);--line:rgb(16 24 40/.12);--line-strong:rgb(16 24 40/.24);--field:#fff;--text:#131722;--dim:#4a5262;--accent:#3e4859;--accent-ink:#fff;--warn:#8a5a00;--warn-soft:#fff6e0;--danger:#b42318;--danger-soft:#fdecea}
   html[data-site-theme=mono]{filter:grayscale(1)}
   html{background:var(--bg);color:var(--text)}
   body{margin:0;font:16px/1.55 "YinYang UI","Barlow",system-ui,sans-serif}
@@ -53,6 +66,8 @@ function renderPage(content, status = 200, refresh = false, invites = true) {
   form[data-action=cancel] button:not(:disabled):hover{filter:none;background:var(--surface)}
   :focus-visible{outline:none;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--accent)}
   code{display:inline-block;padding:.4rem .65rem;background:var(--surface);border:1px solid var(--line);border-radius:10px;color:var(--text);font-size:1.5rem;letter-spacing:.1em;overflow-wrap:anywhere;user-select:all}
+  .pairing-qr{display:block;max-width:100%;height:auto;border-radius:10px}
+  #pairing-status{min-height:1.55em}
   details{margin:.85rem 0}summary{min-height:44px;align-content:center;cursor:pointer;color:var(--dim)}
   .sync-warning{margin:1rem 0;padding:.25rem 1rem .5rem;border:1px solid var(--warn);border-radius:16px;background:var(--warn-soft)}
   .sync-warning h2{margin-top:.75rem}
@@ -101,6 +116,14 @@ export async function browserPairing(request, env, tester, isOwner=false, invite
     action=fields.get('action') || '';
   }
   if (path==='/sync') {
+    if (request.method==='GET' && url.searchParams.get('pairing')==='status') {
+      if (!tester) return json({error:'Open an approved browser to check linking.'},403);
+      const sourceHash = await pairingHash(cookie(request,testerCookie));
+      const pending = await db.prepare(`SELECT code_hash AS id,state FROM browser_pairings
+        WHERE invite_id=? AND source_hash=? AND expires_at>? AND state IN ('waiting','claimed','approved')`)
+        .bind(tester.id,sourceHash,now).first();
+      return json({pending});
+    }
     if(request.method==='GET') path=url.searchParams.get('reset')==='1'?'/pair/reset':tester && url.searchParams.get('receive')!=='1'?'/devices':'/pair';
     else if(['create','approve','cancel','revoke'].includes(action)) path='/devices/'+action;
     else if(['claim','download','complete'].includes(action)) path='/pair';
@@ -120,11 +143,19 @@ export async function browserPairing(request, env, tester, isOwner=false, invite
         const subject=testerSubject(tester.id),permission=await db.prepare('SELECT enabled,notice_version FROM account_sync_permissions WHERE subject_id=?').bind(subject).first();
         if(!permission||permission.enabled!==1||permission.notice_version!==ACCOUNT_SYNC_NOTICE_VERSION)return page('<h1>Review private account sync first</h1><p>Ongoing sync is optional and off until you save that choice in the shared data form.</p><p><a href="/participation?review=1&return_to=/account-sync">Review all data choices</a></p>',403);
         const transferPayload=null,payloadHash=null;
+        const expiresAt=now+600;
         await db.batch([
           db.prepare('DELETE FROM browser_pairings WHERE expires_at<=? OR source_hash=?').bind(now,sourceHash),
-          db.prepare("INSERT INTO browser_pairings(code_hash,invite_id,source_hash,created_at,expires_at,transfer_payload,payload_hash,sync_mode) VALUES(?,?,?,?,?,?,?,'automatic')").bind(codeHash,tester.id,sourceHash,now,now+600,transferPayload,payloadHash),
+          db.prepare("INSERT INTO browser_pairings(code_hash,invite_id,source_hash,created_at,expires_at,transfer_payload,payload_hash,sync_mode) VALUES(?,?,?,?,?,?,?,'automatic')").bind(codeHash,tester.id,sourceHash,now,expiresAt,transferPayload,payloadHash),
         ]);
-        return page(`<h1>Enter this code on your other browser</h1><p>Open <strong>${escape(url.origin)}/sync</strong> there.</p><p><code>${code.slice(0,5)}-${code.slice(5)}</code></p><p>The code expires in 10 minutes. Once you’ve entered it, return here to compare the confirmation numbers.</p><p><a href="/sync">Check for the other browser</a></p>`);
+        const link = new URL('/sync?receive=1',url.origin);
+        link.hash = 'link=' + code;
+        return page(`<h1>Link another browser</h1><section id="pairing-code" data-pairing-id="${codeHash}" data-expires-in="${expiresAt-now}">
+          <p>Scan with the camera on the device you want to link.</p>${pairingQr(link.href)}
+          <h2>Enter the code manually</h2><p>Open <strong>${escape(url.origin)}/sync</strong> in the browser you want to link, then enter:</p>
+          <p><code>${code.slice(0,5)}-${code.slice(5)}</code></p>
+          <p>The QR and code expire in 10 minutes. Keep this page open to compare the confirmation numbers.</p></section>
+          <p id="pairing-status" role="status">Waiting for the other browser…</p><p><a href="/sync">Check for the other browser</a></p>`);
       }
       if (path === '/devices/approve' || path === '/devices/cancel') {
         const key = fields.get('pairing') || '';
@@ -148,7 +179,7 @@ export async function browserPairing(request, env, tester, isOwner=false, invite
     }
     if (path !== '/devices') return page('<h1>Unknown Page</h1>',404);
     const pending = await db.prepare("SELECT code_hash,state,confirmation FROM browser_pairings WHERE source_hash=? AND invite_id=? AND expires_at>? AND state IN ('waiting','claimed','approved')").bind(sourceHash,tester.id,now).all();
-    return page(`<h1>Link another browser</h1>${url.searchParams.get("linked")==="1"?'<p role="status">Device linked. Open Sync settings to check the automatic merge and consent state.</p>':""}<p>Create a code on this browser, enter it on the browser you want to link, then compare the confirmation numbers.</p>${form('/devices/create','','Create linking code')}<h2>Confirm the other browser</h2>${pending.results.map(row => `<article>${row.state==='claimed'?`<p>Compare this number with the number on your other browser:</p><code>${escape(row.confirmation)}</code>${form('/devices/approve',hidden('pairing',row.code_hash)+hidden('confirmation',row.confirmation),'Approve matching number')}`:`<p>${row.state==='approved'?'Approved. Waiting for the other browser to finish.':'Waiting for the other browser to enter the code.'}</p>`}${form('/devices/cancel',hidden('pairing',row.code_hash),'Cancel request')}</article>`).join('') || '<p>No pending requests.</p>'}<p><a href="/sync">Refresh requests</a></p><p><a href="/sync?receive=1">Enter a code on this browser instead</a></p>`);
+    return page(`<h1>Link another browser</h1>${url.searchParams.get("linked")==="1"?'<p role="status">Device linked. Open Sync settings to check the automatic merge and consent state.</p>':""}<p>Scan the QR code or enter the linking code on the other browser. Then compare the confirmation numbers on both browsers.</p>${form('/devices/create','','Show QR and linking code')}<h2>Confirm the other browser</h2>${pending.results.map(row => `<article>${row.state==='claimed'?`<p>Compare this number with the number on your other browser:</p><code>${escape(row.confirmation)}</code>${form('/devices/approve',hidden('pairing',row.code_hash)+hidden('confirmation',row.confirmation),'Approve matching number')}`:`<p>${row.state==='approved'?'Approved. Waiting for the other browser to finish.':'Waiting for the other browser to enter the code.'}</p>`}${form('/devices/cancel',hidden('pairing',row.code_hash),'Cancel request')}</article>`).join('') || '<p>No pending requests.</p>'}<p><a href="/sync">Refresh requests</a></p><p><a href="/sync?receive=1">Enter a code on this browser instead</a></p>`);
   }
   if (path === '/pair/reset' && request.method === 'GET') {
     return new Response(null,{status:303,headers:{Location:'/sync','Cache-Control':'no-store','Set-Cookie':setCookie(pairingCookie,'',0)}});

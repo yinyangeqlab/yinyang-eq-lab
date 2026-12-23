@@ -86,7 +86,7 @@ const ranking = <>
 </>;
 
 const headphones = <>
-  <p>See how All-Band Fit and PEQdB scored on your headphones or IEMs. Each measurement uses one target, chosen for its source, rig or headphone type.</p>
+  <p>See how All-Band Fit and YinYang-tuned PEQdB scored on your headphones or IEMs. Each measurement uses one target, chosen for its source, rig or headphone type.</p>
   <EqCatalogBenchmark />
 </>;
 
@@ -107,6 +107,7 @@ const whichFit = <>
   <ul>
     <li><strong>{fitterNames.joint}</strong> adjusts every filter’s frequency, gain and width together. Older results call it Joint Fit.</li>
     <li><strong>{fitterNames["peqdb-standard"]}</strong> and <strong>{fitterNames["peqdb-precise"]}</strong> run PEQdB’s fitter with its own published settings. Standard softens narrow peaks and dips for your headphone type first. Precise fits the detailed measurement. This site added both after these benchmarks.</li>
+    <li><strong>YinYang-tuned PEQdB</strong> is PEQdB’s open-source fitter run with settings we chose. PEQdB made the fitter, but these two setups are ours, so their scores don’t represent PEQdB Studio. The CSV files list them as YinYang PEQdB Unsmoothed and YinYang PEQdB Smoothed.</li>
     <li><strong>{fitterNames.peqdb}</strong> fits the detailed measurement and keeps the overall level fixed for listening tests. Try it when narrow peaks and dips show up in the same place every time you measure.</li>
     <li><strong>{fitterNames["peqdb-smoothed"]}</strong> softens narrow peaks and dips before fitting. Try it when those features move between measurements. In 14 comparisons, smoothing used less peak boost in 13 and left more error in all 14.</li>
     <li><strong>{fitterNames.standard}</strong> and <strong>{fitterNames.precise}</strong> are earlier YinYang fitters this site no longer offers, because All-Band Fit usually came closer to the target. EQs you saved with them still work. The CSV files list them as YinYang Fixed Bands and YinYang Movable Bands.</li>
@@ -123,7 +124,7 @@ const whichFit = <>
 
 const data = <>
   <h2 id="catalog-results">Full Catalog Results</h2>
-  <p>We ran All-Band Fit and PEQdB on 20,365 headphone and IEM measurements. PEQdB Studio supplied 12,760 of them.</p>
+  <p>We ran All-Band Fit and YinYang-tuned PEQdB on 20,365 headphone and IEM measurements. PEQdB Studio supplied 12,760 of them.</p>
   <table className="fitter-score-table fitter-wins-table">
     <caption>How often All-Band Fit came closer to the target</caption>
     <thead><tr><th scope="col">Compared with</th><th scope="col">Bands</th><th scope="col">All-Band Fit closer</th></tr></thead>
@@ -133,7 +134,7 @@ const data = <>
       <tr><th scope="row">{fitterNames["peqdb-smoothed"]}</th><td>20</td><td>20,276 of 20,276</td></tr>
     </tbody>
   </table>
-  <p>At 20 bands, All-Band Fit needed no more peak boost than PEQdB Smoothed on 12,168 measurements (60%).</p>
+  <p>At 20 bands, All-Band Fit needed no more peak boost than smoothed YinYang-tuned PEQdB on 12,168 measurements (60%).</p>
   <h3>Are More Bands Worth It?</h3>
   <p>Up to a point. Going from 5 to 10 bands reduced All-Band Fit’s error by a median of 0.37 dB. Going from 20 to 30 bands reduced it by a median of 0.024 dB, and by 0.15 dB or more in only 558 of 20,365 cases (2.7%). Higher limits also take longer to generate.</p>
   <h3>How Do Other Tools Do on More Headphones?</h3>
@@ -148,12 +149,12 @@ const data = <>
     <summary>How we chose the targets and counted the results</summary>
     <ul>
       <li>PEQdB Studio doesn’t list the measurement rig, so those measurements use the Harman target for their headphone type. That compares the fitters fairly, but the target may not suit the rig.</li>
-      <li>We left out cases where PEQdB couldn’t fit the curve and a backup was used. At 20 bands that was 89 PEQdB Smoothed fits.</li>
+      <li>We left out cases where PEQdB’s fitter couldn’t fit the curve and a backup was used. At 20 bands that was 89 smoothed fits.</li>
     </ul>
   </details>
   <details className="fitter-coverage catalog-case">
     <summary>Adaptive low-boost prototype results</summary>
-    <p>This prototype sets a boost goal from each curve. We compared it with PEQdB Smoothed on 7,560 measurements from the original catalog, at 20 bands and 48 kHz. It hasn’t been run on the PEQdB Studio measurements.</p>
+    <p>This prototype sets a boost goal from each curve. We compared it with smoothed YinYang-tuned PEQdB on 7,560 measurements from the original catalog, at 20 bands and 48 kHz. It hasn’t been run on the PEQdB Studio measurements.</p>
     <table className="fitter-score-table">
       <caption>Median scores in dB. Level-matched peak includes the gain needed to align the fitted curve with its target.</caption>
       <thead><tr><th scope="col">Fitter</th><th scope="col">RMS error</th><th scope="col">Level-matched peak</th></tr></thead>
@@ -162,7 +163,7 @@ const data = <>
         <tr><th scope="row">{fitterNames["peqdb-smoothed"]}</th><td>1.74</td><td>6.70</td></tr>
       </tbody>
     </table>
-    <p>The prototype matched or beat PEQdB Smoothed on RMS error, peak boost and level-matched peak for 4,856 measurements (64%).</p>
+    <p>The prototype matched or beat smoothed YinYang-tuned PEQdB on RMS error, peak boost and level-matched peak for 4,856 measurements (64%).</p>
   </details>
 
   <AndroidCatalogComparison />

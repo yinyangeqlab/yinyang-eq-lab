@@ -192,8 +192,8 @@
 
 /* Restore disclosure affordances suppressed by the older deck skin. */
 .shell.alpha-listening .alpha-audio-deck :is(.comparison-notes,.compare-strip-help)>summary{display:inline-flex;align-items:center;gap:7px;min-height:32px;cursor:pointer}
-.shell.alpha-listening .alpha-audio-deck :is(.comparison-notes,.compare-strip-help)>summary::before{content:'▸';color:var(--workbench-blue-ink);font-size:11px}
-.shell.alpha-listening .alpha-audio-deck :is(.comparison-notes,.compare-strip-help)[open]>summary::before{content:'▾'}
+.shell.alpha-listening .alpha-audio-deck :is(.comparison-notes,.compare-strip-help)>summary::before{content:'+';color:var(--workbench-blue-ink);font-size:11px}
+.shell.alpha-listening .alpha-audio-deck :is(.comparison-notes,.compare-strip-help)[open]>summary::before{content:'−'}
 .shell.alpha-listening .music-panel-host:not(.persistent) .alpha-audio-deck .playback-privacy>summary{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:4px 8px;font-size:12px}
 .shell.alpha-listening .music-panel-host:not(.persistent) .alpha-audio-deck .playback-privacy>summary::before{grid-column:1;grid-row:1}
 .shell.alpha-listening .music-panel-host:not(.persistent) .alpha-audio-deck .playback-privacy>summary>span{grid-column:2;min-width:0}
@@ -205,8 +205,8 @@
 .shell.alpha-listening .music-chooser .playback-source-choice>span{white-space:nowrap}
 .shell.alpha-listening .music-panel-host:not(.persistent) .music-chooser .playback-source-choice select{min-width:0;width:100%;font-size:16px}
 
-.shell.alpha-listening .shootout-content .pair-picker .alpha-target-actions .alpha-primary-action{border-color:var(--workbench-teal-edge);background:#e4cb97;color:#08221e;box-shadow:none}
-.shell.alpha-listening .shootout-content .pair-picker .alpha-target-actions .alpha-primary-action:hover{background:#f5dfb1;border-color:var(--workbench-teal-edge);color:#08221e}
+.shell.alpha-listening .shootout-content .pair-picker .alpha-target-actions .alpha-primary-action{border-color:var(--workbench-teal-edge);background:#c9ced7;color:#08221e;box-shadow:none}
+.shell.alpha-listening .shootout-content .pair-picker .alpha-target-actions .alpha-primary-action:hover{background:#dde2ea;border-color:var(--workbench-teal-edge);color:#08221e}
 
 /* Source rows and icon colors stay coherent with the chooser and Apply fill. */
 .shell.alpha-listening .shootout-content .pair-picker .alpha-target-actions .alpha-primary-action .action-icon{color:currentColor}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { ChevronDown, Download, ExternalLink, Play } from "lucide-react";
+import { ChevronDown, Download, Play } from "lucide-react";
 import { buildLabel } from "@/lib/release-info";
 import { offlineWallpaperFilename, wallpaperDirectory, wallpaperFilename, wallpaperFormats, wallpaperLayouts, wallpaperManifest, wallpaperEditions, wallpaperScenesFor, wallpaperUsagePath, type WallpaperEdition } from "@/lib/welcome-wallpapers";
 
@@ -85,7 +85,7 @@ function WallpaperDownload({ scene, layout, sizes }: { scene: WallpaperScene; la
       <small>{choice.detail}</small>
       {choice.previewable && <a href={wallpaperUrl(choice.name)} target="_blank" rel="noopener noreferrer"
         aria-label={`Open full size: ${scene.title} · ${choice.label} (new tab)`}>
-        Open full size <ExternalLink size={13} aria-hidden="true"/>
+        Open full size
       </a>}
     </div>
   </div>;

@@ -18,6 +18,7 @@ import GeneratedEqComparison, { type GeneratedEqContext } from "./generated-eq-c
 import { generatedSignature } from "@/lib/generated-eq-comparison";
 import type { ChannelMatch } from "@/lib/channel-balance";
 import { CHANNEL_MATCH_BAND_OPTIONS, useEqDeviceLimits } from "@/lib/use-generated-eq-results";
+import type { ExportAbout } from "@/lib/export-label";
 import { buildPlatformEq } from "@/lib/platform-eq-export";
 import { headroomNote, scoringTarget } from "@/lib/headroom-mode";
 import { channelMatchIirPreset } from "@/lib/channel-match-export";
@@ -189,6 +190,7 @@ type EqCandidateResultsProps = {
   limits: EqDeviceLimits;
   onDownload: (file: EqExportFile, fit: FinalizedVariant) => void;
   exportBase: (fit: FinalizedVariant) => string;
+  about?: ExportAbout;
   availableMatch?: ChannelMatch;
   matchPriority?: ChannelMatchPriority;
   savesLocally?: boolean;
@@ -204,7 +206,7 @@ type EqCandidateResultsProps = {
   current?: { fit: Pick<FinalizedVariant, "filters" | "preamp" | "sampleRate">; save: EqExportProps["save"]; exact: EqExportProps["exact"] };
 };
 
-export default function EqCandidateResults({ variants: generatedVariants, raw, target, limits, onDownload, onSave, comparisonContext, channelMatch, availableMatch = channelMatch, matchPriority, exportBase, savesLocally, onCompare, tuning = false, alignment, savedNote, current }: EqCandidateResultsProps) {
+export default function EqCandidateResults({ variants: generatedVariants, raw, target, limits, onDownload, onSave, comparisonContext, channelMatch, availableMatch = channelMatch, matchPriority, exportBase, about, savesLocally, onCompare, tuning = false, alignment, savedNote, current }: EqCandidateResultsProps) {
  const goal = useMemo(() => scoringTarget(generatedVariants, raw, target), [generatedVariants, raw, target]);
  const scored = useMemo(() => {
    const offsets = new Map<FinalizedVariant, number>();
@@ -408,7 +410,7 @@ export default function EqCandidateResults({ variants: generatedVariants, raw, t
        note: isPeqdbMethod(fit.method) && fit.engine !== "peqdb" ? fitSampleRate(fit) > 48_000 ? `Backup method used · PEQdB couldn’t fit this at ${sampleRateLabel(fitSampleRate(fit))}` : "Backup method used · PEQdB unavailable" : fit === overall ? "Closest to target" : fit === lowerBoost ? "Needs the least headroom" : "" })), "All generated fits")}
    </details>
    <EqExportControls key={isCurrent ? "current" : activeDevice?.model ?? "fit"} title={`Save or download · ${chosenName}`}
-     basename={isCurrent ? "current-eq" : exportBase(active)} fit={isCurrent ? current.fit : active} match={availableMatch} matchName={comparisonContext.headphones}
+     basename={isCurrent ? "current-eq" : exportBase(active)} fit={isCurrent ? current.fit : active} match={availableMatch} matchName={comparisonContext.headphones} about={about}
      limits={exportLimits} matchPriority={matchPriority} onRecordedDownload={isCurrent ? undefined : onDownload} savesLocally={savesLocally}
      exact={isCurrent ? current.exact : undefined}
      save={isCurrent ? current.save : { label: `Save to ${PERSONAL_AREA_TITLE}`, onSave: () => onSave(active), saved: savedNote?.(active) }}

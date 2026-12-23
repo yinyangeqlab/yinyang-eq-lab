@@ -23,7 +23,7 @@ import SongPicker from "./song-picker";
 import { useOwnMusic } from "@/lib/use-own-music";
 import { ComparisonAudio, original, type Side, type Song } from "./audio";
 import { Button, Row, Select, Sheet, Switch } from "@/components/kit";
-import { Ballot, ListenFrame, SheetGroup } from "@/components/listen/listen-parts";
+import { Ballot, ChoicesGroup, ListenFrame } from "@/components/listen/listen-parts";
 import PlayerFrame from "@/components/listen/player-frame";
 import "@/components/listen/listen.css";
 import "./quick-compare.css";
@@ -76,7 +76,7 @@ export default function EqCompare() {
   const [reminder, setReminder] = useState<{ side: Side | null } | null>(null);
   const [skipReminder, setSkipReminder] = useState(false), [skipDraft, setSkipDraft] = useState(false);
   const remindedForSong = useRef(false);
-  const [volume, setVolume] = useState(.65), [zoom, setZoom] = useState(1), [optionsOpen, setOptionsOpen] = useState(false);
+  const [volume, setVolume] = useState(1), [zoom, setZoom] = useState(1), [optionsOpen, setOptionsOpen] = useState(false);
   const audible = useRef(true);
   const [selectedSide, setSelectedSide] = useState<Side>(0);
   const [playingSlot, setPlaying] = useState<Side | null>(null), [pendingSlot, setPending] = useState<Side | null>(null);
@@ -314,7 +314,7 @@ export default function EqCompare() {
             const selected = Boolean(slot) && transportSide === side;
             return <section key={side} className="quick-deck" data-side={letter} data-playing={isPlaying} data-selected={selected} aria-label={`Side ${letter}`}>
               <h2><button type="button" className="quick-side" aria-label={`Listen to ${letter}`} aria-pressed={selected} onClick={() => { if (playing !== side && pending !== side) requestListen(side); }}>
-                <span className="quick-side-head"><span className="quick-letter">{letter}</span>{selected && <span className="quick-side-state">{isPlaying ? "Playing" : "Selected"}</span>}</span>
+                <span className="quick-letter">{letter}</span>
                 <EqCurve preset={blind ? undefined : slot?.preset} span={curveSpan} hidden={blind}/>
               </button></h2>
               {!blind &&
@@ -327,6 +327,8 @@ export default function EqCompare() {
         <section className="yy-deck" aria-label="Player">
           <PlayerFrame volume={volume} onVolume={next => { audible.current = next > 0; setVolume(next); audio.current?.player.setVolume(next); }} time={`${clock(position)} / ${clock(duration)}`} optionsId="quick-options" onOptions={() => setOptionsOpen(true)}
             zoom={zoom} maxZoom={8} zoomDisabled={!waveform} onZoom={setZoom} tools={<LoopToggle loop={loop} disabled={!duration} onToggle={() => changeLoop(loop ? null : loopAt(audio.current?.player.time ?? position, duration))}/>} status={<span id="quick-status">{status}</span>} alert={!!error}
+            ballot={active && <Ballot locked={heard !== 3} reason={volume === 0 ? "Raise the volume to listen before voting." : heard ? `Listen to ${heard & (1 << order[0]) ? "B" : "A"} to unlock voting.` : "Listen to both first"} onVote={choice => vote(choice === "a" ? 0 : choice === "b" ? 1 : null)}
+          after={<p className="yy-ballot-reason" role="status">{completed + 1 === session?.total ? "Vote to see your results." : "Vote to start the next trial."}</p>}/>}
             lead={<>
               <PlayButton size="lg" className="yy-play" playing={inProgress} disabled={playDisabled} aria-describedby={playDisabled ? "quick-status" : undefined} playLabel={`Play with EQ ${nameOf(transportSide)}`} pauseLabel="Pause playback" onClick={() => { if (inProgress) stopPlayback(); else requestListen(transportSide); }}/>
               <button type="button" className="yy-song quick-song" disabled={active} aria-haspopup="dialog" aria-label={`Choose song, ${musicDisplayTitle(song.title, song.catalogUrl)}`} onClick={() => setPicker({ kind: "song" })}>
@@ -338,8 +340,6 @@ export default function EqCompare() {
             <TrackWaveform compact maxPixelRatio={4} hideZoom hideHeading zoom={zoom} onZoom={setZoom} analysis={waveform} sourceUrl={song.url} position={position} duration={duration} playing={playing !== null} getPlaybackPosition={() => audio.current?.player.time ?? cursor.current} passage={loop} onLoopChange={changeLoop} onSeek={seek} dynamicRange={0} onDynamicRangeChange={() => {}} placeholder="Loading waveform…"/>
           </PlayerFrame>
         </section>
-        {active && <Ballot locked={heard !== 3} reason={volume === 0 ? "Raise the volume to listen before voting." : heard ? `Listen to ${heard & (1 << order[0]) ? "B" : "A"} to unlock voting.` : "Listen to both first"} onVote={choice => vote(choice === "a" ? 0 : choice === "b" ? 1 : null)}
-          after={<p className="yy-ballot-reason" role="status">{completed + 1 === session?.total ? "Vote to see your results." : "Vote to start the next trial."}</p>}/>}
         {mismatch && <p role="status" className="yy-message">A loaded EQ was saved for a different headphone. You’re hearing its original filters on {device.name}.</p>}
       </div>
     </ListenFrame>
@@ -351,7 +351,7 @@ export default function EqCompare() {
       onRemoveDevice={removed => { setDevices(current => current.filter(row => row.id !== removed.id)); if (device?.id === removed.id) { newSession(); setDevice(null); } }}/>}
     <Sheet open={optionsOpen} onClose={() => setOptionsOpen(false)} title="More" actions={<Button weight="primary" onClick={() => setOptionsOpen(false)}>Done</Button>}>
       <Row label="Before You Listen" hint="Check your volume and turn off other EQ"><Button onClick={() => { stopPlayback(); setOptionsOpen(false); setSkipDraft(skipReminder); setReminder({ side: null }); }}>Show</Button></Row>
-      <SheetGroup title="Where Your Choices Go"><p>Your votes and results stay in this page and end when you close it. Your own songs and imported EQs are never uploaded.</p></SheetGroup>
+      <ChoicesGroup><p>Your votes and results stay in this page and end when you close it. Your own songs and imported EQs are never uploaded.</p></ChoicesGroup>
     </Sheet>
     {reminder && <BeforeYouListen comparisonSession skip={skipDraft} onSkipChange={setSkipDraft}
       onCancel={() => {

@@ -13,6 +13,8 @@
 }
 #tuning-page *, #tuning-page *::before, #tuning-page *::after { box-sizing: border-box; }
 #tuning-page :is(h1, h2, h3, h4, p, dl, dd, ul, ol, fieldset) { margin: 0; }
+/* The page clears text margins, so its sharing question sets its own. */
+#tuning-page .yy-sheet:has(.yy-consent-uses) :is(p, ul) { margin-bottom: var(--yy-space-4); }
 #tuning-page :is(h2, h3) { color: var(--yy-text); font: 650 var(--yy-text-lg) / 1.25 var(--yy-font); letter-spacing: 0; text-transform: none; }
 #tuning-page h3 { font-size: var(--yy-text-md); }
 #tuning-page a { color: var(--yy-accent); }
@@ -216,8 +218,6 @@
 #tuning-page .pt-now-line > .pt-player-note[data-error="true"] { flex: 1 1 auto; min-width: 0; white-space: normal; }
 #tuning-page .pt-playback-tools { display: flex; flex-direction: column; gap: var(--yy-space-3); }
 #tuning-page .pt-player-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-2) var(--yy-space-4); }
-#tuning-page .pt-strip-search { flex: 1 1 14rem; min-width: 0; max-width: 30rem; }
-#tuning-page .pt-strip-search input { min-height: 40px; border-radius: var(--yy-radius-pill); border: 1px solid var(--yy-line-strong); background: var(--yy-menu); color: var(--yy-text); font-size: var(--yy-text-sm); }
 #tuning-page :is(.pt-range-toggle, .pt-match-switch, .pt-response-overlays label) { display: inline-flex; align-items: center; gap: var(--yy-space-2); min-height: 32px; color: var(--yy-text-dim); font-size: var(--yy-text-sm); cursor: pointer; }
 #tuning-page :is(.pt-music-choices, .pt-full-group, .pt-full) { display: grid; gap: var(--yy-space-2); min-width: 0; }
 #tuning-page :is(.pt-music-choices, .pt-full, .pt-full-group, .pt-zoom)[hidden] { display: none; }
@@ -436,12 +436,11 @@
   #tuning-page .pt-compare button { padding-inline: var(--yy-space-1); white-space: normal; }
   #tuning-page .pt-now-line:has(> :is(.pt-player-note, .pt-loudness-status)) > .pt-strip-now { display: none; }
   #tuning-page .pt-now-line > .pt-player-note { white-space: normal; }
-  #tuning-page .pt-strip-search { flex-basis: 100%; max-width: none; }
   #tuning-page .pt-loop-row .pt-zoom { margin-inline-start: 0; }
 }
 @media (pointer: coarse), (max-width: 40rem) {
   #tuning-page :is(.pt-btn, .pt-tool, .pt-instructions-button, .pt-axis-button, .pt-history button, .pt-chip-toggle, .pt-zoom button, .pt-slot, .pt-compare button, .pt-view-switch button, .sound-mode button, .pt-link-button, .pt-fx-add button) { min-height: 44px; }
-  #tuning-page :is(input[type="number"], input[type="text"], select, .pt-strip-search input) { min-height: 44px; font-size: 1rem; }
+  #tuning-page :is(input[type="number"], input[type="text"], select) { min-height: 44px; font-size: 1rem; }
   #tuning-page :is(.pt-tone-zero-button, .pt-sign-button) { min-height: 44px; }
 
   #tuning-page input[type="range"]:not(.pt-tone-slider) { height: 44px; }

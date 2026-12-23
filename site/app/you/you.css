@@ -12,7 +12,6 @@
 .you-collection small{grid-column:2;color:var(--yy-text-dim);font-size:.91rem;font-weight:450}
 .you-controls{padding:28px 0;margin:30px 0 12px;border-block:1px solid var(--yy-line);gap:32px}
 .you-controls section{min-width:0}
-.you-controls section>a:after{content:"›";margin-left:auto}
 .yy-you>nav:last-child{color:var(--yy-text-dim)}
 @media(max-width:640px){
  .you-controls{grid-template-columns:1fr}

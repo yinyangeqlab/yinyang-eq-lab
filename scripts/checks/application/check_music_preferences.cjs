@@ -113,6 +113,11 @@ assert.equal(playbackGain(undefined),1);
   const runs = fs.readFileSync(path.join(root, 'site/app/api/listening-runs/route.ts'), 'utf8');
   assert.match(runs, /if \(Number\.isInteger\(context\.ownDownvoteSkips\) && Number\(context\.ownDownvoteSkips\) >= 0 && Number\(context\.ownDownvoteSkips\) <= 10000\) cleanContext\.ownDownvoteSkips = context\.ownDownvoteSkips;/);
   // Kept even when song details are not shared: the count names no song.
+  // Picked or random goes with the run too, kept with or without song details. The fixed-song protocol ignores picks.
+  assert.match(engine, /songChoice: requestedUrl && !fixedReferenceProtocol \? "picked" : "random"/);
+  assert.match(engine, /choice === "random" \? "random" : "picked"/);
+  assert.match(session, /researchContext:\{[^\n]*songChoice:context\?\.songChoice,/);
+  assert.ok(runs.indexOf('cleanContext.songChoice = context.songChoice') < runs.indexOf('if (!shareSong) for (const key of'));
   const clean = runs.indexOf('cleanContext.ownDownvoteSkips = context.ownDownvoteSkips'), strip = runs.indexOf('if (!shareSong) for (const key of');
   assert.ok(clean > 0 && strip > 0 && !runs.slice(strip, runs.indexOf('\n', strip)).includes('ownDownvoteSkips'));
   const privacy = fs.readFileSync(path.join(root, 'site/app/privacy/page.tsx'), 'utf8');

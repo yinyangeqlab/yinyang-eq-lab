@@ -3,9 +3,10 @@ import { AdminTable } from "@/components/admin-table";
 import ProtectedArchive from "@/components/protected-archive";
 import { useCallback, useEffect, useState } from "react";
 import { ARCHIVE_TARGETS } from "@/lib/archive-targets";
+import { targetDisplayName } from "@/lib/target-labels";
 import type { StatisticsArchive } from "@/lib/statistics-archive";
 import type { ResearchSummaryRow } from "@/lib/research-summary";
-const names=new Map<string,string>(ARCHIVE_TARGETS.map(t=>[t.id,t.name]));
+const names=new Map<string,string>(ARCHIVE_TARGETS.map(t=>[t.id,targetDisplayName(t.id,t.name)]));
 export default function StatisticsArchivePanel(){
   const [archives,setArchives]=useState<StatisticsArchive[]>([]),[rows,setRows]=useState<ResearchSummaryRow[]>([]),[error,setError]=useState(""),[busy,setBusy]=useState(false);
   const load=useCallback(async()=>{setBusy(true);setError("");try{

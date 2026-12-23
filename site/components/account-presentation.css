@@ -22,7 +22,6 @@
 /* Page heading */
 .alpha-account .account-page-heading { margin: 0 0 var(--yy-space-6); padding: 0; border: 0; background: none; }
 .alpha-account .account-back { display: inline-flex; align-items: center; gap: var(--yy-space-1); min-height: 32px; margin-bottom: var(--yy-space-2); color: var(--yy-text-dim); font-size: var(--yy-text-sm); text-decoration: none; }
-.alpha-account .account-back::before { content: "‹"; font-size: 1.1em; line-height: 1; }
 .alpha-account .account-back:hover { color: var(--yy-text); }
 .account-heading-row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--yy-space-4); }
 .alpha-account h1 { margin: 0 0 var(--yy-space-2); font: 700 var(--yy-text-xl) / 1.1 var(--yy-font); letter-spacing: 0; }

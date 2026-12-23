@@ -44,11 +44,18 @@ const entry=await (await target()).text();assert.ok(entry.includes('Existing')||
 assert.equal((await source({action:'create'})).status,403,'Account sync consent is required before creating an automatic link');
 sql.prepare("INSERT INTO account_sync_permissions(subject_id,enabled,notice_version,consent_source,updated_at) VALUES(?,1,?,'synthetic',0)").run('invite:'+tester.id,ACCOUNT_SYNC_NOTICE_VERSION);
 const created=await source({action:'create',payload:JSON.stringify(payload)});assert.equal(created.status,200);
-const code=(await created.text()).match(/<code>([A-Z2-9]{5})-([A-Z2-9]{5})<\/code>/).slice(1).join('');const hash=await pairingHash(code),row=()=>sql.prepare('SELECT * FROM browser_pairings WHERE code_hash=?').get(hash);
+const createdHtml=await created.text();
+assert.match(createdHtml, /<svg class="pairing-qr".*aria-label="QR code for linking a browser"/);
+const code=createdHtml.match(/<code>([A-Z2-9]{5})-([A-Z2-9]{5})<\/code>/).slice(1).join('');const hash=await pairingHash(code),row=()=>sql.prepare('SELECT * FROM browser_pairings WHERE code_hash=?').get(hash);
+const pairingStatus='/sync?pairing=status';
+assert.equal((await target(null,'',pairingStatus)).status,403,'The receiver cannot read the source status');
+assert.deepEqual(await (await source(null,pairingStatus)).json(),{pending:{id:hash,state:'waiting'}});
+assert.deepEqual(await (await browserPairing(request(null,'__Host-yinyangeq_tester='+('U'.repeat(43)),pairingStatus),env,tester)).json(),{pending:null},'Status is limited to the issuing browser');
 assert.equal(row().sync_mode,'automatic');assert.equal(row().transfer_payload,null,'No source data is copied through the access handshake');
 assert.equal((await target({action:'claim',code})).status,403,'Receiver explicitly approves account access');assert.equal(row().state,'waiting');
 assert.equal((await target({action:'claim',code,replace:'yes',syncNoticeVersion:'old'})).status,403);
 const claimed=await target({action:'claim',code,replace:'yes',syncNoticeVersion:ACCOUNT_SYNC_NOTICE_VERSION,deviceName:'My phone',browserName:'Brave'});assert.equal(claimed.status,303);const jar=cookie(claimed);assert.equal(await linkedTester(request(null,jar),DB),null,'Claim alone gives no account access');
+assert.deepEqual(await (await source(null,pairingStatus)).json(),{pending:{id:hash,state:'claimed'}});
 assert.equal((await target({action:'complete'},jar)).status,403,'Source approval is required');
 assert.equal((await source({action:'approve',pairing:hash,confirmation:'wrong'})).status,409);
 await source({action:'approve',pairing:hash,confirmation:row().confirmation});
@@ -56,6 +63,12 @@ const ready=await target(null,jar);assert.equal(ready.headers.getSetCookie().len
 sql.prepare('UPDATE account_sync_permissions SET enabled=0 WHERE subject_id=?').run('invite:'+tester.id);assert.equal((await target({action:'complete'},jar)).status,403,'Consent withdrawal also stops a pending link');sql.prepare('UPDATE account_sync_permissions SET enabled=1 WHERE subject_id=?').run('invite:'+tester.id);
 const finished=await target({action:'complete'},jar);assert.equal(finished.status,200);const linked=await linkedTester(request(null,cookie(finished)),DB);assert.equal(linked.id,tester.id);assert.equal((await finished.json()).redirect,'/account-sync?setup=1');
 assert.equal(sql.prepare('SELECT nickname FROM listener_nicknames WHERE subject_id=?').get('invite:'+linked.id).nickname,'Synced Owl');assert.equal(row().transfer_payload,null);assert.equal((await target({action:'complete'},jar)).status,200,'Completion retries do not create extra devices');assert.equal(sql.prepare('SELECT count(*) n FROM private_tester_devices').get().n,1);assert.equal(sql.prepare('SELECT label FROM account_device_status').get().label,'My phone');assert.equal(sql.prepare('SELECT browser_name FROM account_device_status').get().browser_name,'Brave');
+assert.deepEqual(await (await source(null,pairingStatus)).json(),{pending:null});
+const expiredHtml=await (await source({action:'create'})).text();
+const expiredCode=expiredHtml.match(/<code>([A-Z2-9]{5})-([A-Z2-9]{5})<\/code>/).slice(1).join('');
+sql.prepare('UPDATE browser_pairings SET expires_at=? WHERE code_hash=?').run(now-1,await pairingHash(expiredCode));
+assert.deepEqual(await (await source(null,pairingStatus)).json(),{pending:null});
+assert.equal((await target({action:'claim',code:expiredCode,replace:'yes',syncNoticeVersion:ACCOUNT_SYNC_NOTICE_VERSION})).status,409);
 assert.equal((await browserPairing(request(null),env,null,true)).status,403,'Admin credentials cannot sync');
 console.log('PASS automatic device linking: explicit current account sync consent, named receiving browser, two-sided approval, no preapproval access, no replacement/downloaded payload, withdrawal race, retry and shared account/nickname. Synthetic SQLite only.');sql.close();
 // Local admin provenance must never become participant history through Sync.
@@ -71,5 +84,17 @@ assert.equal(adminStorage.getItem('yinyang-admin-music-tests-v1'),'private test 
 console.log('PASS participant Sync excludes tagged admin trials/runs and private admin storage; forged flagged imports fail closed and local admin history survives replacement.');
 
 // Execute the actual serialized gate client, including preference validation and automatic completion.
-{let click,redirect;const requests=[],error={hidden:true,textContent:''},finish={disabled:false,addEventListener:(_event,fn)=>click=fn};const context=vm.createContext({document:{getElementById:id=>id==='sync-error'?error:id==='finish-auto-sync'?finish:null,querySelectorAll:()=>[]},window:{location:{replace:value=>redirect=value}},localStorage:{setItem(){throw Error('Automatic linking must not replace local data');}},fetch:async(url,options)=>{requests.push(JSON.parse(options.body));return Response.json({redirect:'/account-sync?setup=1'});},Response,TextEncoder,crypto});vm.runInContext(browserSyncScript(),context);vm.runInContext('validateSyncPayload('+JSON.stringify({version:1,values:{'target-lab-voter':'11111111-1111-4111-8111-111111111111','target-lab-synced-preferences-v1':JSON.stringify({podiumTheme:'grove'})}})+')',context);await click();assert.deepEqual(requests,[{action:'complete'}]);assert.equal(redirect,'/account-sync?setup=1');assert.equal(error.hidden,true);}
+{let click,redirect;const requests=[],error={hidden:true,textContent:''},finish={disabled:false,addEventListener:(_event,fn)=>click=fn};const context=vm.createContext({document:{getElementById:id=>id==='sync-error'?error:id==='finish-auto-sync'?finish:null,querySelectorAll:()=>[]},window:{location:{hash:'',replace:value=>redirect=value}},localStorage:{setItem(){throw Error('Automatic linking must not replace local data');}},fetch:async(url,options)=>{requests.push(JSON.parse(options.body));return Response.json({redirect:'/account-sync?setup=1'});},Response,TextEncoder,URLSearchParams,crypto});vm.runInContext(browserSyncScript(),context);vm.runInContext('validateSyncPayload('+JSON.stringify({version:1,values:{'target-lab-voter':'11111111-1111-4111-8111-111111111111','target-lab-synced-preferences-v1':JSON.stringify({podiumTheme:'grove'})}})+')',context);await click();assert.deepEqual(requests,[{action:'complete'}]);assert.equal(redirect,'/account-sync?setup=1');assert.equal(error.hidden,true);}
+{
+ const input = {value:''};
+ let scrubbed;
+ const location = {hash:'#link=ABCDE23456',pathname:'/sync',search:'?receive=1'};
+ vm.runInNewContext(browserSyncScript(),{
+  URLSearchParams,window:{location},history:{replaceState(_state,_title,url){scrubbed=url;}},
+  document:{querySelectorAll:()=>[],getElementById:id=>id==='code'?input:null},
+  fetch(){assert.fail('Opening a QR link must wait for receiving-browser consent');},
+ });
+ assert.equal(input.value,'ABCDE-23456');
+ assert.equal(scrubbed,'/sync?receive=1');
+}
 console.log('PASS serialized automatic-link client: full validation dependencies, explicit completion and no local replacement.');

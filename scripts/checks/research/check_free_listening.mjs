@@ -25,6 +25,7 @@ const loggingContext={exports:{}};
 vm.runInNewContext(loggingCode,loggingContext);
 deps['@/lib/shootout-submission-logs']=loggingContext.exports;
 function load(path){const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{exports,require:key=>{if(key==="@/lib/fitter-settings")return fitters;assert.ok(key in deps,key);return deps[key];},Response,crypto:webcrypto,Date});return exports;}
+deps['@/lib/target-labels']=load('site/lib/target-labels.ts');
 const runs=load('site/app/api/listening-runs/route.ts'),feedback=load('site/app/api/feedback/route.ts'), trials=load('site/app/api/trials/route.ts');
 const body={id:id(1),voterId:id(2),targetAId:id(3),targetBId:id(4),headphoneType:'ie',result:'a',testMode:'bring',matchedPassageRequired:false,intervals:[],voteDataNoticeVersion:'fixture',shareSong:true,songTitle:'Private song',researchContext:{targetVersions:['version','version'],recordingId:'private',sha256:'a'.repeat(64),rig:'Synthetic',duration:200}};
 function reset(){subject='participant';consent=true;shareMusic=false;stored=[];owner=[];writes=[];issued=[];targetRows=[{id:id(3),status:'approved',measurement:JSON.stringify({type:'ie'}),points:'[]'},{id:id(4),status:'approved',measurement:null,points:'[]'}];}
@@ -52,6 +53,8 @@ reset();targetRows[1].status='private';assert.equal((await post(runs,body)).stat
 reset();shareMusic=true;assert.equal((await post(runs,body)).status,201);assert.equal(stored[0].songTitle,'Private song');assert.equal(JSON.parse(stored[0].researchContext).sha256,'a'.repeat(64));checks++;
 // The count of songs the listener's own downvotes took out is kept whether or not song details are shared; malformed values are dropped.
 for(const share of [false,true])for(const [value,kept] of [[0,0],[3,3],[10000,10000],[-1,undefined],[1.5,undefined],['3',undefined],[10001,undefined],[null,undefined]]){reset();shareMusic=share;assert.equal((await post(runs,{...body,shareSong:share,researchContext:{...body.researchContext,ownDownvoteSkips:value}})).status,201);const saved=JSON.parse(stored[0].researchContext);assert.equal(saved.ownDownvoteSkips,kept,`ownDownvoteSkips ${JSON.stringify(value)} share=${share}`);if(!share)assert.equal(saved.recordingId,undefined,'song details still stay out when not shared');checks++;}
+// How the song was chosen is kept the same way; anything but the two known answers is dropped.
+for(const share of [false,true])for(const [value,kept] of [['picked','picked'],['random','random'],['Picked',undefined],[1,undefined],[null,undefined],[undefined,undefined]]){reset();shareMusic=share;assert.equal((await post(runs,{...body,shareSong:share,researchContext:{...body.researchContext,songChoice:value}})).status,201);assert.equal(JSON.parse(stored[0].researchContext).songChoice,kept,`songChoice ${JSON.stringify(value)} share=${share}`);checks++;}
 reset();assert.equal((await post(runs,body)).status,201);assert.equal('ownDownvoteSkips' in JSON.parse(stored[0].researchContext),false,'runs without a count (own music, older clients) store none');checks++;
 reset();
 const sourceBody={...body,targetAId:linked.id,researchContext:{targetVersions:[linked.version,'version']}};

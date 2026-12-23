@@ -1,0 +1,21 @@
+.upload-form .rig-field { min-width: 0; margin: 0 0 21px; }
+.alpha-collection-panel .upload-form .rig-field { margin: 0; }
+.upload-form .rig-field > label { margin: 0 0 4px; }
+.upload-form .rig-field > small { display: block; color: var(--yy-text-dim); font-size: .8125rem; line-height: 1.5; }
+.rig-field-box { position: relative; display: flex; align-items: stretch; gap: 8px; margin-top: 9px; }
+.upload-form .rig-field-box > input:not([type="file"]) { flex: 1; width: auto; min-width: 0; min-height: 44px; margin: 0; }
+.rig-field-box > button { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-sm); background: var(--yy-menu); color: var(--yy-text); font-size: .875rem; font-weight: 600; cursor: pointer; }
+.rig-field-menu { position: absolute; z-index: 20; top: calc(100% + 4px); right: 0; left: 0; padding: 4px; border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-sm); background: var(--yy-menu); box-shadow: 0 8px 24px rgb(0 0 0 / .28); }
+.rig-field-menu[hidden] { display: none; }
+.rig-field-menu ul { margin: 0; padding: 0; list-style: none; }
+.rig-field-menu li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-height: 44px; padding: 11px 12px; border-radius: calc(var(--yy-radius-sm) - 2px); color: var(--yy-text); font-size: .9375rem; line-height: 1.4; cursor: pointer; }
+.rig-field-menu li b { min-width: 7.5rem; font-weight: 600; }
+.rig-field-menu li span { color: var(--yy-text-dim); font-size: .8125rem; }
+.rig-field-menu li:is(:hover, [data-active], [aria-selected="true"]) { background: color-mix(in srgb, var(--yy-text) 10%, transparent); }
+.rig-field-menu li[data-active] { outline: 2px solid var(--yy-text); outline-offset: -2px; }
+.rig-field-menu > p { margin: 0; padding: 11px 12px; color: var(--yy-text-dim); font-size: .875rem; line-height: 1.5; }
+.rig-field-note { margin: 8px 0 0; color: var(--yy-text); font-size: .875rem; line-height: 1.5; }
+.rig-field-note:empty { display: none; }
+/* The generated light color for this line is a little too faint on the file drop's tint. */
+[data-site-theme="light"] .upload-form .drop-zone small { color: var(--yy-text-dim); }
+[data-site-theme="light"] .alpha-collection-panel .beginner-note { color: var(--yy-text-dim); }

@@ -804,7 +804,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Measurement rig suggestions: EarEqual BCR for over-ear only, rig stays required free text; static render of the actual field"
+      "scope": "Measurement rig list: any rig can be typed, EarEqual BCR forces over-ear in the form, on save and on the server; static render of the actual field"
     },
     {
       "id": "media-recovery",
@@ -1495,6 +1495,32 @@
       ],
       "owner": "research",
       "scope": "Optional Guided tuning research share: record fields, server validation, consent, one record per session, My Data listing and erasure; fresh synthetic SQLite in the script"
+    },
+    {
+      "id": "saved-eq-research",
+      "path": "scripts/checks/research/check_saved_eq_research.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "research",
+      "scope": "EQs saved to My Collection copied for research: agreement and one-time question, server validation, public targets only, stored fields and wording; synthetic data in the script"
+    },
+    {
+      "id": "export-names",
+      "path": "scripts/checks/application/check_export_names.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "application",
+      "scope": "Names and notes of downloaded EQs, Channel Matches and curves: every format, unchanged settings, safe names, the listener's chosen parts and presets, and plain research copies; synthetic data in the script"
     },
     {
       "id": "guided-research-admin",

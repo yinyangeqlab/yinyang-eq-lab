@@ -71,6 +71,39 @@ export function replaceSyncStorage(storage, payload) {
 function syncClient() {
   const error = document.getElementById('sync-error');
   const report = cause => {error.hidden=false;error.textContent=cause instanceof Error?cause.message:String(cause);};
+  const linkCode = new URLSearchParams(window.location.hash.slice(1)).get('link');
+  if (linkCode !== null) {
+    const input = document.getElementById('code');
+    if (input && /^[A-HJ-NP-Z2-9]{10}$/.test(linkCode)) input.value = linkCode.slice(0,5) + '-' + linkCode.slice(5);
+    history.replaceState(history.state, '', window.location.pathname + window.location.search);
+  }
+  const pairing = document.getElementById('pairing-code');
+  if (pairing) {
+    const status = document.getElementById('pairing-status');
+    const endsAt = performance.now() + Number(pairing.dataset.expiresIn) * 1000;
+    let checking = false;
+    const end = () => {
+      window.clearInterval(timer);
+      pairing.hidden = true;
+      status.textContent = 'This request ended. Return to browser linking to create a new code.';
+    };
+    const timer = window.setInterval(async () => {
+      if (performance.now() >= endsAt) { end(); return; }
+      if (checking || document.visibilityState !== 'visible') return;
+      checking = true;
+      try {
+        const response = await fetch('/sync?pairing=status', { cache:'no-store', redirect:'error' });
+        if (!response.ok) return;
+        const {pending} = await response.json();
+        if (!pending || pending.id !== pairing.dataset.pairingId) { end(); return; }
+        if (pending.state === 'claimed' || pending.state === 'approved') {
+          window.clearInterval(timer);
+          window.location.replace('/sync');
+        }
+      } catch { /* Manual checking stays available if this status check fails. */ }
+      finally { checking = false; }
+    }, 5000);
+  }
   for (const form of document.querySelectorAll('form[data-action="create"]')) form.addEventListener('submit',event=>{
     if(form.dataset.automatic==='true')return;
     try { form.querySelector('[name="payload"]').value = JSON.stringify(captureSyncPayload(localStorage)); }

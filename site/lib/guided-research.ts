@@ -7,7 +7,7 @@
  * full EQ of a run that started from a private target, because its filters follow that target.
  */
 import type { PresetFilter } from "./peq-preset";
-import { BLIND_ROUNDS, GUIDED_HEADROOM_DB, REGIONS, TRIES_METHOD, frequencyGrid, guidedFilters, isStepsRun, portableFilters, responseAt, sameBands, triesAreClose, validBand, validWalk, type Answer, type Band, type Bands, type BlindRound, type GuidedDraft, type Tries } from "./guided-tuning";
+import { BLIND_ROUNDS, REGIONS, TRIES_METHOD, finishedPreamp, frequencyGrid, guidedFilters, isStepsRun, portableFilters, responseAt, sameBands, triesAreClose, validBand, validWalk, type Answer, type Band, type Bands, type BlindRound, type GuidedDraft, type Tries } from "./guided-tuning";
 import type { HeadphoneType } from "./target-type";
 
 export const GUIDED_RESEARCH_PROTOCOL = "guided-research-2";
@@ -56,14 +56,14 @@ export function guidedResearchRecord(draft: GuidedDraft): GuidedResearchRecord2 
       : { mode: "target", targetId: baseline.targetId, targetName: baseline.name.slice(0, 120) };
   const passage: CommonRecord["passage"] = sound.kind === "noise" ? { kind: "noise" }
     : sound.kind === "track" && sound.trackKey ? { kind: "track", trackKey: sound.trackKey } : { kind: "own-audio" };
-  const filters = guidedFilters(bands);
+  const filters = guidedFilters(bands), finished = portableFilters(baseline, bands, draft.chosen ?? "tuned");
   return {
     protocol: GUIDED_RESEARCH_PROTOCOL, tuningProtocol: draft.protocol, start, passage, songChanged: !!draft.songChanged, headphoneType: draft.headphoneType ?? "unstated",
     steps: REGIONS.map((region, i) => ({ band: region.key, hz: bands[i].hz, gain: bands[i].gain })),
     tries: tries ? { state: "done", method: tries.method, first: plain(tries.first), again: plain(tries.again), kept: tries.kept, how: tries.how } : { state: "none" },
     walk: (draft.walk ?? []).map(({ step, bands: after }) => ({ step, bands: plain(after) })),
     headphones: baseline.mode === "stock" ? { kind: "none" } : baseline.credit && baseline.headphone ? { kind: "catalog", name: baseline.headphone.slice(0, 200) } : { kind: "own" },
-    eq: start.mode === "private-target" ? null : { filters: portableFilters(baseline, bands, draft.chosen ?? "tuned").map(({ type, hz, gain, q }) => ({ type, hz, gain, q })), preamp: baseline.preamp - GUIDED_HEADROOM_DB },
+    eq: start.mode === "private-target" ? null : { filters: finished.map(({ type, hz, gain, q }) => ({ type, hz, gain, q })), preamp: finishedPreamp(finished) },
     chosen: draft.chosen ?? "tuned",
     curve: frequencyGrid(GUIDED_RESEARCH_CURVE_POINTS).map(hz => [round(hz, 1), round(responseAt(hz, filters, baseline.sampleRate), 2)]),
     blind: !blind ? { state: "none" } : blind.state === "unavailable" ? { state: "unavailable" }

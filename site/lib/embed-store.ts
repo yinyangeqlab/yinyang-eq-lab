@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { inArray } from "drizzle-orm";
 import credits from "@/data/curve-credits.json";
 import { getDb } from "@/db";
+import { replacedTargetId, targetDisplayName } from "@/lib/target-labels";
 import { targets } from "@/db/schema";
 import {
   EMBED_MAX_RUNS, EMBED_RETENTION_DAYS, EMBED_SHARE_NOTICE, MANAGE_KEY_PATTERN, SHOOTOUT_ID_PATTERN, curveBands, hashManageKey,
@@ -32,9 +33,9 @@ function db(): D1Database {
 
 /** Approved, openly licensed built-in targets that can be chosen for a shootout. */
 export async function listEligibleTargets(): Promise<{ id: string; name: string; credit: string; license: string }[]> {
-  const ids = [...eligibleCredits.keys()];
+  const ids = [...eligibleCredits.keys()].filter(id => id !== replacedTargetId);
   const rows = await getDb().select({ id: targets.id, name: targets.name, status: targets.status }).from(targets).where(inArray(targets.id, ids));
-  return rows.filter(row => row.status === "approved").map(row => ({ id: row.id, name: row.name, credit: eligibleCredits.get(row.id)!.credit, license: eligibleCredits.get(row.id)!.license }))
+  return rows.filter(row => row.status === "approved").map(row => ({ id: row.id, name: targetDisplayName(row.id, row.name), credit: eligibleCredits.get(row.id)!.credit, license: eligibleCredits.get(row.id)!.license }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -47,7 +48,7 @@ export async function loadTargets(ids: readonly string[]): Promise<(EmbedTargetI
   for (const id of ids) {
     const row = byId.get(id);
     if (!row) return null;
-    try { result.push({ ...info(id, row.name), bands: curveBands(JSON.parse(row.points)) }); } catch { return null; }
+    try { result.push({ ...info(id, targetDisplayName(id, row.name)), bands: curveBands(JSON.parse(row.points)) }); } catch { return null; }
   }
   return result;
 }

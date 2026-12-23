@@ -13,27 +13,25 @@
 :is(.quick-decks, .quick-picker) button:disabled { cursor: default; color: var(--muted); opacity: .65; }
 :is(.quick-decks, .quick-picker) :is(button, input):focus-visible, .quick-file:focus-within { outline: 2px solid light-dark(#126572, #8ae2e7); outline-offset: 3px; }
 .quick-preset svg { flex: none; }
-/* Side cards (owner, 2026-12-12: the same curve cards as Listen). The top of each card is the Listen button and
-   holds the EQ curve; the row under it loads an EQ. */
+/* Side cards: the same size as the A and B cards in Personal, Blind and Open (--tile-height in listen.css). The whole
+   card is the Listen button and holds the EQ curve; the EQ's name, beside the letter, loads another one. */
 .quick-decks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--listen-gap); }
 .quick-deck {
   --side: var(--yy-a-text, #f56d78); --side-line: var(--yy-a, #da4f60); --side-soft: var(--yy-a-soft, rgb(218 79 96 / .16));
-  display: grid; grid-template-rows: 1fr auto; min-width: 0; min-height: clamp(176px, 26dvh, 280px); overflow: hidden;
+  position: relative; display: grid; min-width: 0; min-height: var(--tile-height); overflow: hidden;
   border: 1px solid var(--yy-line, var(--line)); border-radius: var(--yy-radius-md, 16px); background: var(--yy-glass, var(--surface));
 }
 .quick-deck[data-side=B] { --side: var(--yy-b-text, #8db4f0); --side-line: var(--yy-b, #2b69b6); --side-soft: var(--yy-b-soft, rgb(43 105 182 / .2)); }
 .quick-deck[data-selected=true] { border-color: var(--side-line); background: var(--side-soft); }
 .quick-deck[data-playing=true] { box-shadow: 0 0 0 1px var(--side-line) inset; }
 .quick-deck h2 { display: grid; margin: 0; font: inherit; }
-button.quick-side { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; width: 100%; min-width: 0; padding: 12px 14px 10px; text-align: start; border-radius: calc(var(--yy-radius-md, 16px) - 1px) calc(var(--yy-radius-md, 16px) - 1px) 0 0; }
+button.quick-side { position: relative; width: 100%; min-width: 0; padding: 0; text-align: start; border-radius: calc(var(--yy-radius-md, 16px) - 1px); }
 .quick-decks button.quick-side:focus-visible { outline-offset: -3px; }
 @media (hover: hover) {
   .quick-deck:not([data-selected=true]) .quick-side:hover { background: var(--yy-glass, transparent); }
 }
-.quick-side-head { display: flex; align-items: baseline; gap: 10px; min-width: 0; min-height: 2rem; }
-.quick-letter { color: var(--side); font-size: 2rem; font-weight: 700; line-height: 1; }
-.quick-side-state { min-width: 0; color: var(--side); font-size: .8125rem; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
-.quick-curve { position: relative; display: block; min-height: 72px; overflow: hidden; border-radius: var(--yy-radius-sm, 10px); background: color-mix(in srgb, var(--yy-bg, #090b10) 62%, transparent); }
+.quick-letter { position: absolute; top: var(--yy-space-3); left: var(--yy-space-4); color: var(--side); font-size: 2rem; font-weight: 700; line-height: 1; }
+.quick-curve { position: absolute; inset: 3.5rem var(--yy-space-3) var(--yy-space-3); display: block; overflow: hidden; border-radius: var(--yy-radius-sm, 10px); background: color-mix(in srgb, var(--yy-bg, #090b10) 62%, transparent); }
 .quick-curve > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .quick-curve-note svg { flex: none; }
 .quick-curve-grid { stroke: var(--yy-line, var(--line)); stroke-width: 1; }
@@ -51,7 +49,7 @@ button.quick-side { display: grid; grid-template-rows: auto minmax(0, 1fr); gap:
 .quick-curve-hz[data-side=before] { padding-inline: 0 4px; transform: translateX(-100%); }
 .quick-curve-channels { top: 5px; right: 6px; }
 .quick-curve-note { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 8px; color: var(--muted); font-size: .8125rem; text-align: center; }
-.quick-preset { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-width: 0; min-height: 48px; text-align: left; padding: 4px 14px; border-top: 1px solid var(--yy-line, var(--line)) !important; font-size: clamp(14px, 1.6vw, 16px) !important; font-weight: 600 !important; }
+.quick-decks .quick-preset { position: absolute; top: 6px; left: 3.25rem; right: 6px; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: 44px; padding: 4px 10px; border-radius: var(--yy-radius-sm, 10px); text-align: left; font-size: var(--yy-text-md); font-weight: 600; }
 .quick-preset span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .quick-picker [role=alert] { color: light-dark(#963b35, #ffb5a7); }
 .quick-picker { position: fixed; inset: 0; margin: auto; width: min(430px, calc(100% - 24px)); max-height: min(78dvh, 600px); padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
@@ -82,13 +80,11 @@ button.quick-side { display: grid; grid-template-rows: auto minmax(0, 1fr); gap:
 .quick-options small { color: var(--muted); font-size: 12px; }
 .quick-picker p { margin: 2px 0; font-size: 13px; }
 @media (max-width: 500px) {
-  .quick-deck { min-height: clamp(150px, 19dvh, 200px); }
-  button.quick-side { padding: 10px 10px 8px; }
-  .quick-preset { padding-inline: 10px; }
-  .quick-letter { font-size: 1.625rem; }
-  .quick-side-head { min-height: 1.625rem; }
-  .quick-curve { min-height: 44px; }
+  .quick-letter { left: var(--yy-space-3); }
+  .quick-decks .quick-preset { left: 2.5rem; padding-inline: 6px; font-size: var(--yy-text-sm); }
 }
+/* A low card keeps its top and bottom scale labels; the middle one would touch them. */
+@media (max-height: 700px) { .quick-curve-db[data-at=zero] { display: none; } }
 .trial-start label { display: flex; align-items: center; justify-content: space-between; gap: var(--yy-space-3); min-height: var(--yy-control); font-size: var(--yy-text-sm); }
 .trial-start input { width: 5rem; min-height: var(--yy-control); padding: 6px; font: inherit; text-align: center; color: var(--ink); background: var(--surface); border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-sm); }
 .trial-start input:focus-visible { outline: none; box-shadow: var(--yy-focus); }

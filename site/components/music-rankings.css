@@ -1,0 +1,12 @@
+.music-ranking-list { display: grid; gap: 0; margin: 16px 0; padding: 0; list-style: none; }
+.music-ranking-list li { display: grid; grid-template-columns: 2.2rem 44px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--yy-line); }
+.music-ranking-place { color: var(--yy-text-dim); font-variant-numeric: tabular-nums; text-align: right; }
+.music-ranking-song { min-width: 0; overflow-wrap: anywhere; }
+.music-ranking-song a { color: var(--yy-text); font-weight: 600; }
+.music-ranking-song small { display: block; color: var(--yy-text-dim); font-size: .88rem; }
+.music-ranking-votes { color: var(--yy-text-dim); font-size: .88rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 480px) {
+  .music-ranking-list li { grid-template-columns: 1.6rem 44px minmax(0, 1fr); gap: 4px 10px; }
+  .music-ranking-votes { grid-column: 3; }
+}
+.music-ranking-total { margin: 12px 0 0; color: var(--yy-text-dim); font-variant-numeric: tabular-nums; }

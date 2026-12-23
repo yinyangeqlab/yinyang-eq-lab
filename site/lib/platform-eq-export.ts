@@ -46,6 +46,8 @@ type ExportSelection = {
 };
 const selectionRate = ({ fit, sampleRate }: Pick<ExportSelection, "fit" | "sampleRate">) => fitSampleRate(fit ?? { sampleRate });
 export type EqExportFile = {
+  /** The listener's copy, with its name and notes. Without it the file is kept as it is. */
+  saveAs?: Omit<EqExportFile, "saveAs">;
   filename: string;
   text: string;
   mime: "text/plain" | "application/json";

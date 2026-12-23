@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';import{readFileSync}from'node:fs';import vm from'node:vm';import ts from'typescript';
 import{VOTE_DATA_NOTICE_VERSION}from'../../../site/lib/vote-data-notice.ts';import{ACTIVITY_MONITORING_NOTICE_VERSION}from'../../../site/lib/activity-monitoring.ts';import{PERSONAL_RESEARCH_NOTICE_VERSION}from'../../../site/lib/personal-research-notice.ts';import{COMMUNITY_NOTICE_VERSION}from'../../../site/lib/community-notice.ts';
 const deps={'@/lib/account-sync-notice.mjs':{ACCOUNT_SYNC_NOTICE_VERSION:'account-sync-2026-10-19-v1'},'@/lib/legacy-notice':{RETROSPECTIVE_NOTICE_VERSION:'retrospective-2026-10-18-v1'},'@/lib/vote-data-notice':{VOTE_DATA_NOTICE_VERSION},'@/lib/activity-monitoring':{ACTIVITY_MONITORING_NOTICE_VERSION},'@/lib/personal-research-notice':{PERSONAL_RESEARCH_NOTICE_VERSION},'@/lib/community-notice':{COMMUNITY_NOTICE_VERSION}};
+const remembered=[];deps['@/lib/sharing-choice']={rememberSharingAnswer:share=>remembered.push(share),sharingDeclined:()=>false};
 const choices={};vm.runInNewContext(ts.transpileModule(readFileSync('site/lib/participation-choices.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:choices,require:name=>deps[name]});
 async function fixture(saved,search,{editorProps={},holdLoad=false,holdSave=false,loadError=false,saveError=false,conflict=null}={}){let index=0,effectIndex=0;let releaseLoad;const states=[],effects=[],effectDeps=[],requests=[],destinations=[];const Dialog=()=>null;const jsx=(type,props)=>({type,props:props||{}});const react={useState:initial=>{const n=index++;if(!(n in states))states[n]=initial;return[states[n],value=>{states[n]=typeof value==='function'?value(states[n]):value;}];},useEffect:(fn,deps)=>{const n=effectIndex++;if(!react.started){effects.push(fn);effectDeps[n]=deps;return;}if(deps&&effectDeps[n]&&deps.some((value,i)=>!Object.is(value,effectDeps[n][i]))){effectDeps[n]=deps;fn();}}};
  react.useRef=initial=>react.useState({current:initial})[0];
@@ -138,6 +139,31 @@ for (const omit of ['none','activityMonitoringEnabled','shareMusic','personalRes
  assert.equal(body.communityEnabled,body.personalResearchEnabled);
  assert.equal(body.activityMonitoringAcknowledged,omit==='activityMonitoringEnabled'?undefined:true);
  assert.deepEqual(body.retrospectiveChoices.map(c=>c.enabled),[omit!=='study',false]);
+}
+// The question is asked once. Both answers continue what the listener started, and only an explicit answer counts.
+{
+ const answerModule=(stored={},blocked=false)=>{const events=[],exports={};vm.runInNewContext(ts.transpileModule(readFileSync('site/lib/sharing-choice.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,require:name=>deps[name],Event,window:{dispatchEvent:event=>events.push(event.type)},localStorage:{getItem:key=>{if(blocked)throw Error('blocked');return stored[key]??null;},setItem:(key,value)=>{if(blocked)throw Error('blocked');stored[key]=value;},removeItem:key=>{if(blocked)throw Error('blocked');delete stored[key];}}});return{...exports,events,stored};};
+ for(const blocked of [false,true]){
+  const fresh=answerModule({},blocked);
+  assert.equal(fresh.sharingAnswer({submissionsEnabled:false,agreementVersion:null}),'ask');assert.equal(fresh.sharingAnswer(null),'ask');
+  fresh.rememberSharingAnswer(false);assert.equal(fresh.sharingAnswer({submissionsEnabled:false,agreementVersion:null}),'declined','A no is remembered');assert.equal(fresh.sharingAnswer(null),'declined','also offline');
+  assert.equal(fresh.sharingAnswer({submissionsEnabled:true,agreementVersion:VOTE_DATA_NOTICE_VERSION}),'shared');assert.equal(fresh.sharingDeclined(),false,'Agreeing later replaces the no');
+ }
+ assert.equal(answerModule({'yinyang-sharing-declined':'older-notice'}).sharingAnswer(null),'ask','A changed notice asks again');
+ assert.equal(answerModule().sharingAnswer({submissionsEnabled:false,agreementVersion:VOTE_DATA_NOTICE_VERSION}),'declined','Someone who withdrew has already said no');
+ const promptFor=(answer,options)=>{const states=[],refs=[];let n=0,r=0;const exports={};
+  const react={useState:initial=>{const i=n++;if(!(i in states))states[i]=initial;return[states[i],value=>{states[i]=value;}];},useRef:initial=>refs[r++]??(refs[r-1]={current:initial}),useCallback:fn=>fn};
+  vm.runInNewContext(ts.transpileModule(prompt,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText,{exports,fetch:async()=>Response.json({}),require:name=>name==='react'?react:name==='react/jsx-runtime'?{jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})}:name==='@/components/consent-sheet'?{default:'Sheet',PersonalShareAsk:'Ask',shouldAskPersonal:()=>false}:{consentAccepted:()=>answer==='shared',sharingAnswer:()=>answer}});
+  return()=>{n=0;r=0;return exports.useConsentPrompt('context',options);};};
+ for(const [answer,required,act,expected] of [['shared',false,null,[true]],['declined',false,null,[false]],['ask',false,'onDecline',[false]],['ask',false,'onSaved',[true]],['ask',false,'onClose',[]],['declined',true,'onDecline',[]],['declined',true,'onSaved',[true]]]){
+  const hook=promptFor(answer,{required}),got=[];await hook().ask(shared=>got.push(shared));const open=hook().dialog;
+  assert.equal(!!open,!!act,`${answer}, required ${required}: ${act?'asks':'does not ask'}`);if(act)open.props[act]();
+  assert.deepEqual(got,expected,`${answer}, required ${required}, ${act}`);assert.equal(hook().dialog,null);
+ }
+ const declined=await fixture(base,'?return_to=/preference-tuning');remembered.length=0;declined.dialog().onDecline();
+ assert.deepEqual(remembered,[false]);assert.equal(declined.requests.length,1,'Declining sends nothing');assert.equal(declined.destinations.at(-1),'/preference-tuning','Declining continues to the page');
+ const offline=await fixture(base,'?return_to=/preference-tuning',{loadError:true});offline.dialog().onDecline();assert.equal(offline.destinations.at(-1),'/preference-tuning','Declining works when the choices cannot load');
+ console.log('PASS sharing is asked once: both answers continue, closing is not an answer, a contribution asks again after a no, and a no sends nothing.');
 }
 console.log('PASS all prompts use the guarded editor. Each optional choice can be omitted independently.');
 

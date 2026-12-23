@@ -31,6 +31,8 @@ const sampleScores = studioSample.scores.filter(offered);
 function displayFitter(name: string) {
   if (name.startsWith("YinYang Joint Fit ")) return `YinYang ${fitterNames.joint}`;
   if (name === "Loundess PEQ Squig AutoEQ") return "Loundess PEQ Squig Live";
+  if (name === "YinYang PEQdB Unsmoothed") return fitterNames.peqdb;
+  if (name === "YinYang PEQdB Smoothed") return fitterNames["peqdb-smoothed"];
   return name;
 }
 

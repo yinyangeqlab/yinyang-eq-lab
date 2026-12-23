@@ -23,7 +23,7 @@ for(const none of [undefined,null,'','   ','Unspecified','Rig not listed by sour
 for(const bad of [42,{},'x'.repeat(121),'711\u0007'])assert.equal(rig.referenceRig(bad),null,'Unusable labels are refused, not guessed');
 
 // The sharing status box sends people back to the page they came from.
-const status=load('site/components/personal-sharing-status.tsx',{'@/lib/personal-sharing-notice':{personalSharingLabel:()=>'Off'}}).default;
+const status=load('site/components/personal-sharing-status.tsx',{'@/lib/personal-sharing-notice':{personalSharingLabel:()=>'Off'},'@/lib/sharing-choice':{sharingDeclined:()=>false}}).default;
 assert.ok(renderToStaticMarkup(React.createElement(status)).includes('return_to=%2Fshootout%2Fpersonal'),'Default return page is unchanged');
 assert.ok(renderToStaticMarkup(React.createElement(status,{returnTo:'/community-preferences'})).includes('return_to=%2Fcommunity-preferences'),'The Community page gets its own return link');
 assert.ok(readFileSync('site/components/data-choices-editor.tsx','utf8').includes("'/community-preferences'"),'The data choices form accepts the Community page as a return page');

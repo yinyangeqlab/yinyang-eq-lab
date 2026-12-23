@@ -2,7 +2,7 @@
    Row 1 actions (Play both targets is primary), row 2 the A/B listening meters with the Switch button between them,
    row 3 status + requirement switch + help. Used by Personal, Blind tests and Open Comparison. */
 .compare-strip{display:grid;gap:10px;margin:0 0 10px;padding:12px 14px;border:1px solid var(--workbench-line);border-radius:12px;background:linear-gradient(180deg,light-dark(color-mix(in srgb, var(--workbench-surface) 70%, transparent), rgba(15,33,40,.7)),light-dark(color-mix(in srgb, var(--workbench-surface) 35%, transparent), rgba(9,19,25,.35)));transition:background .16s ease,border-color .16s ease}
-.compare-strip.is-ready{border-color:var(--workbench-teal-edge);background:linear-gradient(180deg,light-dark(color-mix(in srgb, var(--workbench-soft) 70%, transparent), rgba(50,44,36,.7)),light-dark(color-mix(in srgb, var(--workbench-surface) 40%, transparent), rgba(9,26,24,.4)))}
+.compare-strip.is-ready{border-color:var(--workbench-teal-edge);background:linear-gradient(180deg,light-dark(color-mix(in srgb, var(--workbench-soft) 70%, transparent), rgba(42,45,52,.7)),light-dark(color-mix(in srgb, var(--workbench-surface) 40%, transparent), rgba(9,26,24,.4)))}
 
 /* Row 1: actions (portaled from the player). */
 .compare-strip-actions{min-width:0}
@@ -12,8 +12,8 @@
 .strip-btn:focus-visible{outline:2px solid var(--workbench-teal-ink);outline-offset:2px}
 .strip-btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 .strip-btn svg{flex:none;width:14px;height:14px}
-.strip-play{order:1;padding:0 16px;border-color:var(--workbench-teal-edge);background:linear-gradient(180deg,#ffe1a5,#e6c06f);color:#03191b;font-weight:800;box-shadow:0 2px 12px rgba(240,200,113,.22)}
-.strip-play:hover:not(:disabled){background:linear-gradient(180deg,#ffebc2,#f0cc81);box-shadow:0 3px 16px rgba(240,200,113,.34)}
+.strip-play{order:1;padding:0 16px;border-color:var(--workbench-teal-edge);background:linear-gradient(180deg,#e0e5ef,#c0c6d1);color:#03191b;font-weight:800;box-shadow:0 2px 12px rgba(200,206,217,.22)}
+.strip-play:hover:not(:disabled){background:linear-gradient(180deg,#e9edf6,#ccd1dc);box-shadow:0 3px 16px rgba(200,206,217,.34)}
 .strip-passage.running .strip-play{border-color:var(--workbench-line-bright);background:linear-gradient(180deg,var(--workbench-soft),var(--workbench-soft));color:var(--workbench-ink);box-shadow:inset 0 1px 0 #ffffff20,0 2px 12px #0005}
 .strip-passage.running .strip-play:hover:not(:disabled){border-color:var(--workbench-line-bright);background:linear-gradient(180deg,var(--workbench-selected),var(--workbench-soft));box-shadow:inset 0 1px 0 #ffffff30,0 2px 12px #ffffff12}
 .strip-passage.running .strip-play:focus-visible{outline-color:var(--workbench-teal-ink)}
@@ -39,10 +39,10 @@
 .strip-meter progress::-webkit-progress-value{border-radius:999px;transition:width .2s linear}
 .strip-meter.side-a progress::-webkit-progress-value{background:linear-gradient(90deg,#ff526f,#ff93a6)}
 .strip-meter.side-b progress::-webkit-progress-value{background:linear-gradient(90deg,#3aa6ff,#82d3ff)}
-.strip-meter.is-full progress::-webkit-progress-value{background:linear-gradient(90deg,#dcb55e,#fee1a3)}
+.strip-meter.is-full progress::-webkit-progress-value{background:linear-gradient(90deg,#b5bbc6,#dfe5ef)}
 .strip-meter.side-a progress::-moz-progress-bar{background:#ff7d93;border-radius:999px}
 .strip-meter.side-b progress::-moz-progress-bar{background:#5cc0ff;border-radius:999px}
-.strip-meter.is-full progress::-moz-progress-bar{background:#fad68a}
+.strip-meter.is-full progress::-moz-progress-bar{background:#d5dbe6}
 .strip-meter>span>span{order:2;flex:none;color:var(--workbench-muted);font:600 11.5px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
 .strip-meter.is-full>span>span{color:var(--workbench-teal)}
 .compare-strip-switch{justify-self:center}
@@ -67,7 +67,7 @@
 .compare-strip-message{display:flex;align-items:center;gap:8px;flex:1 1 260px;min-width:0;margin:0;color:var(--workbench-muted);font-size:13px;line-height:1.4}
 .compare-strip-icon{display:grid;place-items:center;flex:none;width:20px;height:20px;border:1.5px solid var(--workbench-line);border-radius:50%;color:var(--workbench-muted);font-size:11px;font-weight:800;line-height:1}
 .is-waiting .compare-strip-icon{border-color:var(--workbench-amber-edge);color:var(--workbench-amber)}
-.is-ready .compare-strip-icon{border-color:var(--workbench-teal-edge);background:#fad68a;color:#03191b}
+.is-ready .compare-strip-icon{border-color:var(--workbench-teal-edge);background:#d5dbe6;color:#03191b}
 .compare-strip-copy strong{color:var(--workbench-ink);font-weight:700}
 .compare-strip-toggle{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:34px;color:var(--workbench-teal-ink);font-size:13px;cursor:pointer}
 .compare-strip-toggle input{position:absolute;left:0;top:50%;width:38px;height:24px;margin:-12px 0 0;opacity:0;cursor:pointer}
@@ -97,7 +97,7 @@
 /* Compare group: Play both targets, the A/B meters and the vote buttons share one slim card. */
 .compare-group{margin:0 0 8px;border:1px solid var(--workbench-line);border-radius:12px;background:linear-gradient(180deg,light-dark(color-mix(in srgb, var(--workbench-surface) 70%, transparent), rgba(15,33,40,.7)),light-dark(color-mix(in srgb, var(--workbench-surface) 35%, transparent), rgba(9,19,25,.35)));overflow:hidden}
 .compare-group .compare-strip{margin:0;gap:6px;padding:8px 12px 6px;border:0;border-radius:0;background:none}
-.compare-group .compare-strip.is-ready{background:linear-gradient(180deg,light-dark(color-mix(in srgb, var(--workbench-soft) 45%, transparent), rgba(50,44,36,.45)),transparent)}
+.compare-group .compare-strip.is-ready{background:linear-gradient(180deg,light-dark(color-mix(in srgb, var(--workbench-soft) 45%, transparent), rgba(42,45,52,.45)),transparent)}
 .compare-group .strip-btn{min-height:32px;padding:0 12px;font-size:12.5px}
 .compare-group .strip-switch{min-height:30px;min-width:76px;padding:4px 10px}
 .compare-group .strip-times{padding:5px 9px;font-size:11.5px}
@@ -118,15 +118,15 @@
 /* Requirement banner: the reason voting is locked is the most visible line in the card. */
 .compare-group .compare-strip-status{align-items:stretch}
 .compare-group .compare-strip-message{flex:1 1 300px;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--workbench-line);border-radius:9px;background:rgba(150,110,30,.18);color:var(--workbench-amber);font-size:13.5px;line-height:1.35}
-.compare-group .is-ready .compare-strip-message{border-color:var(--workbench-teal-edge);background:rgba(154,113,31,.18);color:var(--workbench-teal-ink)}
+.compare-group .is-ready .compare-strip-message{border-color:var(--workbench-teal-edge);background:rgba(116,121,131,.18);color:var(--workbench-teal-ink)}
 .compare-group .is-optional .compare-strip-message{border-color:var(--workbench-line);background:light-dark(color-mix(in srgb, var(--workbench-soft) 25%, transparent), rgba(40,70,80,.25));color:var(--workbench-teal-ink)}
 .compare-group .compare-strip-icon{width:30px;height:30px;border:0;background:rgba(240,200,120,.2);color:var(--workbench-amber);font-size:0}
-.compare-group .is-ready .compare-strip-icon{background:#fad68a;color:#03191b}
+.compare-group .is-ready .compare-strip-icon{background:#d5dbe6;color:#03191b}
 .compare-group .is-optional .compare-strip-icon{background:rgba(160,190,200,.18);color:var(--workbench-muted)}
 .compare-group .compare-strip-icon svg{width:18px;height:18px}
 .compare-strip-copy{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;min-width:0}
 .compare-strip-tag{flex:none;padding:2px 8px;border-radius:999px;background:rgba(240,200,120,.22);color:var(--workbench-amber);font:800 10.5px/1.4 inherit;letter-spacing:.08em;text-transform:uppercase}
-.is-ready .compare-strip-tag{background:rgba(250,214,138,.22);color:var(--workbench-teal-ink)}
+.is-ready .compare-strip-tag{background:rgba(213,219,230,.22);color:var(--workbench-teal-ink)}
 .is-optional .compare-strip-tag{background:rgba(160,190,200,.18);color:var(--workbench-teal-ink)}
 .compare-group .compare-strip-toggle,.compare-group .compare-strip-help{align-self:center}
 

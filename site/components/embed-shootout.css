@@ -1,8 +1,8 @@
 /* Shareable shootout: listening page and iframe embed. Palette follows the site: gold accent, A red, B blue. */
-.es-root { --es-a:var(--workbench-red); --es-b:var(--workbench-blue); --es-teal:var(--workbench-teal); --es-ink:var(--workbench-ink); --es-muted:var(--workbench-muted); --es-line:light-dark(color-mix(in srgb, var(--workbench-teal-edge) 24%, transparent), rgba(226,186,100,.24));
+.es-root { --es-a:var(--workbench-red); --es-b:var(--workbench-blue); --es-teal:var(--workbench-teal); --es-ink:var(--workbench-ink); --es-muted:var(--workbench-muted); --es-line:light-dark(color-mix(in srgb, var(--workbench-teal-edge) 24%, transparent), rgba(186,192,203,.24));
   min-height:100vh; background:radial-gradient(ellipse at 50% -10%, var(--workbench-soft) 0%, var(--workbench-page) 55%, var(--workbench-page) 100%); color:var(--es-ink); font-family:Arial, Helvetica, sans-serif; padding:20px 16px 36px; }
 .es-root.es-embed { min-height:0; background:var(--workbench-page); padding:0; }
-.es-card { max-width:760px; margin:0 auto; background:linear-gradient(180deg, light-dark(color-mix(in srgb, var(--workbench-surface) 92%, transparent), rgba(8,20,24,.92)), light-dark(color-mix(in srgb, var(--workbench-page) 96%, transparent), rgba(3,8,10,.96))); border:1px solid var(--es-line); border-radius:22px; padding:clamp(18px,4vw,34px); box-shadow:0 20px 70px rgba(0,0,0,.55), 0 0 60px rgba(226,186,100,.06); }
+.es-card { max-width:760px; margin:0 auto; background:linear-gradient(180deg, light-dark(color-mix(in srgb, var(--workbench-surface) 92%, transparent), rgba(8,20,24,.92)), light-dark(color-mix(in srgb, var(--workbench-page) 96%, transparent), rgba(3,8,10,.96))); border:1px solid var(--es-line); border-radius:22px; padding:clamp(18px,4vw,34px); box-shadow:0 20px 70px rgba(0,0,0,.55), 0 0 60px rgba(186,192,203,.06); }
 .es-embed .es-card { max-width:none; border-radius:0; border:0; box-shadow:none; min-height:100vh; }
 .es-card h1 { margin:6px 0 12px; font-size:clamp(26px,5vw,38px); line-height:1.1; letter-spacing:-.01em; }
 .es-eyebrow { margin:0; color:var(--es-teal); font-size:12px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }
@@ -58,7 +58,7 @@
 .es-hint { margin-left:auto; }
 
 .es-plot { width:100%; height:auto; margin:6px 0 4px; }
-.es-plot-grid { stroke:light-dark(color-mix(in srgb, var(--workbench-teal) 14%, transparent), rgba(226,186,100,.14)); stroke-width:1; } .es-plot-zero { stroke:light-dark(color-mix(in srgb, var(--workbench-ink) 28%, transparent), rgba(255,255,255,.28)); stroke-width:1.2; }
+.es-plot-grid { stroke:light-dark(color-mix(in srgb, var(--workbench-teal) 14%, transparent), rgba(186,192,203,.14)); stroke-width:1; } .es-plot-zero { stroke:light-dark(color-mix(in srgb, var(--workbench-ink) 28%, transparent), rgba(255,255,255,.28)); stroke-width:1.2; }
 .es-plot-label { fill:var(--workbench-muted); font-size:11px; font-family:Arial, sans-serif; }
 .es-plot-line { fill:none; stroke-width:3.2; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:1; stroke-dashoffset:1; animation:es-draw 1.4s ease-out forwards; }
 @keyframes es-draw { to { stroke-dashoffset:0; } }

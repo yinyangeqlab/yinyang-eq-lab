@@ -11,12 +11,14 @@ const source = process.argv[2];
 if (!source) throw new Error("Supply a local recording-covers input directory.");
 const catalog = new Set(["music-candidates", "listening-pool-local"].flatMap(name =>
   JSON.parse(readFileSync("site/data/" + name + ".json")).map(row => row.url)));
+// Recordings used by permission need an entry that names the artist who allowed the cover.
+const byPermission = new Map(JSON.parse(readFileSync("site/data/permission-music.json")).map(row => [row.url, row.artist]));
 for (const art of Object.values(JSON.parse(readFileSync("site/data/music-artwork.json")))) {
   for (const url of art.recordingUrls) catalog.delete(url);
 }
 const sha = bytes => createHash("sha256").update(bytes).digest("hex");
 const thumbnails = new Map(), index = {};
-for (const [digest, { recordings, source: release, credit }] of Object.entries(selection)) {
+for (const [digest, { recordings, source: release, credit, permission }] of Object.entries(selection)) {
   if (!/^[a-f0-9]{64}$/.test(digest)) throw new Error("Invalid image digest");
   const bytes = readFileSync(join(source, digest.slice(0, 24) + ".webp"));
   if (sha(bytes) !== digest) throw new Error("Changed cover " + digest);
@@ -25,7 +27,7 @@ for (const [digest, { recordings, source: release, credit }] of Object.entries(s
   const key = sha(image).slice(0, 24);
   thumbnails.set(key + ".webp", image);
   for (const url of recordings) {
-    if (!catalog.delete(url) || new URL(release ?? url).protocol !== "https:") throw new Error("Invalid recording " + url);
+    if (!(permission ? byPermission.get(url) === permission && byPermission.delete(url) : catalog.delete(url)) || new URL(release ?? url).protocol !== "https:") throw new Error("Invalid recording " + url);
     index[url] = { key, source: release, credit };
   }
 }

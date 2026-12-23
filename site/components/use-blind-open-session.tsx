@@ -32,13 +32,14 @@ import { deleteBrowserTrial } from "@/lib/browser-data";
 
 import { type Trial } from "@/components/results-profile";
 import { importCatalogEntry } from "@/lib/public-measurements";
+import { sharingAnswer, SHARING_ANSWERED } from "@/lib/sharing-choice";
 import { VOTE_DATA_NOTICE_VERSION } from "@/lib/vote-data-notice";
 import { ACTIVITY_MONITORING_NOTICE_VERSION } from "@/lib/activity-monitoring";
 import { LEVEL_MATCHED_LISTENING_PROTOCOL } from "@/lib/listening-protocol";
 
 type Target = { headphoneType?:"ie"|"oe"; referenceSystem?:string; submissionKind?:"target"|"device-eq"; visibility?:"private"|"public"; adminTestOnly?:boolean; id: string; name: string; creator: string; description: string; curveKind?: "original" | "preference"; parentTargetId?: string | null; points: Point[]; rating: number; wins: number; losses: number; status: "approved" | "local" | "pending"; measurement?: HeadphoneMeasurement | null; submissionId?: string };
 type Tab = "shootout" | "rankings" | "music" | "upload" | "measurements" | "profile" | "eqs";
-type RankingsView = "targets" | "presets" | "practice";
+type RankingsView = "targets" | "presets" | "music";
 type Suggestion = { id: string; title: string; artist: string; album: string; recordingId: string; note: string };
 type Ranked = { id: string; name: string; creator: string; rating: number; sd: number; lower: number; upper: number; wins: number; losses: number; ties: number; comparisons: number; listeners: number; effectiveComparisons: number };
 type Research = { allFitters?: Research; freeListening?: Research; protocols?:Record<"current"|"legacy",Omit<Research,"protocols">>; random: { rows: Ranked[]; voteCount: number }; bring: { rows: Ranked[]; voteCount: number }; all: { rows: Ranked[]; voteCount: number }; curated: { rows: Ranked[]; voteCount: number; trackCount: number }; verified: { rows: Ranked[]; voteCount: number }; categories: Record<"random" | "bring" | "all" | "curated" | "verified", Record<"ie" | "oe", Ranked[]>> };
@@ -120,6 +121,15 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
 
   const [reviewVoteData, setReviewVoteData] = useState(false);
   const [submissionsEnabled, setSubmissionsEnabled] = useState(false);
+  // The listener chose not to share: every test runs, and pairs, votes and results stay in this browser.
+  const [keepLocal, setKeepLocal] = useState(false);
+  const canTest = sharedAdmin || keepLocal || submissionsEnabled && voteDataAccepted === true;
+  const [choicesVersion, setChoicesVersion] = useState(0);
+  useEffect(() => {
+    const reload = () => setChoicesVersion(value => value + 1);
+    window.addEventListener(SHARING_ANSWERED, reload);
+    return () => window.removeEventListener(SHARING_ANSWERED, reload);
+  }, []);
   const savingDataChoices = false;
   const [, setDataChoicesError] = useState("");
   function closeVoteData() {
@@ -246,6 +256,8 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
 
       setSharedAdmin(privacy.sharedAdmin === true||privacy.testOnly===true);
       const accepted = privacy.submissionsEnabled && privacy.agreementVersion === VOTE_DATA_NOTICE_VERSION;
+      const declined = !accepted && !privacy.sharedAdmin && !privacy.testOnly && sharingAnswer(privacy) === "declined";
+      setKeepLocal(declined);
       setProtectedAccount(privacy.protectedAccount===true);
       setSubmissionsEnabled(accepted);
       setResearchSharing(privacy.shareMusic && accepted);
@@ -254,10 +266,10 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
       try { localStorage.setItem("yinyang-activity-monitoring", monitorAccepted ? "true" : "false"); } catch {}
       try { window.dispatchEvent(new Event("yinyang-monitoring-choice")); } catch {}
       choicesLoaded.current=true;setVoteDataAccepted(accepted);
-      if (!accepted && !privacy.sharedAdmin && !privacy.testOnly) {musicPanelRef.current?.stop();setPair(null);setTrialId(null);setPreviewMode(null);}
-    }).catch(()=>{if(!live)return;if(initial){setSubmissionsEnabled(false);setVoteDataAccepted(false);}setDataChoicesError("Your saved choices could not be refreshed. Close and reopen this window to retry, or open My Data.");}).finally(()=>{window.clearTimeout(timeout);});
+      if (!accepted && !declined && !privacy.sharedAdmin && !privacy.testOnly) {musicPanelRef.current?.stop();setPair(null);setTrialId(null);setPreviewMode(null);}
+    }).catch(()=>{if(!live)return;if(initial||sharingAnswer(null)==="declined"){setSubmissionsEnabled(false);setVoteDataAccepted(false);setKeepLocal(sharingAnswer(null)==="declined");}setDataChoicesError("Your saved choices could not be refreshed. Close and reopen this window to retry, or open My Data.");}).finally(()=>{window.clearTimeout(timeout);});
     return ()=>{live=false;controller.abort();window.clearTimeout(timeout);};
-  }, [reviewVoteData]);
+  }, [reviewVoteData, choicesVersion]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- Reconcile browser restoration, selected setup and comparison validity; these guarded updates settle after the transition.
   useEffect(() => { try { const saved=JSON.parse(localStorage.getItem("target-lab-page-state") || "{}");  if(typeof saved.researchPassageRequired==="boolean")setResearchPassageRequired(saved.researchPassageRequired);if(typeof saved.openPassageRequired==="boolean")setOpenPassageRequired(saved.openPassageRequired);if (typeof saved.setupCollapsed === "boolean") setSetupCollapsed(saved.setupCollapsed); if (["blind","bring","open"].includes(saved.testMode)) setTestMode(saved.testMode); if (["blind","bring"].includes(saved.researchSource))setLastResearchSource(saved.researchSource);else if(["blind","bring"].includes(saved.testMode))setLastResearchSource(saved.testMode); if (["-14","-16","-18","off"].includes(saved.loudnessTarget)) setLoudnessTarget(saved.loudnessTarget); if (localStorage.getItem("target-lab-ranking-layout-v2") && ["random","bring","all","verified"].includes(saved.rankMode)) setRankMode(saved.rankMode); else setRankMode("all"); localStorage.setItem("target-lab-ranking-layout-v2", "true"); if (["ie","oe"].includes(saved.rankType)) setRankType(saved.rankType); if (["ie","oe"].includes(saved.headphoneType)) setHeadphoneType(saved.headphoneType); const expired=saved.testMode!=="open" && saved.sessionFinished!==true && Array.isArray(saved.pair) && (typeof saved.lastActiveAt!=="number" || Date.now()-saved.lastActiveAt>=600000 || saved.sessionExpired===true); setSessionId(typeof saved.sessionId==="string" && saved.sessionId ? saved.sessionId : crypto.randomUUID());setSessionFinished(saved.sessionFinished===true); if (expired) {setPair(null);setSessionExpired(true);} else if (Array.isArray(saved.pair) && saved.pair.length===2 && saved.pair.every((id: unknown)=>typeof id==="string") && (saved.testMode==="open" || (typeof saved.trialId==="string" && (saved.trialProtocol===LEVEL_MATCHED_LISTENING_PROTOCOL || saved.revealed===true)))) {setPair(saved.pair);setTrialId(typeof saved.trialId==="string"?saved.trialId:null);} setRevealed(!expired && saved.revealed===true); const activity=typeof saved.lastActiveAt==="number"?saved.lastActiveAt:Date.now();lastActivityRef.current=activity;lastPersistedRef.current=activity;setLastActivity(activity);setSessionNow(Date.now()); } catch {} try { setLocalTargets(JSON.parse(localStorage.getItem("target-lab-private-targets") || "[]")); } catch { setLocalTargets([]); } try { setMeasurements(JSON.parse(localStorage.getItem("target-lab-measurements") || "[]")); } catch { setMeasurements([]); } try { const browserReviews = moderationIndex(JSON.parse(localStorage.getItem("target-lab-browser-reviews") || "[]")); setTrials((JSON.parse(localStorage.getItem("target-lab-trials") || "[]") as Trial[]).filter(row => browserReviews.get(`browser:${row.id}`)?.action !== "remove")); } catch { setTrials([]); } setMeasurementId(localStorage.getItem("target-lab-active-measurement") || ""); setShowCurves(localStorage.getItem("target-lab-show-curves") === "true"); const routeParams=new URLSearchParams(window.location.search); const routeTab=routeParams.get("tab"); if(routeTab && ["shootout","rankings","music","upload","measurements","profile","eqs"].includes(routeTab))setTab(routeTab as Tab); if(routeTab==="measurements"&&window.location.hash==="#saved-measurements")setSavedScrollRequest(value=>value+1); const routeMode=routeParams.get("mode"); if(routeMode && ["blind","bring","open"].includes(routeMode)){let storedMode="";try{storedMode=JSON.parse(localStorage.getItem("target-lab-page-state")||"{}").testMode;}catch{}if(routeMode!==storedMode)beginTestMode(routeMode as "blind"|"bring"|"open");setTab("shootout");} setRestored(true); void refresh(); }, [beginTestMode,refresh]);
   useEffect(() => { if (restored) localStorage.setItem("target-lab-page-state",JSON.stringify({tab,testMode,researchPassageRequired,openPassageRequired,researchSource:lastResearchSource,setupCollapsed,loudnessTarget,rankMode,rankType:rankType==="all"?undefined:rankType,headphoneType,pair,trialId,trialProtocol:trialId ? LEVEL_MATCHED_LISTENING_PROTOCOL : undefined,revealed,lastActiveAt:lastActivity,sessionExpired,sessionId,sessionFinished})); }, [restored,tab,testMode,researchPassageRequired,openPassageRequired,lastResearchSource,setupCollapsed,loudnessTarget,rankMode,rankType,headphoneType,pair,trialId,revealed,lastActivity,sessionExpired,sessionId,sessionFinished]);
@@ -291,8 +303,8 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
   function requireMeasurement() { if (selectedMeasurement) return true; setMessage("Select a headphone measurement before starting a test."); return false; }
   function startNewBlindTest() { if (requireMeasurement()) requestSoundCheck(beginNewBlindTest,true); }
   function beginNewBlindTest() {autoCollapseSetupRef.current=false;setSetupCollapsed(false);resetFeedback();const now=Date.now();setSessionId(crypto.randomUUID());setSessionFinished(false);lastActivityRef.current=now;lastPersistedRef.current=now;setLastActivity(now);setSessionExpired(false);setPair(null);setTrialId(null);setRevealed(false);setHeard([0,0]);setMessage("");}
-  function changeTestMode(mode: "blind" | "bring" | "open") { if(busy)return; if (!sharedAdmin && !submissionsEnabled) {setMessage("");rememberPendingStart(mode);setReviewVoteData(true);return;}if(mode===testMode){setPreviewMode(null);return;}setPreviewMode(mode);setMessage("");}
-  function startTestMode(mode: "blind" | "bring" | "open") { if(busy)return; if (!sharedAdmin && !submissionsEnabled) {setMessage("");rememberPendingStart(mode);setReviewVoteData(true);return;}if (!selectedMeasurement) {setPreviewMode(null);setMessage("Select a headphone measurement before starting a test.");window.requestAnimationFrame(()=>document.querySelector<HTMLInputElement>(".headphone-search input")?.focus());return;}requestSoundCheck(() => beginTestMode(mode),true);}
+  function changeTestMode(mode: "blind" | "bring" | "open") { if(busy)return; if (!canTest) {setMessage("");rememberPendingStart(mode);setReviewVoteData(true);return;}if(mode===testMode){setPreviewMode(null);return;}setPreviewMode(mode);setMessage("");}
+  function startTestMode(mode: "blind" | "bring" | "open") { if(busy)return; if (!canTest) {setMessage("");rememberPendingStart(mode);setReviewVoteData(true);return;}if (!selectedMeasurement) {setPreviewMode(null);setMessage("Select a headphone measurement before starting a test.");window.requestAnimationFrame(()=>document.querySelector<HTMLInputElement>(".headphone-search input")?.focus());return;}requestSoundCheck(() => beginTestMode(mode),true);}
 
   const sessionTrials=trials.filter(row=>row.mode===testMode && row.sessionId===sessionId);
   function finishBlindTest() {if(sessionTrials.length<2 || busy)return;musicPanelRef.current?.stop();setSessionFinished(true);setPair(null);setTab("shootout");setMessage("");}
@@ -352,11 +364,13 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
   useEffect(() => { if (restored && !selectedMeasurement && pair) clearCurrentPair(); }, [restored, selectedMeasurement, pair, clearCurrentPair]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- Reconcile browser restoration, selected setup and comparison validity; these guarded updates settle after the transition.
   useEffect(() => { if (restored && pair && pair.some(id => !testPool.some(target => target.id === id))) clearCurrentPair(); }, [restored, pair, testPool, clearCurrentPair]);
+  // A start clears the pair. When it lands together with a pair chosen here, only the new session shows that another is needed.
+  const localPairSession = sharedAdmin || keepLocal || !passageRequired || testMode === "open" ? sessionId : null;
   useEffect(() => {
     if (tab !== "shootout" || !restored || !selectedMeasurement || sessionExpired || sessionFinished || pair || testPool.length < 2) return;
-    if (!sharedAdmin && (!submissionsEnabled || voteDataAccepted !== true)) return;
+    if (!canTest) return;
     if (testMode === "open") { setPair([openTargets[0].id, openTargets[1].id]); return; }
-    if(sharedAdmin||!passageRequired){const first=Math.floor(Math.random()*testPool.length);const others=testPool.filter((_,index)=>index!==first);setTrialId(null);setPair([testPool[first].id,others[Math.floor(Math.random()*others.length)].id]);return;}
+    if(sharedAdmin||keepLocal||!passageRequired){const first=Math.floor(Math.random()*testPool.length);const others=testPool.filter((_,index)=>index!==first);setTrialId(null);setPair([testPool[first].id,others[Math.floor(Math.random()*others.length)].id]);return;}
     let cancelled = false;
     async function issue() {
       try {
@@ -371,7 +385,7 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
     }
     void issue();
     return () => { cancelled = true; };
-  }, [tab, restored, selectedMeasurement, testPool, pair, testMode, headphoneType, sessionExpired, sessionFinished, submissionsEnabled, voteDataAccepted,passageRequired,sharedAdmin,openTargets]);
+  }, [tab, restored, selectedMeasurement, testPool, pair, testMode, headphoneType, sessionExpired, sessionFinished, canTest, keepLocal, passageRequired,sharedAdmin,openTargets,localPairSession]);
   function nextPair() { if(sessionExpired||sessionFinished||!requireMeasurement())return;if(testMode==="open"){advancePair();return;}requestSoundCheck(advancePair); }
   function advancePair() { touchBlind(); const choices: [string,string][]=[];const pool=testPool;for(let i=0;i<pool.length;i++)for(let j=i+1;j<pool.length;j++){const ids: [string,string]=[pool[i].id,pool[j].id];if(!pair||!ids.every(id=>pair.includes(id)))choices.push(ids);}if(!choices.length && pair)choices.push(testMode === "open" ? [pair[1],pair[0]] : pair);const chosen: [string,string]=testMode!=="open" && sessionTrials.length>=1 && Math.random()<.15 ? (()=>{const id=pool[Math.floor(Math.random()*pool.length)].id;return [id,id] as [string,string];})() : choices[Math.floor(Math.random()*choices.length)];if (!chosen) return; nextComparisonFocusPending.current=true; if (testMode === "open") { applyOpenPair(chosen);return; } setPair(null);setTrialId(null);setHeard([0,0]);resetFeedback();setRevealed(false);setMessage("");musicPanelRef.current?.stop(); }
   function applyOpenPair(next: [string, string]) {setPair(next);setPickA(next[0]);setPickB(next[1]);resetFeedback();setHeard([0,0]);setRevealed(false);setMessage("");}
@@ -411,13 +425,13 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
   const passageQualified=heard[0]>=5&&heard[1]>=5&&commonHeard>=5;
   const voteHold = !sourceCurves.ready
     ? sourceCurves.error ? "Retry loading the target curves to vote." : "Loading the target curves…"
-    : passageRequired && testMode !== "open" && !sharedAdmin && !trialId ? "Preparing the next blind comparison…" : undefined;
+    : passageRequired && testMode !== "open" && !sharedAdmin && !keepLocal && !trialId ? "Preparing the next blind comparison…" : undefined;
   const voteLocked = !!voteHold || (passageRequired && !passageQualified);
   async function vote(i: number) {
-    if (!sharedAdmin && (!submissionsEnabled || voteDataAccepted !== true)) {setReviewVoteData(true);return;}
+    if (!canTest) {setReviewVoteData(true);return;}
     if (!requireMeasurement()) return;
     touchBlind();
-    if (!sourceCurves.ready || !pair || busy || revealed || sessionExpired || sessionFinished || (passageRequired && testMode !== "open" && !sharedAdmin && !trialId)) return;
+    if (!sourceCurves.ready || !pair || busy || revealed || sessionExpired || sessionFinished || (passageRequired && testMode !== "open" && !sharedAdmin && !keepLocal && !trialId)) return;
     const elapsed=musicPanelRef.current?.heard() ?? [0,0];
     if (!headphoneType) { setMessage("Choose In-Ear or Over-Ear before saving your comparison."); return; }
     if (passageRequired && (elapsed[0] < 5 || elapsed[1] < 5)) { setMessage("Listen to at least 5 seconds of A and B before choosing."); return; }
@@ -434,6 +448,7 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
     saveTrial(trial(false));
     setSelectedChoice(i);setRevealed(true);
     if(sharedAdmin){saveAdminTestRecord("comparison",trial(false));setMessage("Private test only · saved in this browser. No research or public-ranking submission was made.");return;}
+    if (keepLocal) { setMessage("Saved in this browser only. Nothing was shared."); return; }
     if (testMode === "open" && selected.some(target => target?.status !== "approved")) {
       setMessage("Private-target comparison saved only to My results in this browser. It was not submitted to owner research or public rankings.");
       return;
@@ -447,7 +462,7 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
         targetAId: pair[0], targetBId: pair[1], targetAName: selected[0]?.name ?? "", targetBName: selected[1]?.name ?? "",
         measurementId: selectedMeasurement?.id ?? null, result: i === 2 ? "tie" : i === 0 ? "a" : "b",
         intervals: context?.intervals ?? [], matchedPassageRequired:passageRequired, rankFreeListening:!passageRequired && testMode!=="open",
-        researchContext:{targetVersions:await Promise.all(selected.map(t=>t?curveVersion(t.points):null)),rig:selectedMeasurement?.rig,measurementType:selectedMeasurement?.type,measurementName:selectedMeasurement?.name,measurementDevice:selectedMeasurement?.device,eqFits,passageLevelMatch:context?.passageLevelMatch,normalizationStatus:context?.normalizationStatus,loudnessTarget:context?.loudnessTarget,recordingId:context?.recordingId,ownDownvoteSkips:context?.ownDownvoteSkips,sha256:context?.sha256,audioFormat:context?.audioFormat,sampleRate:context?.sampleRate,bitrate:context?.bitrate,duration:context?.duration},
+        researchContext:{targetVersions:await Promise.all(selected.map(t=>t?curveVersion(t.points):null)),rig:selectedMeasurement?.rig,measurementType:selectedMeasurement?.type,measurementName:selectedMeasurement?.name,measurementDevice:selectedMeasurement?.device,eqFits,passageLevelMatch:context?.passageLevelMatch,normalizationStatus:context?.normalizationStatus,loudnessTarget:context?.loudnessTarget,recordingId:context?.recordingId,ownDownvoteSkips:context?.ownDownvoteSkips,songChoice:context?.songChoice,sha256:context?.sha256,audioFormat:context?.audioFormat,sampleRate:context?.sampleRate,bitrate:context?.bitrate,duration:context?.duration},
         shareSong: context?.consent === true, songTitle: context?.songTitle, songArtist: context?.songArtist, songAlbum: context?.songAlbum, recordingId: context?.recordingId,
         voteDataNoticeVersion: VOTE_DATA_NOTICE_VERSION,
       }) });
@@ -588,16 +603,16 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
   }
   /* eslint-disable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
   useEffect(() => {
-    if (!restored || voteDataAccepted !== true || !submissionsEnabled) return;
+    if (!restored || !canTest) return;
     const pending = takePendingStart();
     if (pending) startTestMode(pending);
-  }, [restored, voteDataAccepted, submissionsEnabled]);
+  }, [restored, canTest]);
   /* eslint-enable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
   // The fetch resolves asynchronously; setState happens after the response, not synchronously in the effect.
   /* eslint-disable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
   useEffect(() => { if (tab === "upload" && voteDataAccepted === true) void loadRemovals(); }, [tab, voteDataAccepted]);
   /* eslint-enable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
-  return { acknowledgeSoundCheck, addMeasurement, allTargets, applyNotice, applyOpenPair, browseMeasurements, browseRequest, busy, cancelRemoval, changePassageRequirement, changeSection, changeTestMode, checkRate, checkSd, chooseHeadphoneType, chooseMeasurement, clearMeasurement, closeTargetEditor, closeVoteData, companionOnly, continueButton, creator, csv, curveKind, deleteMeasurement, describeOpen, description, dontShowSoundPrompt, draftPending, edgeExpanded, exportTargetId, feedbackNonce, fileName, finishBlindTest, flashApplyNotice, handleHeard, headphoneType, heard, importCatalogMeasurement, lastActivity, lastResearchSource, levelMatchPassage, listenSide, listenToPassage, listenToSide, localTargets, loudnessTarget, measurementEditId, measurementEditorOpened, measurementId, measurements, message, modePreview, musicPanelRef, musicPlaying, musicSourceReady, musicWasPlayed, name, nextPair, onComparisonShortcut, onMusicPlayback, openFeedbackId, openTargetEditor, openTargets, pair, parentTargetId, passageQualified, passageRequired, pendingSoundAction, pickA, pickB, playbackTargets, poolCountDetail, previewMode, randomizeAndCompare, randomizeDraftBoth, rankMode, rankProtocol, rankQuery, rankType, rankingsView, referenceSystem, refresh, removalRequests, removeBrowserTrial, removePrivateTarget, removedLocalTarget, requestRemoval, requireMeasurement, research, researchComparisonId, researchError, researchLoading, researchSharing, revealed, reviewVoteData, selectedChoice, selectedMeasurement, sessionExpired, sessionFinished, sessionNow, sessionSummary, sessionTrials, setAutomaticMatchVisibility, setCompanionOnly, setCreator, setCsv, setCurveKind, setDescribeOpen, setDescription, setDontShowSoundPrompt, setEdgeExpanded, setExportTargetId, setFileName, setListenSide, setLoudnessTarget, setMeasurementEditId, setMessage, setMusicSourceReady, setName, setParentTargetId, setPickA, setPickB, setPreviewMode, setRankMode, setRankProtocol, setRankQuery, setRankType, setRankingsView, setReferenceSystem, setReviewVoteData, setSoundPrompt, setSubmissionKind, setTab, setTargetVisibility, setupCollapsed, sharedAdmin, showCurves, showSavedMeasurements, soundPrompt, sourceCurves, startNewBlindTest, startTestMode, submissionKind, submissionsEnabled, submitTarget, suggestions, switchSide, tab, targetAddButtonRef, targetEditorOpen, targetNameInputRef, targetVisibility, targets, testMode, testPool, toggleCurves, toggleSetup, trialId, trials, undoPrivateTargetRemoval, updateMeasurement, upload, visibleMode, vote, voteDataAccepted, voteHold, voteLocked, withdrawTarget };
+  return { canTest, keepLocal, acknowledgeSoundCheck, addMeasurement, allTargets, applyNotice, applyOpenPair, browseMeasurements, browseRequest, busy, cancelRemoval, changePassageRequirement, changeSection, changeTestMode, checkRate, checkSd, chooseHeadphoneType, chooseMeasurement, clearMeasurement, closeTargetEditor, closeVoteData, companionOnly, continueButton, creator, csv, curveKind, deleteMeasurement, describeOpen, description, dontShowSoundPrompt, draftPending, edgeExpanded, exportTargetId, feedbackNonce, fileName, finishBlindTest, flashApplyNotice, handleHeard, headphoneType, heard, importCatalogMeasurement, lastActivity, lastResearchSource, levelMatchPassage, listenSide, listenToPassage, listenToSide, localTargets, loudnessTarget, measurementEditId, measurementEditorOpened, measurementId, measurements, message, modePreview, musicPanelRef, musicPlaying, musicSourceReady, musicWasPlayed, name, nextPair, onComparisonShortcut, onMusicPlayback, openFeedbackId, openTargetEditor, openTargets, pair, parentTargetId, passageQualified, passageRequired, pendingSoundAction, pickA, pickB, playbackTargets, poolCountDetail, previewMode, randomizeAndCompare, randomizeDraftBoth, rankMode, rankProtocol, rankQuery, rankType, rankingsView, referenceSystem, refresh, removalRequests, removeBrowserTrial, removePrivateTarget, removedLocalTarget, requestRemoval, requireMeasurement, research, researchComparisonId, researchError, researchLoading, researchSharing, revealed, reviewVoteData, selectedChoice, selectedMeasurement, sessionExpired, sessionFinished, sessionNow, sessionSummary, sessionTrials, setAutomaticMatchVisibility, setCompanionOnly, setCreator, setCsv, setCurveKind, setDescribeOpen, setDescription, setDontShowSoundPrompt, setEdgeExpanded, setExportTargetId, setFileName, setListenSide, setLoudnessTarget, setMeasurementEditId, setMessage, setMusicSourceReady, setName, setParentTargetId, setPickA, setPickB, setPreviewMode, setRankMode, setRankProtocol, setRankQuery, setRankType, setRankingsView, setReferenceSystem, setReviewVoteData, setSoundPrompt, setSubmissionKind, setTab, setTargetVisibility, setupCollapsed, sharedAdmin, showCurves, showSavedMeasurements, soundPrompt, sourceCurves, startNewBlindTest, startTestMode, submissionKind, submissionsEnabled, submitTarget, suggestions, switchSide, tab, targetAddButtonRef, targetEditorOpen, targetNameInputRef, targetVisibility, targets, testMode, testPool, toggleCurves, toggleSetup, trialId, trials, undoPrivateTargetRemoval, updateMeasurement, upload, visibleMode, vote, voteDataAccepted, voteHold, voteLocked, withdrawTarget };
 }
 
 export { type Ranked, type RankingsView, type Tab, type Target };

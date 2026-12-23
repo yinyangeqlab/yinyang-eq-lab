@@ -5,6 +5,7 @@ import { parseCurve } from "@/lib/curves";
 import { publicWriteGate } from "@/lib/public-write-gate";
 import { readRequestBytes, RequestInputError, requestInputResponse } from "@/lib/request-json";
 import { MEASUREMENT_FILE_LIMIT, encodeMeasurementChunks, measurementFileHash, type MeasurementFileRecord } from "@/lib/research-measurement-files";
+import { OVER_EAR_ONLY_RIG, isOverEarOnlyRig } from "@/lib/measurement-rig";
 import { VOTE_DATA_NOTICE_VERSION } from "@/lib/vote-data-notice";
 
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -45,6 +46,7 @@ export async function POST(request: Request) {
       contributorId, localId, type, name: field("name", 80, true), device: field("device", 120, true), rig: field("rig", 120, true),
       fit: field("fit", 120), notes: field("notes", 500), source: field("source", 500), driverType: field("driverType", 80) || null, nozzleDiameterMm,
     };
+    if (type !== "oe" && isOverEarOnlyRig(metadata.rig)) throw new RequestInputError(OVER_EAR_ONLY_RIG, 400);
     const files: MeasurementFileRecord[] = [];
     const chunks: { kind: string; chunkIndex: number; base64: string }[] = [];
     for (const [key, kind] of [["file", "single"], ["leftFile", "left"], ["rightFile", "right"]] as const) {

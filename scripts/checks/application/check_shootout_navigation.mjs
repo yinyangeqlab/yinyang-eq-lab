@@ -54,6 +54,10 @@ for (const name of ['yy-tabs', 'yy-tabbar']) {
   assert.deepEqual([...nav.matchAll(/data-tab="(\w+)"/g)].map(match => match[1]), ['home', 'listen', 'tune', 'library', 'android', 'you'], `${name}: Home and the five sections stay together`);
 }
 assert.deepEqual(current(shell('/android', '')), ['/android','/android']);
+// The Compare tab: four cards for a new listener, one click to the last comparison after that, and the cards again from inside one.
+assert.equal(siteNav.compareTabHref(null, false), '/listen'); assert.equal(siteNav.compareTabHref('open', false), '/listen?mode=open');
+assert.equal(siteNav.compareTabHref('compare', false), '/eq-compare'); assert.equal(siteNav.compareTabHref('open', true), '/listen');
+assert.equal(siteNav.lastComparison(), null, 'no storage: Compare opens the cards');
 for (const [path, search, section, page] of cases) {
   const html = shell(path, search), marked = current(html);
   assert.deepEqual(marked.filter(href => href === section).length, 2, `${path}?${search}: top tab and bottom tab both mark ${section}`);
@@ -65,11 +69,11 @@ assert.ok(!shellSource.includes('CurrentSearch') && !shellSource.includes('setSe
 assert.ok(shellSource.includes('revealCurrent(shell.current?.querySelector<HTMLElement>(".yy-subnav")'), 'the section row reveals its current page');
 const shellCss = readFileSync('site/components/app-shell.css', 'utf8');
 assert.ok(!/\.yy-subnav[^{}]*\{[^}]*flex-wrap/.test(shellCss), 'the section row never wraps onto a second line');
-has(shell('/curve-credits', ''), /<a href="\/curve-credits" aria-label="Targets &amp; Credits" aria-current="page">.*?<span class="yy-nav-short">Targets<\/span>/, 'a shortened section name keeps its full name for screen readers');
+has(shell('/community-preferences', ''), /<a href="\/community-preferences" aria-label="Community Preferences" aria-current="page">.*?<span class="yy-nav-short">Community<\/span>/, 'a shortened section name keeps its full name for screen readers');
 has(shellCss, /\.yy-tabbar a\[aria-current="page"\] \{[^}]*font-weight: 750;[^}]*box-shadow: inset 0 3px/, 'the current bottom tab has weight and a shape cue, not colour alone');
 has(shellCss, /\.yy-subnav a\[aria-current="page"\] \{[^}]*box-shadow: inset 0 0 0 1px[^}]*font-weight: 650/, 'the current section page is filled, outlined and bolder');
 
-// 2. Research pages: the Library row owns Leaderboards / Targets & Credits / Community Preferences; the header keeps
+// 2. Research pages: the Library row owns Leaderboards / Credits / Community Preferences; the header keeps
 //    the page title and themed shortcuts, with the published listening history on Leaderboards only.
 const ResearchHeader = load('site/components/research-header.tsx', { '@/lib/share-pages.mjs': { FITTER_GUIDE_PATH: '/guides/eq-fitter' } }).default;
 const React = require('react');
@@ -88,7 +92,7 @@ has(kit, /\.yy-shortcuts a \{[^}]*text-decoration: none;/); has(kit, /\.yy-short
 // 3. Leaderboard views and My Collection.
 const view = readFileSync('site/app/shootout/shootout-view.tsx', 'utf8');
 has(view, /<nav className="yy-segmented rankings-views" aria-label="Leaderboard views" ref=\{rankingsViews\}>/, 'leaderboard views use the Personal / Blind / Open treatment');
-for (const [id, label] of [['targets', 'Targets'], ['presets', 'EQ presets']])
+for (const [id, label] of [['targets', 'Targets'], ['presets', 'EQ presets'], ['music', 'Music']])
   assert.ok(view.includes(`<Link href="/shootout?tab=rankings&view=${id}" scroll={false} aria-current={rankingsView === "${id}" ? "page" : undefined}>${label}</Link>`), `view ${id} keeps its URL and current state`);
 assert.doesNotMatch(view, /href="\/shootout\?tab=rankings&view=practice"/, 'The finder challenge stays out of public leaderboard tabs');
 assert.ok(view.includes('useEffect(() => revealCurrent(rankingsViews.current), [rankingsView]);'), 'the current leaderboard view is revealed in a narrow row');
@@ -105,7 +109,7 @@ const received = [];
 const route = load('site/app/shootout/page.tsx', { 'next/navigation': { redirect: url => { throw Object.assign(Error('redirect'), { url }); } }, './shootout-view': { default: props => { received.push(props); return null; } } });
 async function open(query) { const element = await route.default({ searchParams: Promise.resolve(query) }); element.type(element.props); const initial = received.at(-1)?.initial; return initial && JSON.parse(JSON.stringify(initial)); }
 for (const [query, tab, rankingsView] of [
-  [{ tab: 'rankings' }, 'rankings', 'targets'], [{ tab: 'rankings', view: 'presets' }, 'rankings', 'presets'], [{ tab: 'rankings', view: 'practice' }, 'rankings', 'targets'],
+  [{ tab: 'rankings' }, 'rankings', 'targets'], [{ tab: 'rankings', view: 'presets' }, 'rankings', 'presets'], [{ tab: 'rankings', view: 'music' }, 'rankings', 'music'], [{ tab: 'rankings', view: 'practice' }, 'rankings', 'targets'],
   [{ tab: 'rankings', view: 'bogus' }, 'rankings', 'targets'], [{ tab: ['rankings', 'eqs'] }, 'rankings', 'targets'],
   [{ tab: 'profile' }, 'profile', 'targets'], [{ tab: 'measurements' }, 'measurements', 'targets'], [{ tab: 'upload' }, 'upload', 'targets'], [{ tab: 'eqs' }, 'eqs', 'targets'], [{ tab: 'music' }, 'music', 'targets'],
 ]) assert.deepEqual(await open(query), { tab, rankingsView }, JSON.stringify(query));

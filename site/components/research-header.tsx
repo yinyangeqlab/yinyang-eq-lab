@@ -1,5 +1,5 @@
 // Full-document links retain access checks and listening-page beforeunload guards.
-// The Library section navigation in the site shell links Leaderboards, Targets & Credits and Community Preferences,
+// The Library section navigation in the site shell links Leaderboards, Credits and Community Preferences,
 // so this header only names the page and offers its secondary shortcuts.
 import { FITTER_GUIDE_PATH } from "@/lib/share-pages.mjs";
 import "@/components/kit/kit.css";
@@ -7,8 +7,8 @@ import "./research-header.css";
 
 export type ResearchSection = "rankings" | "targets" | "community";
 const sections = [
-  { id: "rankings", title: "Public EQ Leaderboards", description: "Explore preferences from blind listening comparisons." },
-  { id: "targets", title: "Targets & Credits", description: "Find the sources and creators behind the headphone targets." },
+  { id: "rankings", title: "Leaderboards", description: "Explore preferences from blind listening comparisons and song ratings." },
+  { id: "targets", title: "Credits", description: "The people, sources and licenses behind the target curves, music and cover images." },
   { id: "community", title: "Community Preferences", description: "Take part in the optional listening research pilot." },
 ] as const;
 

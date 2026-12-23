@@ -187,7 +187,7 @@ async function benchmarkMotif() {
     <text x="${left}" y="61" fill="${MUTED}" font-size="14">${bands} bands · median RMS to 10 kHz · ${snapshot.fixtureCount} pairs</text>
     ${rows.map((row, index) => {
       const y = 94 + index * 42, first = index === 0, color = first ? TEXT : MUTED, weight = first ? 700 : 400;
-      const name = first ? "YinYang All-Band Fit" : row.fitter;
+      const name = first ? "YinYang All-Band Fit" : row.fitter === "YinYang PEQdB Unsmoothed" ? "YinYang-tuned PEQdB" : row.fitter;
       return `<text x="${left}" y="${y}" fill="${color}" font-size="16" font-weight="${weight}">${esc(name)}</text>
         <text x="${right}" y="${y}" text-anchor="end" fill="${color}" font-size="16" font-weight="${weight}">${score(row).toFixed(3)} dB</text>
         <rect x="${left}" y="${y + 9}" width="${(right - left) * score(row) / longest}" height="8" rx="4" fill="${first ? ACCENT : "#566677"}"/>`;
@@ -341,8 +341,8 @@ const headlines = {
     "Browse by cover. Loop a passage. Listen with your EQ."
   ],
   "curve-credits": [
-    "Targets & Credits",
-    "Meet the creators behind the curves."
+    "Credits",
+    "Meet the creators behind the curves and music."
   ],
   "privacy": [
     "Privacy Notice",
@@ -434,7 +434,7 @@ const reviewRows = {
   "glossary-guides": ["EQ Glossary","Gain  ·  Level in dB","Q  ·  Filter width","Hz  ·  Frequency"],
   "audio-facts": ["Audio Fact Checks","Headphones & targets","Digital audio","Loudness & listening"],
   "listening-methodology": ["Listening tests","Match the target","Compare A and B","Review the votes"],
-  "curve-credits": ["Target curves","Creator","Measurement source","Reuse notes"],
+  "curve-credits": ["Credits","Target curves","Music","Cover images"],
   shortcuts: ["Playback Keys","Space     Play or pause","A / B       Switch sound","← / →      Seek"],
   journal: ["Listening Journal","Listening notes","Comparisons","Equipment"],
   about: ["YinYang EQ","Listen blind","Create an EQ","Measure your IEMs"],

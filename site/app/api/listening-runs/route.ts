@@ -75,6 +75,8 @@ export async function POST(request: Request) {
     for (const key of ["sampleRate","bitrate","duration"]) if(typeof context[key]==="number" && Number.isFinite(context[key]) && Number(context[key])>=0) cleanContext[key]=context[key];
     // How many Listening Pool songs this listener's own downvotes took out of their song list (a count, not which songs).
     if (Number.isInteger(context.ownDownvoteSkips) && Number(context.ownDownvoteSkips) >= 0 && Number(context.ownDownvoteSkips) <= 10000) cleanContext.ownDownvoteSkips = context.ownDownvoteSkips;
+    // Whether the listener picked this song or it was chosen at random. Says nothing about which song, so it is kept without song details.
+    if (context.songChoice === "picked" || context.songChoice === "random") cleanContext.songChoice = context.songChoice;
     if (!shareSong) for (const key of ["recordingId","sha256","audioFormat","sampleRate","bitrate","duration"]) delete cleanContext[key];
     const fitRecords = (() => { try { return cleanFitMetadata(context.eqFits); } catch { return null; } })();
     if (!fitRecords) return reject("invalid_fitter_provenance", 400, "Both sides need valid matching EQ fitter provenance.");

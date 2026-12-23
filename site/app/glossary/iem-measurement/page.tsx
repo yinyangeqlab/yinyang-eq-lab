@@ -234,7 +234,7 @@ export default function IemMeasurementGuidePage() {
             <g fill="currentColor" fontSize="13">
               <text x="46" y="15">Left</text><text x="156" y="15">Right</text>
               <text x="6" y="43">+</text><text x="6" y="83">0</text><text x="6" y="122">−</text>
-              <text x="285" y="139">Time →</text>
+              <text x="285" y="139">Time</text>
             </g>
             <g fill="none" stroke="currentColor">
               <path d="M21 30V126 M21 78H350" opacity=".4" />

@@ -1,0 +1,41 @@
+/* The four comparisons (listen-chooser.tsx): two by two, or one column with small pictures on phones. */
+.yy-modes {
+  /* The drawings are the homepage's; there they wait for the list to scroll into view, here they are in view. */
+  --tool-play-state: running;
+  box-sizing: border-box; min-height: calc(100dvh - var(--site-header-block-size, 56px) - var(--yy-tabbar, 0px));
+  padding: clamp(var(--yy-space-4), 4dvh, var(--yy-space-8)) clamp(var(--yy-space-3), 3vw, var(--yy-space-8)) var(--yy-space-8);
+  color: var(--yy-text); font: 400 var(--yy-text-md) / 1.4 var(--yy-font);
+  background:
+    radial-gradient(60rem 30rem at 0% 30%, var(--yy-a-soft), transparent 70%),
+    radial-gradient(60rem 30rem at 100% 30%, var(--yy-b-soft), transparent 70%),
+    var(--yy-bg);
+}
+.yy-modes > * { width: 100%; max-width: 64rem; margin-inline: auto; }
+.yy-modes header { margin-bottom: var(--yy-space-4); }
+.yy-modes h1 { margin: 0 0 var(--yy-space-1); font: 700 var(--yy-text-xl) / 1.2 var(--yy-font); letter-spacing: 0; color: var(--yy-text); }
+.yy-modes header p { max-width: 65ch; margin: 0; color: var(--yy-text-dim); text-wrap: pretty; }
+.yy-modes ul { container-type: inline-size; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--yy-space-3); padding: 0; list-style: none; }
+.yy-modes li { display: grid; min-width: 0; }
+.yy-modes .yy-mode { display: grid; grid-template-rows: auto 1fr; min-width: 0; overflow: hidden; border: 1px solid var(--yy-line); border-radius: var(--yy-radius-md); background: var(--yy-glass); color: inherit; text-decoration: none; }
+.yy-modes .yy-mode:hover { border-color: var(--yy-line-strong); background: var(--yy-glass-strong); }
+.yy-modes .yy-mode:focus-visible { outline: none; box-shadow: var(--yy-focus); }
+/* The drawings use fixed night colors, so they sit on a dark ground in every theme. */
+.yy-mode-art { display: grid; place-items: center; min-width: 0; padding: var(--yy-space-3); background: #0b161a; }
+.yy-mode-art svg { display: block; width: 100%; height: clamp(110px, 19dvh, 180px); }
+.yy-mode-copy { display: flex; flex-direction: column; gap: var(--yy-space-1); min-width: 0; padding: var(--yy-space-3) var(--yy-space-4) var(--yy-space-4); }
+.yy-mode-copy strong { font-size: var(--yy-text-lg); font-weight: 700; line-height: 1.2; }
+.yy-mode-copy > span { text-wrap: pretty; }
+.yy-mode-copy small { margin-top: auto; padding-top: var(--yy-space-1); color: var(--yy-text-dim); font-size: var(--yy-text-sm); text-wrap: pretty; }
+.yy-mode-copy b { font-weight: 600; color: var(--yy-text); }
+[data-site-theme="mono"] .yy-mode-art { filter: grayscale(1); }
+@media (max-width: 600px) {
+  .yy-modes ul { grid-template-columns: minmax(0, 1fr); gap: var(--yy-space-2); }
+  .yy-modes .yy-mode { grid-template: auto / 7.25rem minmax(0, 1fr); }
+  .yy-mode-art { padding: var(--yy-space-2); }
+  .yy-mode-art svg { height: auto; aspect-ratio: 160 / 100; }
+  .yy-mode-copy { padding: var(--yy-space-2) var(--yy-space-3) var(--yy-space-3); font-size: var(--yy-text-sm); }
+  .yy-mode-copy strong { font-size: var(--yy-text-md); }
+  .yy-mode-copy small { font-size: var(--yy-text-xs); }
+}
+/* Large text on a small phone: the picture moves above the words. */
+@container (max-width: 18rem) { .yy-modes .yy-mode { grid-template-columns: minmax(0, 1fr); } }

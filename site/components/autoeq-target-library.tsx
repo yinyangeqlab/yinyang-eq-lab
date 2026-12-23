@@ -62,7 +62,7 @@ export default function AutoEqTargetLibrary() {
         {entry.kind === "conversion" && <p>This file describes a difference between rigs or references. It does not load as a standalone listening target.</p>}
         {entry.columns && <p>The pickers show all seven columns with the label “combined table”.</p>}
         {entry.file === "oratory1990 in-ear.csv" && <p>AutoEq’s approximation. See <a href="https://usound.com/how-headphones-should-sound/">USound’s original reference</a>.</p>}
-        <div className="credits-source-links"><a href={autoEqSourceUrl(entry)}>Original CSV on GitHub ↗</a>{(entry.builtInId || entry.shared?.[0] && !entry.columns) && <a href={`/preference-tuning?target=${entry.builtInId ?? entry.shared?.[0].id}`}>Open in Tuning →</a>}</div>
+        <div className="credits-source-links"><a href={autoEqSourceUrl(entry)}>Original CSV on GitHub</a>{(entry.builtInId || entry.shared?.[0] && !entry.columns) && <a href={`/preference-tuning?target=${entry.builtInId ?? entry.shared?.[0].id}`}>Open in Tuning</a>}</div>
       </div>
     </details>)}</div>
   </section>;

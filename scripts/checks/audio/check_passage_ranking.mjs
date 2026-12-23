@@ -16,7 +16,7 @@ const deps={'drizzle-orm':{eq:(field,value)=>[field,value]},'@/lib/request-json'
 function load(file){const fixtureModule={exports:{}};vm.runInNewContext(ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{module:fixtureModule,exports:fixtureModule.exports,require:name=>{if(name==="@/lib/fitter-settings")return fitters;if(!(name in deps))throw Error('Unexpected dependency '+name);return deps[name];},Response,URL});return fixtureModule.exports;}
 deps['@/lib/admin-contributions']=load('site/lib/admin-contributions.ts');
 deps['@/lib/autoeq-target-sources']={autoEqRankingTargets:[]};
-deps['@/lib/target-labels']={oratoryInEarId:'oratory-fixture',oratoryInEarLabel:'oratory1990 in-ear (aka USOUND1v1 approximation)'};
+deps['@/lib/target-labels']=load('site/lib/target-labels.ts');
 deps['@/lib/ranking-evidence']=load('site/lib/ranking-evidence.ts');
 const route=load('site/app/api/research/route.ts');
 const interval=(side,start,end)=>({side,start,end,rate:1});
@@ -147,6 +147,15 @@ const credits=(await deps['@/lib/ranking-evidence'].rankingEvidence()).targets;
 assert.equal(credits.find(t=>t.id==='a').submittedBy,'PublicOwl');
 assert.equal(credits.find(t=>t.id==='a').creator,'QA');
 assert.equal(credits.find(t=>t.id==='b').submittedBy,undefined);
+owners=[];
+// The curve once called rev. 2 is now Preference Target II. The curve it replaced is neither offered nor ranked, and its votes go to no one.
+const {replacedTargetId}=deps['@/lib/target-labels'],currentTargetId='fefbaa8f-563f-4c1b-ace9-74b299afa2fe';
+targets.push({id:replacedTargetId,name:'YinYang EQ Preference Target II',creator:'QA',status:'approved'},{id:currentTargetId,name:'YinYang EQ Preference Target II (rev. 2)',creator:'QA',status:'approved'});
+votes=[row('old-curve',pair(35,43),{winnerId:replacedTargetId}),row('new-curve',pair(35,43),{winnerId:currentTargetId})];
+const renamed=await deps['@/lib/ranking-evidence'].rankingEvidence();
+assert.deepEqual([...renamed.targets.map(t=>t.name)],['Alpha','Beta','YinYang EQ Preference Target II'],'one Target II is offered');
+assert.deepEqual([...renamed.allFitterVotes.map(v=>v.id)],['new-curve'],'votes for the replaced curve count for no target');
+votes=[];targets.length=2;
 mkdirSync('artifacts/passage-ranking',{recursive:true});
 writeFileSync('artifacts/passage-ranking/results.json',JSON.stringify({checks,browserFixtureChecked,browserPlayback,sameFileAcrossPeopleRequiresSameExcerpt:false},null,2));
 console.log(`${checks} self-contained ranking assertions passed; optional browser fixture ${browserFixtureChecked?'checked':'not requested'}.`);

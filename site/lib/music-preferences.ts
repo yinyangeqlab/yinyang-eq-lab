@@ -55,6 +55,18 @@ export function rememberedMusicChoices(): Record<string, MusicChoice> {
   } catch { return {}; }
 }
 
+/** Sent when a vote is saved in this browser only, so the other players and pickers on the page show it. */
+export const SONG_VOTES_CHANGED = "yinyang-song-votes-changed";
+/** The listener's own votes. A shared account's votes come from the server; everyone else's are kept in this browser. */
+export function ownSongVotes(account: Record<string, MusicChoice> | undefined, shared: boolean): Record<string, MusicChoice> {
+  if (shared) return account ?? {};
+  try { if (localStorage.getItem("target-lab-music-shortlist-v1") === null) return { ...account }; } catch { return { ...account }; }
+  return rememberedMusicChoices();
+}
+export function rememberSongVotes(votes: Record<string, MusicChoice>): boolean {
+  try { localStorage.setItem("target-lab-music-shortlist-v1", JSON.stringify(votes)); return true; } catch { return false; }
+}
+
 // Each cycle visits every song family once, choosing a version uniformly.
 // Community ratings and review flags never change eligibility or selection probability. A listener's own
 // downvotes are taken out before this runs (withoutOwnDownvotes), for that listener only.

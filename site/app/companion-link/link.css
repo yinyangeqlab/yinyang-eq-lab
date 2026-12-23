@@ -2,7 +2,6 @@
 .companion-approval h1 {font:700 var(--yy-text-xl)/1.1 var(--yy-font);letter-spacing:0;margin:var(--yy-space-3) 0}
 .companion-approval a {color:var(--yy-accent);text-underline-offset:3px}
 .companion-approval>a:first-child {display:inline-flex;align-items:center;min-height:32px;color:var(--yy-text-dim);font-size:var(--yy-text-sm);text-decoration:none}
-.companion-approval>a:first-child::before {content:"‹";margin-right:var(--yy-space-1)}
 .companion-approval p {margin:.7rem 0}
 .companion-approval .approval-code {font:600 clamp(2rem,9vw,3rem)/1.2 ui-monospace,monospace;letter-spacing:.06em;margin:1.3rem 0 .25rem;white-space:nowrap}
 .companion-approval .approval-expiry,.companion-approval small {font-size:.85rem}

@@ -7,18 +7,29 @@ export type SiteTabId = "listen" | "tune" | "library" | "android" | "you";
 export type SiteNavItem = { label: string; href: string; hint?: string };
 export type SiteTab = { id: SiteTabId; label: string; href: string; items: readonly SiteNavItem[] };
 
-/** The Listen screen's one switch: three listening tests, then Compare EQs, which has its own private page. */
+/** The Listen screen's one switch: three listening tests, then Compare EQs, which has its own private page.
+    "about" is the line under the switch that says what the chosen one is for (owner, December 23, 2026). */
 export const LISTEN_MODES = [
-  { id: "personal", label: "Personal", hint: "Rank sounds for your own ears" },
-  { id: "blind", label: "Blind", hint: "Names hidden; votes count" },
-  { id: "open", label: "Open", hint: "Names shown; pick any two" },
-  { id: "compare", label: "A/B EQs", hint: "Any two EQ presets, blind or named" },
+  { id: "personal", label: "Personal", hint: "Rank sounds for your own ears", about: "Hear sounds two at a time, names hidden, to find the one you like best." },
+  { id: "blind", label: "Blind", hint: "Names hidden; votes count", about: "Choose between two targets without knowing their names. Votes can count toward the community ranking." },
+  { id: "open", label: "Open", hint: "Names shown; pick any two", about: "Pick any two targets by name and switch between them. Never affects the community ranking." },
+  { id: "compare", label: "A/B EQs", hint: "Any two EQ presets, blind or named", about: "Load any two EQ presets and compare them, by name or blind. Votes stay on this page." },
 ] as const;
 export type ListenMode = typeof LISTEN_MODES[number]["id"];
 /** The modes the /listen page runs itself. */
 export type ListenTest = Exclude<ListenMode, "compare">;
 export const listenHref = (mode: ListenMode) => mode === "compare" ? BLIND_EQ_COMPARE_PATH : `/listen?mode=${mode}`;
-/** The test a /listen address asks for. Personal is the default, as it was on the old chooser page. */
+const LAST_COMPARISON = "yy-compare-last";
+/** The comparison this browser used last, so the Compare tab opens it in one click. It stays in this browser. */
+export function lastComparison(): ListenMode | null {
+  try { const saved = localStorage.getItem(LAST_COMPARISON); return LISTEN_MODES.find(mode => mode.id === saved)?.id ?? null; } catch { return null; }
+}
+export function rememberComparison(mode: ListenMode) {
+  try { localStorage.setItem(LAST_COMPARISON, mode); } catch { /* storage blocked: Compare keeps opening the four cards */ }
+}
+/** Where the Compare tab goes: the last comparison used, or the four cards for a new listener and from inside a comparison. */
+export const compareTabHref = (last: ListenMode | null, inCompare: boolean) => last && !inCompare ? listenHref(last) : "/listen";
+/** The test a /listen address asks for. Personal is the default for a name it does not know; no name at all shows the four cards. */
 export function listenModeFor(value: string | null | undefined): ListenTest {
   return value === "blind" || value === "bring" ? "blind" : value === "open" ? "open" : "personal";
 }
@@ -34,7 +45,7 @@ export const SITE_TABS: readonly SiteTab[] = [
   { id: "library", label: "Library", href: "/music-library", items: [
     { label: "Music Library", href: "/music-library" },
     { label: "Leaderboards", href: "/shootout?tab=rankings" },
-    { label: "Targets & Credits", href: "/curve-credits" },
+    { label: "Credits", href: "/curve-credits" },
     { label: "Community Preferences", href: "/community-preferences" },
     { label: "Glossary & Guides", href: "/glossary" },
     { label: "Wallpapers", href: "/wallpapers" },

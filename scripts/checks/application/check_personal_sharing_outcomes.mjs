@@ -43,7 +43,7 @@ const statusSource = fs.readFileSync('site/components/personal-sharing-status.ts
 const ast = ts.createSourceFile('status.tsx', statusSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX); let loadCode;
 (function visit(node) { if (ts.isVariableDeclaration(node) && node.name.getText(ast) === 'load') loadCode = node.initializer.arguments[0].getText(ast); ts.forEachChild(node, visit); })(ast);
 assert.ok(loadCode, 'permission loader found');
-const sandbox = { version: { current: 0 }, requests: [], research: [], community: [], Error, Promise, personalSharingLabel: () => 'label' };
+const sandbox = { sharingDeclined: () => sandbox.declined === true, version: { current: 0 }, requests: [], research: [], community: [], Error, Promise, personalSharingLabel: () => 'label' };
 sandbox.fetch = url => new Promise(resolve => sandbox.requests.push({ url, resolve }));
 sandbox.onResearchChange = value => sandbox.research.push(value); sandbox.onCommunityChange = value => sandbox.community.push(value);
 for (const key of ['Status', 'Error']) sandbox['set' + key] = () => {};
@@ -56,6 +56,10 @@ assert.deepEqual([...summary(sandbox.research.at(-1), sandbox.community.at(-1)).
 pending = sandbox.load(); sandbox.requests[2].resolve(json({ enabled: true, token: 'r' })); sandbox.requests[3].resolve(json({ error: 'Unavailable' }, false)); await pending;
 assert.equal(summary(sandbox.research.at(-1), sandbox.community.at(-1)).kind, 'unavailable', 'a failed lookup fails closed');
 assert.deepEqual(targetsFor(sandbox.research.at(-1), sandbox.community.at(-1), versions), [], 'nothing is sent after a failed lookup');
+sandbox.declined = true; { const from = sandbox.requests.length; pending = sandbox.load(); sandbox.requests[from].resolve(json({ error: 'Unavailable' }, false)); sandbox.requests[from + 1].resolve(json({ error: 'Unavailable' }, false)); await pending; } sandbox.declined = false;
+assert.equal(sandbox.research.at(-1).state, 'ready', 'a failed lookup does not hold up someone who chose not to share');
+assert.equal(sandbox.research.at(-1).testOnly, false, 'their test can start');
+assert.deepEqual(targetsFor(sandbox.research.at(-1), sandbox.community.at(-1), versions), [], 'and still sends nothing');
 
 // 3. Eligible destinations follow each permission; test accounts send nothing.
 const ids = targets => targets.map(target => target.destination);

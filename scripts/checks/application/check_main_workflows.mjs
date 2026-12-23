@@ -41,7 +41,7 @@ function mount(path,{globals={},imports={},audio,props={},queueFunctional=false}
  const storage=new Map();
  const window={location:{search:'',reload(){globals.onReload?.();}},addEventListener(n,fn){if(!events.has(n))events.set(n,new Set());events.get(n).add(fn);},removeEventListener(n,fn){events.get(n)?.delete(fn);},dispatchEvent(event){for(const fn of events.get(event.type)||[])fn(event);},setInterval(fn,delay){timers.push({fn,delay});return timers.length;},clearInterval(){},setTimeout(){return 0;},clearTimeout(){}};
  const TestEvent = class { constructor(type, init = {}) { this.type = type; this.detail = init.detail; } };
- const env={performance:{timeOrigin:0,now:()=>(globals.Date||Date).now()},Event:TestEvent,CustomEvent:TestEvent,document:{querySelector:()=>null,addEventListener:(n,fn)=>window.addEventListener(n,fn),removeEventListener:(n,fn)=>window.removeEventListener(n,fn)},console,Error,URL,Blob,AbortController,Date,JSON,URLSearchParams,queueMicrotask,setTimeout(){},clearTimeout(){},clearInterval(){},window,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},...globals};
+ const env={performance:{timeOrigin:0,now:()=>(globals.Date||Date).now()},Event:TestEvent,CustomEvent:TestEvent,document:{querySelector:()=>null,addEventListener:(n,fn)=>window.addEventListener(n,fn),removeEventListener:(n,fn)=>window.removeEventListener(n,fn)},console,Error,URL,Blob,AbortController,TextEncoder:globalThis.TextEncoder,Date,JSON,URLSearchParams,queueMicrotask,setTimeout(){},clearTimeout(){},clearInterval(){},window,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},...globals};
  const cache=new Map();
  function load(file){if(cache.has(file))return cache.get(file);const mod={exports:{}};cache.set(file,mod.exports);const req=id=>{
   if(id==='react')return React;if(id==='react/jsx-runtime')return{jsx,jsxs:jsx,Fragment:'fragment'};if(id in imports)return imports[id];if(id.endsWith('.css'))return{};
@@ -52,8 +52,9 @@ function mount(path,{globals={},imports={},audio,props={},queueFunctional=false}
   if(id==='@/components/playback-transport')return load('site/components/playback-transport.tsx');
   if(id==='@/components/admin-table')return load('site/components/admin-table.tsx');
   if(id==='@/components/use-activity-history')return load('site/components/use-activity-history.ts');
+  if(id==='@/components/use-song-votes')return load('site/components/use-song-votes.tsx');
   if(id==='@/components/site-help-actions')return{useSiteHelpActions:()=>null};
-  if(id.startsWith('@/components/')||id==='next/link')return{default:id,useInvitesEnabled:()=>false,useConsentPrompt:()=>({ask:async fn=>fn(),prompt:null})};
+  if(id.startsWith('@/components/')||id==='next/link')return{default:id,useInvitesEnabled:()=>false,useConsentPrompt:()=>({ask:async fn=>fn(true),prompt:null})};
   if(id==='lucide-react')return new Proxy({},{get:(_,k)=>String(k)});
   if(id.startsWith('@/data/music-artwork/')&&id.endsWith('.webp?url&no-inline'))return '/fixture/'+id.split('/').at(-1).split('?')[0];
   if(id.startsWith('@/data/')&&id.endsWith('.json'))return {default:require('../../../site/'+id.slice(2))};
@@ -268,7 +269,7 @@ function tuning({blocked=false,queueFunctional=false}={}){
  const h=tuning();await flush();h.render();h.choose('old.wav');h.choose('new.wav');h.jobs[1].resolve({id:'new'});await flush();h.render();h.jobs[0].resolve({id:'old'});await flush();h.render();check(h.wave().analysis.id==='new','Late waveform cannot replace the current local track');
  h.find(n=>n.type==='audio').props.onLoadedMetadata();h.render();check(h.wave().duration===45,'Metadata supplies duration');h.choose('third.wav');check(h.wave().duration===0,'Selecting another file clears the previous duration');
  h.jobs[2].reject(Error('bad format'));await flush();h.render();check(h.wave().placeholder.startsWith('No waveform for this track'),'A song whose waveform cannot be read says so where the waveform would be');
- h.choose('fourth.wav');h.find(n=>n.props?.className==='pt-strip-search').props.children.props.onSelect(0);h.render();h.jobs[3].reject(Error('stale'));await flush();h.render();check(!h.wave().placeholder.startsWith('No waveform'),'Old local failure cannot replace a curated-track status');
+ h.choose('fourth.wav');h.find(n=>typeof n.props?.onLibrary==='function').props.onLibrary(0);h.render();h.jobs[3].reject(Error('stale'));await flush();h.render();check(!h.wave().placeholder.startsWith('No waveform'),'Old local failure cannot replace a curated-track status');
  check(!h.requests.length && h.jobs.length===4 && h.wave().analysis.id==='/synthetic.wav' && h.wave().sourceUrl==='/synthetic.wav','Curated waveform uses the catalog without a duplicate song download or decode');
  h.choose('fifth.wav');await flush();h.render();check(h.jobs.length===5,'Local waveform decoding resumes after a curated song');
  h.jobs[4].resolve({id:'latest'});await flush();h.render();h.find(n=>['Play music','Pause music'].includes(n.props?.['aria-label'])).props.onClick();await flush();h.render();h.find(n=>['Play music','Pause music'].includes(n.props?.['aria-label'])).props.onClick();h.render();h.play.resolve();await flush();h.render();check(h.find(n=>['Play music','Pause music'].includes(n.props?.['aria-label'])).props['aria-label']==='Play music','Pending Play completion cannot undo Pause');h.unmount();
@@ -296,8 +297,7 @@ function tuning({blocked=false,queueFunctional=false}={}){
  const h=mount('site/app/music-library/page.tsx',{imports:{'next/navigation':{useSearchParams:()=>new URLSearchParams()},'@/lib/music-catalog':{musicCandidates:[{url:'synthetic',title:'Synthetic',artist:'Fixture',genre:'Test',focus:'Test',fileUrl:'/synthetic.wav',duration:10,license:'https://creativecommons.org/licenses/by/4.0/'}]}},globals:{localStorage:{getItem(){throw Error('blocked');},setItem(){throw Error('blocked');}},fetch:async(url,options)=>{if(options?.method==='POST'){calls++;mine.synthetic=JSON.parse(options.body).choice;}return{ok:true,json:async()=>snapshot()};}}});
  await flush();h.render();check(!text(h.tree).includes('blocked'),'Account votes load even when the optional browser cache cannot be read');check(!text(h.tree).includes('Listening pool')&&!all(h.tree,n=>n.type==='audio').length,'The library uses one Jukebox without the duplicate pool players');
  const jukebox=h.find(n=>typeof n.props?.recordingDetails==='function');
- const votes=jukebox.props.rating({url:'synthetic'});
- all(votes,node=>node.props?.['aria-label']==='Upvote')[0].props.onClick();await flush();h.render();check(calls===1&&mine.synthetic==='keep','Vote reaches the synthetic server once');check(!text(h.tree).includes('blocked')&&!text(h.tree).includes('Could not save'),'Cache denial cannot report a successful server vote as failed');h.unmount();
+ await jukebox.props.songVotes.rate('synthetic','keep');await flush();h.render();check(calls===1&&mine.synthetic==='keep','Vote reaches the synthetic server once');check(!text(h.tree).includes('blocked')&&!text(h.tree).includes('Could not save'),'Cache denial cannot report a successful server vote as failed');h.unmount();
 }
 {
  const reads=[];

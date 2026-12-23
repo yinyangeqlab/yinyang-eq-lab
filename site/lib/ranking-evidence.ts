@@ -1,4 +1,4 @@
-import { oratoryInEarId, oratoryInEarLabel } from "@/lib/target-labels";
+import { replacedTargetId, targetDisplayName } from "@/lib/target-labels";
 import { autoEqRankingTargets } from "@/lib/autoeq-target-sources";
 import { cleanFitMetadata, fitterCohort, isJointCohort, isJointFitPair, MAIN_FITTER_COHORT } from "@/lib/fitter-settings";
 import { isTestSubject } from "@/lib/admin-contributions";
@@ -13,7 +13,7 @@ import { isRankedPassageProtocol, LEVEL_MATCHED_LISTENING_PROTOCOL, FREE_LISTENI
 export async function rankingEvidence() {
  const db=getDb();
  const [storedTargets,allVotes,runs,owners]=await Promise.all([db.select().from(targets),db.select().from(votes),db.select().from(listeningRuns),db.select().from(submissionOwners)]);
- const allTargets=[...storedTargets.map(row => row.id === oratoryInEarId ? { ...row, name: oratoryInEarLabel } : row), ...autoEqRankingTargets];
+ const allTargets=[...storedTargets.map(row => ({ ...row, name: targetDisplayName(row.id, row.name) })), ...autoEqRankingTargets];
  const active=await activeSubmissions();
  const ownership=new Map(owners.map(o=>[`${o.recordKind}:${o.recordId}`,o.subjectId]));
  const credits = new Map<string,string>();
@@ -22,7 +22,7 @@ export async function rankingEvidence() {
    for(const person of people)if(person.username)credits.set(person.subject,person.username);
  }
  const official=(kind:string,id:string)=>!isTestSubject(ownership.get(`${kind}:${id}`)||"");
- const approved=new Set(allTargets.filter(t=>t.status==="approved"&&official("target",t.id)).map(t=>t.id));
+ const approved=new Set(allTargets.filter(t=>t.status==="approved"&&t.id!==replacedTargetId&&official("target",t.id)).map(t=>t.id));
  const participant=(kind:string,id:string,browser:string)=>{const owner=ownership.get(`${kind}:${id}`);return owner?`account:${owner}`:`browser:${browser}`;};
  const validPair = (mode: string, a: string, b: string) =>
    (mode === "blind" || mode === "bring") && a !== b && approved.has(a) && approved.has(b);

@@ -85,8 +85,6 @@
 .ear-setup { padding: 8px 10px; border: 1px solid var(--workbench-line); border-radius: 8px; }
 .ear-setup summary { cursor: pointer; overflow-wrap: anywhere; }
 .ear-music { display: grid; gap: 8px; min-width: 0; }
-.ear-music-search, .ear-file { display: grid; gap: 6px; min-width: 0; }
-.ear-music-search > span { font-size: 13px; }
 .ear-music input[type=file] { width: 100%; }
 .ear-signal { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; font-size: 12px; color: var(--workbench-teal-ink); }
 .ear-signal meter { width: 100px; height: 12px; accent-color: var(--workbench-teal); }

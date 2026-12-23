@@ -177,7 +177,7 @@ export const helpTopics: readonly HelpTopic[] = [
   {
     id: "sharing", title: "See or change data and sharing choices", href: data, targets: ["#data-sharing", "a[href='/participation?review=1&return_to=/my-data']"],
     terms: "turn off research sharing; consent settings; privacy permissions; review data choices; opt out; stop sharing personal choices; disable activity tracking; stop activity monitoring; music metadata sharing; what data is collected; stop collecting information about my usage; is it private; view sharing settings; stop consenting",
-    steps: ["In My Data, see your saved choices under Data Choices. Use Review data choices to change comparison participation, optional monitoring, music details, Personal research sharing or private Sync.", "You can turn off optional Personal research sharing and keep listening. Withdrawing from comparison-data participation closes listening access. To remove past submissions, use Your submitted data."],
+    steps: ["In My Data, see your saved choices under Data Choices. Use Review data choices to change comparison participation, optional monitoring, music details, Personal research sharing or private Sync.", "You can turn off optional Personal research sharing and keep listening. Turning off comparison sharing keeps every listening tool available, and new results stay in this browser. To remove past submissions, use Your submitted data."],
   },
   {
     id: "personal-privacy", title: "Where do Personal Tournament choices go?", href: data, targets: ["#data-sharing", "a[href='/participation?review=1&return_to=/my-data']"],
@@ -252,7 +252,7 @@ export const helpTopics: readonly HelpTopic[] = [
   {
     id: "sign-in", title: "Get help with listening access", href: "/listen", targets: ["#welcome-modes-title"],
     terms: "cant sign in; invitation expired; where do i sign in; listening access denied; cant access the music; participation required; why cant i enter; log in; need invitation; help with access",
-    steps: ["Open Compare, choose your mode and follow the access prompt if one appears. When invitations are enabled, use the official sign-in form with the invitation issued by the site owner. If it expired, contact the owner privately.", "If listening access asks you to review your data choices, use Review data choices in My Data. The help panel only explains where to go."],
+    steps: ["Open Compare, choose your mode and follow the access prompt if one appears. When invitations are enabled, use the official sign-in form with the invitation issued by the site owner. If it expired, contact the owner privately.", "We ask once whether to share your results. Both answers let you listen, and you can change yours in My Data. The help panel only explains where to go."],
   },
   {
     id: "rankings", title: "See research rankings and what counts", href: "/shootout?tab=rankings", targets: [".rankings-views"],

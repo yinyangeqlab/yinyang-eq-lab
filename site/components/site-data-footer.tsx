@@ -57,7 +57,7 @@ export default function SiteDataFooter({ pathname }: { pathname?: string | null 
         <div>
           <strong>Credits &amp; Licensing</strong>
           <a href="/software-licenses">Software Licenses · PEQdB</a>
-          <a href="/curve-credits">Curve Credits</a>
+          <a href="/curve-credits">Credits</a>
           <a href={`${repository}/LICENSE_SCOPE.md`}>Reuse &amp; Licensing</a>
           <a href={`${repository}/THIRD_PARTY.md`}>Third-Party Notices</a>
         </div>

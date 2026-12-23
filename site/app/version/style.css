@@ -1,5 +1,5 @@
 .alpha-version-page {
-  --version-focus: #f5daa2;
+  --version-focus: #d8dde7;
   --version-field-background: #0d2028;
   --version-field-border: #59727b;
   --version-hover: #162e37;
@@ -87,7 +87,7 @@
   gap: 8px 12px;
   overflow-wrap: anywhere;
 }
-.version-history summary strong { color: #efd49a; }
+.version-history summary strong { color: #d2d7e1; }
 .version-history time { font-size: 12px; color: var(--version-muted); }
 .version-history-content { padding: 0 12px 12px; }
 .version-history-content ul { margin: 4px 0 12px; }

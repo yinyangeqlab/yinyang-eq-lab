@@ -1,5 +1,5 @@
 "use client";
-import { JukeboxPicker } from "@/components/jukebox-button";
+import { JukeboxPicker, RandomSongButton } from "@/components/jukebox-button";
 // The Listen screen's player: Play, the song, volume, the waveform and the passage on screen; everything else in two
 // sheets. PlayerFrame places the controls, so they sit in the same spot in Personal, Blind, Open and Compare EQs.
 // It draws the same engine as the old player (useMusicEngine) and takes the same props, so a session hook can
@@ -19,7 +19,7 @@ import { listeningPool as curatedMusic, musicCandidates, type MusicCandidate } f
 import { useOwnMusic } from "@/lib/use-own-music";
 import { MAX_MATCHED_POOL_TRACK_SECONDS, sourceBitrateLabel, useMusicEngine, type MusicPanelHandle, type MusicPanelProps } from "@/components/use-music-engine";
 import { Button, Row, Segmented, Select, Sheet, Switch } from "@/components/kit";
-import { focusLost, SheetGroup } from "./listen-parts";
+import { ChoicesGroup, focusLost, SheetGroup } from "./listen-parts";
 import PlayerFrame from "./player-frame";
 
 export type ListenDeckProps = MusicPanelProps & {
@@ -37,14 +37,16 @@ export type ListenDeckProps = MusicPanelProps & {
   songNote?: string;
   /** The listener's own files, for a page that remounts this player between pairs. */
   ownMusic?: ReturnType<typeof useOwnMusic>;
+  /** The vote between A and B, at the foot of the player. */
+  ballot?: ReactNode;
 };
 
 // A larger folder keeps its menu as well, so opening a list never reads the covers of thousands of files at once.
 const FOLDER_COVERS = 200;
 
-const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(function ListenDeck({ options, settingsSlot, surfaces, musicSource, onPickSong, songNote, ownMusic, ...props }, ref) {
+const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(function ListenDeck({ options, settingsSlot, surfaces, musicSource, onPickSong, songNote, ownMusic, ballot, ...props }, ref) {
   const { levelMatchPassage = false, freeListening = false, fixedReferenceProtocol = false, comparisonNotes, excludedRecordingIds, includedRecordingIds, pair, testMode, personalOnly = false, measurement, onPassagePlay, comparisonComplete = false, onPlaybackChange } = props;
-  const { adminTestOnly, agreement, analysis, audioRef, bitrateDetails, cancelPassage, candidateUrl, changeLoop, changeOpenMusicSource, changeSelectedPassage, chooseFile, chooseFolder, chooseRandomSample, chooserButton, chooserOpen, clock, closeChooser, closeInterval, completePassageSide, curatedPreview, displayedLoudness, duration, dynamicRange, dynamicRangeUnavailable, dynamicSliderEnabled, engine, file, fitNotice, fitStatus, fitter, hashing, isPlaying, lastPlaybackPosition, levelMatchError, loop, loopAtSectionEnd, loudnessStatus, mediaRecovery, meta, musicChoices, musicSaving, musicSignedIn, musicVoteMessage, musicVotesReady, openMusicSource, passage, passageDone, passageReady, passageRun, passageRunRef, passageTrackKey, playQueued, poolRankText, position, preparePlaybackFit, queuePlayback, queuedPlayRef, sampleChoice, sampleStatus, samples, selectedPoolTrack, setAudioReady, setCandidateUrl, setChooserOpen, setDuration, setDynamicSliderEnabled, setIsPlaying, setMeta, setMusicVoteMessage, setPosition, setSampleChoice, setSourceError, setVolume, setWaveformFocus, setWaveformZoom, setupEngine, shufflePassage, shuffleStatus, side, sourceError, sourceKindRef, startInterval, toggleLoop, toggleMusicPlayback, updateDynamicRange, volume, voteForMusic, waveformFocus, waveformZoom } = useMusicEngine(props, ref, { surfaces });
+  const { adminTestOnly, agreement, analysis, audioRef, bitrateDetails, cancelPassage, candidateUrl, changeLoop, changeOpenMusicSource, changeSelectedPassage, chooseFile, chooseFolder, chooseRandomSample, chooserButton, chooserOpen, clock, closeChooser, closeInterval, completePassageSide, curatedPreview, displayedLoudness, duration, dynamicRange, dynamicRangeUnavailable, dynamicSliderEnabled, engine, file, fitNotice, fitStatus, fitter, hashing, isPlaying, lastPlaybackPosition, levelMatchError, loop, loopAtSectionEnd, loudnessStatus, mediaRecovery, meta, musicChoices, musicSaving, musicVoteMessage, musicVotesReady, openMusicSource, passage, passageDone, passageReady, passageRun, passageRunRef, passageTrackKey, playQueued, poolRankText, position, preparePlaybackFit, queuePlayback, queuedPlayRef, sampleChoice, sampleStatus, samples, selectedPoolTrack, setAudioReady, setCandidateUrl, setChooserOpen, setDuration, setDynamicSliderEnabled, setIsPlaying, setMeta, setMusicVoteMessage, setPosition, setSampleChoice, setSourceError, setVolume, setWaveformFocus, setWaveformZoom, setupEngine, shufflePassage, shuffleStatus, side, sourceError, sourceKindRef, startInterval, toggleLoop, toggleMusicPlayback, updateDynamicRange, volume, voteForMusic, waveformFocus, waveformZoom } = useMusicEngine(props, ref, { surfaces });
   const [optionsOpen, setOptionsOpen] = useState(false);
   const pageMusic = useOwnMusic(), own = ownMusic ?? pageMusic;
 
@@ -54,11 +56,11 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(function Listen
   const preparing = playQueued && !isPlaying;
   const songTitle = file ? musicDisplayTitle(meta.songTitle || selectedPoolTrack?.title || file.name, candidateUrl) : testMode === "bring" || testMode === "open" && openMusicSource === "own" ? "Choose a song" : "Library song";
   const songArtist = meta.songArtist || selectedPoolTrack?.artist || "";
-  const canRate = !!candidateUrl && musicVotesReady && musicSignedIn && !musicSaving;
+  const canRate = !!candidateUrl && musicVotesReady && !musicSaving;
   const myVote = candidateUrl ? musicChoices[candidateUrl] : undefined;
   // Pressing the pressed thumb again takes the vote back, as on the Library page.
   const rate = (choice: "keep" | "pass") => void voteForMusic(myVote === choice ? null : choice);
-  const rateHint = !candidateUrl ? "Song votes are for library songs" : musicSaving ? "Saving…" : !musicVotesReady ? "Song votes are unavailable" : !musicSignedIn ? "Sign in to vote on songs" : undefined;
+  const rateHint = !candidateUrl ? "Song votes are for library songs" : musicSaving ? "Saving…" : !musicVotesReady ? "Song votes are unavailable" : undefined;
   const fileFacts = file ? `${displayedLoudness} · ${hashing ? "hashing locally…" : meta.sha256 ? `SHA-256 ${meta.sha256.slice(0, 12)}…` : "hash unavailable"} · ${meta.audioFormat} · ${meta.sampleRate ? `${Math.round(meta.sampleRate / 100) / 10} kHz` : "rate not read"} · ${sourceBitrateLabel(bitrateDetails, meta.bitrate, file, duration, sourceKindRef.current === "curated", position)}` : "No song loaded.";
 
   // Songs this comparison can play. Matching levels needs a whole-track measurement, so it leaves out long recordings.
@@ -69,6 +71,7 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(function Listen
   const nothingChosen = fromLibrary && includedRecordingIds?.length === 0;
   const ownFiles = useMemo(() => [...own.own, ...samples.slice(0, FOLDER_COVERS).map(sample => ({ file: sample, title: sample.name.replace(/\.[^.]+$/, ""), artist: "From your folder" }))], [own.own, samples]);
   const canShuffleSong = !fixedReferenceProtocol && (fromLibrary ? chooserOpen && curatedMusic.filter(inSelection).length > 1 : testMode === "open" && samples.length > 1);
+  const randomSong = canShuffleSong && <RandomSongButton onClick={() => { closeChooser(); setSampleChoice("random"); void chooseRandomSample("random", true); }}/>;
   // When a sheet opened by itself closes, the browser has no button to return to. The song button takes the focus then.
   const wasChoosing = useRef(chooserOpen);
   useEffect(() => {
@@ -114,7 +117,7 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(function Listen
 
   return <section className="yy-deck" data-player data-mode={testMode} aria-label="Player" aria-keyshortcuts="Space 1 2 S A B ArrowLeft ArrowRight Shift+ArrowLeft Shift+ArrowRight">
     <PlayerFrame volume={volume} onVolume={setVolume} time={`${clock(position)} / ${clock(duration)}`} onOptions={() => setOptionsOpen(true)}
-      zoom={waveformZoom} maxZoom={maxZoom} zoomDisabled={!zoomReady} onZoom={setWaveformZoom} tools={tools} status={statusLine} alert={!!(sourceError || levelMatchError)}
+      zoom={waveformZoom} maxZoom={maxZoom} zoomDisabled={!zoomReady} onZoom={setWaveformZoom} tools={tools} status={statusLine} alert={!!(sourceError || levelMatchError)} ballot={ballot}
       lead={<>
         <PlayButton size="lg" className="yy-play" data-player-toggle playing={isPlaying} aria-keyshortcuts="Space"
           playLabel={preparing ? "Preparing. Music starts when ready. Press again to cancel." : "Play"} aria-busy={preparing} onClick={toggleMusicPlayback}/>
@@ -162,14 +165,11 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(function Listen
       {testMode === "open" && !fixedReferenceProtocol && <Row label="Music From">
         <Segmented label="Music for open comparisons" value={openMusicSource} options={[{ value: "pool", label: "Library" }, { value: "own", label: "My Music" }]} onChange={changeOpenMusicSource}/>
       </Row>}
-      {!nothingChosen && (songNote || canShuffleSong) && <div className="yy-music-tools">
-        <p className="yy-note">{songNote}</p>
-        {canShuffleSong && <Button onClick={() => { closeChooser(); setSampleChoice("random"); void chooseRandomSample("random", true); }}><Shuffle size={16} aria-hidden="true"/>Random song</Button>}
-      </div>}
+      {!nothingChosen && songNote && <p className="yy-note yy-song-note">{songNote}</p>}
       {sourceError && !nothingChosen && <p className="yy-message" data-tone="danger" role="alert">{sourceError}</p>}
       {chooserOpen && !fixedReferenceProtocol && !nothingChosen && (fromLibrary
-        ? <JukeboxPicker key="library" compact allowFiles={false} heading="" filterSong={onPickSong ? canPlay : inSelection} decisions={musicChoices} selectedUrl={candidateUrl ?? undefined} onPick={pickSong}/>
-        : <JukeboxPicker key="own" compact filesOnly heading="" files={ownFiles} addFiles={addOwn} selectedFile={sourceKindRef.current === "uploaded" ? file ?? undefined : undefined} onPick={pickSong}/>)}
+        ? <JukeboxPicker key="library" compact filterTools={randomSong} allowFiles={false} heading="" filterSong={onPickSong ? canPlay : inSelection} selectedUrl={candidateUrl ?? undefined} onPick={pickSong}/>
+        : <JukeboxPicker key="own" compact filterTools={randomSong} filesOnly heading="" files={ownFiles} addFiles={addOwn} selectedFile={sourceKindRef.current === "uploaded" ? file ?? undefined : undefined} onPick={pickSong}/>)}
       {testMode === "open" && openMusicSource === "own" && samples.length > FOLDER_COVERS && <Row label="Folder Song">
         <Select aria-label="Choose song from your folder" value={sampleChoice} onChange={event => { setSampleChoice(event.target.value); void chooseRandomSample(event.target.value); }}>
           <option value="random">Random from folder</option>
@@ -201,10 +201,10 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(function Listen
         {analysis ? <p>Loudness {analysis.integratedLufs.toFixed(1)} LUFS · peak {Number.isFinite(analysis.samplePeakDbfs) ? `${analysis.samplePeakDbfs.toFixed(1)} dBFS` : "—"} · crest {Number.isFinite(analysis.crestDb) ? `${analysis.crestDb.toFixed(1)} dB` : "—"} · stereo correlation {analysis.stereoCorrelation.toFixed(2)} · L/R balance {Number.isFinite(analysis.channelBalanceDb) ? `${analysis.channelBalanceDb.toFixed(1)} dB` : "—"}. Measured on the original file, before EQ.</p> : <p>Play a song to analyse it on this device.</p>}
         <div className="yy-live">{[0, 1].map(branch => <p key={branch} data-live-branch={branch}><strong>{branch ? "B" : "A"} after EQ</strong> · peak <b data-live="peak">—</b> · RMS <b data-live="rms">—</b> · crest <b data-live="crest">—</b></p>)}</div>
       </SheetGroup>}
-      <SheetGroup title="Where Your Choices Go">
+      <ChoicesGroup>
         {comparisonNotes}
         <p>{personalOnly ? "Personal results save on this device. Sharing and Sync follow your choices." : "Audio from your device stays in this browser. Song details are shared only if you turn that on."}</p>
-      </SheetGroup>
+      </ChoicesGroup>
     </Sheet>
     {testMode === "open" && settingsSlot && createPortal(<Row label="Dynamics Slider" hint={duration ? "Compress or expand the song on its waveform" : "Load a song first"}>
       {Math.abs(dynamicRange) >= .0001 && <Button weight="quiet" onClick={() => updateDynamicRange(0)}>Reset</Button>}

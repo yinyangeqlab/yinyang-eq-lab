@@ -58,10 +58,8 @@
 /* A label with its symbol. */
 .gt-label { display: flex; align-items: center; gap: var(--yy-space-2); }
 .gt-label svg { flex: none; color: var(--yy-accent); }
-/* Changing the song in the middle of a run. */
-.gt-change { display: grid; gap: var(--yy-space-3); padding-block: var(--yy-space-4); border-block: 1px solid var(--yy-line); }
 .gt-song { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-3); }
-.gt-song > .gt-change, .gt-song > .gt-error, .gt-song > .gt-quiet { flex: 1 1 100%; }
+.gt-song > .gt-error, .gt-song > .gt-quiet { flex: 1 1 100%; }
 /* The site-wide dark menu colors would otherwise stay on in the light theme. */
 [data-site-theme="light"] .gt :is(select, option, optgroup) { color-scheme: light; background-color: var(--yy-menu); color: var(--yy-text); }
 
@@ -163,14 +161,12 @@
 }
 
 .gt-setup { grid-template-columns: minmax(0, 1fr); }
-.gt:has(.gt-jukebox) { max-width: 65rem; }
 /* The quickest way in, then the choices for those who want them. */
 .gt-quick { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--yy-space-3) var(--yy-space-4); padding-block: var(--yy-space-4); border-block: 1px solid var(--yy-line); }
 .gt-quick > div { display: grid; gap: var(--yy-space-1); flex: 1 1 16rem; min-width: 0; }
 .gt-quick .gt-error { flex: 1 1 100%; }
 .gt-own { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--yy-space-4); min-width: 0; }
 .gt-own h3 { margin: 0; font: 600 1rem/1.3 var(--yy-font); }
-.gt-jukebox, .gt-change { min-width: 0; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 .gt-change-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding-inline: 12px; font: 600 .95rem var(--yy-font); color: var(--yy-text); border: 1px solid var(--yy-line-strong); background: var(--yy-glass); border-radius: 12px; cursor: pointer; }
 .gt-change-button:hover { background: var(--yy-glass-strong); }
 .gt-steps { display: flex; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; color: var(--yy-text-dim); font: 600 .88rem var(--yy-font); }

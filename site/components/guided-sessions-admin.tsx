@@ -79,7 +79,7 @@ function CurvePreview({ curve }: { curve: [number, number][] }) {
   const path = curve.map(([hz, db]) => `${(Math.log(Math.max(20, hz) / 20) / Math.log(1000) * 150).toFixed(1)},${y(db)}`).join(" ");
   return <svg className="owner-export-curve" viewBox="0 0 150 52" role="img" aria-label={`Guided adjustment from ${low.toFixed(1)} to ${high.toFixed(1)} dB`}>
     <line x1="0" y1={y(0)} x2="150" y2={y(0)} stroke="#4a4a50" />
-    <polyline points={path} fill="none" stroke="#f0cc7d" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+    <polyline points={path} fill="none" stroke="#d9dee8" strokeWidth="2" vectorEffect="non-scaling-stroke" />
   </svg>;
 }
 

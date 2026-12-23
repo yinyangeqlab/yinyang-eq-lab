@@ -1,22 +1,22 @@
-/* The site's accent: the gold of the Guided well's ball, in place of the earlier mint (owner, 2026-12-22: "i dont like
-   greenbuttons", then "everything that's using the light green color except the android tab"). Loaded after the kit's
-   theme.css, whose mint values these replace. Black and white keeps the values in theme.css.
-   Two golds in Light: a dark one for words and thin lines, which must stand out from a pale page, and the bright one
-   for filled buttons, which carry dark words. */
+/* The site's accent: silver (owner, 2026-12-23, option 10 of ten examples), in place of the gold of December 22 and
+   the mint before it. The Android tab keeps its green. Loaded after the kit's theme.css, whose mint values these
+   replace. Black and white keeps the values in theme.css. Main buttons are light with dark words in Dark, and slate
+   with white words in Light. */
 html:root:not([data-site-theme="mono"]) {
-  --yy-accent: #f0cc7d;
-  --yy-accent-ink: #2a1c05;
-  --yy-main: linear-gradient(#f6dc9a, #e0b455);
-  --yy-main-ink: #2a1c05;
-  --workbench-teal-wash: #2e2611;
-  --workbench-teal-edge: #a8874a;
+  --yy-accent: #d9dee8;
+  --yy-accent-ink: #12161e;
+  --yy-main: linear-gradient(#f2f4f8, #c3cad6);
+  --yy-main-ink: #12161e;
+  --workbench-teal-wash: #232832;
+  --workbench-teal-edge: #7f899b;
 }
 html:root[data-site-theme="light"] {
-  --yy-accent: #85590b;
+  --yy-accent: #3e4859;
   --yy-accent-ink: #fff;
-  --yy-main: linear-gradient(#f3d385, #dcab44);
-  --workbench-teal-wash: #f8edd3;
-  --workbench-teal-edge: #b48c46;
+  --yy-main: linear-gradient(#525d70, #3e4859);
+  --yy-main-ink: #fff;
+  --workbench-teal-wash: #e4e8ef;
+  --workbench-teal-edge: #7f899b;
 }
 
 /* The main button. When it can't be pressed yet its words often say what to do first, so they stay readable. */
@@ -31,8 +31,8 @@ html[data-site-theme="light"] .yy-shell :is(.yy-tabs, .yy-tabbar) a[href="/andro
 /* Older colors in the kit, tab icons, A/B EQs, glossary and light theme files, replaced here in one place. */
 .yy-switch.yy-switch[aria-checked="true"] { background: var(--yy-main, var(--yy-accent)) border-box; }
 .yy-switch.yy-switch[aria-checked="true"]::after { background: var(--yy-main-ink, var(--yy-accent-ink)); }
-html:root:not([data-site-theme="mono"]) .tune-icon :is(.tune-icon-rough, .tune-icon-plane) { --ti-treble: #f0cc7d; }
-html:root[data-site-theme="light"] .tune-icon :is(.tune-icon-rough, .tune-icon-plane) { --ti-treble: #85590b; }
+html:root:not([data-site-theme="mono"]) .tune-icon :is(.tune-icon-rough, .tune-icon-plane) { --ti-treble: #d9dee8; }
+html:root[data-site-theme="light"] .tune-icon :is(.tune-icon-rough, .tune-icon-plane) { --ti-treble: #3e4859; }
 :root .quick-compare :is(button, input, canvas, a, select):focus-visible, :root .quick-compare .quick-file:focus-within { outline-color: var(--yy-accent); }
 :root .catalog-result-list.catalog-result-list button[aria-pressed="true"] { border-color: var(--yy-accent); background: var(--workbench-teal-wash); color: var(--yy-text); }
-html:root[data-site-theme="light"] .headphone-type-active-shape path { fill: #f8edd3; stroke: #b48c46; }
+html:root[data-site-theme="light"] .headphone-type-active-shape path { fill: #e4e8ef; stroke: #7f899b; }

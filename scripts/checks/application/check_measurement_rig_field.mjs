@@ -6,25 +6,33 @@ import ts from 'typescript';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 const require=createRequire(import.meta.url);
-function load(file){const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,require});return exports;}
-const field=load('site/components/measurement-rig-field.tsx'),Field=field.default;
-const options=html=>[...html.matchAll(/<datalist id="([^"]+)">(.*?)<\/datalist>/g)].map(([,id,body])=>({id,values:[...body.matchAll(/<option value="([^"]+)"/g)].map(m=>m[1])}));
+function load(file,imports=require){const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,require:imports});return exports;}
+const rigs=load('site/lib/measurement-rig.ts');
+const field=load('site/components/measurement-rig-field.tsx',id=>id==='@/lib/measurement-rig'?rigs:id.endsWith('.css')?{}:require(id)),Field=field.default;
+const names=text=>[...field.matchingRigs(text)].map(rig=>rig.name),all=['711','KEMAR','5128','EarEqual BCR'];
 
-assert.deepEqual([...field.rigSuggestions('oe')],['711','KEMAR','5128','EarEqual BCR']);
-assert.ok(!field.rigSuggestions('ie').includes('EarEqual BCR'),'EarEqual BCR measures headphones only, so it is not offered for in-ear');
-for(const [type,expected] of [['oe',true],['ie',false],[undefined,false]]){
- const html=renderToStaticMarkup(React.createElement(Field,{type,rig:type==='oe'?'EarEqual BCR':undefined})),lists=options(html);
- assert.equal(lists.length,1);
- assert.equal(lists[0].values.includes('EarEqual BCR'),expected,`EarEqual BCR offered for ${type??'default in-ear'}: ${expected}`);
- assert.ok(html.includes(`list="${lists[0].id}"`),'The rig input uses its suggestion list');
- const rigInput=html.match(/<input [^>]*name="rig"[^>]*>/)?.[0]??'';
- for(const attribute of ['required=""','maxLength="120"','placeholder="711, KEMAR, 5128, other…"'])assert.ok(rigInput.includes(attribute),`Rig stays required free text: ${attribute}`);
- assert.ok(!rigInput.includes('type=')||rigInput.includes('type="text"'),'Rig is a text box, not a fixed list');
- assert.match(html,/<select name="type">/);
- assert.equal(html.includes('Examples: 711, KEMAR, 5128, EarEqual BCR.'),expected,'Hint lists EarEqual BCR only for over-ear');
- if(type==='oe')assert.ok(html.includes('value="EarEqual BCR"')&&html.includes('<option value="oe" selected="">'),'An existing over-ear EarEqual BCR measurement keeps its saved values');
+assert.deepEqual(names(''),all,'An empty box shows every rig');
+assert.deepEqual(names('kemar'),all,'After a choice the whole list is offered again');
+assert.deepEqual(names('ear eq'),[]);
+assert.deepEqual(names('eareq'),['EarEqual BCR'],'Typing narrows the list');
+assert.deepEqual(names('My own rig'),[],'Another name matches nothing and stays as typed');
+for(const rig of ['EarEqual BCR','earequal bcr','Ear Equal BCR','EarEqual-BCR, rev 2'])assert.ok(rigs.isOverEarOnlyRig(rig),`${rig} is over-ear only`);
+for(const rig of ['','711','KEMAR','5128','EarEqual','BCR'])assert.ok(!rigs.isOverEarOnlyRig(rig),`${rig||'An empty rig'} allows both types`);
+
+const render=props=>renderToStaticMarkup(React.createElement(Field,props));
+for(const [props,selected,locked] of [[{},'ie',false],[{type:'oe',rig:'KEMAR'},'oe',false],[{type:'ie',rig:'My coupler'},'ie',false],[{type:'oe',rig:'EarEqual BCR'},'oe',true],[{type:'ie',rig:'earequal bcr'},'oe',true]]){
+ const html=render(props),input=html.match(/<input [^>]*name="rig"[^>]*>/)?.[0]??'',inEar=html.match(/<option value="ie"[^>]*>/)?.[0]??'',about=JSON.stringify(props);
+ for(const attribute of ['required=""','maxLength="120"','role="combobox"','aria-expanded="false"'])assert.ok(input.includes(attribute),`Rig stays a required text box with a list: ${attribute}`);
+ assert.ok(!/readonly|disabled/i.test(input),'The rig can always be edited');
+ assert.ok(input.includes(`value="${props.rig??''}"`),`Saved rig stays in the box: ${about}`);
+ assert.match(html,new RegExp(`<option value="${selected}"[^>]*selected=""`),`Device type ${selected}: ${about}`);
+ assert.equal(inEar.includes('disabled=""'),locked,`In-Ear is ${locked?'off':'available'}: ${about}`);
+ assert.equal(html.includes('so Device type is set to Over-Ear'),locked,`The reason is shown only when it applies: ${about}`);
+ assert.equal([...html.matchAll(/role="option"/g)].length>0,props.rig!=='My coupler');
 }
-const manager=readFileSync('site/components/measurement-manager.tsx','utf8');
-assert.ok(manager.includes('<MeasurementRigField type={editing?.type} rig={editing?.rig} />'),'The measurement form uses the shared type and rig field');
+const manager=readFileSync('site/components/measurement-manager.tsx','utf8'),route=readFileSync('site/app/api/research-measurements/route.ts','utf8');
+assert.ok(manager.includes('<MeasurementRigField type={editing?.type} rig={editing?.rig} onPick={invalidateApproval} />'),'The measurement form uses the shared field, and picking a rig clears an earlier file approval');
 assert.ok(!/name="rig"/.test(manager)&&!/name="type"/.test(manager),'No second type or rig input remains in the measurement form');
-console.log('PASS measurement rig field: EarEqual BCR is suggested for over-ear only, rig stays required free text, and saved type/rig values prefill. Static render only.');
+assert.ok(manager.includes('if (row.type !== "oe" && isOverEarOnlyRig(row.rig)) throw new Error(OVER_EAR_ONLY_RIG);'),'Saving refuses EarEqual BCR with In-Ear');
+assert.ok(route.includes('if (type !== "oe" && isOverEarOnlyRig(metadata.rig)) throw new RequestInputError(OVER_EAR_ONLY_RIG, 400);'),'The server refuses EarEqual BCR with In-Ear');
+console.log('PASS measurement rig field: list filters, any rig can be typed, and EarEqual BCR is over-ear only in the form, on save and on the server. Static render only.');

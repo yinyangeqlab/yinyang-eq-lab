@@ -34,7 +34,7 @@ for(const track of tracks){
  }
 }
 assert.equal(tracks.reduce((sum,t)=>sum+manifest[t.fileUrl.split('/').pop()].bytes,0),70367288);
-const page=readFileSync('site/app/music-library/page.tsx','utf8');
+const page=readFileSync('site/app/music-library/page.tsx','utf8')+readFileSync('site/components/recording-credits.tsx','utf8');
 assert.ok(page.includes('track.permissionOnly ? <span>Used with permission'));
 assert.ok(page.includes('This permission does not grant visitors a license to reuse or redistribute the music'));
 assert.ok(!page.includes('OPENLY LICENSED MUSIC'));

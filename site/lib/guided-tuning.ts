@@ -1,5 +1,6 @@
 import type { Point } from "./curves";
 import { validFitter, type FitterSettings } from "./fitter-settings";
+import { libraryEqPreamp } from "./music-library-eq";
 import { presetFilterResponse, type PresetFilter } from "./peq-preset";
 import type { HeadphoneType } from "./target-type";
 
@@ -102,8 +103,15 @@ export const sameBands = (a: readonly Band[], b: readonly Band[]) => a.length ==
 /** Each band is bounded by +6 dB. The two unity-slope shelves have disjoint corner ranges
  * and together can boost at most 6 dB (complementary shelves at the same corner sum to 6 dB).
  * The ear gain peak adds at most another 6, and the mids sit where the others leave room for them.
- * This is the fixed trim of the finished EQ. While tuning, the level also follows the loudness, within this room. */
+ * So a finished EQ never needs more than this below its starting sound. */
 export const GUIDED_HEADROOM_DB = 12;
+/** The highest level anything reaches while tuning, for a full-level song: the clipping margin of every saved EQ. */
+export const GUIDED_CEILING_DB = -1.5;
+/** How far below that ceiling the starting sound plays, so a boosted setting can match its loudness. 6 dB is enough for
+ * nearly every tuning (96 to 100% of simulated settings). A setting that needs more plays a little quieter instead of clipping. */
+export const GUIDED_ROOM_DB = 6;
+/** The preamp of a finished EQ: only as low as its own highest boost needs, with the same clipping margin as every saved EQ. */
+export const finishedPreamp = (filters: PresetFilter[]) => libraryEqPreamp(filters, 0);
 
 export type Baseline = {
   mode: "stock" | "target"; name: string; headphone?: string; measurementId?: string; targetId?: string;

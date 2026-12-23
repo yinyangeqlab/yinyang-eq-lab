@@ -86,8 +86,9 @@ export function readDefaultFitter(scope: "tuning" | "listening" = "listening"): 
 export const fitterNames: Record<FitterMethod, string> = {
   standard: "Preset Frequencies",
   precise: "Sequential Fit",
-  peqdb: "PEQdB · Unsmoothed",
-  "peqdb-smoothed": "PEQdB · Smoothed",
+  // PEQdB's published AutoEQ code run with this site's settings. PEQdB's own modes are Standard and Precise below.
+  peqdb: "YinYang-tuned PEQdB (unsmoothed)",
+  "peqdb-smoothed": "YinYang-tuned PEQdB (smoothed)",
   "peqdb-standard": "PEQdB Standard",
   "peqdb-precise": "PEQdB Precise",
   joint: "All-Band Fit",

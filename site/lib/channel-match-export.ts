@@ -1,3 +1,4 @@
+import { exportName, noteEqText, noteWav } from "./export-label";
 import { channelBalance, type ChannelMatch } from "./channel-balance";
 import { parseChannelMatchPreset, type ChannelMatchPreset } from "./peq-preset";
 import type { Point } from "./curves";
@@ -81,8 +82,11 @@ export function autoMatchFilename(name: string, uploaded = false, format: "txt" 
   return `${model}-${uploaded ? "uploaded-channel-match" : "YinYang-AutoMatch"}-${format === "txt" ? `IIR${uploaded ? "" : sampleRateSuffix(rate)}.txt` : `${rate / 1000}k.wav`}`;
 }
 
-export function downloadChannelMatch(match: ChannelMatch, name: string, format: "txt" | "wav", maxBands?: number, priority?: ChannelMatchPriority, rate = 48000) {
-  const filename = autoMatchFilename(name, match.channelMatchMode === "custom", format, rate);
-  if (format === "txt") downloadLocalFile(filename, channelMatchIirText(match, maxBands, priority, rate), "text/plain");
-  else downloadLocalFile(filename, channelMatchWav(match, rate), "audio/wav");
+export function downloadChannelMatch(match: ChannelMatch, name: string, format: "txt" | "wav", maxBands?: number, priority?: ChannelMatchPriority, rate = 48000, by?: string) {
+  const custom = match.channelMatchMode === "custom";
+  const label = { headphones: name, measuredBy: by, part: "match" as const, sampleRate: rate, made: !custom, notes: custom ? ["These settings came from an uploaded preset."] : [] };
+  const kind = format === "txt" ? "Parametric-EQ" : `FIR-${rate / 1000}kHz`;
+  const filename = exportName({ ...label, format: kind }, format);
+  if (format === "txt") downloadLocalFile(filename, noteEqText(channelMatchIirText(match, maxBands, priority, rate), label), "text/plain");
+  else downloadLocalFile(filename, noteWav(channelMatchWav(match, rate), label), "audio/wav");
 }

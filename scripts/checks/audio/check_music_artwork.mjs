@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runInNewContext } from "node:vm";
 import sharp from "sharp";
 import ts from "typescript";
+import { verifyRecordingThumbnails } from "../../recording-thumbnail-assets.mjs";
 
 async function load(file) {
   const source = ts.transpileModule(readFileSync(file, "utf8"), {
@@ -130,21 +131,6 @@ for (const damaged of [tag(2, v2, 0x40), tag(4, v4(frame(4, "APIC", urlPicture))
   assert.equal((await readAudioFileTags(new Blob([damaged]))).art, undefined);
 }
 
-const matcher = { exports: {} };
-runInNewContext(ts.transpileModule(readFileSync("site/lib/personal-music-covers.ts", "utf8"), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-}).outputText, { exports: matcher.exports, require: () => ({}) });
-const { matchCoverFolder } = matcher.exports;
-const folderFile = webkitRelativePath => ({ webkitRelativePath, name: webkitRelativePath.split("/").at(-1) });
-const coverTrack = { url: "fixture", artist: "Ártist Name", album: "My Album", title: "Song Name" };
-const albumCover = folderFile("Parent/Covers/Artist Name/My Album/cover.png");
-const songCover = folderFile("Covers/artist-name/Song Name.jpg");
-assert.equal(matchCoverFolder([albumCover], [coverTrack])[0].file, albumCover);
-assert.equal(matchCoverFolder([albumCover, songCover], [coverTrack])[0].file, songCover);
-assert.equal(matchCoverFolder([songCover, folderFile("Covers/artist-name/Song Name.webp")], [coverTrack]).length, 0);
-assert.equal(matchCoverFolder([folderFile("Covers/Other Artist/My Album/cover.png")], [coverTrack]).length, 0);
-assert.equal(matchCoverFolder([folderFile("Covers/Artist Name/Song Name.svg")], [coverTrack]).length, 0);
-
 const manifest = JSON.parse(readFileSync("site/data/music-artwork.json"));
 const catalog = ["music-candidates", "listening-pool-local"].flatMap(name => JSON.parse(readFileSync(`site/data/${name}.json`)));
 const artworkDir = "site/data/music-artwork";
@@ -174,22 +160,38 @@ for (const [id, artwork] of Object.entries(manifest)) {
     urls.add(url);
   }
 }
-assert.deepEqual(readdirSync(artworkDir).sort(), files.sort());
-console.log(`PASS ${fixtures.length} extraction cases across six formats, five excluded or damaged tags, five folder matching cases, and ${hashes.size} unique verified thumbnails for ${urls.size} recordings.`);
+// The site's own drawing stands in for the Shantae recordings, whose album cover isn't licensed here.
+const drawing = "palace-by-the-sea.webp", drawn = JSON.parse(readFileSync("site/data/shantae-cc-tracks.json"));
+const artworkSource = readFileSync("site/lib/music-artwork.ts", "utf8");
+assert.ok(artworkSource.includes(drawing) && artworkSource.includes('startsWith("https://virt.bandcamp.com/track/")'));
+assert.equal(drawn.length, 31);
+assert.ok(![...catalog, ...JSON.parse(readFileSync("site/data/permission-music.json"))].some(row => row.url.startsWith("https://virt.bandcamp.com/") && !drawn.some(track => row.url.endsWith("/" + track.slug))));
+assert.ok(![...urls].some(url => url.startsWith("https://virt.bandcamp.com/")));
+assert.match(readFileSync("site/components/recording-credits.tsx", "utf8"), /not the official album cover/);
+const drawingInfo = await sharp(readFileSync(join(artworkDir, drawing))).metadata();
+assert.ok(drawingInfo.format === "webp" && drawingInfo.width === 256 && drawingInfo.height === 256);
+assert.deepEqual(readdirSync(artworkDir).sort(), [...files, drawing].sort());
+console.log(`PASS ${fixtures.length} extraction cases across six formats, five excluded or damaged tags and ${hashes.size} unique verified thumbnails for ${urls.size} recordings.`);
 
 // Separate identification thumbnails never inherit an artwork license.
 const selection = JSON.parse(readFileSync("scripts/recording-thumbnails.json"));
 const folder = "artifacts/recording-thumbnails";
 const staged = existsSync(folder) ? JSON.parse(readFileSync(join(folder, "index.json"))) : undefined;
 const selected = new Set(), images = new Set();
-assert.equal(Object.keys(selection).length, 84);
-for (const [digest, { recordings, source, credit }] of Object.entries(selection)) {
+// Artists who gave the owner permission to show their covers. Add a name only when the owner confirms it.
+const coverPermission = ["Jason J. Chevallier"];
+const permissionMusic = JSON.parse(readFileSync("site/data/permission-music.json"));
+assert.equal(Object.keys(selection).length, 88);
+for (const [digest, { recordings, source, credit, permission }] of Object.entries(selection)) {
   assert.match(digest, /^[0-9a-f]{64}$/);
   assert.ok(recordings.length);
   for (const url of recordings) {
     assert.ok(!selected.has(url) && !urls.has(url));
-    assert.ok(catalog.some(row => row.url === url && row.artist));
-    assert.ok(![url, source].some(value => value && new URL(value).hostname.endsWith("bandcamp.com")));
+    if (permission) {
+      assert.ok(coverPermission.includes(permission) && /permission/.test(credit));
+      assert.ok(permissionMusic.some(row => row.url === url && row.artist === permission));
+    } else assert.ok(catalog.some(row => row.url === url && row.artist));
+    assert.ok(permission || ![url, source].some(value => value && new URL(value).hostname.endsWith("bandcamp.com")));
     selected.add(url);
     if (!staged) continue;
     const item = staged[url];
@@ -206,10 +208,37 @@ for (const [digest, { recordings, source, credit }] of Object.entries(selection)
     await sharp(data).raw().toBuffer();
   }
 }
-assert.equal(selected.size, 119);
+assert.equal(selected.size, 137);
+assert.ok(permissionMusic.every(row => !coverPermission.includes(row.artist) || selected.has(row.url)), "Every song by a permitted artist has its cover");
 if (staged) {
-  assert.equal(images.size, 84);
+  assert.equal(images.size, 88);
   assert.deepEqual(Object.keys(staged).sort(), [...selected].sort());
   assert.deepEqual(readdirSync(folder).sort(), [...images, "index.json"].sort());
 }
-console.log("PASS 84 selected designs for 119 recordings.", staged ? "All thumbnails decoded." : "No offline media staged.");
+console.log("PASS 88 selected designs for 137 recordings.", staged ? "All thumbnails decoded." : "No offline media staged.");
+
+// Full packaging must refuse a build made without the thumbnails.
+const fixture = mkdtempSync(join(tmpdir(), "recording-thumbnails-"));
+try {
+  const staged = join(fixture, "artifacts/recording-thumbnails"), client = join(fixture, "client");
+  const media = join(client, "_next/static/media");
+  for (const path of [join(fixture, "scripts"), staged, media]) mkdirSync(path, { recursive: true });
+  const cover = Buffer.from("synthetic cover"), key = createHash("sha256").update(cover).digest("hex").slice(0, 24);
+  const url = "https://example.invalid/song";
+  const check = () => verifyRecordingThumbnails(fixture, client);
+  writeFileSync(join(fixture, "scripts/recording-thumbnails.json"), JSON.stringify({ a: { recordings: [url] } }));
+  assert.throws(check, /Missing music cover thumbnails/);
+  writeFileSync(join(staged, "index.json"), "{}");
+  assert.throws(check, /do not match/);
+  writeFileSync(join(staged, "index.json"), JSON.stringify({ [url]: { key } }));
+  assert.throws(check, /Missing or changed/);
+  writeFileSync(join(staged, `${key}.webp`), "changed");
+  assert.throws(check, /Missing or changed/);
+  writeFileSync(join(staged, `${key}.webp`), cover);
+  assert.throws(check, /application build does not contain/);
+  writeFileSync(join(media, `${key}.hash.webp`), cover);
+  assert.deepEqual(check(), { images: 1, recordings: 1 });
+} finally {
+  rmSync(fixture, { recursive: true, force: true });
+}
+console.log("PASS full packaging refuses missing, changed or unbuilt cover thumbnails.");

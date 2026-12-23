@@ -133,12 +133,17 @@ const importedEq = imported(txt,'Fixture');
 assert.deepEqual(copy(importedEq.filters).map(({type,hz,gain,q})=>({type,hz,gain,q})),copy(g.exactFilters(target,settings)));
 near(importedEq.preamp,-6.2,.000001);
 const flatPortable = g.portableFilters(stock,settings,'start');
-const rawNeutral = imported(g.exactEqText(flatPortable,stock.preamp-g.GUIDED_HEADROOM_DB,'Stock baseline'),'Stock');
-assert.equal(rawNeutral.preamp, -12);
+const rawNeutral = imported(g.exactEqText(flatPortable,g.finishedPreamp(flatPortable),'Stock baseline'),'Stock');
+assert.equal(rawNeutral.preamp, -1.5);
 for (const hz of g.frequencyGrid(81)) near(g.responseAt(hz,rawNeutral.filters,48000),0,1e-8);
-const exactApplied = target.preamp-g.GUIDED_HEADROOM_DB;
+// The finished EQ is as loud as its own highest boost allows: never above -1 dB at any rate, never more than 1.7 dB below full level.
+const finishedPeak=chain=>Math.max(0,...[44100,48000,96000].flatMap(rate=>g.frequencyGrid(2001).map(hz=>g.responseAt(hz,chain,rate))));
+for (const base of [stock,target]) for (const gains of [[0,0,0,0],[3,-2,1,-1],[6,6,6,6],[-6,-6,-6,-6],[6,-6,6,-6],[-3,5,-2,2]]) {
+  const chain=g.portableFilters(base,settings.map((band,i)=>({hz:band.hz,gain:gains[i]})),'tuned'), level=g.finishedPreamp(chain)+finishedPeak(chain);
+  assert.ok(level<=-1&&level>=-1.7,'finished level '+level);
+}
 for (const choice of ['start','tuned']) {
-  const chain=g.portableFilters(target,settings,choice);
+  const chain=g.portableFilters(target,settings,choice), exactApplied=g.finishedPreamp(chain);
   assert.equal(imported(g.exactEqText(chain,exactApplied,'Target'),'Target').preamp,exactApplied);
 }
 for (const rate of [32000,44100,48000,96000]) {
@@ -179,10 +184,10 @@ for (const bands of [settings,otherTry,g.freshBands().with(0,{hz:250,gain:6}),g.
   tuner.setBands(bands);near(tuner.matchDb,-10*Math.log10(heardPower([...target.filters,...g.guidedFilters(bands)])/startPower),.1);
 }
 const loudest=[{hz:250,gain:6},{hz:600,gain:6},{hz:4000,gain:6},{hz:500,gain:6}],quietest=loudest.map(band=>({...band,gain:-6}));
-for (const bands of [loudest,quietest]) { tuner.setBands(bands);const peak=Math.max(0,...g.frequencyGrid(241).map(hz=>g.responseAt(hz,g.guidedFilters(bands),48000)));assert.ok(tuner.matchDb+peak<=g.GUIDED_HEADROOM_DB+.05,'matching never uses more than the headroom'); }
+for (const bands of [loudest,quietest]) { tuner.setBands(bands);const peak=Math.max(0,...g.frequencyGrid(241).map(hz=>g.responseAt(hz,[...target.filters,...g.guidedFilters(bands)],48000)));assert.ok(tuner.preampDb+tuner.matchDb+peak<=g.GUIDED_CEILING_DB+.05,'matching never lifts a boost above the ceiling'); }
 near(loudness.loudnessChange([[100,1],[1000,3]],[10,0]),10*Math.log10(13/4),1e-9);assert.equal(loudness.loudnessChange([],[]),0);
 tuner.setBands(settings,'tuned');
-assert.equal(tuner.preampDb,target.preamp-g.GUIDED_HEADROOM_DB);
+assert.equal(tuner.preampDb,Math.min(target.preamp,g.GUIDED_CEILING_DB)-g.GUIDED_ROOM_DB);
 audioContext.currentTime=2.02; near(tuner.time,2,1e-8);
 tuner.seek(6); assert.equal(lastOffset,6); assert.equal(tuner.time,6);
 audioContext.currentTime=6.04; near(tuner.time,0,1e-8); // the 10-second song starts again at its end
@@ -276,7 +281,7 @@ for(const walk of [[{step:10,bands:d.bands}],[{step:1,bands:d.bands.slice(1)}],'
 assert.match(ui,/draft\.stage === "result" \? \{ \.\.\.newRecord\(\), walk:undefined \} : \{\}/);assert.match(ui,/now\.stage === "result" \? newRecord\(\) : \{\}/);
 assert.equal(ui.match(/agreement\.ask\(\(\)=>void begin\(/g)?.length,3);assert.doesNotMatch(ui,/Share this|ResearchShare/);
 // The EQ download is the main action on the result, and every download carries the download icon.
-assert.match(ui,/<Button weight="primary" onClick=\{\(\)=>\{try\{download\("guided-tuning-eq\.txt".*<Download size=\{18\} aria-hidden="true"\/>Download EQ<\/Button>\n\s*<Button disabled=\{!!collectedId\} onClick=\{save\}>/);
+assert.match(ui,/<Button weight="primary" onClick=\{\(\)=>\{try\{download\(exportName\(label,"txt"\),noteEqText\(exactEqText\(.*<Download size=\{18\} aria-hidden="true"\/>Download EQ<\/Button>\n\s*<Button disabled=\{!!collectedId\} onClick=\{save\}>/);
 assert.match(ui,/<Download size=\{18\} aria-hidden="true"\/>\{row\.label\}<\/Button>/);
 // Exercise the real erasure function and serialized gate client with two independent storage fixtures.
 function draftStorage() {
@@ -303,7 +308,7 @@ for (const store of [localStore,session]) {
   assert.equal(store.getItem(g.LEGACY_DRAFT_KEY), null);
   assert.equal(store.getItem('unrelated-key'), 'keep');
 }
-const receiver = draftStorage(), gate = vm.createContext({document:{getElementById:()=>null,querySelectorAll:()=>[]},TextEncoder,receiver,payload});
+const receiver = draftStorage(), gate = vm.createContext({document:{getElementById:()=>null,querySelectorAll:()=>[]},window:{location:{hash:''}},URLSearchParams,TextEncoder,receiver,payload});
 vm.runInContext(browserSync.browserSyncScript(), gate);
 vm.runInContext('replaceSyncStorage(receiver,payload)', gate);
 assert.equal(receiver.getItem(g.DRAFT_KEY),null);

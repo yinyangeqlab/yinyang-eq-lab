@@ -13,7 +13,12 @@ export function deleteBrowserTrial(id: string) {
   localStorage.setItem("target-lab-trials", JSON.stringify(rows.filter(row => row.id !== id)));
   localStorage.setItem("target-lab-browser-reviews", JSON.stringify(reviews.filter(row => row.recordId !== id)));
 }
+/** Personal covers were removed from the site. This deletes any a listener saved in this browser earlier. */
+export function clearOldPersonalCovers() {
+  try { indexedDB.deleteDatabase("yinyang-personal-music-covers"); } catch { /* Blocked storage holds no covers. */ }
+}
 export function clearSiteBrowserData() {
+  clearOldPersonalCovers();
   void clearSyncBase(localStorage).catch(()=>{/* Existing saved data was explicitly cleared; a fresh account identity still isolates any inaccessible cache. */});
   for (const storage of [localStorage, sessionStorage]) {
     const keys = Array.from({ length:storage.length }, (_,i) => storage.key(i)).filter((key): key is string => Boolean(key));

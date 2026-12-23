@@ -3,7 +3,7 @@
 // The graph previews the match as soon as both are chosen. Generate hands the choices to the editor, which makes every fit and plays the chosen one.
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Pencil, Save, ArrowUpRight, Check, Download, SlidersHorizontal, Sparkles } from "lucide-react";
+import { Pencil, Save, Check, Download, SlidersHorizontal, Sparkles } from "lucide-react";
 import PhoneAppStatus, { OpenInPhoneEq, useAndroidShare } from "@/components/phone-eq-link";
 import EqCurvePreview, { eqPreviewCurves, type EqPreviewCurves } from "@/components/eq-curve-preview";
 import PeqdbComparison from "@/components/peqdb-comparison";
@@ -13,6 +13,9 @@ import { fitAutoEqAsync } from "@/lib/autoeq-client";
 import type { PeqFilter } from "@/lib/autoeq";
 import type { ChannelMatch } from "@/lib/channel-balance";
 import { downloadLocalFile } from "@/lib/channel-match-export";
+import ExportNameEditor from "@/components/export-name-editor";
+import type { NameSettings } from "@/lib/export-name-settings";
+import { labelEqFile, type ExportAbout } from "@/lib/export-label";
 import { CHANNEL_MATCH_WIDEBAND_REFERENCE_BANDS } from "@/lib/channel-match-ranking";
 import type { Point } from "@/lib/curves";
 import { candidateKey, fitsWithinBandLimit } from "@/lib/eq-recommendation";
@@ -36,7 +39,7 @@ export function rankQuickFits(variants: FinalizedVariant[], raw: Point[], target
 }
 
 type Result = {
-  variants: FinalizedVariant[]; raw: Point[]; target: Point[]; headphones: string; targetName: string; match?: ChannelMatch;
+  variants: FinalizedVariant[]; raw: Point[]; target: Point[]; headphones: string; targetName: string; about: ExportAbout; match?: ChannelMatch;
   fitter: FitterSettings; limits: EqDeviceLimits; isSaved: (fit: FinalizedVariant) => string;
 };
 type Props = {
@@ -44,7 +47,8 @@ type Props = {
   /** False until this browser’s saved headphones have been read. */
   ready: boolean; headphones: HeadphoneMeasurement | null; targetId: string; busy: boolean; progress: number; message: string; result: Result | null; replacesEdits: boolean;
   onGenerate: (headphones: HeadphoneMeasurement, target: { id: string; name: string; points: Point[] }) => void; onChange: () => void;
-  onPick: (fit: FinalizedVariant) => void; onSave: (fit: FinalizedVariant) => boolean; onDownload: (file: EqExportFile, fit: FinalizedVariant) => void;
+  onPick: (fit: FinalizedVariant) => void; /** `recorded`: a download that is recorded itself follows, so the save needs no research copy of its own. */
+  onSave: (fit: FinalizedVariant, recorded?: boolean) => boolean; onDownload: (file: EqExportFile, fit: FinalizedVariant) => void;
   /** Pauses the page player before a separate listening comparison opens. */
   onCompare: () => void;
   sampleRate: EqSampleRate;
@@ -61,11 +65,11 @@ function QuickSave({ fit, qudelix, onDevice, result, busy, sampleRate, onSampleR
   fit: FinalizedVariant; qudelix?: ReturnType<typeof buildQuickQudelixExport>; onDevice: (model?: QudelixModel) => void;
   result: Result; onSave: Props["onSave"]; onDownload: Props["onDownload"]; disclosure: string;
 }) {
-  const { match, limits, headphones, targetName } = result, id = useId();
-  const eq = useEqExport({ basename: `${MAIN_NAME}-${fit.bands}band-${fit.method}`, fit, match, limits, onRecordedDownload: onDownload, start: { contents: "main", destination: "equalizerapo" } });
+  const { match, limits, headphones, targetName, about } = result, id = useId();
+  const eq = useEqExport({ basename: `${MAIN_NAME}-${fit.bands}band-${fit.method}`, fit, match, limits, onRecordedDownload: onDownload, about, start: { contents: "main", destination: "equalizerapo" } });
   const { destination, model } = eq;
   const canOpenPhoneEq = useAndroidShare();
-  const pair = useEqExport({ basename: MAIN_NAME, match: destination === "qudelix" ? undefined : match, limits, start: { contents: "match", destination: "equalizerapo" } });
+  const pair = useEqExport({ basename: MAIN_NAME, match: destination === "qudelix" ? undefined : match, limits, about, start: { contents: "match", destination: "equalizerapo" } });
   const phone = destination === "phone-eq" || destination === "qudelix";
   const saveFit = qudelix?.fit ?? fit;
   const saved = result.isSaved(saveFit);
@@ -77,15 +81,21 @@ function QuickSave({ fit, qudelix, onDevice, result, busy, sampleRate, onSampleR
     eq.setDestination(next);
     pair.setDestination(matchFormat(next));
   }
+  const qudelixCopy = (file: EqExportFile, settings?: NameSettings) => labelEqFile(file, { ...about, part: "both", destination: "qudelix", fit: saveFit }, undefined, settings);
+  const names = (settings: NameSettings) => qudelix ? [qudelix.mainFile, qudelix.matchFile].flatMap(file => file ? [qudelixCopy(file, settings).filename] : []) : [...eq.names(settings), ...pair.names(settings)];
+  function downloadQudelix(file: EqExportFile) {
+    const own = qudelixCopy(file);
+    downloadLocalFile(own.filename, own.text, own.mime);
+  }
   function downloadEq() {
-    if (!saved) onSave(saveFit);
+    if (!saved) onSave(saveFit, !qudelix && !!eq.recorded);
     const file = qudelix?.mainFile;
-    if (file) downloadLocalFile(file.filename, file.text, file.mime);
+    if (file) downloadQudelix(file);
     else if (!qudelix) eq.download();
   }
   function downloadMatch() {
     const file = qudelix?.matchFile;
-    if (file) downloadLocalFile(file.filename, file.text, file.mime);
+    if (file) downloadQudelix(file);
     else if (!qudelix) pair.download();
   }
   return <div className="qa-save">
@@ -103,6 +113,7 @@ function QuickSave({ fit, qudelix, onDevice, result, busy, sampleRate, onSampleR
       <button type="button" className="pt-btn pt-primary" disabled={busy || !!eqIssue} onClick={downloadEq}><Download size={18} aria-hidden="true"/>Download EQ</button>
       <button type="button" className="pt-btn" disabled={busy || !!matchIssue} aria-describedby={`${id}-match`} onClick={downloadMatch}><Download size={18} aria-hidden="true"/>Download Channel Match</button>
     </div>
+    <ExportNameEditor names={names}/>
     <p className="qa-note" id={`${id}-match`}>{matchIssue ? matchIssue
       : qudelix?.score ? <>Import both files in <strong>YYEQ 5K</strong>. USR holds {Math.min(10, fit.filters.length)} Main filters. SPK holds {fit.filters.length > 10 && <>the other {fit.filters.length - 10} Main filters and </>}{qudelix.score.count} matching filters per ear.</>
       : qudelix ? <>Import the EQ into <strong>Main EQ (USR)</strong> and Channel Match into <strong>Channel Match (SPK)</strong>. Use both files for this fit.</>
@@ -111,10 +122,10 @@ function QuickSave({ fit, qudelix, onDevice, result, busy, sampleRate, onSampleR
       : <><strong>Channel Match</strong> evens out your left and right sides. Channel Match downloads as an Equalizer APO TXT for this format.</>}</p>
     <div className="qa-actions">
       {saved ? null : <button type="button" className="pt-btn" disabled={busy} onClick={() => onSave(saveFit)}><Save size={16} aria-hidden="true"/>Save only</button>}
-      {destination === "phone-eq" && !busy && <OpenInPhoneEq className="pt-btn" eq={{ name: `${headphones} → ${targetName}`, filters: fit.filters, preamp: fit.preamp, match, sampleRate: fit.sampleRate }} onShared={() => { if (!saved) onSave(fit); }}/>}
+      {destination === "phone-eq" && !busy && <OpenInPhoneEq className="pt-btn" eq={{ name: `${headphones} · ${targetName}`, filters: fit.filters, preamp: fit.preamp, match, sampleRate: fit.sampleRate }} onShared={() => { if (!saved) onSave(fit); }}/>}
     </div>
     {eqIssue && <p className="qa-note" role="status">{eqIssue}</p>}
-    {saved && <p className="pt-saved-note" role="status"><Check size={18} aria-hidden="true"/><span>Saved as <strong>{saved}</strong>. <Link href="/shootout?tab=eqs" prefetch={false}>Open {PERSONAL_AREA_TITLE}<ArrowUpRight size={14} aria-hidden="true"/></Link></span></p>}
+    {saved && <p className="pt-saved-note" role="status"><Check size={18} aria-hidden="true"/><span>Saved as <strong>{saved}</strong>. <Link href="/shootout?tab=eqs" prefetch={false}>Open {PERSONAL_AREA_TITLE}</Link></span></p>}
     {(qudelix ? [] : [eq.shown, pair.shown]).map((shown, i) => shown && <div key={i} className="qa-shown">
       <p className="qa-note" role="status">{shown.message}</p>
       {shown.files && <div className="qa-actions">{shown.files.map(item => <a key={item.filename} className="pt-btn" download={item.filename} href={`data:${item.mime};charset=utf-8,${encodeURIComponent(item.text)}`}>{item.label}</a>)}</div>}
@@ -123,7 +134,7 @@ function QuickSave({ fit, qudelix, onDevice, result, busy, sampleRate, onSampleR
     <details className="qa-more"><summary>How to use these files, and what is kept</summary>
       {qudelix?.score && <p>The 5K Plus has 30 slots per ear. We compare both ears with the target at {sampleRateLabel(fitSampleRate(fit))} after rounding the filters. Both ears share one volume adjustment. The scores show RMS error in dB. The first 10 Main filters go in USR. Any remaining Main filters go in both sides of SPK alongside Channel Match.</p>}
       <p id={`${id}-help`}>{eq.help ?? "Import this TXT in your EQ app."}</p>
-      <p>Saving puts the EQ in {PERSONAL_AREA_TITLE} in this browser. If you turned on <a href="/account-sync">Sync<ArrowUpRight size={14} aria-hidden="true"/></a>, your other devices get it too.</p>
+      <p>Saving puts the EQ in {PERSONAL_AREA_TITLE} in this browser. If you turned on <a href="/account-sync">Sync</a>, your other devices get it too.</p>
       <p>{disclosure}</p>
     </details>
   </div>;

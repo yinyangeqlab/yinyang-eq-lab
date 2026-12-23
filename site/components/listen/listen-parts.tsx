@@ -1,17 +1,18 @@
 "use client";
 // The parts the listening modes share: the frame with the mode switch, the two sound tiles and the ballot.
-import type { ReactNode, Ref } from "react";
+import { useEffect, type ReactNode, type Ref } from "react";
 import { Check, Lock } from "lucide-react";
 import Curve from "@/components/target-curve";
 import { graphColor } from "@/lib/graph-theme";
 import type { Point } from "@/lib/curves";
 import { ListenerName } from "@/components/listener-name";
 import { Button, Surface } from "@/components/kit";
-import { listenHref, LISTEN_MODES, type ListenMode } from "@/lib/site-nav";
+import { listenHref, LISTEN_MODES, rememberComparison, type ListenMode } from "@/lib/site-nav";
 
 /** "private" leaves out the listener's name, so a page that sends nothing asks the server for nothing.
     "settings" are the ones that change the test. They stay on the page in every mode, never behind a button. */
 export function ListenFrame({ mode, title = "Compare", summary, panel, settings, children, rootRef, inert, private: unnamed }: { mode: ListenMode; title?: string; summary?: ReactNode; panel?: ReactNode; settings?: ReactNode; children: ReactNode; rootRef?: Ref<HTMLElement>; inert?: boolean; private?: boolean }) {
+  useEffect(() => { rememberComparison(mode); }, [mode]);
   return <main className="yy-listen" data-mode={mode} data-player-region ref={rootRef} inert={inert}>
     <h1 className="sr-only">{title}</h1>
     <div className="yy-listen-head">
@@ -20,6 +21,7 @@ export function ListenFrame({ mode, title = "Compare", summary, panel, settings,
         {LISTEN_MODES.map(item => <a key={item.id} href={listenHref(item.id)} title={item.hint} aria-current={item.id === mode ? "page" : undefined}>{item.label}</a>)}
       </nav>
       {!unnamed && <ListenerName/>}<div className="yy-listen-summary">{summary}</div>
+      <p className="yy-listen-about">{LISTEN_MODES.find(item => item.id === mode)?.about} <a className="yy-link" href="/listen">See all four</a></p>
     </div>
     <div className="yy-listen-body" data-has-panel={!!(panel || settings) || undefined}>
       <div className="yy-stage">{children}</div>
@@ -36,9 +38,22 @@ export function SheetGroup({ id, title, note, children, ...rest }: { id?: string
   return <section {...rest} className="yy-group" id={id} aria-label={title} tabIndex={id ? -1 : undefined}><h3>{title}</h3>{note && <p className="yy-note">{note}</p>}{children}</section>;
 }
 
+/** What happens to this mode's choices, with the pages that show and change it. They open in a new tab, so a comparison in progress stays open. */
+export function ChoicesGroup({ children }: { children: ReactNode }) {
+  return <SheetGroup title="Where Your Choices Go">
+    {children}
+    <nav className="yy-group-links" aria-label="Your data">
+      <a className="yy-link" href="/my-data" target="_blank" rel="noopener">My Data</a>
+      <a className="yy-link" href="/participation?review=1" target="_blank" rel="noopener">Data Choices</a>
+      <a className="yy-link" href="/privacy" target="_blank" rel="noopener">Privacy Notice</a>
+      <small>Opens in a new tab</small>
+    </nav>
+  </SheetGroup>;
+}
+
 /** Shown with finished results: points to the ten blind Community checks. */
 export function CommunityInvite() {
-  return <p className="yy-note"><a className="yy-link" href="/community-preferences">Try ten blind checks on your own headphones →</a></p>;
+  return <p className="yy-note"><a className="yy-link" href="/community-preferences">Try ten blind checks on your own headphones</a></p>;
 }
 
 /** A short message with one thing to do, shown in place of the player when a test cannot run yet. */

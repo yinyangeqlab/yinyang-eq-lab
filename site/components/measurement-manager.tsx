@@ -10,6 +10,7 @@ import { parseCurve } from "@/lib/curves";
 import { isImportedMeasurement, type HeadphoneMeasurement } from "@/lib/measurement";
 import { measurementResponses, type MeasurementUploadMode } from "@/lib/measurement-upload";
 import { at } from "@/lib/channel-balance";
+import { OVER_EAR_ONLY_RIG, isOverEarOnlyRig } from "@/lib/measurement-rig";
 import { parseChannelMatchPreset } from "@/lib/peq-preset";
 import { VOTE_DATA_NOTICE_VERSION } from "@/lib/vote-data-notice";
 
@@ -75,6 +76,7 @@ export default function MeasurementManager({ rows, selectedId, editId, onAdd, on
       adminTestOnly:adminTestOnly||editing?.adminTestOnly===true,createdAt: editing?.createdAt ?? Date.now(),
     };
     if (!row.name || !row.device || !row.rig) throw new Error("Name, headphone model, and measuring device are required.");
+    if (row.type !== "oe" && isOverEarOnlyRig(row.rig)) throw new Error(OVER_EAR_ONLY_RIG);
     let contributed = false;
     let contributionError = "";
     if(adminTestOnly){saveAdminTestRecord("measurement",row);contributionError="Admin test measurement saved only in this browser.";}
@@ -159,7 +161,7 @@ export default function MeasurementManager({ rows, selectedId, editId, onAdd, on
       {editing && !embedded && <h2>{`Edit ${editing.name}`}</h2>}
       <label>Measurement name<input name="name" required maxLength={80} defaultValue={editing?.name} placeholder="My headphones · stock pads" /></label>
       <label>Headphone model<input name="device" required maxLength={120} defaultValue={editing?.device} placeholder="Manufacturer and model" /></label>
-      <MeasurementRigField type={editing?.type} rig={editing?.rig} />
+      <MeasurementRigField type={editing?.type} rig={editing?.rig} onPick={invalidateApproval} />
       <details><summary>More measurement details (optional)</summary><label>Tips or pads<input name="fit" maxLength={120} defaultValue={editing?.fit} placeholder="Foam tips, stock pads, etc." /></label>
       <label>Fit, seal, vents and other notes<textarea name="notes" maxLength={500} defaultValue={editing?.notes} placeholder="Vent blocked; shallow insertion; glasses; channel…" /></label>
       <label>Source or measurer <span>optional</span><input name="source" maxLength={500} defaultValue={editing?.source} placeholder="Your measurement or a credited source URL" /></label>
@@ -177,7 +179,7 @@ export default function MeasurementManager({ rows, selectedId, editId, onAdd, on
       {editing && <section className="saved-measurement-files" aria-label="Saved measurement attachments"><strong>Saved attachments</strong><p>These responses and presets are stored with this measurement. Removing an attachment takes effect when you save.</p>{attachments.map(item=><div className={`saved-measurement-file ${isRemoved(item.kind) ? "pending-removal" : ""}`} key={item.kind}><span><b>{item.label}</b><small>{item.filename} · {item.detail}</small></span><button type="button" onClick={()=>{invalidateApproval();setRemoved(current=>isRemoved(item.kind)?current.filter(kind=>kind!==item.kind):[...current,item.kind]);}}>{isRemoved(item.kind)?"Undo":"Remove"}</button></div>)}</section>}
       <fieldset className="channel-match-settings"><legend>Channel balance preset (EQ file, optional)</legend><p>Open Comparison can use these saved settings. Personal Tournament lets you choose Auto, Uploaded or Off in its setup. Blind tests always use Auto Match.</p><label><input type="radio" name="channelMatchMode" value="auto" defaultChecked={editing?.channelMatchMode !== "custom"} /><span><b>Auto Match</b><small>Uses your saved Left and Right responses when both are attached.</small></span></label><label><input type="radio" name="channelMatchMode" value="custom" defaultChecked={editing?.channelMatchMode === "custom"} /><span><b>My channel-match preset</b><small>Use the supported two-channel TXT syntax with CH: 0 and CH: 1 sections. This is an EQ preset, not a measured response.</small></span></label><label className="channel-match-file">Channel-match preset TXT<input name="channelMatchFile" type="file" accept=".txt,text/plain" /></label></fieldset>
       <input type="hidden" name="rights" value={contribute&&rights?'yes':'no'}/><p>{contribute&&rights?'Contribution approved for the currently selected files. Saving uploads a research copy. Any edit clears approval.':'Private listening copy only. No research files will be uploaded.'}</p>{!adminTestOnly&&<button type="button" onClick={reviewContribution}>Review file contribution in data choices</button>}
-      <button className="primary">{editing ? "Save changes →" : "Save measurement →"}</button>{editing && <button type="button" className="export-button" onClick={embedded ? closeCollectionEditor : () => beginEdit(null)}>Cancel edit</button>}{error && <p role="alert">{error}</p>}
+      <button className="primary">{editing ? "Save changes" : "Save measurement"}</button>{editing && <button type="button" className="export-button" onClick={embedded ? closeCollectionEditor : () => beginEdit(null)}>Cancel edit</button>}{error && <p role="alert">{error}</p>}
       {contributionStatus && <p role="status">{contributionStatus}</p>}
     </form></div>;
   return <>

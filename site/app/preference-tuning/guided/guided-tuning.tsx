@@ -20,12 +20,15 @@ import { libraryEqPreamp, loadLibraryEqs, saveLibraryEq } from "@/lib/music-libr
 import { BlindEqPlayer, EQ_COMPARISON_PLAY_EVENT, preparePassageLevelMatch } from "@/lib/blind-eq-audio";
 import type { EqPreset } from "@/lib/blind-eq";
 import { TUNING_PLAYBACK_EVENT, claimTuningPlayback } from "@/lib/tuning-playback-owner";
-import { BLIND_ROUNDS, DRAFT_KEY, GUIDED_PROTOCOL, GUIDED_HEADROOM_DB, LEGACY_DRAFT_KEY, REGIONS, bandGap, blindTally, curveAt, curveText, exactEqText, exactFilters, frequencyGrid, freshBands, guidedFilters, legacyGains, parseDraft, portableFilters, responseAt, resultCurves, type Baseline, type BlindOutcome, type BlindRound, type GuidedDraft, type Sound } from "@/lib/guided-tuning";
+import { BLIND_ROUNDS, DRAFT_KEY, GUIDED_PROTOCOL, GUIDED_HEADROOM_DB, LEGACY_DRAFT_KEY, REGIONS, bandGap, blindTally, curveAt, curveText, exactEqText, exactFilters, finishedPreamp, frequencyGrid, freshBands, guidedFilters, legacyGains, parseDraft, portableFilters, responseAt, resultCurves, type Baseline, type BlindOutcome, type BlindRound, type GuidedDraft, type Sound } from "@/lib/guided-tuning";
+import ExportNameEditor from "@/components/export-name-editor";
+import { exportName, measuredBy, noteCurveText, noteEqText } from "@/lib/export-label";
 import { GuidedTuner, PASSAGE_MIN_SECONDS, comparisonSource, guidedWaveform, pinkNoise } from "@/lib/guided-tuning-audio";
 import TuningBaselinePicker, { findSavedMeasurement, type TuningBaseline } from "../tuning-baseline-picker";
 import GuidedGraph from "./guided-graph";
 import type { MusicRow } from "@/components/music-cover";
-import Jukebox, { firstJukeboxTrack } from "@/components/jukebox";
+import { firstJukeboxTrack } from "@/components/jukebox";
+import { MusicSheet } from "@/components/jukebox-button";
 import { SoundPicture } from "./guided-pad";
 import { useGuidedAgreement } from "./guided-agreement";
 import { useRecordedRun } from "./use-recorded-run";
@@ -73,7 +76,7 @@ async function freezeBaseline(input: TuningBaseline, sampleRate: number, signal:
   const filters = fit.filters.map(f => ({ ...f, type: f.type ?? "PK" as const }));
   const appliedPreamp = libraryEqPreamp(filters, fit.preamp);
   if (appliedPreamp - GUIDED_HEADROOM_DB < -60) throw Error("This fit exceeds the available playback headroom. Try another target or tune your headphones as they are.");
-  const credit = measurement.origin === "imported" ? measurement.notes.match(/^Imported from (.+?)\.?$/)?.[1].slice(0, 200) : undefined;
+  const credit = measuredBy(measurement);
   const base: Baseline = { mode: "target", name: target.name, headphone: measurement.name || measurement.device, ...(credit ? { credit } : {}),
     measurementId: measurement.id, targetId: target.id, sampleRate, filters, preamp: appliedPreamp, localOnly: !!target.localOnly,
     fit: { ...fitter, engine: fit.engine, engineVersion: fit.engineVersion, fallback: !!fit.fallbackReason } };
@@ -144,6 +147,7 @@ function download(filename: string, contents: string) {
   const a = document.createElement("a"); a.href = url; a.download = filename; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
+const aboutRun = (b: Baseline) => ({ headphones: b.headphone, measuredBy: b.credit, target: b.mode === "target" ? { id: b.targetId, name: b.name } : undefined, tool: "Guided Personal EQ" });
 const describe = (b: Baseline) => b.mode === "stock" ? b.name :
   [b.headphone, b.name, b.fit && fitterLabel(b.fit), b.fit?.fallback && "fallback fit"].filter(Boolean).join(" · ");
 const startNameFor = (b: Baseline) => b.mode === "stock" ? "your headphones as they are" : b.name;
@@ -181,9 +185,9 @@ export default function GuidedTuning() {
   const { own, add } = useOwnMusic();
   /** The saved run being reopened. While set, the setup shows its original choices and asks for anything missing. */
   const [resuming, setResuming] = useState<GuidedDraft | null>(null), [pickerKey, setPickerKey] = useState(0);
-  const [volume,setVolume] = useState(.5), [playing,setPlaying] = useState(false);
+  const [volume,setVolume] = useState(1), [playing,setPlaying] = useState(false);
   const [busy,setBusy] = useState(false), [message,setMessage] = useState("");
-  /** Whether the Jukebox is open. It stays folded until the listener asks for it. */
+  /** Whether the Jukebox is open. It stays closed until the listener asks for it. */
   const [storageError,setStorageError] = useState(false), [picking,setPicking] = useState(false);
   const [quick, setQuick] = useState(false);
   const [engine, setEngine] = useState<GuidedTuner | null>(null);
@@ -238,12 +242,12 @@ export default function GuidedTuning() {
   useEffect(() => { if (playedBands) tuner.current?.setBands(playedBands); }, [playedBands]);
   // The well is fetched and this device's graphics are checked while the listener is still choosing.
   useEffect(() => { if (ready) prepareWell(); }, [ready]);
-  /** Opens the setup with the run's original target, measurement and song selected, ready to continue. A song that is missing opens the Jukebox. */
+  /** Opens the setup with the run's original target, measurement and song selected, ready to continue. A song that is missing is listed there to choose again. */
   function openResume(run: GuidedDraft) {
     setMessage(""); setFile(null); setResuming(run); setPickerKey(key => key + 1);
     const b = run.baseline;
     setBaseline(b.mode === "stock" ? {mode:"stock"} : {mode:"target", measurement:findSavedMeasurement(b.measurementId), target:null});
-    setSource(sourceFor(run.sound)); setPicking(run.sound.kind === "file" || sourceFor(run.sound) === "");
+    setSource(sourceFor(run.sound)); setPicking(false);
   }
   /** Changes the song in the middle of a run. The tuning is kept. If the new song cannot be loaded, the old one stays. */
   async function changeMusic(nextSource: Source, nextFile: File | null) {
@@ -371,15 +375,12 @@ export default function GuidedTuning() {
     <section className="gt-section" aria-labelledby="gt-music-title"><h3 id="gt-music-title">Music</h3>
       <div className="gt-song">{chosen ? <p className="gt-now"><Cover row={chosen} size={48} eager/><span><strong>{musicDisplayTitle(chosen.title, chosen.url)}</strong><small>{chosen.artist}</small></span></p> : <p className="gt-now">No song chosen yet</p>}
         <button type="button" className="gt-change-button" disabled={busy} onClick={() => { setSource(randomSource(source)); setFile(null); setPicking(false); setMessage(""); }}><Shuffle size={18} aria-hidden="true"/>Random song</button>
-        <button type="button" className="gt-change-button" aria-expanded={picking} disabled={busy} onClick={() => setPicking(!picking)}><Music size={18} aria-hidden="true"/>{picking ? "Close Jukebox" : "Choose music"}</button></div>
-      {picking && <div className="gt-jukebox" inert={busy}>
-        <p className="gt-quiet">Previews play without EQ.</p>
-        <Jukebox key={pickerKey} {...selection} onTrackChange={(nextFile, filename) => {
-          setFile(nextFile);
-          setSource(nextFile ? "file" : filename ?? "");
-          setMessage("");
-        }}/>
-      </div>}
+        <button type="button" className="gt-change-button" aria-haspopup="dialog" disabled={busy} onClick={() => setPicking(true)}><Music size={18} aria-hidden="true"/>Choose music</button></div>
+      <MusicSheet key={pickerKey} open={picking && !busy} onClose={() => setPicking(false)} {...selection} note="Previews play without EQ." onPick={song => {
+        setFile(song.file ?? null);
+        setSource(song.file ? "file" : song.filename ?? "");
+        setMessage("");
+      }}/>
       <p className="gt-quiet">The whole song plays while you tune, and you can loop any part of it. Start at a comfortable volume.</p>
     </section>
     </div>
@@ -396,14 +397,11 @@ export default function GuidedTuning() {
   }
   const startName = startNameFor(draft.baseline), plays = draft.stage === "tune" || draft.stage === "review";
   const storageStatus = storageError ? <p role="status">Browser storage is unavailable. Download your finished EQ before leaving.</p> : null;
-  const changeButton = <button type="button" className="gt-change-button" aria-expanded={picking} disabled={busy} onClick={()=>setPicking(!picking)}><Music size={18} aria-hidden="true"/>{picking ? "Keep this song" : "Change music"}</button>;
-  const changePanel = (note: string) => picking && <div className="gt-change" inert={busy}>
-    <p className="gt-quiet">Preview without EQ. {note}</p>
-    <Jukebox {...selection} onPick={song => {
-      if (song.file) void changeMusic("file", song.file);
-      else if (song.filename) void changeMusic(song.filename, null);
-    }}/>
-  </div>;
+  const changeButton = <button type="button" className="gt-change-button" aria-haspopup="dialog" disabled={busy} onClick={()=>setPicking(true)}><Music size={18} aria-hidden="true"/>Change music</button>;
+  const changePanel = (note: string) => <MusicSheet open={picking && !busy} onClose={() => setPicking(false)} {...selection} note={`Previews play without EQ. ${note}`} onPick={song => {
+    if (song.file) void changeMusic("file", song.file);
+    else if (song.filename) void changeMusic(song.filename, null);
+  }}/>;
   const sound = draft.sound;
   const ownRow = sound.kind === "file" ? own.find(row => row.file === file) : undefined;
   const libraryRow = sound.kind === "track" ? listeningPool.find(row => row.filename === sound.trackKey) : undefined;
@@ -606,7 +604,7 @@ function Result({ music, draft, picked, onChange, storageStatus, onReview, onRes
   const target = baseline.localOnly ? undefined : curves.preference;
   const name = (chosen === "start" ? "Starting sound · " : "Guided Personal EQ · ") + baseline.name;
   const neutral = baseline.mode === "stock" && guidedFilters(bands).length === 0, collectedId = draft.savedId;
-  const appliedPreamp = baseline.preamp - GUIDED_HEADROOM_DB;
+  const appliedPreamp = finishedPreamp(filters);
   function save() {
     try {
       const id = crypto.randomUUID();
@@ -615,6 +613,7 @@ function Result({ music, draft, picked, onChange, storageStatus, onReview, onRes
       onChange({...draft,savedId:id}); setNote("Saved to My Collection.");
     } catch(e) {setNote(e instanceof Error?e.message:"Could not save this EQ.");}
   }
+  const label={...aboutRun(baseline),part:"main" as const,fit:{filters,sampleRate:baseline.sampleRate},format:"Guided-EQ",notes:chosen==="start"?["This is the starting sound, without my tuning."]:[]};
   function choose(which: "start"|"tuned") { if (which!==chosen) {onChange({...draft,chosen:which,savedId:undefined});setNote("");} }
   return <main className="gt"><header className="gt-head"><GuidedSteps current="Save"/><h1 ref={title} tabIndex={-1}>Your EQ</h1><p>{describe(baseline)}</p></header>
     <BlindCounts draft={draft}/>
@@ -623,10 +622,11 @@ function Result({ music, draft, picked, onChange, storageStatus, onReview, onRes
       <Button aria-pressed={chosen==="start"} onClick={()=>choose("start")}>Starting sound</Button></div></section>
     {chosen==="tuned" && <div className="gt-overview"><SoundPicture bands={bands}/><BandSummary draft={draft}/></div>}
     <GuidedGraph baseline={baseline} bands={bands}/>
-    <p className="gt-quiet">{neutral ? "This flat preset keeps your headphones’ tone and the guide’s playback headroom." : "The EQ keeps the filters and fixed preamp you auditioned."}{" Preamp: " + appliedPreamp.toFixed(1) + " dB."}</p>
-    <div className="gt-actions"><Button weight="primary" onClick={()=>{try{download("guided-tuning-eq.txt",exactEqText(filters,appliedPreamp,name,draft.protocol));}catch(e){setNote(e instanceof Error?e.message:"Could not export this EQ.");}}}><Download size={18} aria-hidden="true"/>Download EQ</Button>
+    <p className="gt-quiet">{(neutral ? "This flat preset keeps your headphones’ tone. " : "The EQ keeps the filters you heard. ") + "Its preamp, " + appliedPreamp.toFixed(1).replace("-", "−") + " dB, leaves just enough room to avoid clipping, so it can play louder than it did here."}</p>
+    <div className="gt-actions"><Button weight="primary" onClick={()=>{try{download(exportName(label,"txt"),noteEqText(exactEqText(filters,appliedPreamp,name,draft.protocol),label));}catch(e){setNote(e instanceof Error?e.message:"Could not export this EQ.");}}}><Download size={18} aria-hidden="true"/>Download EQ</Button>
       <Button disabled={!!collectedId} onClick={save}>{collectedId?"Saved":"Save to my collection"}</Button>
       {collectedId && <Link href={"/preference-tuning#saved-eq="+encodeURIComponent(collectedId)}>Fine-tune this saved EQ</Link>}</div>
+    <ExportNameEditor names={settings=>[exportName(label,"txt",settings)]}/>
     {note && <p role="status">{note}</p>}{storageStatus}
     {baseline.mode === "target" && <CurveDownloads baseline={baseline} curves={curves} tuned={chosen === "tuned"}/>}
     <LocalNote/>
@@ -644,9 +644,15 @@ function CurveDownloads({ baseline, curves, tuned }: { baseline: Baseline; curve
     { label: "Preference curve", what: "your preference curve, which is that target with your tuning added", file: "preference-curve", points: tuned ? curves.preference : undefined,
       notes: ["Preference curve: " + baseline.name + " with my tuning from Guided Personal EQ", "Level in dB, 0 dB at 1 kHz before the tuning"] },
   ].flatMap(({ points, ...row }) => points ? [{ ...row, points }] : []);
+  function downloadCurve(row: typeof files[number]) {
+    const { headphones, target, ...about } = aboutRun(baseline), raw = row.file === "raw-response";
+    const label = { ...about, headphones, target: raw ? undefined : target, part: "curve" as const, kind: raw ? "Headphone-Measurement" : row.file === "preference-curve" ? "Preference-Target-Curve" : "Target-Curve", measured: raw };
+    download(exportName(label, "txt"), noteCurveText(curveText(row.points, row.notes.filter(note => !/^(Raw response|Measured by|Original target): /.test(note))), label));
+  }
   return <section className="gt-section gt-ruled" aria-labelledby="gt-curves"><h2 id="gt-curves">Download the Curves</h2>
     {files.length > 0 && <><p className="gt-quiet">Text files of {new Intl.ListFormat("en").format(files.map(row => row.what))}.</p>
-      <div className="gt-actions">{files.map(row => <Button key={row.file} onClick={() => download("guided-tuning-" + row.file + ".txt", curveText(row.points, row.notes))}><Download size={18} aria-hidden="true"/>{row.label}</Button>)}</div></>}
+      <div className="gt-actions">{files.map(row => <Button key={row.file} onClick={() => downloadCurve(row)}><Download size={18} aria-hidden="true"/>{row.label}</Button>)}</div></>}
+    {files.length > 0 && <p className="gt-quiet">In another EQ app, load Raw response as the headphones and the other curves as targets. Adding this EQ to a target curve would count your tuning twice.</p>}
     {baseline.localOnly && <p className="gt-quiet">{files.length ? "This target is not stored with your tuning. Download what you need before you close or reload this page."
       : "This target was not stored with your tuning, so its curves are no longer here. Your EQ is complete without them."}</p>}
   </section>;

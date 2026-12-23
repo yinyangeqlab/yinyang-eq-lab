@@ -7,6 +7,6 @@
 .admin-browser-row { display: flex; align-items: center; gap: 16px; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #34434a; }
 @media(max-width:600px) { .admin-browser-row { align-items: flex-start; flex-direction: column; } }
 
-.admin-review button { min-height: 40px; padding: 8px 14px; border: 1px solid #e1c07b; border-radius: 7px; background: #302b24; color: #ffedc8; cursor: pointer; }
+.admin-review button { min-height: 40px; padding: 8px 14px; border: 1px solid #bfc5cf; border-radius: 7px; background: #292c32; color: #ebeff7; cursor: pointer; }
 .admin-review button:disabled { cursor: default; opacity: .5; }
 .admin-review summary { cursor: pointer; }

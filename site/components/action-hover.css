@@ -1,11 +1,11 @@
 /* Shared action feedback. Existing button fills, labels and selected states stay intact. */
-:root { --action-glow:#d8bd84; }
+:root { --action-glow:#bcc0ca; }
 .pt-shell { --action-glow:#75d9ff; }.library-page { --action-glow:#b4a1ff; }.welcome-mode.recommended { --action-glow:#e4c376; }
 :is(.shell,.pt-shell,.library-page,.welcome-shell) :is(.choice-a,.switch-to-a) { --action-glow:#ff718d; }
 :is(.shell,.pt-shell,.library-page,.welcome-shell) :is(.choice-b,.switch-to-b) { --action-glow:#70c9ff; }
 :is(.shell,.pt-shell,.library-page,.welcome-shell) :is(.choice-tie,.deck-volume-toggle,.waveform-zoom button) { --action-glow:#b6c6d2; }
 :is(.shell,.pt-shell,.library-page,.welcome-shell) :is(.passage-controls,.ranked-passage-actions,.personal-download,.personal-preset-upload) { --action-glow:#e4c376; }
-:is(.shell,.pt-shell,.library-page,.welcome-shell) :is(.personal-manage-link,.personal-resume) { --action-glow:#e1c07b; }
+:is(.shell,.pt-shell,.library-page,.welcome-shell) :is(.personal-manage-link,.personal-resume) { --action-glow:#bfc5cf; }
 :is(.shell,.pt-shell,.library-page,.welcome-shell) :is(.danger,.delete,.choice-danger) { --action-glow:#ed9b96; }
 :is(.shell,.pt-shell,.library-page,.welcome-shell) :where(button:not(.tournament-mode):not([role=slider]):not([aria-label^="Stereo source waveform"]):not(.waveform-seek):not(.track-waveform),.music-upload,.sample-folder,.personal-preset-upload,.personal-data-actions>a,.welcome-mode>a,.welcome-research-invite>a) {
   transition:filter .08s,translate .08s,box-shadow .08s,background-color .08s,border-color .08s,color .08s;
@@ -31,7 +31,7 @@
 .sound-check-dialog { max-height:calc(100dvh - 36px);overflow:auto;overscroll-behavior:contain; }
 .sound-check-dialog:focus { outline:none; }
 .sound-check-dialog .sound-check-research { margin:0 0 14px;padding:10px 12px;border:1px solid #3e6268;border-radius:8px;background:#0a1418; }
-.sound-check-research h3 { margin:0;font-size:13px;font-weight:650;color:#e3cda1;line-height:1.5; }
+.sound-check-research h3 { margin:0;font-size:13px;font-weight:650;color:#cbd0d8;line-height:1.5; }
 .sound-check-dialog .sound-check-research p { font-size:12px;margin:10px 0;line-height:1.6; }
 .sound-check-research a { display:block;color:#98d8ea;font-size:12px;line-height:1.6;margin-top:9px;text-underline-offset:3px; }
 .sound-check-dialog p { font-size:14px; }

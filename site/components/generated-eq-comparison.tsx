@@ -4,7 +4,6 @@ import { ShootoutBallot, ShootoutVote } from "@/components/shootout-ballot";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import BlindEqListener, { type EqSong, type ListeningEvidence } from "./blind-eq-listener";
-import MusicTrackPicker from "./music-track-picker";
 import { listeningPool } from "@/lib/music-catalog";
 import { confirmationComplete, confirmationEvidence, personalStandings } from "@/lib/personal-shootout";
 import { GENERATED_EQ_STORAGE, MAX_GENERATED_COMPARISON, createGeneratedComparison, confirmGeneratedComparison, generatedLeadingResult, generatedPreset, generatedReadiness, generatedRecordingId, recordGeneratedComparison, restoreGeneratedComparison, type GeneratedComparison } from "@/lib/generated-eq-comparison";
@@ -97,8 +96,8 @@ export default function GeneratedEqComparison({ variants, signature, context, sh
   function download() {
     if (!session?.revealed) return;
     try {
-    const blob = new Blob([JSON.stringify({ mode: "selected-generated-eq-results", context, levelMatching: "rendered-passage-stereo-RMS", channelMatch: sharedMatch ? "shared-correction" : "off", dynamics: "off", sampleRate: session.sampleRate, session, candidates: session.selected.map(i => ({ id: String(i), ...variants[i] })), leadingResult: generatedLeadingResult(session.run) }, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob), link = document.createElement("a"); link.href = url; link.download = "generated-eq-results-comparison.json"; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const blob = new Blob([JSON.stringify({ createdOn: "yinyangeq.com", createdAt: new Date().toISOString(), mode: "selected-generated-eq-results", context, levelMatching: "rendered-passage-stereo-RMS", channelMatch: sharedMatch ? "shared-correction" : "off", dynamics: "off", sampleRate: session.sampleRate, session, candidates: session.selected.map(i => ({ id: String(i), ...variants[i] })), leadingResult: generatedLeadingResult(session.run) }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob), link = document.createElement("a"); link.href = url; link.download = "EQ-Comparison-Results_yinyangeq.json"; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setMessage("Results download requested. Check that the file saved before replacing this comparison.");
     } catch { setMessage("The download could not start. Your saved comparison remains available here."); }
   }
@@ -109,18 +108,10 @@ export default function GeneratedEqComparison({ variants, signature, context, sh
   const eligible = evidence.heard.every(n => n > 0);
   const musicPicker = <section className="eq-card">
     <h3>Music for This Comparison</h3>
-    <JukeboxButton files={locals} selectedFile={song?.file} selectedUrl={songId} disabled={readingFile} onPick={row=>{
+    <JukeboxButton song={song ?? null} files={locals} selectedFile={song?.file} selectedUrl={songId} disabled={readingFile} onPick={row=>{
       if(row.file)void addFile(row.file);
       else {setSongId(row.id);setEvidence(emptyEvidence());}
     }}/>
-    <MusicTrackPicker tracks={songs} selectedIndex={songs.findIndex(row => row.id === songId)} onSelect={index => {
-      setSongId(songs[index].id);
-      setEvidence(emptyEvidence());
-    }}/>
-    <label className="eq-upload">Choose local audio<input type="file" accept="audio/*,.wav,.mp3,.flac,.m4a,.ogg" disabled={readingFile} onChange={event => {
-      void addFile(event.target.files?.[0]);
-      event.target.value = "";
-    }}/></label>
     {readingFile && <p role="status">Reading local audio…</p>}
     <p className="eq-muted">{quick
       ? "Choose a song and switch between the two EQs while it plays."
@@ -134,7 +125,7 @@ export default function GeneratedEqComparison({ variants, signature, context, sh
   />;
   return createPortal(<dialog ref={dialog} className="generated-eq-dialog eq-compare" aria-labelledby="generated-eq-title" onCancel={event => { event.preventDefault(); onClose(); }}>
     <header className="generated-eq-header"><div><p className="eq-eyebrow">{quick ? "EQ listening preview" : "Generated results comparison"}</p><h2 id="generated-eq-title" tabIndex={-1}>{quick ? quickText.title : `Compare ${session?.selected.length ?? selected.length} generated EQ results`}</h2></div><button type="button" onClick={onClose}>Close comparison</button></header>
-    <p className="generated-eq-scope"><strong>{context.headphones}</strong> → <strong>{context.target}</strong></p>
+    <p className="generated-eq-scope"><strong>{context.headphones}</strong> · <strong>{context.target}</strong></p>
     {!quick && <p>This compares the selected results from this generation only, for these headphones and this target. Your listening result describes preference within this compared set.</p>}
     <p className="eq-privacy">{quick ? "Local audio stays on this device." : "Progress stays in this browser, outside research, public rankings and Account Sync. Local audio stays on this device. Choose it again to resume after closing."} {sharedMatch ? "The same channel correction is used for every result." : "Channel correction is off for every result."} Dynamics are off.</p>
     {quick && <>
@@ -159,7 +150,7 @@ export default function GeneratedEqComparison({ variants, signature, context, sh
       {complete && <section className="eq-card"><h3>Finalist Checks Complete</h3><p>{leading ? "A leading result emerged within this selected set." : "No clear preference emerged among the checked results."}</p></section>}
       <button type="button" className="eq-primary" onClick={reveal}>{complete ? "Reveal this set’s comparison results" : "End comparison & reveal results so far"}</button><p className="eq-muted">Revealing ends blind listening for this comparison. Closing instead keeps your progress for later.</p>
     </>}
-    {session?.revealed && <section className="eq-card"><h3>{leading !== null ? `Leading result from these ${session.selected.length} compared EQs` : "No Confirmed Leading Result Within This Set"}</h3>{leading !== null && <><strong className="generated-eq-leading">{fitterLabel(variants[Number(leading)])}</strong><p>Preferred directly over the other finalists in completed checks across different recordings. This is a personal result from the selected generated set, not proof of a universally best EQ.</p><button type="button" className="eq-primary" onClick={() => onChoose(variants[Number(leading)])}>Select this generated EQ result</button></>}<p>Compared set: {session.selected.length} generated results · {context.headphones} → {context.target}. Exploration narrows the set; finalist checks compare its leading results. Unfinished checks, ties or cycles can leave no clear preference.</p><div className="generated-eq-table"><table><caption>Results within this compared set · counts include exploration and finalist checks</caption><thead><tr><th>Generated EQ result</th><th>Preferred</th><th>Not preferred</th><th>Ties</th><th>Compared</th></tr></thead><tbody>{personalStandings(session.run).map(row => <tr key={row.id}><th>{fitterLabel(variants[Number(row.id)])}{session.run.finalists.includes(row.id) ? " · finalist" : ""}</th><td>{row.wins}</td><td>{row.losses}</td><td>{row.ties}</td><td>{row.heard}</td></tr>)}</tbody></table></div><p className="eq-muted">Counts come from different matchups and are not percentages of certainty. Numerical fit recommendations and preamp headroom remain separate from these listening choices.</p><button type="button" onClick={download}>Download this comparison’s results</button></section>}
+    {session?.revealed && <section className="eq-card"><h3>{leading !== null ? `Leading result from these ${session.selected.length} compared EQs` : "No Confirmed Leading Result Within This Set"}</h3>{leading !== null && <><strong className="generated-eq-leading">{fitterLabel(variants[Number(leading)])}</strong><p>Preferred directly over the other finalists in completed checks across different recordings. This is a personal result from the selected generated set, not proof of a universally best EQ.</p><button type="button" className="eq-primary" onClick={() => onChoose(variants[Number(leading)])}>Select this generated EQ result</button></>}<p>Compared set: {session.selected.length} generated results · {context.headphones} · {context.target}. Exploration narrows the set; finalist checks compare its leading results. Unfinished checks, ties or cycles can leave no clear preference.</p><div className="generated-eq-table"><table><caption>Results within this compared set · counts include exploration and finalist checks</caption><thead><tr><th>Generated EQ result</th><th>Preferred</th><th>Not preferred</th><th>Ties</th><th>Compared</th></tr></thead><tbody>{personalStandings(session.run).map(row => <tr key={row.id}><th>{fitterLabel(variants[Number(row.id)])}{session.run.finalists.includes(row.id) ? " · finalist" : ""}</th><td>{row.wins}</td><td>{row.losses}</td><td>{row.ties}</td><td>{row.heard}</td></tr>)}</tbody></table></div><p className="eq-muted">Counts come from different matchups and are not percentages of certainty. Numerical fit recommendations and preamp headroom remain separate from these listening choices.</p><button type="button" onClick={download}>Download this comparison’s results</button></section>}
     {message && <p className="eq-error" role="status">{message}</p>}
   </dialog>, document.body);
 }

@@ -32,8 +32,8 @@ const TOPICS: Topic[] = [
     id: "playback", title: "Playback, music and volume", where: "The player along the bottom, and Music on the left",
     rows: [
       ["Play / Pause", "The round button at the start of the player. Starts or pauses the music. With no track chosen, Play starts a random library song. With playback shortcuts enabled, Space also plays or pauses when the player has focus. The shortcut follows your site playback preferences."],
-      ["Song search", "In Music. Type a title or artist to find a library song, then choose it with the pointer, or with ↑, ↓ and Enter. Escape closes the list. The chosen song is loaded ready to play. The player shows the file name when you load a file from your device."],
-      ["Music tab", "Shows the song search, your own files, the stereo waveform, Loop, zoom, Volume and Dynamics. Music keeps playing when you go back to the graph."],
+      ["Jukebox", "In Music, or from Jukebox beside the player. Search by title or artist, choose a cover, then select Use song. Random loads a library song and Add your music opens files from your device. The chosen song is loaded ready to play."],
+      ["Music tab", "Shows the Jukebox, your own files, the stereo waveform, Loop, zoom, Volume and Dynamics. Music keeps playing when you go back to the graph."],
       ["Seeking", "Click the waveform, in the bottom player or in Music, to jump to that moment. Holding and dragging loops a part instead. With the waveform focused, ← and → step a quarter of a second, or one second with Shift."],
       ["Volume", "The slider under the waveform, in Music. Sets how loud the music plays on this page. It does not change your tuning, the graph or any export."],
       ["Zoom − / +", "Below the waveform, in Music. Magnifies it from 1× to 8× for precise seeking and loop edges. Available once the waveform has been drawn."],

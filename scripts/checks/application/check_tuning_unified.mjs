@@ -11,7 +11,7 @@ const check = (condition, message) => { assert.ok(condition, message); checks++;
 function load(file) {
   if (cache.has(file)) return cache.get(file);
   const mod = {exports:{}}; cache.set(file,mod.exports);
-  vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{module:mod,exports:mod.exports,Float32Array,Float64Array,AbortController,require(id){const path=id.startsWith('@/')?'site/'+id.slice(2):file.slice(0,file.lastIndexOf('/')+1)+id.replace(/^\.\//,'');return load(path+'.ts');}});
+  vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{module:mod,exports:mod.exports,Float32Array,Float64Array,AbortController,TextEncoder,require(id){const path=id.startsWith('@/')?'site/'+id.slice(2):file.slice(0,file.lastIndexOf('/')+1)+id.replace(/^\.\//,'');return load(path+'.ts');}});
   return mod.exports;
 }
 const {eqResponse,tuningResponsePlot} = load('site/lib/eq-response.ts');
@@ -68,7 +68,7 @@ const downloadCurve = vm.runInNewContext(ts.transpileModule(download.getText(ast
   compilerOptions:{target:ts.ScriptTarget.ES2022},
 }).outputText, {
   normalized:reference, preferenceCurve:raw, target:downloadTarget,
-  downloadText:(filename,contents,mime) => ({ filename,contents,mime }),
+  downloadText:(filename,contents,mime) => ({ filename,contents,mime }), curveCopy:()=>undefined,
 });
 const baseExport = { targetId:'fixture', targetName:'Synthetic target', targetCreator:'Synthetic lab', settings:{} };
 for (const [exportKind, curve] of [['original-target',reference], ['preference-target',raw]]) {
@@ -115,7 +115,7 @@ check(await differentHeadphoneType && current.fitReady,'The fit for the new head
 // Reuse the actual-page harness; shared component slots remain inspectable.
 const harness=fs.readFileSync('scripts/checks/application/check_main_workflows.mjs','utf8');
 const helper=harness.slice(harness.indexOf('const text='),harness.indexOf('class PlaybackTarget')).replaceAll('import.meta.url',JSON.stringify(new URL('./check_main_workflows.mjs',import.meta.url).href)).replace('focus(){},getBoundingClientRect', 'focus(){},select(){},scrollIntoView(){},getBoundingClientRect');
-const mount=vm.runInNewContext(helper+'\nmount',{fs,vm,ts,require,fileURLToPath,assert,console,URL,Blob,AbortController,Date,JSON,URLSearchParams,queueMicrotask,Error});
+const mount=vm.runInNewContext(helper+'\nmount',{fs,vm,ts,require,fileURLToPath,assert,console,URL,Blob,AbortController,TextEncoder,Date,JSON,URLSearchParams,queueMicrotask,Error});
 const measurementA={id:'headphone-a',name:'Headphone A',device:'Headphone A',type:'oe',points:[[20,5],[1000,0],[20000,3]]};
 const measurementB={id:'headphone-b',name:'Headphone B',device:'Headphone B',type:'ie',points:[[20,-5],[1000,0],[20000,-3]]};
 const linkedStored={...stored,measurementId:measurementA.id,headphone:measurementA.name};
@@ -394,12 +394,12 @@ const flushPlayer=async()=>{for(let i=0;i<30;i++)await Promise.resolve();player.
 const playControl=()=>player.find(n=>['Play music','Pause music'].includes(n.props?.['aria-label']));
 const trackLabel=()=>player.find(n=>n.props?.className==='pt-full-track').props.children.map(node=>node.props.children).join(' · ');
 const playerWave=()=>player.find(n=>n.type==='@/components/track-waveform').props;
-const curatedPickers=()=>collect(player.tree,n=>n.type==='@/components/music-track-picker');
-const pickerSelects=index=>curatedPickers().length===1 && curatedPickers().every(picker=>picker.props.selectedIndex===index);
+const curatedPickers=()=>collect(player.tree,n=>typeof n.props?.onLibrary==='function');
+const pickerSelects=index=>curatedPickers().length===1 && curatedPickers().every(picker=>picker.props.libraryIndex===index);
 const dynamicsButtons=()=>collect(player.tree,n=>n.type==='button'&&/dynamics|dynamic range/i.test(n.props?.['aria-label']||''));
 const resetDynamics=()=>dynamicsButtons().find(n=>n.props['aria-label']==='Reset track dynamics');
-player.render();player.find(n=>n.props?.['data-tab']==='music').props.onClick();player.render();curatedPickers()[0].props.onSelect(0);await flushPlayer();
-check(trackLabel().startsWith('First fixture · Synthetic artist · Music Library') && controlsAudio.src==='/first-fixture.wav' && pickerSelects(0),'Selecting a recording updates the current-song display, dropdown and single audio source together');
+player.render();player.find(n=>n.props?.['data-tab']==='music').props.onClick();player.render();player.render();curatedPickers()[0].props.onLibrary(0);await flushPlayer();
+check(trackLabel().startsWith('First fixture · Synthetic artist · Music Library') && controlsAudio.src==='/first-fixture.wav' && pickerSelects(0),'Selecting a recording updates the current-song display, the Jukebox and single audio source together');
 player.find(n=>n.type==='audio').props.onLoadedMetadata();player.render();playControl().props.onClick();await flushPlayer();
 check(!controlsAudio.paused && playControl().props['aria-label']==='Pause music','The media play event accepts the prepared Tuning audio and keeps playing');
 check(!playerWave().dynamicRangeDisabled && !resetDynamics(),'Ready playback has no dynamics reset when the original dynamics are unchanged');
@@ -419,31 +419,12 @@ check(collect(player.tree,n=>n.type==='@/components/track-waveform').length===1,
 const another=player.button('Random song');
 check(collect(player.tree,n=>n.type==='button'&&n.props.onClick===another.props.onClick).length===1,'There is exactly one random library-song action');
 another.props.onClick();await flushPlayer();
-check(controlsAudio.src==='/second-fixture.wav' && trackLabel().startsWith('Second fixture · Synthetic artist · Music Library') && playControl().props['aria-label']==='Pause music' && pickerSelects(1),'Random song updates the player, current-song display and dropdown without repeating the selected track');
+check(controlsAudio.src==='/second-fixture.wav' && trackLabel().startsWith('Second fixture · Synthetic artist · Music Library') && playControl().props['aria-label']==='Pause music' && pickerSelects(1),'Random song updates the player, current-song display and the Jukebox without repeating the selected track');
 const localFixture=Object.assign(new Blob(['synthetic audio'],{type:'audio/wav'}),{name:'local-fixture.wav'});
 player.find(n=>n.type==='input'&&n.props.type==='file'&&!n.props.multiple&&n.props.accept.startsWith('audio/')).props.onChange({target:{files:[localFixture]}});await flushPlayer();
 check(pickerSelects(-1) && controlsAudio.src.startsWith('blob:') && trackLabel().startsWith('local-fixture.wav · File on your device'),'Loading a local file clears the library selection and identifies the local audio source');
 player.unmount();
 
-
-// Exercise search and selection using the component's real keyboard/pointer handlers.
-const picked=[];
-const songSearch=mount('site/components/music-track-picker.tsx',{props:{tracks:[{title:'First song',artist:'Synthetic'},{title:'Café Storm',artist:'Other artist',versionLabel:'Live'}],selectedIndex:0,onSelect:index=>picked.push(index)}});
-const searchInput=()=>songSearch.find(n=>n.props?.role==='combobox');
-const searchOptions=()=>collect(songSearch.tree,n=>n.props?.role==='option');
-searchInput().props.onFocus();songSearch.render();searchInput().props.onChange({target:{value:'cafe live'}});songSearch.render();
-check(searchOptions().length===1 && collect(searchOptions()[0],n=>n.type==='span' && n.props.children.includes('Café Storm')).length===1,'Song search matches title and recording version across accents');
-searchInput().props.onKeyDown({key:'Enter',preventDefault(){}});songSearch.render();
-check(picked.at(-1)===1 && !searchInput().props['aria-expanded'],'Enter selects the original library index from filtered search results and closes the menu');
-searchInput().props.onFocus();songSearch.render();searchInput().props.onChange({target:{value:'no such song'}});songSearch.render();searchInput().props.onKeyDown({key:'Enter',preventDefault(){}});songSearch.render();
-check(!searchOptions().length && picked.length===1 && songSearch.find(n=>n.props?.role==='status').props.children.includes('No songs match'),'An empty result explains the state and cannot replace the current song');
-searchInput().props.onKeyDown({key:'Escape',preventDefault(){},stopPropagation(){}});songSearch.render();
-check(!searchInput().props['aria-expanded'] && searchInput().props.value.includes('First song'),'Escape discards a search and restores the current song label');
-searchInput().props.onFocus();songSearch.render();searchInput().props.onKeyDown({key:'ArrowDown',preventDefault(){}});songSearch.render();searchInput().props.onKeyDown({key:'Enter',preventDefault(){}});songSearch.render();
-check(picked.at(-1)===1,'Arrow navigation selects the highlighted recording');
-searchInput().props.onFocus();songSearch.render();searchOptions()[0].props.onClick();songSearch.render();
-check(picked.at(-1)===0 && !searchInput().props['aria-expanded'],'Pointer selection uses the same track selection path');
-songSearch.unmount();
 
 // The Jukebox is every page's song list: accent-insensitive search, numeric title order, letter jumps and the picked row itself.
 const sharedPicked=[],ownRow=(title,artist)=>({title,artist,file:{name:`${title}.wav`,size:1,lastModified:1}});
@@ -481,15 +462,28 @@ jukeboxRows()[0].props.onClick();jukebox.render();
 jukebox.find(n=>n.props?.className==='jb-use').props.onClick();
 check(sharedPicked.at(-1)==='Song 2','Numeric title ordering hands back the chosen song');
 jukebox.unmount();
+// Random is part of the Jukebox itself, so every page that loads a song offers it. A playlist and a files-only picker do not.
+const poolSong=(title,index)=>({title,artist:'Synthetic',url:'song-'+index,fileUrl:'/'+index+'.wav',filename:index+'.wav',genre:'Rock',focus:'',duration:60});
+const pickerWith=props=>mount('site/components/jukebox.tsx',{props:{compact:true,...props},imports:{'@/lib/music-catalog':{listeningPool:[poolSong('One',0),poolSong('Two',1)]}},globals:{CSS:{escape:value=>value},fetch:async()=>({ok:false}),localStorage:{getItem:key=>key==='yy-jukebox-view'?'Large covers':null,setItem(){}}}});
+const randomButtons=h=>collect(h.tree,n=>typeof n.props?.onClick==='function'&&(n.type?.name==='RandomSongButton'||n.props.className==='jb-word'&&n.props['aria-label']==='Random song'||String(n.type).endsWith('RandomSongButton')));
+const randomPicked=[];
+const randomPicker=pickerWith({selectedUrl:'song-0',onPick:row=>randomPicked.push(row.id)});await new Promise(resolve=>setTimeout(resolve));randomPicker.render();
+check(randomButtons(randomPicker).length===1,'The Jukebox has its own Random button');
+randomButtons(randomPicker)[0].props.onClick();
+check(randomPicked.join()==='song-1','Random loads a library song other than the current one');
+check(['Small','Medium','Large'].every(size=>collect(randomPicker.tree,n=>n.type==='button'&&n.props['aria-label']===size).length===1),'Large covers offers three labelled cover sizes');
+randomPicker.unmount();
+for(const [name,props] of [['A playlist',{picks:[]}],['A files-only picker',{filesOnly:true}]]){const h=pickerWith({...props,onPick(){}});h.render();check(randomButtons(h).length===0,name+' has no Random button');h.unmount();}
 
 // A browser can tune stock headphones from a clean start and carry the exact chain through save/download.
 const personalStore = new Map(), downloads = [];
 let approvedCatalog = [], catalogOk = true;
 const personalFetch = async url => ({ok:url !== "/api/targets" || catalogOk,json:async()=>url === "/api/targets" ? approvedCatalog : []});
 const storage = {getItem:key=>personalStore.get(key)??null,setItem:(key,value)=>personalStore.set(key,value),removeItem:key=>personalStore.delete(key)};
+const researchCopies = [];
 const personal = () => mount('site/app/preference-tuning/editor.tsx',{
   globals:{crypto,localStorage:storage,fetch:personalFetch},
-  imports:{'@/lib/music-catalog':{listeningPool:[]},'@/components/eq-export-controls':{default:'export-controls',channelMatchSource:()=> 'Synthetic matching'},'@/lib/channel-match-export':{...load('site/lib/channel-match-export.ts'),downloadLocalFile:(...parts)=>downloads.push(parts)}},
+  imports:{'./saved-eq-sharing':{useSavedEqSharing:()=>({share:record=>researchCopies.push(record),dialog:null})},'@/lib/music-catalog':{listeningPool:[]},'@/components/eq-export-controls':{default:'export-controls',channelMatchSource:()=> 'Synthetic matching'},'@/lib/channel-match-export':{...load('site/lib/channel-match-export.ts'),downloadLocalFile:(...parts)=>downloads.push(parts)}},
 });
 const panel=()=>currentEqPanel(draft,'export-controls');
 const settle=async view=>{for(let i=0;i<20;i++)await Promise.resolve();view.render();view.render();};
@@ -503,6 +497,7 @@ panel().save.onSave();draft.render();
 const savedKey='target-lab-library-eqs-v1';
 const exact=JSON.parse(personalStore.get(savedKey))[0];
 const downloadedPreamp=()=>Number(/^Preamp: ([-.\d]+) dB$/m.exec(downloads.at(-1)[1])[1]);
+check(researchCopies.length===1&&researchCopies[0].start.mode==='stock'&&researchCopies[0].filters.length===2&&researchCopies[0].headphone===null&&!('name' in researchCopies[0]),'A stock save offers one research copy without a target, headphone or EQ name');
 check(exact.filters.length===2&&exact.filters[0].gain===3&&exact.filters[1].gain===-2&&!exact.target,'Stock save carries the two active filters and no target or measurement');
 panel().exact.onDownload();
 check(downloads.at(-1)[1].includes('LSC Fc 105 Hz Gain 3 dB')&&downloads.at(-1)[1].includes('HSC Fc 6500 Hz Gain -2 dB'),'The exact TXT contains the same active shelf settings');
@@ -562,7 +557,7 @@ check(panel().save.label==='Save as new EQ','A tuned saved EQ is kept as a new o
 check(JSON.parse(personalStore.get(savedKey)).length===1 && JSON.stringify(draft.tree).includes('41 filters'),'A 41-filter draft explains the collection cap without replacing an EQ');
 panel().exact.onDownload();
 const matchedPreamp=downloadedPreamp();
-check((downloads.at(-1)[1].match(/^Filter /gm)||[]).length===41 && downloads.at(-1)[1].includes('Convolution: personal-tuning-channel-match.wav'),'All 41 filters and the matching WAV reference remain downloadable');
+check((downloads.at(-1)[1].match(/^Filter /gm)||[]).length===41 && downloads.at(-1)[1].match(/^Convolution: [^\s\/\\]+_Channel-Match_FIR-48kHz_yinyangeq\.wav$/m),'All 41 filters and the matching WAV reference remain downloadable');
 panel().exact.matchFile();const wav=new DataView(downloads.at(-1)[1]);
 check(wav.getUint16(22,true)===2 && wav.getUint32(24,true)===48000,'The matching companion file is a stereo FIR at the audition rate');
 draft.find(n=>n.props?.['aria-label']==='Enable channel match').props.onChange({target:{checked:false}});draft.render();check(!panel().exact.matchFile,'The matching WAV is offered only while the match plays');panel().exact.onDownload();

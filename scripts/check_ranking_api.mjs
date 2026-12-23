@@ -17,7 +17,7 @@ const deps={'drizzle-orm':{eq:(field,value)=>({field,value})},'@/lib/admin-contr
 deps['@/lib/listening-protocol']=protocol;
 deps['@/lib/listening']={intervalStats,parseIntervals};
 deps['@/lib/autoeq-target-sources']={autoEqRankingTargets:[]};
-deps['@/lib/target-labels']={oratoryInEarId:'oratory-fixture',oratoryInEarLabel:'oratory1990 in-ear (aka USOUND1v1 approximation)'};
+deps['@/lib/target-labels']={replacedTargetId:'replaced-fixture',targetDisplayName:(id,name)=>name};
 const evidenceCode=ts.transpileModule(readFileSync(new URL('../site/lib/ranking-evidence.ts',import.meta.url),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
 const evidenceContext=vm.createContext({exports:{},require:name=>name==="@/lib/fitter-settings"?fitters:deps[name]});vm.runInContext(evidenceCode,evidenceContext);deps['@/lib/ranking-evidence']=evidenceContext.exports;
 const context=vm.createContext({exports:{},require:name=>name==="@/lib/fitter-settings"?fitters:deps[name],Response});vm.runInContext(code,context);

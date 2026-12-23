@@ -9,6 +9,8 @@ import LibraryEqUpload from "./library-eq-upload";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { measurementChannelMatch, loadLibraryEqs, removeLibraryEqs, saveLibraryEq, type LibraryEq } from "@/lib/music-library-eq";
 import { downloadChannelMatch, downloadLocalFile } from "@/lib/channel-match-export";
+import ExportNameEditor from "./export-name-editor";
+import { exportName, noteEqText } from "@/lib/export-label";
 import { DEFAULT_EQ_SAMPLE_RATE, fitSampleRate, sampleRateLabel, sampleRateNote } from "@/lib/fitter-settings";
 import { parseChannelMatchPreset } from "@/lib/peq-preset";
 import type { ChannelMatch } from "@/lib/channel-balance";
@@ -65,6 +67,16 @@ export default function SavedEqCollection({ measurements, onUpdate, onSetAutomat
       matchesHeading.current?.focus({ preventScroll: true });
     }
   }
+  function savedEqLabel(eq: LibraryEq) {
+    const made = eq.source !== "Uploaded TXT";
+    return { headphones: eq.headphone || eq.name, target: eq.target, part: "main" as const, made, format: "Parametric-EQ",
+      fit: { ...eq.fitter, filters: eq.filters, sampleRate: eq.sampleRate }, notes: ["Name: " + eq.name, ...(made ? [] : ["These settings came from an uploaded file."]), ...(eq.channelMatch ? ["Channel Match is a separate download."] : [])] };
+  }
+  function downloadSavedEq(eq: LibraryEq) {
+    const label = savedEqLabel(eq);
+    const lines = eq.filters.map((f, i) => `Filter ${i + 1}: ON ${f.type || "PK"} Fc ${f.hz} Hz Gain ${f.gain} dB Q ${f.q}`);
+    downloadLocalFile(exportName(label, "txt"), noteEqText(`${sampleRateNote(fitSampleRate(eq))}Preamp: ${eq.preamp} dB\n${lines.join("\n")}\n`, label), "text/plain");
+  }
   function matchDownloads(match: ChannelMatch, name: string, rate?: number) {
     return <div className="saved-eq-actions" role="group" aria-label={`Download ${match.channelMatchMode === "custom" ? "uploaded" : "automatic"} channel match for ${name}`}>
       <button type="button" onClick={() => act(() => downloadChannelMatch(match, name, "txt", undefined, undefined, rate), "Channel match TXT downloaded.")}>Channel match TXT (IIR)</button>
@@ -104,6 +116,7 @@ export default function SavedEqCollection({ measurements, onUpdate, onSetAutomat
       </div>
       {deleteRequest && pendingIds.length > 0 && <div className="saved-eq-confirm" role="group" aria-label="Confirm bulk EQ deletion"><p>Delete {pendingIds.length === 1 ? eqs.find(eq=>eq.id===pendingIds[0])?.name : pendingIds.length + " selected EQs"}? They will also disappear from Tuning and Music Library. This cannot be undone.</p><button type="button" onClick={() => { if (act(() => removeLibraryEqs(pendingIds), `${pendingIds.length} ${pendingIds.length === 1 ? "EQ deleted" : "EQs deleted"} from ${PERSONAL_AREA_TITLE}, Tuning and Music Library.`)) { setSelectedIds([]); setDeleteRequest(null); } }}>Delete {pendingIds.length} {pendingIds.length === 1 ? "EQ" : "EQs"}</button><button type="button" onClick={() => setDeleteRequest(null)}>Cancel</button></div>}
       {!visible.length && <p role="status">No matching EQs.</p>}
+      {visible[0] && <ExportNameEditor names={settings => [exportName(savedEqLabel(visible[0]), "txt", settings)]}/>}
       <ul id="saved-eq-list" className="saved-eq-list">{visible.map(eq => {
         const chosenId = eqModels[eq.id] ?? eq.measurementId ?? "";
         const chosen = measurements.find(row => row.id === chosenId);
@@ -113,11 +126,11 @@ export default function SavedEqCollection({ measurements, onUpdate, onSetAutomat
           <p>{eq.headphone && `${eq.headphone} · `}{eq.source} · {eq.filters.length} filters · {eq.preamp.toFixed(1)} dB preamp{fitSampleRate(eq) !== DEFAULT_EQ_SAMPLE_RATE && ` · fitted for ${sampleRateLabel(fitSampleRate(eq))}`}</p><small>{eq.channelMatch ? "Left/Right correction saved. Channel match is on by default while listening." : ""}</small>
           <div className="saved-eq-actions">
             <Link className="saved-eq-try" aria-label={`Try ${eq.name} in Tuning`} href={`/preference-tuning#saved-eq=${encodeURIComponent(eq.id)}`} prefetch={false}>Try in Tuning</Link>
-            <button type="button" onClick={() => act(() => downloadLocalFile("saved-eq.txt", `# ${eq.name.replace(/[\r\n]/g, " ")}\n# EQ only; channel match is a separate download.\n${sampleRateNote(fitSampleRate(eq))}Preamp: ${eq.preamp} dB\n${eq.filters.map((f, i) => `Filter ${i + 1}: ON ${f.type || "PK"} Fc ${f.hz} Hz Gain ${f.gain} dB Q ${f.q}`).join("\n")}\n`, "text/plain"), "EQ settings downloaded.")}>Download EQ TXT</button>
+            <button type="button" onClick={() => act(() => downloadSavedEq(eq), "EQ settings downloaded.")}>Download EQ TXT</button>
             <OpenInPhoneEq eq={{ name: eq.name, filters: eq.filters, preamp: eq.preamp, match: eq.channelMatch, sampleRate: eq.sampleRate }}/>
             <button type="button" onClick={() => {setDeleteRequest([eq.id]);requestAnimationFrame(()=>document.querySelector(".saved-eq-confirm")?.scrollIntoView({block:"center"}));}}>Delete EQ</button>
           </div>
-          {eq.channelMatch && matchDownloads(eq.channelMatch, eq.name, fitSampleRate(eq))}
+          {eq.channelMatch && matchDownloads(eq.channelMatch, eq.headphone || eq.name, fitSampleRate(eq))}
           <details className="saved-eq-correction"><summary>Channel correction</summary><p>This balances differences between your headphones’ Left and Right earpieces. Choose the same headphones this EQ was made for, then copy their correction into this EQ. Your EQ filters stay the same.</p>
             <label>Headphones for this EQ<select value={chosen?.id ?? ""} onChange={event => setEqModels(ids => ({ ...ids, [eq.id]: event.target.value }))}><option value="">Choose headphones</option>{measurements.map(row => <option key={row.id} value={row.id}>{row.name} · {row.device}</option>)}</select></label>
             <p>{match ? `A Left/Right correction is available for ${chosen?.name}.` : chosen ? "Add Left and Right responses or a two-channel preset in Headphones to enable correction." : "Choose a saved headphone measurement first."} Channel match starts on when a correction is available; you can turn it off while listening.</p>

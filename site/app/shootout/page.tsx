@@ -12,5 +12,5 @@ export default async function ShootoutPage({ searchParams }: { searchParams: Que
   const view = first(query.view);
   // Unknown tabs keep the old behaviour (the listening tab, which leaves for /listen); known ones render at once.
   const known = (["rankings", "music", "upload", "measurements", "profile", "eqs"] as const).find(value => value === tab);
-  return <ShootoutView initial={known ? { tab: known, rankingsView: view === "presets" ? "presets" : "targets" } : undefined}/>;
+  return <ShootoutView initial={known ? { tab: known, rankingsView: view === "presets" || view === "music" ? view : "targets" } : undefined}/>;
 }

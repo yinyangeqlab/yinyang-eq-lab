@@ -1,5 +1,6 @@
 import { autoEqRankingTargets, autoEqCatalogId, sharedAutoEqTarget } from "@/lib/autoeq-target-sources";
 import { publicTargetPredicate } from "@/lib/public-targets";
+import { replacedTargetId } from "@/lib/target-labels";
 import { curveVersion } from "@/lib/curve-version";
 import { LEVEL_MATCHED_LISTENING_PROTOCOL } from "@/lib/listening-protocol";
 import { comparisonRecords } from "@/db/schema";
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
     if (recent[0] && now - recent[0].issuedAt < 1000) {
       return Response.json({ error: "Please wait a moment before starting another pairing." }, { status: 429 });
     }
-    const approvedRows = await db.select({ id: targets.id, name: targets.name, measurement: targets.measurement, points:targets.points }).from(targets).where(and(eq(targets.status, "approved"),publicTargetPredicate));
+    const approvedRows = (await db.select({ id: targets.id, name: targets.name, measurement: targets.measurement, points:targets.points }).from(targets).where(and(eq(targets.status, "approved"),publicTargetPredicate))).filter(row => row.id !== replacedTargetId);
     const approved = data.autoEqCatalog === autoEqCatalogId ? [...approvedRows, ...autoEqRankingTargets] : approvedRows;
     if (approved.length < 2) return Response.json({ error: "At least two approved targets are needed." }, { status: 503 });
     const previous = await db.select({ winnerId: votes.winnerId, loserId: votes.loserId }).from(votes)

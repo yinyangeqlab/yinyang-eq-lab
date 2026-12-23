@@ -43,10 +43,11 @@ for (const name of stills) assert.ok(existsSync(new URL(`../../../site/component
 assert.match(home, /id="sample" data-locked=""/);
 for (const control of [/data-side="A" aria-pressed="false" disabled/, /data-side="B" aria-pressed="false" disabled/, /id="seek"[^\n]*disabled/]) assert.match(home, control);
 assert.match(audio, /async function play\(\) \{\s*if \(pending \|\| active\(\)\) return;\s*unlock\(\);/);
-// The sample loops like every other player: it unlocks with Play, uses the shared rules, and changes once, when a drag ends.
-assert.match(home, /id="sample-loop"[^\n]*aria-pressed="false"[^\n]*disabled/);
+// The sample loops like every other player: a drag chooses the part with the shared rules, and it changes once, when the drag ends.
+assert.ok(!home.includes("sample-loop"), "the homepage sample has no Loop button (owner, 2026-12-23)");
+assert.match(audio, /else if \(type === 'pointerup'\) \{ loop = null; seekTo\(from\); \}/, "a click ends a dragged loop");
 assert.match(home, /className="rail-loop" aria-hidden="true" hidden/);
-assert.match(audio, /import \{ LOOP_BOUNDS, insideLoop, loopAt \} from '\.\.\/\.\.\/lib\/playback-loop'/);
+assert.match(audio, /import \{ LOOP_BOUNDS, insideLoop \} from '\.\.\/\.\.\/lib\/playback-loop'/);
 assert.match(audio, /if \(type === 'pointerup' && range\) setLoop\(range\);/);
 // A is the bass tilt and B the treble tilt (scripts/build/first-listen-excerpt.py). The button and the announcement agree.
 const label = side => home.match(new RegExp(`data-side="${side}"[^\\n]*?side-eq"><span>([^<]+)</span> <span>([^<]+)</span>`)).slice(1).join(" ").toLowerCase();
@@ -54,8 +55,8 @@ const announced = side => audio.match(new RegExp(`${side}: '([^']+)'`))[1];
 assert.equal(label("A"), "more bass / less treble"); assert.equal(label("B"), "less bass / more treble");
 for (const side of ["A", "B"]) assert.equal(announced(side), label(side).replace(" /", ","), `sound ${side} is announced as its button names it`);
 
-// The EQ panel has two independent links. Compare must enter the blind test where votes count.
-assert.match(home, /href: listenHref\("blind"\)/);
+// The EQ panel has two independent links. Compare opens the four cards that explain each comparison (owner, 2026-12-23).
+assert.match(home, /id: "find", title: "Compare EQ Targets", href: "\/listen"/);
 assert.match(home, /href: "\/preference-tuning\/quick"/);
 assert.match(home, /href="\/preference-tuning\/guided" aria-labelledby="offer-guided"/);
 assert.ok(!home.includes("ArrowRight"));

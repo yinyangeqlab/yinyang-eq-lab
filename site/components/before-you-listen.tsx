@@ -72,8 +72,8 @@ export default function BeforeYouListen({
             <div><dt>100 dB</dt><dd>20 minutes</dd></div>
           </dl>
           <p>{earTuning ? "The slider controls browser output." : "LUFS and volume settings control playback."} To estimate the level at your ears, check your device’s headphone exposure monitor if available.</p>
-          <a href="https://www.who.int/news-room/questions-and-answers/item/deafness-and-hearing-loss-safe-listening" target="_blank" rel="noopener noreferrer">WHO safe listening and exposure times ↗</a>
-          <a href="https://www.who.int/news-room/questions-and-answers/item/deafness-and-hearing-loss--tinnitus" target="_blank" rel="noopener noreferrer">WHO tinnitus and loud sound exposure ↗</a>
+          <a href="https://www.who.int/news-room/questions-and-answers/item/deafness-and-hearing-loss-safe-listening" target="_blank" rel="noopener noreferrer">WHO safe listening and exposure times</a>
+          <a href="https://www.who.int/news-room/questions-and-answers/item/deafness-and-hearing-loss--tinnitus" target="_blank" rel="noopener noreferrer">WHO tinnitus and loud sound exposure</a>
         </details>
         {onMeasurementChoice && <section className="sound-check-measurements" aria-label="Choose headphone measurement">
           <h3>First, Find Your Headphone Model</h3>

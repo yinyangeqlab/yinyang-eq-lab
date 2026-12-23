@@ -1,7 +1,10 @@
 "use client";
-import { lazy, Suspense, useRef, useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { ChevronDown, Shuffle } from "lucide-react";
+import { Sheet } from "@/components/kit";
+import { Cover } from "@/components/music-cover";
+import { musicDisplayTitle } from "@/lib/music-display";
 import type { JukeboxProps } from "./jukebox";
 import "./jukebox.css";
 
@@ -29,22 +32,35 @@ export function JukeboxPicker(props: JukeboxProps) {
   return <Suspense fallback={<p className="jb-opening" role="status">Opening Jukebox…</p>}><Player {...props}/></Suspense>;
 }
 
-export default function JukeboxButton({disabled, compact, ...props}: JukeboxProps & {disabled?: boolean; compact?: boolean}) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [open,setOpen] = useState(false);
-  function close(){ dialog.current?.close(); setOpen(false); }
+/** Random beside the Jukebox's search. The Jukebox shows its own; a page that chooses the song its own way passes one as filterTools. */
+export function RandomSongButton({ onClick }: { onClick: () => void }) {
+  return <button type="button" className="jb-word" title="Choose a random song" aria-label="Random song" onClick={onClick}><Shuffle aria-hidden="true"/>Random</button>;
+}
+
+/** The site's one Music sheet: the Jukebox under the same title and close button wherever a page opens it. */
+export function MusicSheet({ open, onClose, note, ...props }: JukeboxProps & { open: boolean; onClose: () => void; note?: string }) {
+  if (!open) return null;
+  // Rendered at the end of the page, so no page's own styles reach it. Drops and keys stay with the sheet.
+  return createPortal(<div className="jb-sheet" onDrop={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
+    <Sheet wide open onClose={onClose} title="Music">
+      {note && <p className="jb-sheet-note">{note}</p>}
+      <JukeboxPicker compact heading="" {...props} onPick={props.onPick && (row => { onClose(); props.onPick?.(row); })}/>
+    </Sheet>
+  </div>, document.body);
+}
+
+type LaunchSong = { title: string; artist: string; url?: string; file?: File };
+
+/** Opens the Music sheet. With "song" the button shows the chosen song and its cover. */
+export default function JukeboxButton({ disabled, compact, song, ...props }: JukeboxProps & { disabled?: boolean; compact?: boolean; song?: LaunchSong | null }) {
+  const [open, setOpen] = useState(false);
+  const title = song && musicDisplayTitle(song.title, song.url);
   return <>
-    <button type="button" className="jb-launch" data-compact={compact || undefined} disabled={disabled} aria-haspopup="dialog" title="Open Jukebox" aria-label="Open Jukebox"
-      onClick={()=>setOpen(true)}><JukeboxIcon/><span>Jukebox</span></button>
-    {open && createPortal(<dialog className="jb-dialog" aria-label="Jukebox" ref={node=>{
-      dialog.current=node;
-      if(node && !node.open)node.showModal();
-    }} onCancel={close} onClose={()=>setOpen(false)} onDrop={e=>e.stopPropagation()} onKeyDown={e=>e.stopPropagation()}>
-      <div className="jb-dialog-bar"><button className="jb-close" type="button" onClick={close} aria-label="Close Jukebox"><X size={20}/></button>
-      <p className="jb-preview-note">Preview without EQ{props.onPick ? " · " + (props.action ?? "Use song") + " applies your selection" : ""}</p></div>
-      <Suspense fallback={<p role="status">Opening Jukebox…</p>}>
-        <Player {...props} onPick={props.onPick && (row=>{close();props.onPick?.(row);})}/>
-      </Suspense>
-    </dialog>,document.body)}
+    <button type="button" className="jb-launch" data-compact={compact || undefined} data-song={song !== undefined || undefined} disabled={disabled} aria-haspopup="dialog"
+      title={song === undefined ? "Open Jukebox" : "Choose music"} aria-label={song === undefined ? "Open Jukebox" : title ? `Change music. Now: ${title}` : "Choose music"} onClick={() => setOpen(true)}>
+      {song === undefined ? <><JukeboxIcon/><span>Jukebox</span></>
+        : <>{song ? <Cover row={{ ...song, own: !!song.file }} size={40}/> : <JukeboxIcon/>}<span className="jb-launch-copy"><strong>{title ?? "Choose music"}</strong>{song?.artist && <small>{song.artist}</small>}</span><ChevronDown aria-hidden="true"/></>}
+    </button>
+    <MusicSheet {...props} open={open} onClose={() => setOpen(false)}/>
   </>;
 }

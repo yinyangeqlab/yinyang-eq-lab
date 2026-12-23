@@ -105,7 +105,7 @@ export default function ComparePicker({ picker, saved, other, devices, songs, on
   if (picker.kind === "eq") {
     options.push({ id: "original", title: original.name, detail: "Bypass preset filters", choose: () => onEq({ preset: original }) });
     if (other && canFit) for (const method of PEQDB_STUDIO_METHODS) for (const bands of PEQDB_COMPARISON_BANDS) options.push({ id: `${method}-${bands}`, title: fitterLabel({ method, bands }),
-      detail: `Made for ${other.headphone || "your headphones"} → ${other.target!.name}`, peqdb: { method, bands } });
+      detail: `Made for ${other.headphone || "your headphones"} · ${other.target!.name}`, peqdb: { method, bands } });
     for (const eq of saved) options.push({ id: eq.id, title: eq.name, detail: eq.headphone || eq.source, choose: () => {
       try { onEq({ preset: savedEqToBlindPreset(eq), eq }); } catch (cause) { setError(cause instanceof Error ? cause.message : "Couldn’t load this EQ."); }
     } });

@@ -164,7 +164,7 @@ function TrialDetails({ entry, repeated, onDeleteBrowser }: {
       <p><b>Setup</b> · {entry.measurementLabel} · {run.label}</p>
       <p><b>Stage</b> · {choice.phase === "confirm" ? "Finalist check" : "Explore & compare"}</p>
       {choice.heardSeconds && <p><b>Listening</b> · A {choice.heardSeconds[0].toFixed(1)} s · B {choice.heardSeconds[1].toFixed(1)} s</p>}
-      <a href="/shootout/personal">Manage saved runs in Personal Tournament →</a>
+      <a href="/shootout/personal">Manage saved runs in Personal Tournament</a>
     </div>;
   }
   const { trial } = entry;

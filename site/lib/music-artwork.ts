@@ -7,6 +7,7 @@ import dirtyWings from "@/data/music-artwork/dirty-wings.webp?url&no-inline";
 import crawfordStreet from "@/data/music-artwork/crawford-street.webp?url&no-inline";
 import sunnySide from "@/data/music-artwork/sunny-side.webp?url&no-inline";
 import gameLogo from "@/data/music-artwork/0ad.webp?url&no-inline";
+import palace from "@/data/music-artwork/palace-by-the-sea.webp?url&no-inline";
 
 const assets: Record<keyof typeof manifest, string> = {
   goldberg, "not-quite": notQuite, "the-wake": theWake, "dirty-wings": dirtyWings,
@@ -22,6 +23,12 @@ for (const id of Object.keys(assets) as (keyof typeof assets)[]) {
 /** Use the exact catalog recording ID. Audio tags, artist/title lookups and remote URLs cannot authorize public artwork. */
 export function approvedMusicArtwork(url?: string) {
   return url ? byRecording.get(url) : undefined;
+}
+
+/** This site's own drawing, shown for Jake Kaufman's Shantae recordings because their album cover isn't licensed here.
+ * It is not the official cover, and the credit says so. */
+export function siteMusicArtwork(url?: string) {
+  return url?.startsWith("https://virt.bandcamp.com/track/") ? palace : undefined;
 }
 
 // Optional local build input. Only thumbs referenced by the current index

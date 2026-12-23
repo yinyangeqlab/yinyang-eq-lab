@@ -34,7 +34,7 @@ function harness({ mode = "blind", voteStatus = 200, runStatus = 201, failure,pa
     selectedMeasurement: { points: [[20, 0], [20000, 0]] },
     allTargets: [{ id: "a", name: "Alpha", status: "approved", points: [[20, 1]] }, { id: "b", name: "Beta", status: "approved", points: [[20, 2]] }],
     requireMeasurement: () => true, touchBlind() {}, browserVoterId: () => "voter", openFeedbackId: () => "feedback",
-    voteDataAccepted:true, setReviewVoteData:value=>{state.reviewVoteData=value;}, submissionsEnabled: true, openFeedbackId: () => "local-open-id", VOTE_DATA_NOTICE_VERSION: "test", crypto: webcrypto,
+    canTest:true, keepLocal:false, setReviewVoteData:value=>{state.reviewVoteData=value;}, submissionsEnabled: true, openFeedbackId: () => "local-open-id", VOTE_DATA_NOTICE_VERSION: "test", crypto: webcrypto,
     curveVersion:async points=>JSON.stringify(points),
     fitAutoEq: (_measurement, points) => ({ filters: [{ hz: 100, q: 1, gain: points[0][1] }], rms: 1, preamp: -1 }),
     musicPanelRef: { current: { heard: () => [6, 6], snapshot:()=>({overlapSeconds:6}), isHashing: () => false, finish: () => ({ heardA: 6, heardB: 6, intervals: [] }), stop() {} } },
@@ -125,11 +125,21 @@ vm.runInContext('saveTrial({id:"new",recorded:false})', archived.context);
 assert.deepEqual(JSON.parse(archived.stored.get("target-lab-trials")).map(row=>row.id), ["archived","new"]);
 console.log("New trial saves preserve archived browser records for restoration.");
 
-const practice = harness({mode:"open"}); practice.state.submissionsEnabled = false;
+const practice = harness({mode:"open"}); practice.state.canTest = false;
 await vm.runInContext('vote(0)',practice.context);
 assert.equal(practice.calls.length,0,"Paused local comparisons must not make server submissions");
 assert.equal(practice.state.trials.length,0,"Unagreed users cannot use local-only comparison");
 assert.equal(practice.state.reviewVoteData,true);
+
+for (const mode of ["blind", "bring", "open"]) {
+  const kept = harness({ mode }); kept.state.keepLocal = true; kept.state.submissionsEnabled = false; kept.state.trialId = null;
+  await vm.runInContext("vote(0)", kept.context);
+  assert.equal(kept.calls.length, 0, `${mode}: someone who chose not to share sends nothing`);
+  assert.equal(kept.state.trials.length, 1, `${mode}: their vote is kept in the browser`);
+  assert.equal(kept.state.revealed, true);
+  assert.match(kept.state.message, /this browser only/);
+}
+console.log("Votes stay in the browser, unsent, for listeners who chose not to share.");
 
 const privateOpen=harness({mode:"open"});privateOpen.state.allTargets[1].status="private";
 await vm.runInContext("vote(0)",privateOpen.context);

@@ -8,11 +8,12 @@ import { AudioLines, Save, SlidersHorizontal, Trash2 } from "lucide-react";
 import BeforeYouListen from "@/components/before-you-listen";
 import MusicPreview from "@/components/music-preview";
 import PlayButton from "@/components/play-button";
-import MusicTrackPicker from "@/components/music-track-picker";
 import type { PeqFilter } from "@/lib/autoeq";
 import { fitAutoEqAsync } from "@/lib/autoeq-client";
 import type { AutoEqFit } from "@/lib/autoeq-fit";
 import AutoEqCurveStatus from "@/components/autoeq-curve-status";
+import ExportNameEditor from "@/components/export-name-editor";
+import { exportName, measuredBy, noteEqText, type Label } from "@/lib/export-label";
 import { TargetCurveDownloads } from "@/components/target-curve-downloads";
 import { useAutoEqSourceCurves } from "@/lib/use-autoeq-source-curves";
 import { autoEqPickerTargets, autoEqTargetStorageKey, isSourceAutoEqTarget, readLocalAutoEqTargets } from "@/lib/autoeq-target-sources";
@@ -390,6 +391,7 @@ export default function EarTuningPage() {
     }
   }
 
+  const exportLabel = (fit: Label["fit"]) => ({ headphones: referenceName && measurement ? measurement.device || measurement.name : undefined, measuredBy: referenceName ? measuredBy(measurement) : undefined, target: mode === "target" ? target : undefined, tool: "Peak & Dip Finder", part: "main" as const, fit, format: "Parametric-EQ" });
   function output(download = false) {
     if (!canExport || (!download && !fitsCollection)) return;
     try {
@@ -398,7 +400,8 @@ export default function EarTuningPage() {
       const sampleRate = savedReference ? savedReference.sampleRate : currentBase?.sampleRate;
       if (download) {
         const lines = filters.map((row, i) => `Filter ${i + 1}: ON ${row.type ?? "PK"} Fc ${row.hz} Hz Gain ${row.gain.toFixed(4)} dB Q ${row.q.toFixed(4)}`).join("\n");
-        downloadLocalFile("tune-by-ear.txt", `${sampleRateNote(fitSampleRate({ sampleRate }))}Preamp: ${libraryEqPreamp(filters, preamp).toFixed(1)} dB\n${lines}\n`, "text/plain");
+        const label = exportLabel({ filters, sampleRate });
+        downloadLocalFile(exportName(label, "txt"), noteEqText(`${sampleRateNote(fitSampleRate({ sampleRate }))}Preamp: ${libraryEqPreamp(filters, preamp).toFixed(1)} dB\n${lines}\n`, label), "text/plain");
         setSaveMessage("EQ settings downloaded.");
       } else {
         const presetName = (name.trim() || (referenceName ? `${referenceName} · peak and dip adjustments` : "Peak & Dip Finder · manual adjustments")).slice(0, 100);
@@ -482,20 +485,12 @@ export default function EarTuningPage() {
       </div>
       <p>{stimuli.find(item => item.id === signal)?.help} Start with a low listening level.</p>
       {signal === "music" && <div className="ear-music">
-        <div className="ear-music-search"><JukeboxButton selectedFile={localSong?.file} selectedUrl={listeningPool[songIndex]?.url} onPick={song=>{
+        <JukeboxButton song={localSong ? { title: localSong.title, artist: "Your music", file: localSong.file } : listeningPool[songIndex] ?? null}
+          selectedFile={localSong?.file} selectedUrl={listeningPool[songIndex]?.url} onPick={song=>{
           if(song.file){chooseFile(song.file);return;}
           stop();if(fileUrl.current)URL.revokeObjectURL(fileUrl.current);
           fileUrl.current="";setSongIndex(song.index);setLocalSong(null);setMessage("");
-        }}/><MusicTrackPicker tracks={listeningPool} selectedIndex={songIndex} onSelect={index => {
-          stop();
-          if (fileUrl.current) URL.revokeObjectURL(fileUrl.current);
-          fileUrl.current = "";
-          setSongIndex(index); setLocalSong(null); setMessage("");
-        }}/></div>
-        <label className="ear-file">Or choose a music file from this device<input type="file" accept="audio/*,.wav,.mp3,.flac,.m4a,.ogg" onChange={event => {
-          chooseFile(event.target.files?.[0]);
-          event.target.value = "";
-        }}/></label>
+        }}/>
         {chosenSong?.title && <MusicPreview key={chosenSong.url} song={{ ...chosenSong, artist: localSong ? "" : listeningPool[songIndex]?.artist ?? "" }} audio={audio} playing={playing} onSeek={seconds => { if (audio.current) audio.current.currentTime = seconds; }}/>}
         <p>Your file stays on this device.</p>
       </div>}
@@ -594,6 +589,7 @@ export default function EarTuningPage() {
         <button type="button" disabled={!canExport} onClick={() => output(true)}>Download EQ TXT</button>
         <Link href="/shootout?tab=eqs">View saved EQs</Link>
       </div>
+      {canExport && <ExportNameEditor names={settings => [exportName(exportLabel({ filters: [...baseFilters, ...activeAdjustments], sampleRate: savedReference ? savedReference.sampleRate : currentBase?.sampleRate }), "txt", settings)]}/>}
       {canExport && !fitsCollection && <p>{PERSONAL_AREA_TITLE} supports up to {LIBRARY_EQ_FILTER_LIMIT} filters per preset. Download the EQ TXT to keep all filters.</p>}
       <p>Saved EQs are available in Tuning and the Music Library. They sync when Account Sync is enabled on an approved browser.</p>
       {saveMessage && <p className="ear-status" role="status">{saveMessage}</p>}

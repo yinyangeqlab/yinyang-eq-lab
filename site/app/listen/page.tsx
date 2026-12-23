@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import ListenChooser from "@/components/listen/listen-chooser";
 import ListenScreen, { ListenLoading } from "@/components/listen/listen-screen";
 import { listenHref, listenModeFor } from "@/lib/site-nav";
 import { shareMetadata } from "@/lib/share-metadata";
@@ -18,6 +19,8 @@ export default async function ListenPage({ searchParams }: { searchParams: Query
   const value = (await searchParams).mode;
   const raw = Array.isArray(value) ? value[0] : value;
   if (raw === "compare") redirect(listenHref("compare"));
+  // No test named: show what the four are for. Every link to a test names it.
+  if (!raw) return <ListenChooser/>;
   const mode = listenModeFor(raw);
   return <Suspense fallback={<ListenLoading mode={mode}/>}><ListenScreen/></Suspense>;
 }

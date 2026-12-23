@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import AppShell from "@/components/app-shell";
 import PrivacyEvents from "@/components/privacy-events";
 import ServiceWarningPopup from "@/components/service-warning";
+import SharingWelcome from "@/components/sharing-welcome";
 import SiteDataFooter from "@/components/site-data-footer";
 import SiteHelp from "@/components/site-help";
 import SiteTopbar from "@/components/site-topbar";
@@ -43,7 +44,7 @@ export default function SiteChrome({ children }: { children: ReactNode }) {
   return <WithSiteHelp>{(helpControl, helpPanel) => <>
     {!comparison && <PrivacyEvents />}
     <AppShell privateComparison={comparison} helpControl={helpControl} helpPanel={helpPanel}>
-      {!comparison && <><ServiceWarningPopup /><TuningSession pathname={pathname} /></>}
+      {!comparison && <><ServiceWarningPopup /><TuningSession pathname={pathname} /><SharingWelcome pathname={pathname} /></>}
       {children}
       {!comparison && <SiteDataFooter pathname={pathname} />}
     </AppShell>

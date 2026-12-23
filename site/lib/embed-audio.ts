@@ -8,6 +8,8 @@ import { BAND_HZ, type EmbedSignal } from "@/lib/embed-shootout";
 
 const BAND_Q = 4.318; // one-third-octave bandwidth
 const SWITCH_SECONDS = 0.03;
+/** Full volume stays 6 dB down, below the limiter, so the limiter does not color the comparison. */
+const FULL_LEVEL = 0.5;
 
 export type SourceKind = EmbedSignal | "file";
 
@@ -122,7 +124,7 @@ export class Audition {
     const Context = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     this.ctx = new Context();
     this.master = this.ctx.createGain();
-    this.master.gain.value = 0.5;
+    this.master.gain.value = FULL_LEVEL;
     const limiter = this.ctx.createDynamicsCompressor();
     limiter.threshold.value = -4; limiter.knee.value = 0; limiter.ratio.value = 20; limiter.attack.value = 0.002; limiter.release.value = 0.12;
     this.analyser = this.ctx.createAnalyser();
@@ -151,7 +153,7 @@ export class Audition {
     this.select(this.selected);
   }
 
-  setVolume(value: number) { this.master.gain.setTargetAtTime(Math.max(0, Math.min(1, value)) ** 1.6, this.ctx.currentTime, 0.03); }
+  setVolume(value: number) { this.master.gain.setTargetAtTime(FULL_LEVEL * Math.max(0, Math.min(1, value)) ** 1.6, this.ctx.currentTime, 0.03); }
 
   /** Makes exactly one curve audible (or none), with a short cross-fade. */
   select(index: number | null) {

@@ -10,6 +10,9 @@ import {
   qudelixChannelBudget, recommendStackedChannelMatch, recordedEqFormat, supportsContents, usesMain, usesMatch,
   type EqExportFile, type ExportContents, type ExportDestination, type QudelixModel,
 } from "@/lib/platform-eq-export";
+import type { NameSettings } from "@/lib/export-name-settings";
+import ExportNameEditor from "./export-name-editor";
+import { labelEqFile, type ExportAbout } from "@/lib/export-label";
 import type { FinalizedVariant } from "@/lib/preference-finalize";
 import type { EqDeviceLimits } from "@/lib/use-generated-eq-results";
 import "./eq-candidate-results.css";
@@ -27,9 +30,11 @@ export type EqExportProps = {
   savesLocally?: boolean;
   /** Names the EQ this panel saves and downloads. */
   title: string;
+  /** What the downloaded file says about itself. */
+  about?: ExportAbout;
   save?: { label: string; onSave: () => void; saved?: ReactNode };
   /** The tuning as it plays, with its own level. It is offered first, beside the formats that set the gain again. */
-  exact?: { onDownload: () => void; help: string; matchFile?: () => void };
+  exact?: { onDownload: () => void; help: string; matchFile?: () => void; names?: (settings: NameSettings) => string[] };
   start?: { contents: ExportContents; destination: ExportDestination; model?: QudelixModel };
 };
 
@@ -53,7 +58,7 @@ function signedDb(db: number) {
 }
 
 /** Everything behind an export menu: the choices, the finished files or the reason there are none, and the download itself. */
-export function useEqExport({ basename, fit, match, matchPriority = "recommended", limits, sampleRate, onRecordedDownload, start }: Pick<EqExportProps, "basename" | "fit" | "match" | "matchPriority" | "limits" | "sampleRate" | "onRecordedDownload"> & { start: NonNullable<EqExportProps["start"]> }) {
+export function useEqExport({ basename, fit, match, matchPriority = "recommended", limits, sampleRate, onRecordedDownload, start, about }: Pick<EqExportProps, "about" | "basename" | "fit" | "match" | "matchPriority" | "limits" | "sampleRate" | "onRecordedDownload"> & { start: NonNullable<EqExportProps["start"]> }) {
   const [contents, setContents] = useState(start.contents);
   const [destination, setDestination] = useState(start.destination);
   const [model, setModel] = useState<QudelixModel>(start.model ?? "5k");
@@ -113,21 +118,24 @@ export function useEqExport({ basename, fit, match, matchPriority = "recommended
     if (!supportsContents(destination, next)) setDestination("equalizerapo");
   }
 
+  const label = { ...about, part: contents, destination, fit: alone ? undefined : fit, sampleRate: rate, made: usesMain(contents) || match?.channelMatchMode !== "custom" };
+  const names = (settings: NameSettings) => exported?.files.map(file => labelEqFile(file, label, undefined, settings).filename) ?? [];
   function download() {
     if (!exported) return;
     try {
-      const { files, attenuationDb, mainPreampDb } = exported;
+      const { attenuationDb, mainPreampDb } = exported;
+      const files = exported.files.map(file => ({ ...file, saveAs: labelEqFile(file, label) }));
       const protection = attenuationDb ? " Added " + attenuationDb.toFixed(1) + " dB of headroom to both ears." : "";
       if (files.length > 1) {
         setResult({
-          key: responseKey, files,
+          key: responseKey, files: files.map(file => file.saveAs),
           message: "Download both files, then import each into the named Qudelix bank." + protection,
         });
       } else if (recorded && fit && "bands" in fit && onRecordedDownload) {
         onRecordedDownload(files[0], { ...fit, preamp: mainPreampDb ?? fit.preamp });
         setResult(protection ? { key: responseKey, message: protection.trim() } : undefined);
       } else {
-        const file = files[0];
+        const file = files[0].saveAs;
         downloadLocalFile(file.filename, file.text, file.mime);
         setResult({ key: responseKey, message: "Downloaded on this device." + protection });
       }
@@ -135,14 +143,14 @@ export function useEqExport({ basename, fit, match, matchPriority = "recommended
       setResult({ key: responseKey, message: error instanceof Error ? error.message : "Could not export this EQ." });
     }
   }
-  return { contents, changeContents, destination, setDestination, model, setModel, exported, issue, recorded, help, shown, counts, needMatch, download };
+  return { contents, changeContents, destination, setDestination, model, setModel, exported, issue, recorded, help, shown, counts, needMatch, download, names };
 }
 
-export default function EqExportControls({ basename, fit, match, matchName, matchPriority, limits, sampleRate, onRecordedDownload, savesLocally, title, save, exact, start }: EqExportProps) {
+export default function EqExportControls({ basename, fit, match, matchName, matchPriority, limits, sampleRate, onRecordedDownload, savesLocally, title, save, exact, start, about }: EqExportProps) {
   const helpId = useId();
   const [exactChosen, setExactChosen] = useState(true);
-  const { contents, changeContents, destination, setDestination, model, setModel, exported, issue, recorded, help, shown, counts, needMatch, download } =
-    useEqExport({ basename, fit, match, matchPriority, limits, sampleRate, onRecordedDownload, start: start ?? { contents: fit ? "main" : "match", destination: fit ? "txt" : "equalizerapo" } });
+  const { contents, changeContents, destination, setDestination, model, setModel, exported, issue, recorded, help, shown, counts, needMatch, download, names } =
+    useEqExport({ basename, fit, match, matchPriority, limits, sampleRate, onRecordedDownload, about, start: start ?? { contents: fit ? "main" : "match", destination: fit ? "txt" : "equalizerapo" } });
   const isExact = !!exact && exactChosen;
 
   return <section className="eq-export-controls" aria-label="Save or download">
@@ -174,6 +182,7 @@ export default function EqExportControls({ basename, fit, match, matchName, matc
       {save && <button type="button" onClick={save.onSave}>{save.label}</button>}
     </div>
     {save?.saved}
+    <ExportNameEditor names={isExact && exact.names || names}/>
     <div className="eq-export-details" id={helpId}>
       {isExact ? <p>{exact.help}</p> : <>
         {needMatch && match && <span>{[matchName, channelMatchSource(match), counts && "Left " + counts[0] + " · Right " + counts[1] + " filters"].filter(Boolean).join(" · ")}</span>}

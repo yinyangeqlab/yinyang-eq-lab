@@ -64,7 +64,7 @@ function ExportCurvePreview({ curve }: { curve: string }) {
   const low = Math.min(...points.map(point => point[1])), high = Math.max(...points.map(point => point[1]));
   const height = Math.max(1, high - low);
   const path = points.map(([hz, db]) => `${(Math.log(Math.max(20, hz) / 20) / Math.log(1000) * 150).toFixed(1)},${(46 - (db - low) / height * 40).toFixed(1)}`).join(" ");
-  return <svg className="owner-export-curve" viewBox="0 0 150 52" role="img" aria-label={`Exported curve from ${low.toFixed(1)} to ${high.toFixed(1)} dB`}><line x1="0" y1="26" x2="150" y2="26" stroke="#4a4a50"/><polyline points={path} fill="none" stroke="#f0cc7d" strokeWidth="2" vectorEffect="non-scaling-stroke"/></svg>;
+  return <svg className="owner-export-curve" viewBox="0 0 150 52" role="img" aria-label={`Exported curve from ${low.toFixed(1)} to ${high.toFixed(1)} dB`}><line x1="0" y1="26" x2="150" y2="26" stroke="#4a4a50"/><polyline points={path} fill="none" stroke="#cbd1dc" strokeWidth="2" vectorEffect="non-scaling-stroke"/></svg>;
 }
 
 export default function OwnerResearch() {
@@ -312,11 +312,11 @@ export default function OwnerResearch() {
           ]} />
         <h3>Exported Preference Curves and EQ Files</h3>
         <AdminTable label="Exported preference curves and EQ files" rows={[...data.preferenceExports].sort(newest)} rowKey={byId} initialSort={latestFirst} columns={[
-          adminDate<PreferenceExport>("Downloaded", row => row.createdAt), ...identityColumns<PreferenceExport>(),
+          adminDate<PreferenceExport>("Downloaded or saved", row => row.createdAt), ...identityColumns<PreferenceExport>(),
           { key: "target", label: "Target", value: row => row.targetName },
           { key: "creator", label: "Creator", value: row => row.targetCreator },
           { key: "headphone", label: "Measurement", value: row => row.measurementName },
-          { key: "type", label: "Export type", value: row => row.exportKind === "eq" ? "EQ" : row.exportKind === "original-target" ? "Original target" : "Preference target" },
+          { key: "type", label: "Export type", value: row => row.exportKind === "eq" ? "EQ" : row.exportKind === "saved-eq" ? "EQ saved to My Collection" : row.exportKind === "original-target" ? "Original target" : "Preference target" },
           { key: "format", label: "Format", value: row => row.format },
           { key: "method", label: "Method", value: row => row.method },
           { key: "priority", label: "Priority", value: row => row.priority },

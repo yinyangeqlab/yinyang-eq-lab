@@ -1,9 +1,8 @@
 "use client";
 import { useEffect, useState, type CSSProperties } from "react";
 import { readAudioFileTags } from "@/lib/audio-file-tags";
-import { approvedMusicArtwork, recordingCover } from "@/lib/music-artwork";
+import { approvedMusicArtwork, recordingCover, siteMusicArtwork } from "@/lib/music-artwork";
 import { aiMusicNote, isAiMusic, musicDisplayTitle } from "@/lib/music-display";
-import { usePersonalCover } from "@/lib/personal-music-covers";
 import "./music-cover.css";
 
 /** "url" identifies a library recording in the community votes. The listener's own files have none. */
@@ -17,12 +16,11 @@ function hue(text: string) {
 }
 
 export function Cover({ row, size, fluid, eager }: { row: CoverRow; size: number; fluid?: boolean; eager?: boolean }) {
-  // Players may use a different URL to stream the track. Art and personal
-  // overrides always belong to the same catalog entry as the library.
+  // Players may use a different URL to stream the track. Art always
+  // belongs to the same catalog entry as the library.
   const catalogUrl = row.catalogUrl ?? row.url;
   const approved = row.own ? undefined : approvedMusicArtwork(catalogUrl);
-  const personal = usePersonalCover(row.own || approved ? undefined : catalogUrl);
-  const image = row.own ? row.art : personal?.image;
+  const image = row.own ? row.art : undefined;
   const file = row.own && !image ? row.file : undefined;
   const input = image ?? file;
   const [local, setLocal] = useState<{ input: Blob; url: string }>();
@@ -43,9 +41,9 @@ export function Cover({ row, size, fluid, eager }: { row: CoverRow; size: number
       if (url) URL.revokeObjectURL(url);
     };
   }, [file, image, input]);
-  const personalSrc = input && local?.input === input ? local.url : undefined;
-  const thumbnail = !row.own && !approved && !personalSrc ? recordingCover(catalogUrl) : undefined;
-  const src = approved?.src ?? personalSrc ?? thumbnail;
+  const embeddedSrc = input && local?.input === input ? local.url : undefined;
+  const thumbnail = !row.own && !approved ? siteMusicArtwork(catalogUrl) ?? recordingCover(catalogUrl) : undefined;
+  const src = approved?.src ?? embeddedSrc ?? thumbnail;
   const title = musicDisplayTitle(row.title);
   const dimensions = fluid ? undefined : { width: size, height: size };
   const showMark = !fluid && !row.own && isAiMusic(catalogUrl);

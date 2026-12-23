@@ -31,7 +31,7 @@
 .alpha-help-page .help-action > span { grid-area: text; line-height: 1.5; color: color-mix(in srgb, var(--yy-text) 70%, var(--yy-text-dim)); }
 .alpha-help-page .help-action:hover { background: color-mix(in srgb, var(--yy-accent) 16%, var(--help-panel)); }
 .alpha-help-page .help-action:active { background: color-mix(in srgb, var(--yy-accent) 24%, var(--help-panel)); }
-.alpha-help-page .help-action:focus-visible { outline: 3px solid #ffe2a6; outline-offset: 3px; }
+.alpha-help-page .help-action:focus-visible { outline:3px solid var(--yy-accent); outline-offset: 3px; }
 [data-site-theme="light"] .alpha-help-page .help-action:focus-visible { outline-color: var(--yy-accent); }
 /* Narrow: the icon sits above its words. On phones the name alone fits, so the second line goes. */
 @media (max-width: 760px) {

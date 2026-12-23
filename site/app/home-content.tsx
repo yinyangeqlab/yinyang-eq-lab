@@ -10,7 +10,7 @@ import { FieldDayArt, GroveArt, RetroArcadeArt } from '@/components/personal-the
 import { listenHref } from '@/lib/site-nav';
 import '@/components/play-button.css';
 import '@/components/first-listen/home.css';
-import { ArrowDown, Pause, Play, Repeat, Sparkles } from 'lucide-react';
+import { Pause, Play, Sparkles } from 'lucide-react';
 import { BANDS } from './preference-tuning/regions';
 import { graphColor } from '@/lib/graph-theme';
 import NightScene from '@/components/night-scene';
@@ -23,8 +23,8 @@ import '@/app/welcome.css';
 // short sentences, and no term without its meaning. Keep the facts in step with the page each panel opens.
 type Offer = { id: string; title: string; text: string; href: string };
 const offers: readonly Offer[] = [
-  { id: "find", title: "Compare EQ Targets", href: listenHref("blind"),
-    text: "Listen blind and vote for A or B. Find your favorite EQ targets and help shape the community rankings." },
+  { id: "find", title: "Compare EQ Targets", href: "/listen",
+    text: "Four ways to compare, blind or by name. Find your favorite EQ targets and help shape the community rankings." },
   { id: "eq", title: "Create an EQ", href: "/preference-tuning/quick",
     text: "Match your headphones to your chosen target in seconds." },
   { id: "measure", title: "Measure Your IEMs", href: "/glossary/iem-measurement",
@@ -162,18 +162,15 @@ export default function FirstListenHome() {
               <p className="artist">{sampleCredit.artist}</p>
               <p className="license"><a href={sampleCredit.licenseUrl} rel="license">{sampleCredit.license}</a> · Excerpt, EQ applied</p>
             </> : null}
-            {/* Hold and drag across the bar to loop a part; audio.js draws it here. */}
-            <div className="rail-row">
-              <div className="rail"><span className="rail-bar" aria-hidden="true"><i /></span><span className="rail-loop" aria-hidden="true" hidden><i data-edge="start" /><i data-edge="end" /></span><input id="seek" type="range" aria-label="Sample position" aria-valuetext="0 seconds" min="0" max={(sampleWaveform.duration - .01).toFixed(2)} step="0.01" defaultValue="0" disabled /></div>
-              <button type="button" id="sample-loop" className="sample-loop" aria-pressed="false" title="Loop a few seconds from here, or hold and drag across the bar to choose a part" disabled><Repeat size={15} aria-hidden="true"/>Loop</button>
-            </div>
+            {/* Hold and drag across the bar to loop a part, and click it to play the whole clip again; audio.js draws it here. */}
+            <div className="rail"><span className="rail-bar" aria-hidden="true"><i /></span><span className="rail-loop" aria-hidden="true" hidden><i data-edge="start" /><i data-edge="end" /></span><input id="seek" type="range" aria-label="Sample position" aria-valuetext="0 seconds" min="0" max={(sampleWaveform.duration - .01).toFixed(2)} step="0.01" defaultValue="0" disabled /></div>
           </div>
         </div>
       </section>
     </div>
   </section>
   {/* One scroll cue leads to the four panels. */}
-  <h2 className="home-next"><a id="home-offers-title" href="#home-offers" onClick={showOffers}>What You Can Do Here <ArrowDown aria-hidden="true"/></a></h2>
+  <h2 className="home-next"><a id="home-offers-title" href="#home-offers" onClick={showOffers}>What You Can Do Here</a></h2>
   <section id="home-offers" className="home-offers" tabIndex={-1} aria-labelledby="home-offers-title">
     {/* Only animate the previews while the list is in view. */}
     <ul ref={toolGrid} id="listening-tools" className="offers">
@@ -198,7 +195,7 @@ export default function FirstListenHome() {
                 </svg>
               </div>
               <div><h4 id="offer-quick">Quick AutoEQ</h4><p id="offer-quick-text">{text}</p>
-                <small id="fit-example" title="EPZ G10 · Hi End Portable 711 via AutoEq · YinYang EQ II rev. 2 · 30 bands · weighted RMS error before device rounding">
+                <small id="fit-example" title="EPZ G10 · Hi End Portable 711 via AutoEq · YinYang EQ II · 30 bands · weighted RMS error before device rounding">
                   EPZ G10 · 30-band example <strong>0.006 dB from target</strong>
                   Thanks to the spectacular YinYang All-Band Fit.
                 </small>

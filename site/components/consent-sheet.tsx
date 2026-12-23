@@ -12,15 +12,15 @@ import { VOTE_DATA_NOTICE_VERSION } from "@/lib/vote-data-notice";
 export type SavedChoices = { submissionsEnabled?: boolean; agreementVersion?: string | null; agreedAt?: number | null; personalResearchEnabled?: boolean; communityEnabled?: boolean; sharedAdmin?: boolean; testOnly?: boolean; consentTestOnly?: boolean; error?: string };
 export const hasAgreed = (data: SavedChoices) => data.submissionsEnabled === true && data.agreementVersion === VOTE_DATA_NOTICE_VERSION;
 
-type Props = { context?: string; onClose: () => void; onSaved: () => void };
+type Props = { context?: string; onClose: () => void; onDecline?: () => void; onSaved: () => void };
 
 /** The two uses of Personal choices, worded the same in both prompts. The Personal option covers both. */
 const PRIVATE_RESEARCH = "only the project sees individual choices.";
 const COMMUNITY_USE = "reviewed group summaries may be public.";
 
 // All entry points use the same editor and the same guarded save transaction.
-export default function ConsentSheet({ context, onClose, onSaved }: Props) {
-  return <DataChoicesEditor forceReview context={context} onClose={onClose} onSaved={() => onSaved()}/>;
+export default function ConsentSheet({ context, onClose, onDecline = onClose, onSaved }: Props) {
+  return <DataChoicesEditor forceReview context={context} onClose={onClose} onDecline={onDecline} onSaved={() => onSaved()}/>;
 }
 
 /** People who agreed before Personal results were part of the agreement are asked once, when they start a Personal test.

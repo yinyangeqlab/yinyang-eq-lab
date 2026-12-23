@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, LocateFixed, Search, X } from "lucide-react";
+import { LocateFixed, Search, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -51,7 +51,9 @@ const PERSONAL_HELP = "/shootout/personal";
 function helpAddress() {
   const { pathname, search } = window.location;
   if (pathname.replace(/\/$/, "") !== "/listen") return pathname + search;
-  const mode = listenModeFor(new URLSearchParams(search).get("mode"));
+  const named = new URLSearchParams(search).get("mode");
+  if (!named) return pathname;
+  const mode = listenModeFor(named);
   return mode === "personal" ? PERSONAL_HELP : `/shootout?mode=${mode}`;
 }
 
@@ -416,8 +418,8 @@ export default function SiteHelp({ children }: {
           </article> : matching ? <p className="site-help-miss">Checking the site guide on this device…</p> : result && <p className="site-help-miss">{result.clarification ?? "I couldn’t find a close match. Try naming a control or pick a topic below."}</p>}
         </div>
         {topic && <div className="site-help-actions">
-          {topic.targets ? <button type="button" onClick={() => showMe(topic)}>Show me <ArrowUpRight size={15} aria-hidden="true" /></button> :
-            <Link href={topic.href} prefetch={false} onClick={close}>Open page <ArrowUpRight size={15} aria-hidden="true" /></Link>}
+          {topic.targets ? <button type="button" onClick={() => showMe(topic)}>Show me</button> :
+            <Link href={topic.href} prefetch={false} onClick={close}>Open page</Link>}
         </div>}
         {related.length > 0 && <div className="site-help-topics" aria-label={result?.followUp ? "Reply options" : topic ? "Related topics" : "Suggested topics"}>
           {!result?.clarification && <p>{topic ? "Related topics" : "Try asking about"}</p>}

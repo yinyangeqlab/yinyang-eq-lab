@@ -95,6 +95,9 @@ export function TargetSetup({ ranking, value, onChange, disabled, restoreTargetI
   const sideFiles = useRef<PairFiles>({});
   const [measurementSource, setMeasurementSource] = useState<MeasurementSource | null>(value.measurement ? "search" : null);
   const activeSource = useRef(measurementSource);
+  /** The uploaded measurement the listener was asked about removing. Any other one needs its own answer. */
+  const [askedId, setAskedId] = useState<string>();
+  const changeMethodButton = useRef<HTMLButtonElement>(null);
   function setSource(source: MeasurementSource | null) {
     activeSource.current = source;
     setMeasurementSource(source);
@@ -106,6 +109,7 @@ export function TargetSetup({ ranking, value, onChange, disabled, restoreTargetI
     setSource(source);
     return true;
   }
+  const changeId = useId();
   const measureInput = useRef<HTMLInputElement>(null);
   const measureRequest = useRef(0), targetRequest = useRef(0);
   const mounted = useRef(false);
@@ -236,6 +240,15 @@ export function TargetSetup({ ranking, value, onChange, disabled, restoreTargetI
   /** The listener's file for this side is chosen, or already part of the measurement in use. */
   const ownPair = !sides.left && !sides.right && value.measurement?.origin === "upload" && !!value.measurement.leftPoints?.length && !!value.measurement.rightPoints?.length;
   const hasSide = (side: Side) => ownPair || !!sides[side];
+  /** The file behind each button, for its mark and the list below the buttons. */
+  const upload = !sides.left && !sides.right && value.measurement?.origin === "upload" ? value.measurement : null;
+  const attached: Partial<Record<Side | "single", string>> = ownPair ? { left: upload?.leftFileName || "Saved left measurement", right: upload?.rightFileName || "Saved right measurement" }
+    : upload ? { single: /\.(txt|csv)$/i.test(upload.source) ? upload.source : upload.name } : { left: sides.left?.name, right: sides.right?.name };
+  const attachedRows = ([["single", "Single"], ["left", "L"], ["right", "R"]] as const).filter(([key]) => attached[key]);
+  function keepFiles() {
+    setAskedId(undefined);
+    requestAnimationFrame(() => changeMethodButton.current?.focus());
+  }
   const sourceLocked = (source: MeasurementSource) => pairedUpload && !!measurementSource && measurementSource !== source;
   const needsMeasurement = !value.measurement || !!(sides.left || sides.right);
   function step(number: number, title: string, active: boolean) {
@@ -267,11 +280,12 @@ export function TargetSetup({ ranking, value, onChange, disabled, restoreTargetI
     {pairedUpload ? <p className="tuning-measurement-or">or</p> : <h4 id={inputId + "-files"}>Use my measurement</h4>}
     <div className="tuning-pair-upload" role="group" aria-label={pairedUpload ? "Add measurement files" : undefined} aria-labelledby={pairedUpload ? undefined : inputId + "-files"}>
       <button type="button" className="pt-btn" disabled={disabled || sourceLocked("single") || (pairedUpload && !!value.measurement)} onClick={() => measureInput.current?.click()}
-        title="One measurement for both ears"><FileUp size={17} aria-hidden="true"/>Single file</button>
+        data-added={attached.single ? "" : undefined} title={attached.single ? `Attached: ${attached.single}` : "One measurement for both ears"}>
+        {attached.single ? <Check size={17} aria-hidden="true"/> : <FileUp size={17} aria-hidden="true"/>}Single file</button>
       <span className="tuning-measurement-or">or</span>
       <div className="tuning-pair-sides" role="group" aria-label="Left and right measurement files" data-active={sides.left || sides.right || measurementSource === "pair" ? "" : undefined}>
         {(["left", "right"] as const).map(side => <label key={side} className="pt-btn" data-channel={side} data-added={hasSide(side) ? "" : undefined}
-          title={side === "left" ? "Left measurement" : "Right measurement"}>
+          title={attached[side] ? `Attached: ${attached[side]}` : side === "left" ? "Left measurement" : "Right measurement"}>
           {hasSide(side) ? <Check size={16} aria-hidden="true"/> : <Plus size={16} aria-hidden="true"/>}{side === "left" ? "L" : "R"}
           <input type="file" accept=".txt,.csv,text/plain,text/csv" aria-label={`${side === "left" ? "Left" : "Right"} measurement file`}
             disabled={disabled || sourceLocked("pair") || (pairedUpload && !!value.measurement)} onChange={event => {
@@ -279,15 +293,23 @@ export function TargetSetup({ ranking, value, onChange, disabled, restoreTargetI
             }}/>
         </label>)}
       </div>
+      {attachedRows.length > 0 && <ul className="tuning-attached" aria-label="Attached files">{attachedRows.map(([key, label]) => <li key={key} data-channel={key === "single" ? undefined : key}>
+        <Check size={16} aria-hidden="true"/><b>{label}</b><span title={attached[key]}>{attached[key]}</span></li>)}</ul>}
       {(sides.left || sides.right) && <>
-        <small role="status">{sides.left && sides.right ? "Reading both measurement files…" : sides.left ? `Left: ${sides.left.name}. Now add the Right file.` : `Right: ${sides.right!.name}. Now add the Left file.`}</small>
+        <small role="status">{sides.left && sides.right ? "Reading both measurement files…" : sides.left ? "Left file attached. Now add the Right file." : "Right file attached. Now add the Left file."}</small>
         <button type="button" className="pt-link-button" onClick={() => chooseMeasurement(null)}>Cancel paired upload</button>
       </>}
-      {value.measurement?.leftPoints?.length && value.measurement.rightPoints?.length ? <small>{pairedUpload ? `${value.measurement.name} has left and right sides, so a channel match is made.` : "Left and right are averaged into one curve, which is matched to the target."}</small> : null}
-      {pairedUpload && value.measurement && <small role="status">Measurement: {value.measurement.name}</small>}
-      {pairedUpload && measurementSource && !sides.left && !sides.right && <button type="button" className="pt-link-button" onClick={() => chooseMeasurement(null)}>Change measurement method</button>}
+      {value.measurement?.leftPoints?.length && value.measurement.rightPoints?.length ? <small>{pairedUpload ? `${upload ? "Your measurement" : value.measurement.name} has left and right sides, so a channel match is made.` : "Left and right are averaged into one curve, which is matched to the target."}</small> : null}
+      {pairedUpload && value.measurement && !upload && <small role="status">Measurement: {value.measurement.name}</small>}
+      {pairedUpload && measurementSource && !sides.left && !sides.right && (upload && askedId === upload.id
+        ? <div className="tuning-remove-files" role="group" aria-labelledby={`${changeId}-ask`} onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); keepFiles(); } }}>
+          <p id={`${changeId}-ask`}>{attachedRows.length > 1 ? "Changing the method removes both attached files from this page. The files on your device are not deleted." : "Changing the method removes the attached file from this page. The file on your device is not deleted."}</p>
+          <button type="button" className="pt-btn" autoFocus onClick={keepFiles}>{attachedRows.length > 1 ? "Keep files" : "Keep file"}</button>
+          <button type="button" className="pt-btn" onClick={() => { setAskedId(undefined); chooseMeasurement(null); }}>{attachedRows.length > 1 ? "Remove files" : "Remove file"}</button>
+        </div>
+        : <button ref={changeMethodButton} type="button" className="pt-link-button" onClick={() => { if (upload) setAskedId(upload.id); else chooseMeasurement(null); }}>Change measurement method</button>)}
     </div>
-    {value.measurement && <small role={pairedUpload ? undefined : "status"}>{value.measurement.name} · {value.measurement.rig || "Rig unknown"}</small>}
+    {value.measurement && !upload && <small role={pairedUpload ? undefined : "status"}>{value.measurement.name} · {value.measurement.rig || "Rig unknown"}</small>}
     {pairedUpload ? step(3, "Choose a target", !needsMeasurement) : <h3>Target</h3>}
     <RecommendedStarts type={type} targets={options} selected={targetId} onSelect={chooseTarget}/>
     <TuningTargetPicker targets={options} selected={selected ?? null} onSelect={chooseTarget} inputId={inputId} ranking={ranking} measurementId={value.measurement?.id}/>

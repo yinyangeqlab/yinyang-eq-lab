@@ -1,7 +1,7 @@
 @font-face { font-family: "First Listen"; src:url("/sample-assets/Barlow-Regular.ttf") format("truetype"); font-weight:400; font-display:swap; }
 @font-face { font-family: "First Listen"; src:url("/sample-assets/Barlow-SemiBold.ttf") format("truetype"); font-weight:600 800; font-display:swap; }
 main[data-personal-entry], .personal-entry-loading {
-  --entry-bg:#070e12; --entry-ink:#edf7f5; --entry-muted:#b2c4c9; --entry-rule:#2c3d45; --entry-mint:#f0d59c;
+  --entry-bg:#070e12; --entry-ink:#edf7f5; --entry-muted:#b2c4c9; --entry-rule:#2c3d45; --entry-mint:#d3d8e2;
   background:var(--entry-bg); color:var(--entry-ink); font-family:"First Listen",Arial,sans-serif; color-scheme:dark;
 }
 main[data-personal-entry] :is(.site-contents,.shootout-content,.shootout-view) {
@@ -44,7 +44,7 @@ main[data-personal-entry] :is(.site-contents,.shootout-content,.shootout-view) {
 #tournament-entry :is(select,option,optgroup) { color-scheme:dark; background-color:#101e26; color:#edf7f5; }
 #tournament-entry option:checked { background-color:#24515a; color:white; }
 #tournament-entry option:disabled { color:#99aab1; }
-#tournament-entry :focus-visible, main[data-personal-entry] summary:focus-visible { outline:3px solid #ffe2a6; outline-offset:3px; }
+#tournament-entry :focus-visible, main[data-personal-entry] summary:focus-visible { outline:3px solid var(--yy-accent); outline-offset:3px; }
 #tournament-entry .entry-options { margin:0; border:0; border-block:1px solid var(--entry-rule); border-radius:0; background:transparent; }
 #tournament-entry .entry-options > summary { display:flex; align-items:center; flex-wrap:wrap; gap:3px 16px; padding:16px 0; cursor:pointer; min-height:48px; list-style:none; }
 #tournament-entry .entry-options > summary::-webkit-details-marker { display:none; }

@@ -134,7 +134,7 @@
 .shell.alpha-listening.personal-shootout .compare-strip .strip-passage.running .strip-copy{display:block;grid-column:1/-1;grid-row:2;font-size:11px}
 .shell.alpha-listening.personal-shootout .compare-strip .segment-time-editor{justify-self:end;margin:0;gap:4px 6px}
 .shell.alpha-listening.personal-shootout .compare-strip .strip-btn{height:32px;min-height:32px;padding:0 11px;border-radius:6px;font-size:12px}
-.shell.alpha-listening.personal-shootout .compare-strip .strip-passage:not(.running) .strip-play{background:linear-gradient(180deg,#f5d696,#d7b364);border-color:var(--workbench-teal-edge);color:#03191b;box-shadow:inset 0 1px 0 #ffffff50,0 1px 4px #0005}
+.shell.alpha-listening.personal-shootout .compare-strip .strip-passage:not(.running) .strip-play{background:linear-gradient(180deg,#d5dae4,#b3b8c3);border-color:var(--workbench-teal-edge);color:#03191b;box-shadow:inset 0 1px 0 #ffffff50,0 1px 4px #0005}
 .shell.alpha-listening.personal-shootout .compare-strip .strip-passage:not(.running) .strip-play:focus:not(:focus-visible){outline:none;box-shadow:inset 0 1px 0 #ffffff50,0 1px 4px #0005}
 .shell.alpha-listening.personal-shootout .compare-strip-meters{gap:8px}
 

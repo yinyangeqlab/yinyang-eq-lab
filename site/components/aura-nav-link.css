@@ -1,5 +1,5 @@
 .aura-nav {
-  --nav-glow: #f3ca74;
+  --nav-glow: #cad0dc;
   position:relative;
   isolation:isolate;
   display:inline-flex;
@@ -10,7 +10,7 @@
   padding:9px 13px;
   border:1px solid #315158;
   border-radius:10px;
-  color:#ddd5c7;
+  color:#d3d6dd;
   background:linear-gradient(150deg,#0c1a1d,#04090b 80%);
   text-decoration:none;
   font:500 11px/1.2 Arial,Helvetica,sans-serif;

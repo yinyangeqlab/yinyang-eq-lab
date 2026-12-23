@@ -5,7 +5,7 @@
 import AndroidMark from "@/components/android-mark";
 import { Headphones, House, Library, SlidersHorizontal, UserRound, type LucideIcon } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import AccountAutoSync from "@/components/account-auto-sync";
 import SiteDataMenu from "@/components/welcome-data-menu";
 import "@/components/kit/theme.css";
@@ -13,7 +13,7 @@ import "./app-shell.css";
 import { applyMotionPreference, applyThemePreference, readDisplayPreferences, subscribeDisplayPreferences, watchSystemTheme } from "@/lib/display-preferences";
 import { buildLabel } from "@/lib/release-info";
 import { revealCurrent, revealItem } from "@/lib/reveal-current";
-import { SITE_TABS, siteTabFor, type SiteTabId } from "@/lib/site-nav";
+import { compareTabHref, lastComparison, SITE_TABS, siteTabFor, type SiteTabId } from "@/lib/site-nav";
 import { TUNE_TAB_ICONS } from "@/components/tune-tab-icons";
 
 const icons: Record<SiteTabId, LucideIcon | typeof AndroidMark> = { android: AndroidMark, listen: Headphones, tune: SlidersHorizontal, library: Library, you: UserRound };
@@ -21,9 +21,11 @@ const icons: Record<SiteTabId, LucideIcon | typeof AndroidMark> = { android: And
 // Shorter names that keep the section row on one line on narrow screens. Screen readers always get the full name.
 const shortLabels: Record<string, string> = {
   "Quick AutoEQ": "Quick", "Guided Personal EQ": "Guided", "Advanced Tuning": "Advanced", "Peak & Dip Finder": "Finder",
-  "Music Library": "Music", "Targets & Credits": "Targets", "Community Preferences": "Community", "Glossary & Guides": "Guides",
+  "Music Library": "Music", "Community Preferences": "Community", "Glossary & Guides": "Guides",
   "Sync & Devices": "Sync",
 };
+
+const neverChanges = () => () => {};
 
 /** Renders `children` with the current query string. It is read during render, so the server's HTML already
  *  marks the right section and page (an effect would leave the first paint pointing at the wrong one). */
@@ -39,6 +41,8 @@ export default function AppShell({ children, helpControl, helpPanel, privateComp
   privateComparison?: boolean;
 }) {
   const pathname = usePathname() || "/";
+  // Read once per page: every section loads fresh, so the value cannot go stale while the bar is showing.
+  const last = useSyncExternalStore(neverChanges, lastComparison, () => null);
   const [modalOpen, setModalOpen] = useState(false);
   const [syncSlot, setSyncSlot] = useState<HTMLElement | null>(null);
   const shell = useRef<HTMLDivElement>(null);
@@ -86,7 +90,7 @@ export default function AppShell({ children, helpControl, helpPanel, privateComp
   const tabs = (className: string, label: string, search: string) => { const active = siteTabFor(pathname, search); return <nav className={className} aria-label={label} inert={modalOpen}>
     {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Home must unload the current audio graph like the other section links. */}
     <a href="/" data-tab="home" aria-current={pathname === "/" ? "page" : undefined}><House size={22} aria-hidden="true"/><span>Home</span></a>
-    {SITE_TABS.map(tab => { const Icon = icons[tab.id]; return <a key={tab.id} data-tab={tab.id} href={tab.href} aria-current={active === tab.id ? "page" : undefined}><Icon size={22} aria-hidden="true"/><span>{tab.label}</span></a>; })}
+    {SITE_TABS.map(tab => { const Icon = icons[tab.id]; return <a key={tab.id} data-tab={tab.id} href={tab.id === "listen" ? compareTabHref(last, active === "listen") : tab.href} aria-current={active === tab.id ? "page" : undefined}><Icon size={22} aria-hidden="true"/><span>{tab.label}</span></a>; })}
   </nav>; };
   const subnav = (search: string) => { const section = SITE_TABS.find(tab => tab.id === siteTabFor(pathname, search)); return section && section.items.length > 0 && <nav className="yy-subnav" ref={revealCurrent} aria-label={`${section.label} pages`}
     onFocus={event => { if (event.target.matches(":focus-visible")) revealItem(event.currentTarget, event.target); }}>

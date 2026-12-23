@@ -15,7 +15,7 @@ export const SHARE_MOTION_SIZE = { width: 1920, height: 1008 };
 export const SHARE_MOTION_FPS = 60;
 export const SHARE_MOTION_SECONDS = 3.6;
 // Bump when the generated artwork changes so unfurlers fetch the new images.
-const SHARE_ART_REVISION = "20261222-mountain-lake";
+const SHARE_ART_REVISION = "20261223-credits";
 // Verified source for the generated stills and motion cards. The preview check
 // catches changes to the homepage fallback before stale artwork can ship again.
 export const SHARE_SCENE_SHA256 = "e5ff248d9ff73921cceaadca14dbe39d622f28f01504882f470a167c704d4f95";
@@ -60,7 +60,7 @@ export const sharePages = [
   { path: "/ear-tuning", slug: "ear-tuning", kind: "finder", title: "Peak & Dip Finder | YinYang EQ", description: "Practice hearing peaks and dips, then use music, noise or a test tone to locate a problem and try a correction.", tagline: "Hear the difference. Find the frequency." },
   { path: "/community-preferences", slug: "community", kind: "community", title: "Community Preferences | YinYang EQ", description: "Explore target preferences from personal tournaments and see how they compare with a separate randomized sample.", tagline: "What do listeners prefer? A careful pilot." },
   musicLibraryPage,
-  { path: "/curve-credits", slug: "curve-credits", kind: "credits", title: "Targets & Credits | YinYang EQ", ogTitle: "Targets & Credits", description: "Find the source, creator and reuse notes for each target available in YinYang EQ.", tagline: "Creators, sources and reuse notes." },
+  { path: "/curve-credits", slug: "curve-credits", kind: "credits", title: "Credits | YinYang EQ", ogTitle: "Credits", description: "Find the creators, sources and licenses behind the target curves, music and cover images in YinYang EQ.", tagline: "Creators, sources and licenses." },
   { path: "/privacy", slug: "privacy", kind: "privacy", title: "Privacy Notice | YinYang EQ", description: "See what the site stores, how comparison data is used and how to change sharing choices or remove your data.", tagline: "What is kept, what is shared, your choices." },
   { path: "/terms", slug: "terms", title: "Terms of Use | YinYang EQ", description: "Read the rules for sharing music and EQs, participating in comparisons and using community results.", kind: "book", stillOnly: true, tagline: "Your rights and responsibilities." },
   { path: "/glossary", slug: "glossary-guides", kind: "book", title: "Headphone EQ Glossary and Guides | YinYang EQ", ogTitle: "Glossary", description: "Look up a listening term or open a practical guide to measuring IEMs, fitting EQ and checking audio claims.", tagline: "Look up listening and EQ terms." },
@@ -250,9 +250,9 @@ export function shareHtml(page, { origin = SITE_ORIGIN, pathname = page.path, an
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`
     + `<title>${escapeHtml(page.private ? title : page.title)}</title><meta name="description" content="${escapeHtml(description)}">`
     + (page.private || page.noIndex ? `<meta name="robots" content="noindex,nofollow">` : "")
-    + `<link rel="canonical" href="${escapeHtml(canonical)}">${meta.map(attr).join("")}<meta name="theme-color" content="#e2ba64"></head>`
+    + `<link rel="canonical" href="${escapeHtml(canonical)}">${meta.map(attr).join("")}<meta name="theme-color" content="#bac0cb"></head>`
     + `<body style="background:#000;color:#edf3f7;font-family:Arial,sans-serif;padding:24px"><h1>${escapeHtml(title)}</h1><p>${escapeHtml(description)}</p>`
-    + `<p><a style="color:#e2ba64" href="${escapeHtml(sharedUrl)}">Open ${SITE_NAME}</a></p></body></html>`;
+    + `<p><a style="color:#bac0cb" href="${escapeHtml(sharedUrl)}">Open ${SITE_NAME}</a></p></body></html>`;
 }
 
 /** Fields for Next's Metadata export; ordinary clients get the still card. */

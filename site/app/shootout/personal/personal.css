@@ -38,8 +38,8 @@
 .personal-shootout .personal-ab .chart{min-width:0}
 .personal-shootout .personal-actions{gap:12px}
 .personal-shootout summary{display:flex;align-items:center;gap:5px;min-height:44px}
-.personal-shootout summary::before{content:"▸";flex:none;font-size:12px}
-.personal-shootout details[open]>summary::before{content:"▾"}
+.personal-shootout summary::before{content:"+";flex:none;font-size:12px}
+.personal-shootout details[open]>summary::before{content:"−"}
 .personal-shootout summary::marker{content:""}
 .personal-shootout summary::-webkit-details-marker{display:none}
 .personal-shootout .personal-channel-settings select{min-height:44px}
@@ -221,8 +221,8 @@
 .personal-duel-progress{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:2px 0 10px}
 .personal-duel-progress progress{flex:1 1 160px;max-width:320px;height:8px;appearance:none;-webkit-appearance:none;border:0;border-radius:999px;overflow:hidden;background:var(--workbench-soft);accent-color:var(--workbench-teal)}
 .personal-duel-progress progress::-webkit-progress-bar{background:var(--workbench-soft);border-radius:999px}
-.personal-duel-progress progress::-webkit-progress-value{background:linear-gradient(90deg,#e7c171,#69bdf0);border-radius:999px;transition:width .25s ease}
-.personal-duel-progress progress::-moz-progress-bar{background:linear-gradient(90deg,#e7c171,#69bdf0);border-radius:999px}
+.personal-duel-progress progress::-webkit-progress-value{background:linear-gradient(90deg,#c1c7d2,#69bdf0);border-radius:999px;transition:width .25s ease}
+.personal-duel-progress progress::-moz-progress-bar{background:linear-gradient(90deg,#c1c7d2,#69bdf0);border-radius:999px}
 .personal-duel-progress span{color:var(--workbench-muted);font-size:13px}
 
 /* Guided starter for first-time visitors: promise, three steps, results style, and everything else folded away. */
@@ -237,13 +237,13 @@
 .starter-step.is-done{border-color:var(--workbench-line)}
 .starter-step h2{display:flex;align-items:center;gap:12px;margin:0 0 6px;color:var(--workbench-ink);font-size:18px;letter-spacing:-.01em}
 .starter-num{display:grid;place-items:center;flex:none;width:30px;height:30px;border:2px solid var(--workbench-teal-edge);border-radius:50%;color:var(--workbench-teal);font-size:15px;font-weight:800;line-height:1}
-.starter-step.is-done .starter-num{border-color:var(--workbench-teal-edge);background:#fad68a;color:#03191b}
+.starter-step.is-done .starter-num{border-color:var(--workbench-teal-edge);background:#d5dbe6;color:#03191b}
 .starter-help{margin:0 0 14px 42px;color:var(--workbench-muted);font-size:14px;line-height:1.6}
 .personal-starter .starter-start-copy{margin:0 0 14px 42px;color:var(--workbench-muted);font-size:14px;line-height:1.6}
 .personal-starter .starter-start-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-left:42px}
 .personal-starter .starter-size{display:inline-flex;align-items:center;gap:10px;color:var(--workbench-muted);font-size:14px}
-.personal-starter .starter-start .starter-start-button{min-height:54px;padding:0 32px;border:1px solid var(--workbench-teal-edge);border-radius:13px;background:linear-gradient(180deg,#ffe1a5,#e6c06f);color:#03191b;font:800 17px/1 inherit;cursor:pointer;box-shadow:0 6px 24px rgba(240,200,113,.26);transition:box-shadow .14s ease,background .14s ease}
-.personal-starter .starter-start .starter-start-button:hover:not(:disabled){background:linear-gradient(180deg,#ffebc2,#f0cc81);box-shadow:0 8px 28px rgba(240,200,113,.38)}
+.personal-starter .starter-start .starter-start-button{min-height:54px;padding:0 32px;border:1px solid var(--workbench-teal-edge);border-radius:13px;background:linear-gradient(180deg,#e0e5ef,#c0c6d1);color:#03191b;font:800 17px/1 inherit;cursor:pointer;box-shadow:0 6px 24px rgba(200,206,217,.26);transition:box-shadow .14s ease,background .14s ease}
+.personal-starter .starter-start .starter-start-button:hover:not(:disabled){background:linear-gradient(180deg,#e9edf6,#ccd1dc);box-shadow:0 8px 28px rgba(200,206,217,.38)}
 .personal-starter .starter-start .starter-start-button:disabled{border-color:var(--workbench-line);background:var(--workbench-soft);color:var(--workbench-muted);box-shadow:none;cursor:not-allowed}
 .personal-starter .starter-start .alpha-session-start-reason{margin:14px 0 0 42px}
 .starter-advanced,.starter-more{border:1px solid var(--workbench-line);border-radius:14px;background:var(--workbench-surface)}

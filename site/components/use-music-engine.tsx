@@ -3,6 +3,7 @@
 import {scanMp3Source,sourceBitrateAt,type SourceEncoding} from "@/lib/source-encoding";
 import sourceCatalog from "@/data/listening-source-details.json";
 import {waveformRecordingId} from "@/lib/waveform-peaks";
+import { sharingDeclined } from "@/lib/sharing-choice";
 import { useConsentPrompt } from "@/components/use-consent-prompt";
 import { SHORTCUT_REGION, shortcutDecision } from "@/lib/playback-shortcuts";
 import { adminMusicChoices, saveAdminMusicChoice } from "@/lib/admin-test-store";
@@ -31,13 +32,13 @@ import { curatedWaveform } from "@/lib/curated-waveforms";
 import { estimateWaveformSpread, previewDynamics } from "@/lib/dynamics-preview";
 import { matchSongSuggestion, type SongSuggestion } from "@/lib/song-match";
 import { musicCandidates } from "@/lib/music-catalog";
-import { musicRotation, musicCommunityRank, playbackTarget, rememberedMusicChoices, withoutOwnDownvotes, type MusicChoice, type MusicCounts } from "@/lib/music-preferences";
+import { musicRotation, musicCommunityRank, playbackTarget, ownSongVotes, rememberedMusicChoices, rememberSongVotes, SONG_VOTES_CHANGED, withoutOwnDownvotes, type MusicChoice, type MusicCounts } from "@/lib/music-preferences";
 import { listeningPool as curatedMusic } from "@/lib/music-catalog";
 import { readDisplayPreferences } from "@/lib/display-preferences";
 
 /** Media seconds between seeking to a passage start and the first position the browser reports once it plays. */
 export const PASSAGE_START_SLACK = .1;
-export type MusicContext = { passageLevelMatch?: PassageLevelMatch; eqFits?: FitProvenance[]; songTitle: string; songArtist: string; songAlbum: string; recordingId: string; ownDownvoteSkips?: number; sha256: string | null; audioFormat: string | null; sampleRate: number | null; bitrate: number | null; duration: number | null; intervals: Interval[]; heardA: number; heardB: number; overlapSeconds: number; normalizationStatus: string; loudnessTarget: string };
+export type MusicContext = { passageLevelMatch?: PassageLevelMatch; eqFits?: FitProvenance[]; songTitle: string; songArtist: string; songAlbum: string; recordingId: string; ownDownvoteSkips?: number; songChoice?: "picked" | "random"; sha256: string | null; audioFormat: string | null; sampleRate: number | null; bitrate: number | null; duration: number | null; intervals: Interval[]; heardA: number; heardB: number; overlapSeconds: number; normalizationStatus: string; loudnessTarget: string };
 export type MusicPanelHandle = { finish: () => (MusicContext & { consent: boolean }) | null; snapshot: () => (MusicContext & { consent: boolean }) | null; heard: () => [number, number]; reset: () => void; stop: () => void; pause: () => void; isPlaying: () => boolean; isHashing: () => boolean; listen: (side: 0 | 1) => Promise<boolean>; randomSong: () => Promise<boolean>; replay: () => Promise<boolean>; playPassage: () => Promise<boolean> };
 type MusicVoteSnapshot = { byTrack?: MusicCounts; mine?: Record<string, MusicChoice>; signedIn?: boolean; testOnly?:boolean; error?: string };
 type Target = { id: string; points: Point[] };
@@ -180,7 +181,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
   const [musicCounts, setMusicCounts] = useState<MusicCounts>({});
   const [musicChoices, setMusicChoices] = useState<Record<string, MusicChoice>>({});
   const [musicVotesReady, setMusicVotesReady] = useState(false);
-  const agreement = useConsentPrompt("Listening needs no agreement. Rating a song is saved with your account choices, so we ask once, here.");
+  const agreement = useConsentPrompt("Your rating works either way. Shared ratings also count in the community ranking.");
   const [musicSignedIn, setMusicSignedIn] = useState(false);
   const [musicSaving, setMusicSaving] = useState(false);
   const [musicVoteMessage, setMusicVoteMessage] = useState("");
@@ -211,7 +212,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
     if (!response.ok) throw new Error(result.error || "Could not load music choices.");
     setMusicCounts(result.byTrack ?? {});
     setAdminTestOnly(result.testOnly===true);
-    setMusicChoices(result.testOnly?adminMusicChoices():result.mine ?? {});
+    setMusicChoices(result.testOnly?adminMusicChoices():ownSongVotes(result.mine, Boolean(result.signedIn) && !sharingDeclined()));
     setMusicSignedIn(Boolean(result.signedIn));
     setMusicVotesReady(true);
     setMusicVoteMessage("");
@@ -225,19 +226,24 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
     const timer = window.setInterval(refreshVisible, 60_000);
     window.addEventListener("focus", refresh);
     window.addEventListener("yinyang-data-changed", refresh);
+    window.addEventListener(SONG_VOTES_CHANGED, refresh);
     const requests = musicVoteRequest;
-    return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); window.removeEventListener("yinyang-data-changed", refresh); requests.current++; };
+    return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); window.removeEventListener("yinyang-data-changed", refresh); window.removeEventListener(SONG_VOTES_CHANGED, refresh); requests.current++; };
   }, [candidateUrl]);
   const poolCommunityRank = useMemo(() => candidateUrl ? musicCommunityRank(musicCandidates, musicCounts, candidateUrl) : null, [candidateUrl, musicCounts]);
   const poolRankText = !musicVotesReady ? musicVoteMessage === "Music votes unavailable." ? "Community rank unavailable" : "Loading community rank…" : poolCommunityRank ? `Community rank #${poolCommunityRank.position} of ${poolCommunityRank.total} rated` : "Not ranked yet · no community votes";
-  async function voteForMusic(choice: MusicChoice | null) {
+  async function voteForMusic(choice: MusicChoice | null, answered?: boolean) {
     if (!candidateUrl || musicSaving) return;
     if (!adminTestOnly) {
-      // Already agreed: proceed now. Otherwise the box opens and the rating is retried once the person agrees.
-      let proceed = false, immediate = true;
-      await agreement.ask(() => { if (immediate) proceed = true; else void voteForMusic(choice); });
-      immediate = false;
-      if (!proceed) return;
+      // Either answer to the sharing question saves the rating: for everyone's ranking, or for this listener only.
+      if (answered === undefined && musicSignedIn) { await agreement.ask(shared => void voteForMusic(choice, shared)); return; }
+      if (!answered) {
+        const next = { ...musicChoices };
+        if (choice) next[candidateUrl] = choice; else delete next[candidateUrl];
+        if (rememberSongVotes(next)) { setMusicChoices(next); setMusicVoteMessage(choice ? "Rated. Saved for you only." : "Rating removed."); }
+        else setMusicVoteMessage("This browser could not save the rating.");
+        return;
+      }
     }
     if(adminTestOnly){try{setMusicChoices(saveAdminMusicChoice(candidateUrl,choice));setMusicVoteMessage("Private test rating saved locally · community rank unchanged.");}catch(error){setMusicVoteMessage(error instanceof Error?error.message:"Local test could not be saved.");}return;}
     const votingUrl = candidateUrl;
@@ -252,6 +258,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
       setMusicCounts(result.byTrack ?? {});
       setMusicVotesReady(true);
       setMusicChoices(result.mine ?? {});
+      rememberSongVotes(result.mine ?? {});
       // A vote never changes the song that is playing or anyone else's rotation. The listener's own downvote
       // takes the song out of their own later picks.
 
@@ -1052,7 +1059,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
       measuredLufsRef.current = track.integrated_lufs;
       setLoudnessStatus(`Listening pool · ${track.integrated_lufs.toFixed(1)} LUFS measured`);
       const audited=catalogSource(track);setBitrateDetails(audited??{});
-      setMeta({ songTitle: track.title, songArtist: track.artist, songAlbum: track.album, recordingId: track.url, ownDownvoteSkips, sha256: track.sha256 ?? null, audioFormat: format, sampleRate: audited?.sampleRate??null, bitrate: audited?.bitrate??(track.bitrate_kbps ? track.bitrate_kbps * 1000 : null), duration: track.duration });
+      setMeta({ songTitle: track.title, songArtist: track.artist, songAlbum: track.album, recordingId: track.url, ownDownvoteSkips, songChoice: requestedUrl && !fixedReferenceProtocol ? "picked" : "random", sha256: track.sha256 ?? null, audioFormat: format, sampleRate: audited?.sampleRate??null, bitrate: audited?.bitrate??(track.bitrate_kbps ? track.bitrate_kbps * 1000 : null), duration: track.duration });
       setFile(new File([], track.filename, { type: mime }));
       setAudioReady(false);
       if (audioRef.current) { audioRef.current.src = streamUrl; audioRef.current.load(); }
@@ -1097,7 +1104,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
     if (!Number.isInteger(index) || index < 0 || index >= samples.length) index = Math.floor(Math.random() * samples.length);
     if (choice === "random" && samples.length > 1 && index === sampleIndexRef.current) index = (index + 1) % samples.length;
     sampleIndexRef.current = index;
-    chooseFile(samples[index], true, true, undefined, autoPlay);
+    chooseFile(samples[index], true, true, undefined, autoPlay, choice === "random" ? "random" : "picked");
     setSampleStatus(`${choice === "random" ? "Random" : "Selected"} sample ${index + 1}/${samples.length}: ${samples[index].name}`);
     return true;
   }
@@ -1125,7 +1132,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
     setSampleStatus(`${stereo.length} stereo songs ready from this folder. ${audioRef.current?.src ? "The current song stays loaded until you choose a folder song." : "Choose a folder song or press Play music to load one."}`);
     if (testMode === "blind") await chooseRandomSample("random");
   }
-  function chooseFile(next: File | null, knownStereo = false, sample = false, curated?: SongSuggestion, autoPlay = false) {
+  function chooseFile(next: File | null, knownStereo = false, sample = false, curated?: SongSuggestion, autoPlay = false, songChoice: "picked" | "random" = "picked") {
     if (!next || !audioRef.current) return;
     curatedFetchRef.current++; // Cancel pending pool downloads before accepting a local file.
     if(testModeRef.current==="open")setOpenMusicSource("own");
@@ -1146,7 +1153,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
     const format = (next.name.split(".").pop() || next.type || "unknown").toUpperCase();
     const matched = curated ?? matchSongSuggestion(next.name, suggestions);
     setBitrateDetails({});
-    setMeta({ songTitle: matched?.title ?? "", songArtist: matched?.artist ?? "", songAlbum: matched?.album ?? "", recordingId: matched?.recordingId ?? "", sha256: null, audioFormat: format, sampleRate: null, bitrate: null, duration: null });
+    setMeta({ songTitle: matched?.title ?? "", songArtist: matched?.artist ?? "", songAlbum: matched?.album ?? "", recordingId: matched?.recordingId ?? "", songChoice, sha256: null, audioFormat: format, sampleRate: null, bitrate: null, duration: null });
     measuredLufsRef.current = null;
     setLoudnessStatus("Analyzing track…");
     setAnalysis(null);

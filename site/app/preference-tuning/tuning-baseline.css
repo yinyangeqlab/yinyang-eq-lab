@@ -50,7 +50,15 @@
 :is(#tuning-page .qa-panel, .gt) .tuning-pair-upload [data-added] { border-color: currentColor; }
 :is(#tuning-page .qa-panel, .gt) .tuning-pair-upload :is(button:disabled, label:has(input:disabled)) { opacity: .55; cursor: default; }
 :is(#tuning-page .qa-panel, .gt) .tuning-pair-upload input:disabled { cursor: default; }
+/* An attached file stays readable after its button is locked. */
+:is(#tuning-page .qa-panel, .gt) .tuning-pair-upload .pt-btn[data-added] { opacity: 1; }
+:is(#tuning-page .qa-panel, .gt) .tuning-attached { grid-column: 1/-1; display: grid; gap: 4px; min-width: 0; margin: 0; padding: 0; list-style: none; font-size: .875rem; }
+:is(#tuning-page .qa-panel, .gt) .tuning-attached li { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 6px; align-items: start; margin: 0; }
+:is(#tuning-page .qa-panel, .gt) .tuning-attached svg { margin-top: 2px; }
+:is(#tuning-page .qa-panel, .gt) .tuning-attached span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; color: var(--yy-text); }
 :is(#tuning-page .qa-panel, .gt) .tuning-pair-upload input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 :is(#tuning-page .qa-panel, .gt) .tuning-pair-upload .pt-btn:hover { background: var(--yy-glass-strong); border-color: var(--yy-text-dim); }
 .gt .tuning-baseline-fields h4 { margin: .25rem 0 0; font: 600 var(--yy-text-sm)/1.3 var(--yy-font); color: var(--yy-text-dim); }
 .gt .tuning-pair-upload .pt-link-button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--yy-accent); font: inherit; font-size: .875rem; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+:is(#tuning-page .qa-panel, .gt) .tuning-remove-files { grid-column: 1/-1; display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; padding: 12px; border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-sm); background: var(--yy-menu); }
+:is(#tuning-page .qa-panel, .gt) .tuning-remove-files p { flex: 1 1 100%; margin: 0; color: var(--yy-text); font-size: .875rem; line-height: 1.5; }

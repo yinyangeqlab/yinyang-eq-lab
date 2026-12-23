@@ -1,11 +1,10 @@
 "use client";
 import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import { Check, ChevronLeft, ChevronRight, Dices, Info, Minus, Pause, Play, Plus, Shuffle, SkipBack, SkipForward, SlidersHorizontal, Star, Volume2, X } from "lucide-react";
-import { JukeboxIcon } from "./jukebox-button";
+import { Check, ChevronLeft, ChevronRight, Dices, Info, Minus, Pause, Play, Plus, Shuffle, SkipBack, SkipForward, SlidersHorizontal, Star, ThumbsDown, ThumbsUp, Volume2, X } from "lucide-react";
+import { JukeboxIcon, RandomSongButton } from "./jukebox-button";
 import { shelfIcons, viewIcons } from "./jukebox-icons";
 import { listeningPool, type MusicCandidate } from "@/lib/music-catalog";
-import { adminMusicChoices } from "@/lib/admin-test-store";
-import { musicVoteOrder, musicVoteLabel, rankMusic, type MusicChoice, type MusicCounts } from "@/lib/music-preferences";
+import { musicVoteOrder, musicVoteLabel, rankMusic } from "@/lib/music-preferences";
 import { byTitle } from "@/lib/search";
 import { aiMusicNote, isAiMusic, musicDisplayTitle } from "@/lib/music-display";
 import { TUNING_PLAYBACK_EVENT } from "@/lib/tuning-playback-owner";
@@ -17,6 +16,7 @@ import { EQ_COMPARISON_PLAY_EVENT } from "@/lib/blind-eq-audio";
 import { insideLoop, loopAt, type LoopRange } from "@/lib/playback-loop";
 import LoopToggle from "./loop-toggle";
 import { AiMark, Cover } from "./music-cover";
+import { useSongVotes, type SongVoting } from "./use-song-votes";
 import TrackWaveform from "./track-waveform";
 import "./jukebox.css";
 
@@ -40,7 +40,7 @@ const gridSizes = ["Small", "Medium", "Large"] as const;
 const gridKey = "yy-jukebox-grid-size";
 const favKey="yy-jukebox-stars-v1";
 const sortKey="yy-jukebox-sort";
-const sorts=["Title","Artist","My votes","Community ranking"] as const;
+const sorts=["Title","Artist","My votes","Unrated first","Community ranking"] as const;
 const audioFiles="audio/*,.mp3,.wav,.flac,.m4a,.aac,.acc,.ogg,.oga,.opus,.webm,.aif,.aiff,.alac,.wma,.caf,.mka,.mp4";
 // Some systems give a dropped file no type, so its name counts too.
 const isAudioFile=(file:File)=>file.type.startsWith("audio/")||/\.(mp3|wav|flac|m4a|aac|acc|ogg|oga|opus|aif|aiff|alac|wma|caf|mka)$/i.test(file.name);
@@ -54,8 +54,6 @@ export type JukeboxProps={
   files?:readonly {title:string;artist:string;album?:string;genre?:string;file?:File;art?:Blob;own?:boolean}[];
   filesOnly?:boolean;
   allowFiles?:boolean;
-  /** Guided setup follows the loaded track. Browsing covers leaves it untouched. */
-  onTrackChange?:(file:File|null, filename?:string)=>void;
   addFiles?:ReturnType<typeof useOwnMusic>["add"];
   onPick?:(song:Song)=>void;
   action?:string;
@@ -65,13 +63,17 @@ export type JukeboxProps={
   picks?:readonly string[];
   /** For pages with their own player: the preview shows only Play, time and volume until Player options is opened. */
   compact?:boolean;
+  /** Replaces the picker's own Random button, for a page that chooses the song its own way. */
   filterTools?:ReactNode;
   filterSong?:(track:MusicCandidate)=>boolean;
   output?:(context:AudioContext, song?:MusicCandidate)=>AudioNode;
   recordingDetails?:(track:MusicCandidate)=>ReactNode;
-  rating?:(track:MusicCandidate)=>ReactNode;
-  counts?:MusicCounts;
-  decisions?:Record<string,"keep"|"pass">;
+  /** An extra control for the player row, such as the Library's Listening EQ. */
+  playerTools?:ReactNode;
+  /** What a playerTools control opens, directly under the player row. It stays mounted across songs. */
+  playerPanel?:ReactNode;
+  /** For a page that already loads the song votes. Every other picker loads its own. */
+  songVotes?:SongVoting;
 };
 function stepChoice(event:KeyboardEvent<HTMLDivElement>){
   const direction=["ArrowLeft","ArrowUp"].includes(event.key)?-1:["ArrowRight","ArrowDown"].includes(event.key)?1:0;
@@ -170,7 +172,7 @@ function Artwork({song, wave, local}: {song: Song; wave: boolean; local?: Wave})
 const fileId=(file:File)=>`own:${file.name}:${file.size}:${file.lastModified}`;
 type Order="sequential"|"shuffle"|"random";
 function randomSong(songs:Song[]){return songs[Math.floor(Math.random()*songs.length)];}
-export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,allowFiles=true,onTrackChange,addFiles,onPick,action="Use song",heading="Choose Music",picks,compact=false,rating,counts,decisions,filterSong,filterTools,output,recordingDetails}:JukeboxProps){
+export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,allowFiles=true,addFiles,onPick,action="Use song",heading="Choose Music",picks,compact=false,songVotes,filterSong,filterTools,output,recordingDetails,playerTools,playerPanel}:JukeboxProps){
   const {own,add}=useOwnMusic();
   // A local genre choice lasts for this visit and never modifies the source file.
   const [localGenres,setLocalGenres]=useState<Map<string,string>>(()=>new Map());
@@ -182,15 +184,15 @@ export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,
   const queue=useRef<string[]>([]);
   const [expanded,expand]=useState(!compact);
   const [query,search]=useState(""),[tab,setTab]=useState("All"),[sort,setSort]=useState<typeof sorts[number]>("Title");
-  const [jump,setJump]=useState<{id:string;letter:string;turn:number}|null>(null),[over,setOver]=useState(false),[votesFailed,setVotesFailed]=useState(false);
+  const [jump,setJump]=useState<{id:string;letter:string;turn:number}|null>(null),[over,setOver]=useState(false);
   // The song at the top of a cover or text list, and the list it belongs to. The letter strip marks its letter.
   const [top,setTop]=useState({list:"",id:""}),placed=useRef(-1);
   const stage=useRef<HTMLDivElement>(null);
   const [view,setView]=useState<string>("Flow"), [wave,setWave]=useState(false);
   const [gridSize,setGridSize]=useState<typeof gridSizes[number]>("Medium");
-  const [stars,setStars]=useState<string[]>([]),[votes,setVotes]=useState<MusicCounts>({});
-  const [volume,setVolume]=useState(.35);
-  const [mode,setMode]=useState("Off"),[order,setOrder]=useState<Order>("sequential");
+  const [stars,setStars]=useState<string[]>([]);
+  const [volume,setVolume]=useState(1);
+  const [mode,setMode]=useState("Preview"),[order,setOrder]=useState<Order>("sequential");
   const [request,setRequest]=useState<{id:string;mode:string;seq:number}>({id:"",mode:"Off",seq:0});
   // The player may still be choosing its song when this opens. Follow it until the listener browses or plays something.
   if(following!==selectedUrl){
@@ -200,8 +202,8 @@ export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,
   const [details,show]=useState<Song|null>(null),timer=useRef<number>(0),held=useRef(false);
   const drag=useRef<{x:number;at:number}|null>(null);
   const [tips,setTips]=useState(true);
-  const [mine,setMine]=useState<Record<string,MusicChoice>>({});
-  const ratings=decisions??mine;
+  const loadedVotes=useSongVotes(!songVotes&&!filesOnly);
+  const voting=songVotes??loadedVotes,votes=voting.byTrack,ratings=voting.mine,votesFailed=voting.failed;
   const wheelAt=useRef(-Infinity),settle=useRef(0);
   const heard=useRef(new Set<string>()),trail=useRef<string[]>([]);
   const [localWaves,setLocalWaves]=useState<Map<File,Wave>>(()=>new Map());
@@ -222,9 +224,8 @@ export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,
         if(Array.isArray(saved))setStars(saved.filter(x=>typeof x==="string"));
       }catch{/* session only */}
     });
-    if(!counts)void fetch("/api/music-votes",{cache:"no-store"}).then(r=>r.ok?r.json() as Promise<{byTrack?:MusicCounts;mine?:Record<string,MusicChoice>;testOnly?:boolean}>:null).then(data=>{if(!active)return;if(data?.byTrack){setVotes(data.byTrack);setMine(data.testOnly?adminMusicChoices():data.mine??{});}else setVotesFailed(true);}).catch(()=>{if(active)setVotesFailed(true);});
     return ()=>{active=false;clearTimeout(timer.current);};
-  },[counts,filesOnly]);
+  },[filesOnly]);
   const rows=useMemo(()=>{
     const map=new Map<string,Song>();
     if(selectedFile&&allowFiles){
@@ -240,9 +241,9 @@ export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,
   },[own,files,filesOnly,allowFiles,selectedFile,localGenres]);
   const categories=[["all","All",200],...(allowFiles&&!filesOnly?[["own","Your Music",168] as const]:[]),...(picks?[["fav","Playlist",168] as const]:[]),["fav","Favorites",345],...genres] as const;
   const ranking=useMemo(()=>{
-    const by=counts??votes;
+    const by=votes??{};
     return new Map(rankMusic(listeningPool.filter(t=>by[t.url]?.keep+by[t.url]?.pass>0),by).map((x,i)=>[x.url,i+1]));
-  },[counts,votes]);
+  },[votes]);
   const inTab=(song:Song,name:string)=>name==="All"||(name==="Favorites"?stars.includes(song.id):name==="Playlist"?!!picks?.includes(song.id):song.groups.includes(name));
   const matches=useMemo(()=>{
     const terms=clean(query).trim().split(/\s+/).filter(Boolean);
@@ -258,6 +259,7 @@ export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,
     const found=matches.filter(s=>tab==="All"||(tab==="Favorites"?stars.includes(s.id):tab==="Playlist"?!!picks?.includes(s.id):s.groups.includes(tab)));
     if(sort==="Community ranking")found.sort((a,b)=>(ranking.get(a.id)??Infinity)-(ranking.get(b.id)??Infinity)||titleOrder(a,b));
     if(sort==="My votes")found.sort((a,b)=>musicVoteOrder(ratings[a.id])-musicVoteOrder(ratings[b.id])||titleOrder(a,b));
+    if(sort==="Unrated first")found.sort((a,b)=>Number(!!ratings[a.id]||!!a.own)-Number(!!ratings[b.id]||!!b.own)||titleOrder(a,b));
     if(sort==="Title")found.sort(titleOrder);
     if(sort==="Artist")found.sort((a,b)=>byTitle(a.artist,b.artist)||byTitle(a.title,b.title));
     return found;
@@ -270,7 +272,7 @@ export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,
   const front=shown[center];
   function votePrefix(song:Song){
     if(sort==="My votes"&&!song.own)return musicVoteLabel(ratings[song.id])+" · ";
-    const tally=(counts??votes)[song.id];
+    const tally=votes?.[song.id];
     return sort==="Community ranking"&&tally&&ranking.has(song.id)?`#${ranking.get(song.id)} · ${tally.keep} up, ${tally.pass} down · `:"";
   }
   // The strip files songs the way the list is ordered: by artist in Artist order, by title in every other.
@@ -335,7 +337,6 @@ export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,
     clearTimeout(settle.current);
     if(follow){clearTimeout(timer.current);show(null);setCursor(song.id);}
     setId(song.id);
-    onTrackChange?.(song.file??null,song.filename);
     setRequest(old=>({id:song.id,mode:play,seq:old.seq+1}));
   }
   function select(song:Song){
@@ -395,7 +396,7 @@ export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,
     if(added.length){
       const key=fileId(added[0].file);
       setCursor(key);setTab(filesOnly?"All":"Your Music");search("");
-      if(!isPlaying()){clearTimeout(settle.current);setId(key);onTrackChange?.(added[0].file);queue.current=[];trail.current=[];heard.current.clear();}
+      if(!isPlaying()){clearTimeout(settle.current);setId(key);queue.current=[];trail.current=[];heard.current.clear();}
     }
   }
   function browse(index:number){
@@ -433,6 +434,14 @@ export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,
       {picks&&<span className="jb-tick" data-on={on||undefined} aria-hidden="true">{on&&<Check/>}</span>}
     </button>
   }
+  const addMusic=allowFiles&&<><input type="file" hidden multiple ref={input} accept={audioFiles} onChange={e=>{void importFiles(Array.from(e.target.files??[]));e.target.value=""}}/>
+    <button type="button" className="jb-word" title="Your files stay on this device" onClick={()=>input.current?.click()}><Plus/>Add your music</button></>;
+  // Random loads a library song into the page that opened the picker. A playlist and the listener's own files have none.
+  const canRandom=!!onPick&&!picks&&!filesOnly;
+  function pickRandom(){
+    const others=rows.filter(song=>song.index>=0&&song.id!==selectedUrl&&(!filterSong||filterSong(listeningPool[song.index])));
+    if(others.length)onPick?.(randomSong(others));
+  }
   const first=Math.max(0,center-7);
   const deck=view==="Flow"?shown.slice(first,center+8).map((song,i)=>tile(song,first+i)):null;
   return <section ref={root} className="jb" data-over={over||undefined} data-compact={compact||undefined} aria-label="Jukebox music picker"
@@ -450,12 +459,16 @@ export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,
       })}</div>
       <div className="jb-panel">
         <div className="jb-tools">
+          <div className="jb-find">
           <label><input type="search" value={query} aria-label="Search Jukebox" placeholder="Search songs or artists" onChange={e=>{search(e.target.value);show(null);}}/></label>
-          {filterTools}
           <label className="jb-sort" title={sort} data-active={sort!=="Title"}>
             <svg viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>Sort
             <select aria-label="Sort Jukebox" value={sort} onChange={e=>{changeSort(e.target.value as typeof sorts[number]);setCursor("");setJump(null);show(null);}}>{sorts.filter((_,i)=>!filesOnly||i<2).map(x=><option key={x}>{x}</option>)}</select>
           </label>
+          {filterTools??(canRandom&&<RandomSongButton onClick={pickRandom}/>)}
+          {addMusic}
+          </div>
+          <div className="jb-view">
           <div className="jb-switch" role="group" aria-label="Jukebox view" onKeyDown={stepChoice}>{views.map(name=>{
             const key=name==="Jukebox"?"Flow":name;
             return <button key={name} type="button" aria-label={name} title={name} aria-pressed={view===key} onClick={()=>{
@@ -464,6 +477,11 @@ export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,
               try{localStorage.setItem("yy-jukebox-view",name);}catch{/* session only */}
             }}>{name==="Jukebox"?<JukeboxIcon/>:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{viewIcons[name]}</svg>}</button>
           })}</div>
+          <button type="button" aria-label="Song details on hover or press and hold" title="Song details on hover or press and hold" aria-pressed={tips} onClick={()=>{clearTimeout(timer.current);show(null);setTips(!tips);
+            try{localStorage.setItem("yy-jukebox-details",tips?"off":"on");}catch{/* session only */}}}><Info/></button>
+          <button type="button" aria-label="Waveform covers" title="Show waveforms on all covers. Missing artwork always uses a waveform." aria-pressed={wave} onClick={()=>setWave(!wave)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M12 3v3.5M12 17.5V21M3 12h3.5M17.5 12H21M5.6 5.6l2.5 2.5M15.9 15.9l2.5 2.5M5.6 18.4l2.5-2.5M15.9 8.1l2.5-2.5"/></svg>
+          </button>
           {view==="Large covers" ? <div className="jb-switch jb-size" role="group" aria-label="Album cover size" onKeyDown={stepChoice}>
             {gridSizes.map(size=><button key={size} type="button" aria-label={size} title={size+" covers"} aria-pressed={gridSize===size}
               onClick={()=>{
@@ -472,14 +490,9 @@ export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,
                 try{localStorage.setItem(gridKey,size);}catch{/* session only */}
               }}><span>{size.charAt(0)}<span>{size.slice(1)}</span></span></button>)}
           </div> : null}
-          <button type="button" aria-label="Song details on hover or press and hold" title="Song details on hover or press and hold" aria-pressed={tips} onClick={()=>{clearTimeout(timer.current);show(null);setTips(!tips);
-            try{localStorage.setItem("yy-jukebox-details",tips?"off":"on");}catch{/* session only */}}}><Info/></button>
-          <button type="button" aria-label="Waveform covers" title="Show waveforms on all covers. Missing artwork always uses a waveform." aria-pressed={wave} onClick={()=>setWave(!wave)}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M12 3v3.5M12 17.5V21M3 12h3.5M17.5 12H21M5.6 5.6l2.5 2.5M15.9 15.9l2.5 2.5M5.6 18.4l2.5-2.5M15.9 8.1l2.5-2.5"/></svg>
-          </button>
+          </div>
         </div>
-        {allowFiles&&<div className="jb-options"><input type="file" hidden multiple ref={input} accept={audioFiles} onChange={e=>{void importFiles(Array.from(e.target.files??[]));e.target.value=""}}/>
-            <button type="button" className="jb-add" onClick={()=>input.current?.click()}><Plus/>Add your music</button><small className="jb-note">Your files stay on this device.{shown.length>0&&" You can also drop them here."}</small></div>}
+        {allowFiles&&(filesOnly||tab==="Your Music")&&<div className="jb-options"><small className="jb-note">Your files stay on this device.{shown.length>0&&" You can also drop them here."}</small></div>}
         {!alphabetical&&votesFailed&&<small role="status">Votes unavailable. Sorted by title.</small>}
         {sort==="Community ranking"&&!votesFailed&&!ranking.size&&<small role="status">No community ratings available. Sorted by title.</small>}
         {sort==="My votes"&&!votesFailed&&!Object.keys(ratings).length&&<small role="status">No votes yet. Your upvotes will appear first.</small>}
@@ -572,14 +585,18 @@ export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,
       </div>:<small>{current.artist} · {current.genre}</small>}</div>
       <button type="button" aria-label="Song details" onClick={()=>show(details?null:current)}><Info/></button>
       <button type="button" aria-label="Favorite" title="Favorite" aria-pressed={stars.includes(current.id)} onClick={()=>star(current)}><Star fill={stars.includes(current.id)?"currentColor":"none"}/></button>
-      {rating&&current.index>=0&&rating(listeningPool[current.index])}
+      {current.index>=0&&<div className="jb-switch jb-rate" role="group" aria-label="Rate this song"><span className="jb-vote-label" aria-hidden="true">Rate</span>{([["keep","Upvote",ThumbsUp],["pass","Downvote",ThumbsDown]] as const).map(([choice,label,Icon])=>
+        <button type="button" key={choice} aria-label={label} title={choice==="keep"?"I like this song":"Skip this song in my Random"} disabled={!voting.ready||!!voting.saving} aria-pressed={ratings[current.id]===choice} onClick={()=>void voting.rate(current.id,choice)}><Icon/></button>)}</div>}
       {onPick&&<button type="button" className="jb-use" disabled={!usable||inUse} title={usable?undefined:"This recording cannot be used here"} onClick={()=>onPick(current)}>{picks?picks.includes(current.id)?"Remove from playlist":"Add to playlist":inUse?"In use":action}</button>}
     </div>
-    <Transport output={output} cancelBrowse={()=>{
+    {voting.message&&<p className="jb-rated" role="status">{voting.message}</p>}
+    <Transport tools={playerTools} output={output} cancelBrowse={()=>{
       clearTimeout(settle.current);
       if(!queue.current.length && shown.includes(current))queue.current=shown.map(song=>song.id);
     }} onWave={setLocalWaves} volume={volume} setVolume={setVolume} key={current.id} song={current} request={request.id===current.id?request:undefined} mode={mode} setMode={setMode} order={order} changeOrder={changeOrder} next={step} expanded={expanded} expand={expand}/></div>
+    {playerPanel}
     {current.index>=0 && recordingDetails?.(listeningPool[current.index])}</>}
+    {!songVotes&&loadedVotes.dialog}
   </section>
 }
 
@@ -606,7 +623,8 @@ function DynamicsStep({up,disabled,step}:{up:boolean;disabled:boolean;step:()=>v
   </button>;
 }
 
-function Transport({output,cancelBrowse,onWave,song,request,mode,setMode,order,changeOrder,next,expanded,expand,volume,setVolume}:{
+function Transport({tools,output,cancelBrowse,onWave,song,request,mode,setMode,order,changeOrder,next,expanded,expand,volume,setVolume}:{
+  tools?:ReactNode;
   cancelBrowse:()=>void;
   output?:JukeboxProps["output"];
   onWave: React.Dispatch<React.SetStateAction<Map<File,Wave>>>;
@@ -784,6 +802,7 @@ function Transport({output,cancelBrowse,onWave,song,request,mode,setMode,order,c
         <button type="button" disabled={!amount} aria-label={`Dynamics ${Math.round(amount*100)}%, reset to zero`} title="Reset playback dynamics" onClick={()=>adjust(0)}>Dynamics {Math.round(amount*100)}%</button>
         <DynamicsStep up disabled={!ready||amount>=1} step={()=>adjust(amount+.1)}/>
       </div>
+      {tools}
     </div>
     {order!=="sequential"&&<small>{order==="shuffle"?"Shuffle plays the queue without repeats.":"Random picks from the entire library."}</small>}
     {error&&<p role="status">{error}</p>}

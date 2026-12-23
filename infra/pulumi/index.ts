@@ -83,6 +83,7 @@ modules["browser-pairing.mjs"] = { contentType:"application/javascript+module", 
 modules["account-sync-notice.mjs"] = {contentType:"application/javascript+module",contentFile:moduleFile(join(buildRoot,"site/lib/account-sync-notice.mjs"))};
 modules["account-preferences.mjs"] = {contentType:"application/javascript+module",contentFile:moduleFile(join(buildRoot,"site/lib/account-preferences.mjs"))};
 modules["browser-sync.mjs"] = { contentType:"application/javascript+module", contentFile:moduleFile(join(buildRoot,"site/lib/browser-sync.mjs")) };
+modules["qr-code-nayuki.mjs"] = { contentType:"application/javascript+module", contentFile:moduleFile(join(buildRoot,"site/lib/qr-code-nayuki.mjs")) };
 
 modules["service-status.mjs"] = {contentType:"application/javascript+module",contentFile:moduleSource(Buffer.from(ts.transpileModule(readFileSync(join(buildRoot,"site/lib/service-status.ts"),"utf8"),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText.replaceAll("@/lib/maintenance-options","./maintenance-options.mjs")))};
 modules["maintenance-options.mjs"] = {contentType:"application/javascript+module",contentFile:moduleSource(Buffer.from(ts.transpileModule(readFileSync(join(buildRoot,"site/lib/maintenance-options.ts"),"utf8"),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText))};

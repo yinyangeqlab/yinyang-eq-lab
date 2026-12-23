@@ -2,6 +2,7 @@ import { approvedEqModels } from "../site/data/approved-eq-models.ts";
 import { packagePeqdbAssets } from "./peqdb-assets.mjs";
 import { verifyVoteFontAssets } from "./vote-font-assets.mjs";
 import { verifyGuideAssets } from './guide-assets.mjs';
+import { verifyRecordingThumbnails } from './recording-thumbnail-assets.mjs';
 import {readdirSync,mkdirSync,lstatSync,statSync,linkSync,copyFileSync,unlinkSync,readFileSync,existsSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -81,6 +82,10 @@ for (const [side, expected] of Object.entries(sampleDigests)) {
   if (sampleDigest(side) !== 'SHA256=' + expected) throw Error('Incorrect homepage preview audio: ' + side);
 }
 verifyGuideAssets(source, { allowMissing: publicOnly });
+if (!publicOnly) {
+  const covers = verifyRecordingThumbnails(root, destination);
+  console.log(`Verified ${covers.images} music cover thumbnails for ${covers.recordings} recordings.`);
+}
 for (const { presets } of approvedEqModels) {
   for (const { preview } of presets) {
     if (!preview) continue;

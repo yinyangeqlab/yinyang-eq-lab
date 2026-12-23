@@ -65,7 +65,7 @@ function Stage({ audition, side, curves, peek }: { audition: Audition | null; si
       g.textBaseline = "alphabetic"; g.font = "11px Arial, sans-serif";
       for (const [hz, label] of [[50, "50"], [100, "100"], [500, "500"], [1000, "1k"], [5000, "5k"], [10000, "10k"]] as const) {
         const x = xAt(hz);
-        g.strokeStyle = light ? "#c5d4d5" : "rgba(226,186,100,.12)"; g.lineWidth = 1; g.beginPath(); g.moveTo(x, 6); g.lineTo(x, plotH); g.stroke();
+        g.strokeStyle = light ? "#c5d4d5" : "rgba(186,192,203,.12)"; g.lineWidth = 1; g.beginPath(); g.moveTo(x, 6); g.lineTo(x, plotH); g.stroke();
         g.fillStyle = light ? "#435e68" : "#7f96a6"; g.fillText(label, x, height - 6);
       }
       if (audition && audition.ctx.state === "running") {
@@ -106,7 +106,7 @@ export default function EmbedShootout({ id, embed = false }: { id: string; embed
   const [fileName, setFileName] = useState("");
   const [fileError, setFileError] = useState("");
   const [useFile, setUseFile] = useState(false);
-  const [volume, setVolume] = useState(0.45);
+  const [volume, setVolume] = useState(1);
   const [step, setStep] = useState(0);
   const [side, setSide] = useState<Side | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -299,7 +299,7 @@ export default function EmbedShootout({ id, embed = false }: { id: string; embed
         <h1>{config.title}</h1>
         <p className="es-lead">You will hear short loops through hidden EQ curves and pick the one that sounds better. Sides are shuffled, and the names appear only after your last pick.</p>
         <p>Hear the same short sound with two different balances of bass, middle and high sounds. This quick comparison adds changes to your headphones’ usual sound; it does not use a measurement of your model. A signal-level adjustment is applied (mean band power, 125 Hz–8 kHz), but perceived loudness can still differ.</p>
-        <ul className="es-tips"><li>Best on headphones. <strong>Start the volume low</strong> and raise it gently.</li><li>Switch between <b className="es-a">A</b> and <b className="es-b">B</b> as often as you like. The music keeps playing.</li><li>No right answers. Trust what you prefer.</li></ul>
+        <ul className="es-tips"><li>Best on headphones. <strong>Start with your device volume low</strong> and raise it gently.</li><li>Switch between <b className="es-a">A</b> and <b className="es-b">B</b> as often as you like. The music keeps playing.</li><li>No right answers. Trust what you prefer.</li></ul>
         <fieldset className="es-field"><legend>How are you listening? <small>(optional)</small></legend>
           <div className="es-chips">{EMBED_LISTENER_KINDS.map(option => <label key={option} className={kind === option ? "on" : ""}><input type="radio" name="kind" checked={kind === option} onChange={() => setKind(option)} />{KIND_LABELS[option]}</label>)}</div>
         </fieldset>
@@ -373,7 +373,7 @@ export default function EmbedShootout({ id, embed = false }: { id: string; embed
         })()}
       </section>}
     </main>
-    {!embed && <footer className="es-foot"><a href="/share-shootout">Make your own shootout</a><a href="/privacy">Privacy</a><a href="/curve-credits">Curve credits</a><Link href="/" prefetch={false}>YinYang EQ</Link></footer>}
+    {!embed && <footer className="es-foot"><a href="/share-shootout">Make your own shootout</a><a href="/privacy">Privacy</a><a href="/curve-credits">Credits</a><Link href="/" prefetch={false}>YinYang EQ</Link></footer>}
     {embed && phase === "done" && <p className="es-foot es-powered">Powered by <Link href="/" prefetch={false} {...linkProps}>YinYang EQ</Link></p>}
   </div>;
 }

@@ -1,0 +1,22 @@
+/* The unused ID gives these rules the same weight as page styles that set every label, input and button. */
+:is(#export-names-scope, .export-names) { min-width: 0; margin: var(--yy-space-3) 0; color: var(--yy-text); font-size: var(--yy-text-sm); }
+:is(#export-names-scope, .export-names) > summary { min-height: 44px; padding: 11px 0; cursor: pointer; font-weight: 600; }
+:is(#export-names-scope, .export-names) > summary span { margin-left: 6px; color: var(--yy-text-dim); font-weight: 400; overflow-wrap: anywhere; }
+:is(#export-names-scope, .export-names) .export-names-body { display: grid; gap: var(--yy-space-3); max-width: 34rem; min-width: 0; }
+:is(#export-names-scope, .export-names) .export-names-body p { margin: 0; color: var(--yy-text-dim); font-size: var(--yy-text-sm); line-height: 1.5; }
+:is(#export-names-scope, .export-names) .export-names-body p[role="status"]:empty { display: none; }
+:is(#export-names-scope, .export-names) .export-names-preview { display: grid; gap: 4px; margin: 0; padding: 10px 12px; border: 1px solid var(--yy-line); border-radius: var(--yy-radius-sm); background: var(--yy-glass); list-style: none; font-weight: 600; overflow-wrap: anywhere; }
+:is(#export-names-scope, .export-names) .export-names-field { display: grid; flex: 1 1 12rem; gap: 4px; min-width: 0; color: var(--yy-text-dim); font-weight: 600; }
+:is(#export-names-scope, .export-names) .export-names-body :is(select, input:not([type="checkbox"])) { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-sm); background: var(--yy-menu); color: var(--yy-text); font: 500 1rem var(--yy-font); }
+:is(#export-names-scope, .export-names) .export-names-body option { background: var(--yy-menu); color: var(--yy-text); }
+:is(#export-names-scope, .export-names) .export-names-parts { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+:is(#export-names-scope, .export-names) .export-names-parts li { display: flex; scroll-margin: 8rem; align-items: center; gap: 6px; min-width: 0; margin: 0; padding: 2px 4px 2px 2px; border: 1px solid var(--yy-line); border-radius: var(--yy-radius-sm); background: var(--yy-glass); }
+:is(#export-names-scope, .export-names) .export-names-parts li[data-dragged] { border-color: var(--yy-text); background: var(--yy-menu); }
+:is(#export-names-scope, .export-names) .export-names-grip { display: grid; flex: none; place-items: center; width: 28px; min-height: 44px; color: var(--yy-text-dim); cursor: grab; touch-action: none; user-select: none; }
+:is(#export-names-scope, .export-names) .export-names-parts li[data-dragged] .export-names-grip { cursor: grabbing; }
+:is(#export-names-scope, .export-names) .export-names-parts label { display: flex; flex: 1; flex-direction: row; margin: 0; padding: 0; align-items: center; gap: 10px; min-width: 0; min-height: 44px; cursor: pointer; }
+:is(#export-names-scope, .export-names) .export-names-parts input { flex: none; width: 18px; min-width: 0; height: 18px; min-height: 0; margin: 0; padding: 0; accent-color: var(--yy-accent); }
+:is(#export-names-scope, .export-names) .export-names-body button { width: auto; min-height: 44px; margin: 0; padding: 0 12px; border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-sm); background: var(--yy-menu); color: var(--yy-text); font: 600 var(--yy-text-sm) var(--yy-font); cursor: pointer; }
+:is(#export-names-scope, .export-names) .export-names-body button[aria-disabled="true"] { border-color: var(--yy-line); color: var(--yy-text-dim); cursor: default; }
+:is(#export-names-scope, .export-names) .export-names-save { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+:is(#export-names-scope, .export-names) :is(summary, button, select, input):focus-visible { outline: 2px solid var(--yy-accent); outline-offset: 2px; }

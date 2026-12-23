@@ -213,8 +213,8 @@ export default function PersonalListen() {
           musicChooserOpen={musicChooserOpen} onMusicChooserOpenChange={open => setMusicChooserOpen(open && !setupOpen && !songsOpen)} passageHistory={passageHistory}
           onPlaybackChange={value => { setPlaying(value); onMusicPlayback(value); }} beforePlayback={listeningReminder.request} retainedFile={retainedSongFor(music.mode, run?.phase, uploadedSong)} onFileChosen={setUploadedSong}
           pair={pairSources.ready ? pair : null} testMode={music.mode === "upload" ? "bring" : "blind"} personalOnly excludedRecordingIds={excludedRecordings} includedRecordingIds={includedRecordings} loudnessTarget={playback.loudnessTarget} targets={playbackTargets} suggestions={[]} measurement={playbackMeasurement} consent={false}
-          onSideChange={setListenSide} onHeard={updateHeard} onPassagePlay={() => void player.current?.playPassage()}/>
-        <Ballot locked={!canChoose} reason={voteHold ?? (passageRequired ? "Listen to both first" : "Play both A and B first")} onVote={advance}/>
+          onSideChange={setListenSide} onHeard={updateHeard} onPassagePlay={() => void player.current?.playPassage()}
+          ballot={<Ballot locked={!canChoose} reason={voteHold ?? (passageRequired ? "Listen to both first" : "Play both A and B first")} onVote={advance}/>}/>
         {(notice || !musicReady) && <p className="yy-message" role="status">{!musicReady ? "Choose music to continue." : notice}</p>}
       </div>}
     </ListenFrame>

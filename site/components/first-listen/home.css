@@ -1,13 +1,13 @@
 @font-face{font-family:Barlow;src:url(/sample-assets/Barlow-Regular.ttf) format("truetype");font-weight:400;font-display:swap}
 @font-face{font-family:Barlow;src:url(/sample-assets/Barlow-SemiBold.ttf) format("truetype");font-weight:600 800;font-display:swap}
-#first-listen-home{color-scheme:dark;--base:#070e12;--surface:#112029;--rule:#2c3d45;--fg:#edf7f5;--soft:#b2c4c9;--mint:#f0d59c;font-family:Barlow,Arial,sans-serif;color:var(--fg);background:var(--base)}
+#first-listen-home{color-scheme:dark;--base:#070e12;--surface:#112029;--rule:#2c3d45;--fg:#edf7f5;--soft:#b2c4c9;--mint:#d3d8e2;font-family:Barlow,Arial,sans-serif;color:var(--fg);background:var(--base)}
 #first-listen-home *{box-sizing:border-box}
 #first-listen-home h1,#first-listen-home h2,#first-listen-home h3,#first-listen-home p{margin:0}
 #first-listen-home a{color:inherit;text-decoration:none}
 #first-listen-home button,#first-listen-home input{font:inherit}
 #first-listen-home button,#first-listen-home a,#first-listen-home input{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #first-listen-home button{cursor:pointer}
-#first-listen-home :focus-visible{outline:3px solid #ffe2a6;outline-offset:4px}
+#first-listen-home :focus-visible{outline:3px solid #e6eaf1;outline-offset:4px}
 #first-listen-home .frame { width: min(calc(100% - clamp(32px, 7cqw, 96px)), 1280px); margin-inline: auto; }
 @container first-listen (max-width: 380px) { #first-listen-home .frame { width: calc(100% - 32px); } }
 #first-listen-home {
@@ -64,7 +64,7 @@
 #first-listen-home .home-companion-actions { grid-area:actions; display:flex; flex-wrap:wrap; align-items:center; gap:2px 18px; margin-top:5px; }
 #first-listen-home .home-companion-actions a { display:inline-flex; align-items:center; min-height:44px; max-width:100%; font-weight:600; }
 #first-listen-home .home-manager-download { padding:.6em 1em; border-radius:6px; background:var(--mint); color:#0a2529; text-decoration:none; }
-#first-listen-home .home-manager-download:hover { background:#fff1d6; }
+#first-listen-home .home-manager-download:hover { background:#eff3fa; }
 #first-listen-home .companion-more { color:var(--mint); text-underline-offset:.24em; text-decoration:underline; }
 #first-listen-home .home-companion-hint { grid-area:hint; font-size:.92rem; }
 @container first-listen (max-width:800px) {
@@ -77,11 +77,11 @@
 
 /* The Android download is an outline button so the listening tools lead. */
 #first-listen-home .home-manager-download {
-  border: 1px solid #c7aa6e;
+  border: 1px solid #a9aeb8;
   background: transparent;
   color: var(--mint);
 }
-#first-listen-home .home-manager-download:hover { background: #2f2922; color: #fff1d6; }
+#first-listen-home .home-manager-download:hover { background: #272a30; color: #eff3fa; }
 
 /* The wallpaper row names its action beside the chevron. */
 #first-listen-home .wallpaper-toggle-action {
@@ -109,9 +109,9 @@
   --soft: var(--site-light-muted);
   --mint: var(--site-light-accent);
 }
-[data-site-theme="light"] #first-listen-home :focus-visible { outline-color: #8a5a00; }
+[data-site-theme="light"] #first-listen-home :focus-visible { outline-color: #3e4859; }
 [data-site-theme="light"] #first-listen-home .home-manager-download { border-color: var(--site-light-accent); }
-[data-site-theme="light"] #first-listen-home .home-manager-download:hover { background: var(--site-light-hover); color: #533a13; }
+[data-site-theme="light"] #first-listen-home .home-manager-download:hover { background: var(--site-light-hover); color: #3c3f47; }
 [data-site-theme="light"] #first-listen-home .welcome-wallpapers :is(select, option, optgroup) { color-scheme: light; background: var(--site-light-surface); color: var(--site-light-ink); }
 
 /* Miscellaneous page: the Android apps and wallpapers, on the homepage's styles. */
@@ -169,12 +169,12 @@
    to the panels. The first row peeks out below the strip when space permits.
    This is the night palette; the light theme's daylight one is at the end of this file. */
 #first-listen-home .first {
-  --fg: #edf7f5; --soft: #b2c4c9; --rule: #2c3d45; --mint: #f0d59c; --base: #03070a;
+  --fg: #edf7f5; --soft: #b2c4c9; --rule: #2c3d45; --mint: #d3d8e2; --base: #03070a;
   /* The mountains' red and blue, deep enough for white text. */
   --sound-a: #b53d4e;
   --sound-b: #355fb0;
   /* The Play button's light circle. */
-  --yy-text: #f1f3f7; --yy-bg: #090b10; --yy-accent: #efce8a;
+  --yy-text: #f1f3f7; --yy-bg: #090b10; --yy-accent: #cdd2dd;
   position: relative;
   z-index: 1;
   display: grid;
@@ -298,43 +298,36 @@
 #first-listen-home .play-icon { display: inline-block; width: 0; height: 0; border-block: 10px solid transparent; border-left: 16px solid currentColor; transform: translateX(2px); }
 #first-listen-home #transport[data-playing] .play-icon { width: 17px; height: 20px; border: 0; border-inline: 5px solid currentColor; transform: none; }
 /* The bar is slim; the strip you can press and drag is taller. */
-#first-listen-home .rail-row { grid-area: rail; display: flex; align-items: center; gap: 12px; margin-bottom: -8px; }
-#first-listen-home .rail { position: relative; flex: 1; min-width: 0; height: 28px; border-radius: 6px; cursor: pointer; touch-action: pan-y; }
+#first-listen-home .rail { grid-area: rail; position: relative; min-width: 0; height: 28px; margin-bottom: -8px; border-radius: 6px; cursor: pointer; touch-action: pan-y; }
 #first-listen-home .rail-bar { position: absolute; inset: calc(50% - 2.5px) 0 auto; height: 5px; overflow: hidden; border-radius: 3px; background: #2b343b; }
-#first-listen-home .rail:has(:focus-visible) .rail-bar { outline: 3px solid #ffe2a6; outline-offset: 3px; }
+#first-listen-home .rail:has(:focus-visible) .rail-bar { outline: 3px solid #e6eaf1; outline-offset: 3px; }
 #first-listen-home .rail-bar i { display: block; height: 100%; background: #e6e4dc; transform: scaleX(var(--played, 0)); transform-origin: left; }
 #first-listen-home .rail input { position: absolute; inset: 0; width: 100%; height: 100%; appearance: none; margin: 0; opacity: 0; pointer-events: none; }
 /* The part that repeats. Its ends can be dragged. */
-#first-listen-home .rail-loop { position: absolute; inset-block: 4px; border-radius: 4px; background: rgb(240 213 156 / .24); box-shadow: inset 0 0 0 1px rgb(240 213 156 / .8); cursor: grab; touch-action: none; }
+#first-listen-home .rail-loop { position: absolute; inset-block: 4px; border-radius: 4px; background: rgb(217 222 232 / .24); box-shadow: inset 0 0 0 1px rgb(217 222 232 / .8); cursor: grab; touch-action: none; }
 #first-listen-home .rail-loop[hidden] { display: none; }
 #first-listen-home .rail-loop i { position: absolute; inset-block: 0; left: -8px; width: 16px; cursor: ew-resize; }
 #first-listen-home .rail-loop i[data-edge="end"] { left: auto; right: -8px; }
-#first-listen-home .sample-loop { position: relative; display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 9px; border: 1px solid rgb(200 207 209 / .35); border-radius: 999px; background: transparent; color: #c8cfd1; font: inherit; font-size: calc(.875 * var(--sample-text)); font-weight: 600; line-height: 1; cursor: pointer; }
-/* A finger gets the full 44 pixels. */
-#first-listen-home .sample-loop::after { content: ""; position: absolute; inset: -8px 0; }
-#first-listen-home .sample-loop:hover:not(:disabled) { border-color: currentColor; color: var(--fg); }
-#first-listen-home .sample-loop[aria-pressed="true"] { border-color: #f0d59c; background: rgb(240 213 156 / .2); color: #ffe9bd; }
-#first-listen-home .sample-loop:disabled { cursor: not-allowed; }
 #first-listen-home .time { grid-area: time; justify-self: end; color: #c8cfd1; font-size: var(--sample-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 #first-listen-home .sample-reveal-toggle {
   min-height: var(--toggle-h);
   padding: 2px 14px;
-  border: 1px solid #c7aa6e;
+  border: 1px solid #a9aeb8;
   border-radius: 999px;
-  background: rgb(240 213 156 / .10);
-  color: #fdf5e4;
+  background: rgb(211 216 226 / .10);
+  color: #f2f6fd;
   font-size: var(--sample-text);
   font-weight: 600;
   line-height: 1.2;
 }
 /* Hidden, it still holds its place, so the sound buttons don't move under the pointer when it appears. */
 #first-listen-home .sample-reveal-toggle[hidden] { display: block; visibility: hidden; }
-#first-listen-home .sample-reveal-toggle:hover { background: rgb(240 213 156 / .28); }
+#first-listen-home .sample-reveal-toggle:hover { background: rgb(211 216 226 / .28); }
 /* It glows twice, over two seconds, when the first choice brings it up. */
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion=reduced]) #first-listen-home .sample-reveal-toggle:not([hidden]) { animation: reveal-glow 1s ease-in-out 2; }
 }
-@keyframes reveal-glow { 50% { background-color: rgb(240 213 156 / .5); box-shadow: 0 0 0 5px rgb(240 213 156 / .3), 0 0 30px 8px rgb(240 213 156 / .6); } }
+@keyframes reveal-glow { 50% { background-color: rgb(211 216 226 / .5); box-shadow: 0 0 0 5px rgb(211 216 226 / .3), 0 0 30px 8px rgb(211 216 226 / .6); } }
 /* It opens at the top of the player, which grows upwards over the artwork, so nothing moves under the pointer. */
 #first-listen-home .sample-reveal { order: -1; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid #2b343b; }
 #first-listen-home .first-copy:has(.sample-reveal:not([hidden])) { --art-room: 96px; }
@@ -342,7 +335,7 @@
 #first-listen-home .sample-reveal p { max-width: 64ch; color: #d5e1e4; font-size: calc(1.05 * var(--sample-text)); line-height: 1.45; }
 #first-listen-home .sample-next { display: inline-flex; align-items: center; min-height: 44px; padding: .55em 1em; border-radius: 6px; background: var(--mint); color: #0a2529; font-size: calc(1.05 * var(--sample-text)); font-weight: 600; }
 @media (width < 37.5em) { #first-listen-home .sample-next { margin-top: 10px; } }
-#first-listen-home .sample-next:hover { background: #fff1d6; }
+#first-listen-home .sample-next:hover { background: #eff3fa; }
 
 /* Artwork controls: two small icons in the artwork's corner (flying carpets, pause), faint until you
    point at the art or tab to them. Touch screens, with no hover, keep them a little more visible. */
@@ -371,7 +364,7 @@
 }
 #first-listen-home .scene-corner button svg { width: 15px; height: 15px; }
 #first-listen-home .scene-corner button:is(:hover, :focus-visible):enabled { background: rgb(4 10 14 / .8); }
-#first-listen-home .scene-corner button[aria-pressed="true"] { color: #ffe2a6; }
+#first-listen-home .scene-corner button[aria-pressed="true"] { color: #e6eaf1; }
 #first-listen-home .scene-corner button:disabled { opacity: .45; cursor: default; }
 /* On a phone the headline reaches that corner, so they sit at the water's edge, just above the player. */
 @media (width < 37.5em) { #first-listen-home .scene-corner { position: relative; inset: auto; grid-area: 2 / 1; align-self: end; justify-self: end; margin: -40px 0 6px; } #first-listen-home .first-copy:has(.sample-reveal:not([hidden])) .scene-corner { visibility: hidden; } }
@@ -400,9 +393,9 @@
   #first-listen-home .first :is(a, button, input) { scroll-margin-bottom: calc(var(--next-h) + var(--tabs) + 12px); }
 }
 #first-listen-home .home-next a { display: flex; align-items: center; justify-content: center; gap: .45em; height: 100%; color: #edf7f5; }
-#first-listen-home .home-next a:hover { color: #f0d59c; }
-#first-listen-home .home-next a:focus-visible { outline-color: #ffe2a6; outline-offset: -5px; }
-#first-listen-home .home-next svg { width: 1.1em; height: 1.1em; color: #f0d59c; }
+#first-listen-home .home-next a:hover { color: #d3d8e2; }
+#first-listen-home .home-next a:focus-visible { outline-color: #e6eaf1; outline-offset: -5px; }
+#first-listen-home .home-next svg { width: 1.1em; height: 1.1em; color: #d3d8e2; }
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion=reduced]) #first-listen-home .home-next svg { animation: home-next-nudge 5.6s ease-in-out .7s infinite; }
 }
@@ -696,10 +689,10 @@
 [data-site-theme="light"] #first-listen-home.home-page { --night: #eef2f5; }
 [data-site-theme="light"] #first-listen-home .first {
   --fg: var(--site-light-ink); --soft: var(--site-light-muted); --rule: var(--site-light-line); --mint: var(--site-light-accent); --base: var(--site-light-page);
-  --yy-text: #131722; --yy-bg: #fff; --yy-accent: #896019;
+  --yy-text: #131722; --yy-bg: #fff; --yy-accent: #646972;
   color-scheme: light;
 }
-[data-site-theme="light"] #first-listen-home .first :focus-visible { outline-color: #8a5a00; }
+[data-site-theme="light"] #first-listen-home .first :focus-visible { outline-color: #3e4859; }
 [data-site-theme="light"] #first-listen-home .intro { text-shadow: 0 1px 6px rgb(255 255 255 / .8); }
 [data-site-theme="light"] #first-listen-home .lead { color: #2d3442; }
 [data-site-theme="light"] #first-listen-home .player.stage { border-color: var(--site-light-line); background: var(--site-light-surface); }
@@ -712,24 +705,22 @@
 [data-site-theme="light"] #first-listen-home .player[data-locked] #transport { box-shadow: 0 0 0 4px rgb(15 122 102 / .3), 0 0 22px 5px rgb(15 122 102 / .3); }
 [data-site-theme="light"] #first-listen-home #sample-status:not(.sr-only) { color: #8a3d0a; }
 [data-site-theme="light"] #first-listen-home .rail-bar { background: #d5dae2; }
-[data-site-theme="light"] #first-listen-home .rail:has(:focus-visible) .rail-bar { outline-color: #8a5a00; }
+[data-site-theme="light"] #first-listen-home .rail:has(:focus-visible) .rail-bar { outline-color: #3e4859; }
 [data-site-theme="light"] #first-listen-home .rail-bar i { background: #131722; }
-[data-site-theme="light"] #first-listen-home .rail-loop { background: rgb(138 90 0 / .16); box-shadow: inset 0 0 0 1px rgb(138 90 0 / .75); }
-[data-site-theme="light"] #first-listen-home .sample-loop { border-color: rgb(19 23 34 / .35); color: #3d4454; }
-[data-site-theme="light"] #first-listen-home .sample-loop[aria-pressed="true"] { border-color: #8a5a00; background: rgb(138 90 0 / .12); color: #6d4700; }
-[data-site-theme="light"] #first-listen-home .sample-reveal-toggle { border-color: var(--site-light-accent); background: rgb(137 96 25 / .08); color: #664611; }
-[data-site-theme="light"] #first-listen-home .sample-reveal-toggle:hover { background: rgb(137 96 25 / .18); }
+[data-site-theme="light"] #first-listen-home .rail-loop { background: rgb(62 72 89 / .16); box-shadow: inset 0 0 0 1px rgb(62 72 89 / .75); }
+[data-site-theme="light"] #first-listen-home .sample-reveal-toggle { border-color: var(--site-light-accent); background: rgb(100 105 114 / .08); color: #494d55; }
+[data-site-theme="light"] #first-listen-home .sample-reveal-toggle:hover { background: rgb(100 105 114 / .18); }
 [data-site-theme="light"] #first-listen-home .sample-reveal { border-bottom-color: var(--site-light-line); }
 [data-site-theme="light"] #first-listen-home .sample-reveal p { color: #2d3442; }
 [data-site-theme="light"] #first-listen-home .sample-next { color: #fff; }
-[data-site-theme="light"] #first-listen-home .sample-next:hover { background: #664611; }
+[data-site-theme="light"] #first-listen-home .sample-next:hover { background: #494d55; }
 [data-site-theme="light"] #first-listen-home .scene-corner button { background: rgb(255 255 255 / .6); color: #131722; }
 [data-site-theme="light"] #first-listen-home .scene-corner button:is(:hover, :focus-visible):enabled { background: rgb(255 255 255 / .92); }
-[data-site-theme="light"] #first-listen-home .scene-corner button[aria-pressed="true"] { color: #8a5a00; }
+[data-site-theme="light"] #first-listen-home .scene-corner button[aria-pressed="true"] { color: #3e4859; }
 [data-site-theme="light"] #first-listen-home .home-next { border-top-color: rgb(16 24 40 / .14); background: rgb(243 245 248 / .94); }
 [data-site-theme="light"] #first-listen-home .home-next a { color: var(--site-light-ink); }
 [data-site-theme="light"] #first-listen-home .home-next :is(a:hover, svg) { color: var(--site-light-accent); }
-[data-site-theme="light"] #first-listen-home .home-next a:focus-visible { outline-color: #8a5a00; }
+[data-site-theme="light"] #first-listen-home .home-next a:focus-visible { outline-color: #3e4859; }
 [data-site-theme="light"] #first-listen-home .home-offers {
   --veil: 243 245 248;
   --pane: rgb(255 255 255 / .68);

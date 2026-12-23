@@ -145,8 +145,8 @@ const saved = Object.values(cases).map(row => direct(row, 'joint', 5).shapeRms -
 assert.ok(page.includes(`Going from 5 to 10 bands reduced All-Band Fit’s error by a median of ${median(saved).toFixed(2)} dB`));
 const smoothed = matched('peqdb-smoothed', 20), noLouder = smoothed.filter(([joint, other]) => joint.peakBoost <= other.peakBoost).length;
 assert.equal(lower(smoothed), smoothed.length, 'The page says every matched pair at 20 bands');
-assert.ok(page.includes(`At 20 bands that was ${20365 - smoothed.length} PEQdB Smoothed fits`) && page.includes(`<td>20</td><td>${count(smoothed.length)} of ${count(smoothed.length)}</td>`));
-assert.ok(page.includes(`no more peak boost than PEQdB Smoothed on ${count(noLouder)} measurements (${Math.round(100 * noLouder / smoothed.length)}%)`));
+assert.ok(page.includes(`At 20 bands that was ${20365 - smoothed.length} smoothed fits`) && page.includes(`<td>20</td><td>${count(smoothed.length)} of ${count(smoothed.length)}</td>`));
+assert.ok(page.includes(`no more peak boost than smoothed YinYang-tuned PEQdB on ${count(noLouder)} measurements (${Math.round(100 * noLouder / smoothed.length)}%)`));
 const extra = Object.values(cases).map(row => direct(row, 'joint', 20).shapeRms - direct(row, 'joint', 30).shapeRms), worth = extra.filter(value => value >= .15).length;
 assert.ok(page.includes(`from 20 to 30 bands reduced it by a median of ${median(extra).toFixed(3)} dB, and by 0.15 dB or more in only ${count(worth)} of 20,365 cases (${(100 * worth / 20365).toFixed(1)}%)`));
 const partial = new Set(entries.filter(entry => entry.state === 'partial').map(entry => entry.id));

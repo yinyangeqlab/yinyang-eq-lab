@@ -29,7 +29,7 @@ function load(file,deps={}){
     if(name in deps)return deps[name];
     if(name in shared)return shared[name];
     if(name.startsWith('.'))return load(path.resolve(path.dirname(file),name)+'.ts');
-    if(name.startsWith('@/lib/')&&['@/lib/guided-research','@/lib/guided-research-notice','@/lib/guided-tuning','@/lib/request-json'].includes(name))return load(path.resolve('site',name.slice(2))+'.ts');
+    if(name.startsWith('@/lib/')&&['@/lib/guided-research','@/lib/guided-research-notice','@/lib/guided-tuning','@/lib/request-json','@/lib/autoeq','@/lib/preference-finalize','@/lib/curves'].includes(name))return load(path.resolve('site',name.slice(2))+'.ts');
     throw Error('Unmocked dependency '+name+' in '+file);
   }});
   return mod.exports;
@@ -65,7 +65,7 @@ await check('The record holds exactly the requested fields and nothing personal'
 });
 await check('Every confirmed setting is kept in order, with the EQ exactly as it is downloaded',()=>{
   assert.deepEqual(copy(record.walk),copy(walk),'a repeated step stays beside the first');
-  assert.deepEqual(copy(record.eq),{filters:copy(g.portableFilters(baseline,bands,'tuned')).map(({type,hz,gain,q})=>({type,hz,gain,q})),preamp:baseline.preamp-g.GUIDED_HEADROOM_DB});
+  assert.deepEqual(copy(record.eq),{filters:copy(g.portableFilters(baseline,bands,'tuned')).map(({type,hz,gain,q})=>({type,hz,gain,q})),preamp:g.finishedPreamp(g.portableFilters(baseline,bands,'tuned'))});
   assert.equal(r.guidedResearchRecord({...draft,chosen:'start'}).eq.filters.length,1,'the starting sound has its own EQ');
   assert.deepEqual(copy(record.headphones),{kind:'own'});
   const catalog=r.guidedResearchRecord({...draft,baseline:{...baseline,credit:'Lab (via Catalog)',headphone:'Catalog Phones'}});assert.deepEqual(copy(catalog.headphones),{kind:'catalog',name:'Catalog Phones'});assert.ok(r.parseGuidedResearchRecord(copy(catalog)));
@@ -236,7 +236,7 @@ await check('A failed save says nothing and is tried when the result opens again
 });
 await check('The agreement and the privacy notice name what is saved, for whom, and what is never sent',()=>{
   const privacy=readFileSync('site/app/privacy/page.tsx','utf8'),box=readFileSync('site/components/comparison-data-settings.tsx','utf8');
-  assert.match(box,/EQ exports and Guided tuning results, with the settings at each step, are saved for private research\./);assert.match(box,/\{GUIDED_RESEARCH_NOTICE\}/);
+  assert.match(box,/EQ exports, EQs you save to My Collection, and Guided tuning results, with the settings at each step, are saved for private research\./);assert.match(box,/\{GUIDED_RESEARCH_NOTICE\}/);
   assert.match(privacy,/id="privacy-guided-tuning"/);assert.match(privacy,/GUIDED_RESEARCH_NOTICE_VERSION/);assert.match(privacy,/GUIDED_AGREEMENT_FROM/);
   assert.match(privacy,/If you agreed earlier, Guided tuning asks you once in each browser, and nothing is sent unless you agree there\. If you do not take part, nothing is sent\./);assert.doesNotMatch(privacy,/Share this session for research/);
   assert.match(privacy,/It does not include your audio, audio fingerprints, file names, song tags, your headphone measurement/);

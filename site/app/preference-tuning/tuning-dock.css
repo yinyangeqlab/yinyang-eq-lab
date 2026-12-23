@@ -28,7 +28,7 @@
 .music-panel-host.persistent.tuning-dock .music-panel .player-row .deck-play.yy-playbtn{--play-size:42px;width:var(--play-size);height:var(--play-size);min-height:0;padding:0;border:0;border-radius:50%;background:var(--yy-text,#f1f3f7);color:var(--yy-bg,#090b10);box-shadow:none;font-size:inherit;text-indent:0}
 .music-panel-host.persistent.tuning-dock .music-panel .player-row .deck-play.yy-playbtn:hover:not(:disabled){border:0;background:var(--yy-text,#f1f3f7);color:var(--yy-bg,#090b10);box-shadow:none}
 .music-panel-host.persistent.tuning-dock .music-panel .player-row .deck-play.yy-playbtn::before{content:none}
-.music-panel-host.persistent.tuning-dock .music-panel .player-row .deck-play.yy-playbtn:focus-visible{outline:none;box-shadow:0 0 0 2px var(--yy-bg,#090b10),0 0 0 4px var(--yy-accent,#efce8a)}
+.music-panel-host.persistent.tuning-dock .music-panel .player-row .deck-play.yy-playbtn:focus-visible{outline:none;box-shadow:0 0 0 2px var(--yy-bg,#090b10),0 0 0 4px var(--yy-accent,#cdd2dd)}
 .tuning-dock-notice{grid-column:1/-1;margin:0;padding:0 8px 6px;color:var(--workbench-amber);font-size:11px}
 @media(max-width:720px){
   .music-panel-host.persistent.tuning-dock{top:auto;bottom:max(6px,env(safe-area-inset-bottom))}

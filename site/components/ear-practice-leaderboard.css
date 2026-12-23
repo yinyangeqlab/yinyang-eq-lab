@@ -81,7 +81,7 @@
 .ear-practice-distribution-bars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 26px; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
 .ear-practice-distribution-bars li { display: grid; grid-template-columns: 46px minmax(20px, 1fr) auto; align-items: center; gap: 8px; font-size: .8rem; }
 .ear-practice-distribution-track { display: block; height: 12px; overflow: hidden; border-radius: 3px; background: var(--workbench-soft); }
-.ear-practice-distribution-track > span { display: block; height: 100%; border-radius: inherit; background: #e6c172; }
+.ear-practice-distribution-track > span { display: block; height: 100%; border-radius: inherit; background: #c1c6d1; }
 .ear-practice-distribution-bars li:last-child .ear-practice-distribution-track > span { background: #efbc70; }
 .ear-practice-distribution-count { white-space: nowrap; }
 .ear-practice-distribution-count small { color: var(--workbench-muted); font-size: inherit; }

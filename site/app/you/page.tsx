@@ -2,7 +2,7 @@ import "@/components/kit/theme.css";
 import "./you.css";
 import { Surface } from "@/components/kit";
 import { PERSONAL_AREA_TABS } from "@/lib/personal-area";
-import { ArrowUpRight, ChartNoAxesColumn, Cloud, Headphones, ShieldCheck, SlidersHorizontal, Target } from "lucide-react";
+import { ChartNoAxesColumn, Cloud, Headphones, ShieldCheck, SlidersHorizontal, Target } from "lucide-react";
 import SharingRow from "./sharing-row";
 
 export const metadata = { title: "You | YinYang EQ" };
@@ -22,7 +22,6 @@ export default function YouPage() {
         const [Icon, hint] = tools[section];
         return <a key={section} href={`/shootout?tab=${section}`}>
           <Icon size={26} aria-hidden="true"/><strong>{label}</strong><small>{hint}</small>
-          <ArrowUpRight size={16} aria-hidden="true"/>
         </a>;
       })}
     </nav>

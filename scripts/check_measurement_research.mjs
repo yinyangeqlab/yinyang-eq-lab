@@ -51,6 +51,7 @@ deps['@/lib/owner-access']=load('../site/lib/owner-access.ts');
 deps['./peq-preset']=load('../site/lib/peq-preset.ts');
 deps['@/lib/channel-balance']=load('../site/lib/channel-balance.ts');
 const {measurementResponses}=load('../site/lib/measurement-upload.ts');
+deps['@/lib/measurement-rig']=load('../site/lib/measurement-rig.ts');
 const upload=load('../site/app/api/research-measurements/route.ts');
 const download=load('../site/app/api/owner-research-measurement/route.ts');
 const responseText=Array.from({length:20},(_,i)=>`${20+i*1000},${i/10}`).join('\r\n')+'\r\n';
@@ -61,7 +62,7 @@ function request({text=responseText,rights='yes',version='test',origin='https://
  const headers={Origin:origin}; if(declaredLength)headers['Content-Length']=declaredLength;
  return new Request('https://example.test/api/research-measurements',{method:'POST',headers,body:form});
 }
-for(const [options,status] of [[{rights:'no'},403],[{version:'old'},403],[{origin:'https://elsewhere.test'},403],[{text:'not a response'},400],[{name:'response.html'},400],[{text:'x'.repeat(4_000_001)},413],[{declaredLength:'12100001'},413],[{extra:{nozzleDiameterMm:'NaN'}},400]]) {
+for(const [options,status] of [[{rights:'no'},403],[{version:'old'},403],[{origin:'https://elsewhere.test'},403],[{text:'not a response'},400],[{name:'response.html'},400],[{text:'x'.repeat(4_000_001)},413],[{declaredLength:'12100001'},413],[{extra:{nozzleDiameterMm:'NaN'}},400],[{extra:{type:'ie',rig:'EarEqual BCR'}},400],[{extra:{type:'ie',rig:'ear equal bcr'}},400]]) {
  const before=records.size;
  assert.equal((await upload.POST(request(options))).status,status,JSON.stringify(options).slice(0,100));
  assert.equal(records.size,before,'Invalid upload must not be archived');
@@ -99,13 +100,19 @@ const ast=ts.createSourceFile('measurement.tsx',source,ts.ScriptTarget.Latest,tr
 let save;
 function visit(node){if(ts.isFunctionDeclaration(node)&&node.name?.text==='saveFromForm')save=node.getText(ast);ts.forEachChild(node,visit);}visit(ast);
 let locallySaved=null,status='';
-const client=vm.createContext({Error,FormData,File,crypto:webcrypto,parseCurve,measurementResponses,uploadMode:"shared",removed:[],adminTestOnly:false,recordAdminTestIfNeeded:async()=>{throw Error("Offline");},contribute:true,editing:null,isRemoved:()=>false,VOTE_DATA_NOTICE_VERSION:'test',localStorage:{getItem:()=>null,setItem(){}},fetch:async()=>{throw Error('Offline');},onAdd:row=>{locallySaved=row;},onUpdate(){},beginEdit(){},setContributionStatus:message=>{status=message;},at(){},averageChannels(){},parseChannelMatchPreset(){},isImportedMeasurement(){return false;}});
+const client=vm.createContext({...deps['@/lib/measurement-rig'],Error,FormData,File,crypto:webcrypto,parseCurve,measurementResponses,uploadMode:"shared",removed:[],adminTestOnly:false,recordAdminTestIfNeeded:async()=>{throw Error("Offline");},contribute:true,editing:null,isRemoved:()=>false,VOTE_DATA_NOTICE_VERSION:'test',localStorage:{getItem:()=>null,setItem(){}},fetch:async()=>{throw Error('Offline');},onAdd:row=>{locallySaved=row;},onUpdate(){},beginEdit(){},setContributionStatus:message=>{status=message;},at(){},averageChannels(){},parseChannelMatchPreset(){},isImportedMeasurement(){return false;}});
 vm.runInContext(ts.transpileModule(save,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,client);
 const form=await request().formData();
 // Browser FormData(formElement) is modeled by a constructor returning the fields.
 client.FormData=function(){return form;};client.formElement={reset(){}};
 await vm.runInContext('saveFromForm(formElement)',client);
 assert.ok(locallySaved);assert.match(status,/Saved in this browser.*Offline/);
-console.log('Measurement archive: consent, origin, bounds, invalid curves, throttling, exact multi-chunk UTF-8 bytes, owner-only downloads, corruption checks, and failed-upload local-save recovery pass.');
+const wrongType=await request({extra:{type:'ie',rig:'EarEqual BCR'}}).formData();
+client.FormData=function(){return wrongType;};locallySaved=null;
+await assert.rejects(async()=>vm.runInContext('saveFromForm(formElement)',client),/over-ear headphones only/);
+assert.equal(locallySaved,null,'EarEqual BCR with In-Ear is not saved in the browser');
+client.FormData=function(){return form;};
+assert.equal((await upload.POST(request({extra:{type:'oe',rig:'EarEqual BCR'}}))).status,201,'EarEqual BCR is accepted for over-ear');
+console.log('Measurement archive: over-ear-only rigs, consent, origin, bounds, invalid curves, throttling, exact multi-chunk UTF-8 bytes, owner-only downloads, corruption checks, and failed-upload local-save recovery pass.');
 
 let adminTests=0,adminFetches=0;client.adminTestOnly=true;client.saveAdminTestRecord=()=>adminTests++;client.fetch=async()=>{adminFetches++;throw Error('No admin upload expected');};await vm.runInContext('saveFromForm(formElement)',client);assert.equal(adminTests,1);assert.equal(adminFetches,0);assert.equal(locallySaved.adminTestOnly,true);console.log('PASS admin measurement files remain local without any submission request.');

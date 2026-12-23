@@ -4,14 +4,45 @@ import { getDb } from "@/db";
 import { preferenceExports } from "@/db/schema";
 import { isPeqdbMethod, validExportFitter } from "@/lib/fitter-settings";
 import { readJsonObject, requestInputResponse } from "@/lib/request-json";
+import { SAVED_EQ_NOTICE_VERSION, coversSavedEqs } from "@/lib/saved-eq-notice";
+import { parseSavedEqRecord, savedEqText } from "@/lib/saved-eq-record";
+import { env } from "cloudflare:workers";
 
 const kinds = ["original-target", "preference-target", "eq"] as const;
 const formats = ["csv", "txt", "equalizerapo", "easyeffects", "qudelix5k"] as const;
+
+type Ownership = Awaited<ReturnType<typeof submissionContext>>;
+/** A copy of an EQ saved to My Collection. The agreement must name saved EQs, or the listener said yes when asked once about them. */
+async function recordSavedEq(ownership: Ownership, data: Record<string, unknown>) {
+  if (!coversSavedEqs(ownership) && data.acknowledged !== true) return Response.json({ error: "Your data agreement does not cover saved EQs. Review it in your data choices." }, { status: 403 });
+  if (data.noticeVersion !== SAVED_EQ_NOTICE_VERSION) return Response.json({ error: "This page is out of date. Reload it." }, { status: 400 });
+  const record = parseSavedEqRecord(data.record);
+  if (!record) return Response.json({ error: "Invalid saved EQ." }, { status: 400 });
+  let target = { id: "stock", name: "Headphones as they are", creator: "" };
+  if (record.start.mode === "target") {
+    const { targetId } = record.start;
+    const row = targetId === "flat" ? { name: "Flat reference", creator: "Reference" }
+      : isSourceAutoEqTarget(targetId) ? null
+        : await env.DB!.prepare("SELECT name,creator FROM targets WHERE id=? AND status='approved'").bind(targetId).first<{ name: string; creator: string }>();
+    if (!row) return Response.json({ error: "Only EQs for public targets are recorded." }, { status: 400 });
+    target = { id: targetId, name: row.name.slice(0, 120), creator: row.creator.slice(0, 120) };
+  }
+  const id = crypto.randomUUID();
+  const { from, sampleRate, settings, fitter } = record;
+  await getDb().batch([getDb().insert(preferenceExports).values({
+    id, targetId: target.id, targetName: target.name, targetCreator: target.creator, measurementName: record.headphone, exportKind: "saved-eq", format: "txt",
+    filename: "saved-eq.txt", contents: savedEqText(record), settings: JSON.stringify({ ...settings, savedFrom: from, sampleRate, engineVersion: fitter?.engineVersion ?? null, noticeVersion: SAVED_EQ_NOTICE_VERSION }),
+    curve: JSON.stringify(record.curve), bands: fitter?.bands ?? record.filters.length, method: fitter?.method ?? null, priority: null, preamp: record.preamp, rms: null,
+    filters: JSON.stringify(record.filters), createdAt: Date.now(),
+  }), ownership.record(id)]);
+  return Response.json({ id }, { status: 201 });
+}
 
 export async function POST(request: Request) {
   try {
     const ownership = await submissionContext("export");
     const data = await readJsonObject(request, 180_000);
+    if (data.exportKind === "saved-eq") return await recordSavedEq(ownership, data);
     const targetId = String(data.targetId ?? "").trim().slice(0, 120);
     if (isSourceAutoEqTarget(targetId)) return Response.json({ error: "Downloads for AutoEq source curves stay on your device." }, { status: 400 });
     const targetName = String(data.targetName ?? "").trim().slice(0, 120);

@@ -1,6 +1,6 @@
 import { sampleWaveform } from './sample-waveform.js';
 import { LIVE_BANDS, liveLevels } from './live-levels.js';
-import { LOOP_BOUNDS, insideLoop, loopAt } from '../../lib/playback-loop';
+import { LOOP_BOUNDS, insideLoop } from '../../lib/playback-loop';
 import { adjustResizablePassage, draggedPassage } from '../../lib/comparison-passage';
 
 // The choice unlocks when Play is first pressed, so nobody picks a sound before hearing one. A sound is only
@@ -18,7 +18,6 @@ export function mountSample(root) {
   const rail = root.querySelector('#sample .rail');
   const bar = root.querySelector('#sample .rail-bar');
   const loopMark = root.querySelector('#sample .rail-loop');
-  const loopToggle = root.querySelector('#sample-loop');
   // Levels for the artwork (see live-levels.js): each band's level plus its hits
   // above a recent average, and a sharp rise in the deep bass as the kick.
   const bandLevels = new Float32Array(LIVE_BANDS), bandAverage = new Float32Array(LIVE_BANDS);
@@ -82,9 +81,8 @@ export function mountSample(root) {
       loopMark.style.left = 100 * shown.start / length + '%';
       loopMark.style.width = 100 * (shown.end - shown.start) / length + '%';
     }
-    loopToggle.setAttribute('aria-pressed', String(!!loop));
   }
-  /** Repeats one part, or the whole clip again with null. The music carries on when it is already inside the part. */
+  /** Repeats one part. The music carries on when it is already inside the part. */
   function setLoop(next) {
     const t = current();
     loop = next;
@@ -187,7 +185,7 @@ export function mountSample(root) {
   function unlock() {
     if (!desk.hasAttribute('data-locked')) return;
     desk.removeAttribute('data-locked');
-    for (const control of [...buttons, seek, loopToggle]) control.disabled = false;
+    for (const control of [...buttons, seek]) control.disabled = false;
     choiceJustUnlocked = true;
   }
   async function play() {
@@ -265,9 +263,8 @@ export function mountSample(root) {
   buttons.forEach(button => button.addEventListener('click', () => choose(button.dataset.side), options));
   transport.addEventListener('click', () => active() || pending ? pause() : void play(), options);
   seek.addEventListener('input', () => seekTo(Number(seek.value)), options);
-  loopToggle.addEventListener('click', () => setLoop(loop ? null : loopAt(current(), length)), options);
   // The same gesture as every other player: a click moves the playhead, holding and dragging chooses the part to loop,
-  // and a loop can be moved or resized by dragging it or its ends.
+  // and a loop can be moved or resized by dragging it or its ends. There is no Loop button here, so a click also ends the loop.
   const timeAt = x => { const box = rail.getBoundingClientRect(); return Math.max(0, Math.min(length, (x - box.left) / box.width * length)); };
   rail.addEventListener('pointerdown', event => {
     if (seek.disabled || !event.isPrimary || event.button !== 0) return;
@@ -288,7 +285,7 @@ export function mountSample(root) {
     const { range, from } = press;
     press = null;
     if (type === 'pointerup' && range) setLoop(range);
-    else if (type === 'pointerup') seekTo(from);
+    else if (type === 'pointerup') { loop = null; seekTo(from); }
     paintLoop();
   }, options);
   seek.addEventListener('keydown', event => {

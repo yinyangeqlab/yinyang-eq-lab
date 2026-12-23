@@ -5,6 +5,8 @@
 */
 .yy-listen {
   --listen-gap: var(--yy-space-3);
+  /* One height for the A and B cards in every mode, A/B EQs included (owner, December 23, 2026). */
+  --tile-height: clamp(120px, 26dvh, 280px);
   display: flex; flex-direction: column; gap: var(--listen-gap);
   min-height: calc(100dvh - var(--site-header-block-size, 56px) - var(--yy-tabbar, 0px));
   padding: var(--yy-space-3) clamp(var(--yy-space-3), 3vw, var(--yy-space-8)) var(--yy-space-4);
@@ -22,6 +24,7 @@
 .yy-listen-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--yy-space-2) var(--yy-space-4); width: 100%; max-width: 76rem; margin-inline: auto; container-type: inline-size; }
 /* The summary arrives after the session loads; keep its row from the first paint so the stage does not drop. */
 .yy-listen-summary { display: flex; align-items: center; gap: var(--yy-space-2); min-width: 0; min-height: var(--yy-control); }
+.yy-listen-about { flex-basis: 100%; color: var(--yy-text-dim); font-size: var(--yy-text-sm); text-wrap: pretty; }
 .yy-listen-summary .yy-button { max-width: min(60vw, 22rem); }
 .yy-listen-summary .yy-button svg { flex: none; }
 .yy-listen-summary .yy-button { justify-content: flex-start; }
@@ -63,7 +66,7 @@
 .yy-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--listen-gap); }
 .yy-sound { position: relative; display: grid; }
 /* The letter and name sit in the top left corner, so the curve below them is not covered. */
-.yy-sound .yy-tile { position: relative; overflow: hidden; width: 100%; min-height: clamp(96px, 26dvh, 280px); grid-template-columns: auto minmax(0, 1fr); place-items: start; align-content: start; gap: 2px var(--yy-space-3); padding: var(--yy-space-3) var(--yy-space-4) var(--yy-space-6); text-align: left; }
+.yy-sound .yy-tile { position: relative; overflow: hidden; width: 100%; min-height: var(--tile-height); grid-template-columns: auto minmax(0, 1fr); place-items: start; align-content: start; gap: 2px var(--yy-space-3); padding: var(--yy-space-3) var(--yy-space-4) var(--yy-space-6); text-align: left; }
 .yy-tile-wave { position: absolute; inset: 0; place-self: stretch; width: 100%; height: 100%; pointer-events: none; }
 /* The curve has its own plot under the label: a light tint of the side's color on the page background, so it stays
    clear on the tinted selected tile. */
@@ -82,17 +85,21 @@
 .yy-meter [data-clip] { position: absolute; right: 0; top: -1.4rem; color: var(--yy-danger); font: 700 var(--yy-text-xs) / 1 var(--yy-font); }
 
 /*
-  Player (components/listen/player-frame.tsx). The same three rows in every mode:
-  Play, song and votes with time, volume and More at the end; the waveform; passage tools with zoom at the end.
-  Play is the shared PlayButton (components/play-button.css), large size.
+  Player (components/listen/player-frame.tsx). One card in every mode, so Play, the song, its votes and the waveform read
+  as one thing: Play, song and song votes with time, volume and More at the end; the waveform from edge to edge; passage
+  tools, status and zoom; then the vote between A and B.
+  Play is the shared PlayButton (components/play-button.css), large size, a little smaller here.
 */
-.yy-deck { display: flex; flex-direction: column; gap: var(--yy-space-2); min-width: 0; }
+.yy-deck { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--yy-line); border-radius: var(--yy-radius-md); background: var(--yy-glass); overflow: clip; }
+.yy-deck .yy-playbtn.yy-play.yy-play { --play-size: 52px; }
+.yy-deck-top { padding: var(--yy-space-2) var(--yy-space-3); }
+.yy-deck-tools { padding: var(--yy-space-1) var(--yy-space-3); }
 .yy-deck-top, .yy-deck-tools { display: flex; align-items: center; justify-content: space-between; gap: var(--yy-space-2) var(--yy-space-4); min-width: 0; }
 .yy-deck-lead { display: flex; flex: 1 1 auto; align-items: center; gap: var(--yy-space-2); min-width: 0; }
 .yy-deck-levels { display: flex; flex: none; align-items: center; gap: var(--yy-space-3); min-width: 0; }
 .yy-song:focus-visible, .yy-link:focus-visible, .yy-volume input:focus-visible, .yy-picklist button:focus-visible, .yy-more summary:focus-visible { outline: none; box-shadow: var(--yy-focus); }
-.yy-song { display: flex; align-items: center; gap: var(--yy-space-3); min-width: 0; max-width: 22rem; min-height: 52px; margin-inline-start: var(--yy-space-1); padding: 4px var(--yy-space-3) 4px 6px; border: 1px solid var(--yy-line); border-radius: var(--yy-radius-md); background: var(--yy-glass); color: var(--yy-text); font: inherit; text-align: left; cursor: pointer; }
-.yy-song:hover:not(:disabled) { border-color: var(--yy-line-strong); background: var(--yy-glass-strong); }
+.yy-song { display: flex; align-items: center; gap: var(--yy-space-3); min-width: 0; max-width: 22rem; min-height: 52px; padding: 4px var(--yy-space-2) 4px 6px; border: 0; border-radius: var(--yy-radius-sm); background: transparent; color: var(--yy-text); font: inherit; text-align: left; cursor: pointer; }
+.yy-song:hover:not(:disabled) { background: var(--yy-glass-strong); }
 .yy-song:disabled { cursor: default; opacity: 1; }
 .yy-song > svg { flex: none; color: var(--yy-text-dim); }
 .yy-song:disabled > svg { display: none; }
@@ -117,8 +124,8 @@
   .yy-deck-options span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 /* On the smallest phones the song's name is worth more than its cover. */
-@container (max-width: 21.25rem) { .yy-deck-lead .yy-song .yy-cover { display: none; } .yy-song { padding-inline-start: var(--yy-space-3); } }
-.yy-wave { min-width: 0; height: 118px; border: 1px solid var(--yy-line); border-radius: var(--yy-radius-md); background: var(--yy-glass); overflow: hidden; }
+@container (max-width: 19rem) { .yy-deck-lead .yy-song .yy-cover { display: none; } .yy-song { padding-inline-start: var(--yy-space-3); } }
+.yy-wave { min-width: 0; height: 118px; border-block: 1px solid var(--yy-line); overflow: hidden; }
 .yy-wave .track-waveform { width: 100% !important; height: 100% !important; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
 .yy-wave .track-waveform .waveform-canvas-area { width: 100%; height: calc(100% - 54px) !important; }
 /* The canvas fills the box. Without this the drawing keeps its own height and the lower channel is cut off. */
@@ -134,15 +141,14 @@
 .yy-wave-zoom output { min-width: 2.25rem; color: var(--yy-text-dim); font: 600 var(--yy-text-xs) / 1 var(--yy-font); font-variant-numeric: tabular-nums; text-align: center; }
 @media (pointer: coarse) { .yy-wave-zoom button { width: var(--yy-control); height: var(--yy-control); } }
 .yy-deck-status, .yy-message, .yy-note, .yy-ballot-reason { color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
-.yy-deck-status { min-height: 1.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yy-deck-status { flex: 1 1 0; min-width: 0; min-height: 1.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 [data-tone="danger"].yy-deck-status, [data-tone="danger"].yy-message { color: var(--yy-danger); white-space: normal; }
 
-/* Music sheet: a note about the choice, with Random song at the end */
-.yy-music-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--yy-space-2) var(--yy-space-4); margin-block: var(--yy-space-2) var(--yy-space-3); }
-.yy-sheet .yy-music-tools p { flex: 1 1 7rem; margin: 0; }
-.yy-music-tools .yy-button { flex: none; margin-inline-start: auto; }
+/* Music sheet: how long a picked song stays. Random sits beside the Jukebox's search. */
+.yy-sheet .yy-song-note { margin: 0 0 var(--yy-space-2); }
 
-/* Ballot */
+/* Ballot. In the player it is the card's last row. */
+.yy-deck .yy-ballot-area { padding: var(--yy-space-2) var(--yy-space-3) var(--yy-space-3); border-top: 1px solid var(--yy-line); }
 .yy-ballot-area { container-type: inline-size; display: flex; flex-direction: column; align-items: center; gap: var(--yy-space-2); }
 .yy-ballot { max-width: 32rem; display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--yy-space-2); width: 100%; }
 .yy-ballot .yy-button { min-height: 56px; font-size: var(--yy-text-md); }
@@ -189,6 +195,10 @@
 .yy-group { min-width: 0; outline: none; }
 .yy-group:not(:first-child) { margin-top: var(--yy-space-4); padding-top: var(--yy-space-4); border-top: 1px solid var(--yy-line); }
 .yy-sheet .yy-group > h3 { margin: 0 0 var(--yy-space-2); color: var(--yy-text); font: 700 var(--yy-text-md) / 1.2 var(--yy-font); letter-spacing: 0; }
+/* Links to the data pages, each a full touch target. */
+.yy-group-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--yy-space-4); }
+.yy-group-links .yy-link { display: inline-flex; align-items: center; min-height: 44px; }
+.yy-group-links small { color: var(--yy-text-dim); font-size: var(--yy-text-xs); }
 .yy-group > p { margin: 0 0 var(--yy-space-2); font-size: var(--yy-text-sm); overflow-wrap: anywhere; }
 /* Setup shows every part at once, under one heading each. */
 .yy-setup .target-pool { margin: 0; border: 0; background: none; }
@@ -232,7 +242,7 @@
      the rest. */
   .yy-listen-head .yy-segmented { width: 100%; grid-template-columns: repeat(3, minmax(min-content, 1fr)) auto; }
   .yy-listen-head .yy-segmented a { padding-inline: var(--yy-space-1); text-align: center; }
-  .yy-sound .yy-tile { min-height: clamp(96px, 19dvh, 200px); }
+  .yy-listen { --tile-height: clamp(112px, 19dvh, 200px); }
   /* Play, song and votes on one line; time, volume and More on the next; then the waveform and its tools. */
   .yy-deck-top { flex-direction: column; align-items: stretch; gap: 0; }
   .yy-song { flex: 1; max-width: none; }
@@ -242,7 +252,9 @@
   .yy-wave { height: 106px; }
   /* The waveform already shows the passage times, so its tools and zoom fit one line. */
   .yy-deck-passage > .yy-deck-fact { display: none; }
-  .yy-deck-tools { flex-wrap: wrap; gap: var(--yy-space-2); }
+  .yy-deck-top { padding: var(--yy-space-1) var(--yy-space-2); }
+  .yy-deck-tools { flex-wrap: wrap; gap: 0 var(--yy-space-2); padding-inline: var(--yy-space-2); }
+  .yy-deck-status { order: 1; flex-basis: 100%; }
   .yy-deck-passage { flex-wrap: nowrap; }
   .yy-ballot .yy-button { padding-inline: var(--yy-space-2); white-space: nowrap; }
   .yy-ballot .yy-ballot-tie { min-width: 4rem; }
@@ -258,6 +270,8 @@
   .yy-ballot { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-height: 700px) {
-  .yy-sound .yy-tile { min-height: 80px; }
+  .yy-listen { --tile-height: 112px; }
   .yy-ballot .yy-button { min-height: 48px; }
 }
+/* The waveform runs edge to edge in the card; its level key keeps the card's inset. */
+.yy-deck .track-waveform[data-levels] .waveform-level-key { padding-inline: var(--yy-space-3); }

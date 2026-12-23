@@ -33,7 +33,7 @@ export default function TermsPage() {
 
       <section id="research">
         <h2>Research and data choices</h2>
-        <p>Research participation requires your opt-in. We explain what a feature collects and how we use it. Some shared listening features require participation. We run the site and use submitted data for the purposes described in the relevant notice, subject to your choices and applicable law.</p>
+        <p>Research participation requires your opt-in. We explain what a feature collects and how we use it. The listening tools work without it. We run the site and use submitted data for the purposes described in the relevant notice, subject to your choices and applicable law.</p>
         <p>You can withdraw a research choice at any time in <Link href="/my-data">My Data</Link>. That stops future collection for that choice. You can delete earlier linked submissions separately. The <Link href="/privacy">Privacy Notice</Link> explains retention and the limits that apply to backups and finalized group results.</p>
       </section>
 
