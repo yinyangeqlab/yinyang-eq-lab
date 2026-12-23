@@ -1,41 +1,14 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "7a1919af9cb9f1d2397c69240f76ff6032456f37",
+  "baseRevision": "82f2329c1fc24333569bf24578e0d0568c8a4ca1",
   "recordedLiveUpdate": 283,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
     "node": "26.12.0",
     "npm": "npm@12.2.1"
   },
-  "reviewedUntrackedFiles": [
-    "scripts/checks/application/check_export_names.mjs",
-    "scripts/checks/research/check_saved_eq_research.mjs",
-    "scripts/cover-artwork/palace-by-the-sea.svg",
-    "scripts/prepare-waveform-levels.py",
-    "scripts/recording-thumbnail-assets.mjs",
-    "site/app/preference-tuning/saved-eq-sharing.tsx",
-    "site/components/export-name-editor.css",
-    "site/components/export-name-editor.tsx",
-    "site/components/listen/listen-chooser.css",
-    "site/components/listen/listen-chooser.tsx",
-    "site/components/measurement-rig-field.css",
-    "site/components/music-credits.tsx",
-    "site/components/music-rankings.css",
-    "site/components/music-rankings.tsx",
-    "site/components/recording-credits.tsx",
-    "site/components/sharing-welcome.tsx",
-    "site/components/use-song-votes.tsx",
-    "site/data/music-artwork/palace-by-the-sea.webp",
-    "site/data/waveform-levels.json",
-    "site/lib/export-label.ts",
-    "site/lib/export-name-settings.ts",
-    "site/lib/measurement-rig.ts",
-    "site/lib/qr-code-nayuki.mjs",
-    "site/lib/saved-eq-notice.ts",
-    "site/lib/saved-eq-record.ts",
-    "site/lib/sharing-choice.ts"
-  ],
+  "reviewedUntrackedFiles": [],
   "files": [
     {
       "path": ".github/workflows/checks.yml",
@@ -6459,7 +6432,7 @@
     },
     {
       "path": "scripts/check-release.py",
-      "sha256": "df56952e14964e9b75b4ceb7aa45ea7862c54ef6d349d01ce43013134d6ac01d",
+      "sha256": "3e6a2c593818b22d93f3b2a852d233a212bb195c3250c9f3131076557fdf81e7",
       "executable": false
     },
     {
