@@ -38,10 +38,10 @@ export default function LinkedPhones() {
     finally { setBusy(false); }
   }
   return <section className="linked-phones" aria-labelledby="linked-phones-title">
-    <h2 id="linked-phones-title" ref={heading} tabIndex={-1}>Linked phones</h2>
+    <h2 id="linked-phones-title" ref={heading} tabIndex={-1}>Linked Phones</h2>
     <p role="status">{note}</p>
     {list === null ? <p>Loading your phones…</p>
-      : list === "signed-out" ? <p>To see your phones, open <a href="/account-sync">Sync &amp; devices</a> and sign in to your Sync account.</p>
+      : list === "signed-out" ? <p>To see your phones, open <a href="/account-sync">Sync &amp; Devices</a> and sign in to your Sync account.</p>
       : list === "unavailable" ? <><p role="alert">Your phones could not be loaded.</p><button type="button" onClick={() => { setList(null); void load(); }}>Try again</button></>
       : !list.linked.length ? <p>No phones are linked to this account.</p>
       : <><ul>{list.linked.map(phone => <li key={phone.id}>

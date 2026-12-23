@@ -178,7 +178,7 @@ function shellRequire(id) {
 vm.runInNewContext(shellCode, { module: shellModule, exports: shellModule.exports, require: shellRequire });
 const shellMarkup = () => renderToStaticMarkup(element(shellModule.exports.default, null, element('main', null, 'Private tool')));
 const privateMarkup = shellMarkup();
-// Site help can be switched off in site-chrome.tsx (owner decision, December 2, 2026); check whichever state ships.
+// Site Help can be switched off in site-chrome.tsx (owner decision, December 2, 2026); check whichever state ships.
 const helpVisible = /SITE_HELP_VISIBLE = true;/.test(shellSource);
 if (helpVisible) {
   check(privateMarkup === '<aside data-site-effect="@/components/app-shell" data-private-comparison="true"><header><button aria-label="Ask for help">?</button></header><section id="site-help-panel" hidden=""></section><main>Private tool</main></aside>', 'Private EQ places one Help control in the header and its panel before the player, without tuning, privacy, service or footer effects');
@@ -194,7 +194,7 @@ for (const route of ['/home', '/share-shootout']) {
     check(html.indexOf('</header>') < html.indexOf('id="site-help-panel"') &&
       html.indexOf('id="site-help-panel"') < html.indexOf('<main>'), `Help expands between the header and page content on ${route}`);
   } else {
-    check(!html.includes('Ask for help') && !html.includes('site-help-panel'), `Site help is hidden on ${route}`);
+    check(!html.includes('Ask for help') && !html.includes('site-help-panel'), `Site Help is hidden on ${route}`);
   }
 }
 shellPath = '/embed/abc123';

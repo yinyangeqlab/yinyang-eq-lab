@@ -141,7 +141,7 @@ await opt(false);assert.equal(count(),1,'Protected history survives monitoring o
     step('Re-render while running: nothing',()=>show({}),[]);
     step('Tab hidden: paused, no end (R2: no visibility handling)',()=>visibility('hidden'),[]);
     step('Tab shown again: no second start',()=>visibility('visible'),[]);
-    step('Data choices sheet over it: paused, nothing',()=>show({dataChoicesSheetOpen:true}),[]);
+    step('Data Choices sheet over it: paused, nothing',()=>show({dataChoicesSheetOpen:true}),[]);
     step('Sound check over it: still paused',()=>show({soundCheckShown:true}),[]);
     step('Sheets closed: running again, no second start',()=>show({}),[]);
     step('Restored pair still loading: ends',()=>show({ready:false}),['test_ended']);

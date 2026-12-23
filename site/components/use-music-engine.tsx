@@ -993,6 +993,8 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
         if (track.duration < 5 || track.duration > MAX_MATCHED_POOL_TRACK_SECONDS) excluded.add(track.url);
       }
       const included = includedRecordingIdsRef.current === undefined ? null : new Set(includedRecordingIdsRef.current);
+      // What the test itself rules out. A song the listener asks for by name may still be one they downvoted.
+      const ruledOut = new Set(excluded);
       // Songs this listener downvoted leave their own rotation, unless nothing else would be left. The fixed
       // reference protocol keeps every song.
       // ownDownvoteSkips goes with the run's technical details, so analysis can tell narrowed song lists apart.
@@ -1007,15 +1009,15 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
       if (!curatedQueueRef.current.length) {
         // The sampler receives no community ratings and never waits on the voting service.
         const eligible = curatedMusic.filter(track => !excluded.has(track.url) && (!included || included.has(track.url)));
-        if (!eligible.length) { setChooserOpen(true); setSourceError("None of the selected recordings can be used for this step. Choose different music or change the music source. Select another song or a playlist with eligible recordings."); return false; }
+        if (!eligible.length) { setChooserOpen(true); setSourceError("None of these songs can be used here. Choose other songs or another music source."); return false; }
         const queue = musicRotation(eligible).map(track => curatedMusic.indexOf(track));
         if (queue.length > 1 && queue[queue.length - 1] === curatedIndexRef.current) [queue[0], queue[queue.length - 1]] = [queue[queue.length - 1], queue[0]];
         curatedQueueRef.current = queue;
       }
-      if(requestedUrl && mode==="open" && !fixedReferenceProtocol){
+      if(requestedUrl && !fixedReferenceProtocol){
         const requested=curatedMusic.findIndex(track=>track.url===requestedUrl);
-        if(requested<0 || excluded.has(requestedUrl) || (included && !included.has(requestedUrl))){
-          setSourceError("This recording is outside the eligible selection. Choose another song.");return false;
+        if(requested<0 || ruledOut.has(requestedUrl) || (included && !included.has(requestedUrl))){
+          setSourceError("This recording cannot be used for this comparison. Choose another song.");return false;
         }
         curatedQueueRef.current=curatedQueueRef.current.filter(i=>i!==requested);
         curatedQueueRef.current.push(requested);
@@ -1176,4 +1178,4 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
   return { adminTestOnly, agreement, analysis, audioRef, bitrateDetails, cancelPassage, candidateUrl, changeOpenMusicSource, changeSelectedPassage, chooseFile, chooseFolder, chooseRandomSample, chooserButton, chooserId, chooserOpen, clock, closeChooser, closeInterval, completePassageSide, curatedPreview, displayedLoudness, duration, dynamicOutputGain, dynamicRange, dynamicRangeUnavailable, dynamicReduction, dynamicSliderEnabled, dynamicsAdjusted, dynamicsExpanding, engine, file, fitNotice, fitStatus, fitter, hashing, isPlaying, lastPlaybackPosition, levelMatchError, loopAtSectionEnd, loopSection, loudnessStatus, mediaRecovery, meta, musicChoices, musicSaving, musicSignedIn, musicVoteMessage, musicVotesReady, openMusicSource, passage, passageDone, passageHost, passageReady, passageRun, passageRunRef, passageTrackKey, playQueued, poolRankText, position, preparePlaybackFit, queuePlayback, queuedPlayRef, sampleChoice, sampleStatus, samples, selectedPoolTrack, setAudioReady, setCandidateUrl, setChooserOpen, setDuration, setDynamicSliderEnabled, setIsPlaying, setLoopSection, setMeta, setMusicVoteMessage, setPosition, setSampleChoice, setSourceError, setVolume, setVolumeOpen, setWaveformFocus, setWaveformZoom, setupEngine, shufflePassage, shuffleStatus, side, sourceError, sourceKindRef, spreadChange, startInterval, toggleMusicPlayback, updateDynamicRange, volume, volumeButton, volumeOpen, voteForMusic, waveformFocus, waveformZoom };
 }
 
-export { sourceBitrateLabel };
+export { MAX_MATCHED_POOL_TRACK_SECONDS, sourceBitrateLabel };

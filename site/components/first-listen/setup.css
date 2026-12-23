@@ -1,7 +1,7 @@
 @font-face { font-family: "First Listen"; src:url("/sample-assets/Barlow-Regular.ttf") format("truetype"); font-weight:400; font-display:swap; }
 @font-face { font-family: "First Listen"; src:url("/sample-assets/Barlow-SemiBold.ttf") format("truetype"); font-weight:600 800; font-display:swap; }
 main[data-personal-entry], .personal-entry-loading {
-  --entry-bg:#070e12; --entry-ink:#edf7f5; --entry-muted:#b2c4c9; --entry-rule:#2c3d45; --entry-mint:#9ee9df;
+  --entry-bg:#070e12; --entry-ink:#edf7f5; --entry-muted:#b2c4c9; --entry-rule:#2c3d45; --entry-mint:#f0d59c;
   background:var(--entry-bg); color:var(--entry-ink); font-family:"First Listen",Arial,sans-serif; color-scheme:dark;
 }
 main[data-personal-entry] :is(.site-contents,.shootout-content,.shootout-view) {

@@ -4,7 +4,7 @@ The subsequent app integration is documented in [PEQDB_AUTOEQ.md](../../../docs/
 
 Local prototype prepared October 27, 2026. No deployment, publication, participant-data access, migration or change to the production fitter. The experiment has a separate Vite entry point; ordinary application pages do not import it.
 
-Baseline: current scrubbed `origin/main`, `a0dad354fc62a5ac2f702b8a6fc8ee71348cc73a`, containing update124 implementation `8c36be0aa4352f668f6cfbb351bc187713042191`. The owner’s dirty canonical checkout is preserved. Its immutable live snapshot passed all 2,771 file checks before work began.
+Baseline: `origin/main`, `a0dad354fc62a5ac2f702b8a6fc8ee71348cc73a`, containing update124 implementation `8c36be0aa4352f668f6cfbb351bc187713042191`. Its immutable live snapshot passed all 2,771 file checks before work began.
 
 ## Run locally
 

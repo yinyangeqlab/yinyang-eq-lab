@@ -97,7 +97,7 @@ function ResultsShortlist({ entries, personal }: { entries: Entry[]; personal: b
   if (personal) {
     const runs = [...new Set(comparisons.flatMap(entry => entry.kind === "personal" ? [entry.run] : []))];
     return <section className="private-list collection-results-panel" aria-label="Personal Tournament rankings">
-      <h2>Personal Tournament rankings</h2>
+      <h2>Personal Tournament Rankings</h2>
       {runs.some(run => run.schedulerVersion === PERSONAL_TOURNAMENT_SCHEDULER) && <p className="footnote">{PERSONAL_RETIREMENT_RULE}</p>}
       {runs.length ? runs.map(run => <TournamentRanking key={run.context} run={run}/>) : <p className="footnote">Answer a tournament comparison to build your rankings.</p>}
     </section>;
@@ -117,7 +117,7 @@ function ResultsShortlist({ entries, personal }: { entries: Entry[]; personal: b
   const score = (row: Tally) => (row.wins + row.ties * .5) / row.total;
   const rows = [...tallies.values()].sort((a, b) => score(b) - score(a) || b.total - a.total || a.name.localeCompare(b.name));
   return <section className="private-list collection-results-panel" aria-label="Top-ranked settings">
-    <h2>Top-ranked settings</h2>
+    <h2>Top-Ranked Settings</h2>
     <p className="footnote">All dates · {comparisons.length} answered {comparisons.length === 1 ? "comparison" : "comparisons"} across {rows.length} targets in this view. Ties count as half a preference. This is your listening record.</p>
     {rows.length ? <>
       <div className="personal-model-head" aria-hidden="true"><span>Target</span><span>Wins / losses / ties</span><span>Preference</span></div>
@@ -289,7 +289,7 @@ export default function ResultsProfile({ trials, measurements, onDeleteBrowser }
     </div>
     <section className="private-list collection-results-panel" aria-label={mode === "personal" ? "Personal Tournament history" : "Trials and results"}>
       <header className="history-heading">
-        <h2>{mode === "personal" ? "Tournament history" : "Trials"} · {shown.length}</h2>
+        <h2>{mode === "personal" ? "Tournament History" : "Trials"} · {shown.length}</h2>
         <a href={mode === "personal" ? "/shootout/personal" : "/my-data"}>{mode === "personal" ? "Open Personal Tournament" : "Manage submitted data"}</a>
       </header>
       {mode === "personal" && personal.error && <p role="alert">Saved tournament progress could not be read.</p>}

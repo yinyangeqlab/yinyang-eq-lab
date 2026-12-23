@@ -6,7 +6,6 @@ import BeforeYouListen from "@/components/before-you-listen";
 import PlayButton from "@/components/play-button";
 import type { LoudnessTarget } from "./levels";
 import TrackWaveform from "@/components/track-waveform";
-import { PlaybackTime } from "@/components/playback-transport";
 import { curatedWaveform } from "@/lib/curated-waveforms";
 import { musicDisplayTitle } from "@/lib/music-display";
 import { listeningPool } from "@/lib/music-catalog";
@@ -21,11 +20,16 @@ import { Cover } from "@/components/music-cover";
 import SongPicker from "./song-picker";
 import { useOwnMusic } from "@/lib/use-own-music";
 import { ComparisonAudio, original, type Side, type Song } from "./audio";
+import { Button, Row, Select, Sheet, Switch } from "@/components/kit";
+import { Ballot, ListenFrame, SheetGroup } from "@/components/listen/listen-parts";
+import PlayerFrame from "@/components/listen/player-frame";
+import "@/components/listen/listen.css";
 import "./quick-compare.css";
 
 const songs: Song[] = listeningPool.map(track => ({ title: track.title, artist: track.artist, duration: track.duration, url: track.fileUrl, catalogUrl: track.url }));
 type Session = { total: number; votes: [number, number]; ties: number; start: number };
 const sides = [0, 1] as const;
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 const nameOf = (side: Side) => side === 0 ? "A" : "B";
 const shuffled = (): [Side, Side] => crypto.getRandomValues(new Uint8Array(1))[0] % 2 ? [1, 0] : [0, 1];
 
@@ -69,7 +73,7 @@ export default function EqCompare() {
   const [reminder, setReminder] = useState<{ side: Side | null } | null>(null);
   const [skipReminder, setSkipReminder] = useState(false), [skipDraft, setSkipDraft] = useState(false);
   const remindedForSong = useRef(false);
-  const [volume, setVolume] = useState(.65);
+  const [volume, setVolume] = useState(.65), [zoom, setZoom] = useState(1), [optionsOpen, setOptionsOpen] = useState(false);
   const audible = useRef(true);
   const [selectedSide, setSelectedSide] = useState<Side>(0);
   const [playingSlot, setPlaying] = useState<Side | null>(null), [pendingSlot, setPending] = useState<Side | null>(null);
@@ -155,7 +159,7 @@ export default function EqCompare() {
     setPicker(null);
     if (next === song) return;
     setSession(null); invalidate(); remindedForSong.current = false; audio.current?.close(); audio.current = null;
-    cursor.current = 0; setPosition(0); setDuration(next.duration); setWave(null); setSong(next);
+    cursor.current = 0; setPosition(0); setDuration(next.duration); setWave(null); setZoom(1); setSong(next);
     if (next.file) {
       setLastLocal(next);
       try {
@@ -250,102 +254,94 @@ export default function EqCompare() {
   const curveSpan = blind ? 12 : eqCurveSpan(slots.map(slot => slot?.preset));
   const mismatch = device && slots.some(item => item?.eq?.headphone && item.eq.measurementId !== device.id && item.eq.headphone.toLowerCase() !== device.name.toLowerCase());
 
-  return <div className="blind-eq-page quick-compare"><main inert={Boolean(reminder)}>
-    <h1>Compare EQs</h1>
-    <p className="quick-intro">{active ? "Tap A or B to switch while the song plays. Vote after listening to both." : "Load two EQs to compare them blind. Each trial shuffles A and B."}</p>
-    {active ? <p className="trial-settings">{device?.name} · {target === "off" ? "Loudness matching off" : `Matched at ${(target + headroom).toFixed(1)} LUFS`}</p> : <>
-    <div className="quick-setup">
-      <button id="quick-headphones" className="quick-device" onClick={() => setPicker({ kind: "headphones" })}><Headphones size={19}/><span>{device?.name || "Choose headphones"}</span><ChevronDown size={15}/></button>
+  const matched = target === "off" ? "Loudness matching is off." : `Both EQs play at about ${(target + headroom).toFixed(1).replace("-", "−")} LUFS.`;
+  const status = error || (pending !== null ? measuring ? "Checking EQ levels…" : "Loading song…" : playDisabled ? "Load an EQ on either side to play." : matched);
+  const stopPlayback = () => { playRequest.current++; audio.current?.stop(); setPlaying(null); setPending(null); };
+
+  const summary = <Button weight="quiet" id="quick-headphones" aria-haspopup="dialog" disabled={active} title={active ? "End the session to change headphones" : undefined} onClick={() => setPicker({ kind: "headphones" })}><Headphones size={16} aria-hidden="true"/><span>{device?.name || "Choose headphones"}</span></Button>;
+
+  const settings = <>
+    <Row label="Loudness" hint={active ? "Locked during a blind session" : target === "off" ? "The louder EQ may seem better" : headroom < -.05 ? `Playing at about ${(target + headroom).toFixed(1).replace("-", "−")} LUFS to leave peak headroom` : "Both EQs matched to the same level"}>
+      <Select id="eq-match-levels" aria-label="Match loudness" value={target} disabled={active} onChange={event => changeTarget(event.target.value === "off" ? "off" : Number(event.target.value) as LoudnessTarget)}>
+        <option value="-14">−14 LUFS</option><option value="-16">−16 LUFS</option><option value="-18">−18 LUFS</option><option value="off">Off</option>
+      </Select>
+    </Row>
+    {device?.match && <Row label="Channel Balance" hint={active ? "Locked during a blind session" : "Your headphone’s left and right correction, on both EQs"}>
+      <Switch label="Apply headphone channel correction to both EQs" disabled={active} checked={useCorrection} onChange={value => { invalidate(); setUseCorrection(value); }}/>
+    </Row>}
+  </>;
+
+  const panel = session && active ? <>
+    <h2>Blind Session</h2>
+    <p className="yy-stat" role="status">Trial <strong>{completed + 1}</strong>of {session.total}</p>
+    <progress className="yy-progress" aria-label="Trials finished" max={session.total} value={completed}/>
+    <div className="yy-actions"><Button onClick={() => {
+      if (!completed || window.confirm("End this session and discard your votes?")) { finish(); setSession(null); }
+    }}>End session</Button></div>
+  </> : <>
+    <h2>{session ? "Results" : "Blind Session"}</h2>
+    {session && <ol className="yy-results" role="status">
+      {sides.map(slot => <li key={slot}><strong>{slots[slot]?.preset.name}</strong><span>{session.votes[slot]} of {completed} preferred</span></li>)}
+      {session.ties > 0 && <li><strong>No preference</strong><span>{session.ties} tied</span></li>}
+    </ol>}
+    <p className="yy-note" id="blind-help">{!validCount ? "Enter a whole number of trials, starting at 1." : !both ? "Load both EQs to begin." : !device ? "Choose headphones to begin." : "Names are hidden and A and B shuffle for each trial."}</p>
+    <div className="yy-actions trial-start">
+      <label>Trials <input inputMode="numeric" type="number" min="1" step="1" value={trials} aria-invalid={!validCount} onChange={event => setTrials(event.target.value)}/></label>
+      <Button weight="primary" aria-describedby="blind-help" disabled={!both || !device || !validCount} onClick={begin}>Begin session</Button>
     </div>
-    <div className="quick-levels">
-      <label htmlFor="eq-match-levels">Match loudness</label>
-      <span className="quick-level-choice">
-        <select id="eq-match-levels" value={target} aria-describedby="quick-level-hint" onChange={event => changeTarget(event.target.value === "off" ? "off" : Number(event.target.value) as LoudnessTarget)}>
-          <option value="-14">On · −14 LUFS</option><option value="-16">On · −16 LUFS</option><option value="-18">On · −18 LUFS</option><option value="off">Off</option>
-        </select>
-        <ChevronDown size={14} aria-hidden="true"/>
-      </span>
-      <p id="quick-level-hint">More negative is quieter for both EQs.</p>
-      {target !== "off" && headroom < -.05 && <p role="status">Both play at about {(target + headroom).toFixed(1)} LUFS before the volume control to leave peak headroom.</p>}
-    </div>
-    </>}
-    <div className="quick-decks">
-      {sides.map(side => {
-        const letter = nameOf(side), slot = slots[order[side]], isPlaying = playing === side;
-        const selected = Boolean(slot) && transportSide === side;
-        return <section key={side} className="quick-deck" data-side={letter} data-playing={isPlaying} data-selected={selected} aria-label={`Side ${letter}`}>
-          <h2><button type="button" className="quick-side" aria-label={`Listen to ${letter}`} aria-pressed={selected} onClick={() => { if (playing !== side && pending !== side) requestListen(side); }}>
-            <span className="quick-side-head"><span className="quick-letter">{letter}</span>{selected && <span className="quick-side-state">{isPlaying ? "Playing" : "Selected"}</span>}</span>
-            <EqCurve preset={blind ? undefined : slot?.preset} span={curveSpan} hidden={blind}/>
-          </button></h2>
-          {!blind &&
-            <button type="button" className="quick-preset" aria-label={`Load EQ on ${letter}${slot ? ", " + slot.preset.name : ""}`} onClick={() => setPicker({ kind: "eq", side })}>
-              <span>{slot?.preset.name ?? "Load EQ"}</span><ChevronDown size={16}/>
-            </button>}
-        </section>;
-      })}
-    </div>
-    {session && active ? <section className="quick-trials" aria-label="Blind session">
-      <div className="trial-progress">
-        <strong role="status">Trial {completed + 1} of {session.total}</strong>
-        <button className="quick-reminder-link" onClick={() => {
-          if (!completed || window.confirm("End this session and discard your votes?")) { finish(); setSession(null); }
-        }}>End session</button>
-      </div>
-      <div className="trial-votes">
-        <button disabled={heard !== 3} onClick={() => vote(0)}>Prefer A</button>
-        <button disabled={heard !== 3} onClick={() => vote(null)}>Tie</button>
-        <button disabled={heard !== 3} onClick={() => vote(1)}>Prefer B</button>
-      </div>
-      <p role="status">{volume === 0 && heard !== 3 ? "Raise the volume to listen before voting." : heard === 3 ? completed + 1 === session.total ? "Vote to reveal your results." : "Vote to start the next trial." :
-        heard ? `Listen to ${heard & (1 << order[0]) ? "B" : "A"} to unlock voting.` : "Listen to both sides to vote."}</p>
-    </section> : <>
-      {session && <section className="trial-results" role="status">
-        <strong>Results · {completed} {completed === 1 ? "trial" : "trials"}</strong>
-        {sides.map(slot => <div key={slot}><span>{nameOf(slot)} · {slots[slot]?.preset.name}</span><b>{session.votes[slot]}</b></div>)}
-        <div><span>Ties</span><b>{session.ties}</b></div>
-      </section>}
-      <div className="quick-trials">
-        <div className="trial-start">
-          <label>Trials <input inputMode="numeric" type="number" min="1" step="1" value={trials} aria-invalid={!validCount} onChange={event => setTrials(event.target.value)}/></label>
-          <button className="quick-blind" aria-describedby="blind-help" disabled={!both || !device || !validCount} onClick={begin}>Begin session</button>
+    {both && <Button wide onClick={toggleBlind}>
+      {blind ? <Eye size={16} aria-hidden="true"/> : <EyeClosed size={16} aria-hidden="true"/>}{blind ? "Reveal EQs" : "Listen blind"}
+    </Button>}
+  </>;
+
+  return <div className="blind-eq-page quick-compare">
+    <ListenFrame mode="compare" title="A/B EQs" private summary={summary} panel={panel} settings={settings} inert={Boolean(reminder)}>
+      <div className="yy-play-area">
+        <div className="quick-decks">
+          {sides.map(side => {
+            const letter = nameOf(side), slot = slots[order[side]], isPlaying = playing === side;
+            const selected = Boolean(slot) && transportSide === side;
+            return <section key={side} className="quick-deck" data-side={letter} data-playing={isPlaying} data-selected={selected} aria-label={`Side ${letter}`}>
+              <h2><button type="button" className="quick-side" aria-label={`Listen to ${letter}`} aria-pressed={selected} onClick={() => { if (playing !== side && pending !== side) requestListen(side); }}>
+                <span className="quick-side-head"><span className="quick-letter">{letter}</span>{selected && <span className="quick-side-state">{isPlaying ? "Playing" : "Selected"}</span>}</span>
+                <EqCurve preset={blind ? undefined : slot?.preset} span={curveSpan} hidden={blind}/>
+              </button></h2>
+              {!blind &&
+                <button type="button" className="quick-preset" aria-label={`Load EQ on ${letter}${slot ? ", " + slot.preset.name : ""}`} onClick={() => setPicker({ kind: "eq", side })}>
+                  <span>{slot?.preset.name ?? "Load EQ"}</span><ChevronDown size={16} aria-hidden="true"/>
+                </button>}
+            </section>;
+          })}
         </div>
-        <p id="blind-help">{!validCount ? "Enter a whole number of trials, starting at 1." : !both ? "Load both EQs to begin." : !device ? "Choose headphones to begin." : "Each trial starts at the same point in the song."}</p>
-        {both && <button className="trial-reveal" onClick={toggleBlind}>
-          {blind ? <Eye size={18} aria-hidden="true"/> : <EyeClosed size={18} aria-hidden="true"/>}
-          {blind ? "Reveal EQs" : "Listen blind"}
-        </button>}
+        <section className="yy-deck" aria-label="Player">
+          <PlayerFrame volume={volume} onVolume={next => { audible.current = next > 0; setVolume(next); audio.current?.player.setVolume(next); }} time={`${clock(position)} / ${clock(duration)}`} optionsId="quick-options" onOptions={() => setOptionsOpen(true)}
+            zoom={zoom} maxZoom={8} zoomDisabled={!waveform} onZoom={setZoom} status={<span id="quick-status">{status}</span>} alert={!!error}
+            lead={<>
+              <PlayButton size="lg" className="yy-play" playing={inProgress} disabled={playDisabled} aria-describedby={playDisabled ? "quick-status" : undefined} playLabel={`Play with EQ ${nameOf(transportSide)}`} pauseLabel="Pause playback" onClick={() => { if (inProgress) stopPlayback(); else requestListen(transportSide); }}/>
+              <button type="button" className="yy-song quick-song" disabled={active} aria-haspopup="dialog" aria-label={`Choose song, ${musicDisplayTitle(song.title, song.catalogUrl)}`} onClick={() => setPicker({ kind: "song" })}>
+                <Cover row={{ title: song.title, artist: song.artist, url: song.catalogUrl, own: !!song.file, art: ownMusic.own.find(track => track.file === song.file)?.art }} size={40} eager/>
+                <span className="yy-song-copy"><strong>{musicDisplayTitle(song.title, song.catalogUrl)}</strong><span>{song.artist}</span></span>
+                <ChevronDown size={16} aria-hidden="true"/>
+              </button>
+            </>}>
+            <TrackWaveform compact maxPixelRatio={4} hideZoom hideHeading zoom={zoom} onZoom={setZoom} analysis={waveform} sourceUrl={song.url} position={position} duration={duration} playing={playing !== null} getPlaybackPosition={() => audio.current?.player.time ?? cursor.current} onSeek={seek} dynamicRange={0} onDynamicRangeChange={() => {}} placeholder="Loading waveform…"/>
+          </PlayerFrame>
+        </section>
+        {active && <Ballot locked={heard !== 3} reason={volume === 0 ? "Raise the volume to listen before voting." : heard ? `Listen to ${heard & (1 << order[0]) ? "B" : "A"} to unlock voting.` : "Listen to both first"} onVote={choice => vote(choice === "a" ? 0 : choice === "b" ? 1 : null)}
+          after={<p className="yy-ballot-reason" role="status">{completed + 1 === session?.total ? "Vote to see your results." : "Vote to start the next trial."}</p>}/>}
+        {mismatch && <p role="status" className="yy-message">A loaded EQ was saved for a different headphone. You’re hearing its original filters on {device.name}.</p>}
       </div>
-    </>}
-    <section className="quick-bar" aria-label="Shared song player">
-      <div className="quick-transport">
-        <PlayButton className="quick-transport-playbtn" playing={inProgress} disabled={playDisabled} aria-describedby={playDisabled ? "quick-play-reason" : undefined} playLabel={`Play with EQ ${nameOf(transportSide)}`} pauseLabel="Pause playback" onClick={() => { if (inProgress) { playRequest.current++; audio.current?.stop(); setPlaying(null); setPending(null); } else requestListen(transportSide); }}/>
-        <button type="button" className="quick-song" disabled={active} aria-label={`Choose song, ${song.title}`} onClick={() => setPicker({ kind: "song" })}>
-          <Cover row={{ title: song.title, artist: song.artist, url: song.catalogUrl, own: !!song.file, art: ownMusic.own.find(track => track.file === song.file)?.art }} size={32} eager/><span><strong>{musicDisplayTitle(song.title, song.catalogUrl)}</strong><small>{song.artist}</small></span><ChevronDown size={14}/>
-        </button>
-      </div>
-      {playDisabled && <p className="quick-play-reason" id="quick-play-reason">Load an EQ on either side to play.</p>}
-      <TrackWaveform compact maxPixelRatio={4} hideZoom hideHeading analysis={waveform} sourceUrl={song.url} position={position} duration={duration} playing={playing !== null} getPlaybackPosition={() => audio.current?.player.time ?? cursor.current} onSeek={seek} dynamicRange={0} onDynamicRangeChange={() => {}} placeholder="Loading waveform…"/>
-      <PlaybackTime position={position} duration={duration}/>
-    </section>
-    <div className="quick-foot">
-      <div className="quick-playback-row">
-        <label className="quick-volume">Volume <input type="range" min="0" max="1" step=".01" value={volume} onChange={event => { const next = Number(event.target.value); audible.current = next > 0; setVolume(next); audio.current?.player.setVolume(next); }}/></label>
-        <span role="status">{pending !== null ? measuring ? "Checking EQ levels…" : "Loading song…" : playing !== null ? `Playing ${nameOf(playing)}` : ""}</span>
-      </div>
-      {device?.match && <label className="quick-correction"><input type="checkbox" disabled={active} checked={useCorrection} onChange={event => { invalidate(); setUseCorrection(event.target.checked); }}/> Apply headphone channel correction to both EQs</label>}
-      <div className="quick-session-actions">
-        <button type="button" className="quick-reminder-link" onClick={() => { playRequest.current++; audio.current?.stop(); setSkipDraft(skipReminder); setReminder({ side: null }); }}>Before you listen</button>
-      </div>
-    </div>
-    {mismatch && <p role="status" className="quick-note">A loaded EQ was saved for a different headphone. You’re hearing its original filters on {device.name}.</p>}
-    {error && <p role="alert" className="quick-error">{error}</p>}
-    {picker?.kind === "song" && <SongPicker songs={songs} own={ownMusic.own} song={song} onAdd={ownMusic.add} onSong={chooseSong} onClose={() => setPicker(null)}/>}
+    </ListenFrame>
+
+    <SongPicker open={picker?.kind === "song"} songs={songs} own={ownMusic.own} song={song} onAdd={ownMusic.add} onSong={chooseSong} onClose={() => setPicker(null)}/>
     {picker && picker.kind !== "song" && <ComparePicker picker={picker} other={picker.kind === "eq" ? slots[1 - order[picker.side]]?.eq : undefined} devices={devices} saved={saved} songs={lastLocal ? [lastLocal, ...songs] : songs} onClose={() => setPicker(null)} onSong={chooseSong}
       onEq={value => { if (picker.kind === "eq") choosePreset(picker.side, value); }}
       onDevice={next => { newSession(); setDevice(next); setUseCorrection(true); setPicker(null); }}
       onRemoveDevice={removed => { setDevices(current => current.filter(row => row.id !== removed.id)); if (device?.id === removed.id) { newSession(); setDevice(null); } }}/>}
-  </main>
+    <Sheet open={optionsOpen} onClose={() => setOptionsOpen(false)} title="More" actions={<Button weight="primary" onClick={() => setOptionsOpen(false)}>Done</Button>}>
+      <Row label="Before You Listen" hint="Check your volume and turn off other EQ"><Button onClick={() => { stopPlayback(); setOptionsOpen(false); setSkipDraft(skipReminder); setReminder({ side: null }); }}>Show</Button></Row>
+      <SheetGroup title="Where Your Choices Go"><p>Your votes and results stay in this page and end when you close it. Your own songs and imported EQs are never uploaded.</p></SheetGroup>
+    </Sheet>
     {reminder && <BeforeYouListen comparisonSession skip={skipDraft} onSkipChange={setSkipDraft}
       onCancel={() => {
         if (reminder.side !== null) audio.current?.invalidate();

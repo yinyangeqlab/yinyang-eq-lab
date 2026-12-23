@@ -18,7 +18,7 @@ export default function ActivityMonitoringPanel() {
     : !answered || historyCleared ? "No activity is loaded right now."
     : "No opted-in activity recorded yet.";
   return <section id="activity-monitoring" aria-label="Opted-in activity monitoring">
-    <h2>Opted-in test activity</h2>
+    <h2>Opted-In Test Activity</h2>
     <p>{activeCountText({ liveCount, countLimited, countAsOf, refreshFailed, windowSeconds })} Open pages send a heartbeat every 30 seconds while visible, and a hidden tab sends none, so a comparison hidden or paused in the last {windowSeconds} seconds can still be counted. This does not prove someone is listening. Logged routes and Tournament tabs are visible below.</p>
     <p><strong>Limited coverage.</strong> {ACTIVITY_COVERAGE} Pages recorded: {ACTIVITY_ROUTES.join(", ")}. Other pages are never recorded. These events can’t measure how hard the first listen is; that needs a facilitated session. Ordinary participant entries are kept for 30 days and deleted on opt-out. Protected YinYangEQ history is kept indefinitely, including after monitoring is turned off, until explicitly included in an account-specific deletion.</p>
     <p>Only users who enabled identifiable activity monitoring are listed. Labels identify the browser or shared account, not a verified person. No IP address, device fingerprint, typed content, form values, audio or external browser history is collected by this feature.</p>

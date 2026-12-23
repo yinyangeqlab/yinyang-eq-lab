@@ -26,7 +26,7 @@ const users = {
   "site/app/preference-tuning/guided/guided-tuning.tsx": /<PlayButton playing=\{playing\} onClick=\{\(\) => void togglePlay\(\)\}\/>[\s\S]*<PlayButton playing=\{playing\} onClick=\{\(\) => void toggle\(\)\}\/>/,
   "site/app/ear-tuning/page.tsx": /<PlayButton playing=\{playing \|\| starting\} playLabel="Play sound" pauseLabel=\{starting \? "Cancel playback" : "Stop"\}/,
   "site/components/embed-shootout.tsx": /<PlayButton size="sm" playing=\{playing\}/,
-  "site/app/eq-compare/page.tsx": /<PlayButton className="quick-transport-playbtn" playing=\{inProgress\} disabled=\{playDisabled\} aria-describedby=\{playDisabled \? "quick-play-reason" : undefined\} playLabel=\{`Play with EQ \$\{nameOf\(transportSide\)\}`\} pauseLabel="Pause playback"/,
+  "site/app/eq-compare/page.tsx": /<PlayButton size="lg" className="yy-play" playing=\{inProgress\} disabled=\{playDisabled\} aria-describedby=\{playDisabled \? "quick-status" : undefined\} playLabel=\{`Play with EQ \$\{nameOf\(transportSide\)\}`\} pauseLabel="Pause playback"/,
   "site/components/music-panel.tsx": /<PlayButton className="deck-play-circle" data-player-toggle playing=\{isPlaying\} aria-keyshortcuts="Space" playLabel=\{playQueued \? queuedPlayLabel : "Play music"\} pauseLabel="Pause music"/,
 };
 for (const [file, pattern] of Object.entries(users)) assert.match(read(file), pattern, file);
@@ -46,8 +46,9 @@ assert.match(read("site/components/first-listen/audio.js"), /toggleAttribute\('d
 console.log("Play button passed: shared neutral circle (lg/md/sm, focus, reduced motion) used by Listen, the shared transport, guided tuning, ear tuning, Personal EQ tuning, the embed, Compare EQs, the Community player and the homepage sample.");
 
 // Play leads every player row (owner, 2026-12-12, "correct placement of play buttons"): on Compare EQs it comes before the song, in the markup too, so focus order matches.
-assert.match(read("site/app/eq-compare/quick-compare.css"), /\.quick-transport \.yy-playbtn\.yy-playbtn \{ margin-inline-start: 0; \}/, "Compare EQs puts Play before the song");
-assert.match(read("site/app/eq-compare/page.tsx"), /<PlayButton className="quick-transport-playbtn"[^\n]*\n\s*<button type="button" className="quick-song"/, "Compare EQs: Play comes first in the markup");
+// Compare EQs uses the same player frame as the other Listen modes, which draws its lead in markup order.
+assert.match(read("site/components/listen/player-frame.tsx"), /className="yy-deck-lead">\{lead\}\{votes\}</, "The shared frame keeps Play and the song in markup order");
+assert.match(read("site/app/eq-compare/page.tsx"), /<PlayButton size="lg" className="yy-play"[^\n]*\n\s*<button type="button" className="yy-song quick-song"/, "Compare EQs: Play comes first in the markup");
 assert.match(read("site/app/preference-tuning/editor.tsx"), /<PlayButton className="pt-transport-play" id="saved-eq-listening" playing=\{playing\} aria-label=\{playing \? "Pause music" : "Play music"\}/, "Personal EQ tuning uses the shared Play button");
 assert.match(read("site/app/eq-compare/page.tsx"), /Load an EQ on either side to play\./, "disabled Play explains why (Codex R2)");
 assert.doesNotMatch(read("site/components/music-panel.tsx"), /className="deck-play"/, "the old player no longer draws its own Play button");

@@ -6,6 +6,8 @@ import { aiMusicNote, isAiMusic, musicDisplayTitle } from "@/lib/music-display";
 import { usePersonalCover } from "@/lib/personal-music-covers";
 import "./music-cover.css";
 
+/** "url" identifies a library recording in the community votes. The listener's own files have none. */
+export type MusicRow = { file?: File; title: string; artist: string; versionLabel?: string; art?: Blob; own?: boolean; url?: string };
 type CoverRow = { title: string; artist: string; url?: string; catalogUrl?: string; own?: boolean; art?: Blob; file?: File };
 
 function hue(text: string) {

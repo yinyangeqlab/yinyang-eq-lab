@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type RefObject } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type RefObject } from 'react';
 import { mountSample } from '@/components/first-listen/audio';
 import { liveLevels } from '@/components/first-listen/live-levels';
 import { sampleCredit, sampleWaveform } from '@/components/first-listen/sample-waveform';
@@ -14,7 +14,8 @@ import { ArrowDown, Pause, Play, Sparkles } from 'lucide-react';
 import { BANDS } from './preference-tuning/regions';
 import { graphColor } from '@/lib/graph-theme';
 import NightScene from '@/components/night-scene';
-import { displayPreferencesSnapshot, parseDisplayPreferences, subscribeDisplayPreferences, writeDisplayPreferences } from '@/lib/display-preferences';
+import { writeDisplayPreferences } from '@/lib/display-preferences';
+import { reducedMotionQuery, useSceneMotion } from '@/lib/use-scene-motion';
 import '@/app/welcome.css';
 
 // What the site offers, in the order someone would use it: find a sound, make an EQ for it, measure your own
@@ -22,11 +23,11 @@ import '@/app/welcome.css';
 // short sentences, and no term without its meaning. Keep the facts in step with the page each panel opens.
 type Offer = { id: string; title: string; text: string; href: string };
 const offers: readonly Offer[] = [
-  { id: "find", title: "Compare EQ targets", href: listenHref("blind"),
+  { id: "find", title: "Compare EQ Targets", href: listenHref("blind"),
     text: "Listen blind and vote for A or B. Find your favorite EQ targets and help shape the community rankings." },
   { id: "eq", title: "Create an EQ", href: "/preference-tuning/quick",
     text: "Match your headphones to your chosen target in seconds." },
-  { id: "measure", title: "Measure your IEMs", href: "/glossary/iem-measurement",
+  { id: "measure", title: "Measure Your IEMs", href: "/glossary/iem-measurement",
     text: "See what equipment you need and how to measure your in-ear monitors at home." },
   { id: "android", title: "System EQ for Android", href: "/android",
     text: "Create presets with AutoEQ on the go. Apply them system-wide to music and games with PhoneEQ." },
@@ -40,19 +41,6 @@ function OfferImage({ src, fallback }: { src: string; fallback?: string }) {
   return <img src={url} loading="lazy" decoding="async" alt="" onError={e => {
     if (fallback && e.currentTarget.getAttribute("src") !== fallback) e.currentTarget.src = fallback;
   }}/>;
-}
-
-const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
-function subscribeMotion(change: () => void) {
-  const media = matchMedia(reducedMotionQuery);
-  media.addEventListener('change', change);
-  return () => media.removeEventListener('change', change);
-}
-
-function useSceneMotion() {
-  const preferences = parseDisplayPreferences(useSyncExternalStore(subscribeDisplayPreferences, displayPreferencesSnapshot, () => '{}'));
-  const systemReduced = useSyncExternalStore(subscribeMotion, () => matchMedia(reducedMotionQuery).matches, () => false);
-  return { flights: preferences.welcomeFlights, systemReduced, running: !systemReduced && preferences.motion !== 'reduced' };
 }
 
 // Only the first guide photo is visible without motion. The phone images, by
@@ -139,14 +127,14 @@ export default function FirstListenHome() {
     <div className="first-copy">
       <SceneControls />
       <div className="intro">
-        <h1 id="home-title">Find your sound</h1>
+        <h1 id="home-title">Find Your Sound</h1>
         <p className="lead">Compare tunings with music. Turn your favorite into an EQ for your headphones or IEMs.</p>
       </div>
       {/* Locked until Play is first pressed: everything but Play is dimmed, so nobody picks a sound before hearing one.
           audio.js lifts data-locked and enables the controls. */}
       <section className="player stage" id="sample" data-locked="" tabIndex={-1} aria-labelledby="sample-title">
         <div className="sample-head">
-          <h2 id="sample-title">Try it: which do you prefer?</h2>
+          <h2 id="sample-title">Try It: Which Do You Prefer?</h2>
           <p>Press play, then choose. Start at a comfortable volume.</p>
           {/* Appears once a sound button has been pressed; audio.js unhides it. Its space is kept from the start. */}
           <button type="button" id="sample-reveal-toggle" className="sample-reveal-toggle" aria-expanded="false" aria-controls="sample-reveal" hidden>Show what changed</button>
@@ -181,7 +169,7 @@ export default function FirstListenHome() {
     </div>
   </section>
   {/* One scroll cue leads to the four panels. */}
-  <h2 className="home-next"><a id="home-offers-title" href="#home-offers" onClick={showOffers}>What you can do here <ArrowDown aria-hidden="true"/></a></h2>
+  <h2 className="home-next"><a id="home-offers-title" href="#home-offers" onClick={showOffers}>What You Can Do Here <ArrowDown aria-hidden="true"/></a></h2>
   <section id="home-offers" className="home-offers" tabIndex={-1} aria-labelledby="home-offers-title">
     {/* Only animate the previews while the list is in view. */}
     <ul ref={toolGrid} id="listening-tools" className="offers">

@@ -819,15 +819,33 @@ const update277Changes = [
 ] as const;
 
 export const candidateChanges = [
-  "Quick AutoEQ, Advanced tuning and shootout results now include PEQdB Standard and PEQdB Precise. They run PEQdB’s open-source fitter with its own published settings.",
-  "Listen to your AutoEQ against PEQdB at 5, 10, 15 or 20 bands from your results. In Compare EQs, load a saved AutoEQ or personalized EQ, then choose a PEQdB fit for the other side.",
+  "The homepage and About Us have new snowy mountains that wrap around the water. A line of light follows the ridge and pulses with the beat on the side you are hearing.",
+  "Quick AutoEQ, Advanced Tuning and shootout results now include PEQdB Standard and PEQdB Precise. They run PEQdB’s open-source fitter with its own published settings.",
+  "Listen to your AutoEQ against PEQdB at 5, 10, 15 or 20 bands from your results. In A/B EQs, load a saved AutoEQ or personalized EQ, then choose a PEQdB fit for the other side.",
   "Shootout EQ results score every fit at its best overall level, so a level difference no longer counts as a mismatch.",
   "Every AutoEQ fitter now offers 5 bands, for EQ apps and devices with few filters. All-Band Fit has its own 5-band version.",
-  "All-Band Fit replaces Preset Frequencies and Sequential Fit wherever you choose a fitter on this site. The Music library and the Peak & dip finder now use it too. EQs you saved with the earlier fitters still work.",
-  "Links to the EQ fitter benchmark show a new preview with the current 10-band ranking.",
-  "Choose 44.1, 48 or 96 kHz when you export an EQ from Quick AutoEQ, Advanced tuning or shootout results. The filters are fitted again for that rate. 48 kHz is still the default.",
-  "The EQ fitter benchmark adds a 5-band ranking, ranks Squig Live and MEOW with every other fitter, and explains what MEOW is.",
+  "All-Band Fit replaces Preset Frequencies and Sequential Fit wherever you choose a fitter on this site. The Music Library and the Peak & Dip Finder now use it too. EQs you saved with the earlier fitters still work.",
+  "Links to the EQ Fitter Benchmark show a new preview with the current 10-band ranking.",
+  "The EQ Fitter Benchmark is easier to read. Tabs separate the ranking, the headphone search, advice on which fit to use, and the data.",
+  "The Listen tab is now called Compare, the Tune tab is EQ, and Compare EQs is A/B EQs.",
+  "Personal, Blind, Open and A/B EQs share one player, so Play, the song and the volume stay in the same place. A/B EQs is the fourth choice on the Compare page.",
+  "Each listening test shows its settings on the page. The Jukebox is now the music list everywhere, and its letter strip follows your place as you scroll.",
+  "Guided Personal EQ is rebuilt as step-by-step tuning. Shape one part of the sound at a time with a well, a wheel or a square, then check your choices without seeing which is which. The progress bar marks your first run, the blind run and the final check.",
+  "The site’s accent color is now gold.",
+  "The site opens in light or dark to match your browser. Choose Light, Dark, System or Mono in Settings to keep one.",
+  "In Mono, curves that share a graph now differ by line pattern, so you can tell them apart without color.",
+  "About Us has a new layout with the homepage’s night scene.",
+  "Page names, tabs and settings labels now use title case.",
+  "The measurement form suggests EarEqual BCR as a rig for over-ear headphones.",
+  "On phones and narrow windows, Home joins the other tabs at the bottom, and the menu under the header stays on one row.",
+  "Choose 44.1, 48 or 96 kHz when you export an EQ from Quick AutoEQ, Advanced Tuning or shootout results. The filters are fitted again for that rate. 48 kHz is still the default.",
+  "The EQ Fitter Benchmark adds a 5-band ranking, ranks Squig Live and MEOW with every other fitter, and explains what MEOW is.",
   "The headphone catalog benchmark grows from 7,605 to 20,365 measurement–target pairs with measurements from PEQdB Studio. Search it by headphone, IEM or source.",
+  "Every sound wheel now has even colors and a light middle.",
+  "Link previews show the new mountains and the gold accent.",
+] as const;
+
+const update282Changes = [
   "Research rankings load faster when filters share the same votes. Scores, ties and uncertainty ranges use the same rules as before.",
 ] as const;
 
@@ -860,7 +878,8 @@ const update278Changes = [
 ] as const;
 
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 282, date: "2026-12-22", title: "Faster research rankings", changes: candidateChanges },
+  { update: 283, date: "2026-12-22", title: "New mountains, PEQdB fits and a rebuilt Guided Personal EQ", changes: candidateChanges },
+  { update: 282, date: "2026-12-22", title: "Faster research rankings", changes: update282Changes, github: { commit: "9525eee40255706e3a74204c8a0428837c0eb9e8", releaseTag: "update282" } },
   { update: 281, date: "2026-12-22", title: "Direct Studio measurements and music artwork", changes: update281Changes, github: { commit: "ed36fc44135d3201d0666a9f808e1ab8036d74f2", releaseTag: "update281" } },
   { update: 280, date: "2026-12-20", title: "Blind voting and faster EQ comparisons", changes: update280Changes, github: { commit: "7e872f39d560379c4ccd0e98c474e511a3541e30", releaseTag: "update280" } },
   { update: 279, date: "2026-12-20", title: "Compare EQs playback and 30-band tuning", changes: update279Changes, github: { commit: "13a6c29759e8d4460e685472f172b62dac6c52ae", releaseTag: "update279" } },

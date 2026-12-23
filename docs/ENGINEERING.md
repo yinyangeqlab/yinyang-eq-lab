@@ -6,7 +6,7 @@ Read [AGENTS.md](../AGENTS.md) for permanent project constraints and [LIVE_STATE
 
 1. Define the observable outcome, affected workflows, and data, consent, audio or protocol impact.
 2. Read the handoff, fetch the lab origin, and inspect status and divergence. Record the actual HEAD and unrelated changes. Report a failed fetch rather than claiming current remote state.
-3. Use an assigned worktree from the current development branch on scrubbed public history. Preserve the canonical drafts, parent mirror, sealed releases and hooks. Never reset, clean, stash or rebase someone else's work for convenience.
+3. Use an assigned worktree from the current development branch on the public `main` history. Preserve existing drafts, recorded releases and hooks. Never reset, clean, stash or rebase someone else's work for convenience.
 4. Choose checks from `scripts/verification-registry.json`; name any missing evidence before implementation. Make a focused change, with regression coverage for plausible failures. Avoid mixing a feature with broad formatting, dependency replacement or a protocol redesign.
 5. Verify with the pinned environment. Review the actual diff and reconcile each independent finding as accepted, rejected with evidence, narrowed or deferred. Rerun affected checks after a fix.
 6. Finish with changed behavior, exact-source results, gaps and next actions. Commit, publication, merge and deployment each require their own existing authorization. A successful test or source-manifest refresh grants none of them.
@@ -56,7 +56,7 @@ Each run creates a unique ignored `artifacts/verification/` directory with a JSO
 | Audio/protocol/ranking | Relevant engine/Worker suites, numeric/behavioral invariants, explicit hardware/methodology limitations |
 | Gate/API/consent | Actual gate and route contracts, denial/opt-out/erasure cases, synthetic storage tests |
 | Release candidate | App + infra typechecks/lint, own pinned build/full package, exact-source and asset alignment, authorized browser review, resource plan and recovery decision |
-| Publication | Reviewed staged scanner, exact lab author/committer, actual lab connection, scrubbed ancestry, separate approval |
+| Publication | Reviewed staged scanner, verified commit identity, history based on public `main`, separate approval |
 
 Run app types with `node node_modules/typescript/bin/tsc --project site/tsconfig.json --noEmit` and lint with `npm run lint`. The separate infra project uses its own lock and `npm run check`. These are not silently claimed by the regression runner. Optional browser fixture branches within individual tests remain optional; read their output and record the gap.
 
@@ -68,11 +68,7 @@ Use the [release versioning skill](skills/yinyangeq-release-versioning/SKILL.md)
 
 `docs/rebuild-manifest.json` describes **candidate source inputs**, independently of production. After reviewing an intentional source change, run `npm run source:refresh`, then `node scripts/check-live-source.mjs --source-only`. Refreshing hashes is bookkeeping, not regression or deployment verification. The checker also rejects unlisted/deleted nonignored source files. Recovery bundles bind the exact manifest hash; existing bundles must be verified in their matching source checkout, never relabeled to match this candidate. Old manifests and handoffs remain under `docs/history/foundation-20261031`; their commands are historical. Full owner snapshot verification must run in the owner root with its original private paths.
 
-Keep project guidance in these references and the versioning skill, with deterministic checks in scripts. Do not install skills, copy local `.claude` sessions/worktrees or add ignored `.agents` symlinks as part of routine implementation.
-
-## Identity guard follow-up
-
-The permanent policy requires the exact lab author **and** committer, plus the actual lab connection for publication. Current local guards are preserved. A separate guard-hardening task should test exact identity matching and rejection of personal/global fallback, alternate lab addresses and unauthorized co-authors before changing those hooks; this foundation does not claim the existing hooks enforce every part of the policy.
+Keep project guidance in these references and the versioning skill, with deterministic checks in scripts.
 
 ## Manifest approval and snapshot drift
 

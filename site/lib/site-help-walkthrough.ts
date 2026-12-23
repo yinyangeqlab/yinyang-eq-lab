@@ -1,7 +1,7 @@
 import type { HelpTopic } from "./site-help-guide";
 
 export type HelpPanel = "tuning-sound" | "tuning-graph" | "tuning-tone" | "tuning-save" | "tuning-music" | "tuning-export"
-  | "personal-setup" | "personal-headphones" | "personal-options" | "personal-advanced" | "saved-setups" | "data-retention" | "data-nickname" | "data-activity";
+  | "data-retention" | "data-nickname" | "data-activity";
 
 export type HelpStep = {
   text: string;
@@ -13,17 +13,15 @@ export type HelpStep = {
   action?: "lower-bass";
 };
 
-const setup = ["personal-setup"] as const;
-const headphonePanels = ["personal-setup", "personal-headphones"] as const;
-const poolPanels = ["personal-setup", "personal-options"] as const;
-const advanced = ["personal-setup", "personal-options", "personal-advanced"] as const;
 const sound = ["tuning-sound"] as const;
 const soundTab = "[data-tab='sound']";
 const musicTab = "[data-tab='music']";
 const trackLoudness = "select[aria-label='Track loudness target']";
-const musicSource = "select[data-music-control='source']";
-const targetPool = ".target-pool-modes";
-const startButton = ".starter-start-button";
+const musicSource = "select[aria-label='Music source']";
+const startButton = "[data-setup='start']";
+// Setup is a sheet over the page, so a tour points at the button that opens it and never opens it itself.
+const changeSetup = "[data-setup='change']";
+const duringRun = "During a run, use Change setup under Settings to reach this.";
 const reviewChoices = "main.my-data a[href='/participation?review=1&return_to=/my-data']";
 const submissionSearch = "#data-submissions input[type='search']";
 const submissions = "#data-submissions > h2";
@@ -33,53 +31,52 @@ const eqMaker = ".pt-finalize-button";
 
 const tours: Partial<Record<string, readonly HelpStep[]>> = {
   start: [
-    { text: "Choose the headphones you’re wearing. Pick a saved measurement or browse for your model.", target: ".measurement-picker", open: headphonePanels },
-    { text: "Pick a music source. Use a Listening Pool track or music from your device.", target: musicSource, open: setup },
-    { text: "Choose which targets to compare. Quick starter uses a smaller pool when available.", target: targetPool, open: poolPanels },
-    { text: "Choose how many comparisons to hear before pausing to review your progress.", target: ".entry-budget select", open: poolPanels },
-    { text: "Choose Start personal tournament when you’re ready. If it’s disabled, read the message below it.", target: startButton, manual: true, ifMissing: ".personal-session-bar > button", prerequisite: "The Start button appears on the setup screen. If a session is already open, use its session controls." },
+    { text: "Choose the headphones you’re wearing. Pick a saved measurement or browse for your model.", target: "[data-setup='headphones']" },
+    { text: "Pick a music source. Use library songs or music from your device.", target: musicSource, ifMissing: ".yy-song", prerequisite: "During a run, select the song beside Play to change the music." },
+    { text: "Choose which sounds to compare. Quick starter uses a smaller pool when available.", target: "[data-setup='sounds']", ifMissing: changeSetup, prerequisite: duringRun },
+    { text: "Choose how many comparisons to hear before pausing to review your progress.", target: "select[aria-label='Comparisons per Session']", prerequisite: "This is on the start screen, before a run begins." },
+    { text: "Select Start when you’re ready. If it’s disabled, read the message beside it.", target: startButton, manual: true, ifMissing: ".yy-panel-part", prerequisite: "Start appears before a run begins. If a run is already open, use its session controls." },
   ],
   headphones: [
-    { text: "Choose In-Ear or Over-Ear, then find the model you’re wearing.", target: ".measurement-picker", open: headphonePanels },
-    { text: "If your model is missing, browse the database or use the upload option for your own measurement.", target: ".measurement-picker", open: headphonePanels },
+    { text: "Select your headphones here, then choose In-Ear or Over-Ear and find the model you’re wearing.", target: "[data-setup='headphones']" },
+    { text: "If your model is missing, browse the database or use the upload option for your own measurement. Both are in the same sheet.", target: "[data-setup='headphones']" },
   ],
   pool: [
-    { text: "Open Targets to compare. Choose the full pool, Quick starter, or your own pool.", target: targetPool, open: poolPanels },
-    { text: "If you chose your own pool, use Find a target to look up curves and select the ones you want.", target: "input[aria-label='Find a target by name']", open: poolPanels, ifMissing: targetPool, prerequisite: "Select Choose my own pool to reveal the search field." },
+    { text: "Open Sounds to Compare. Choose the full pool, Quick starter, or your own pool.", target: "[data-setup='sounds']", ifMissing: changeSetup, prerequisite: duringRun },
+    { text: "If you choose your own pool, use Find a target there to look up curves and select the ones you want.", target: "[data-setup='sounds']", ifMissing: changeSetup, prerequisite: duringRun },
   ],
   "personal-music": [
-    { text: "Choose a library option, My Playlist, or Music from my device.", target: musicSource, open: setup, ifMissing: ".song-actions button[aria-controls]" },
-    { text: "For music from your device, start the run and select a stereo file from the player. Pick the local file again after reloading.", target: ".song-actions button[aria-controls]", ifMissing: startButton, prerequisite: "Start a run to use the player’s file chooser." },
+    { text: "Choose a library option, My playlist or My music.", target: musicSource, ifMissing: ".yy-song", prerequisite: "During a run, select the song beside Play, then use Music from." },
+    { text: "For music from your device, start the run and add a stereo file from the song beside Play. Pick the local file again after reloading.", target: ".yy-song", ifMissing: startButton, prerequisite: "Start a run to use the player’s file chooser." },
   ],
   normalization: [
-    { text: "On the setup screen, open Tournament options, then Playback settings. During a run, use Show test options.", target: "#tournament-entry .entry-playback-settings > summary, .personal-shootout .shootout-setup-toggle", open: advanced },
-    { text: "Under Track loudness target, choose −14, −16, or −18 LUFS. Choose Normalization off to keep the track’s original playback level before EQ.", target: trackLoudness, open: advanced },
+    { text: "Loudness is on the start screen. During a run, its current level is under Settings.", target: trackLoudness, ifMissing: "#listen-settings", prerequisite: duringRun },
+    { text: "Choose −14, −16, or −18 LUFS. Choose Off to keep the track’s original playback level before EQ.", target: trackLoudness, ifMissing: changeSetup, prerequisite: duringRun },
   ],
   "personal-channels": [
-    { text: "Open Playback settings in Tournament options, or Show test options during a run to find the listening settings.", target: "#tournament-entry .entry-playback-settings > summary, .personal-shootout .shootout-setup-toggle", open: advanced },
-    { text: "Use Auto for paired measurements, Uploaded for your own two-channel preset, or Off to turn correction off.", target: "select[aria-label='Personal channel matching']", open: advanced },
+    { text: "Left/right matching is on the start screen. During a run, its current choice is under Settings.", target: "select[aria-label='Personal channel matching']", ifMissing: "#listen-settings", prerequisite: duringRun },
+    { text: "Use Auto for paired measurements, Uploaded for your own two-channel preset, or Off to turn correction off.", target: "select[aria-label='Personal channel matching']", ifMissing: changeSetup, prerequisite: duringRun },
   ],
   vote: [
-    { text: "Play Sample A. For a matched passage, note where you started in the track.", target: "[aria-label='Play Sample A']", ifMissing: startButton, prerequisite: "Start a tournament and load music to see the sample controls." },
-    { text: "Play Sample B. When matched listening is on, play at least five seconds of the same passage on both sides.", target: "[aria-label='Play Sample B']", ifMissing: startButton, prerequisite: "The B sample appears during an active comparison." },
-    { text: "Read the status below the samples. When the choices unlock, make your selection.", target: ".personal-shootout .shootout-ballot", manual: true, ifMissing: startButton, prerequisite: "The preference controls appear during a comparison." },
+    { text: "Play A. For a matched passage, note where you started in the track.", target: ".yy-tile[data-tone='a']", ifMissing: startButton, prerequisite: "Start a tournament and load music to see the two sounds." },
+    { text: "Play B. When Same Passage on Both is on, play at least five seconds of the same passage on both sides.", target: ".yy-tile[data-tone='b']", ifMissing: startButton, prerequisite: "Sound B appears during an active comparison." },
+    { text: "Read the line under the choices. When they unlock, make your selection.", target: "[data-ballot]", manual: true, ifMissing: startButton, prerequisite: "The preference controls appear during a comparison." },
   ],
   listen: [
-    { text: "Play A and B to hear the same song with each sound. If playback is silent, make sure a track is loaded.", target: ".personal-ab", ifMissing: startButton, prerequisite: "Start a tournament and load a track to see both samples." },
-    { text: "Choose Unsure / Tie when neither sounds better. Use Skip comparison if you can’t judge this pair.", target: ".personal-shootout .shootout-ballot", manual: true, prerequisite: "The choices appear during a comparison." },
+    { text: "Play A and B to hear the same song with each sound. If playback is silent, make sure a track is loaded.", target: ".yy-tile[data-tone='a']", ifMissing: startButton, prerequisite: "Start a tournament and load a track to see both sounds." },
+    { text: "Choose Tie when neither sounds better. Use Skip this pair if you can’t judge it.", target: "[data-ballot]", manual: true, ifMissing: startButton, prerequisite: "The choices appear during a comparison." },
   ],
   finalists: [
-    { text: "Open your results and review the message above your ranking. It explains what’s needed for a finalist check.", target: ".personal-finalist-readiness", ifMissing: ".personal-session-bar > button", prerequisite: "Pause and see your results to check readiness." },
-    { text: "When the check is ready, choose Check top … on different music. A different recording of the same song may count as the same reference.", target: ".personal-results", manual: true },
+    { text: "Open your results and review the message above your ranking. It explains what’s needed for a finalist check.", target: ".personal-results", manual: true, ifMissing: "[data-help='results']", prerequisite: "Pause and see your results to check readiness." },
+    { text: "When the check is ready, choose Check top … on other music. A different recording of the same song may count as the same reference.", target: ".personal-results", manual: true, ifMissing: "[data-help='results']", prerequisite: "Pause and see your results first." },
   ],
   "personal-results": [
-    { text: "Use Pause & see results in an active session to open your personal ranking.", target: ".personal-session-bar > button", ifMissing: ".personal-results > .personal-result-toolbar", prerequisite: "Start a run to see the session controls." },
-    { text: "In your results, open View finalist target curves to see the curves after listening.", target: ".personal-result-curves > summary", prerequisite: "Pause and open your results to see this panel." },
+    { text: "Use Pause and see results during a run to open your personal ranking.", target: "[data-help='results']", ifMissing: ".personal-results", prerequisite: "Start a run to see the session controls." },
+    { text: "In your results, Fine-tune beside a sound opens it in Advanced Tuning, where you can see its curve.", target: ".personal-results", manual: true, ifMissing: "[data-help='results']", prerequisite: "Pause and open your results first." },
   ],
   resume: [
-    { text: "Open Saved setups & local data to review runs stored on this browser.", target: ".personal-saved-setups > summary", open: ["saved-setups"] },
-    { text: "Choose the same headphones, target pool and playback settings you used before. That setup restores its saved progress.", target: ".measurement-picker", open: headphonePanels },
-    { text: "Use Resume Listening or Return to listening when your saved run appears.", target: ".personal-resume, .personal-results .personal-result-toolbar > button", ifMissing: ".personal-session-bar", prerequisite: "Choose the original setup first. The resume control appears when the matching run is paused." },
+    { text: "Saved runs lists every run stored in this browser, with Export and Delete.", target: "[data-setup='runs']", ifMissing: changeSetup, prerequisite: duringRun },
+    { text: "Choose the same headphones, sounds, loudness and left/right matching you used before. The matching run opens where you left it.", target: "[data-setup='headphones']" },
   ],
   "eq-support": [
     { text: "Open Headphones to choose the sound you’ll work with.", target: soundTab },
@@ -110,7 +107,7 @@ const tours: Partial<Record<string, readonly HelpStep[]>> = {
     { text: "Use Undo to reverse an edit. Return to Your adjustments if listening to a saved snapshot has paused editing.", target: ".pt-editor-actions" },
   ],
   snapshots: [
-    { text: "Open Save & export. Under Snapshots, use an empty slot to keep a copy of your current edits.", target: ".pt-snapshot-save", open: ["tuning-export"], ifMissing: "[aria-label='Tuning snapshots']", prerequisite: "Choose a starting sound to see its slots. If all are full, review the existing snapshots." },
+    { text: "Open Save & Export. Under Snapshots, use an empty slot to keep a copy of your current edits.", target: ".pt-snapshot-save", open: ["tuning-export"], ifMissing: "[aria-label='Tuning snapshots']", prerequisite: "Choose a starting sound to see its slots. If all are full, review the existing snapshots." },
     { text: "Choose a saved slot to compare it. Return to Your adjustments when you want to edit again.", target: "[aria-label='Tuning snapshots']", open: ["tuning-export"], ifMissing: soundTab },
   ],
   "tuning-compare": [
@@ -131,7 +128,7 @@ const tours: Partial<Record<string, readonly HelpStep[]>> = {
   ],
   "tuning-channels": [
     { text: "Use a headphone measurement with Left and Right responses or a supported two-channel preset.", target: ".sound-headphones .measurement-picker", open: sound, ifMissing: soundTab },
-    { text: "Open Save & export to find Channel match. It becomes available when a supported match is loaded.", target: "input[aria-label='Enable channel match']", open: ["tuning-export"], prerequisite: "Choose a paired measurement or a supported match preset first." },
+    { text: "Open Save & Export to find Channel match. It becomes available when a supported match is loaded.", target: "input[aria-label='Enable channel match']", open: ["tuning-export"], prerequisite: "Choose a paired measurement or a supported match preset first." },
     { text: "Open the Channel match section to find its parametric TXT and stereo WAV downloads.", target: "#tuning-channel-match", open: ["tuning-export"], prerequisite: "A channel match is needed before downloads are available." },
   ],
   "tuning-loop": [
@@ -141,15 +138,15 @@ const tours: Partial<Record<string, readonly HelpStep[]>> = {
   ],
   "make-eq": [
     { text: "Use Target mode and choose a headphone measurement to fit the EQ for your headphones.", target: ".sound-headphones .measurement-picker", open: sound, ifMissing: ".sound-mode", prerequisite: "Choose Target mode to see the measurement picker." },
-    { text: "Open Save & export and choose Generate My EQ once your sound and measurement are ready.", target: eqMaker, open: ["tuning-export"], manual: true, ifMissing: soundTab, prerequisite: "Choose a target and a measurement first." },
+    { text: "Open Save & Export and choose Generate My EQ once your sound and measurement are ready.", target: eqMaker, open: ["tuning-export"], manual: true, ifMissing: soundTab, prerequisite: "Choose a target and a measurement first." },
     { text: "In EQ results, choose a fitting to listen to, save, or download for a compatible app.", target: "#tuning-eq-results", open: ["tuning-export"], ifMissing: eqMaker, prerequisite: "Generate EQ first to see the results." },
   ],
   "curve-export": [
     { text: "Use Target mode to download the starting or edited response curve.", target: ".sound-mode", open: sound },
-    { text: "Open Save & export. For the starting response choose Download original target. For your edited response choose Download preference target, then CSV or TXT.", target: ".pt-export-downloads", open: ["tuning-export"], ifMissing: soundTab, prerequisite: "Choose Target mode and wait for the target curve to load." },
+    { text: "Open Save & Export. For the starting response choose Download original target. For your edited response choose Download preference target, then CSV or TXT.", target: ".pt-export-downloads", open: ["tuning-export"], ifMissing: soundTab, prerequisite: "Choose Target mode and wait for the target curve to load." },
   ],
   sharing: [
-    { text: "Review the settings under Data choices to see what this browser’s current account shares.", target: "#data-sharing > h2", ifMissing: reviewChoices, prerequisite: "The saved choices appear when linked data is available." },
+    { text: "Review the settings under Data Choices to see what this browser’s current account shares.", target: "#data-sharing > h2", ifMissing: reviewChoices, prerequisite: "The saved choices appear when linked data is available." },
     { text: "Choose Review data choices to review or change future sharing. Saving your choices is a separate step on that page.", target: reviewChoices },
   ],
   submissions: [
@@ -165,7 +162,7 @@ const tours: Partial<Record<string, readonly HelpStep[]>> = {
     { text: "Choose Delete linked data and sign out… only if you want to remove linked contributions and local saved data and end access for this sign-in.", target: "#data-submissions > .data-danger", manual: true, prerequisite: "This action appears when linked data management is available." },
   ],
   "personal-privacy": [
-    { text: "In My data, review the Personal research sharing choice. Personal Tournament progress is saved in this browser.", target: "#data-sharing > h2", ifMissing: reviewChoices },
+    { text: "In My Data, review the Personal research sharing choice. Personal Tournament progress is saved in this browser.", target: "#data-sharing > h2", ifMissing: reviewChoices },
     { text: "Use Review data choices to manage future research sharing. Personal choices are separate from blind test rankings.", target: reviewChoices },
   ],
   "browser-id": [
@@ -173,7 +170,7 @@ const tours: Partial<Record<string, readonly HelpStep[]>> = {
     { text: "Use the copy button there when an ID is available. For older records, review the ownership instructions in that section.", target: "#data-browser-id", manual: true },
   ],
   sync: [
-    { text: "Review Sync & devices to see the account’s available options.", target: "main.profile-page h1" },
+    { text: "Review Sync & Devices to see the account’s available options.", target: "main.profile-page h1" },
     { text: "Review the copies and approved devices before choosing what to keep. Select music files again on each device." },
   ],
   retention: [
@@ -197,11 +194,6 @@ const panelControls: Record<HelpPanel, { selector: string; disclosure?: true }> 
   "tuning-save": { selector: ".pt-shell [data-tab='export'][aria-pressed='false']" },
   "tuning-music": { selector: ".pt-shell [data-tab='music'][aria-pressed='false']" },
   "tuning-export": { selector: ".pt-shell [data-tab='export'][aria-pressed='false']" },
-  "personal-setup": { selector: ".personal-shootout .shootout-setup-toggle[aria-controls='personal-setup-panel'][aria-expanded='false']" },
-  "personal-headphones": { selector: "#tournament-entry button[aria-controls='entry-device-picker'][aria-expanded='false']" },
-  "personal-options": { selector: "#tournament-entry .entry-options", disclosure: true },
-  "personal-advanced": { selector: "#tournament-entry .entry-playback-settings", disclosure: true },
-  "saved-setups": { selector: ".personal-shootout .starter-more", disclosure: true },
   "data-retention": { selector: "main.my-data details#data-retention", disclosure: true },
   "data-nickname": { selector: "main.my-data details#data-account-tools", disclosure: true },
   "data-activity": { selector: "main.my-data #data-activity > details", disclosure: true },

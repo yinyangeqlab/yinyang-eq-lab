@@ -34,7 +34,7 @@ const parts=load('site/components/listen/listen-parts.tsx',{'lucide-react':{Chec
 const invite=renderToStaticMarkup(React.createElement(parts.CommunityInvite));
 assert.ok(invite.includes('href="/community-preferences"')&&invite.includes('Try ten blind checks on your own headphones'),invite);
 const blind=readFileSync('site/components/listen/blind-open-listen.tsx','utf8'),personal=readFileSync('site/components/listen/personal-listen.tsx','utf8');
-assert.ok(/<StageNote title="Your results"[\s\S]{0,700}<CommunityInvite\/>/.test(blind),'Blind results show the invite');
+assert.ok(/<StageNote title="Your Results"[\s\S]{0,700}<CommunityInvite\/>/.test(blind),'Blind results show the invite');
 assert.ok(personal.includes('{!sampleRun && tested.length > 0 && <CommunityInvite/>}'),'Personal results show the invite, but not on sample results');
 
 // The Community page.

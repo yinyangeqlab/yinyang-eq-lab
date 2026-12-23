@@ -75,6 +75,7 @@ function EqResultsPlot({ plots, active, levelMatched, alignment }: { plots: Plot
     rows,
     rms: fit.rms,
     color: curveColors[index % curveColors.length],
+    line: candidateKey(fit) === candidateKey(active) ? undefined : index % 4,
     label: fitterLabel(fit) + (fit.reducedBoost ? " · reduced boost" : fit.fallbackReason ? " · fallback" : ""),
   }));
   const activeKey = candidateKey(active);
@@ -135,7 +136,7 @@ function EqResultsPlot({ plots, active, levelMatched, alignment }: { plots: Plot
         <text x={right} y="244" textAnchor="end">Hz</text>
         <text x={left - 7} y="11" textAnchor="end">dB</text>
         {!deviation && <path d={path(base, row => row.raw)} fill="none" stroke={rawColor} strokeWidth="1.6"/>}
-        {drawn.map(row => <path key={row.id} data-eq-curve={row.id} d={path(row.rows, levels)} fill="none"
+        {drawn.map(row => <path key={row.id} data-eq-curve={row.id} data-line={row.line} d={path(row.rows, levels)} fill="none"
           stroke={row.color} opacity={row.id === activeKey ? 1 : .88} strokeWidth={row.id === activeKey ? 2.8 : 1.7} strokeLinejoin="round">
           <title>{row.label} · {row.rms.toFixed(2)} dB average deviation from target</title>
         </path>)}
@@ -153,7 +154,7 @@ function EqResultsPlot({ plots, active, levelMatched, alignment }: { plots: Plot
             else keys.delete(row.id);
             setSelection(keys);
           }}/>
-          <span className="eq-curve-swatch" style={{ backgroundColor: row.color }} aria-hidden="true"/>
+          <span className="eq-curve-swatch" data-line={row.line} style={{ backgroundColor: row.color }} aria-hidden="true"/>
           <span>{row.label}<small>{row.rms.toFixed(2)} dB from target</small></span>
         </label>)}
       </div>
@@ -384,7 +385,7 @@ export default function EqCandidateResults({ variants: generatedVariants, raw, t
      onClose={() => setComparison(null)}
      onChoose={fit => { setSelected(candidateKey(fit)); setComparison(null); }}
    />}
-   <h3 className="eq-results-heading">Choose a fit</h3>
+   <h3 className="eq-results-heading">Choose a Fit</h3>
    {choiceRows.length ? fitTable(choiceRows, "Recommended fits") : <p className="eq-results-caveat">No generated fit uses {limits.mainBands} filters or fewer.</p>}
    {hiddenFits > 0 ? showAllFits
      : <p className="eq-results-caveat">{qudelixFit ? "Best fit follows your limits. Qudelix rows always use the device's full filter count." : "No generated fit works on the Qudelix 5K Plus."}</p>}

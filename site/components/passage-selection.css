@@ -1,8 +1,8 @@
 /* Comparison-passage selection on the waveform: region, move grip, edge handles and the time chip.
    New class names (wf-*) replace two older designs; roles and keyboard behavior are unchanged. */
-.wf-passage{position:absolute;top:2px;bottom:2px;pointer-events:none;border-radius:7px;background:linear-gradient(180deg,rgba(120,240,190,.17),rgba(100,225,205,.07));box-shadow:inset 0 0 0 1px rgba(150,245,215,.5),0 0 16px rgba(100,225,205,.14);overflow:visible;transition:background .14s ease,box-shadow .14s ease}
+.wf-passage{position:absolute;top:2px;bottom:2px;pointer-events:none;border-radius:7px;background:linear-gradient(180deg,rgba(248,207,120,.17),rgba(235,195,108,.07));box-shadow:inset 0 0 0 1px rgba(254,218,143,.5),0 0 16px rgba(235,195,108,.14);overflow:visible;transition:background .14s ease,box-shadow .14s ease}
 .wf-passage.is-editable{pointer-events:auto}
-.wf-passage.is-active,.wf-passage:hover{background:linear-gradient(180deg,rgba(130,245,200,.24),rgba(100,225,205,.1));box-shadow:inset 0 0 0 1px rgba(170,250,225,.85),0 0 20px rgba(100,225,205,.28)}
+.wf-passage.is-active,.wf-passage:hover{background:linear-gradient(180deg,rgba(254,213,126,.24),rgba(235,195,108,.1));box-shadow:inset 0 0 0 1px rgba(255,228,172,.85),0 0 20px rgba(235,195,108,.28)}
 
 /* Move: the whole region is draggable; a clear pill shows where to grab. */
 .wf-move{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:inherit;background:transparent;color:var(--workbench-teal-ink);cursor:grab;touch-action:none;box-shadow:none}
@@ -17,7 +17,7 @@
 /* Grip rides the upper part of the selection and the edge knobs the lower part, so they never overlap on short passages. */
 .wf-move:disabled{cursor:default;pointer-events:none}
 .wf-move:focus-visible{outline:2px solid var(--workbench-teal-ink);outline-offset:-3px}
-.wf-grip{position:absolute;left:50%;top:36%;display:grid;place-items:center;width:34px;height:20px;transform:translate(-50%,-50%);border-radius:999px;background:light-dark(color-mix(in srgb, var(--workbench-surface) 90%, transparent), rgba(7,22,22,.9));border:1px solid light-dark(color-mix(in srgb, var(--workbench-teal-edge) 70%, transparent), rgba(160,248,222,.7));box-shadow:0 3px 10px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08);pointer-events:none;transition:transform .12s ease,border-color .12s ease}
+.wf-grip{position:absolute;left:50%;top:36%;display:grid;place-items:center;width:34px;height:20px;transform:translate(-50%,-50%);border-radius:999px;background:light-dark(color-mix(in srgb, var(--workbench-surface) 90%, transparent), rgba(7,22,22,.9));border:1px solid light-dark(color-mix(in srgb, var(--workbench-teal-edge) 70%, transparent), rgba(255,223,159,.7));box-shadow:0 3px 10px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08);pointer-events:none;transition:transform .12s ease,border-color .12s ease}
 .wf-grip svg{width:26px;height:14px}
 .wf-passage.is-fixed .wf-grip{width:30px;height:18px}
 .wf-passage.is-fixed .wf-grip svg{width:22px;height:12px}
@@ -29,9 +29,9 @@
 .wf-edge{position:absolute;top:0;bottom:0;width:24px;min-width:0;height:100%;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;cursor:ew-resize;touch-action:none;z-index:3}
 .wf-edge-start{left:-12px}
 .wf-edge-end{right:-12px}
-.wf-edge::before{content:"";position:absolute;top:0;bottom:0;left:11px;width:2px;border-radius:2px;background:var(--workbench-teal);box-shadow:0 0 6px rgba(120,240,205,.5)}
+.wf-edge::before{content:"";position:absolute;top:0;bottom:0;left:11px;width:2px;border-radius:2px;background:var(--workbench-teal);box-shadow:0 0 6px rgba(249,208,122,.5)}
 .wf-edge-knob{position:absolute;top:66%;left:50%;width:10px;height:24px;transform:translate(-50%,-50%);border-radius:5px;background:light-dark(color-mix(in srgb, var(--workbench-surface) 92%, transparent), rgba(7,22,22,.92));border:1.5px solid var(--workbench-teal-edge);box-shadow:0 2px 8px rgba(0,0,0,.55);pointer-events:none;transition:transform .12s ease,border-color .12s ease}
-.wf-edge-knob::before{content:"";position:absolute;left:50%;top:50%;width:2px;height:2px;margin:-1px 0 0 -1px;border-radius:50%;background:var(--workbench-teal);box-shadow:0 -5px 0 #c9fbe9,0 5px 0 #c9fbe9}
+.wf-edge-knob::before{content:"";position:absolute;left:50%;top:50%;width:2px;height:2px;margin:-1px 0 0 -1px;border-radius:50%;background:var(--workbench-teal);box-shadow:0 -5px 0 #ffecc5,0 5px 0 #ffecc5}
 .wf-passage.is-fixed .wf-edge-knob{display:none}
 .wf-edge:hover .wf-edge-knob,.wf-edge:focus-visible .wf-edge-knob{transform:translate(-50%,-50%) scale(1.1);border-color:var(--workbench-teal-ink)}
 .wf-edge:disabled{cursor:default;pointer-events:none}
@@ -39,26 +39,26 @@
 .wf-edge:focus-visible{outline:2px solid var(--workbench-teal-ink);outline-offset:1px}
 
 /* Time chip: attached to the selection, shown while hovering, focusing or dragging. */
-.wf-time{position:absolute;bottom:6px;z-index:4;display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;background:light-dark(color-mix(in srgb, var(--workbench-surface) 94%, transparent), rgba(6,17,19,.94));border:1px solid light-dark(color-mix(in srgb, var(--workbench-teal-edge) 55%, transparent), rgba(160,248,222,.55));box-shadow:0 5px 16px rgba(0,0,0,.6);color:var(--workbench-teal-ink);font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:.01em;white-space:nowrap;opacity:0;transform:translateY(3px);transition:opacity .14s ease,transform .14s ease;pointer-events:none}
+.wf-time{position:absolute;bottom:6px;z-index:4;display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;background:light-dark(color-mix(in srgb, var(--workbench-surface) 94%, transparent), rgba(6,17,19,.94));border:1px solid light-dark(color-mix(in srgb, var(--workbench-teal-edge) 55%, transparent), rgba(255,223,159,.55));box-shadow:0 5px 16px rgba(0,0,0,.6);color:var(--workbench-teal-ink);font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:.01em;white-space:nowrap;opacity:0;transform:translateY(3px);transition:opacity .14s ease,transform .14s ease;pointer-events:none}
 .wf-time[data-align=center]{left:50%;margin-left:0;translate:-50% 0}
 .wf-time[data-align=start]{left:0}
 .wf-time[data-align=end]{right:0}
 .wf-time b{font-weight:700}
 .wf-time i{font-style:normal;color:var(--workbench-teal)}
-.wf-time em{font-style:normal;padding-left:8px;border-left:1px solid light-dark(color-mix(in srgb, var(--workbench-teal-edge) 30%, transparent), rgba(160,248,222,.3));color:var(--workbench-teal)}
+.wf-time em{font-style:normal;padding-left:8px;border-left:1px solid light-dark(color-mix(in srgb, var(--workbench-teal-edge) 30%, transparent), rgba(255,223,159,.3));color:var(--workbench-teal)}
 .wf-passage:hover .wf-time,.wf-passage:focus-within .wf-time,.wf-passage.is-active .wf-time{opacity:1;transform:none}
 @media(max-width:600px){.wf-time{font-size:11px;padding:4px 9px}.wf-grip{width:42px;height:24px}}
 @media(pointer:coarse){.wf-edge{width:28px}.wf-edge-start{left:-14px}.wf-edge-end{right:-14px}.wf-edge::before{left:12.5px}}
 
 /* Clear flat grips: separate move and resize bands even on a short selection. */
-.wf-passage{border-radius:3px;background:rgba(99,226,196,.1);box-shadow:inset 0 0 0 1px #9ef1dba6;transition:background .12s ease}
-.wf-passage.is-active,.wf-passage:hover{background:rgba(99,226,196,.16);box-shadow:inset 0 0 0 1px #b1ffe8}
+.wf-passage{border-radius:3px;background:rgba(235,194,108,.1);box-shadow:inset 0 0 0 1px #f9da97a6;transition:background .12s ease}
+.wf-passage.is-active,.wf-passage:hover{background:rgba(235,194,108,.16);box-shadow:inset 0 0 0 1px #ffeabf}
 .wf-grip,.wf-passage.is-fixed .wf-grip{width:30px;height:20px;border-radius:5px;background:var(--workbench-soft);border:1px solid var(--workbench-teal-edge);box-shadow:0 1px 3px #0008}
 .wf-grip svg{width:26px;height:15px}
 .wf-passage:hover .wf-grip,.wf-passage.is-active .wf-grip{transform:translate(-50%,-50%)}
 .wf-edge::before{box-shadow:none;background:var(--workbench-teal)}
 .wf-edge-knob{width:12px;height:24px;border-radius:4px;background:var(--workbench-teal);border:1px solid var(--workbench-teal-edge);box-shadow:0 1px 3px #0009}
-.wf-edge-knob::before{left:4px;top:6px;width:1px;height:10px;margin:0;border-radius:0;background:var(--workbench-selected);box-shadow:3px 0 0 #155047}
+.wf-edge-knob::before{left:4px;top:6px;width:1px;height:10px;margin:0;border-radius:0;background:var(--workbench-selected);box-shadow:3px 0 0 #4d4437}
 .wf-edge-start .wf-edge-knob{transform:translate(-100%,-50%)}
 .wf-edge-end .wf-edge-knob{transform:translate(0,-50%)}
 .wf-edge:hover .wf-edge-knob,.wf-edge:focus-visible .wf-edge-knob{border-color:var(--workbench-teal-ink)}
@@ -90,8 +90,8 @@
 .wf-grip,.wf-passage.is-fixed .wf-grip{display:grid;place-items:center;width:clamp(18px,calc(100% - 4px),32px);height:22px;border:0;border-radius:3px;background:transparent;color:var(--workbench-teal-ink);box-shadow:none;filter:drop-shadow(0 1px 2px #000)}
 .wf-grip svg,.wf-passage.is-fixed .wf-grip svg{display:block;width:calc(100% - 4px);height:14px}
 .wf-edge-knob{width:8px;height:26px;border:1px solid var(--workbench-line-bright);border-radius:2px;background:linear-gradient(90deg,light-dark(color-mix(in srgb, var(--workbench-soft) 90%, transparent), #243638e6),light-dark(color-mix(in srgb, var(--workbench-surface) 90%, transparent), #0b1b1ee6));box-shadow:inset 1px 0 0 #ffffff24,inset -1px 0 0 #0009,0 1px 3px #0009}
-.wf-edge-knob::before{content:"";display:block;position:absolute;inset:4px 2px;width:auto;height:auto;margin:0;border:0;border-radius:0;background:repeating-linear-gradient(0deg,#9bbfb3 0 1px,light-dark(color-mix(in srgb, var(--workbench-page) 53%, transparent), #0008) 1px 2px,transparent 2px 4px);box-shadow:none}
-.wf-edge-knob::after{content:"";position:absolute;left:1px;top:3px;bottom:3px;width:1px;background:#d6f4e52e}
+.wf-edge-knob::before{content:"";display:block;position:absolute;inset:4px 2px;width:auto;height:auto;margin:0;border:0;border-radius:0;background:repeating-linear-gradient(0deg,#bdb5a4 0 1px,light-dark(color-mix(in srgb, var(--workbench-page) 53%, transparent), #0008) 1px 2px,transparent 2px 4px);box-shadow:none}
+.wf-edge-knob::after{content:"";position:absolute;left:1px;top:3px;bottom:3px;width:1px;background:#f2ebdb2e}
 .wf-edge-end .wf-edge-knob::after{left:auto;right:1px}
 
 /* Cached waveform layers; the clock-driven cursor never changes peak geometry. */
@@ -103,5 +103,5 @@
 .track-waveform[data-paper] .waveform-playhead{background:#10181d}
 .track-waveform[data-paper] .waveform-center-guide{background:rgba(16,24,29,.5);box-shadow:none}
 .track-waveform[data-paper] .waveform-seek-guide{background:rgba(16,24,29,.85);box-shadow:none}
-.track-waveform[data-paper] .wf-passage{background:rgba(15,122,102,.12);box-shadow:inset 0 0 0 1px rgba(15,122,102,.7)}
-.track-waveform[data-paper] .wf-passage.is-active,.track-waveform[data-paper] .wf-passage:hover{background:rgba(15,122,102,.18);box-shadow:inset 0 0 0 1px rgba(15,122,102,.95)}
+.track-waveform[data-paper] .wf-passage{background:rgba(137,96,25,.12);box-shadow:inset 0 0 0 1px rgba(137,96,25,.7)}
+.track-waveform[data-paper] .wf-passage.is-active,.track-waveform[data-paper] .wf-passage:hover{background:rgba(137,96,25,.18);box-shadow:inset 0 0 0 1px rgba(137,96,25,.95)}

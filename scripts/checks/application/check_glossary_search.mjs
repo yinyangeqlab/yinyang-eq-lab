@@ -15,7 +15,7 @@ assert.deepEqual(Array.from(glossaryTerms, term => term.title), Array.from(gloss
 assert.equal(new Set(ids("")).size, TERM_COUNT, "blank search shows every term once");
 assert.equal(new Set(Array.from(glossaryTerms, term => term.id)).size, TERM_COUNT, "term ids are unique");
 assert.equal(new Set(Array.from(glossaryTerms, term => term.title.toLowerCase())).size, TERM_COUNT, "term titles are unique");
-// terms-reference.tsx sends these old section links to the EQ fitter benchmark, so no term may use them as its id.
+// terms-reference.tsx sends these old section links to the EQ Fitter Benchmark, so no term may use them as its id.
 for (const term of glossaryTerms) {
   assert.match(term.id, /^[a-z][a-z0-9-]*$/, `${term.id}: id is a plain anchor`);
   assert.ok(!["eq-fitting", "eq-fitting-title", "benchmark", "frequency-ranges", "peqdb-optimizer", "listening-preference"].includes(term.id), `${term.id}: id would redirect to the benchmark`);
@@ -28,7 +28,7 @@ assert.ok(ids("bell").includes("peaking-filter") && ids("Q factor").includes("q"
 assert.ok(ids("5128").includes("coupler-711") && ids("Room EQ Wizard").includes("rew"), "measurement aliases are searchable");
 assert.ok(ids("Fletcher Munson").includes("equal-loudness") && ids("FLAC").includes("lossless"), "common names find their terms");
 assert.ok(ids("Rapid").includes("ranked-rapid") && ids("Bradley Terry").includes("leaderboard"), "site modes and ranking terms are searchable");
-assert.ok(ids("recovery code").includes("sync-id") && ids("link another browser").includes("linking-code"), "Sync terms match the Sync & devices wording");
+assert.ok(ids("recovery code").includes("sync-id") && ids("link another browser").includes("linking-code"), "Sync terms match the Sync & Devices wording");
 assert.ok(ids("volume").includes("lufs"), "a plain word finds an abbreviation");
 assert.ok(ids("variable bitrate").includes("bitrate"), "full acronym expansions are searchable");
 assert.ok(ids("48 kHz").includes("sample-rate"), "a sample-rate example finds its definition");

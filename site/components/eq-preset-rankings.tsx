@@ -4,7 +4,7 @@ import EqPresetReactions from "@/components/eq-preset-reactions";
 export default function EqPresetRankings({ device, models = publishedEqModels }: { device: RankingDevice; models?: readonly PublishedEqModel[] }) {
   const groups = eqRankingsForDevice(models, device);
   return <section className="eq-preset-rankings" aria-labelledby="eq-preset-rankings-title">
-    <h2 id="eq-preset-rankings-title" className="research-section-title">EQ preset rankings</h2>
+    <h2 id="eq-preset-rankings-title" className="research-section-title">EQ Preset Rankings</h2>
     <p>Presets are ranked within their headphone or IEM model using level-matched blind comparisons.</p>
     {groups.length ? groups.map(({ model, ranked, awaiting, needsConnection }) => <section className="eq-model-ranking" key={model.id} aria-labelledby={`eq-model-${model.id}`}>
       <h3 id={`eq-model-${model.id}`}>{model.name}</h3>

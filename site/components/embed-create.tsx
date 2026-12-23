@@ -37,7 +37,7 @@ export default function EmbedCreate() {
       const response = await fetch("/api/embed-shootouts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, targetIds: picked }) });
       const body = await response.json().catch(() => ({})) as Created & { error?: string };
       if (!response.ok) { setError(body.error || "The shootout could not be created."); return; }
-      setKeySaved(saveShootout({ id: body.id, key: body.manageKey, title: title.trim() || "Blind shootout", created: Date.now() }));
+      setKeySaved(saveShootout({ id: body.id, key: body.manageKey, title: title.trim() || "Blind Shootout", created: Date.now() }));
       setSaved(readSaved()); setCreated(body);
     } catch { setError("The shootout could not be created. Check your connection."); }
     finally { setBusy(false); }
@@ -51,7 +51,7 @@ export default function EmbedCreate() {
     <main className="em-wrap">{copied === "failed" && <p role="status">Couldn’t copy automatically. Select the link text and copy it yourself.</p>}
       {!created && <>
         <section className="em-card em-hero">
-          <h1>Create a blind shootout</h1>
+          <h1>Create a Blind Shootout</h1>
           <p className="es-lead">Pick two to four headphone targets and get one link. Anyone can open it, listen through loudness-matched A/B comparisons and vote. You see the combined results privately, and you decide whether the lab owner sees them too.</p>
           <ul className="em-points"><li><b>Works in Discord.</b> Paste the link and a preview card appears. It opens the interactive shootout in the browser.</li><li><b>Embeddable.</b> You also get an iframe snippet for sites that allow it.</li><li><b>Anonymous.</b> No accounts, cookies or tracking IDs. Listeners send their choices and the run details explained below.</li></ul>
         </section>
@@ -68,7 +68,7 @@ export default function EmbedCreate() {
         </section>
 
         <section className="em-card" aria-labelledby="em-title">
-          <h2 id="em-title">2. Name it</h2>
+          <h2 id="em-title">2. Name It</h2>
           <label className="em-label" htmlFor="em-title-input">Title shown in the link preview and on the page</label>
           <input id="em-title-input" className="em-input" value={title} maxLength={80} onChange={event => setTitle(event.target.value)} />
           <p className="em-note">The title appears in link previews, so keep it friendly. The targets stay hidden until each listener finishes.</p>
@@ -76,11 +76,11 @@ export default function EmbedCreate() {
           {error && targets?.length ? <p className="es-error" role="alert">{error}</p> : null}
         </section>
 
-        <section className="em-card"><h2>What happens to the data</h2>
+        <section className="em-card"><h2>What Happens to the Data</h2>
           <ul className="em-points"><li>Listeners send their A/B picks, an optional listening-setup answer and whether they peeked at curves. Time is kept to the hour. No IP address, cookie or account is stored.</li><li>You get a private results link. Whoever has it can see the results, so keep it to yourself.</li><li>Results are private by default. On your results page you can choose to share the anonymous data with the lab owner, and switch that off again later.</li><li>Shootouts are kept for 180 days after you last open your results, and you can delete one any time.</li></ul>
         </section>
 
-        {saved.length > 0 && <section className="em-card"><h2>Your shootouts on this device</h2>
+        {saved.length > 0 && <section className="em-card"><h2>Your Shootouts on This Device</h2>
           <ul className="em-saved">{saved.map(item => <li key={item.id}><a href={`/s/${item.id}/results#key=${item.key}`}>{item.title}</a><span>{new Date(item.created).toLocaleDateString()}</span></li>)}</ul>
           <p className="em-note">Saved only in this browser. If you clear it, you will need your private results link.</p></section>}
       </>}

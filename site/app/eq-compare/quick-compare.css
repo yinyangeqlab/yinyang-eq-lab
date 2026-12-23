@@ -1,58 +1,39 @@
+/* Compare EQs sits in the Listen frame (components/listen): the header, player, ballot and side panel come from there.
+   This file holds the two side cards, the headphone and EQ pickers, and the trials field. */
 .quick-compare {
-  --ink: var(--workbench-ink);
-  --muted: var(--workbench-muted);
-  --line: var(--workbench-line);
+  --ink: var(--yy-text);
+  --muted: var(--yy-text-dim);
+  --line: var(--yy-line);
   --surface: var(--workbench-surface);
-  color: var(--ink);
-  font-family: var(--yy-font, "Barlow", system-ui, sans-serif);
-  min-height: 75vh;
+  color: var(--ink); font-family: var(--yy-font);
 }
 .quick-compare *, .quick-compare *::before, .quick-compare *::after { box-sizing: border-box; }
-.quick-compare main { max-width: 1060px; margin: 0 auto; padding: clamp(28px, 5.5vw, 80px) clamp(16px, 4vw, 62px) 60px; }
-.quick-compare h1 { margin: 0; font-size: var(--yy-text-xl, 1.75rem); line-height: 1.1; font-weight: 700; letter-spacing: 0; }
-.quick-intro { margin: 10px 0 26px; color: var(--muted); font-size: clamp(14px, 1.5vw, 17px); }
-.quick-compare button, .quick-picker input { font: inherit; }
-.quick-compare button { color: inherit; border: 0; background: none; cursor: pointer; }
-.quick-compare button:disabled { cursor: default; color: var(--muted); opacity: .65; }
-.quick-compare :is(button, input, canvas):focus-visible, .quick-file:focus-within { outline: 2px solid light-dark(#126572, #8ae2e7); outline-offset: 3px; }
-.quick-setup { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 0 12px; }
-.quick-device { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; min-width: 0; padding: 4px 0; font-size: 14px !important; }
-.quick-device { text-align: left; font-weight: 650 !important; }
-.quick-device span { overflow-wrap: anywhere; }
-.quick-setup svg, .quick-song svg, .quick-preset svg { flex: none; }
-.quick-blind-row { display: flex; align-items: center; justify-content: center; gap: 8px 16px; margin-top: 14px; color: var(--muted); font-size: 14px; }
-.quick-compare .quick-blind {
-  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-  min-height: 50px; min-width: 190px; padding: 10px 24px; border-radius: 25px;
-  font-size: 17px; font-weight: 700; color: var(--yy-accent-ink); background: var(--workbench-teal);
-  border: 2px solid transparent;
-}
-.quick-compare .quick-blind[aria-pressed=true] { color: var(--ink); background: var(--surface); border-color: var(--workbench-teal); }
-.quick-compare .quick-blind:disabled { opacity: 1; color: var(--muted); background: var(--surface); border-color: var(--line); }
-.quick-compare .quick-blind:hover:enabled { border-color: var(--ink); }
-@media (max-width: 580px) {
-  .quick-blind-row { flex-direction: column; gap: 5px; }
-  .quick-compare .quick-blind { width: 100%; }
-}
+:is(.quick-decks, .quick-picker) button, .quick-picker input { font: inherit; }
+:is(.quick-decks, .quick-picker) button { color: inherit; border: 0; background: none; cursor: pointer; }
+:is(.quick-decks, .quick-picker) button:disabled { cursor: default; color: var(--muted); opacity: .65; }
+:is(.quick-decks, .quick-picker) :is(button, input):focus-visible, .quick-file:focus-within { outline: 2px solid light-dark(#126572, #8ae2e7); outline-offset: 3px; }
+.quick-preset svg { flex: none; }
 /* Side cards (owner, 2026-12-12: the same curve cards as Listen). The top of each card is the Listen button and
    holds the EQ curve; the row under it loads an EQ. */
-.quick-decks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(10px, 2vw, 20px); }
+.quick-decks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--listen-gap); }
 .quick-deck {
   --side: var(--yy-a-text, #f56d78); --side-line: var(--yy-a, #da4f60); --side-soft: var(--yy-a-soft, rgb(218 79 96 / .16));
-  display: grid; grid-template-rows: 1fr auto; min-width: 0; overflow: hidden;
+  display: grid; grid-template-rows: 1fr auto; min-width: 0; min-height: clamp(176px, 26dvh, 280px); overflow: hidden;
   border: 1px solid var(--yy-line, var(--line)); border-radius: var(--yy-radius-md, 16px); background: var(--yy-glass, var(--surface));
 }
 .quick-deck[data-side=B] { --side: var(--yy-b-text, #8db4f0); --side-line: var(--yy-b, #2b69b6); --side-soft: var(--yy-b-soft, rgb(43 105 182 / .2)); }
 .quick-deck[data-selected=true] { border-color: var(--side-line); background: var(--side-soft); }
 .quick-deck[data-playing=true] { box-shadow: 0 0 0 1px var(--side-line) inset; }
 .quick-deck h2 { display: grid; margin: 0; font: inherit; }
-button.quick-side { display: grid; align-content: start; gap: 8px; width: 100%; min-width: 0; padding: 12px 14px 10px; text-align: start; border-radius: calc(var(--yy-radius-md, 16px) - 1px) calc(var(--yy-radius-md, 16px) - 1px) 0 0; }
-.quick-compare button.quick-side:focus-visible { outline-offset: -3px; }
-@media (hover: hover) { .quick-deck:not([data-selected=true]) .quick-side:hover { background: var(--yy-glass, transparent); } }
+button.quick-side { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; width: 100%; min-width: 0; padding: 12px 14px 10px; text-align: start; border-radius: calc(var(--yy-radius-md, 16px) - 1px) calc(var(--yy-radius-md, 16px) - 1px) 0 0; }
+.quick-decks button.quick-side:focus-visible { outline-offset: -3px; }
+@media (hover: hover) {
+  .quick-deck:not([data-selected=true]) .quick-side:hover { background: var(--yy-glass, transparent); }
+}
 .quick-side-head { display: flex; align-items: baseline; gap: 10px; min-width: 0; min-height: 2rem; }
 .quick-letter { color: var(--side); font-size: 2rem; font-weight: 700; line-height: 1; }
 .quick-side-state { min-width: 0; color: var(--side); font-size: .8125rem; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
-.quick-curve { position: relative; display: block; height: clamp(84px, 15vw, 150px); overflow: hidden; border-radius: var(--yy-radius-sm, 10px); background: color-mix(in srgb, var(--yy-bg, #090b10) 62%, transparent); }
+.quick-curve { position: relative; display: block; min-height: 72px; overflow: hidden; border-radius: var(--yy-radius-sm, 10px); background: color-mix(in srgb, var(--yy-bg, #090b10) 62%, transparent); }
 .quick-curve > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .quick-curve-note svg { flex: none; }
 .quick-curve-grid { stroke: var(--yy-line, var(--line)); stroke-width: 1; }
@@ -70,54 +51,21 @@ button.quick-side { display: grid; align-content: start; gap: 8px; width: 100%; 
 .quick-curve-hz[data-side=before] { padding-inline: 0 4px; transform: translateX(-100%); }
 .quick-curve-channels { top: 5px; right: 6px; }
 .quick-curve-note { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 8px; color: var(--muted); font-size: .8125rem; text-align: center; }
-.quick-preset, .quick-song { display: flex; align-items: center; width: 100%; min-width: 0; gap: 8px; text-align: left; }
-.quick-preset { justify-content: space-between; min-height: 48px; padding: 4px 14px; border-top: 1px solid var(--yy-line, var(--line)) !important; font-size: clamp(14px, 1.6vw, 16px) !important; font-weight: 600 !important; }
+.quick-preset { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-width: 0; min-height: 48px; text-align: left; padding: 4px 14px; border-top: 1px solid var(--yy-line, var(--line)) !important; font-size: clamp(14px, 1.6vw, 16px) !important; font-weight: 600 !important; }
 .quick-preset span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.quick-hidden { justify-content: flex-start; color: var(--muted); }
-.quick-bar { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 6px; }
-.quick-transport { display: flex; align-items: center; gap: 16px; }
-.quick-transport .quick-song { width: auto; max-width: calc(100% - 60px); }
-.quick-transport .quick-song span { flex: 0 1 auto; }
-button.quick-transport-play { margin-left: auto; display: flex; gap: 7px; align-items: center; justify-content: center; min-height: 44px; min-width: 78px; padding: 7px 12px; color: var(--ink); border: 1px solid var(--line); border-radius: 5px; font-size: 14px; }
-.quick-transport-play svg { fill: currentColor; }
-/* The shared mint Play circle (components/play-button.css); this only pushes it to the right of the song. */
-.quick-transport .yy-playbtn.yy-playbtn { margin-inline-start: 0; }
-.quick-play-reason { margin: 0 0 6px; color: var(--muted); font-size: 13px; text-align: start; }
-.quick-song { min-height: 60px; padding: 6px 1px 9px; }
-.quick-song span { flex: 1; min-width: 0; }
-.quick-song strong, .quick-song small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.quick-song strong { font-size: clamp(13px, 1.5vw, 16px); font-weight: 650; }
-.quick-song small { color: var(--muted); font-size: 12px; line-height: 1.55; }
-.quick-bar .track-waveform.compact { display: block; border: 0; padding: 0; margin: 0; overflow: visible; background: transparent; min-width: 0; }
-.quick-bar .waveform-canvas-area { width: 100%; position: relative; }
-.quick-bar .track-waveform .waveform-channel-label { left: 2px; width: 12px; background: var(--surface); text-shadow: none; }
-.quick-bar .track-waveform canvas { width: 100%; height: clamp(62px, 8vw, 96px); border-radius: 3px; }
-.quick-bar .track-waveform .waveform-played-layer canvas { height: 100%; }
-.quick-bar .unified-time { color: var(--muted); margin: 5px 0 0; padding: 0; }
-.quick-foot { display: grid; gap: 4px; border-top: 1px solid var(--line); margin-top: 16px; padding-top: 6px; color: var(--muted); font-size: 14px; }
-.quick-playback-row, .quick-session-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; }
-.quick-playback-row { justify-content: space-between; }
-.quick-foot label { min-height: 44px; display: flex; align-items: center; gap: 10px; }
-.quick-volume { flex: 0 1 232px; min-width: 0; }
-.quick-volume input { flex: 1; min-width: 0; margin: 0; }
-.quick-correction input { flex: none; }
-.quick-session-actions .quick-reminder-link { min-height: 44px; padding: 0; text-decoration: underline; text-underline-offset: .2em; }
-.quick-session-actions .quick-reminder-link:hover { color: var(--ink); }
-.quick-foot input { accent-color: light-dark(#246c73, #91c9d1); }
-.quick-note, .quick-error { font-size: 14px; line-height: 1.5; }
-.quick-error, .quick-picker [role=alert] { color: light-dark(#963b35, #ffb5a7); }
+.quick-picker [role=alert] { color: light-dark(#963b35, #ffb5a7); }
 .quick-picker { position: fixed; inset: 0; margin: auto; width: min(430px, calc(100% - 24px)); max-height: min(78dvh, 600px); padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
 .quick-picker[open] { display: flex; flex-direction: column; gap: 10px; }
 .quick-picker::backdrop { background: #071016b8; }
 .quick-picker header, .quick-search, .quick-file { display: flex; align-items: center; gap: 10px; }
 .quick-picker header { justify-content: space-between; }
-.quick-picker h2 { margin: 0; font-size: 22px; }
+.quick-picker h2 { margin: 0; font-family: inherit; font-size: 22px; }
 .quick-picker header button { display: grid; place-items: center; height: 44px; width: 44px; }
 .quick-search { min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 4px; }
 .quick-search input { width: 100%; min-width: 0; border: 0; background: transparent; color: var(--ink); padding: 9px 0; }
 .quick-file { min-height: 44px; cursor: pointer; font-size: 14px; position: relative; }
 .quick-file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
-.quick-options { overflow: auto; overscroll-behavior: contain; border-top: 1px solid var(--line); }
+.quick-options { position: relative; overflow: auto; overscroll-behavior: contain; border-top: 1px solid var(--line); }
 .quick-options button { display: block; min-height: 46px; padding: 9px 5px; border-bottom: 1px solid var(--line); width: 100%; text-align: left; }
 .quick-options button:focus-visible { outline-offset: -2px; }
 /* A saved headphone: the row chooses it, the pencil opens it in Headphones and the x removes it after a confirmation. */
@@ -129,55 +77,19 @@ button.quick-transport-play { margin-left: auto; display: flex; gap: 7px; align-
 .quick-options .quick-option-row .quick-option-action:hover { color: var(--ink); background: transparent; }
 .quick-options .quick-option-row button.quick-option-action:hover { color: var(--yy-danger, #ff8a8a); }
 .quick-option-row a.quick-option-action:focus-visible { outline: 2px solid light-dark(#126572, #8ae2e7); outline-offset: -2px; }
-.quick-options button:hover, .quick-song:hover, .quick-preset:hover:not(.quick-hidden) { background: light-dark(#dfe8e8, #19272f); }
+.quick-options button:hover, .quick-preset:hover { background: light-dark(#dfe8e8, #19272f); }
 .quick-options strong, .quick-options small { display: block; overflow-wrap: anywhere; }
 .quick-options small { color: var(--muted); font-size: 12px; }
 .quick-picker p { margin: 2px 0; font-size: 13px; }
 @media (max-width: 500px) {
-  .quick-compare main { padding-inline: 14px; }
+  .quick-deck { min-height: clamp(150px, 19dvh, 200px); }
   button.quick-side { padding: 10px 10px 8px; }
   .quick-preset { padding-inline: 10px; }
   .quick-letter { font-size: 1.625rem; }
-  .quick-song > svg:first-child { display: none; }
-  .quick-song strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.3; }
-  .quick-intro { margin-bottom: 14px; }
-
-  .quick-bar { margin-top: 8px; }
-  .quick-foot { margin-top: 13px; }
+  .quick-side-head { min-height: 1.625rem; }
+  .quick-curve { min-height: 44px; }
 }
-.quick-levels { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 18px; font-size: 14px; }
-.quick-level-choice { position: relative; display: inline-flex; align-items: center; }
-.quick-level-choice > svg { position: absolute; inset-inline-end: 0; pointer-events: none; }
-.quick-compare .quick-level-choice select { appearance: none; min-height: 44px; font: inherit; padding: 0; padding-inline-end: 22px; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: inherit; color-scheme: inherit; cursor: pointer; }
-.quick-levels option, .quick-levels optgroup { color-scheme: inherit; color: var(--ink); background: var(--surface); }
-.quick-levels option:checked { color: var(--workbench-ink); background: var(--workbench-selected); }
-.quick-levels select:focus-visible { outline: 2px solid light-dark(#126572, #8ae2e7); outline-offset: 2px; }
-.quick-levels p { margin: 0; color: var(--muted); font-size: 13px; }
-.quick-levels p[role=status] { flex-basis: 100%; }
-.quick-transport-play svg { stroke-width: 1.6; stroke-linejoin: round; }
-/* The song chooser holds the shared music list, so it is wider than the other pickers and scrolls as one. */
-.quick-song-picker { width: min(760px, calc(100% - 24px)); max-height: min(88dvh, 820px); overflow: auto; }
-.quick-song-picker .quick-song-close { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 44px; height: 44px; }
-.quick-song-picker .yy-music-label { margin-inline-end: 48px; }
-
-.quick-trials, .trial-results { margin-top: 14px; }
-.quick-trials p { margin: 6px 0 0; color: var(--muted); font-size: 14px; text-align: center; }
-.trial-start, .trial-progress, .trial-results div, .trial-start label, .quick-compare .trial-reveal { display: flex; align-items: center; gap: 10px; }
-.trial-start { justify-content: center; flex-wrap: wrap; }
-.trial-start input { width: 4em; min-height: 46px; padding: 6px; font: inherit; text-align: center; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
-.trial-start .quick-blind { width: auto; min-width: 0; padding-inline: 16px; }
-.quick-compare .trial-reveal { min-height: 44px; margin: 0 auto; font-weight: 600; }
-.trial-progress, .trial-results div { justify-content: space-between; }
-.trial-votes { display: grid; grid-template-columns: 1fr .65fr 1fr; gap: 8px; }
-.trial-votes button { background: var(--surface); border: 1px solid var(--line); min-height: 48px; border-radius: 12px; font-weight: 650; }
-.trial-votes button:first-child { border-color: var(--yy-a, #d7596a); }
-.trial-votes button:last-child { border-color: var(--yy-b, #407ec1); }
-.trial-votes button:enabled:hover { background: var(--workbench-teal); color: var(--yy-accent-ink); }
-.trial-results { padding: 14px; background: var(--surface); border-radius: 12px; overflow-wrap: anywhere; }
-.trial-results div { padding-top: 6px; }
-.quick-decks .quick-curve[data-state=hidden] { height: 52px; }
+.trial-start label { display: flex; align-items: center; justify-content: space-between; gap: var(--yy-space-3); min-height: var(--yy-control); font-size: var(--yy-text-sm); }
+.trial-start input { width: 5rem; min-height: var(--yy-control); padding: 6px; font: inherit; text-align: center; color: var(--ink); background: var(--surface); border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-sm); }
+.trial-start input:focus-visible { outline: none; box-shadow: var(--yy-focus); }
 .quick-curve[data-state=hidden] > svg { display: none; }
-.trial-settings { color: var(--muted); font-size: 14px; margin: 0 0 12px; overflow-wrap: anywhere; }
-.quick-compare .trial-progress button { min-height: 44px; color: var(--muted); text-decoration: underline; text-underline-offset: .2em; }
-.quick-compare .quick-song:disabled { opacity: 1; color: var(--ink); }
-.quick-song:disabled > svg { display: none; }

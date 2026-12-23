@@ -35,7 +35,7 @@ export default function SyncRecoverySettings() {
         setSettings(current => current && { ...current, hasCode: true });
         setConfirmCode(false);
       } else if (action === 'add-passkey') {
-        if (!browserSupportsWebAuthn()) throw new Error('Open Sync & devices in a browser that supports passkeys.');
+        if (!browserSupportsWebAuthn()) throw new Error('Open Sync & Devices in a browser that supports passkeys.');
         const { options } = await syncRecoveryRequest<{ options: PublicKeyCredentialCreationOptionsJSON }>(endpoint, { action: 'start-passkey' });
         const credential = await startRegistration({ optionsJSON: options });
         setSettings(await syncRecoveryRequest<Settings>(endpoint, { action: 'finish-passkey', challenge: options.challenge, credential, label }));
@@ -52,16 +52,16 @@ export default function SyncRecoverySettings() {
   }
 
   return <section className="sync-recovery-panel" id="sync-recovery" aria-labelledby="sync-recovery-title">
-    <h2 id="sync-recovery-title">Account recovery</h2>
+    <h2 id="sync-recovery-title">Account Recovery</h2>
     <p>Save a passkey to recover your account without typing a Sync ID. You can also keep a Sync ID and recovery code as a backup.</p>
     <a href="/sync-recovery">Recover an account</a>
     {!settings && !error && <p role="status">Checking recovery settings…</p>}
-    {settings && !settings.available && <p>{settings.reservedAccount ? 'The reserved YinYangEQ account uses private recovery approvals.' : 'Enable Sync in Data choices and use an approved browser to set up recovery.'}</p>}
+    {settings && !settings.available && <p>{settings.reservedAccount ? 'The reserved YinYangEQ account uses private recovery approvals.' : 'Enable Sync in Data Choices and use an approved browser to set up recovery.'}</p>}
     {settings?.available && !settings.syncId && <button type="button" disabled={busy} onClick={() => void update('enable')}>Set up recovery</button>}
     {settings?.syncId && <>
       <h3>Your Sync ID</h3>
       <CopySyncValue value={settings.syncId} label="Sync ID" />
-      <h3>Recovery code</h3>
+      <h3>Recovery Code</h3>
       {code ? <div>
         <p>Save this code with your Sync ID somewhere you can access if you lose your devices. It’s shown once and can be used once.</p>
         <CopySyncValue value={code} label="recovery code" />

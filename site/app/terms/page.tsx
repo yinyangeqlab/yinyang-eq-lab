@@ -10,14 +10,14 @@ export default function TermsPage() {
     <main className="my-data">
 
       <header>
-        <h1>Terms of use</h1>
+        <h1>Terms of Use</h1>
         <p>Effective <time dateTime="2026-11-11">November 11, 2026</time>.</p>
         <p>YinYang EQ is an open source listening project operated by Yin Yang EQ Lab.</p>
       </header>
     <nav aria-label="Related pages">
-        <Link href="/privacy">Privacy notice</Link>
-        <Link href="/my-data">My data</Link>
-        <Link href="/version">Version &amp; release notes</Link>
+        <Link href="/privacy">Privacy Notice</Link>
+        <Link href="/my-data">My Data</Link>
+        <Link href="/version">Version &amp; Release Notes</Link>
       </nav>
 
       <section id="your-work">
@@ -34,7 +34,7 @@ export default function TermsPage() {
       <section id="research">
         <h2>Research and data choices</h2>
         <p>Research participation requires your opt-in. We explain what a feature collects and how we use it. Some shared listening features require participation. We run the site and use submitted data for the purposes described in the relevant notice, subject to your choices and applicable law.</p>
-        <p>You can withdraw a research choice at any time in <Link href="/my-data">My data</Link>. That stops future collection for that choice. You can delete earlier linked submissions separately. The <Link href="/privacy">Privacy notice</Link> explains retention and the limits that apply to backups and finalized group results.</p>
+        <p>You can withdraw a research choice at any time in <Link href="/my-data">My Data</Link>. That stops future collection for that choice. You can delete earlier linked submissions separately. The <Link href="/privacy">Privacy Notice</Link> explains retention and the limits that apply to backups and finalized group results.</p>
       </section>
 
       <section id="rankings">

@@ -1,6 +1,6 @@
 @font-face{font-family:Barlow;src:url(/sample-assets/Barlow-Regular.ttf) format("truetype");font-weight:400;font-display:swap}
 @font-face{font-family:Barlow;src:url(/sample-assets/Barlow-SemiBold.ttf) format("truetype");font-weight:600 800;font-display:swap}
-#first-listen-home{color-scheme:dark;--base:#070e12;--surface:#112029;--rule:#2c3d45;--fg:#edf7f5;--soft:#b2c4c9;--mint:#9ee9df;font-family:Barlow,Arial,sans-serif;color:var(--fg);background:var(--base)}
+#first-listen-home{color-scheme:dark;--base:#070e12;--surface:#112029;--rule:#2c3d45;--fg:#edf7f5;--soft:#b2c4c9;--mint:#f0d59c;font-family:Barlow,Arial,sans-serif;color:var(--fg);background:var(--base)}
 #first-listen-home *{box-sizing:border-box}
 #first-listen-home h1,#first-listen-home h2,#first-listen-home h3,#first-listen-home p{margin:0}
 #first-listen-home a{color:inherit;text-decoration:none}
@@ -64,7 +64,7 @@
 #first-listen-home .home-companion-actions { grid-area:actions; display:flex; flex-wrap:wrap; align-items:center; gap:2px 18px; margin-top:5px; }
 #first-listen-home .home-companion-actions a { display:inline-flex; align-items:center; min-height:44px; max-width:100%; font-weight:600; }
 #first-listen-home .home-manager-download { padding:.6em 1em; border-radius:6px; background:var(--mint); color:#0a2529; text-decoration:none; }
-#first-listen-home .home-manager-download:hover { background:#cefff4; }
+#first-listen-home .home-manager-download:hover { background:#fff1d6; }
 #first-listen-home .companion-more { color:var(--mint); text-underline-offset:.24em; text-decoration:underline; }
 #first-listen-home .home-companion-hint { grid-area:hint; font-size:.92rem; }
 @container first-listen (max-width:800px) {
@@ -77,11 +77,11 @@
 
 /* The Android download is an outline button so the listening tools lead. */
 #first-listen-home .home-manager-download {
-  border: 1px solid #6fbfb4;
+  border: 1px solid #c7aa6e;
   background: transparent;
   color: var(--mint);
 }
-#first-listen-home .home-manager-download:hover { background: #12302e; color: #cefff4; }
+#first-listen-home .home-manager-download:hover { background: #2f2922; color: #fff1d6; }
 
 /* The wallpaper row names its action beside the chevron. */
 #first-listen-home .wallpaper-toggle-action {
@@ -111,7 +111,7 @@
 }
 [data-site-theme="light"] #first-listen-home :focus-visible { outline-color: #8a5a00; }
 [data-site-theme="light"] #first-listen-home .home-manager-download { border-color: var(--site-light-accent); }
-[data-site-theme="light"] #first-listen-home .home-manager-download:hover { background: var(--site-light-hover); color: #084a44; }
+[data-site-theme="light"] #first-listen-home .home-manager-download:hover { background: var(--site-light-hover); color: #533a13; }
 [data-site-theme="light"] #first-listen-home .welcome-wallpapers :is(select, option, optgroup) { color-scheme: light; background: var(--site-light-surface); color: var(--site-light-ink); }
 
 /* Miscellaneous page: the Android apps and wallpapers, on the homepage's styles. */
@@ -157,18 +157,11 @@
 #first-listen-home .scene-pin { position: sticky; top: var(--bar); height: min(100%, var(--pin-h)); overflow: hidden; }
 /* The scene is drawn for the exact size of the window (night-scene.tsx), so nothing is cropped or stretched. */
 #first-listen-home .landscape { position: absolute; inset: 0; isolation: isolate; }
-#first-listen-home .night-scene { position: absolute; inset: 0; z-index: 0; overflow: hidden; background: linear-gradient(#050a16, #081627 24%, #0d2936 46%, #16303a 58%, #0a121b 72%, var(--night)); }
-#first-listen-home .night-scene-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .5s ease; }
-#first-listen-home .night-scene[data-state="live"] .night-scene-canvas { opacity: 1; }
-/* A browser that can't draw the scene gets a still of it. */
-#first-listen-home .night-scene[data-state="still"] { background: var(--night) url("./night-scene.webp") center 62% / cover no-repeat; }
-@media (width < 37.5em) { #first-listen-home .night-scene[data-state="still"] { background-position: center top; background-size: auto 80%; } }
 /* Flying carpets pass behind the mountains and the yin-yang; night-scene.tsx cuts their sky to fit. */
 #first-listen-home .night-scene-sky { position: absolute; inset: 0; }
 /* .welcome-art (welcome.css) animates the carpets; its box and background are not wanted here. */
 #first-listen-home .night-scene-plate { position: absolute; margin: 0; overflow: visible; aspect-ratio: auto; background: none; filter: none; container-type: size; }
 #first-listen-home .night-scene .welcome-landscape-flights { clip-path: none; mask-image: none; }
-@media (prefers-reduced-motion: reduce) { #first-listen-home .night-scene-canvas { transition: none; } }
 /* With reduced motion the picture scrolls away with the page instead of staying behind it. */
 @media (prefers-reduced-motion: reduce) { #first-listen-home .scene-pin { position: relative; top: 0; } }
 
@@ -176,12 +169,12 @@
    to the panels. The first row peeks out below the strip when space permits.
    This is the night palette; the light theme's daylight one is at the end of this file. */
 #first-listen-home .first {
-  --fg: #edf7f5; --soft: #b2c4c9; --rule: #2c3d45; --mint: #9ee9df; --base: #03070a;
+  --fg: #edf7f5; --soft: #b2c4c9; --rule: #2c3d45; --mint: #f0d59c; --base: #03070a;
   /* The mountains' red and blue, deep enough for white text. */
   --sound-a: #b53d4e;
   --sound-b: #355fb0;
   /* The Play button's light circle. */
-  --yy-text: #f1f3f7; --yy-bg: #090b10; --yy-accent: #8ee6d4;
+  --yy-text: #f1f3f7; --yy-bg: #090b10; --yy-accent: #efce8a;
   position: relative;
   z-index: 1;
   display: grid;
@@ -206,14 +199,12 @@
 #first-listen-home .intro::before {
   content: "";
   position: absolute;
-  inset: calc(-.1 * var(--h1)) max(-64px, -2.8cqw) -18px;
+  inset: -22% -2% -34%;
   z-index: -1;
-  border-radius: 40px;
-  background: rgb(3 7 10 / .86);
-  filter: blur(22px);
+  background: radial-gradient(closest-side, rgb(3 7 10 / .66), rgb(3 7 10 / .5) 42%, rgb(3 7 10 / .2) 74%, transparent);
   pointer-events: none;
 }
-[data-site-theme="light"] #first-listen-home .intro::before { background: rgb(255 255 255 / .68); }
+[data-site-theme="light"] #first-listen-home .intro::before { background: radial-gradient(closest-side, rgb(255 255 255 / .62), rgb(255 255 255 / .46) 42%, rgb(255 255 255 / .18) 74%, transparent); }
 #first-listen-home .intro :is(h1, .lead) { text-shadow: inherit; }
 #first-listen-home .intro h1 { font-size: var(--h1); font-weight: 600; letter-spacing: -.02em; line-height: 1.02; text-wrap: balance; }
 #first-listen-home .lead { max-width: 34em; margin: 12px auto 0; color: #dde2e0; font-size: var(--lead); line-height: 1.4; text-wrap: balance; }
@@ -283,6 +274,7 @@
 #first-listen-home .player[data-locked] :is(.sample-head, .track) { opacity: .78; }
 #first-listen-home .player[data-locked] .rail input { cursor: not-allowed; }
 #first-listen-home .channels button:disabled { background: #1d272b; color: #8b999e; cursor: not-allowed; }
+/* The glow keeps its own mint, like the northern lights behind it. It does not follow the accent color. */
 #first-listen-home .player[data-locked] #transport { box-shadow: 0 0 0 4px rgb(158 233 223 / .4), 0 0 26px 6px rgb(158 233 223 / .5); }
 @media (prefers-reduced-motion: reduce) { #first-listen-home .player.stage :is(.sample-head, .channels, .track) { transition: none; } }
 #first-listen-home #sample-status:not(.sr-only) { margin-bottom: 10px; color: #ffcdaf; font-size: var(--sample-text); }
@@ -315,22 +307,22 @@
 #first-listen-home .sample-reveal-toggle {
   min-height: var(--toggle-h);
   padding: 2px 14px;
-  border: 1px solid #6fbfb4;
+  border: 1px solid #c7aa6e;
   border-radius: 999px;
-  background: rgb(158 233 223 / .10);
-  color: #d9fff8;
+  background: rgb(240 213 156 / .10);
+  color: #fdf5e4;
   font-size: var(--sample-text);
   font-weight: 600;
   line-height: 1.2;
 }
 /* Hidden, it still holds its place, so the sound buttons don't move under the pointer when it appears. */
 #first-listen-home .sample-reveal-toggle[hidden] { display: block; visibility: hidden; }
-#first-listen-home .sample-reveal-toggle:hover { background: rgb(158 233 223 / .28); }
+#first-listen-home .sample-reveal-toggle:hover { background: rgb(240 213 156 / .28); }
 /* It glows twice, over two seconds, when the first choice brings it up. */
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion=reduced]) #first-listen-home .sample-reveal-toggle:not([hidden]) { animation: reveal-glow 1s ease-in-out 2; }
 }
-@keyframes reveal-glow { 50% { background-color: rgb(158 233 223 / .5); box-shadow: 0 0 0 5px rgb(158 233 223 / .3), 0 0 30px 8px rgb(158 233 223 / .6); } }
+@keyframes reveal-glow { 50% { background-color: rgb(240 213 156 / .5); box-shadow: 0 0 0 5px rgb(240 213 156 / .3), 0 0 30px 8px rgb(240 213 156 / .6); } }
 /* It opens at the top of the player, which grows upwards over the artwork, so nothing moves under the pointer. */
 #first-listen-home .sample-reveal { order: -1; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid #2b343b; }
 #first-listen-home .first-copy:has(.sample-reveal:not([hidden])) { --art-room: 96px; }
@@ -338,7 +330,7 @@
 #first-listen-home .sample-reveal p { max-width: 64ch; color: #d5e1e4; font-size: calc(1.05 * var(--sample-text)); line-height: 1.45; }
 #first-listen-home .sample-next { display: inline-flex; align-items: center; min-height: 44px; padding: .55em 1em; border-radius: 6px; background: var(--mint); color: #0a2529; font-size: calc(1.05 * var(--sample-text)); font-weight: 600; }
 @media (width < 37.5em) { #first-listen-home .sample-next { margin-top: 10px; } }
-#first-listen-home .sample-next:hover { background: #cefff4; }
+#first-listen-home .sample-next:hover { background: #fff1d6; }
 
 /* Artwork controls: two small icons in the artwork's corner (flying carpets, pause), faint until you
    point at the art or tab to them. Touch screens, with no hover, keep them a little more visible. */
@@ -396,9 +388,9 @@
   #first-listen-home .first :is(a, button, input) { scroll-margin-bottom: calc(var(--next-h) + var(--tabs) + 12px); }
 }
 #first-listen-home .home-next a { display: flex; align-items: center; justify-content: center; gap: .45em; height: 100%; color: #edf7f5; }
-#first-listen-home .home-next a:hover { color: #9ee9df; }
+#first-listen-home .home-next a:hover { color: #f0d59c; }
 #first-listen-home .home-next a:focus-visible { outline-color: #ffe2a6; outline-offset: -5px; }
-#first-listen-home .home-next svg { width: 1.1em; height: 1.1em; color: #9ee9df; }
+#first-listen-home .home-next svg { width: 1.1em; height: 1.1em; color: #f0d59c; }
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion=reduced]) #first-listen-home .home-next svg { animation: home-next-nudge 5.6s ease-in-out .7s infinite; }
 }
@@ -627,9 +619,7 @@
   height: 100%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background:
-    radial-gradient(circle closest-side, #0c0e14 5%, #0c0e14d9 9% 20%, #0c0e1499 23% 41.5%, #0c0e144d 44.5% 84.5%, transparent 87.5%),
-    conic-gradient(oklch(.78 .14 65), oklch(.85 .15 115), oklch(.82 .14 160), oklch(.78 .12 205), oklch(.66 .16 255), oklch(.66 .19 345), oklch(.78 .14 65));
+  background: var(--yy-tone-wheel-middle), var(--yy-tone-wheel);
 }
 #first-listen-home .eq-wheel::after {
   content: ""; position: absolute; left: 43%; top: 43%; width: 14%; height: 14%; box-sizing: border-box; transform: translate(-155%, 90%);
@@ -692,11 +682,9 @@
 
 /* ---- Light theme: the same coast by day (night-scene.ts paints it), with dark type and white panels. ---- */
 [data-site-theme="light"] #first-listen-home.home-page { --night: #eef2f5; }
-[data-site-theme="light"] #first-listen-home .night-scene,
-[data-site-theme="light"] #first-listen-home .night-scene[data-state="still"] { background: linear-gradient(#c9dcec, #dde9f2 24%, #eef2f3 46%, #f6f3ee 58%, #dfe8ef 72%, var(--night)); }
 [data-site-theme="light"] #first-listen-home .first {
   --fg: var(--site-light-ink); --soft: var(--site-light-muted); --rule: var(--site-light-line); --mint: var(--site-light-accent); --base: var(--site-light-page);
-  --yy-text: #131722; --yy-bg: #fff; --yy-accent: #0f7a66;
+  --yy-text: #131722; --yy-bg: #fff; --yy-accent: #896019;
   color-scheme: light;
 }
 [data-site-theme="light"] #first-listen-home .first :focus-visible { outline-color: #8a5a00; }
@@ -714,12 +702,12 @@
 [data-site-theme="light"] #first-listen-home .rail-bar { background: #d5dae2; }
 [data-site-theme="light"] #first-listen-home .rail:has(:focus-visible) .rail-bar { outline-color: #8a5a00; }
 [data-site-theme="light"] #first-listen-home .rail-bar i { background: #131722; }
-[data-site-theme="light"] #first-listen-home .sample-reveal-toggle { border-color: var(--site-light-accent); background: rgb(15 122 102 / .08); color: #0a5a4b; }
-[data-site-theme="light"] #first-listen-home .sample-reveal-toggle:hover { background: rgb(15 122 102 / .18); }
+[data-site-theme="light"] #first-listen-home .sample-reveal-toggle { border-color: var(--site-light-accent); background: rgb(137 96 25 / .08); color: #664611; }
+[data-site-theme="light"] #first-listen-home .sample-reveal-toggle:hover { background: rgb(137 96 25 / .18); }
 [data-site-theme="light"] #first-listen-home .sample-reveal { border-bottom-color: var(--site-light-line); }
 [data-site-theme="light"] #first-listen-home .sample-reveal p { color: #2d3442; }
 [data-site-theme="light"] #first-listen-home .sample-next { color: #fff; }
-[data-site-theme="light"] #first-listen-home .sample-next:hover { background: #0a5a4b; }
+[data-site-theme="light"] #first-listen-home .sample-next:hover { background: #664611; }
 [data-site-theme="light"] #first-listen-home .scene-corner button { background: rgb(255 255 255 / .6); color: #131722; }
 [data-site-theme="light"] #first-listen-home .scene-corner button:is(:hover, :focus-visible):enabled { background: rgb(255 255 255 / .92); }
 [data-site-theme="light"] #first-listen-home .scene-corner button[aria-pressed="true"] { color: #8a5a00; }

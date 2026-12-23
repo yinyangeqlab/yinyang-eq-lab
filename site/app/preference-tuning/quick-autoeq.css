@@ -4,7 +4,7 @@
 #tuning-page .qa-top > p { color: var(--yy-text-dim); }
 #tuning-page .qa-listening-toggle { margin-inline-start: auto; }
 #tuning-page .qa-listening-toggle .qa-eq-toggle { min-height: var(--yy-control); min-width: 4rem; padding-inline: .625rem; justify-content: center; }
-#tuning-page .qa-listening-toggle .qa-eq-toggle[aria-checked="true"] { background: var(--yy-accent); color: var(--yy-accent-ink); }
+#tuning-page .qa-listening-toggle .qa-eq-toggle[aria-checked="true"] { background: var(--yy-main, var(--yy-accent)) border-box; color: var(--yy-main-ink, var(--yy-accent-ink)); }
 #tuning-page .qa-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(20rem, 27rem); gap: var(--yy-space-8); min-height: 0; }
 #tuning-page .qa-body > .eqp { min-height: 0; }
 #tuning-page .qa-body .eqp-plot { flex: 1; min-height: 14rem; }
@@ -82,7 +82,7 @@
   display: grid; width: 26px; height: 26px; place-items: center; border-radius: 50%;
   font-size: .9rem; color: var(--yy-text-dim); background: var(--yy-glass-strong);
 }
-#tuning-page .qa-panel .qa-step[aria-current] > span { color: var(--yy-accent-ink); background: var(--yy-accent); }
+#tuning-page .qa-panel .qa-step[aria-current] > span { color: var(--yy-main-ink, var(--yy-accent-ink)); background: var(--yy-main, var(--yy-accent)) border-box; }
 #tuning-page .qa-panel .measurement-picker .headphone-type-switch {
   display: grid; grid-template-columns: repeat(2, minmax(0, auto)); width: fit-content; max-width: 100%; height: auto; padding: 2px;
   border-radius: 99px; background: var(--yy-menu); border: 1px solid var(--yy-line); gap: 3px;

@@ -6,7 +6,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { isPublicAsset, publicAssetBypassPatterns, serveCompanionTrailer } from '../../../infra/pulumi/public-assets.mjs';
 import { FITTER_GUIDE_PATH, SHARE_MOTION_FPS, SHARE_MOTION_SECONDS, SHARE_SCENE_SHA256, LISTENING_METHODOLOGY_PATH, sharePages, sharePreviewCards, shareStillCards, sharePageFor, shareHtml, shareImageUrl, shareAnimationUrl, shareMetadataFields, isUnfurlCrawler, isPublicAudioFactRoute, previewTitle } from '../../../site/lib/share-pages.mjs';
 
-assert.equal(createHash("sha256").update(readFileSync(new URL('../../../site/components/first-listen/night-scene.webp', import.meta.url))).digest("hex"), SHARE_SCENE_SHA256, "Homepage artwork changed: regenerate the still and motion cards, then update SHARE_SCENE_SHA256 and SHARE_ART_REVISION.");
+assert.equal(createHash("sha256").update(readFileSync(new URL('../../share-artwork/mountain-lake.webp', import.meta.url))).digest("hex"), SHARE_SCENE_SHA256, "Homepage artwork changed: regenerate the still and motion cards, then update SHARE_SCENE_SHA256 and SHARE_ART_REVISION.");
 
 // Every page route in app/ has its own preview entry (or is a documented alias / dynamic route).
 const routes = [];
@@ -173,14 +173,14 @@ for (const agent of ['Slackbot-LinkExpanding 1.0', 'Twitterbot/1.0', 'facebookex
   assert.deepEqual(openGraphImages(await response.text()), [shareImageUrl(sharePageFor('/ear-tuning')).url]);
 }
 const refreshedPreviews = [
-  ['/terms', 'Terms of use', '/share/terms.jpg'],
+  ['/terms', 'Terms of Use', '/share/terms.jpg'],
   ['/wallpapers', 'Wallpapers', '/share/wallpapers.jpg'],
   ['/miscellaneous', 'Miscellaneous', '/share/miscellaneous.jpg'],
-  ['/glossary/audio-facts', 'Audio fact checks', '/share/audio-facts.jpg'],
-  ['/glossary/methodology', 'Listening and EQ methodology', '/share/listening-methodology.jpg'],
+  ['/glossary/audio-facts', 'Audio Fact Checks', '/share/audio-facts.jpg'],
+  ['/glossary/methodology', 'Listening and EQ Methodology', '/share/listening-methodology.jpg'],
   ['/', 'YinYang EQ', '/share/welcome.jpg'],
-  [FITTER_GUIDE_PATH, 'EQ fitter benchmark', '/share/eq-fitter-benchmark-all-band.jpg'],
-  ['/preference-tuning/guided', 'Guided personal EQ', '/share/guided-personal-eq.jpg'],
+  [FITTER_GUIDE_PATH, 'EQ Fitter Benchmark', '/share/eq-fitter-benchmark-all-band.jpg'],
+  ['/preference-tuning/guided', 'Guided Personal EQ', '/share/guided-personal-eq.jpg'],
   ['/preference-tuning/quick', 'Quick AutoEQ', '/share/quick-autoeq.jpg'],
 ];
 for (const [path, title, assetPath] of refreshedPreviews) {
@@ -225,7 +225,7 @@ for (const headers of [discord, { 'User-Agent': 'Slackbot-LinkExpanding 1.0' }])
 }
 const guidedPath = '/preference-tuning/guided';
 assert.deepEqual(shareMetadataFields(guidedPath).robots, { index: false, follow: false });
-assert.equal(await run(guidedPath), null, 'Ordinary Guided personal EQ visits follow the normal access path');
+assert.equal(await run(guidedPath), null, 'Ordinary Guided Personal EQ visits follow the normal access path');
 assert.equal(await run(guidedPath, { method: 'POST', headers: discord }), null);
 for (const method of ['GET', 'HEAD']) assert.equal((await run(FITTER_GUIDE_PATH, { method })).status, 200);
 assert.equal(await run(FITTER_GUIDE_PATH, { method: 'POST' }), null, 'Only read requests bypass admission for the guide');
@@ -233,7 +233,7 @@ assert.equal(await run(`${FITTER_GUIDE_PATH}/private`), null, 'Only the standalo
 assert.equal(previewTitle(sharePageFor('/glossary')), 'Glossary');
 
 const methodologyGuide = sharePageFor(LISTENING_METHODOLOGY_PATH);
-assert.equal(previewTitle(methodologyGuide), 'Listening and EQ methodology');
+assert.equal(previewTitle(methodologyGuide), 'Listening and EQ Methodology');
 const methodologyPreview = await (await run(LISTENING_METHODOLOGY_PATH, { headers: discord })).text();
 assert.ok(methodologyPreview.includes(`property="og:url" content="https://yinyangeq.com${LISTENING_METHODOLOGY_PATH}"`));
 for (const method of ['GET', 'HEAD']) assert.equal((await run(LISTENING_METHODOLOGY_PATH, { method })).status, 200);
@@ -244,7 +244,7 @@ const measurementPath = '/glossary/iem-measurement';
 const measurementPage = sharePageFor(measurementPath);
 const measurementStill = shareImageUrl(measurementPage);
 const measurementAsset = new URL(measurementStill.url);
-assert.equal(previewTitle(measurementPage), 'Your first IEM measurement with a 711 coupler');
+assert.equal(previewTitle(measurementPage), 'Your First IEM Measurement with a 711 Coupler');
 assert.equal(measurementAsset.pathname, '/share/iem-measurement-guide.jpg');
 assert.equal(shareAnimationUrl(measurementPage), null);
 assert.deepEqual(shareMetadataFields(measurementPath).openGraph.images, [measurementStill]);
@@ -289,17 +289,17 @@ assert.equal(forwarded, null);
 console.log('PASS share previews: every page route has a preview, cards exist, crawlers get public copy only, shootout routes are public yet guarded and stripped of identity, and other routes stay gated.');
 
 const eq = shareMetadataFields('/eq-compare');
-assert.equal(eq.openGraph.title, 'Compare EQs');
+assert.equal(eq.openGraph.title, 'A/B EQs');
 assert.deepEqual(eq.robots, { index: false, follow: false });
 for (const [agent, artwork] of [[discord['User-Agent'], 'eq-compare-motion.webp'], ['Slackbot-LinkExpanding 1.0', 'eq-compare.jpg']]) {
   const response = await run('/eq-compare', { headers: { 'User-Agent': agent } });
   assert.equal(response.headers.get('X-Robots-Tag'), 'noindex, nofollow');
   const body = await response.text();
-  assert.match(body, /property="og:title" content="Compare EQs"/);
+  assert.match(body, /property="og:title" content="A\/B EQs"/);
   assert.match(body, /noindex,nofollow/);
   assert.equal(new URL(openGraphImages(body)[0]).pathname, `/share/${artwork}`);
 }
-console.log('PASS Compare EQs has dedicated previews and remains noindex.');
+console.log('PASS A/B EQs has dedicated previews and remains noindex.');
 
 for (const path of ["/android/companion-tour.mp4", "/android/companion-btfo.mp4", "/android/companion-btfo-hd.mp4", "/android/companion-btfo-landscape.mp4"]) {
   assert.ok(isPublicAsset(path));

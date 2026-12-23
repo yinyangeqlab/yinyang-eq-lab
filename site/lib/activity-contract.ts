@@ -12,7 +12,7 @@ export const ACTIVITY_EXCLUSIONS: Readonly<Record<string, string>> = {
   "/preference-tuning/quick": "Added in update266; collecting visits here needs its own decision.",
   "/preference-tuning/guided": "Guided tuning is a local prototype; not recorded.",
   "/community-preferences": "Community has its own separate permission; not part of activity monitoring.",
-  "/you": "Account and data pages beyond My data are not recorded.",
+  "/you": "Account and data pages beyond My Data are not recorded.",
   "/sync": "Sync linking pages are not recorded.",
   "/account-sync": "Sync linking pages are not recorded.",
 };
@@ -26,7 +26,7 @@ export const ACTIVITY_TEST_MODES = ["blind", "bring", "open"] as const;
 /** Pages where a test can be active. Elsewhere testActive is always false, whatever the browser sends. */
 export const ACTIVITY_TEST_ROUTES = ["/listen"] as const;
 /** What the panel may claim. */
-export const ACTIVITY_COVERAGE = "An active test is reported only while a Blind or Open comparison is ready on the Listen page, in a visible tab, with no setup, data choices or sound check sheet over it, and never for a private test. A hidden tab or an open sheet pauses it (no end is sent, and heartbeats stop or report no test); leaving the comparison ends it. Personal tests, previews, loading, tuning screens and pages that only show saved results never report one.";
+export const ACTIVITY_COVERAGE = "An active test is reported only while a Blind or Open comparison is ready on the Compare page, in a visible tab, with no setup, data choices or sound check sheet over it, and never for a private test. A hidden tab or an open sheet pauses it (no end is sent, and heartbeats stop or report no test); leaving the comparison ends it. Personal tests, previews, loading, tuning screens and pages that only show saved results never report one.";
 
 export function isActivityRoute(route: unknown): route is (typeof ACTIVITY_ROUTES)[number] {
   return typeof route === "string" && (ACTIVITY_ROUTES as readonly string[]).includes(route);

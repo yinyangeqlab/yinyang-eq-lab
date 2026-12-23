@@ -73,6 +73,7 @@ const at = bands => rankings.scores.filter(row => row.budget === bands && !retir
 const byScore = (bands, key) => at(bands).toSorted((a, b) => a.medians[key] - b.medians[key]);
 const allBandWins = bands => measures.filter(key => byScore(bands, key)[0].fitter === `YinYang Joint Fit ${bands}`);
 for (const bands of [20, 30]) assert.equal(allBandWins(bands).length, 8);
+for (const bands of [5, 10, 15, 20, 30]) assert.deepEqual(allBandWins(bands).slice(0, 2), measures.slice(0, 2), 'All-Band Fit is closest up to 10 kHz and up to 20 kHz at every band limit');
 for (const bands of [10, 15]) assert.deepEqual(allBandWins(bands), measures.filter(key => key !== narrow));
 assert.deepEqual(allBandWins(5), measures.filter(key => key !== bass && key !== narrow));
 for (const bands of [5, 10, 15, 20, 30]) assert.notEqual(byScore(bands, 'peak_combined_boost_db')[0].fitter, `YinYang Joint Fit ${bands}`, 'Other fits use less peak boost');
@@ -141,13 +142,13 @@ for (const method of ['peqdb-smoothed', 'peqdb']) {
 }
 for (const method of ['standard', 'precise']) assert.ok(lower(matched(method)) > matched(method).length / 2, 'The page says All-Band Fit usually came closer');
 const saved = Object.values(cases).map(row => direct(row, 'joint', 5).shapeRms - direct(row, 'joint', 10).shapeRms);
-assert.ok(page.includes(`Going from 5 to 10 bands reduced All-Band Fit’s RMS by a median of ${median(saved).toFixed(2)} dB`));
+assert.ok(page.includes(`Going from 5 to 10 bands reduced All-Band Fit’s error by a median of ${median(saved).toFixed(2)} dB`));
 const smoothed = matched('peqdb-smoothed', 20), noLouder = smoothed.filter(([joint, other]) => joint.peakBoost <= other.peakBoost).length;
 assert.equal(lower(smoothed), smoothed.length, 'The page says every matched pair at 20 bands');
-assert.ok(page.includes(`${20365 - smoothed.length} PEQdB Smoothed fits used a fallback, leaving ${count(smoothed.length)} pairs`));
-assert.ok(page.includes(`peak boost on ${count(noLouder)} pairs (${Math.round(100 * noLouder / smoothed.length)}%)`));
+assert.ok(page.includes(`At 20 bands that was ${20365 - smoothed.length} PEQdB Smoothed fits`) && page.includes(`<td>20</td><td>${count(smoothed.length)} of ${count(smoothed.length)}</td>`));
+assert.ok(page.includes(`no more peak boost than PEQdB Smoothed on ${count(noLouder)} measurements (${Math.round(100 * noLouder / smoothed.length)}%)`));
 const extra = Object.values(cases).map(row => direct(row, 'joint', 20).shapeRms - direct(row, 'joint', 30).shapeRms), worth = extra.filter(value => value >= .15).length;
-assert.ok(page.includes(`from 20 to 30 bands reduced RMS by a median of ${median(extra).toFixed(3)} dB. The reduction reached 0.15 dB in ${count(worth)} of 20,365 cases (${(100 * worth / 20365).toFixed(1)}%)`));
+assert.ok(page.includes(`from 20 to 30 bands reduced it by a median of ${median(extra).toFixed(3)} dB, and by 0.15 dB or more in only ${count(worth)} of 20,365 cases (${(100 * worth / 20365).toFixed(1)}%)`));
 const partial = new Set(entries.filter(entry => entry.state === 'partial').map(entry => entry.id));
 assert.ok(Object.entries(cases).every(([id, { fits, failures }]) => partial.has(id) === (failures.length > 0 || fits.some(row => row.fallbackReason))), 'Cases with a fallback are labeled partial');
 console.log('PASS five-band fits, published rankings, Android comparison and catalog coverage.');

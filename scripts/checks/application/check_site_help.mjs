@@ -99,7 +99,7 @@ const permanent = searchSiteHelp("Can I normalize a recording by changing its vo
 assert.match(permanent.clarification, /during playback/);
 assert.equal(permanent.tryModel, false);
 const bassAnswer = searchSiteHelp("the bass is drowning out the vocals", tuning).answer;
-assert.match(bassAnswer.steps[0], /Advanced tuning.*Sliders.*lower the Bass slider.*0.5–1 dB/);
+assert.match(bassAnswer.steps[0], /Advanced Tuning.*Sliders.*lower the Bass slider.*0.5–1 dB/);
 assert.match(bassAnswer.steps[1], /AutoEQ and Your adjustments/);
 assert.equal(bassAnswer.targets[0], "input[aria-label='Bass gain']");
 assert.equal(new Set(guide.helpTopics.map(topic => topic.id)).size, guide.helpTopics.length);

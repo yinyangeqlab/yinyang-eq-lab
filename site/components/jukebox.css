@@ -15,12 +15,10 @@ button.jb-launch{padding:4px 10px;gap:5px;min-height:34px;border-radius:99px;col
 .jb :is(.jb-head,.jb-tools,.jb-tabs,.jb-song,.jb-controls,.jb-switch,.jb-main,label,h2){display:flex;align-items:center;gap:8px;min-width:0}
 .jb-head h2{font-size:1.33rem;margin-right:auto}.jb-head h2 svg{color:var(--yy-accent);width:24px;height:24px}
 /* The picker uses the illustrated folder tabs and record sleeves from the original design. */
-.jb .jb-options{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-block:8px}
+.jb .jb-panel>.jb-options{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px}
 .jb .jb-options .jb-add{margin-left:auto;min-height:44px;color:var(--yy-accent);padding-inline:10px}
 .jb .jb-options .jb-note{flex:1 1 92px;margin:0}
-.jb .jb-size button{min-width:44px;min-height:40px;border-radius:10px}
 @container (width < 430px){
-  .jb .jb-size button>span>span{display:none}
   .jb .jb-options .jb-add{font-size:.82rem;padding-inline:6px;gap:3px}
 }
 .jb-picker{min-width:0;--folder:light-dark(#fff,#151b20);--surface:light-dark(#f3f5f8,#0d1215)}
@@ -43,6 +41,9 @@ button.jb-launch{padding:4px 10px;gap:5px;min-height:34px;border-radius:99px;col
 .jb .jb-tools .jb-switch button,.jb .jb-tools>button{width:36px;min-height:36px;padding:0;border-radius:10px}
 .jb .jb-tools .jb-switch button{border-radius:0}
 .jb .jb-tools button svg{width:20px;height:20px}
+/* The cover size sits with the other view controls, so choosing covers never pushes the list and its letters down. */
+.jb .jb-tools .jb-size button{width:auto;padding-inline:9px}
+@container (width < 720px){.jb .jb-size button>span>span{display:none}}
 .jb .jb-tools>button[aria-pressed=true]{background:var(--yy-text);color:var(--yy-bg)}
 .jb .jb-note{display:block;margin:9px 0 12px;font-size:.84rem}
 .jb .jb-switch{background:var(--yy-glass);border-radius:13px;gap:2px;padding:2px;font-size:.84rem;font-variant-numeric:tabular-nums}
@@ -147,7 +148,6 @@ button.jb-launch{padding:4px 10px;gap:5px;min-height:34px;border-radius:99px;col
 @media(prefers-reduced-motion:reduce){.jb .jb-deck button[data-jb-song]{transition:none}}
 html[data-motion="reduced"] .jb .jb-deck button[data-jb-song]{transition:none}
 .jb-dock{display:flex;align-items:center;gap:5px}
-.yy-music .yy-music-label .jb-launch{margin-left:auto;min-height:36px}
 @media(max-width:1184px){.jb-launch[data-compact] span{display:none}.jb-launch[data-compact]{width:40px;padding:0}}
 .jb-dialog .jb-preview-note{font:500 .88rem/1.3 var(--yy-font);color:var(--yy-text-dim);margin:0}
 
@@ -242,4 +242,51 @@ html[data-motion="reduced"] .jb .jb-deck button[data-jb-song]{transition:none}
 }
 @container(max-width:305px) {
  .jb .jb-behavior .jb-switch button,.jb .jb-behavior>button{font-size:.8rem;padding-inline:4px}
+}
+
+/* A to Z and # beside the songs. The strip takes the browser's height and never adds to it, so all 27 stay in reach;
+   sliding along it jumps as it passes each letter. */
+.jb .jb-browser { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px; min-width: 0; margin-top: 8px; }
+/* An empty stage still leaves the letters room. */
+.jb .jb-browser .jb-stage { min-height: 252px; }
+.jb .jb-letters { display: grid; grid-auto-rows: minmax(0,1fr); container-type: size; width: 30px; min-height: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+.jb .jb-letters button { min-height: 0; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--yy-text); font: 600 clamp(10px,4cqh,12px)/1 var(--yy-font); }
+/* The text shrinks with the strip, and can still be taller than its row, so only the row takes the press. */
+.jb .jb-letters button > span { pointer-events: none; }
+.jb .jb-letters button:hover:not(:disabled) { background: var(--yy-glass-strong); }
+.jb .jb-letters button[aria-current] { background: color-mix(in srgb, var(--yy-accent) 28%, transparent); }
+.jb .jb-letters button:disabled { opacity: .35; }
+@media (pointer: coarse) { .jb .jb-letters { width: 40px; } }
+
+/* A playlist tick on every cover: an empty box until the song is in. */
+.jb .jb-tick { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--yy-line-strong); border-radius: 5px; background: var(--folder); color: var(--yy-accent); }
+.jb .jb-tick svg { width: 16px; height: 16px; }
+.jb .jb-deck .jb-tick { position: absolute; top: 8px; left: 8px; width: 28px; height: 28px; }
+.jb .jb-deck button:not([data-center=true]) .jb-tick:not([data-on]) { display: none; }
+.jb .jb-stage[data-view="Large covers"] .jb-tick { position: absolute; top: 6px; left: 6px; }
+
+.jb[data-over] .jb-panel { outline: 2px dashed var(--yy-accent); outline-offset: -4px; }
+.jb-opening { min-height: 12rem; color: var(--yy-text-dim); }
+
+.jb .jb-now { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; min-width: 0; }
+/* In a sheet the chosen song and its button stay docked at the bottom edge, above the sheet's own actions if it has any,
+   so the choice never scrolls out of reach. Sticky offsets here are measured from inside the sheet's padding. */
+.yy-sheet .jb[data-compact] .jb-now { position: sticky; bottom: calc(var(--sheet-pad, var(--yy-space-6)) * -1); z-index: 3; gap: 4px; padding-block: 10px; border-top: 1px solid var(--yy-line); background: var(--yy-menu); }
+.yy-sheet:has(> .yy-sheet-actions) .jb[data-compact] .jb-now { bottom: calc(var(--yy-control) - 1px); }
+
+/* Inside a Music sheet the Jukebox is for choosing. Its preview player is one line until Player options opens the rest. */
+.jb[data-compact] .jb-stage[data-view="Flow"] { --cf: min(44cqw, clamp(112px, 15dvh, 200px)); }
+.jb[data-compact] .jb-player[data-expanded=false] :is(.jb-before-wave,.track-waveform) { display: none; }
+.jb[data-compact] .jb-controls button.jb-options { display: inline-flex; padding: 6px; min-width: 38px; }
+.jb[data-compact] .jb-controls[data-expanded=false] > :not(.jb-main) { display: none; }
+.jb[data-compact] .jb-main { width: 100%; }
+.jb[data-compact] .jb-main label { flex: 1; max-width: 14rem; margin-left: auto; }
+.jb[data-compact] .jb-main input { width: 100%; min-width: 0; }
+/* The smallest phones: the docked bar stays two lines. Song details stay on press and hold. */
+@container (max-width: 330px) {
+  .jb[data-compact] .jb-now .jb-song { flex-wrap: nowrap; }
+  .jb[data-compact] .jb-now .jb-song > button[aria-label="Song details"] { display: none; }
+  .jb[data-compact] .jb-main { gap: 4px; }
+  .jb[data-compact] .jb-main button:not(.jb-play) { min-width: 36px; padding-inline: 8px; }
+  .jb[data-compact] .jb-main label { min-width: 36px; }
 }

@@ -49,7 +49,8 @@ export function Chip({ className, ...rest }: HTMLAttributes<HTMLSpanElement>) {
  * whether it is open: Escape, the backdrop and the close button all only ask, through onClose, and the
  * sheet stays open until `open` turns false. A parent that is saving can ignore the request.
  */
-export function Sheet({ open, onClose, title, children, actions }: { open: boolean; onClose: () => void; title: string; children?: ReactNode; actions?: ReactNode }) {
+/** "wide" makes room for a browser such as the Jukebox. */
+export function Sheet({ open, onClose, title, children, actions, wide }: { open: boolean; onClose: () => void; title: string; children?: ReactNode; actions?: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const wanted = useRef(open);
   const ask = useRef(onClose);
@@ -84,7 +85,7 @@ export function Sheet({ open, onClose, title, children, actions }: { open: boole
     const dialog = ref.current;
     return () => { if (dialog?.open) { ownClose.current = true; dialog.close(); } };
   }, []);
-  return <dialog ref={ref} className="yy-sheet" role="dialog" aria-modal={open || undefined} aria-label={title} onClick={event => { if (event.target === ref.current) onClose(); }}>
+  return <dialog ref={ref} className="yy-sheet" data-wide={wide || undefined} role="dialog" aria-modal={open || undefined} aria-label={title} onClick={event => { if (event.target === ref.current) onClose(); }}>
     <div className="yy-sheet-head"><h2>{title}</h2><button type="button" className="yy-sheet-close" aria-label="Close" onClick={onClose}>×</button></div>
     {children}
     {actions && <div className="yy-sheet-actions">{actions}</div>}

@@ -6,7 +6,9 @@
 */
 :root {
   /* Shared position key for the tuning wheel and radial waveform sleeves. */
-  --yy-tone-wheel: conic-gradient(oklch(.78 .14 65), oklch(.85 .15 115), oklch(.82 .14 160), oklch(.78 .12 205), oklch(.66 .16 255), oklch(.66 .19 345), oklch(.78 .14 65));
+  /* The sound wheel: colors of even brightness, and the light middle they blend into. The Guided pads draw the same (lib/guided-pad/flat.ts). */
+  --yy-tone-wheel: conic-gradient(oklch(.769 .151 65), oklch(.812 .162 115), oklch(.793 .151 160), oklch(.769 .130 205), oklch(.694 .173 255), oklch(.694 .205 345), oklch(.769 .151 65));
+  --yy-tone-wheel-middle: radial-gradient(closest-side, rgb(238 238 242 / .92), rgb(238 238 242 / .78) 14%, rgb(238 238 242 / .42) 32%, rgb(238 238 242 / .13) 50%, transparent 68%);
   color-scheme: dark;
 
   /* Surfaces, back to front */

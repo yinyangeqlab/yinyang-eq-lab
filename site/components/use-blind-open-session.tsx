@@ -240,7 +240,7 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
     const initial = !choicesLoaded.current;
 
     void fetch("/api/my-data", { cache:"no-store", signal:controller.signal }).then(async response => {
-      if (!response.ok) throw new Error("Open My data to verify your sharing settings.");
+      if (!response.ok) throw new Error("Open My Data to verify your sharing settings.");
       const privacy = await response.json() as {historicalStudies?:ConsentStudy[];personalResearchEnabled?:boolean;communityEnabled?:boolean;protectedAccount?:boolean;submissionsEnabled:boolean;shareMusic:boolean;agreementVersion:string|null;activityMonitoringEnabled?:boolean;activityMonitoringVersion?:string|null;nickname?:string;sharedAdmin?:boolean;testOnly?:boolean};
       if (!live) return;
 
@@ -255,7 +255,7 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
       try { window.dispatchEvent(new Event("yinyang-monitoring-choice")); } catch {}
       choicesLoaded.current=true;setVoteDataAccepted(accepted);
       if (!accepted && !privacy.sharedAdmin && !privacy.testOnly) {musicPanelRef.current?.stop();setPair(null);setTrialId(null);setPreviewMode(null);}
-    }).catch(()=>{if(!live)return;if(initial){setSubmissionsEnabled(false);setVoteDataAccepted(false);}setDataChoicesError("Your saved choices could not be refreshed. Close and reopen this window to retry, or open My data.");}).finally(()=>{window.clearTimeout(timeout);});
+    }).catch(()=>{if(!live)return;if(initial){setSubmissionsEnabled(false);setVoteDataAccepted(false);}setDataChoicesError("Your saved choices could not be refreshed. Close and reopen this window to retry, or open My Data.");}).finally(()=>{window.clearTimeout(timeout);});
     return ()=>{live=false;controller.abort();window.clearTimeout(timeout);};
   }, [reviewVoteData]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- Reconcile browser restoration, selected setup and comparison validity; these guarded updates settle after the transition.

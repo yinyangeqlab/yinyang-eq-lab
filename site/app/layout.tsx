@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 // The kit's variables: the older pages' role colours (site-light.css) are defined from them.
 import "@/components/kit/theme.css";
+import "./accent.css";
 import "./site-light.css";
 import "./site-light-pages.css";
 import "@/components/action-hover.css";

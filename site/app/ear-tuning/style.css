@@ -48,7 +48,7 @@
 }
 .ear-tool button:hover:not(:disabled) { border-color: var(--workbench-teal-edge); }
 .ear-tool button[aria-pressed=true] { color: var(--workbench-teal-ink); background: var(--workbench-soft); border-color: var(--workbench-teal-edge); }
-.ear-tool button.ear-primary { color: var(--yy-accent-ink); background: var(--workbench-teal); border-color: var(--workbench-teal-edge); font-weight: 700; }
+.ear-tool button.ear-primary { color: var(--yy-main-ink, var(--yy-accent-ink)); background: var(--yy-main, var(--yy-accent)) border-box; border-color: var(--workbench-teal-edge); font-weight: 700; }
 .ear-tool button:disabled { opacity: .55; cursor: default; }
 .ear-tool :is(select,input[type=number],input[type=text],input[type=file]) { max-width: 100%; min-width: 0; padding: 7px 9px; }
 .ear-tool :is(select option, select optgroup) { background: var(--workbench-soft); color: var(--workbench-teal-ink); }

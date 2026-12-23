@@ -1,4 +1,4 @@
-// Comparison groups for the Blind Target leaderboard (handoff 2026-12-11, phase 2).
+// Comparison groups for the Blind Target Leaderboard (handoff 2026-12-11, phase 2).
 // The API (site/lib/preference-ranking.ts) assigns every ranked row a group and a place within it. This turns
 // those rows into display groups. A payload without the fields (an older or cached response) returns null,
 // so the view shows no places instead of numbering one implied overall order.

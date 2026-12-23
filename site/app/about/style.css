@@ -1,83 +1,24 @@
-.about-page {
-  width: min(100%, 1100px);
-  margin-inline: auto;
-  padding: clamp(24px, 5vw, 64px) clamp(16px, 4vw, 40px);
-}
+/* The homepage's artwork across the top, then what the site does in three panels that overlap the water. */
+.about-page { --night: #070e12; --about-inline: clamp(16px, 4vw, 40px); width: 100%; padding-block-end: clamp(2.5rem, 6vw, 4.5rem); }
+.about-hero { position: relative; isolation: isolate; height: clamp(27rem, 66svh, 42rem); padding: clamp(1.75rem, 4.5svh, 3rem) var(--about-inline) 0; overflow: hidden; }
+/* The water runs into the page instead of ending at a line. */
+.about-hero::after { content: ""; position: absolute; inset: 78% 0 0; background: linear-gradient(transparent, var(--yy-bg)); pointer-events: none; }
+.about-hero .intro { position: relative; z-index: 1; width: fit-content; max-width: 100%; margin-inline: auto; color: #edf7f5; text-align: center; text-shadow: 0 0 2px #03070a, 0 1px 3px #03070a, 0 0 16px rgb(3 7 10 / .9); }
+.about-hero h1 { margin: 0; font: 600 clamp(2.25rem, 1.3rem + 3.6vw, 4.25rem) / 1.04 var(--yy-font); letter-spacing: -.02em; text-wrap: balance; }
+.about-hero .intro p { max-width: 34em; margin: .7rem auto 0; color: #dde2e0; font: 400 clamp(1.0625rem, .95rem + .5vw, 1.375rem) / 1.4 var(--yy-font); text-wrap: balance; }
 
-.about-welcome {
-  padding: clamp(24px, 5vw, 64px);
-  border: 1px solid #2d4a51;
-  border-radius: 18px;
-  background:
-    linear-gradient(90deg, #071418 15%, #071418ed 52%, #07141880),
-    url("/brand-landscape-crimson.webp") 66% 45% / cover;
-}
+.about-body { position: relative; z-index: 1; display: grid; gap: clamp(2rem, 4vw, 3.25rem); width: min(100%, 78rem); margin: clamp(-4.5rem, -7svh, -3rem) auto 0; padding-inline: var(--about-inline); }
+.about-parts { display: grid; gap: var(--yy-space-4); margin: 0; padding: 0; list-style: none; }
+@media (min-width: 52em) { .about-parts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.about-parts li { display: grid; }
+.about-part { display: grid; grid-template-rows: auto auto 1fr; gap: var(--yy-space-2); padding: clamp(1.1rem, 2vw, 1.6rem); color: var(--yy-text); text-decoration: none; }
+.about-part svg { margin-block-end: .2rem; color: var(--yy-accent); }
+.about-part p, .about-notes p { margin: 0; color: var(--yy-text-dim); font-size: var(--yy-text-md); line-height: 1.55; text-wrap: pretty; }
+.about-part:hover, .about-part:focus-visible { border-color: var(--yy-text-dim); }
+.about-page h2 { margin: 0; font: 650 var(--yy-text-lg) / 1.25 var(--yy-font); letter-spacing: 0; }
+.about-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--yy-space-6) clamp(1.5rem, 4vw, 3.5rem); padding-inline: clamp(0rem, 1.5vw, 1.25rem); }
+.about-notes section { display: grid; gap: var(--yy-space-2); align-content: start; }
 
-.about-welcome-copy {
-  max-width: 630px;
-}
-
-.about-kicker {
-  margin: 0 0 12px;
-  color: #99e5dc;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-}
-
-.about-welcome h1 {
-  margin: 0 0 18px;
-  color: #ecfffa;
-  font-size: clamp(30px, 6vw, 58px);
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -.045em;
-  text-wrap: balance;
-}
-
-.about-intro {
-  margin: 0 0 12px;
-  color: #d2e3e6;
-  font-size: clamp(15px, 2vw, 18px);
-  line-height: 1.6;
-}
-
-.about-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 22px;
-  margin-top: 24px;
-}
-
-.about-actions a {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  color: #b5eee4;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-.about-actions a.about-primary {
-  padding: 0 12px;
-  border: 1px solid #6ab5aa;
-  border-radius: 8px;
-  background: #14343a;
-  color: #e9fff9;
-  text-decoration: none;
-}
-
-.about-actions a.about-primary:hover {
-  background: #1f464d;
-}
-
-@media (max-width: 600px) {
-  .about-welcome {
-    background:
-      linear-gradient(180deg, #071418e8, #071418),
-      url("/brand-landscape-crimson.webp") center top / auto 240px no-repeat;
-  }
-}
+[data-site-theme="light"] .about-page { --night: #eef2f5; }
+[data-site-theme="light"] .about-hero .intro { color: #131722; text-shadow: 0 1px 6px rgb(255 255 255 / .8); }
+[data-site-theme="light"] .about-hero .intro p { color: #2d3442; }

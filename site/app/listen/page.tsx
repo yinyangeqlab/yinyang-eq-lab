@@ -1,7 +1,7 @@
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import ListenScreen, { ListenLoading } from "@/components/listen/listen-screen";
-import { listenModeFor } from "@/lib/site-nav";
-
+import { listenHref, listenModeFor } from "@/lib/site-nav";
 import { shareMetadata } from "@/lib/share-metadata";
 
 type Query = Promise<Record<string, string | string[] | undefined>>;
@@ -16,6 +16,8 @@ export async function generateMetadata({ searchParams }: { searchParams: Query }
 // has the stage in place and the footer below it, before the client checks the session.
 export default async function ListenPage({ searchParams }: { searchParams: Query }) {
   const value = (await searchParams).mode;
-  const mode = listenModeFor(Array.isArray(value) ? value[0] : value);
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (raw === "compare") redirect(listenHref("compare"));
+  const mode = listenModeFor(raw);
   return <Suspense fallback={<ListenLoading mode={mode}/>}><ListenScreen/></Suspense>;
 }

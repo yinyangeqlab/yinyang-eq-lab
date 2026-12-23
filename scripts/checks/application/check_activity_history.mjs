@@ -313,7 +313,7 @@ const settle = ms => React.act(async () => { await new Promise(resolve => setTim
 {
   const OPT_OUT = 'DELETE FROM activity_events WHERE subject_id=? AND subject_id NOT IN(SELECT subject_id FROM owner_public_profiles)';
   const ERASE = 'DELETE FROM activity_events WHERE subject_id=?';
-  assert.ok(readFileSync('site/app/api/my-data/route.ts', 'utf8').includes(`"${OPT_OUT}"`), 'The opt-out statement is the one the My data route runs');
+  assert.ok(readFileSync('site/app/api/my-data/route.ts', 'utf8').includes(`"${OPT_OUT}"`), 'The opt-out statement is the one the My Data route runs');
   assert.ok(readFileSync('site/lib/privacy-erasure.ts', 'utf8').includes(`"${ERASE}"`), 'The erasure statement is the one account erasure runs');
   const optedOut = account('invite:history-opted-out'), erased = account('invite:history-erased'), kept = account('invite:history-protected', true);
   clear(); const now = Date.now();

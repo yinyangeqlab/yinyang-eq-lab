@@ -25,7 +25,7 @@ export default function NameFilterLab() {
   const blocked = rows.filter(row => row.result.blocked).length;
   const labeled = rows.filter(row => row.expected === "allow" || row.expected === "block");
   const mistakes = labeled.filter(row => (row.result.blocked ? "block" : "allow") !== row.expected);
-  return <section className="name-filter-lab"><h2>Target name filter test</h2>
+  return <section className="name-filter-lab"><h2>Target Name Filter Test</h2>
     <p>Test the same rules used when someone creates or submits a target. Paste up to 500 names, one per line. Add a tab followed by <code>allow</code> or <code>block</code> to score expected results. Nothing entered here is saved or submitted.</p>
     <div className="name-filter-actions"><button type="button" onClick={() => { setBatch(challenge.map(([name, expected]) => `${name}\t${expected}`).join("\n")); setLoadedChallenge(true); }}>Load challenge set</button><button type="button" onClick={() => { setBatch(""); setLoadedChallenge(false); }}>Clear</button></div>
     <textarea aria-label="Target names to test" value={batch} onChange={event => { setBatch(event.target.value); setLoadedChallenge(false); }} placeholder={"Bass Boost\tallow\nf.u.c.k\tblock\nYour own name"} rows={9} spellCheck={false} />

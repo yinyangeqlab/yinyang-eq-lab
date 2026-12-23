@@ -22,38 +22,111 @@ function load(file) {
   });
   return mod.exports;
 }
-const g = load('site/lib/guided-tuning.ts'), engine = load('site/lib/guided-tuning-audio.ts');
+const g = load('site/lib/guided-tuning.ts'), engine = load('site/lib/guided-tuning-audio.ts'), walk = load('site/lib/guided-walk.ts'), loudness = load('site/lib/passage-loudness.ts');
 const near = (actual,expected,tolerance) => assert.ok(Math.abs(actual-expected)<=tolerance, actual+' vs '+expected);
 const copy = value => JSON.parse(JSON.stringify(value));
-const settings = [{hz:72,gain:4},{hz:1650,gain:-2.5},{hz:10200,gain:3}];
+const settings = [{hz:72,gain:4},{hz:1650,gain:-2.5},{hz:10200,gain:3},{hz:300,gain:-1.2}], earlierSettings = settings.slice(0,3);
+const otherTry = [{hz:80,gain:1},{hz:1700,gain:-2},{hz:9000,gain:3.3},{hz:300,gain:2.1}];
 const target = {mode:'target',name:'Test curve',headphone:'Fixture second',measurementId:'second',targetId:'target-b',sampleRate:48000,
   fit:{method:'joint',bands:20,engine:'joint',engineVersion:'synthetic',fallback:false},filters:[{type:'PK',hz:520,gain:1.8,q:1.1}],preamp:-4,target:[[20,3],[1000,0],[20000,-2]],predicted:[[20,2],[1000,0],[20000,-1]]};
 const stock = {mode:'stock',name:'Stock',sampleRate:48000,filters:[],preamp:0};
-const d = {protocol:g.GUIDED_PROTOCOL,baseline:target,sound:{kind:'noise',seed:867},bands:settings,answers:['kept','skipped','kept'],pass:2,first:settings,index:2,stage:'result',chosen:'start',savedId:'fixture-saved',blind:{state:'chosen',differenceLu:.012,rounds:Array.from({length:5},()=>({tunedSide:'B',preferred:'start'}))}};
-assert.deepEqual(copy(g.parseDraft(JSON.stringify(d))), d, 'Continue preserves the frozen baseline and finished selection, exactly');
+const tries = {method:g.TRIES_METHOD,first:settings,again:otherTry,kept:'first',how:'blind'};
+const d = {protocol:g.GUIDED_PROTOCOL,baseline:target,sound:{kind:'noise',seed:867},bands:settings,step:0,tries,stage:'result',chosen:'start',savedId:'fixture-saved',blind:{state:'chosen',differenceLu:.012,rounds:Array.from({length:5},()=>({tunedSide:'B',preferred:'start'}))}};
+assert.deepEqual(copy(g.parseDraft(JSON.stringify(d))), d, 'Continue preserves the frozen baseline, both tries and the finished selection, exactly');
 assert.equal(g.parseDraft(JSON.stringify({...d,baseline:{...target,filters:[]}})),null);
-assert.equal(g.GUIDED_PROTOCOL,'guided-sound-wheel-1');assert.equal(g.GUIDED_BANDS_PROTOCOL,'guided-three-bands-1');
-assert.equal(g.parseDraft(JSON.stringify({...d,protocol:g.GUIDED_BANDS_PROTOCOL})).protocol,g.GUIDED_BANDS_PROTOCOL,'A run saved by the band-by-band method still opens and keeps its name');
+assert.equal(g.GUIDED_PROTOCOL,'guided-steps-1');assert.equal(g.GUIDED_WHEEL_PROTOCOL,'guided-sound-wheel-1');assert.equal(g.GUIDED_BANDS_PROTOCOL,'guided-three-bands-1');
 assert.equal(g.parseDraft(JSON.stringify({...d,protocol:'guided-other-1'})),null);
 assert.match(g.exactEqText([],-12,'Old',g.GUIDED_BANDS_PROTOCOL),/^# Old\n# guided-three-bands-1\n/);
+// Runs saved by the two earlier methods open with their name and settings, a flat fourth band, and no invented tries.
+for (const protocol of [g.GUIDED_WHEEL_PROTOCOL,g.GUIDED_BANDS_PROTOCOL]) {
+  const {step,tries:_none,...rest} = d, old = {...rest,protocol,bands:earlierSettings,first:earlierSettings,answers:['kept','skipped','kept'],index:2,pass:2,repeat:{used:'first'}};
+  const opened = g.parseDraft(JSON.stringify(old));
+  assert.deepEqual(copy(opened),{...rest,protocol,bands:[...earlierSettings,{hz:320,gain:0}],step:0});
+  assert.deepEqual(copy(g.guidedFilters(opened.bands)).length,3,'the fourth band adds no filter');
+  assert.deepEqual(copy(g.parseDraft(JSON.stringify(opened))),copy(opened),'and it opens again after it is saved');
+  assert.equal(g.parseDraft(JSON.stringify({...old,stage:'repeat'})).stage,'review');
+  assert.equal(g.parseDraft(JSON.stringify({...old,bands:[...earlierSettings.slice(0,2),{hz:100,gain:3}]})),null);
+}
 assert.equal(g.parseDraft(JSON.stringify({...d,baseline:{...target,localOnly:true}})),null,'source curves must never be serialized on protected targets');
 const local = {...target,localOnly:true,target:undefined,predicted:undefined};
 assert.equal(g.parseDraft(JSON.stringify({...d,baseline:local})).baseline.target, undefined);
 assert.ok(g.parseDraft(JSON.stringify({...d,baseline:stock,sound:{kind:'file',name:'song.wav',digest:'a'.repeat(64)}})));
-for (const patch of [{index:3},{sound:{kind:'file',name:'song.wav',digest:''}},{protocol:'earlier'},{bands:g.changeBand(settings,1,{hz:120,gain:2})},{first:null,pass:2}]) {
-  assert.equal(g.parseDraft(JSON.stringify({...d,...patch})),null);
-}
+const midway = {...d,tries:undefined,blind:undefined,chosen:undefined,savedId:undefined,stage:'tune',step:6,first:settings,songChanged:true,headphoneType:'oe'};
+assert.deepEqual(copy(g.parseDraft(JSON.stringify(midway))),copy(midway),'a run left in the hidden rounds continues there with its first try');
+for (const patch of [{step:10},{step:-1},{step:1.5},{step:undefined},{sound:{kind:'file',name:'song.wav',digest:''}},{protocol:'earlier'},{bands:earlierSettings},{bands:settings.with(1,{hz:120,gain:2})},{bands:settings.with(1,{hz:1650,gain:-2.55})},
+  {headphoneType:'earbud'},{songChanged:false},{tries:{...tries,kept:'again'}},{tries:{...tries,kept:'average'}},{tries:{...tries,how:'close'}},{tries:{...tries,method:'other'}},{tries:{...tries,again:otherTry.slice(1)}},{tries:{...tries,first:settings.with(0,{hz:20,gain:0})}}])
+  assert.equal(g.parseDraft(JSON.stringify({...d,...patch})),null,JSON.stringify(patch));
+assert.equal(g.parseDraft(JSON.stringify({...midway,first:undefined})),null,'the hidden rounds need the first try');
 const sharedDraft = {...d,runId:'0f0e2c4a-6b7d-4e1f-9a3b-5c6d7e8f9a0b',shared:{at:1765400000000,signature:'{"x":1}'}};
-assert.deepEqual(copy(g.parseDraft(JSON.stringify(sharedDraft))), sharedDraft, 'A shared run keeps its run ID and what was shared');
+assert.deepEqual(copy(g.parseDraft(JSON.stringify(sharedDraft))), sharedDraft, 'A recorded run keeps its run ID and what was saved');
 for (const patch of [{runId:'not-a-uuid'},{runId:undefined,shared:sharedDraft.shared},{shared:{at:1.5,signature:'x'}},{shared:{at:1,signature:''}}])
   assert.equal(g.parseDraft(JSON.stringify({...sharedDraft,...patch})),null);
+// The steps: the whole sound, four bands, the same four with hidden directions, and one choice.
+assert.deepEqual(copy(g.PLAN.map(step=>step.kind==='band'?g.REGIONS[step.band].name+' '+step.pass:step.kind)),['overall','Bass 1','Treble 1','Ear gain 1','Mids 1','Bass 2','Treble 2','Ear gain 2','Mids 2','choose']);
+assert.deepEqual([g.HIDDEN_FROM,g.CHOOSE_AT],[5,9]);
+let seed=1;const random=()=>(seed=seed*16807%2147483647)/2147483647;
+const dots=[];for(let x=-1;x<=1;x+=.04)for(let y=-1;y<=1;y+=.04)if(Math.hypot(x,y)<=1)dots.push([x,y]);
+for (const [step,now] of g.PLAN.entries()) if (now.kind==='band') {
+  const i=now.band,region=g.REGIONS[i],ways=new Set();
+  for (let turn=0;turn<(now.pass===2?60:12);turn++) {
+    const start=settings.with(i,g.quantizeBand(region,region.low*(region.high/region.low)**random(),12*random()-6)),place=walk.enterStep(step,start,random),before=JSON.stringify(start);
+    const opens=walk.bandsAt(step,place,start,[0,0]);
+    assert.ok(Math.abs(opens[i].gain-start[i].gain)>=(now.pass===2?.85:1.75),'the middle never gives the present sound away');
+    for (const dot of [[1,0],[0,1],[-.6,.8],[0,0]]) walk.bandsAt(step,place,start,dot).forEach((band,j)=>{assert.ok(g.validBand(band,j));if(j!==i)assert.deepEqual(copy(band),start[j],'only the band being tuned moves');});
+    assert.equal(JSON.stringify(start),before);
+    if (now.pass===1) {
+      assert.deepEqual([[0,1],[0,-1]].map(dot=>walk.bandsAt(step,place,start,dot)[i].gain),[6,-6],'up is more, over the whole range');
+      assert.deepEqual([[-1,0],[1,0]].map(dot=>walk.bandsAt(step,place,start,dot)[i].hz),[region.low,region.high],'across is the frequency, over the whole range');
+      assert.deepEqual([place.spin,place.flip],[0,1]);assert.equal(walk.wantsMore(step,place,start,[1,0]),false);
+    } else {
+      const reached=dots.map(dot=>[dot,walk.bandsAt(step,place,start,dot)[i]]),miss=([,band])=>Math.abs(band.gain-start[i].gain)+3*Math.abs(Math.log2(band.hz/start[i].hz));
+      const back=reached.reduce((best,next)=>miss(next)<miss(best)?next:best)[1];
+      assert.ok(g.bandGap(i,back,start[i])<=.35,'the first try can be found again by ear');
+      const more=reached.reduce((best,next)=>next[1].gain>best[1].gain?next:best)[0];
+      ways.add(Math.floor((Math.atan2(more[1],more[0])/Math.PI+1)*2)%4);
+      const further=walk.enterStep(step,start,random,place);
+      assert.deepEqual([further.spin,further.flip,further.more],[place.spin,place.flip,true],'more room keeps the same hidden directions');
+      assert.deepEqual(copy(walk.bandsAt(step,further,start,[0,0])),copy(start),'and begins from exactly the setting that was reached');
+    }
+  }
+  if (now.pass===2) assert.equal(ways.size,4,'more of a band can be in any direction');
+}
+{ // At the edge of a hidden round there is more room, unless the band is already at its limit.
+  const place={center:[0,0],spin:0,flip:1,more:false};
+  assert.equal(walk.wantsMore(5,place,settings,[0,1]),true);assert.equal(walk.wantsMore(5,place,settings,[0,.5]),false);
+  assert.equal(walk.wantsMore(5,{...place,center:[0,5]},settings,[0,1]),false);assert.equal(walk.wantsMore(5,{...place,center:[0,5]},settings,[0,-1]),true);assert.equal(walk.wantsMore(9,place,settings,[0,1]),false);
+  // The first wheel moves three bands together and leaves the mids and every frequency alone.
+  for (const dot of dots.filter((_,i)=>i%7===0)) {
+    const next=walk.bandsAt(0,place,settings.map(band=>({...band,gain:0})),dot),{spot}=walk.overallSpot(next);
+    near(spot[0],dot[0],.03);near(spot[1],dot[1],.03);assert.equal(next[3].gain,0);assert.deepEqual(copy(next.map(band=>band.hz)),settings.map(band=>band.hz));
+  }
+  const up=walk.bandsAt(0,place,g.freshBands(),[0,1]);assert.ok(up[1].gain===4&&up[0].gain===-2&&up[2].gain===-2,'up brings voices closer');
+}
+// Two tries agree within 1 dB anywhere in the band's response. One of them is kept as it is.
+assert.equal(g.CLOSE_DB,1);assert.equal(g.bandGap(0,settings[0],settings[0]),0);near(g.bandGap(1,{hz:1000,gain:3},{hz:1000,gain:0}),3,.05);
+assert.ok(g.bandGap(0,{hz:50,gain:5},{hz:240,gain:5})>1,'the same gain at another frequency is another answer');
+assert.equal(g.triesAreClose(settings,settings.map((band,i)=>({...band,gain:band.gain+(i%2?.4:-.4)}))),true);assert.equal(g.triesAreClose(settings,otherTry),false);
 assert.deepEqual(copy(g.legacyGains(JSON.stringify({protocol:"guided-tune-pilot-2",gains:{sub:0,bass:1,mids:0,ear:-1,treble:2}}))),{sub:0,bass:1,mids:0,ear:-1,treble:2});
 assert.deepEqual(copy(g.exactFilters(target,settings,'start')),target.filters);
 assert.deepEqual(copy(g.exactFilters(stock,settings,'start')),[]);
 assert.deepEqual(copy(g.guidedFilters(g.freshBands())),[]);
 assert.deepEqual(copy(g.exactFilters(target,settings)),[
- ...target.filters,{hz:72,gain:4,type:'LSC',q:Math.SQRT1_2},{hz:1650,gain:-2.5,type:'PK',q:.9},{hz:10200,gain:3,type:'HSC',q:Math.SQRT1_2}
+ ...target.filters,{hz:72,gain:4,type:'LSC',q:Math.SQRT1_2},{hz:1650,gain:-2.5,type:'PK',q:.9},{hz:10200,gain:3,type:'HSC',q:Math.SQRT1_2},{hz:300,gain:-1.2,type:'PK',q:.9}
 ]);
+// The three curve downloads: the headphones as measured, the starting target, and that target with the tuning added.
+{
+  const measured=g.frequencyGrid(400).map(hz=>[hz,6*Math.sin(Math.log2(hz/1000))]),wanted=g.frequencyGrid(300).map(hz=>[hz,-2*Math.log10(hz/1000)]),chain=target.filters;
+  const kept={...target,target:g.frequencyGrid().map(hz=>[hz,g.curveAt(wanted,hz)-g.curveAt(wanted,1000)]),predicted:g.frequencyGrid().map(hz=>[hz,g.curveAt(measured,hz)+g.responseAt(hz,chain,48000)])};
+  const stored=g.resultCurves(kept,settings),unstored={...target,localOnly:true,target:undefined,predicted:undefined};
+  for (const [hz,db] of stored.raw) near(db,g.curveAt(measured,hz),1e-9);
+  for (const [i,[hz,db]] of stored.preference.entries()) { near(stored.target[i][1],g.curveAt(wanted,hz)-g.curveAt(wanted,1000),1e-9); near(db-stored.target[i][1],g.responseAt(hz,g.guidedFilters(settings),48000),1e-9); }
+  const memory=g.resultCurves(unstored,settings,{raw:[...measured].reverse(),target:wanted.map(([hz,db])=>[hz,db+7])});
+  for (const key of ['raw','target','preference']) memory[key].forEach(([hz,db],i)=>{assert.equal(hz,stored[key][i][0]);near(db,stored[key][i][1],.01);});
+  for (const empty of [g.resultCurves(unstored,settings),g.resultCurves(stock,settings)]) assert.deepEqual(copy(empty),{},'nothing is offered that is not at hand');
+  const file=g.curveText(stored.raw,['Raw response: 1000 3\nTwo lines','Level']),read=load('site/lib/curves.ts').parseCurve(file,false);
+  assert.ok(file.startsWith('* Raw response: 1000 3 Two lines\n* Level\n20.000\t'));assert.equal(read.length,241);
+  read.forEach(([hz,db],i)=>{near(hz,stored.raw[i][0],.001);near(db,stored.raw[i][1],.001);});
+}
 const txt = g.exactEqText(g.exactFilters(target,settings),-6.2,'Fixture');
 const imported = load('site/lib/music-library-eq.ts').parseLibraryEq;
 const importedEq = imported(txt,'Fixture');
@@ -68,33 +141,47 @@ for (const choice of ['start','tuned']) {
   const chain=g.portableFilters(target,settings,choice);
   assert.equal(imported(g.exactEqText(chain,exactApplied,'Target'),'Target').preamp,exactApplied);
 }
-for (const r of g.REGIONS) for (const pos of [0,.13,.5,.93,1]) {
-  const hz = g.positionHz(r,pos);
-  near(g.hzPosition(r,hz),pos,.008);
-  assert.ok(hz>=r.low && hz<=r.high);
-}
 for (const rate of [32000,44100,48000,96000]) {
-  const grid=g.frequencyGrid(141);
-  for (const bassHz of [40,105,250]) for (const midHz of [600,1100,4000]) for (const highHz of [4000,7000,12000]) {
-    const max=g.guidedFilters([{hz:bassHz,gain:6},{hz:midHz,gain:6},{hz:highHz,gain:6}]);
-    for (const hz of grid.filter(hz=>hz<rate/2)) assert.ok(g.responseAt(hz,max,rate)<=g.GUIDED_HEADROOM_DB+1e-6);
+  const grid=g.frequencyGrid(141).filter(hz=>hz<rate/2);
+  for (const bassHz of [40,105,250]) for (const midHz of [600,1100,4000]) for (const highHz of [4000,7000,12000]) for (const mids of [200,320,500]) {
+    const max=g.guidedFilters([{hz:bassHz,gain:6},{hz:midHz,gain:6},{hz:highHz,gain:6},{hz:mids,gain:6}]);
+    for (const hz of grid) assert.ok(g.responseAt(hz,max,rate)<=g.GUIDED_HEADROOM_DB+1e-6,'four boosted bands stay inside the headroom');
   }
 }
 const param=()=>({value:0,setTargetAtTime(next) {this.value=next;}});
 const node=()=>({connect(){},disconnect(){},gain:param(),frequency:param(),Q:param()});
 let starts=0, completes, lastOffset;
-const native=[];
-audioContext={state:'running',sampleRate:48000,currentTime:0,destination:{},createGain:node,
+const native=[],gains=[];
+audioContext={state:'running',sampleRate:48000,currentTime:0,destination:{},createGain(){const n=node();gains.push(n);return n;},
  createIIRFilter:node,createBiquadFilter(){const n=node();native.push(n);return n;},
  createBufferSource(){return {...node(),start(_when,offset){starts++;lastOffset=offset;},stop(){}};},resume(){return new Promise(resolve=>{completes=resolve;});}};
 const tuner=new engine.GuidedTuner(.4);
-tuner.load({numberOfChannels:2,length:480000,duration:10,sampleRate:48000});tuner.setBase(target.filters,target.preamp);tuner.setBands(settings);
+const pcmContext={sampleRate:48000,createBuffer:(channels,length)=>{const arrays=Array.from({length:channels},()=>new Float32Array(length));return {numberOfChannels:channels,length,duration:length/48000,sampleRate:48000,getChannelData:i=>arrays[i]};}};
+const through=(data,{b,a})=>{const out=new Float64Array(data.length);let x1=0,x2=0,y1=0,y2=0;for(let i=0;i<data.length;i++){const x=data[i],y=(b[0]*x+b[1]*x1+b[2]*x2-a[1]*y1-a[2]*y2)/a[0];x2=x1;x1=x;y2=y1;y1=y;out[i]=y;}return out;};
+// Pink noise with nothing above hearing, which the level does not follow: an eighth-order low-pass at 13 kHz.
+const music=engine.pinkNoise(pcmContext,21,10), cut=2*Math.PI*13000/48000;
+for (const channel of [0,1]) { let data=music.getChannelData(channel);for(const q of [.5098,.6013,.9,2.5629]){const alpha=Math.sin(cut)/(2*q),c=Math.cos(cut);data=through(data,{b:[(1-c)/2,1-c,(1-c)/2],a:[1+alpha,-2*c,1-alpha]});}music.getChannelData(channel).set(data); }
+tuner.load(music);tuner.setBase(target.filters,target.preamp);tuner.setBands(settings);
 let pending=tuner.play();tuner.pause();completes();assert.equal(await pending,false);assert.equal(starts,0,'a late resume after a foreign play never starts');
 pending=tuner.play();completes();assert.equal(await pending,true);assert.equal(starts,1);
-assert.deepEqual(native.map(n=>[n.type,n.frequency.value,n.gain.value]),[['lowshelf',72,4],['peaking',1650,-2.5],['highshelf',10200,3]]);
-tuner.setBands(settings,'band-off',1);assert.deepEqual(native.map(n=>n.gain.value),[4,0,3]);
-tuner.setBands(settings,'start');assert.deepEqual(native.map(n=>n.gain.value),[0,0,0]);
-tuner.setBands(settings,'tuned');assert.deepEqual(native.map(n=>n.gain.value),[4,-2.5,3]);
+assert.deepEqual(native.map(n=>[n.type,n.frequency.value,n.gain.value]),[['lowshelf',72,4],['peaking',1650,-2.5],['highshelf',10200,3],['peaking',300,-1.2]]);
+tuner.setBands(settings,'start');assert.deepEqual(native.map(n=>n.gain.value),[0,0,0,0]);
+const trim=gains.at(-1);near(20*Math.log10(trim.gain.value),tuner.preampDb,1e-9);assert.equal(tuner.matchDb,0,'the starting sound plays at the fixed level');
+tuner.setBands(settings,'tuned');assert.deepEqual(native.map(n=>n.gain.value),[4,-2.5,3,-1.2]);
+near(20*Math.log10(trim.gain.value),tuner.preampDb+tuner.matchDb,1e-9);
+// Matched loudness, checked against a separate measurement: filter the passage itself, weight it with the coefficients printed in ITU-R BS.1770, and compare the power.
+const {peqCoefficients}=load('site/lib/autoeq.ts');
+const heardPower=filters=>[0,1].reduce((sum,channel)=>{let data=music.getChannelData(channel);for(const filter of filters)data=through(data,peqCoefficients(filter,48000));
+  data=through(data,{b:[1.53512485958697,-2.69169618940638,1.19839281085285],a:[1,-1.69065929318241,.73248077421585]});data=through(data,{b:[1,-2,1],a:[1,-1.99004745483398,.99007225036621]});
+  return sum+data.subarray(4800).reduce((total,value)=>total+value*value,0);},0);
+const startPower=heardPower(target.filters);
+for (const bands of [settings,otherTry,g.freshBands().with(0,{hz:250,gain:6}),g.freshBands().with(1,{hz:2200,gain:-6}),g.freshBands().with(3,{hz:320,gain:6})]) {
+  tuner.setBands(bands);near(tuner.matchDb,-10*Math.log10(heardPower([...target.filters,...g.guidedFilters(bands)])/startPower),.1);
+}
+const loudest=[{hz:250,gain:6},{hz:600,gain:6},{hz:4000,gain:6},{hz:500,gain:6}],quietest=loudest.map(band=>({...band,gain:-6}));
+for (const bands of [loudest,quietest]) { tuner.setBands(bands);const peak=Math.max(0,...g.frequencyGrid(241).map(hz=>g.responseAt(hz,g.guidedFilters(bands),48000)));assert.ok(tuner.matchDb+peak<=g.GUIDED_HEADROOM_DB+.05,'matching never uses more than the headroom'); }
+near(loudness.loudnessChange([[100,1],[1000,3]],[10,0]),10*Math.log10(13/4),1e-9);assert.equal(loudness.loudnessChange([],[]),0);
+tuner.setBands(settings,'tuned');
 assert.equal(tuner.preampDb,target.preamp-g.GUIDED_HEADROOM_DB);
 audioContext.currentTime=2.02; near(tuner.time,2,1e-8);
 tuner.seek(6); assert.equal(lastOffset,6); assert.equal(tuner.time,6);
@@ -115,23 +202,40 @@ const fakeNoise={sampleRate:8000,createBuffer:(channels,length)=>{const arrays=A
 assert.deepEqual(engine.pinkNoise(fakeNoise,7,.1).getChannelData(0),engine.pinkNoise(fakeNoise,7,.1).getChannelData(0));
 assert.notDeepEqual(engine.pinkNoise(fakeNoise,8,.1).getChannelData(0),engine.pinkNoise(fakeNoise,7,.1).getChannelData(0));
 const ui=fs.readFileSync('site/app/preference-tuning/guided/guided-tuning.tsx','utf8');
-assert.equal(ui.match(/if \(next\.stage === "tune"\) next = \{ \.\.\.next, protocol:GUIDED_PROTOCOL \};/g)?.length,2,'A run tuned again takes the sound wheel protocol name');
+assert.equal(ui.match(/if \(next\.stage === "tune"\) next = \{ \.\.\.next, protocol:GUIDED_PROTOCOL \};/g)?.length,2,'A run tuned again takes the present protocol name');
 assert.match(ui,/savedFitter \? \{ method: savedFitter\.method, bands: savedFitter\.bands \} : readDefaultFitter\("tuning"\)/);
 // Resume reopens the setup with the original choices and continues only over the same starting sound.
 assert.match(ui,/findSavedMeasurement\(b\.measurementId\)/);
 assert.match(ui,/restoreTargetId=\{r\?\.mode === "target" \? r\.targetId : undefined\}/);
 assert.match(ui,/setSource\(sourceFor\(run\.sound\)\)/);
 assert.match(ui,/Before you continue, choose again:/);
-assert.match(ui,/disabled=\{busy \|\| missing\.length > 0\}/);
+assert.match(ui,/disabled=\{busy \|\| agreement\.checking \|\| missing\.length > 0\}/);
 assert.match(ui,/if \(!sameStart\(refit, saved\)\) throw Error/);
+// Curves of a target that is not stored come only from the same choices still on the page, and never go into a saved EQ.
+assert.match(ui,/picked\.measurement\?\.id === baseline\.measurementId \? /);assert.match(ui,/picked\.target\?\.id === baseline\.targetId \? /);
+assert.match(ui,/const target = baseline\.localOnly \? undefined : curves\.preference;/);
+assert.equal(g.parseDraft(JSON.stringify({...d,baseline:{...target,credit:'Fixture lab (via Catalog)'}})).baseline.credit,'Fixture lab (via Catalog)');
+assert.equal(g.parseDraft(JSON.stringify({...d,baseline:{...target,credit:5}})),null);
 assert.match(ui,/blind:undefined, chosen:undefined, stage: resume\.stage === "compare" \? "review" : resume\.stage/);
 assert.match(fs.readFileSync('site/app/preference-tuning/tuning-baseline-picker.tsx','utf8'),/useState\(value\.target\?\.id \?\? restoreTargetId \?\? ""\)/);
 // Sync wording and blind counts with no percentage.
-assert.match(ui,/This session stays on this device unless you share it for research\. EQs you save to <Link href="\/you">My collection<\/Link> can sync to your approved devices\./);
+assert.match(ui,/Your session stays on this device\. If you have agreed to take part in research, we also save a private record of each finished run and its settings, without your audio or measurement\. <Link href="\/privacy#privacy-guided-tuning">What we save<\/Link>\. EQs you save to <Link href="\/you">My Collection<\/Link> can sync to your approved devices\./);
 assert.match(ui,/<th scope="row">Your tuning<\/th>[\s\S]*<th scope="row">Starting sound<\/th>[\s\S]*<th scope="row">No preference<\/th>/);
 assert.doesNotMatch(ui,/%\}|chance|guess|percent/i);
 assert.match(ui,/original\.digest !== desc\.digest/);
 assert.match(ui,/claimTuningPlayback\("guided"\)/);
+// A changed song is written down, and the hidden rounds show no curve, value or direction, on screen or to a screen reader.
+assert.match(ui,/run\.stage === "tune" && run\.step > 0 && !sameSound\(run\.sound, sound\) \? \{ songChanged: true as const \} : \{\}/);
+assert.equal(ui.match(/\.\.\.songNote\(/g)?.length,2);
+assert.match(ui,/headphoneType:baseline\.mode === "target" \? baseline\.measurement\?\.type : undefined/,'the headphone type is filled in from the chosen measurement');
+const steps=fs.readFileSync('site/app/preference-tuning/guided/guided-tune.tsx','utf8'), pad=fs.readFileSync('site/app/preference-tuning/guided/guided-pad.tsx','utf8');
+assert.match(steps,/\{!hidden && <GuidedGraph /);
+assert.match(steps,/const value = choosing \? `Version \$\{"AB"\[side\]\}` : hidden \? "Directions hidden" :/);
+assert.match(steps,/turn=\{now\.kind === "band" && !hidden \? /);
+assert.match(steps,/setFirstIs\(Math\.random\(\) < \.5 \? 0 : 1\)/,'which try is A is drawn at random');
+assert.match(steps,/kept: side === firstIs \? "first" : "again", how: "blind"/);
+assert.doesNotMatch(steps+pad,/%\}|percent|score|average/i);assert.doesNotMatch(steps+pad,/fetch\(|sendBeacon/);
+assert.match(pad,/role=\{active \? "slider" : "img"\}/);assert.match(pad,/"aria-valuetext": value/);
 assert.match(ui,/displayOnly=\{!seek\}/, "blind comparison shows the same source waveform without modifying the fixed passage");
 assert.match(ui,/claimTuningPlayback\("blind"\)/);
 assert.match(ui,/disabled=\{!both\}/);
@@ -139,12 +243,23 @@ assert.match(ui,/new Uint8Array\(BLIND_ROUNDS\)/);
 assert.match(ui,/if \(player\.current\?\.playing\)/);
 assert.match(ui,/counts\.start>counts\.tuned/);
 assert.doesNotMatch(ui,/sendBeacon|preference-exports/);
-// The only request Guided tuning sends is the explicit research share, from its own button.
-assert.deepEqual(ui.match(/fetch\([^,)]*/g),['fetch(track.fileUrl','fetch("/api/guided-research"']);
-assert.match(ui,/onClick=\{\(\) => void share\(\)\}/);
+// The page itself only loads songs. A finished run is recorded by one hook, on the result, with nothing to choose.
+assert.deepEqual(ui.match(/fetch\([^,)]*/g),['fetch(track.fileUrl']);
+assert.equal(ui.match(/useRecordedRun\(/g)?.length,1);
+// Every confirmed answer joins the run's log, a result that is left behind keeps its own record, and only a run's start can ask about the agreement.
+assert.match(steps,/const walk = walkOn\(draft\.walk, step, live\);/);assert.equal(steps.match(/, walk \}|\}, walk\)/g)?.length,4);
+const logged=g.walkOn(g.walkOn(undefined,0,d.bands),1,d.bands);assert.deepEqual(copy(logged),[{step:0,bands:copy(d.bands)},{step:1,bands:copy(d.bands)}]);
+assert.equal(Array.from({length:80}).reduce(walk=>g.walkOn(walk,2,d.bands),[]).length,g.WALK_MAX);
+assert.deepEqual(copy(g.parseDraft(JSON.stringify({...d,walk:logged})).walk),copy(logged));
+for(const walk of [[{step:10,bands:d.bands}],[{step:1,bands:d.bands.slice(1)}],'x',Array(61).fill(logged[0])])assert.equal(g.parseDraft(JSON.stringify({...d,walk})),null);
+assert.match(ui,/draft\.stage === "result" \? \{ \.\.\.newRecord\(\), walk:undefined \} : \{\}/);assert.match(ui,/now\.stage === "result" \? newRecord\(\) : \{\}/);
+assert.equal(ui.match(/agreement\.ask\(\(\)=>void begin\(/g)?.length,2);assert.doesNotMatch(ui,/Share this|ResearchShare/);
+// The EQ download is the main action on the result, and every download carries the download icon.
+assert.match(ui,/<Button weight="primary" onClick=\{\(\)=>\{try\{download\("guided-tuning-eq\.txt".*<Download size=\{18\} aria-hidden="true"\/>Download EQ<\/Button>\n\s*<Button disabled=\{!!collectedId\} onClick=\{save\}>/);
+assert.match(ui,/<Download size=\{18\} aria-hidden="true"\/>\{row\.label\}<\/Button>/);
 // Exercise the real erasure function and serialized gate client with two independent storage fixtures.
 function draftStorage() {
-  const values = new Map([[g.DRAFT_KEY, JSON.stringify(d)], [g.LEGACY_DRAFT_KEY, 'legacy-only'], ['unrelated-key', 'keep']]);
+  const values = new Map([[g.DRAFT_KEY, JSON.stringify(d)], [g.LEGACY_DRAFT_KEY, 'legacy-only'], ['unrelated-key', 'keep'], ['guided-tuning-pad', 'wheel'], ['guided-tuning-well-color', 'on']]);
   return {
     get length() { return values.size; }, key: i => [...values.keys()][i] ?? null,
     getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)), removeItem: key => values.delete(key),
@@ -152,6 +267,7 @@ function draftStorage() {
 }
 const localStore = draftStorage(), session = draftStorage();
 const payload = browserSync.captureSyncPayload(localStore);
+for (const key of ['guided-tuning-pad','guided-tuning-well-color']) assert.equal(Object.hasOwn(payload.values,key), false, 'The look of the control stays on this device');
 for (const key of [g.DRAFT_KEY, g.LEGACY_DRAFT_KEY]) {
   assert.equal(Object.hasOwn(payload.values,key), false, 'Neither draft can be captured');
   assert.throws(() => browserSync.validateSyncPayload({version:1, values:{...payload.values,[key]:localStore.getItem(key)}}), /Unsupported browser data/);
@@ -172,4 +288,4 @@ vm.runInContext('replaceSyncStorage(receiver,payload)', gate);
 assert.equal(receiver.getItem(g.DRAFT_KEY),null);
 assert.equal(receiver.getItem(g.LEGACY_DRAFT_KEY),null);
 assert.equal(receiver.getItem('unrelated-key'),'keep');
-console.log('Guided tuning passed: Resume restores target, measurement and passage or asks again, same-start refit rule, run ID and share state in the draft, Sync wording, blind counts without a percentage, three exact frequency/gain filters, bypass isolation, fixed headroom, canceled start, blind selection and local output.');
+console.log('Guided tuning passed: Resume restores target, measurement and passage or asks again, same-start refit rule, run ID and saved record in the draft, Sync wording, blind counts without a percentage, ten steps with hidden, shuffled second tries, earlier runs upgraded, four exact frequency/gain filters, matched loudness within the headroom, canceled start, blind selection and local output.');

@@ -65,7 +65,7 @@ function Stage({ audition, side, curves, peek }: { audition: Audition | null; si
       g.textBaseline = "alphabetic"; g.font = "11px Arial, sans-serif";
       for (const [hz, label] of [[50, "50"], [100, "100"], [500, "500"], [1000, "1k"], [5000, "5k"], [10000, "10k"]] as const) {
         const x = xAt(hz);
-        g.strokeStyle = light ? "#c5d4d5" : "rgba(88,216,201,.12)"; g.lineWidth = 1; g.beginPath(); g.moveTo(x, 6); g.lineTo(x, plotH); g.stroke();
+        g.strokeStyle = light ? "#c5d4d5" : "rgba(226,186,100,.12)"; g.lineWidth = 1; g.beginPath(); g.moveTo(x, 6); g.lineTo(x, plotH); g.stroke();
         g.fillStyle = light ? "#435e68" : "#7f96a6"; g.fillText(label, x, height - 6);
       }
       if (audition && audition.ctx.state === "running") {
@@ -288,14 +288,14 @@ export default function EmbedShootout({ id, embed = false }: { id: string; embed
   return <div className={`es-root${embed ? " es-embed" : ""}`}>
     <main className="es-card" aria-live="polite" aria-busy={phase === "loading" || busy}>
       {phase === "loading" && <>
-        <h1 className="sr-only">Blind shootout</h1>
+        <h1 className="sr-only">Blind Shootout</h1>
         <p className="es-status">Loading shootout…</p>
       </>}
 
       {phase === "error" && <div className="es-center"><h1>Shootout Unavailable</h1><p>{error}</p><p>Reloading starts this quick comparison again and clears any choices not yet sent.</p><button type="button" className="es-button" onClick={()=>window.location.reload()}>Reload comparison</button>{!embed && <a className="es-button" href="/share-shootout">Make a new shootout</a>}</div>}
 
       {phase === "intro" && config && <section className="es-intro">
-        <p className="es-eyebrow">Blind shootout · {config.bands.length} targets · about {Math.max(1, Math.round(roundCount * 0.75))} min</p>
+        <p className="es-eyebrow">Blind Shootout · {config.bands.length} targets · about {Math.max(1, Math.round(roundCount * 0.75))} min</p>
         <h1>{config.title}</h1>
         <p className="es-lead">You will hear short loops through hidden EQ curves and pick the one that sounds better. Sides are shuffled, and the names appear only after your last pick.</p>
         <p>Hear the same short sound with two different balances of bass, middle and high sounds. This quick comparison adds changes to your headphones’ usual sound; it does not use a measurement of your model. A signal-level adjustment is applied (mean band power, 125 Hz–8 kHz), but perceived loudness can still differ.</p>
@@ -356,7 +356,7 @@ export default function EmbedShootout({ id, embed = false }: { id: string; embed
                 const stat = scores[index], crowd = result.crowd.targets[index];
                 const share = result.crowd.runs >= 3 ? Math.round(crowd.favorite / result.crowd.runs * 100) : null;
                 return <li key={target.id}>
-                  <span className="es-dot" style={{ background: TARGET_COLORS[index] }} aria-hidden="true" />
+                  <span className="es-dot" data-line={index} style={{ background: TARGET_COLORS[index] }} aria-hidden="true" />
                   <div><strong>{target.name}</strong>
                     <span>You: {stat.wins + stat.ties / 2} of {stat.comparisons} rounds{share !== null ? ` · ${share}% of ${result.crowd.runs} listeners chose it as their favorite` : ""}</span>
                     <small>By {target.credit}. {target.license} <a href={target.licenseUrl} {...linkProps}>license</a> · <a href={target.sourceUrl} {...linkProps}>source</a>. {target.changes}</small></div>

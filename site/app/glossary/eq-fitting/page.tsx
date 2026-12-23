@@ -9,8 +9,8 @@ export default function EqFitterBenchmarkPage() {
   return <main className="terms-page fitter-article">
     <article>
       <header>
-        <h1>EQ fitter benchmark</h1>
-        <p>Compare how closely Auto EQ fits the same targets and choose a fit you can use on your device.</p>
+        <h1>EQ Fitter Benchmark</h1>
+        <p>How closely each AutoEQ tool matches a target, using the same headphone measurements.</p>
       </header>
       <EqFittingGuide />
     </article>

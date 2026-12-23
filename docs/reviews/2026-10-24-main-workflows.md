@@ -2,7 +2,7 @@
 
 Status: update122 deployed and verified behind the unchanged admin-only maintenance lock; source-only recovery registration and hosted validation passed.
 
-Owner scope: review the remaining main workflows, fix reproducible bugs, test and deploy with owner-only maintenance retained. Baseline: scrubbed main `98d77db8b5416c5128892914a0849f69489a73fb` / deployed update121. Original canonical drafts and Claude setup files are preserved separately.
+Owner scope: review the remaining main workflows, fix reproducible bugs, test and deploy with owner-only maintenance retained. Baseline: public main `98d77db8b5416c5128892914a0849f69489a73fb` / deployed update121. Original canonical drafts and Claude setup files are preserved separately.
 
 ## Findings fixed
 

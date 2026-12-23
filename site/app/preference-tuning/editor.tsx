@@ -157,7 +157,7 @@ const STAGE_TABS: readonly { id: StageTab; label: string; title: string; icon: t
   { id: "graph", label: "Graph", title: "See and pull the curve", icon: ChartSpline },
   { id: "music", label: "Music", title: "Choose a song, see its waveform and repeat a part", icon: Music2 },
   { id: "sound", label: "Headphones", title: "Choose your headphones and the sound you start from", icon: Headphones },
-  { id: "export", label: "Save & export", title: "Save your tuning, manage snapshots or download EQ files", icon: Download },
+  { id: "export", label: "Save & Export", title: "Save your tuning, manage snapshots or download EQ files", icon: Download },
 ];
 /** The small side: what you change. Each side shows one job at a time, so the whole page fits on a screen. */
 type PanelTab = "wheel" | "sliders" | "filters";
@@ -1326,7 +1326,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     }
   }, [quickResult]);
   const variantKey = (variant: FinalizedVariant) => JSON.stringify([finalizeKey, candidateKey(variant), !!variant.reducedBoost, matchEnabled]);
-  /** Saves one generated fit, with its left and right match, to My collection. Sync carries the collection when it is on. */
+  /** Saves one generated fit, with its left and right match, to My Collection. Sync carries the collection when it is on. */
   function saveVariant(variant: FinalizedVariant) {
     const headphone = measurement?.device || measurement?.name;
     const name = `${headphone} → ${target.name} · AutoEQ${tweaksChanged ? " with adjustments" : ""}`;
@@ -2031,7 +2031,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
       } else {
         // channelMatchWav includes 1.5 dB additional global attenuation versus the live FIR.
         const filePreamp = match ? preamp + 1.5 : preamp;
-        const lines = [`# ${quick ? "Quick AutoEQ" : "Advanced tuning"} · ${name.replace(/[\r\n]/g, " ")}`, ...(sampleRateNote(fitSampleRate({ sampleRate: savedRate })) ? [sampleRateNote(fitSampleRate({ sampleRate: savedRate })).trim()] : []), `Preamp: ${filePreamp.toFixed(6)} dB`,
+        const lines = [`# ${quick ? "Quick AutoEQ" : "Advanced Tuning"} · ${name.replace(/[\r\n]/g, " ")}`, ...(sampleRateNote(fitSampleRate({ sampleRate: savedRate })) ? [sampleRateNote(fitSampleRate({ sampleRate: savedRate })).trim()] : []), `Preamp: ${filePreamp.toFixed(6)} dB`,
           ...combined.map((f,i) => `Filter ${i + 1}: ON ${f.type ?? "PK"} Fc ${f.hz} Hz Gain ${f.gain} dB Q ${f.q}`)];
         if (match) lines.push(`Convolution: ${matchFile}`);
         downloadLocalFile("personal-tuning-eq.txt", lines.join("\n") + "\n", "text/plain");
@@ -2258,7 +2258,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     if (media.current) media.current.currentTime = seconds;
     setPosition(seconds);
   }
-  const trackSource = audioUrl.startsWith("blob:") ? "File on your device" : audioUrl ? "Music library" : "";
+  const trackSource = audioUrl.startsWith("blob:") ? "File on your device" : audioUrl ? "Music Library" : "";
   const playerNote = !audioUrl ? curatedMusic.length ? "" : "Open Music to play an audio file or folder from your device."
     : preparingEq ? "Generating AutoEQ…"
     : duration > 0 ? "" : "Loading track…";
@@ -2358,7 +2358,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
       onSave={saveVariant} onCompare={stop} sampleRate={sampleRate} onSampleRate={changeQuickRate} onDownload={(file, variant) => void downloadText(file.filename, file.text, file.mime, variant)} disclosure={exportDisclosure} advancedHref={TUNING_ROUTE} compare={compareSwitch} player={playerBar}/>}
     {advancedOpened && <div className="pt-content" hidden={!advancedVisible}>
       <header className="pt-top">
-        <h1>Advanced tuning</h1>
+        <h1>Advanced Tuning</h1>
         {shown !== "sound" && (setupHeadphones || soundMode !== "stock") && <p className="pt-sound-now" title={[setupHeadphones, soundMode === "saved" ? savedEq?.name : target.name].filter(Boolean).join(" · ")}>
           <strong>{setupHeadphones || "No headphones chosen"}</strong><span>{soundMode === "saved" ? savedEq?.name || "No saved EQ chosen" : target.name}</span></p>}
         {!quick && compareSwitch}
@@ -2445,7 +2445,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
               </div>
               </div>
               {waveBar}
-              {dynamicSliderEnabled && <p className="pt-dynamics-note">Drag the Dynamics slider up to expand or down to compress. 0% keeps the original.</p>}
+              {dynamicSliderEnabled && <p className="pt-dynamics-note">Drag the Dynamics Slider up to expand or down to compress. 0% keeps the original.</p>}
               <div className="pt-wave-notes">
               {audioUrl && <p className="pt-full-track"><strong>{audioName}</strong><span>{trackSource}</span></p>}
               <p className="pt-active-sound" role="status">{eqOn ? soundMode === "stock" ? "Stock headphones with your adjustments" : soundMode === "saved" ? `Saved EQ: ${savedEq?.name}` : `Target: ${target.name}${measurement ? ` · ${measurement.name}` : " · choose headphones to apply this target"}` : bypassLabel}{soundMode === "saved" && tweaksChanged ? " · edited, not saved" : ""}{comparing ? " · without your adjustments" : auditionSlot ? ` · playing ${heardLabel}` : ""}{matchEnabled && activeMatch ? " · channel match on" : ""}{matchLoudness && eqOn ? " · loudness match on" : ""}{loop ? " · looping a passage" : ""}{preparingEq ? " · preparing EQ…" : ""}</p>
@@ -2488,7 +2488,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
           {previousResults && !finalized && <p className="pt-finalize-hint">Your sound, headphones or sample rate changed. Make updated settings before downloading.</p>}
           {finalized && <section className="eq-results-section" aria-labelledby="tuning-eq-results">
             <header className="eq-results-heading">
-              <h2 id="tuning-eq-results" ref={resultsHeading} tabIndex={-1}>EQ results for {measurement?.name}</h2>
+              <h2 id="tuning-eq-results" ref={resultsHeading} tabIndex={-1}>EQ Results for {measurement?.name}</h2>
               <p>{finalized.saved ? "The last generated set is saved in this browser for this setup." : "These results are available in this tab. Browser storage is unavailable."} Fitted for {sampleRateLabel(sampleRate)}.</p>
             </header>
 
@@ -2496,7 +2496,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
               variants={finalized.variants} raw={measurement!.points} target={preferenceCurve}
               exportBase={variant=>`preference-${variant.bands}band-${variant.method}${variant.reducedBoost ? "-reduced-boost" : ""}`}
               alignment={{ enabled: axis.alignPrediction, onChange: setAlignPrediction }}
-              onDownload={(file,variant)=>void downloadText(file.filename,file.text,file.mime,variant)} savesLocally={localAutoEq} onSave={variant => { if (saveVariant(variant)) setMessage(`EQ saved to ${PERSONAL_AREA_TITLE}, Tuning and Music library.`); }}/>}
+              onDownload={(file,variant)=>void downloadText(file.filename,file.text,file.mime,variant)} savesLocally={localAutoEq} onSave={variant => { if (saveVariant(variant)) setMessage(`EQ saved to ${PERSONAL_AREA_TITLE}, Tuning and Music Library.`); }}/>}
 
             <details className="pt-finalize-note"><summary>How export gain is calculated</summary><p>The download checks both channels across the full digital frequency range at 44.1, 48, 88.2 and 96 kHz. It includes Channel Match when selected and aims for 2 dB of estimated peak headroom within the format’s gain limits. A recording’s peaks and any other effects can change the actual output level.</p></details>
           </section>}
@@ -2514,7 +2514,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
                 {savedNote}
                 {exactIssue && <p>{exactIssue}</p>}
                 {shown === "export" && advancedVisible && !exactIssue && <>
-                  <h3>Device formats</h3>
+                  <h3>Device Formats</h3>
                   <p>Uses your current filters with gain adjusted for export. Use the TXT above for the exact tuning.</p>
                   {soundMode !== "target" && <EqDeviceLimitFields limits={deviceLimits} onChange={changeLimits}/>}
                   <EqExportControls key={matchEnabled && activeMatch ? "paired" : "stereo"} basename="current-eq" fit={currentSettings()} limits={deviceLimits} match={matchEnabled ? activeMatch : undefined} matchPriority={matchPriority} savesLocally/>
@@ -2615,7 +2615,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
               {activeMatch ? <>
                 {matchHeadphone && <strong>{matchHeadphone}</strong>}
                 <span>{channelMatchSource(activeMatch)}</span>
-                <span>{matchEnabled ? "On" : "Off"} · Change at the top of Advanced tuning</span>
+                <span>{matchEnabled ? "On" : "Off"} · Change at the top of Advanced Tuning</span>
               </> : <>
                 <span>Evens out the left and right sides. It needs separate left and right measurements, or a match preset.</span>
                 <button type="button" className="pt-link-button" onClick={() => openSetup(true)}>Choose headphones</button>
@@ -2640,7 +2640,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
               {advancedVisible && matchExportOpen && <EqExportControls basename="channel-correction" sampleRate={sampleRate} match={activeMatch} matchName={matchHeadphone} limits={deviceLimits} matchPriority={matchPriority}/>}
             </details>}
           </details>
-          <p className="pt-compare-link"><a href={blindEqHref(...(soundMode === "saved" && savedEq ? [savedEq.id] : []))}>Compare EQs<ArrowUpRight size={15} aria-hidden="true"/></a><span>{soundMode === "saved" && savedEq ? "Start with this saved EQ and pick a second." : "Hear two saved EQs side by side."}</span></p>
+          <p className="pt-compare-link"><a href={blindEqHref(...(soundMode === "saved" && savedEq ? [savedEq.id] : []))}>A/B EQs<ArrowUpRight size={15} aria-hidden="true"/></a><span>{soundMode === "saved" && savedEq ? "Start with this saved EQ and pick a second." : "Hear two saved EQs side by side."}</span></p>
           </div>
         </section>
           </div>
@@ -2768,7 +2768,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     </div>}
     {resetOpen && <div className="pt-reset-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closeReset(); }}>
       <section className="pt-reset-dialog" role="dialog" aria-modal="true" aria-labelledby="pt-reset-title" aria-describedby="pt-reset-description" onKeyDown={event => { if (event.key === "Tab") { event.preventDefault(); (document.activeElement === resetNoButton.current ? resetYesButton.current : resetNoButton.current)?.focus(); } }}>
-        <h2 id="pt-reset-title">Reset EQ edits?</h2><p id="pt-reset-description">Restore the default sliders and filter settings, and clear narrow corrections. You can undo this reset.</p>
+        <h2 id="pt-reset-title">Reset EQ Edits?</h2><p id="pt-reset-description">Restore the default sliders and filter settings, and clear narrow corrections. You can undo this reset.</p>
         <div className="pt-reset-actions"><button ref={resetNoButton} type="button" onClick={closeReset}>Keep my changes</button><button ref={resetYesButton} type="button" className="pt-reset-confirm" onClick={confirmReset}>Reset EQ edits</button></div>
       </section>
     </div>}

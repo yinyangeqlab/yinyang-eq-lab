@@ -58,7 +58,7 @@ export async function nextReference(db: D1Database, subject: string, participati
     if (!block)
         return { block: null };
     if (block.consent_token !== permission.token)
-        throw new RequestInputError("Permission changed. This old reference block is excluded; delete it in My data before starting another.", 409);
+        throw new RequestInputError("Permission changed. This old reference block is excluded; delete it in My Data before starting another.", 409);
     const assignments = await db.prepare("SELECT id,ordinal,target_a_id,target_b_id,recording_id,recording_version,result FROM community_reference_assignments WHERE block_id=? ORDER BY ordinal").bind(block.id).all<{
         id: string;
         ordinal: number;

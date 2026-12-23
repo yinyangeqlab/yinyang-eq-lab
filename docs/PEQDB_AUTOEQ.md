@@ -28,7 +28,7 @@ PEQdB receives a correction normalized to the app's existing reference: mean 250
 
 Website EQ generation (Quick AutoEQ, Advanced tuning, shootout and personal exports) uses All-Band Fit and these two, through `WEB_FIT_METHODS`: 15 fits at five band limits. The website no longer offers Preset Frequencies (`standard`) or Sequential Fit (`precise`). Their code stays for saved EQs, past votes, Channel Match, the companion app and the backup when PEQdB cannot run. The Music library, the reference fitter and the companion app keep `peqdb` and `peqdb-smoothed` with their fixed reference, so research cohorts and published benchmarks are not relabeled. Installed companion apps download `companion-v1.mjs` from the site, so it stays at 10, 15, 20 and 30 bands (`COMPANION_FIT_BANDS`). Version strings are `<commit>:peqdb-standard-ie-v1`, `<commit>:peqdb-standard-oe-v1` and `<commit>:peqdb-precise-v1`.
 
-Results pages compare the chosen EQ with both at 5, 10, 15 or 20 bands, starting at the chosen EQ's band count. Compare EQs can fit a saved EQ's own headphones and target with either one at the same four band counts. These comparisons are refused when PEQdB cannot run; a fallback is never labeled PEQdB.
+Results pages compare the chosen EQ with both at 5, 10, 15 or 20 bands, starting at the chosen EQ's band count. A/B EQs can fit a saved EQ's own headphones and target with either one at the same four band counts. These comparisons are refused when PEQdB cannot run; a fallback is never labeled PEQdB.
 
 ## Build and local preview
 

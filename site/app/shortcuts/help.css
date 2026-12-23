@@ -1,4 +1,4 @@
-/* Help & hotkeys page. The three report buttons stay in one row at every width, with no outline: a soft surface shows
+/* Help & Hotkeys page. The three report buttons stay in one row at every width, with no outline: a soft surface shows
    they can be pressed. */
 .alpha-help-page { --help-panel: #13211f; }
 [data-site-theme="light"] .alpha-help-page { --help-panel: #e3ebea; }

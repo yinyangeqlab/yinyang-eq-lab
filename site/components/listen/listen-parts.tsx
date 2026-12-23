@@ -1,5 +1,5 @@
 "use client";
-// The parts the three listening tests share: the frame with the test switch, the two sound tiles and the ballot.
+// The parts the listening modes share: the frame with the mode switch, the two sound tiles and the ballot.
 import type { ReactNode, Ref } from "react";
 import { Check, Lock } from "lucide-react";
 import Curve from "@/components/target-curve";
@@ -9,27 +9,43 @@ import { ListenerName } from "@/components/listener-name";
 import { Button, Surface } from "@/components/kit";
 import { listenHref, LISTEN_MODES, type ListenMode } from "@/lib/site-nav";
 
-export function ListenFrame({ mode, summary, panel, children, rootRef, inert }: { mode: ListenMode; summary?: ReactNode; panel?: ReactNode; children: ReactNode; rootRef?: Ref<HTMLElement>; inert?: boolean }) {
+/** "private" leaves out the listener's name, so a page that sends nothing asks the server for nothing.
+    "settings" are the ones that change the test. They stay on the page in every mode, never behind a button. */
+export function ListenFrame({ mode, title = "Compare", summary, panel, settings, children, rootRef, inert, private: unnamed }: { mode: ListenMode; title?: string; summary?: ReactNode; panel?: ReactNode; settings?: ReactNode; children: ReactNode; rootRef?: Ref<HTMLElement>; inert?: boolean; private?: boolean }) {
   return <main className="yy-listen" data-mode={mode} data-player-region ref={rootRef} inert={inert}>
-    <h1 className="sr-only">Listen</h1>
+    <h1 className="sr-only">{title}</h1>
     <div className="yy-listen-head">
       {/* Each test keeps its own saved progress, so switching loads the page fresh, as the old menu did. */}
-      <nav className="yy-segmented" aria-label="Listening test">
+      <nav className="yy-segmented" aria-label="Listening mode">
         {LISTEN_MODES.map(item => <a key={item.id} href={listenHref(item.id)} title={item.hint} aria-current={item.id === mode ? "page" : undefined}>{item.label}</a>)}
       </nav>
-      <ListenerName/><div className="yy-listen-summary">{summary}</div>
+      {!unnamed && <ListenerName/>}<div className="yy-listen-summary">{summary}</div>
     </div>
-    <div className="yy-listen-body" data-has-panel={!!panel || undefined}>
+    <div className="yy-listen-body" data-has-panel={!!(panel || settings) || undefined}>
       <div className="yy-stage">{children}</div>
-      {panel && <Surface className="yy-panel">{panel}</Surface>}
+      {(panel || settings) && <Surface className="yy-panel">
+        {panel && <div className="yy-panel-part">{panel}</div>}
+        {settings && <section className="yy-panel-part yy-settings" id="listen-settings" aria-labelledby="listen-settings-title"><h2 id="listen-settings-title">Settings</h2>{settings}</section>}
+      </Surface>}
     </div>
   </main>;
 }
 
-/** A short message with one thing to do, shown in place of the player when a test cannot run yet. */
+/** A titled group inside a sheet. Always open, so nothing has to be found first. */
+export function SheetGroup({ id, title, note, children, ...rest }: { id?: string; title: string; note?: ReactNode; children: ReactNode; "data-sharing"?: string }) {
+  return <section {...rest} className="yy-group" id={id} aria-label={title} tabIndex={id ? -1 : undefined}><h3>{title}</h3>{note && <p className="yy-note">{note}</p>}{children}</section>;
+}
+
 /** Shown with finished results: points to the ten blind Community checks. */
 export function CommunityInvite() {
   return <p className="yy-note"><a className="yy-link" href="/community-preferences">Try ten blind checks on your own headphones →</a></p>;
+}
+
+/** A short message with one thing to do, shown in place of the player when a test cannot run yet. */
+/** Whether closing a sheet left the keyboard nowhere: on the page itself, or on a control inside the closed sheet. */
+export function focusLost() {
+  const at = document.activeElement;
+  return !at || at === document.body || !!at.closest("dialog:not([open])");
 }
 
 export function StageNote({ title, children, actions }: { title: string; children?: ReactNode; actions?: ReactNode }) {

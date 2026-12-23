@@ -11,7 +11,7 @@ import SiteTopbar from "@/components/site-topbar";
 import TuningSession from "@/components/tuning-session";
 
 /** Owner decision, December 2, 2026: the free-text site help gave inconsistent answers, so it is hidden
- * until a predictable replacement exists. Help & hotkeys stays available. Set to true to restore it. */
+ * until a predictable replacement exists. Help & Hotkeys stays available. Set to true to restore it. */
 export const SITE_HELP_VISIBLE = false;
 
 type HelpRender = (helpControl: ReactNode, helpPanel: ReactNode) => ReactNode;
@@ -30,9 +30,9 @@ export default function SiteChrome({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const comparison = pathname === BLIND_EQ_COMPARE_PATH;
   if (isStandalonePath(pathname) && pathname) {
-    const title = pathname === "/share-shootout" ? "Create a shareable shootout"
+    const title = pathname === "/share-shootout" ? "Create a Shareable Shootout"
       : /\/results\/?$/.test(pathname) ? "Private shootout results"
-      : "Blind shootout";
+      : "Blind Shootout";
     if (pathname.startsWith("/embed/")) return <>{children}</>;
     return <WithSiteHelp>{(helpControl, helpPanel) => <>
       <SiteTopbar title={title} helpControl={helpControl} />

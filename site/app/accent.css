@@ -1,0 +1,38 @@
+/* The site's accent: the gold of the Guided well's ball, in place of the earlier mint (owner, 2026-12-22: "i dont like
+   greenbuttons", then "everything that's using the light green color except the android tab"). Loaded after the kit's
+   theme.css, whose mint values these replace. Black and white keeps the values in theme.css.
+   Two golds in Light: a dark one for words and thin lines, which must stand out from a pale page, and the bright one
+   for filled buttons, which carry dark words. */
+html:root:not([data-site-theme="mono"]) {
+  --yy-accent: #f0cc7d;
+  --yy-accent-ink: #2a1c05;
+  --yy-main: linear-gradient(#f6dc9a, #e0b455);
+  --yy-main-ink: #2a1c05;
+  --workbench-teal-wash: #2e2611;
+  --workbench-teal-edge: #a8874a;
+}
+html:root[data-site-theme="light"] {
+  --yy-accent: #85590b;
+  --yy-accent-ink: #fff;
+  --yy-main: linear-gradient(#f3d385, #dcab44);
+  --workbench-teal-wash: #f8edd3;
+  --workbench-teal-edge: #b48c46;
+}
+
+/* The main button. When it can't be pressed yet its words often say what to do first, so they stay readable. */
+.yy-button.yy-button[data-weight="primary"] { background: var(--yy-main, var(--yy-accent)) border-box; color: var(--yy-main-ink, var(--yy-accent-ink)); }
+.yy-button.yy-button[data-weight="primary"]:hover:not(:disabled) { filter: brightness(1.06); }
+.yy-button.yy-button[data-weight="primary"]:disabled { border-color: var(--yy-line); background: var(--yy-glass-strong); color: var(--yy-text-dim); opacity: 1; }
+
+/* The Android tab keeps its green (owner, 2026-12-22). */
+html:not([data-site-theme="mono"]) .yy-shell :is(.yy-tabs, .yy-tabbar) a[href="/android"] { --yy-accent: #8ee6d4; }
+html[data-site-theme="light"] .yy-shell :is(.yy-tabs, .yy-tabbar) a[href="/android"] { --yy-accent: #0f7a66; }
+
+/* Older colors in the kit, tab icons, A/B EQs, glossary and light theme files, replaced here in one place. */
+.yy-switch.yy-switch[aria-checked="true"] { background: var(--yy-main, var(--yy-accent)) border-box; }
+.yy-switch.yy-switch[aria-checked="true"]::after { background: var(--yy-main-ink, var(--yy-accent-ink)); }
+html:root:not([data-site-theme="mono"]) .tune-icon :is(.tune-icon-rough, .tune-icon-plane) { --ti-treble: #f0cc7d; }
+html:root[data-site-theme="light"] .tune-icon :is(.tune-icon-rough, .tune-icon-plane) { --ti-treble: #85590b; }
+:root .quick-compare :is(button, input, canvas, a, select):focus-visible, :root .quick-compare .quick-file:focus-within { outline-color: var(--yy-accent); }
+:root .catalog-result-list.catalog-result-list button[aria-pressed="true"] { border-color: var(--yy-accent); background: var(--workbench-teal-wash); color: var(--yy-text); }
+html:root[data-site-theme="light"] .headphone-type-active-shape path { fill: #f8edd3; stroke: #b48c46; }

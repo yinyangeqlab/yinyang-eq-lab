@@ -1,4 +1,4 @@
-/* My data: page-specific rules. The shared account look is in components/account-presentation.css. */
+/* My Data: page-specific rules. The shared account look is in components/account-presentation.css. */
 .my-data .data-records article div { min-width: 0; }
 .my-data .data-records strong, .my-data .data-records span { display: block; overflow-wrap: anywhere; }
 .my-data .data-records span { margin-top: var(--yy-space-1); color: var(--yy-text-dim); font-size: var(--yy-text-sm); }

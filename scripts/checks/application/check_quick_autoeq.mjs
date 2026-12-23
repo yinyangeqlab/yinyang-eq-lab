@@ -4,8 +4,8 @@ import fs from "node:fs";
 const read = path => fs.readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
 const nav = read("site/lib/site-nav.ts"), quick = read("site/app/preference-tuning/quick-autoeq.tsx"), session = read("site/components/tuning-session.tsx");
 const link = read("site/components/phone-eq-link.tsx"), grants = read("site/app/api/companion/grants/route.ts"), formats = read("site/lib/platform-eq-export.ts");
-assert.match(nav, /label: "Tune", href: "\/preference-tuning\/quick"/, "Tune opens on Quick AutoEQ");
-assert.ok(nav.indexOf('"Quick AutoEQ"') < nav.indexOf('"Guided personal EQ"'), "Quick AutoEQ is the first Tune page");
+assert.match(nav, /label: "EQ", href: "\/preference-tuning\/quick"/, "The EQ tab opens on Quick AutoEQ");
+assert.ok(nav.indexOf('"Quick AutoEQ"') < nav.indexOf('"Guided Personal EQ"'), "Quick AutoEQ is the first EQ page");
 assert.match(session, /quick=\{quick\}/, "The quick page shares the editor, so music and the result carry over");
 assert.match(quick, /Object\.entries\(EXPORT_DESTINATIONS\)/, "Every export format is offered");
 for (const id of ["txt", "equalizerapo", "peace", "easy-effects-json", "easyeffects", "soundsource", "apomac", "qudelix", "phone-eq"]) assert.match(formats, new RegExp(`^  "?${id}"?: "`, "m"), `${id} is a format`);
@@ -41,4 +41,4 @@ assert.match(get, /accountSyncIdentity\(request\)/, "Linked phones are shown onl
 assert.match(get, /links\(account\.subject_id\)/);
 assert.doesNotMatch(get, /challenge[,:}]|\.\.\.row|access_hash|session_hash/, "No link credential leaves the server");
 assert.doesNotMatch(get, /INSERT|UPDATE|DELETE/, "Looking for a phone changes nothing");
-console.log("PASS Quick AutoEQ: default Tune page, every format, left and right files, separate EQ and Channel Match downloads, recorded downloads, PhoneEQ text and private phone lookup.");
+console.log("PASS Quick AutoEQ: default EQ page, every format, left and right files, separate EQ and Channel Match downloads, recorded downloads, PhoneEQ text and private phone lookup.");

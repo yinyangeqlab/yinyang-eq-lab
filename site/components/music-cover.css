@@ -1,6 +1,6 @@
 .yy-cover { flex: none; display: block; border-radius: var(--yy-radius-sm); object-fit: contain; }
 .yy-cover[data-thumbnail] { max-width: 96px; max-height: 96px; }
-.jb-art > .yy-cover[data-thumbnail], .yy-music-list[data-view="large"] .yy-cover[data-thumbnail] { margin: auto; }
+.jb-art > .yy-cover[data-thumbnail] { margin: auto; }
 .yy-cover.yy-cover-blank { display: grid; place-items: center; color: #fff !important; font-weight: 700; line-height: 1; background: linear-gradient(135deg, oklch(.47 .15 var(--gt-hue)), oklch(.4 .12 calc(var(--gt-hue) + 70))); }
 
 .yy-cover-marked { position: relative; aspect-ratio: 1; }

@@ -6,7 +6,7 @@ export const PROFILE_CATEGORIES = [
   {id:'exports',label:'Saved EQ exports',kinds:['export']},
   {id:'targets',label:'Contributed targets',kinds:['target']},
   {id:'ratings',label:'Current song ratings',kinds:['music']},
-  {id:'suggestions',label:'Song suggestions',kinds:['suggestion']},
+  {id:'suggestions',label:'Song Suggestions',kinds:['suggestion']},
   {id:'journal',label:'Personal and song activity journal',kinds:['history']},
 ] as const;
 export type ProfileCategory = typeof PROFILE_CATEGORIES[number]['id'];

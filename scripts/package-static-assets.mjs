@@ -115,7 +115,7 @@ if (existsSync(join(source, model))) {
  if (digest(join(source, model)) !== '4520cbfdcbb08add6a94c02d03ab0c50d3c33e002a271c79ebb4e6d8b79a81f1' ||
      !existsSync(join(source, modelLicense)) ||
      digest(join(source, modelLicense)) !== digest(join(root, 'site/vendor/potion-2m-model2vec.LICENSE'))) {
-  throw Error('Site help model or license differs from the pinned asset. Run scripts/prepare-site-help-model.py.');
+  throw Error('Site Help model or license differs from the pinned asset. Run scripts/prepare-site-help-model.py.');
  }
 } else if (existsSync(join(destination, model))) {
  unlinkSync(join(destination, model));

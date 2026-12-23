@@ -1,71 +1,96 @@
 # YinYang EQ
 
-YinYang EQ is a free, noncommercial browser lab for headphone equalization (EQ). Compare sounds on your own headphones, find targets you prefer, or shape a curve and export an EQ preset. You can also contribute to exploratory research on listening preferences and consistency.
+YinYang EQ is a free, noncommercial website for finding the headphone sound you like. Compare equalizer (EQ) settings with real music, then turn your favorite into an EQ preset for your own headphones or in-ear monitors (IEMs).
 
-**[Try YinYang EQ](https://yinyangeq.com) · [Help & hotkeys](https://yinyangeq.com/shortcuts) · [Glossary & guides](https://yinyangeq.com/glossary)**
+**[Try it at yinyangeq.com](https://yinyangeq.com)** · [Help & Hotkeys](https://yinyangeq.com/shortcuts) · [Glossary & Guides](https://yinyangeq.com/glossary) · [What's new](https://yinyangeq.com/version) · [Design history](https://yinyangeqlab.github.io/)
 
-[Website version history](https://yinyangeq.com/version) · [GitHub releases](https://github.com/yinyangeqlab/yinyang-eq-lab/releases)
+[![Advanced Tuning in YinYang EQ, with bass raised, ear gain lowered and treble raised on the frequency graph beside a tone wheel](docs/images/advanced-tuning.jpg)](https://yinyangeq.com/preference-tuning)
 
-## Start listening
+## What you can do
 
-Try Sound A and Sound B on the [homepage](https://yinyangeq.com), then open [Listen](https://yinyangeq.com/listen) and choose **Personal**, **Blind** or **Open**. Select a measurement for your headphones or in-ear monitors (IEMs) and a track. YinYang EQ fits each target to that measurement. Compare the same passage on both sides, then pick the one you prefer or choose **Unsure / Tie**.
+A *target* is the overall sound balance an EQ aims for. YinYang EQ fits each target to a measurement of your headphones so you can hear it on them.
 
-| Listen mode | What you can do |
+**Listen and compare**
+
+- **[Personal](https://yinyangeq.com/listen?mode=personal):** narrow a field of hidden targets down to your favorites.
+- **[Blind](https://yinyangeq.com/listen?mode=blind):** choose between two hidden targets. Eligible votes count toward the public rankings.
+- **[Open](https://yinyangeq.com/listen?mode=open):** pick any two named targets and listen freely.
+- **[A/B EQs](https://yinyangeq.com/eq-compare):** switch between two EQ presets on the same music, with the option to hide which is which.
+- **[Shareable shootouts](https://yinyangeq.com/share-shootout):** send friends a blind comparison by link.
+
+**Make your own EQ**
+
+- **[Quick AutoEQ](https://yinyangeq.com/preference-tuning/quick):** generate a preset from a headphone measurement and a target.
+- **[Guided Personal EQ](https://yinyangeq.com/preference-tuning/guided):** adjust the sound step by step while you listen.
+- **[Advanced Tuning](https://yinyangeq.com/preference-tuning):** shape the full curve and export it.
+- **[Peak & Dip Finder](https://yinyangeq.com/ear-tuning):** practice hearing frequency changes by ear.
+
+**Use it on Android**
+
+**YYEQ PhoneEQ** applies EQ to media on your phone, and **YYEQ 5K** controls the Qudelix 5K and 5K Plus. [Downloads and setup](https://yinyangeq.com/android) · [Android source](https://github.com/yinyangeqlab/yinyang-android)
+
+## Your privacy
+
+- Music files you choose for listening stay on your device.
+- The listening tests ask you to agree to take part in research. Blind votes can affect public rankings, and Open results with approved targets are saved for private research.
+- Tuning downloads can be recorded for private research, including the exported file, curve and settings.
+- Sharing Personal results, activity monitoring, extra song details and Sync have separate controls. "Agree to all" includes the options shown in the agreement, and you can leave out any you don't want.
+- [My Data](https://yinyangeq.com/my-data) lets you review your choices, stop taking part and delete earlier submissions.
+- Participant data isn't sold or used for advertising.
+
+The [privacy notice](https://yinyangeq.com/privacy) covers what is stored, for how long, and what remains after deletion.
+
+## How the rankings work
+
+Blind tests hide the target names and randomize which one is A or B. In standard tests, voting unlocks after you've heard at least five seconds of the same passage on both sides. Each listener's repeat votes are averaged so that frequent voters don't dominate.
+
+The [rankings](https://yinyangeq.com/shootout?tab=rankings) are exploratory. They describe the preferences of people who chose to take part, on different headphones and in different conditions. EQ can also change how loud a track seems, even with matched playback gain. [Research protocol](docs/research/RESEARCH_PROTOCOL.md) · [Research questions and analysis plans](docs/research/README.md)
+
+## How it's built
+
+- **App:** TypeScript, React 19 and Next.js 16, built with Vite through vinext. It runs on Cloudflare Workers.
+- **Audio:** playback and EQ run in the browser with the Web Audio API. Curve fitting runs in Web Workers, using the PEQdB AutoEQ optimizer compiled to WebAssembly with a TypeScript fallback. [Fitter benchmark](https://yinyangeq.com/glossary/eq-fitting)
+- **Data:** Cloudflare D1 (SQLite), with a Drizzle schema and versioned SQL migrations.
+- **Rankings:** a regularized Bradley–Terry model that balances votes by participant.
+- **Infrastructure:** Pulumi defines the Workers, database and storage. Rate limits protect the site, and a separate Worker can block traffic if usage passes a set limit.
+- **Testing:** `npm run verify` runs more than 150 regression suites covering audio, consent, access, sync and rankings. GitHub Actions runs them on pull requests and on every push to `main`. [Engineering guide](docs/ENGINEERING.md)
+- **Releases:** published updates are tagged, with notes on [GitHub Releases](https://github.com/yinyangeqlab/yinyang-eq-lab/releases).
+
+| Folder | Contents |
 | --- | --- |
-| [Personal](https://yinyangeq.com/listen?mode=personal) | Narrow a field of hidden targets to your favorites, then recheck finalists with different music. Save your progress and return later. |
-| [Blind](https://yinyangeq.com/listen?mode=blind) | Compare hidden targets using the Listening Pool or a stereo file from your device. Eligible votes contribute to target rankings. |
-| [Open](https://yinyangeq.com/listen?mode=open) | Choose two named targets, including your own curves, and listen freely. |
-
-Open **Library** for the [music library](https://yinyangeq.com/music-library), [leaderboards](https://yinyangeq.com/shootout?tab=rankings) and [target credits](https://yinyangeq.com/curve-credits). Find your results, headphone measurements, targets and saved EQs under [You](https://yinyangeq.com/you).
-
-## Tune and compare EQs
-
-- **[Personal EQ tuning](https://yinyangeq.com/preference-tuning)** lets you start from a reference, adjust the curve while listening and export a target curve or EQ preset.
-- **[Guided tuning](https://yinyangeq.com/preference-tuning/guided)** walks you through listening adjustments for your headphones. This tool is experimental.
-- **[Compare EQs](https://yinyangeq.com/eq-compare)** lets you compare two presets you supply across a playlist, with randomized A/B assignments for each song. You can start without a headphone measurement. [How it works](docs/guides/BLIND_EQ_COMPARISON.md)
-- **[Peak & dip finder](https://yinyangeq.com/ear-tuning)** lets you practice identifying frequency changes by ear.
-- **[Shareable shootouts](https://yinyangeq.com/share-shootout)** let you create a blind comparison with two to four eligible targets and share it by link or embed. [How sharing works](docs/guides/SHAREABLE_SHOOTOUTS.md)
-
-YinYang EQ offers fixed-band and movable-band fitters and integrates the open-source PEQdB AutoEQ optimizer. The benchmark compares curve-fit error and peak boost across headphone measurements and filter budgets. [EQ fitter benchmark](https://yinyangeq.com/glossary/eq-fitting) · [Dated per-case scores (CSV)](public/eq-fitting/eq-fitter-web-scores.csv) · [Original scores (CSV)](public/eq-fitting/eq-fitter-scores.csv)
-
-## Android apps
-
-**YYEQ 5K** is the Companion app for the Qudelix 5K and 5K Plus. **YYEQ PhoneEQ** applies parametric EQ to media on Android. Use **YYEQ App Manager** to install and update both apps. [Downloads and setup](https://yinyangeq.com/android) · [Companion trailer](https://yinyangeq.com/android/trailer/portrait) · [Android source and releases](https://github.com/yinyangeqlab/yinyang-android)
-
-## Research and rankings
-
-Controlled Blind tests hide target names and randomize A/B order. Voting unlocks after at least five seconds of the same passage on each side. Eligible ties count as half a preference for each target. The app normalizes source audio and uses shared playback gain and headroom. Applying EQ can still change perceived loudness.
-
-Target rankings use a participant-balanced, regularized Bradley–Terry model. They describe preferences in a self-selected sample under varied listening conditions. Rapid Blind comparisons have no playback minimum and are eligible for the separate Free Listening ranking. [Community Preferences](https://yinyangeq.com/community-preferences) is a separate pilot using eligible shared Personal choices and randomized reference checks. [Research protocol](docs/research/RESEARCH_PROTOCOL.md) · [Research questions and analysis plans](docs/research/README.md) · [Community validation protocol](docs/research/COMMUNITY_VALIDATION_PROTOCOL_2026-10-19.md)
-
-## Participation and privacy
-
-Personal, Blind and Open use a participation agreement. Eligible Blind votes can affect public rankings. Open results with approved targets are available for private research, and Open comparisons involving private targets stay in your browser. Personal results are saved in your browser and can also be shared under the Personal sharing permission. A new agreement includes that permission, which you can turn off in **My data**. Sync, activity monitoring and sharing extra song details have separate controls.
-
-Audio files you select stay on your device during ordinary listening and Sync. Compare EQs keeps your presets and results in the tab. Recorded tuning exports include the downloaded file, curve and tuning settings for private research. Use **My data** to review your choices, withdraw or delete earlier submissions. [Manage your data](https://yinyangeq.com/my-data) · [Privacy notice](https://yinyangeq.com/privacy)
+| [`site/`](site) | Application, API routes, database schema and migrations |
+| [`infra/`](infra) | Pulumi program, access gate and cost guard |
+| [`scripts/`](scripts) | Build, release and recovery tools, and regression checks |
+| [`docs/`](docs/README.md) | Setup, engineering, feature and research documentation |
 
 ## Run locally
 
 Use the Node and npm versions pinned in `.nvmrc` and `package.json`.
 
 ```sh
-npm run recovery:environment
 npm ci
-node scripts/check-live-source.mjs --source-only
 npm run setup:local
 npm run dev
 ```
 
-Open the URL printed by the dev server, usually `http://localhost:5173`. Setup creates a fresh local D1 database from the checked-in migrations. The public clone includes application code, music catalog metadata and credential-free deployment configuration. Supply authorized target records and audio files to use target comparisons and play the hosted catalog locally. Public-only builds are for local previews. [Local setup](docs/LOCAL_SETUP.md) · [Build and verification guide](docs/REBUILD.md) · [Documentation index](docs/README.md)
+Open the URL printed by the dev server, usually `http://localhost:5173`. Setup creates a new local database.
+
+The repository doesn't include the hosted music files or target data, so listening comparisons need your own authorized copies. [Local setup](docs/LOCAL_SETUP.md)
+
+## Development
+
+YinYang EQ Lab is developed with extensive assistance from AI coding tools, including OpenAI Codex and Anthropic Claude.
+
+The project maintainer sets the direction and feature requirements, and oversees testing, infrastructure and deployment.
+
+[How YinYang EQ changed](https://yinyangeqlab.github.io/) shows how the design developed and why.
 
 ## License and credits
 
-Copyright © 2026 Yin Yang EQ Lab. The original software is licensed under Apache 2.0. Branding, site copy, screenshots, visual design, music, target curves, measurements and datasets are outside that grant. Third-party components and materials retain their own licenses, including PEQdB AutoEQ under LGPL-3.0-or-later. [Apache 2.0 license](LICENSE) · [License scope](LICENSE_SCOPE.md) · [Notices](docs/legal/NOTICE) · [Third-party credits](THIRD_PARTY.md)
+Copyright © 2026 Yin Yang EQ Lab. The original software is licensed under [Apache 2.0](LICENSE). Branding, site copy, screenshots, visual design, music, target curves, measurements and datasets are not covered by that license. Third-party components keep their own licenses, including PEQdB AutoEQ under LGPL-3.0-or-later. [License scope](LICENSE_SCOPE.md) · [Notices](docs/legal/NOTICE) · [Third-party credits](THIRD_PARTY.md)
 
-Track cards credit the artists and link to available sources and licenses. The library includes Creative Commons recordings and recordings used with the artist’s permission. [Target credits](docs/research/TARGET_INVENTORY.md) · [Permission for Jason J. Chevallier recordings](docs/media/JASON_MUSIC_IMPORT_2026-10-23.md) · [Media credits](docs/media/VIDEOS.md)
-
-Development assisted by OpenAI Codex and Anthropic Claude.
+The music library includes Creative Commons recordings and recordings used with the artist's permission. [Target credits](docs/research/TARGET_INVENTORY.md) · [Permission for Jason J. Chevallier recordings](docs/media/JASON_MUSIC_IMPORT_2026-10-23.md) · [Media credits](docs/media/VIDEOS.md)
 
 ## Feedback
 
-For a bug report, include your browser and device, the page or mode, and the steps that reproduced the issue. Keep private links, access codes and personal files out of public reports. [Open an issue](https://github.com/yinyangeqlab/yinyang-eq-lab/issues/new) · [Email Yin Yang EQ Lab](mailto:yinyangeqlab@gmail.com)
+[Open an issue](https://github.com/yinyangeqlab/yinyang-eq-lab/issues/new) or [email Yin Yang EQ Lab](mailto:yinyangeqlab@gmail.com). For a bug, include your browser, device, the page and the steps that caused it. Please keep private links, access codes and personal files out of public reports.

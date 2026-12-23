@@ -1,8 +1,7 @@
 # Owner-only site maintenance
 
-Status: deployed and production verified as update118 on October 24, 2026. The site remains closed until explicit owner authorization to reopen. This change starts directly
-from verified scrubbed main `787bf67d4dfa286202cd7694a87449f4e6085c08` and excludes
-the separate blind EQ feature. The owner's original dirty checkout is preserved.
+Status: deployed and production verified as update118 on October 24, 2026. The site remains closed until explicit owner authorization to reopen. This change starts from
+public main `787bf67d4dfa286202cd7694a87449f4e6085c08` and excludes the separate blind EQ feature.
 
 ## Behavior
 

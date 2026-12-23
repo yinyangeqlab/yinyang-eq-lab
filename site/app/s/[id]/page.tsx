@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     robots: { index: false, follow: false },
     openGraph: { type: "website", siteName: "YinYang EQ", title: shootout.title, description, url: `/s/${id}`, images: [image] },
     twitter: { card: "summary_large_image", title: shootout.title, description, images: twitterImage },
-    other: { "theme-color": "#58d8c9" },
+    other: { "theme-color": "#e2ba64" },
   };
 }
 

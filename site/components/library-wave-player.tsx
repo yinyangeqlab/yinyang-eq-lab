@@ -160,7 +160,7 @@ export default function LibraryWavePlayer({ track, onPlay, onPause, active = fal
   return <div className="library-player" role="group" aria-label={`Preview ${track.title} by ${track.artist}`}>
     <PlaybackTransport playing={playing} onToggle={() => void togglePlayback()} volume={volume} onVolume={setVolume} playLabel={`Play ${track.title}`} pauseLabel={`Pause ${track.title}`}/>
     <TrackWaveform showLevelKey playing={playing&&!buffering} getPlaybackPosition={()=>audioRef.current?.currentTime??position} deferDetail compact hideZoom hideHeading analysis={waveform} sourceUrl={track.fileUrl} placeholder="Waveform unavailable" position={position} duration={duration} onSeek={seconds => { if (audioRef.current) { audioRef.current.currentTime = seconds; setPosition(seconds); } }} dynamicRange={0} onDynamicRangeChange={() => {}} />
-    <PlaybackTime position={position} duration={duration}/><NowPlaying title={track.title} artist={track.artist} source="Music library" playing={playing}/>
+    <PlaybackTime position={position} duration={duration}/><NowPlaying title={track.title} artist={track.artist} source="Music Library" playing={playing}/>
     {matchLoudness && <small className="library-match-status">{Number.isFinite(track.integrated_lufs) ? `${targetLufs.toFixed(1)} LUFS target · ${(20 * Math.log10(playbackGain(track.integrated_lufs, targetLufs))).toFixed(1)} dB gain` : "Loudness not measured; original level"}</small>}
     {buffering && <p className="library-player-buffering" role="status">Buffering audio…</p>}
     {error && <p className="library-player-error" role="alert">{error}</p>}

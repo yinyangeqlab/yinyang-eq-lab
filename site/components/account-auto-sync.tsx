@@ -88,7 +88,7 @@ if(stopped||localStorage.getItem('yinyang-account-sync-paused')==='true')return;
  const active=activity.phase!=='idle';
  const matched=!active&&status==='✓ This browser matches the account'&&conflicts.length===0&&!refresh;
  if(inline)return <div className="sync-current">
-  <div><h2>This browser</h2>
+  <div><h2>This Browser</h2>
    <p role="status"><SyncActivityIndicator active={active}>{active?activity.message:matched?'Up to date':status||'Automatic sync checks while this page is open.'}</SyncActivityIndicator></p>
    {conflicts.length>0&&<a href="#saved-sync-data" onClick={()=>{
     const review=document.querySelector<HTMLDetailsElement>('#saved-sync-data details');

@@ -31,8 +31,8 @@ const queryDestinations = new Map([
   ["/shootout?tab=profile", ["private", "Private Page"]],
   ["/shootout?tab=eqs", ["private", "Private Page"]],
   ["/shootout?tab=upload", ["private", "Private Page"]],
-  ["/shootout?tab=music", ["song-suggestions", "Song suggestions"]],
-  ["/music-library?view=suggestions", ["song-suggestions", "Song suggestions"]],
+  ["/shootout?tab=music", ["song-suggestions", "Song Suggestions"]],
+  ["/music-library?view=suggestions", ["song-suggestions", "Song Suggestions"]],
 ]);
 
 function cardFor(href) {
@@ -181,7 +181,7 @@ assert.match(phonePageHtml, /<h1 id="phone-eq-title"/);
 assert.match(phonePageHtml, /Download Phone EQ/);
 assert.match(phonePageHtml, /Share Phone EQ/);
 assert.match(phonePageHtml, /Android 13 or newer/);
-assert.match(phonePageHtml, /Set up Shizuku/);
+assert.match(phonePageHtml, /Set Up Shizuku/);
 assert.doesNotMatch(phonePageHtml, /companion-hero/);
 assert.equal((await android.generateMetadata(phoneQuery)).openGraph.url, share.PHONE_EQ_SHARE_PATH);
 const fullAndroidPageHtml = renderToStaticMarkup(await android.default({ searchParams: Promise.resolve({}) }));
@@ -207,7 +207,7 @@ const dependencies = {
 };
 const dynamicRoutes = [
   ["site/app/s/[id]/page.tsx", `/s/${id}`, sharedTitle, share.sharedShootoutCard],
-  ["site/app/embed/[id]/page.tsx", `/embed/${id}`, "Blind shootout", share.sharedShootoutCard],
+  ["site/app/embed/[id]/page.tsx", `/embed/${id}`, "Blind Shootout", share.sharedShootoutCard],
   ["site/app/s/[id]/results/page.tsx", `/s/${id}/results`, "Private Page", share.privateShareCard],
 ];
 for (const [file, path, title, card] of dynamicRoutes) {

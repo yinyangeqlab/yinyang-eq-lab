@@ -21,8 +21,8 @@
 .eq-compare input:disabled{background:var(--workbench-soft);color:var(--workbench-muted)}
 .eq-compare button,.eq-upload{display:inline-flex;align-items:center;justify-content:center;min-height:44px;gap:8px;padding:10px 16px;font:inherit;font-size:14px;font-weight:650;border-radius:8px;border:1px solid var(--workbench-line);background:var(--workbench-soft);color:var(--workbench-blue-ink);cursor:pointer;text-decoration:none;white-space:normal;text-align:center;line-height:1.4}
 .eq-compare button:where(:not(.shootout-vote)):hover:not(:disabled),.eq-upload:hover{background:var(--workbench-soft);border-color:var(--workbench-teal-edge)}
-.eq-compare button.eq-primary{background:var(--workbench-teal);border-color:var(--workbench-teal-edge);color:var(--yy-accent-ink)}
-.eq-compare button.eq-primary:hover:not(:disabled){background:var(--workbench-teal)}
+.eq-compare button.eq-primary{background:var(--yy-main, var(--yy-accent)) border-box;border-color:var(--workbench-teal-edge);color:var(--yy-main-ink, var(--yy-accent-ink))}
+.eq-compare button.eq-primary:hover:not(:disabled){background:var(--yy-main, var(--yy-accent)) border-box;filter:brightness(1.06)}
 .eq-compare button:where(:not(.shootout-vote)):disabled{cursor:not-allowed;color:var(--workbench-muted);background:var(--workbench-soft);border-color:var(--workbench-line)}
 .eq-compare :is(button,input,select,a,summary):focus-visible{outline:3px solid var(--workbench-teal);outline-offset:3px}
 .eq-compare summary{cursor:pointer;color:var(--workbench-teal);padding:8px 0;font-size:14px;font-weight:600}

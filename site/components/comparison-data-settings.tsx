@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { listenerNicknameError, NICKNAME_BRAND_RULE } from "@/lib/listener-nickname";
 import {ACCOUNT_SYNC_NOTICE} from '@/lib/account-sync-notice.mjs';
 import {PERSONAL_SHARING_NOTICE} from '@/lib/personal-sharing-notice';
+import {GUIDED_RESEARCH_NOTICE} from '@/lib/guided-research-notice';
 import type {ConsentStudy} from '@/lib/consent-studies';
 export type FileConsent={files:string[];contribute:boolean;rights:boolean;onContribute:(value:boolean)=>void;onRights:(value:boolean)=>void};
 export type ConsentPreset = 'all' | 'required';
@@ -54,7 +55,7 @@ export default function ComparisonDataSettings(props: Props) {
    if(event.shiftKey && (document.activeElement===first || document.activeElement===dialog.current)){event.preventDefault();last?.focus();}
    else if(!event.shiftKey && document.activeElement===last){event.preventDefault();first?.focus();}
  }} className="vote-data-dialog comparison-data-settings" role="dialog" aria-modal="true" aria-labelledby="vote-data-title">
- <div className="agreement-header"><div><h2 id="vote-data-title">{props.returning ? "Data agreement & sharing" : "Please take a moment to read before we begin"}</h2></div><button type="button" className="agreement-close" aria-label={props.returning ? "Close data agreement without saving" : "Leave without saving"} disabled={closeDisabled} onClick={props.onClose}><X size={20} strokeWidth={1.8} aria-hidden="true" /></button></div>
+ <div className="agreement-header"><div><h2 id="vote-data-title">{props.returning ? "Data Agreement & Sharing" : "Please Take a Moment to Read Before We Begin"}</h2></div><button type="button" className="agreement-close" aria-label={props.returning ? "Close data agreement without saving" : "Leave without saving"} disabled={closeDisabled} onClick={props.onClose}><X size={20} strokeWidth={1.8} aria-hidden="true" /></button></div>
  <div className="agreement-copy">
   {props.loading ? <p role="status">Loading your choices…</p> : props.loadFailed ?
     <button type="button" onClick={props.onRetry}>Try loading again</button> : <>
@@ -63,39 +64,39 @@ export default function ComparisonDataSettings(props: Props) {
     <input id="agreement-public-name" autoComplete="off" spellCheck={false} placeholder="Choose a name" disabled={props.busy}
       maxLength={restricted?80:24} aria-describedby="agreement-name-help" value={restricted?props.nickname:props.publicUsername??""}
       onChange={event=>restricted?props.onNicknameChange(event.target.value):props.onPublicUsernameChange?.(event.target.value)}/>
-    <p id="agreement-name-help">{restricted ? "Private test only. No public posts or monitoring." : "Public on past and future targets and ranked challenges. Edit in My data."}</p>
+    <p id="agreement-name-help">{restricted ? "Private test only. No public posts or monitoring." : "Public on past and future targets and ranked challenges. Edit in My Data."}</p>
     {restricted && nicknameIssue && <p role="alert">{nicknameIssue}</p>}
   </div>}
   {props.context && <p>{props.context}</p>}
-  <h3>Required for tests and ratings</h3>
+  <h3>Required for Tests and Ratings</h3>
   <ul className="agreement-summary">
     <li>We save answers, setup and browser ID for research.</li>
     <li>Eligible Blind votes help rank EQ targets.</li>
-    <li>EQ exports are saved for private research.</li>
+    <li>EQ exports and Guided tuning results, with the settings at each step, are saved for private research.</li>
   </ul>
   {(props.returning || !props.submit || props.fileConsent || props.showParticipation) && <ul className="agreement-list">
     {option("Participation", "Allow tests and ratings.", props.submit, participate, props.busy)}
   </ul>}
   <h3>Optional</h3>
   <ul className="agreement-list">
-    {option("Live activity monitoring", props.protectedAccount ? "Admin sees your account, pages, tests and times indefinitely." : "Admin sees your account, pages, tests and times for 30 days.", props.activityMonitoring, props.onActivityMonitoringChange, off || restricted)}
-    {option("Song details", "Share tags and a file fingerprint. Audio stays on your device.", props.shareMusic, props.onMusicChange)}
+    {option("Live Activity Monitoring", props.protectedAccount ? "Admin sees your account, pages, tests and times indefinitely." : "Admin sees your account, pages, tests and times for 30 days.", props.activityMonitoring, props.onActivityMonitoringChange, off || restricted)}
+    {option("Song Details", "Share tags and a file fingerprint. Audio stays on your device.", props.shareMusic, props.onMusicChange)}
     <li><label className="agreement-option">
-      <span><strong>Personal test results</strong><small>Votes stay private. Reviewed group summaries may be public.</small></span>
-      <input ref={personalBox} type="checkbox" aria-label="Personal test results" aria-checked={partial?'mixed':props.personalResearch&&props.community}
+      <span><strong>Personal Test Results</strong><small>Votes stay private. Reviewed group summaries may be public.</small></span>
+      <input ref={personalBox} type="checkbox" aria-label="Personal Test Results" aria-checked={partial?'mixed':props.personalResearch&&props.community}
         checked={props.personalResearch&&props.community} disabled={off||restricted}
         onChange={event=>{props.onPersonalResearchChange(event.target.checked);props.onCommunityChange(event.target.checked);}}/>
     </label>{partial&&<p role="status">Partly enabled. Leave unchanged to keep your choices, or toggle both uses together.</p>}</li>
-    {props.onSyncChange && option("Private sync", "Save a server copy for your approved devices.", !!props.syncEnabled, props.onSyncChange, props.busy || restricted)}
+    {props.onSyncChange && option("Private Sync", "Save a server copy for your approved devices.", !!props.syncEnabled, props.onSyncChange, props.busy || restricted)}
   </ul>
   {!!studyList.length && !restricted && <>
-    <h3>Earlier comparisons</h3>
+    <h3>Earlier Comparisons</h3>
     <p>Only these studies can use earlier answers. Sealed group results remain after deletion.</p>
     <ul className="agreement-list">{studyList.map(study=>option(study.title,
       study.mode+" · "+study.headphone_type+" · "+(study.sealed?"Already sealed":"Review until at least "+new Date(study.seal_after).toLocaleDateString()),
       props.historical?.[study.id]??study.opted_in===1,value=>props.onHistoricalChange?.(study.id,value),off,study.id))}</ul>
   </>}
- {props.fileConsent&&<section className="agreement-choice-card"><h3>Specific measurement-file contributions</h3><p>Original files and measurement details are collected only when you deliberately contribute them. Private listening does not require contribution. File rights apply to the particular files you choose, so the general sharing shortcut cannot certify ownership.</p><ul>{props.fileConsent.files.map((file,index)=><li key={index}>{file}</li>)}</ul><label className="data-choice"><input type="checkbox" checked={props.fileConsent.contribute} disabled={props.busy||!props.submit||props.consentTestOnly} onChange={event=>props.fileConsent!.onContribute(event.target.checked)}/><span>Contribute these measurement files and their model, rig, fit, source, driver and nozzle details to long-term private research. Save the measurement after this review to upload them.</span></label>{props.fileConsent.contribute&&<label className="data-choice"><input type="checkbox" checked={props.fileConsent.rights} disabled={props.busy} onChange={event=>props.fileConsent!.onRights(event.target.checked)}/><span>I made these measurements or have permission to contribute these particular original files for research. They will be linked to my sign-in and retained for ongoing research until I delete them.</span></label>}</section>}
+ {props.fileConsent&&<section className="agreement-choice-card"><h3>Specific Measurement-File Contributions</h3><p>Original files and measurement details are collected only when you deliberately contribute them. Private listening does not require contribution. File rights apply to the particular files you choose, so the general sharing shortcut cannot certify ownership.</p><ul>{props.fileConsent.files.map((file,index)=><li key={index}>{file}</li>)}</ul><label className="data-choice"><input type="checkbox" checked={props.fileConsent.contribute} disabled={props.busy||!props.submit||props.consentTestOnly} onChange={event=>props.fileConsent!.onContribute(event.target.checked)}/><span>Contribute these measurement files and their model, rig, fit, source, driver and nozzle details to long-term private research. Save the measurement after this review to upload them.</span></label>{props.fileConsent.contribute&&<label className="data-choice"><input type="checkbox" checked={props.fileConsent.rights} disabled={props.busy} onChange={event=>props.fileConsent!.onRights(event.target.checked)}/><span>I made these measurements or have permission to contribute these particular original files for research. They will be linked to my sign-in and retained for ongoing research until I delete them.</span></label>}</section>}
   {!props.sharedAdmin && !restricted && <details className="agreement-details" open={!!nicknameIssue || undefined}>
     <summary>Private nickname</summary>
      <div className="agreement-nickname">
@@ -105,7 +106,7 @@ export default function ComparisonDataSettings(props: Props) {
      onChange={event=>props.onNicknameChange(event.target.value)}
      aria-describedby="agreement-nickname-help agreement-nickname-brand-rule"
      aria-invalid={!!nicknameIssue} placeholder="Nickname, not real name or email"/>
-   <p id="agreement-nickname-help">Private · Sync-linked · Edit in <a href="/my-data">My data</a>.</p>
+   <p id="agreement-nickname-help">Private · Sync-linked · Edit in <a href="/my-data">My Data</a>.</p>
    <p id="agreement-nickname-brand-rule">{NICKNAME_BRAND_RULE} <a href="mailto:yinyangeqlab@gmail.com">Contact the admin/owner</a>.</p>
    {nicknameIssue&&<p className="nickname-flag" role="alert">{nicknameIssue}</p>}
  </div>
@@ -114,15 +115,15 @@ export default function ComparisonDataSettings(props: Props) {
 <div className="agreement-policy">
  <p>Use 3–24 letters, numbers, underscores or hyphens. Entering a username links your approved targets and ranked challenge results, including earlier entries. It replaces any challenge alias. Clear it to remove linked credits and anonymize existing scores. This browser and linked browsers share your account name.</p>
  <p>{PERSONAL_SHARING_NOTICE}</p>
- <p>{ACCOUNT_SYNC_NOTICE}</p><p>Personal research sharing covers private project analysis and Community group summaries. This is optional. You can turn it off above. New kinds of collection or changed notices require a new review. Historical-study permissions are listed above; this choice does not approve unspecified studies or public profile publication.</p><p>Your separate private nickname is saved with these choices to the same account as My data. Leave it blank if you prefer. Use a nickname rather than your real name or email. You can edit or remove it in My data. Browsers explicitly linked through Sync share it; public rankings never show it.</p>
- <p>Activity monitoring is separate from comparison-data participation. If you include monitoring, the admin can see your account label or optional nickname, pages and Tournament tabs visited, test mode, when a test is active, and event times. We record page visits and a 30-second active-page heartbeat. Ordinary activity entries are kept for 30 days, then removed the next time the monitoring service runs. The protected YinYangEQ account history is retained indefinitely and excluded from routine cleanup. This does not record typed text, form contents, keystrokes, audio, your wider browser history, IP addresses, or device fingerprints. You can turn it off in My data; turning it off deletes ordinary activity logs and stops new collection; protected YinYangEQ history is retained.</p>
+ <p>{ACCOUNT_SYNC_NOTICE}</p><p>Personal research sharing covers private project analysis and Community group summaries. This is optional. You can turn it off above. New kinds of collection or changed notices require a new review. Historical-study permissions are listed above; this choice does not approve unspecified studies or public profile publication.</p><p>Your separate private nickname is saved with these choices to the same account as My Data. Leave it blank if you prefer. Use a nickname rather than your real name or email. You can edit or remove it in My Data. Browsers explicitly linked through Sync share it; public rankings never show it.</p>
+ <p>Activity monitoring is separate from comparison-data participation. If you include monitoring, the admin can see your account label or optional nickname, pages and Tournament tabs visited, test mode, when a test is active, and event times. We record page visits and a 30-second active-page heartbeat. Ordinary activity entries are kept for 30 days, then removed the next time the monitoring service runs. The protected YinYangEQ account history is retained indefinitely and excluded from routine cleanup. This does not record typed text, form contents, keystrokes, audio, your wider browser history, IP addresses, or device fingerprints. You can turn it off in My Data; turning it off deletes ordinary activity logs and stops new collection; protected YinYangEQ history is retained.</p>
  <p>Optional music sharing includes song tags and a file fingerprint from music you choose. Turn it off and save to stop sharing these details with future comparisons. Audio files stay on your device.</p>
  <p>This is a participation-based listening project. To use the listening tools, you must agree to the collection and use of your completed comparisons to build target-preference rankings and analyze listening consistency.</p>
- <p>For submitted comparisons we store your choices, targets, headphone type, playback segments and times, test version, measurement reference and rig, EQ-fit and normalization summaries, target-curve fingerprints, browser ID and sign-in ownership. The five-second requirement controls when you can vote, not collection: completed consented comparisons are collected with actual timing in either state. Eligible Rapid Blind choices and ties can affect the Free Listening ranking. Eligible matched-passage choices and ties can affect the Ranked Blind Shootout results. Each ranking uses its own comparisons.</p><p><strong>Saved on the site for admin-only research:</strong> Open Comparison results using site-approved targets, and checks where A and B use identical EQ. The admin can view these individual records. They are not shown publicly and do not affect public rankings.</p><p><strong>Kept in this browser:</strong> Comparison results involving a target that has not been approved for shared tests. These results are not sent to the site for research.</p><p>When a comparison is submitted using music from the Listening Pool, its song details are included. Sharing tags and fingerprints from your own music is a separate option above.</p>
+ <p>For submitted comparisons we store your choices, targets, headphone type, playback segments and times, test version, measurement reference and rig, EQ-fit and normalization summaries, target-curve fingerprints, browser ID and sign-in ownership. The five-second requirement controls when you can vote, not collection: completed consented comparisons are collected with actual timing in either state. Eligible Rapid Blind choices and ties can affect the Free Listening ranking. Eligible matched-passage choices and ties can affect the Ranked Blind Shootout results. Each ranking uses its own comparisons.</p><p><strong>Saved on the site for admin-only research:</strong> Open Comparison results using site-approved targets, and checks where A and B use identical EQ. The admin can view these individual records. They are not shown publicly and do not affect public rankings.</p><p><strong>Kept in this browser:</strong> Comparison results involving a target that has not been approved for shared tests. These results are not sent to the site for research.</p><p>{GUIDED_RESEARCH_NOTICE}</p><p>When a comparison is submitted using music from the Listening Pool, its song details are included. Sharing tags and fingerprints from your own music is a separate option above.</p>
  <p>We keep all valid comparisons long term, including repeat answers, for rankings, validation and research. There is no automatic deletion based on age or a new calendar year. We review the need for retention annually. You can delete an individual submission or all linked data without giving a reason; deleting a submission does not withdraw your participation agreement.</p>
 
  <p>Deletion removes the linked records and admin notes. Private deletion statistics retain only daily UTC counts by data category, without your identifiers or deleted content. Current rankings recalculate after deletion. The full private research dataset is separate from any permanent statistical archive. For studies planned before collection, we can save protected preferences using all repeated answers within each authenticated account’s average. Results include noise-only uncertainty ranges and can be inconclusive. Saved results and their non-identifying privacy ledger remain after source deletion; records erased before sealing are excluded. There is no exact participant count or history in the saved result. Raw records remain private. Read the <a href="/privacy">privacy notice</a>.</p>
- <p>New historical studies require review. Separate target uploads, music votes, suggestions, tuning exports and contributed measurement files are also stored when you choose those actions. Original measurement files are uploaded only when you explicitly contribute them.</p><p>You can later withdraw from participation or delete linked data in <a href="/my-data">My data</a>. Those controls remain accessible without agreement. Withdrawal closes listening-tool access; it does not automatically delete past submissions.</p>
+ <p>New historical studies require review. Separate target uploads, music votes, suggestions, tuning exports and contributed measurement files are also stored when you choose those actions. Original measurement files are uploaded only when you explicitly contribute them.</p><p>You can later withdraw from participation or delete linked data in <a href="/my-data">My Data</a>. Those controls remain accessible without agreement. Withdrawal closes listening-tool access; it does not automatically delete past submissions.</p>
 </div></details>
 
   </>}

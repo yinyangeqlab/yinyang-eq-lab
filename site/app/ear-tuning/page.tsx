@@ -401,10 +401,10 @@ export default function EarTuningPage() {
         downloadLocalFile("tune-by-ear.txt", `${sampleRateNote(fitSampleRate({ sampleRate }))}Preamp: ${libraryEqPreamp(filters, preamp).toFixed(1)} dB\n${lines}\n`, "text/plain");
         setSaveMessage("EQ settings downloaded.");
       } else {
-        const presetName = (name.trim() || (referenceName ? `${referenceName} · peak and dip adjustments` : "Peak & dip finder · manual adjustments")).slice(0, 100);
+        const presetName = (name.trim() || (referenceName ? `${referenceName} · peak and dip adjustments` : "Peak & Dip Finder · manual adjustments")).slice(0, 100);
         saveLibraryEq({
           id: crypto.randomUUID(), name: presetName, filters, preamp, sampleRate,
-          source: savedReference ? "Peak & dip finder · saved EQ and manual adjustments" : currentBase ? "Peak & dip finder · target and manual adjustments" : "Peak & dip finder · manual adjustments",
+          source: savedReference ? "Peak & Dip Finder · saved EQ and manual adjustments" : currentBase ? "Peak & Dip Finder · target and manual adjustments" : "Peak & Dip Finder · manual adjustments",
           measurementId: referenceName ? measurement?.id : undefined,
           headphone: referenceName && measurement ? measurement.device || measurement.name : undefined,
           ...(currentBase ? { target: isSourceAutoEqTarget(target.id) ? undefined : target, fitter: JOINT_FITTER,
@@ -417,8 +417,8 @@ export default function EarTuningPage() {
 
   return <><main className="ear-tool">
     <header className="ear-intro">
-      <h1>Peak &amp; dip finder</h1>
-      <p className="ear-order"><strong>Use this last, not to start an EQ.</strong> Start with a target for your headphones in <Link href="/preference-tuning">Advanced tuning</Link> and adjust it there. Come here afterwards, only for a narrow resonance peak or sibilance you still hear.</p>
+      <h1>Peak &amp; Dip Finder</h1>
+      <p className="ear-order"><strong>Use this last, not to start an EQ.</strong> Start with a target for your headphones in <Link href="/preference-tuning">Advanced Tuning</Link> and adjust it there. Come here afterwards, only for a narrow resonance peak or sibilance you still hear.</p>
       <p>Find a peak that sounds too strong, try a small cut and check it with music you know. Dips can be marked too, but treat them with caution.</p>
       <div className="ear-safety">
         <p><strong>Start low and listen briefly.</strong> Consider skipping the sound tests if you have tinnitus, sound sensitivity, or an elevated risk of hearing damage.</p>
@@ -438,7 +438,7 @@ export default function EarTuningPage() {
         onBeforePractice={() => { stop(); stopPracticeRef.current?.(); }}/>
     </div>
     <section className="ear-card" aria-labelledby="ear-listen" data-ear-player="finder" onKeyDown={playbackKeys} tabIndex={0}>
-      <div className="ear-step"><AudioLines size={19} aria-hidden="true"/><h2 id="ear-listen">1. Find a peak or dip</h2></div>
+      <div className="ear-step"><AudioLines size={19} aria-hidden="true"/><h2 id="ear-listen">1. Find a Peak or Dip</h2></div>
       <details className="ear-setup">
         <summary>Reference sound · {referenceName ?? { manual: "Manual adjustments only", target: "Target setup", saved: "Saved EQ setup" }[mode]}</summary>
       <fieldset className="ear-mode">
@@ -457,7 +457,7 @@ export default function EarTuningPage() {
           <option value="">EQ response only</option>
           {measurements.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
         </select></label>
-        {!presets.length && !selectedPreset && <p>Save an EQ in <Link href="/preference-tuning">Advanced tuning</Link> or import a preset in the <Link href="/music-library">Music library</Link>.</p>}
+        {!presets.length && !selectedPreset && <p>Save an EQ in <Link href="/preference-tuning">Advanced Tuning</Link> or import a preset in the <Link href="/music-library">Music Library</Link>.</p>}
         {selectedPreset && <p>A headphone measurement lets you see how the EQ and your edits change its response.</p>}
       </div>}
       {mode === "target" && <div className="ear-base">
@@ -557,7 +557,7 @@ export default function EarTuningPage() {
       {message && <p className="ear-status" role="status">{message}</p>}
     </section>
     <section className="ear-card" aria-labelledby="ear-adjust">
-      <div className="ear-step"><SlidersHorizontal size={19} aria-hidden="true"/><h2 id="ear-adjust">2. Adjust and compare</h2></div>
+      <div className="ear-step"><SlidersHorizontal size={19} aria-hidden="true"/><h2 id="ear-adjust">2. Adjust and Compare</h2></div>
       <p>Peaks start with a small cut and dips start with a small boost. Check the result with full music and the headphones seated as you normally wear them.</p>
       <FrequencyNavigator frequency={hz} points={referenceFilters ? measurement?.points : undefined}
         referenceFilters={referenceFilters} legendLabel="Flat EQ reference" editor={editor}/>
@@ -587,7 +587,7 @@ export default function EarTuningPage() {
       })}
     </section>
     <section className="ear-card" aria-labelledby="ear-save">
-      <div className="ear-step"><Save size={19} aria-hidden="true"/><h2 id="ear-save">3. Save your EQ</h2></div>
+      <div className="ear-step"><Save size={19} aria-hidden="true"/><h2 id="ear-save">3. Save Your EQ</h2></div>
       <label className="ear-name">Preset name<input type="text" value={name} maxLength={100} placeholder="My headphone EQ" onChange={event => setName(event.target.value)}/></label>
       <div className="ear-save-actions">
         <button type="button" className="ear-primary" disabled={!canExport || !fitsCollection} onClick={() => output()}>Save EQ to {PERSONAL_AREA_TITLE}</button>
@@ -595,7 +595,7 @@ export default function EarTuningPage() {
         <Link href="/shootout?tab=eqs">View saved EQs</Link>
       </div>
       {canExport && !fitsCollection && <p>{PERSONAL_AREA_TITLE} supports up to {LIBRARY_EQ_FILTER_LIMIT} filters per preset. Download the EQ TXT to keep all filters.</p>}
-      <p>Saved EQs are available in Tuning and the Music library. They sync when Account Sync is enabled on an approved browser.</p>
+      <p>Saved EQs are available in Tuning and the Music Library. They sync when Account Sync is enabled on an approved browser.</p>
       {saveMessage && <p className="ear-status" role="status">{saveMessage}</p>}
     </section>
   </main>

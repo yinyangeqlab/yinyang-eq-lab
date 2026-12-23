@@ -83,7 +83,7 @@ export default function SavedEqCollection({ measurements, onUpdate, onSetAutomat
   const [search, setSearch] = useState("");
   const visible = eqs.filter(eq=>[eq.name,eq.headphone,eq.source].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
   return <section className="saved-eq-collection" aria-labelledby="saved-eq-title">
-    <h2 id="saved-eq-title" className="sr-only">Saved EQs &amp; channel matches</h2>
+    <h2 id="saved-eq-title" className="sr-only">Saved EQs &amp; Channel Matches</h2>
     <nav className="collection-tools">{!!eqs.length && <a href="#saved-eq-list">Presets</a>}<a href="#channel-matches">Channel matches</a></nav>
     <details className="collection-import" id="import-eq" open={(!loading && !eqs.length) || undefined}><summary>Upload a preset</summary><LibraryEqUpload/></details>
     {!!eqs.length && <input type="search" className="collection-search" aria-label="Search EQs" placeholder="Find a preset or headphone" value={search} onChange={e=>{setSearch(e.target.value);setSelectedIds([]);setDeleteRequest(null);}}/>}
@@ -102,7 +102,7 @@ export default function SavedEqCollection({ measurements, onUpdate, onSetAutomat
         <button type="button" disabled={!selectedIds.length} onClick={() => { setSelectedIds([]); setDeleteRequest(null); }}>Clear selection</button>
         <button type="button" disabled={!selectedIds.length} onClick={() => setDeleteRequest([...selectedIds])}>Delete selected ({selectedIds.length})</button>
       </div>
-      {deleteRequest && pendingIds.length > 0 && <div className="saved-eq-confirm" role="group" aria-label="Confirm bulk EQ deletion"><p>Delete {pendingIds.length === 1 ? eqs.find(eq=>eq.id===pendingIds[0])?.name : pendingIds.length + " selected EQs"}? They will also disappear from Tuning and Music library. This cannot be undone.</p><button type="button" onClick={() => { if (act(() => removeLibraryEqs(pendingIds), `${pendingIds.length} ${pendingIds.length === 1 ? "EQ deleted" : "EQs deleted"} from ${PERSONAL_AREA_TITLE}, Tuning and Music library.`)) { setSelectedIds([]); setDeleteRequest(null); } }}>Delete {pendingIds.length} {pendingIds.length === 1 ? "EQ" : "EQs"}</button><button type="button" onClick={() => setDeleteRequest(null)}>Cancel</button></div>}
+      {deleteRequest && pendingIds.length > 0 && <div className="saved-eq-confirm" role="group" aria-label="Confirm bulk EQ deletion"><p>Delete {pendingIds.length === 1 ? eqs.find(eq=>eq.id===pendingIds[0])?.name : pendingIds.length + " selected EQs"}? They will also disappear from Tuning and Music Library. This cannot be undone.</p><button type="button" onClick={() => { if (act(() => removeLibraryEqs(pendingIds), `${pendingIds.length} ${pendingIds.length === 1 ? "EQ deleted" : "EQs deleted"} from ${PERSONAL_AREA_TITLE}, Tuning and Music Library.`)) { setSelectedIds([]); setDeleteRequest(null); } }}>Delete {pendingIds.length} {pendingIds.length === 1 ? "EQ" : "EQs"}</button><button type="button" onClick={() => setDeleteRequest(null)}>Cancel</button></div>}
       {!visible.length && <p role="status">No matching EQs.</p>}
       <ul id="saved-eq-list" className="saved-eq-list">{visible.map(eq => {
         const chosenId = eqModels[eq.id] ?? eq.measurementId ?? "";
@@ -126,7 +126,7 @@ export default function SavedEqCollection({ measurements, onUpdate, onSetAutomat
         </li>;
       })}</ul>
     </> : <p>No saved EQs yet. Upload an EQ TXT above, or finalize an EQ in Tuning and choose <b>Save EQ to {PERSONAL_AREA_TITLE}</b>.</p>}
-    <section id="channel-matches" className="saved-channel-models" aria-labelledby="saved-channel-models-title"><h3 id="saved-channel-models-title" ref={matchesHeading} tabIndex={-1}>Channel matches by headphone model</h3>
+    <section id="channel-matches" className="saved-channel-models" aria-labelledby="saved-channel-models-title"><h3 id="saved-channel-models-title" ref={matchesHeading} tabIndex={-1}>Channel Matches by Headphone Model</h3>
       <CompanionPresetHistory part="match"/>
       {automaticMatches.length > 0 && <>
         <div className="saved-eq-selection" role="group" aria-label="Select automatic channel matches">

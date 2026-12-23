@@ -1,4 +1,4 @@
-// The six parts of the sound, shared by the Advanced tuning graph and the Quick AutoEQ graph.
+// The six parts of the sound, shared by the Advanced Tuning graph and the Quick AutoEQ graph.
 export const MAX_VIEW_HZ = 22000;
 export const SHORT_REGION: Record<string, string> = { "Mids & ear gain": "Mids", Sharpness: "Sharp" };
 export const BANDS = [

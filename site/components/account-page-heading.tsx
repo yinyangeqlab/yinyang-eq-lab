@@ -3,7 +3,7 @@ import './account-presentation.css';
 
 /** Presentation only: account identity, permissions and saves stay in their existing components.
  *  `eyebrow` names the section for callers; it is not drawn, because the shell's menu already shows it. */
-export default function AccountPageHeading({title,children,backHref='/my-data',backLabel='My data',actions}:{eyebrow?:string;title:string;children:ReactNode;backHref?:string;backLabel?:string;actions?:ReactNode}){
+export default function AccountPageHeading({title,children,backHref='/my-data',backLabel='My Data',actions}:{eyebrow?:string;title:string;children:ReactNode;backHref?:string;backLabel?:string;actions?:ReactNode}){
  return <header className="account-page-heading">
   <a className="account-back" href={backHref}>{backLabel}</a>
   <div className="account-heading-row"><div><h1>{title}</h1><div className="account-heading-copy">{children}</div></div>{actions&&<div className="account-heading-actions">{actions}</div>}</div>

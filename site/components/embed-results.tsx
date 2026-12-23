@@ -169,8 +169,8 @@ export default function EmbedResultsView({ id }: { id: string }) {
           <div><strong>{data.summary.repeatAgreement && data.summary.repeatAgreement.total ? pct(data.summary.repeatAgreement.agree / data.summary.repeatAgreement.total) : "–"}</strong><span>agreement on repeated choices</span></div>
         </section>
 
-        {data.summary.runs === 0 ? <section className="em-card"><h2>Waiting for the first listener</h2><p>Share the link above. Results appear here as soon as someone finishes. Only completed runs are counted; people who leave halfway send nothing.</p></section> : <>
-          <section className="em-card"><h2>How the targets rank</h2>
+        {data.summary.runs === 0 ? <section className="em-card"><h2>Waiting for the First Listener</h2><p>Share the link above. Results appear here as soon as someone finishes. Only completed runs are counted; people who leave halfway send nothing.</p></section> : <>
+          <section className="em-card"><h2>How the Targets Rank</h2>
             <p className="em-muted">Score is the share of rounds a target won (a tie counts half). Whiskers show a descriptive range using a model that treats rounds as independent. Repeated rounds and ties limit what the range can tell you about listeners as a group.</p>
             <ol className="em-bars">{[...data.summary.targets].sort((a, b) => b.score - a.score).map(stat => <li key={stat.index}>
               <div className="em-bar-label"><span className="es-dot" style={{ background: TARGET_COLORS[stat.index] }} aria-hidden="true" /><strong>{data.targets[stat.index]?.name}</strong><span>{pct(stat.score)} · {stat.wins}W {stat.losses}L {stat.ties}T</span></div>
@@ -183,7 +183,7 @@ export default function EmbedResultsView({ id }: { id: string }) {
             </li>)}</ol>
           </section>
 
-          <section className="em-card"><h2>Head to head</h2>
+          <section className="em-card"><h2>Head to Head</h2>
             <ul className="em-pairs">{data.summary.pairs.map(pair => { const total = pair.aWins + pair.bWins + pair.ties || 1; return <li key={`${pair.a}-${pair.b}`}>
               <div className="em-pair-names"><span>{data.targets[pair.a]?.name}</span><span>{data.targets[pair.b]?.name}</span></div>
               <div className="em-split" role="img" aria-label={`${data.targets[pair.a]?.name} won ${pair.aWins}, tied ${pair.ties}, ${data.targets[pair.b]?.name} won ${pair.bWins}`}>
@@ -193,7 +193,7 @@ export default function EmbedResultsView({ id }: { id: string }) {
           </section>
 
           <section className="em-grid">
-            <div className="em-card"><h2>Position bias</h2>
+            <div className="em-card"><h2>Position Bias</h2>
               <p className="em-big">{data.summary.sideBias.decided ? pct(data.summary.sideBias.pickedFirstShown / data.summary.sideBias.decided) : "–"}</p>
               <p className="em-muted">of decided picks were the option shown as <b>A</b>. Sides are shuffled every round. Small or repeated samples can differ from 50%; this is a descriptive check, not a pass/fail score.</p></div>
             <div className="em-card"><h2>Activity</h2>
@@ -201,18 +201,18 @@ export default function EmbedResultsView({ id }: { id: string }) {
               <p className="em-muted">Completed runs per day (UTC).</p></div>
           </section>
 
-          <section className="em-card"><h2>By listening setup</h2>
+          <section className="em-card"><h2>By Listening Setup</h2>
             <table className="em-table"><thead><tr><th scope="col">Setup</th><th scope="col">Completed runs</th><th scope="col">Top scoring target</th></tr></thead><tbody>
               {EMBED_LISTENER_KINDS.flatMap(kind => { const tally = data.summary.byKind[kind]; if (!tally) return []; return [<tr key={kind}><th scope="row">{KIND_LABELS[kind]}</th><td>{tally.runs}</td><td>{leaders(tally.scores, data.targets)}</td></tr>]; })}
             </tbody></table>
-            <h2 className="em-sub">By sound</h2>
+            <h2 className="em-sub">By Sound</h2>
             <table className="em-table"><thead><tr><th scope="col">Sound</th><th scope="col">Completed runs</th><th scope="col">Top scoring target</th></tr></thead><tbody>
               {EMBED_SIGNAL_CODES.flatMap(signal => { const tally = data.summary.bySignal[signal]; if (!tally) return []; return [<tr key={signal}><th scope="row">{SIGNAL_LABELS[signal]}</th><td>{tally.runs}</td><td>{leaders(tally.scores, data.targets)}</td></tr>]; })}
             </tbody></table>
           </section>
         </>}
 
-        <section className="em-card"><h2>Your data</h2>
+        <section className="em-card"><h2>Your Data</h2>
           <p>Each run is stored as the hour it finished, the A/B picks, the optional setup the listener chose, whether they peeked at the curves, and which sound played. Nothing else: no IP address, cookie, account, device or exact time. The site&rsquo;s general abuse protection counts hashed requests briefly to limit spam, as it does everywhere on the site.</p>
           <p className="em-note">Because nothing identifies listeners, one person could vote more than once by clearing their browser data. Treat small counts with care.</p>
           <div className="es-actions">
@@ -222,7 +222,7 @@ export default function EmbedResultsView({ id }: { id: string }) {
         </section>
 
         <section className="em-card em-consent" aria-labelledby="em-consent-title">
-          <h2 id="em-consent-title">Share this data with the YinYang EQ Lab owner?</h2>
+          <h2 id="em-consent-title">Share This Data with the YinYang EQ Lab Owner?</h2>
           <p>Your results are private to you by default. If you choose to share, the lab owner can read this shootout&rsquo;s totals and the anonymous run rows described above, to learn which targets listeners prefer. Because no identifiers are stored, there is nothing more to share. You can switch this off at any time and the owner will no longer see it; anything already exported before you did cannot be recalled. Deleting the shootout removes it entirely.</p>
           <label className="em-switch"><input type="checkbox" role="switch" checked={data.ownerShare.enabled} aria-disabled={busy} onChange={event => {
             if (!busy) void setShare(event.target.checked);
@@ -231,7 +231,7 @@ export default function EmbedResultsView({ id }: { id: string }) {
           <p role="alert">{shareError}</p>
         </section>
 
-        <section className="em-card em-danger"><h2>Delete this shootout</h2>
+        <section className="em-card em-danger"><h2>Delete This Shootout</h2>
           <p>Removes the link, the results and every anonymous run permanently. People who open the link afterwards see that it has ended.</p>
           {confirmDelete ? <div className="es-actions"><button className="es-button em-delete" type="button" aria-disabled={busy} onClick={() => { if (!busy) void remove(); }}>Yes, delete everything</button><button className="es-button" ref={keepButton} type="button" aria-disabled={busy} onClick={() => {
             if (busy) return;

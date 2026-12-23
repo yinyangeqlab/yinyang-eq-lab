@@ -1,5 +1,5 @@
 /*
-  Advanced tuning. Everything is scoped to #tuning-page, so nothing here reaches another page, and every color, size and space
+  Advanced Tuning. Everything is scoped to #tuning-page, so nothing here reaches another page, and every color, size and space
   comes from the kit (kit/theme.css). Groups are made with space and hairlines; the one raised surface is the card that holds the player, the
   graph and the controls. Popups that render outside the page are at the end. The off-page player is in tuning-dock.css.
 */
@@ -30,8 +30,8 @@
 }
 #tuning-page :is(.pt-btn, .pt-tool, .pt-instructions-button, .pt-axis-button, .pt-history button, .pt-chip-toggle, .pt-reset, .pt-match-formats button, .pt-download-button, .pt-import, .pt-loop-bounds button, .pt-zoom button, .pt-slot):hover { background: color-mix(in srgb, var(--yy-accent) 20%, transparent); }
 #tuning-page :is(.pt-tool, .pt-chip-toggle, .pt-slot, .pt-btn)[aria-pressed="true"], #tuning-page .pt-tool[aria-expanded="true"] { background: color-mix(in srgb, var(--yy-accent) 22%, transparent); color: var(--yy-accent); }
-#tuning-page :is(button.pt-primary.pt-btn, button.pt-finalize-button) { min-height: var(--yy-control); padding-inline: var(--yy-space-6); background: var(--yy-accent); color: var(--yy-accent-ink); font-size: var(--yy-text-md); }
-#tuning-page :is(button.pt-primary.pt-btn, button.pt-finalize-button):hover { background: color-mix(in srgb, var(--yy-accent) 85%, var(--yy-text)); }
+#tuning-page :is(button.pt-primary.pt-btn, button.pt-finalize-button) { min-height: var(--yy-control); padding-inline: var(--yy-space-6); background: var(--yy-main, var(--yy-accent)) border-box; color: var(--yy-main-ink, var(--yy-accent-ink)); font-size: var(--yy-text-md); }
+#tuning-page :is(button.pt-primary.pt-btn, button.pt-finalize-button):hover { filter: brightness(1.06); }
 #tuning-page button:disabled { opacity: .45; cursor: not-allowed; }
 #tuning-page .pt-link-button { display: inline-flex; align-items: center; gap: var(--yy-space-1); min-height: 32px; padding: 0; border: 0; background: none; color: var(--yy-accent); font: 600 var(--yy-text-sm) / 1.3 var(--yy-font); text-align: start; cursor: pointer; }
 #tuning-page .pt-danger { color: var(--yy-danger); }
@@ -152,7 +152,7 @@
 #tuning-page :is(.pt-compare, .pt-view-switch) button { min-height: 40px; padding: 0 var(--yy-space-3); border: 0; border-radius: var(--yy-radius-pill); background: none; color: var(--yy-text-dim); font: 600 var(--yy-text-sm) / 1.15 var(--yy-font); cursor: pointer; transition: background var(--yy-fast) var(--yy-ease), color var(--yy-fast) var(--yy-ease); }
 #tuning-page :is(.pt-compare, .pt-view-switch) button:hover { box-shadow: none; filter: none; translate: none; }
 #tuning-page :is(.pt-compare, .pt-view-switch) button:hover:not(:disabled, [aria-pressed="true"]) { color: var(--yy-text); }
-#tuning-page :is(.pt-compare, .pt-view-switch) button[aria-pressed="true"] { background: var(--yy-accent); color: var(--yy-accent-ink); }
+#tuning-page :is(.pt-compare, .pt-view-switch) button[aria-pressed="true"] { background: var(--yy-main, var(--yy-accent)) border-box; color: var(--yy-main-ink, var(--yy-accent-ink)); }
 /* The solid color belongs to the switch for what you hear. The two rows of tabs only show which panel is open, so they are quieter, like the site's own menu. */
 #tuning-page .pt-view-switch { background: var(--yy-glass); }
 #tuning-page .pt-view-switch button { min-height: 44px; }
@@ -330,7 +330,7 @@
 #tuning-page .pt-reset-dialog p { margin-top: var(--yy-space-2); color: var(--yy-text-dim); }
 #tuning-page .pt-reset-actions { display: flex; flex-wrap: wrap; gap: var(--yy-space-2); margin-top: var(--yy-space-6); }
 #tuning-page .pt-reset-actions button { flex: 0 1 auto; min-height: var(--yy-control); padding: 0 var(--yy-space-4); border: 0; border-radius: var(--yy-radius-sm); background: var(--yy-glass-strong); color: var(--yy-text); font: 600 var(--yy-text-md) / 1 var(--yy-font); cursor: pointer; }
-#tuning-page .pt-reset-actions .pt-reset-confirm { background: var(--yy-accent); color: var(--yy-accent-ink); }
+#tuning-page .pt-reset-actions .pt-reset-confirm { background: var(--yy-main, var(--yy-accent)) border-box; color: var(--yy-main-ink, var(--yy-accent-ink)); }
 #tuning-page .pt-instructions-dialog { display: flex; flex-direction: column; width: min(56rem, 100%); max-height: min(54rem, calc(100dvh - 2rem)); padding: 0; overflow: hidden; }
 #tuning-page .pt-instructions-header { display: flex; align-items: start; justify-content: space-between; gap: var(--yy-space-4); padding: var(--yy-space-6) var(--yy-space-6) var(--yy-space-3); }
 #tuning-page .pt-instructions-header p { margin-top: var(--yy-space-1); color: var(--yy-text-dim); }
@@ -554,7 +554,7 @@ html[data-motion="reduced"] #tuning-page :is(.pt-tone-controls, .pt-filter-edito
   color: var(--yy-text);
   cursor: pointer;
 }
-#tuning-page .pt-switches button[aria-checked=true] { background: var(--yy-accent); color: var(--yy-accent-ink); }
+#tuning-page .pt-switches button[aria-checked=true] { background: var(--yy-main, var(--yy-accent)) border-box; color: var(--yy-main-ink, var(--yy-accent-ink)); }
 #tuning-page .pt-switches label:focus-within { outline: 2px solid var(--yy-accent); outline-offset: 2px; }
 #tuning-page .pt-response-overlays label { cursor: pointer; }
 @media (max-width: 40rem) {

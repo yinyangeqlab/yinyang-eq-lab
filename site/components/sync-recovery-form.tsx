@@ -100,9 +100,9 @@ export default function SyncRecoveryForm({ onRecovered, onCancel }: { onRecovere
   }
 
   if (recovered) return <div className="sync-recovery-panel">
-    <h2 ref={resultTitle} tabIndex={-1}>Sync account recovered</h2>
-    <p>{recovered.paused ? 'Automatic browser sync is paused. Review this browser’s saved data in Sync & devices before resuming.' : 'This browser can now restore the account’s synced data.'}</p>
-    {disconnectOthers && <p>Previously linked devices were disconnected. Review your passkeys in Sync &amp; devices and remove any you no longer trust.</p>}
+    <h2 ref={resultTitle} tabIndex={-1}>Sync Account Recovered</h2>
+    <p>{recovered.paused ? 'Automatic browser sync is paused. Review this browser’s saved data in Sync & Devices before resuming.' : 'This browser can now restore the account’s synced data.'}</p>
+    {disconnectOthers && <p>Previously linked devices were disconnected. Review your passkeys in Sync &amp; Devices and remove any you no longer trust.</p>}
     {recovered.replacementCode && <>
       <p>Save this new recovery code with your Sync ID. Your previous code has been used.</p>
       <CopySyncValue value={recovered.id} label="Sync ID" />
@@ -135,7 +135,7 @@ export default function SyncRecoveryForm({ onRecovered, onCancel }: { onRecovere
       {onCancel && <button type="button" disabled={busy} onClick={onCancel}>Back to device approval</button>}
     </div>
     <section className="sync-recovery-disconnect" aria-labelledby="sync-recovery-disconnect-title">
-      <h3 id="sync-recovery-disconnect-title">Lost or untrusted devices</h3>
+      <h3 id="sync-recovery-disconnect-title">Lost or Untrusted Devices</h3>
       {disconnectOthers ? <p role="status">Recovery will disconnect all previously linked devices.</p>
         : <p>You can remove access from other devices when you recover this account.</p>}
       <button ref={disconnectToggle} type="button" disabled={busy}

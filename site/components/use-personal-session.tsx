@@ -342,7 +342,7 @@ export function usePersonalSession() {
     const next: PersonalRun = {...run, choices:run.choices.slice(0,-1), phase:"explore", finalists:[], pending:previous.pair, history:run.history?.filter(h=>h.choices<run.choices.length), updatedAt:Date.now()};
     const rotation = personalRotation(next);
     if (previous.pair.some(id => !rotation.some(row => row.id === id))) next.pending = nextPersonalPair(next);
-    update(next); setReviewedChoice(null); nextComparisonFocusPending.current=true; player.current?.stop(); setHeard(emptyPair); setNotice("Last local choice removed. Any research contribution remains in My data until you delete it. Listen again before choosing.");
+    update(next); setReviewedChoice(null); nextComparisonFocusPending.current=true; player.current?.stop(); setHeard(emptyPair); setNotice("Last local choice removed. Any research contribution remains in My Data until you delete it. Listen again before choosing.");
   }); }
   function exploreMore() { if(sampleRun){navigateFresh("/shootout/personal");return;} safely(() => {
     if (!run) return;

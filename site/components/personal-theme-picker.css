@@ -11,8 +11,8 @@
 .theme-tile-caption strong{font-size:15px}
 .theme-tile-caption span{color:#b9ccd3;font-size:13px;line-height:1.45}
 .theme-tile-ring{position:absolute;inset:0;border:1.5px solid #2f4750;border-radius:14px;pointer-events:none;transition:border-color .14s ease,box-shadow .14s ease}
-.theme-tile-check{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#8cf0e0;color:#03191b;font-size:14px;font-weight:800;opacity:0;transform:scale(.7);transition:opacity .14s ease,transform .14s ease;pointer-events:none}
-.theme-tile input:checked ~ .theme-tile-ring{border:2.5px solid #8cf0e0;box-shadow:0 0 0 3px rgba(140,240,224,.16)}
+.theme-tile-check{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#fad68a;color:#03191b;font-size:14px;font-weight:800;opacity:0;transform:scale(.7);transition:opacity .14s ease,transform .14s ease;pointer-events:none}
+.theme-tile input:checked ~ .theme-tile-ring{border:2.5px solid #fad68a;box-shadow:0 0 0 3px rgba(250,214,138,.16)}
 .theme-tile input:checked ~ .theme-tile-check{opacity:1;transform:none}
-.theme-tile input:focus-visible ~ .theme-tile-ring{border-color:#e6fff6;box-shadow:0 0 0 3px rgba(230,255,246,.5)}
+.theme-tile input:focus-visible ~ .theme-tile-ring{border-color:#fef8ec;box-shadow:0 0 0 3px rgba(254,248,236,.5)}
 @media(max-width:640px){.theme-picker-grid{grid-template-columns:1fr}.theme-tile{flex-direction:row;align-items:stretch}.theme-tile-art{flex:0 0 46%;aspect-ratio:auto;min-height:92px}.theme-tile-caption{flex:1;align-content:center}}

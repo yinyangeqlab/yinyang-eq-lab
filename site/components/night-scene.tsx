@@ -3,13 +3,14 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { createNightScene, type NightScene as Engine, type NightSceneAudio } from "@/lib/night-scene";
 import { WelcomeFlights } from "@/components/welcome-landscape";
+import "./night-scene.css";
 
 type Place = { clip: string; flights: { left: number; top: number; width: number; height: number }; orb: string };
 
 /**
- * The homepage artwork: painted mountains, a yin-yang and an aurora over water, which follow the A/B preview.
- * It stands behind the first screen (`hero`) and is arranged around it: the waterline sits just above the player and
- * the yin-yang fills the gap below the headline.
+ * The site's artwork: painted mountains, a yin-yang and an aurora over water. On the homepage they follow the A/B preview.
+ * It stands behind the first screen (`hero`) and is arranged around it: the yin-yang fills the gap below the headline, and
+ * the waterline sits just above the player. Without a player it sits near the bottom of the picture.
  */
 export default function NightScene({ hero, moving, covered, showFlights, audio }: {
   hero: RefObject<HTMLElement | null>;
@@ -48,7 +49,7 @@ export default function NightScene({ hero, moving, covered, showFlights, audio }
     if (!canDraw) return;
     const container = host.current, surface = canvas.current, first = hero.current;
     const intro = first?.querySelector(".intro"), player = first?.querySelector(".player"), head = first?.querySelector(".sample-head");
-    if (!container || !surface || !first || !intro || !player || !head) return;
+    if (!container || !surface || !first || !intro) return;
     const getLayout = () => {
       const width = container.clientWidth, height = container.clientHeight;
       if (!width || !height) return null;
@@ -57,7 +58,7 @@ export default function NightScene({ hero, moving, covered, showFlights, audio }
       const zoom = container.getBoundingClientRect().width / width, top = first.getBoundingClientRect().top;
       const below = (intro.getBoundingClientRect().bottom - top) / zoom;
       // The details open above the player's heading; the waterline keeps to where the closed player starts.
-      const above = (head.getBoundingClientRect().top - top) / zoom - Number.parseFloat(getComputedStyle(player).paddingTop);
+      const above = player && head ? (head.getBoundingClientRect().top - top) / zoom - Number.parseFloat(getComputedStyle(player).paddingTop) : height * .86;
       const room = above - below, phone = width < 700;
       // Large and far away: the yin-yang stands behind the mountains, with its foot below the waterline.
       const radius = 1.3 * Math.max(40, Math.min(room * .335, width * (phone ? .2 : .16), Math.max(158, height * .2)));
@@ -91,7 +92,7 @@ export default function NightScene({ hero, moving, covered, showFlights, audio }
     let wait = 0;
     const measure = () => { clearTimeout(wait); wait = window.setTimeout(scene.relayout, 120); };
     const sizes = new ResizeObserver(measure);
-    for (const element of [container, intro, head]) sizes.observe(element);
+    for (const element of [container, intro, head]) if (element) sizes.observe(element);
     const themes = new MutationObserver(() => {
       // The previous painting can sit behind the opposite text color while the new one is prepared.
       const theme = document.documentElement.dataset.siteTheme ?? "dark";

@@ -9,11 +9,11 @@ const sections = [
   ["personal-tournament", "Personal Listening and Tournament"],
   ["blind-research", "Ranked and Rapid Shootout"],
   ["open-comparison", "Open Comparison"],
-  ["compare-eqs", "Compare EQs"],
+  ["compare-eqs", "A/B EQs"],
   ["shareable-shootouts", "Shareable Shootouts"],
   ["research-rankings", "Research Rankings"],
   ["community-preferences", "Community Preferences"],
-  ["personal-tuning", "Advanced tuning"],
+  ["personal-tuning", "Advanced Tuning"],
   ["fitting-and-measurements", "EQ fitting and measurements"],
   ["channel-matching", "Channel matching"],
   ["listening-pool", "Listening pool and music library"],
@@ -24,7 +24,7 @@ export default function ListeningMethodologyPage() {
     <main className="terms-page listening-methodology">
       <article>
         <header>
-          <h1>Listening and EQ methodology</h1>
+          <h1>Listening and EQ Methodology</h1>
           <p>How YinYang EQ compares sounds, builds personal shortlists, and turns listening choices into results you can interpret.</p>
         </header>
 
@@ -33,7 +33,7 @@ export default function ListeningMethodologyPage() {
         </nav>
 
         <section>
-          <h2 id="listening-conditions">Listening conditions</h2>
+          <h2 id="listening-conditions">Listening Conditions</h2>
           <p>Use the headphones or IEMs you selected and keep fit, seal and playback settings consistent. Turn off other EQ or sound presets unless they are part of the setup you intend to test. A rig measurement of the right model is an input to the fit. The response at your own ears also depends on how the headphones sit, how they seal and any device processing. <a href="https://aes.org/publications/elibrary/elibrary-page/?id=17242">Völk, headphone-response variability</a></p>
           <p>A matched passage lets you judge the two sounds on the same musical material. Hidden names reduce identity cues, and shuffled sides reduce the influence of presentation order. Start at a comfortable level, practice if the controls are unfamiliar, and take regular breaks. A five-second requirement is a site rule for matched trials. Listen longer or replay if you need more time. <a href="https://www.itu.int/rec/R-REC-BS.1284">ITU-R BS.1284-2</a> · <a href="https://www.itu.int/rec/R-REC-BS.1116">ITU-R BS.1116-3</a></p>
           <p>Source normalization adjusts the recording level before EQ. Some tools also offer an estimate of loudness after EQ and adjust each side accordingly. Neither step measures sound pressure at your ears. The loudness target in a tool is a digital playback setting. <a href="https://www.itu.int/rec/R-REC-BS.1770">ITU-R BS.1770</a> · <a href="https://tech.ebu.ch/publications/r128">EBU R 128</a></p>
@@ -48,7 +48,7 @@ export default function ListeningMethodologyPage() {
 
         <section>
           <h2 id="blind-research">Ranked and Rapid Shootout</h2>
-          <p>In <a href="/shootout?mode=blind">Ranked Blind Shootout</a>, the site assigns a target pair, shuffles the sides and uses the 20-band All-Band Fit for both targets from the same headphone measurement. It measures the loudness of the selected passage after each EQ and adjusts A and B to the same level with headroom. Each eligible comparison requires at least five seconds heard on each side and at least five seconds of the same source passage heard on both. Seeking skips source time. You can choose A, B or no preference. Eligible results join earlier comparisons on the <a href="/shootout?tab=rankings">Target leaderboard</a>.</p>
+          <p>In <a href="/shootout?mode=blind">Ranked Blind Shootout</a>, the site assigns a target pair, shuffles the sides and uses the 20-band All-Band Fit for both targets from the same headphone measurement. It measures the loudness of the selected passage after each EQ and adjusts A and B to the same level with headroom. Each eligible comparison requires at least five seconds heard on each side and at least five seconds of the same source passage heard on both. Seeking skips source time. You can choose A, B or no preference. Eligible results join earlier comparisons on the <a href="/shootout?tab=rankings">Target Leaderboard</a>.</p>
           <p>Rapid Shootout relaxes the matched-passage requirement for free listening. Eligible Rapid comparisons appear in their own Free Listening ranking. A no-preference answer can mean you heard two different sounds and liked them about the same. The task measures a choice under these conditions. Controlled headphone preference studies have used blind comparisons of different target responses, with their own equipment and protocols. <a href="https://aes.org/publications/elibrary/elibrary-page/?id=16768">Olive, Welti and McMullin, headphone target preferences</a> · <a href="https://www.itu.int/rec/R-REC-BS.1284">ITU-R BS.1284-2</a></p>
         </section>
 
@@ -58,8 +58,8 @@ export default function ListeningMethodologyPage() {
         </section>
 
         <section>
-          <h2 id="compare-eqs">Compare EQs</h2>
-          <p><a href="/eq-compare">Compare EQs</a> switches between two saved or imported parametric presets on the same recording and playhead. You can use the original sound on a side, hide and shuffle the preset names, or reveal them for a sighted check. The optional loudness control estimates the filtered recording&apos;s integrated loudness and leaves common peak headroom. The two sides share the selected playback setup and available channel correction.</p>
+          <h2 id="compare-eqs">A/B EQs</h2>
+          <p><a href="/eq-compare">A/B EQs</a> switches between two saved or imported parametric presets on the same recording and playhead. You can use the original sound on a side, hide and shuffle the preset names, or reveal them for a sighted check. The optional loudness control estimates the filtered recording&apos;s integrated loudness and leaves common peak headroom. The two sides share the selected playback setup and available channel correction.</p>
           <p>This comparison runs in your browser. It does not submit a vote or enter the research rankings. It helps you decide which preset you prefer on that music and setup. <a href="https://www.itu.int/rec/R-REC-BS.1770">ITU-R BS.1770, programme loudness</a> · <a href="https://www.w3.org/TR/2021/REC-webaudio-20210617/">Web Audio API</a></p>
         </section>
 
@@ -81,26 +81,26 @@ export default function ListeningMethodologyPage() {
         </section>
 
         <section>
-          <h2 id="personal-tuning">Advanced tuning</h2>
-          <p>In <a href="/preference-tuning">Advanced tuning</a>, start with your headphones as they are, match a measurement to a target, or open a saved EQ. The sound wheel moves bass, ear gain and treble together, up to 8 dB each way, with words marking what each direction sounds like. The marks for YinYang EQ, PEQdB Diamond and Harman sit where those three gains bring your starting sound closest to each target, from 20 Hz to 12 kHz. The page shows how close that gets. Choosing a target as your starting sound gives its full curve. The wheel is our own design. It builds on a <a href="https://pseeth.github.io/public/papers/seetharaman_pardo_audealize_jaes.pdf">study of 432 sessions</a> in which people without audio training matched sounds more closely on a map of words than with equalizer sliders. In <a href="/preference-tuning/guided">Guided personal EQ</a>, each band has its own frequency and gain controls. Compare the sound on the same passage, then try a second song before you keep an EQ.</p>
+          <h2 id="personal-tuning">Advanced Tuning</h2>
+          <p>In <a href="/preference-tuning">Advanced Tuning</a>, start with your headphones as they are, match a measurement to a target, or open a saved EQ. The sound wheel moves bass, ear gain and treble together, up to 8 dB each way, with words marking what each direction sounds like. The marks for YinYang EQ, PEQdB Diamond and Harman sit where those three gains bring your starting sound closest to each target, from 20 Hz to 12 kHz. The page shows how close that gets. Choosing a target as your starting sound gives its full curve. The wheel is our own design. It builds on a <a href="https://pseeth.github.io/public/papers/seetharaman_pardo_audealize_jaes.pdf">study of 432 sessions</a> in which people without audio training matched sounds more closely on a map of words than with equalizer sliders. In <a href="/preference-tuning/guided">Guided Personal EQ</a>, you set the overall sound, then bass, treble, ear gain and mids one at a time. Every setting plays as loud as the starting sound, so a louder one has no advantage. You then do a blind run: each band again, with the directions hidden and shuffled. If your two runs agree within 1 dB, the blind one is kept. If not, you choose between them without knowing which is which. One run is kept exactly as you set it, never an average. This shows how closely you can repeat a setting. It does not show that other listeners would prefer it. Compare the sound on the same passage, then try a second song before you keep an EQ.</p>
           <p>Sharur’s <a href="https://peqdb.com/">PEQdB Personalized EQ</a> inspired the use of a listening map and band pads. YinYang uses its own controls and filter mapping. For research on listener adjustment, see <a href="https://aes.org/publications/elibrary/elibrary-page/?id=20620">Welti et al., headphone personalization methods</a> and <a href="https://aes.org/publications/elibrary/elibrary-page/?id=22928">Olive, in-ear target adjustment study</a>.</p>
         </section>
 
         <section>
-          <h2 id="fitting-and-measurements">EQ fitting and measurements</h2>
-          <p>The fitter computes filters from the difference between the selected measurement and the target. Fixed-band, movable-band and PEQdB methods place or adjust filters under different constraints. A smaller curve error means a closer fit on the supplied measurement. To judge which preset you prefer, compare the presets by ear on your setup. Match the measurement and target reference where practical, and check repeatability before fitting narrow features. <a href="/glossary/eq-fitting">EQ fitter benchmark</a> · <a href="/glossary/iem-measurement">IEM measurement guide</a> · <a href="/curve-credits">Target sources and credits</a></p>
+          <h2 id="fitting-and-measurements">EQ Fitting and Measurements</h2>
+          <p>The fitter computes filters from the difference between the selected measurement and the target. Fixed-band, movable-band and PEQdB methods place or adjust filters under different constraints. A smaller curve error means a closer fit on the supplied measurement. To judge which preset you prefer, compare the presets by ear on your setup. Match the measurement and target reference where practical, and check repeatability before fitting narrow features. <a href="/glossary/eq-fitting">EQ Fitter Benchmark</a> · <a href="/glossary/iem-measurement">IEM measurement guide</a> · <a href="/curve-credits">Target sources and credits</a></p>
         </section>
 
         <section>
-          <h2 id="channel-matching">Channel matching</h2>
+          <h2 id="channel-matching">Channel Matching</h2>
           <p>Automatic channel correction uses paired left and right responses to estimate a correction for differences between those measurements. A saved or imported correction can also be applied in supported tools. If the same correction is used for both comparison sides, it is part of the shared listening setup. Remeasure after reseating or reinserting before treating a narrow left/right difference as repeatable. <a href="/glossary/iem-measurement">IEM guide, measuring and checking both channels</a> · <a href="https://aes.org/publications/elibrary/elibrary-page/?id=17242">Völk, repeated placement and response differences</a></p>
           <p>Judge the two jobs separately. Main EQ moves the shared response toward the target. Channel Match reduces the difference between the two sides. Report target error and residual left/right error separately, and show where in frequency each error remains. Use one common level offset when scoring a stereo pair so a real level difference stays visible.</p>
           <p>Listeners can distinguish small left/right level changes, and sensitivity depends on the signal and frequency. A lab threshold for a tone does not establish a cutoff for an octave of headphone measurement error. Set aside fresh reseats to check whether a correction still helps, especially in the upper treble. To judge whether extra matching bands are worth using, compare level-matched presets with their identities hidden. <a href="https://pubmed.ncbi.nlm.nih.gov/3403800/">Yost and Dye, level differences with tones</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8249038/">Brown and Tollin, sensitivity across frequency</a> · <a href="https://arxiv.org/abs/2004.06579">Denk and Kollmeier, variation across reinsertions</a></p>
         </section>
 
         <section>
-          <h2 id="listening-pool">Listening pool and music library</h2>
-          <p>The <a href="/music-library">Music library</a> lists the recordings used by listening tools and can audition a saved EQ. Alternate mixes or masters can differ in balance, so use the same recording and passage when comparing two presets. Try other songs to see if your choice carries across music. Where a tool supports your own files, the audio plays from your device. <a href="https://www.itu.int/rec/R-REC-BS.1284">ITU-R BS.1284-2, programme material</a> · <a href="/privacy">Audio and optional music details</a></p>
+          <h2 id="listening-pool">Listening Pool and Music Library</h2>
+          <p>The <a href="/music-library">Music Library</a> lists the recordings used by listening tools and can audition a saved EQ. Alternate mixes or masters can differ in balance, so use the same recording and passage when comparing two presets. Try other songs to see if your choice carries across music. Where a tool supports your own files, the audio plays from your device. <a href="https://www.itu.int/rec/R-REC-BS.1284">ITU-R BS.1284-2, programme material</a> · <a href="/privacy">Audio and optional music details</a></p>
         </section>
       </article>
     </main>

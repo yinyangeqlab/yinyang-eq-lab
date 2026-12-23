@@ -20,17 +20,17 @@ const menu = read("site/components/welcome-data-menu.tsx");
 const nav = read("site/lib/site-nav.ts");
 assert.match(nav, /\{ id: "android", label: "Android", href: "\/android"/);
 assert.match(nav, /\{ label: "Wallpapers", href: "\/wallpapers" \}/);
-// One Sync entry (owner, 2026-12-09): the menu and footer open Sync & devices, and that page links the
+// One Sync entry (owner, 2026-12-09): the menu and footer open Sync & Devices, and that page links the
 // browser linking step. /sync stays, because the linking code screen tells the other browser to open it.
-assert.match(menu, /\{ href: "\/account-sync", label: "Sync & devices", Icon: Laptop, color: "mint" \}/);
+assert.match(menu, /\{ href: "\/account-sync", label: "Sync & Devices", Icon: Laptop, color: "mint" \}/);
 assert.ok(!menu.includes('"/sync"') && !menu.includes("Browser sync"), "the settings menu has one Sync entry");
 const footer = read("site/components/site-data-footer.tsx");
-assert.ok(footer.includes('<a href="/account-sync">Sync &amp; devices</a>') && !footer.includes('href="/sync"'), "the footer links Sync & devices");
-assert.ok(read("site/app/account-sync/page.tsx").includes('<a href="/sync">Link another browser</a>'), "Sync & devices links the browser linking step");
+assert.ok(footer.includes('<a href="/account-sync">Sync &amp; Devices</a>') && !footer.includes('href="/sync"'), "the footer links Sync & Devices");
+assert.ok(read("site/app/account-sync/page.tsx").includes('<a href="/sync">Link another browser</a>'), "Sync & Devices links the browser linking step");
 // Short footer on tool pages (owner, 2026-12-12). It must keep the legal links and both licence attributions,
 // and the reference pages that carry the full footer must not match the tool-page rule.
 const compactFooter = footer.slice(footer.indexOf("function CompactFooter"), footer.indexOf("export default function SiteDataFooter"));
-for (const kept of ['<SiteBetaNotice />', '<a href="/privacy">Privacy notice</a>', '<a href="/terms">Terms of use</a>', '<a href="/software-licenses">Software licenses · PEQdB</a>', '<a href="/about">About us</a>', '<a href="/version">Version &amp; release notes', '/LICENSE`}>Apache 2.0</a>', '/LICENSE_SCOPE.md`}>Reuse &amp; licensing</a>', 'AutoEQ engine: © 2026 PEQdB Inc. · LGPL-3.0-or-later.'])
+for (const kept of ['<SiteBetaNotice />', '<a href="/privacy">Privacy Notice</a>', '<a href="/terms">Terms of Use</a>', '<a href="/software-licenses">Software Licenses · PEQdB</a>', '<a href="/about">About Us</a>', '<a href="/version">Version &amp; Release Notes', '/LICENSE`}>Apache 2.0</a>', '/LICENSE_SCOPE.md`}>Reuse &amp; licensing</a>', 'AutoEQ engine: © 2026 PEQdB Inc. · LGPL-3.0-or-later.'])
   assert.ok(compactFooter.includes(kept), `the short footer keeps ${kept}`);
 const toolPage = new RegExp(footer.match(/const TOOL_PAGE = \/(.+)\/;/)[1]);
 for (const route of ["/listen", "/shootout", "/shootout/personal", "/preference-tuning/guided", "/ear-tuning", "/music-library", "/you", "/my-data", "/account-sync"]) assert.ok(toolPage.test(route), `${route} gets the short footer`);

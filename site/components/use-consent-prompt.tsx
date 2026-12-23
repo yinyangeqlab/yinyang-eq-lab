@@ -7,13 +7,19 @@ import { VOTE_DATA_NOTICE_VERSION } from "@/lib/vote-data-notice";
 type Privacy = SavedChoices;
 export const consentAccepted = (data: Privacy) => data.sharedAdmin === true || (data.testOnly === true && data.consentTestOnly !== true) || (data.submissionsEnabled === true && data.agreementVersion === VOTE_DATA_NOTICE_VERSION);
 
+/** The listener's saved choices, or null when they cannot be read (signed out, offline, an error). */
+export async function savedChoices(signal?: AbortSignal): Promise<Privacy | null> {
+  try {
+    const response = await fetch("/api/my-data", { cache: "no-store", signal });
+    return response.ok ? await response.json() as Privacy : null;
+  } catch { return null; }
+}
+
 /** Whether this listener has already agreed, without asking. Anything uncertain (offline, an error) counts as not
  *  agreed, so an action that can run without agreement, such as an EQ download, then records nothing. */
 export async function sharingAgreed(): Promise<boolean> {
-  try {
-    const response = await fetch("/api/my-data", { cache: "no-store" });
-    return response.ok && consentAccepted(await response.json() as Privacy);
-  } catch { return false; }
+  const data = await savedChoices();
+  return !!data && consentAccepted(data);
 }
 
 /** `personal`: this action starts a Personal test, so earlier participants are asked once about Personal results. */

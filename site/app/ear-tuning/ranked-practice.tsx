@@ -438,7 +438,7 @@ export default function RankedPractice({ detailsRef, stopRef, requestListening, 
       leaveDestination.current = null;
       requestAnimationFrame(() => opener?.focus());
     }}>
-    <h2 id="ear-ranked-leave-title">Leave this ranked challenge?</h2>
+    <h2 id="ear-ranked-leave-title">Leave This Ranked Challenge?</h2>
     <p id="ear-ranked-leave-description">Your current guesses will not be saved. Keep practicing to finish the challenge, or discard it and record a ranked loss.</p>
     {message && <p role="status">{message}</p>}
     <div className="ear-guide-actions">

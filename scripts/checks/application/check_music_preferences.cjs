@@ -122,12 +122,14 @@ assert.equal(playbackGain(undefined),1);
   assert.match(deck, /aria-label="Upvote this song"[^\n]*aria-pressed=\{myVote === "keep"\}[^\n]*<ThumbsUp /);
   assert.match(deck, /aria-label="Downvote this song"[^\n]*aria-pressed=\{myVote === "pass"\}[^\n]*<ThumbsDown /);
   assert.doesNotMatch(deck, /[▲▼]/);
-  // Personal tests: waveform zoom above the middle of the waveform, before the player row; Blind and Open keep it in Options only.
-  assert.match(deck, /\{personalOnly && <div className="yy-wave-zoom" role="group" aria-label="Waveform zoom">[\s\S]*?aria-label="Zoom waveform out"[\s\S]*?aria-label="Zoom waveform in"[\s\S]*?<\/div>\}\s*<div className="yy-deck-main">/);
-  assert.match(deck, /\{!personalOnly && <Row label="Waveform zoom">/);
+  // Every mode shares one player frame: Play and the song, then time, volume and More, the waveform, and its tools with zoom at the end.
+  const frame = fs.readFileSync(path.join(root, 'site/components/listen/player-frame.tsx'), 'utf8');
+  assert.match(frame, /className="yy-deck-lead">\{lead\}\{votes\}<[\s\S]*?yy-deck-time[\s\S]*?aria-label="Volume"[\s\S]*?yy-deck-options[\s\S]*?className="yy-wave">[\s\S]*?className="yy-deck-passage">[\s\S]*?className="yy-wave-zoom" role="group" aria-label="Waveform zoom">[\s\S]*?aria-label="Zoom waveform out"[\s\S]*?aria-label="Zoom waveform in"/);
+  assert.match(deck, /<PlayerFrame /, 'Personal, Blind and Open use the shared frame');
+  assert.match(fs.readFileSync(path.join(root, 'site/app/eq-compare/page.tsx'), 'utf8'), /<PlayerFrame /, 'Compare EQs uses the shared frame');
+  assert.doesNotMatch(deck, /Waveform zoom|aria-label="Zoom/, 'zoom has one place, in the frame');
   const css = fs.readFileSync(path.join(root, 'site/components/listen/listen.css'), 'utf8');
-  assert.match(css, /\.yy-wave-zoom \{ --play-size: 64px;[^}]*margin-inline-start: calc\(var\(--play-size\) \+ var\(--yy-space-3\)\)/, 'the zoom row is centred over the waveform, not the whole player');
-  assert.match(css, /\.yy-wave-zoom \{ --play-size: 52px; \}/, 'phones use the smaller play button width');
+  assert.match(css, /\.yy-wave-zoom \{[^}]*margin-inline-start: auto/, 'zoom stays at the end of its row whether or not a mode has passage tools');
 }
 // Compare entire shuffled sequences, rather than only observed frequencies.
 const seeded = seed => () => { seed = (1664525 * seed + 1013904223) >>> 0; return seed / 4294967296; };

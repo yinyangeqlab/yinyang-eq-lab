@@ -9,6 +9,7 @@ import type { createSiteHelpMatcher } from "@/lib/site-help-model";
 import { HELP_QUESTION_LIMIT, canShowHelpTopic, normalizeHelpQuestion, searchSiteHelp, suggestedTopics } from "@/lib/site-help-search";
 import { useSiteHelpActions, type BassCutApproval, type BassCutReceipt } from "@/components/site-help-actions";
 import { walkthroughPanel, walkthroughSteps } from "@/lib/site-help-walkthrough";
+import { listenModeFor } from "@/lib/site-nav";
 import "./site-help.css";
 
 type Walkthrough = { topic: HelpTopic; index: number; moveFocus: boolean };
@@ -20,26 +21,21 @@ function gainLabel(gain: number) {
 
 const startReasons: Record<string, string> = {
   storage: "This browser can’t save progress right now. Check its site storage settings before starting.",
-  headphones: "Pick your headphones in step 1 to unlock Start.",
-  pool: "Check the number of targets selected in Targets to compare. Start shows the required range for your setup.",
+  headphones: "Pick your headphones to unlock Start.",
+  pool: "Check the number chosen under Sounds to Compare. The message beside Start shows the required range.",
   channel: "Uploaded channel matching is selected. Add a two-channel preset, or switch to Auto or Off.",
-  music: "Choose at least one song under Music source.",
+  music: "Choose at least one song under Music from.",
   "sharing-unavailable": "The site couldn’t check your sharing settings. Use Check again below Start.",
   checking: "The tournament is still checking your settings.",
 };
 
-function pageStatus(topic: HelpTopic | undefined, pathname: string) {
-  if (pathname !== "/shootout/personal") return;
-  if (topic?.id === "start") return startReasons[document.getElementById("personal-start-reason")?.dataset.reason ?? ""];
+function pageStatus(topic: HelpTopic | undefined) {
+  if (helpAddress() !== PERSONAL_HELP) return;
+  if (topic?.id === "start") return startReasons[document.getElementById("yy-start-reason")?.dataset.reason ?? ""];
   if (topic?.id !== "vote") return;
-  switch (document.getElementById("personal-vote-availability")?.dataset.helpStatus) {
-    case "ready": return "Your preference buttons are ready to use.";
-    case "loading": return "The target curves aren’t ready yet. Check the status above the player.";
-    case "music": return "Select music for this round before listening to A and B.";
-    case "matched": return "Voting is waiting for five seconds of the same passage on both sides.";
-    case "both": return "Voting is waiting for you to play both samples.";
-    default: return "The choice controls appear when you’re listening to a round.";
-  }
+  const reason = document.getElementById("yy-ballot-reason")?.textContent;
+  if (reason) return `Your preference buttons are locked. ${reason}.`;
+  return document.querySelector("[data-ballot]") ? "Your preference buttons are ready to use." : "The choice controls appear when you’re listening to a round.";
 }
 
 function visibleTarget(selector: string): HTMLElement | undefined {
@@ -50,10 +46,19 @@ function visibleTarget(selector: string): HTMLElement | undefined {
   });
 }
 
+/** The three tests share /listen. Help topics still name each by its earlier address, which redirects there. */
+const PERSONAL_HELP = "/shootout/personal";
+function helpAddress() {
+  const { pathname, search } = window.location;
+  if (pathname.replace(/\/$/, "") !== "/listen") return pathname + search;
+  const mode = listenModeFor(new URLSearchParams(search).get("mode"));
+  return mode === "personal" ? PERSONAL_HELP : `/shootout?mode=${mode}`;
+}
+
 function onTopicPage(href: string) {
-  const url = new URL(href, window.location.origin);
-  return window.location.pathname.replace(/\/$/, "") === url.pathname.replace(/\/$/, "") &&
-    [...url.searchParams].every(([key, value]) => new URLSearchParams(window.location.search).get(key) === value);
+  const url = new URL(href, window.location.origin), here = new URL(helpAddress(), window.location.origin);
+  return here.pathname.replace(/\/$/, "") === url.pathname.replace(/\/$/, "") &&
+    [...url.searchParams].every(([key, value]) => here.searchParams.get(key) === value);
 }
 
 function controlIsDisabled(control: HTMLElement) {
@@ -226,17 +231,19 @@ export default function SiteHelp({ children }: {
     launch.current?.focus();
   }
 
+  /** The page a question is about: one test on /listen, otherwise the page without its search. */
+  const helpContext = () => pathname === "/listen" ? helpAddress() : pathname;
+
   async function answer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!question.trim() || matching) return;
-    const listeningMode = pathname === "/shootout" ? visibleTarget(".shootout-view[data-mode]")?.dataset.mode : undefined;
-    const context = listeningMode ? `/shootout?mode=${listeningMode === "open" ? "open" : "blind"}` : pathname;
+    const context = helpContext();
     const query = normalizeHelpQuestion(question);
     const request = ++submission.current;
-    const inThread = result?.context === context || (result?.context === pathname && context.startsWith(pathname + "?"));
+    const inThread = result?.context === context;
     const next = searchSiteHelp(query, context, inThread ? result?.followUp : undefined, inThread ? result?.answer : undefined);
     setResult(next.tryModel ? { ...next, answer: undefined } : next);
-    setStatus(next.tryModel ? undefined : pageStatus(next.answer, pathname));
+    setStatus(next.tryModel ? undefined : pageStatus(next.answer));
     setQuestion("");
     setMatching(next.tryModel);
     if (!next.tryModel) return;
@@ -249,14 +256,14 @@ export default function SiteHelp({ children }: {
     const answer = matched && canShowHelpTopic(matched, query) ? matched : next.answer;
     setMatching(false);
     setResult({ ...next, answer, related: answer === next.answer ? next.related : answer ? [] : suggestedTopics(pathname), tryModel: false });
-    setStatus(pageStatus(answer, pathname));
+    setStatus(pageStatus(answer));
   }
 
   function pick(topic: HelpTopic) {
     submission.current++;
     setMatching(false);
-    setResult({ answer: topic, related: [], tryModel: false, context: result?.context ?? pathname });
-    setStatus(pageStatus(topic, pathname));
+    setResult({ answer: topic, related: [], tryModel: false, context: result?.context ?? helpContext() });
+    setStatus(pageStatus(topic));
   }
 
   function showMe(topic: HelpTopic) {
@@ -337,7 +344,7 @@ export default function SiteHelp({ children }: {
         } else if (open) close();
         else {
           setOpen(true);
-          setStatus(pageStatus(topic, pathname));
+          setStatus(pageStatus(topic));
         }
       }}>
       <span className="site-help-launch-label" aria-hidden="true">{tour ? "Walkthrough" : "Ask for help"}</span>
@@ -391,7 +398,7 @@ export default function SiteHelp({ children }: {
     </dialog>
     <section id="site-help-panel" ref={panel} className="site-help-panel" aria-labelledby="site-help-title" hidden={!open}
       onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(); } }}>
-      <header><h2 id="site-help-title">Site help</h2><button type="button" aria-label="Close site help" onClick={close}><X size={20} aria-hidden="true" /></button></header>
+      <header><h2 id="site-help-title">Site Help</h2><button type="button" aria-label="Close site help" onClick={close}><X size={20} aria-hidden="true" /></button></header>
       <form onSubmit={answer}>
         <label htmlFor="site-help-question">Ask about a page or feature</label>
         <div className="site-help-input-row">

@@ -152,7 +152,7 @@ assert.match(sheet,/Earlier Personal tests are not sent for research/);
  for(const [name,src] of [['Tuning',tuning],['Shootout results',runs]]){assert.doesNotMatch(src,/useConsentPrompt|consent\.ask/,name+' EQ actions never open the agreement');assert.match(src,/!localAutoEq\s*&&\s*await sharingAgreed\(\)/,name+' records only after a confirmed agreement');}
  assert.match(tuning,/if\(!adminTestOnly && record\)\{\s*const response = await fetch\("\/api\/preference-exports"/,'Tuning posts the export only when recorded');
  assert.match(runs,/if\(!test&&record\)\{const response=await fetch\("\/api\/preference-exports"/,'Shootout results post the export only when recorded');
- assert.match(prompt,/return response\.ok && consentAccepted\(/,'An unknown agreement counts as not agreed');
+ assert.match(prompt,/return response\.ok \? await response\.json\(\) as Privacy : null;\s*\} catch \{ return null; \}[\s\S]*const data = await savedChoices\(\);\s*return !!data && consentAccepted\(data\);/,'An unknown agreement counts as not agreed');
  console.log('PASS EQ viewing and downloads need no agreement and are recorded only for listeners who already agreed. Source check only.');}
 
 // Share sends one request for both Personal uses, and the one-time question reads both saved values.

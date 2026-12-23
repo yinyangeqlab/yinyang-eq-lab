@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Segmented, Select } from "@/components/kit";
 import snapshot from "@/data/eq-fitter-rankings.json";
 import studioSample from "@/data/eq-fitter-studio-sample.json";
 import { FIT_BANDS, fitterNames, type FitBands } from "@/lib/fitter-settings";
@@ -8,15 +9,15 @@ import { FIT_BANDS, fitterNames, type FitBands } from "@/lib/fitter-settings";
 const core = "rms_20Hz_to_10kHz_db";
 const full = "rms_20Hz_to_20kHz_db";
 const metrics = [
-  { key: core, label: "Through 10 kHz", heading: "RMS to 10 kHz" },
-  { key: full, label: "Through 20 kHz", heading: "RMS to 20 kHz" },
-  { key: "rms_10kHz_to_20kHz_db", label: "10–20 kHz", heading: "RMS 10–20 kHz" },
-  { key: "rms_5kHz_to_10kHz_db", label: "5–10 kHz", heading: "RMS 5–10 kHz" },
-  { key: "rms_20Hz_to_200Hz_db", label: "Bass", heading: "RMS 20–200 Hz" },
-  { key: "rms_30Hz_to_6kHz_db", label: "30 Hz–6 kHz", heading: "RMS 30 Hz–6 kHz" },
-  { key: "p95_absolute_error_db", label: "95th percentile error", heading: "95th percentile error" },
-  { key: "max_absolute_error_db", label: "Worst error", heading: "Worst error" },
-  { key: "peak_combined_boost_db", label: "Peak boost", heading: "Peak boost" },
+  { key: core, heading: "RMS to 10 kHz" },
+  { key: full, heading: "RMS to 20 kHz" },
+  { key: "rms_10kHz_to_20kHz_db", heading: "RMS 10–20 kHz" },
+  { key: "rms_5kHz_to_10kHz_db", heading: "RMS 5–10 kHz" },
+  { key: "rms_20Hz_to_200Hz_db", heading: "RMS 20–200 Hz" },
+  { key: "rms_30Hz_to_6kHz_db", heading: "RMS 30 Hz–6 kHz" },
+  { key: "p95_absolute_error_db", heading: "95th percentile error" },
+  { key: "max_absolute_error_db", heading: "Worst error" },
+  { key: "peak_combined_boost_db", heading: "Peak boost" },
 ] as const;
 
 const androidTool = "Loundess PEQ";
@@ -69,27 +70,19 @@ export default function EqFitterRankings() {
   const supportingMetric = metric.key === core ? metrics[1] : metrics[0];
 
   return <>
-    <div className="fitter-ranking-controls">
-      <fieldset>
-        <legend>Band budget</legend>
-        <div className="fitter-ranking-options">
-          {FIT_BANDS.map(count =>
-            <button key={count} type="button" aria-pressed={count === budget} onClick={() => setBudget(count)}>{count} bands</button>
-          )}
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend>Rank by</legend>
-        <div className="fitter-ranking-options">
-          {metrics.map(option =>
-            <button key={option.key} type="button" aria-pressed={option.key === metric.key} onClick={() => setMetric(option)}>{option.label}</button>
-          )}
-        </div>
-      </fieldset>
+    <div className="fitter-controls">
+      <div><span aria-hidden="true">Bands</span>
+        <Segmented label="Bands" value={String(budget)} options={FIT_BANDS.map(count => ({ value: String(count), label: count }))} onChange={value => setBudget(Number(value) as FitBands)} />
+      </div>
+      <label>Rank by
+        <Select value={metric.key} onChange={event => setMetric(metrics.find(option => option.key === event.target.value)!)}>
+          {metrics.map(option => <option key={option.key} value={option.key}>{option.heading}</option>)}
+        </Select>
+      </label>
     </div>
-    <p role="status">{rows.length} configurations from {new Set(rows.map(row => row.tool)).size} tools at {budget} bands. Ranked by {metric.heading}.</p>
+    <p role="status" className="sr-only">{rows.length} setups at {budget} bands, ranked by {metric.heading}.</p>
     <table className="fitter-score-table">
-      <caption>Median across {snapshot.fixtureCount} measurement–target pairs, in dB</caption>
+      <caption>{rows.length} setups from {new Set(rows.map(row => row.tool)).size} tools. Median of {snapshot.fixtureCount} measurements (4 in-ear, 3 over-ear), in dB. Lower is closer.</caption>
       <thead>
         <tr>
           <th scope="col">Rank</th>
@@ -120,8 +113,8 @@ export default function EqFitterRankings() {
       </tfoot>
     </table>
     <details className="fitter-coverage">
-      <summary>Band budgets tested by tool</summary>
-      <p>Each ranking includes configurations that completed all seven pairs at the selected budget.</p>
+      <summary>Band limits tested for each tool</summary>
+      <p>A tool is ranked at a band limit only if it fitted all seven measurements there.</p>
       <dl>
         {tools.map(({ tool, budgets }) => <div key={tool}>
           <dt>{tool}</dt>

@@ -11,7 +11,7 @@ assert.equal(personalStartBlock({ ...ready, sharingState: 'unavailable' }), null
 const cases = [
   ['storage', { ...ready, storageError: 'Quota exceeded.' }, /storage is unavailable.*Quota exceeded/i],
   ['headphones', { ...ready, hasHeadphones: false }, /Choose your headphones to start/],
-  ['channel', { ...ready, playbackReady: false }, /Channel matching.*Uploaded.*Auto or Off/i],
+  ['channel', { ...ready, playbackReady: false }, /Left\/right matching.*Uploaded.*Auto or Off/i],
   ['music', { ...ready, musicChosen: false }, /Choose at least one song/i],
   ['sharing-unavailable', { ...ready, setupReady: false, sharingState: 'unavailable' }, /could not be checked.*stays on this device/i],
   ['checking', { ...ready, setupReady: false, sharingState: 'checking' }, /Checking your settings/],

@@ -74,12 +74,12 @@ for(const protocol of ['all','current','legacy','free'])for(const type of ['all'
  assert.ok(!buttons.some(text=>/curated|original.*songs|selected songs/i.test(text)),'Historical 20-song filter is absent');
  assert.ok(buttons.includes(`Same file across listeners · ${expected('verified')} comparisons`),`${protocol}/${type}/${mode} same-file count`);
  assert.ok(!markup.includes('owner-curated tracks configured')&&!markup.includes('after 5 seconds per side count'));
- assert.ok(markup.includes('Target leaderboard')&&!markup.includes('EQ preset rankings'),'EQ presets have their own tab');
+ assert.ok(markup.includes('Target Leaderboard')&&!markup.includes('EQ preset rankings'),'EQ presets have their own tab');
  // Other views sit in a closed disclosure unless one is chosen; the method text is kept under the list.
  assert.equal(/<details class="ranking-target-options" open="">/.test(markup),protocol!=='all'||mode!=='all',`${protocol}/${mode} More views open state`);
  assert.equal(markup.includes('Back to the default view'),protocol!=='all'||mode!=='all');
  assert.ok(markup.indexOf('class="ranking-list"')<markup.indexOf('<summary>About these results</summary>'),'method text follows the list');
- for(const kept of ['Bradley–Terry','Research subsets','participant group','Authenticated account ownership'])assert.ok(markup.includes(kept),`research text kept: ${kept}`);
+ for(const kept of ['Bradley–Terry','Research Subsets','participant group','Authenticated account ownership'])assert.ok(markup.includes(kept),`research text kept: ${kept}`);
  assert.equal(markup.includes('ITU-R BS.1116-3'),protocol==='current');
  assert.ok(!/<details[^>]*>(?:(?!<\/details>).)*<details/s.test(markup.replace(/<details class="ranking-awaiting"[\s\S]*?<\/details>/,'')),'no disclosure nested inside another');
  if(mode==='verified')assert.ok(markup.includes('re-encoding or changing embedded tags can change the hash'));
@@ -143,7 +143,7 @@ assert.deepEqual(changes.splice(0), ['random']);
 assert.equal(findButton(defaults, 'Back to the default view'), undefined);
 console.log('All blind tests preserves API order; More views and the reset button select subsets and return to the default.');
 
-// Two tabs: targets and EQ presets. The ear-training challenge was archived with the Peak & dip finder; the device filter serves both rankings.
+// Two tabs: targets and EQ presets. The ear-training challenge was archived with the Peak & Dip Finder; the device filter serves both rankings.
 const view = readFileSync('site/app/shootout/shootout-view.tsx', 'utf8');
 assert.match(view, /href="\/shootout\?tab=rankings&view=targets"[^>]*>Targets<\/Link>\s*<Link href="\/shootout\?tab=rankings&view=presets"[^>]*>EQ presets<\/Link>\s*<\/nav>/);
 assert.doesNotMatch(view, /view=practice|Peak and Dip challenge/);

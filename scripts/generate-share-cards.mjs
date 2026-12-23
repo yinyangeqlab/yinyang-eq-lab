@@ -9,7 +9,7 @@ import { SHARE_IMAGE_SIZE, previewTitle, sharePages, sharePreviewCards, shareSti
 const root = new URL("../", import.meta.url);
 const out = new URL("public/share/", root);
 const W = 1200, H = 630; // Coordinates for the artwork, independent of output size.
-const TEAL = "#9ee9df", RED = "#ff8691", BLUE = "#86b5ff", TEXT = "#edf7f5", MUTED = "#b2c4c9";
+const ACCENT = "#f0cc7d", RED = "#ff8691", BLUE = "#86b5ff", TEXT = "#edf7f5", MUTED = "#b2c4c9";
 const FONT = "Barlow, DejaVu Sans, sans-serif";
 const graph = { x: 32, y: 35, width: 334, height: 97 };
 const restPhase = .33;
@@ -81,9 +81,9 @@ async function quickFitMotif() {
       <text x="26" y="123" fill="${MUTED}" font-size="21">Before EQ</text>
       <rect x="26" y="137" width="340" height="17" rx="5" fill="#97afbb"/>
       <text x="26" y="183" fill="${TEXT}" font-size="26">${before.toFixed(2)} dB RMS</text>
-      <text x="26" y="230" fill="${TEAL}" font-size="21">After EQ</text>
-      <rect x="26" y="244" width="${340 * after / before}" height="17" rx="4" fill="${TEAL}"/>
-      <text x="26" y="294" fill="${TEAL}" font-size="37" font-weight="700">${after.toFixed(2)} dB RMS</text>
+      <text x="26" y="230" fill="${ACCENT}" font-size="21">After EQ</text>
+      <rect x="26" y="244" width="${340 * after / before}" height="17" rx="4" fill="${ACCENT}"/>
+      <text x="26" y="294" fill="${ACCENT}" font-size="37" font-weight="700">${after.toFixed(2)} dB RMS</text>
       <text x="26" y="327" fill="${MUTED}" font-size="19">20 Hz–10 kHz · One benchmark case</text>`;
   }
   const { at, fitGrid, fitJointEq, presetFilterResponse } = await loadAudioMath();
@@ -110,21 +110,22 @@ async function quickFitMotif() {
     <g transform="translate(0 35)">
       <path d="M32 97H366 M32 129H366 M32 161H366" stroke="#2c3d45" stroke-width="1"/>
       ${plot(t => y(at(points, freq(t)) - inputOffset), "#97afbb", 2, .8)}
-      ${plot(t => y(predict(freq(t)) - offset), TEAL, 5)}
+      ${plot(t => y(predict(freq(t)) - offset), ACCENT, 5)}
       <g stroke-dasharray="1 7">${plot(t => y(at(target, freq(t))), TEXT, 2)}</g>
     </g>
-    <text x="26" y="270" fill="${TEAL}" font-size="37" font-weight="700">${rms.toFixed(2)} dB RMS</text>
+    <text x="26" y="270" fill="${ACCENT}" font-size="37" font-weight="700">${rms.toFixed(2)} dB RMS</text>
     <text x="26" y="295" fill="${MUTED}" font-size="19">20 Hz–10 kHz · One benchmark case</text>
     <text x="26" y="328" fill="${TEXT}" font-size="18">All-Band Fit · #${rank} median RMS at ${bands} bands</text>
     <path d="M26 220h16" stroke="#97afbb" stroke-width="2"/>
     <text x="49" y="225" fill="${MUTED}" font-size="17">Before EQ</text>
-    <path d="M144 220h16" stroke="${TEAL}" stroke-width="3"/>
-    <text x="167" y="225" fill="${TEAL}" font-size="17">After EQ</text>
+    <path d="M144 220h16" stroke="${ACCENT}" stroke-width="3"/>
+    <text x="167" y="225" fill="${ACCENT}" font-size="17">After EQ</text>
     <path d="M251 220h16" stroke="${TEXT}" stroke-width="2" stroke-dasharray="1 5"/>
     <text x="274" y="225" fill="${TEXT}" font-size="17">Target</text>`;
 }
 
-const wheelColors = ["#eaa959", "#cfd757", "#60d19f", "#45baca", "#5287de", "#d75b9d"];
+// --yy-tone-wheel in kit/theme.css.
+const wheelColors = ["#f59d39", "#bfcd3e", "#4ed99a", "#0ecbdb", "#489dff", "#f05cb9"];
 function wheelRim(x, y, radius) {
   return Array.from({ length: 96 }, (_, index) => {
     const colorIndex = index / 16;
@@ -136,43 +137,39 @@ function wheelRim(x, y, radius) {
       const angle = step * Math.PI * 2 / 96;
       return `${x + Math.sin(angle) * radius},${y - Math.cos(angle) * radius}`;
     };
-    return `<path d="M${x},${y} L${point(index)} A${radius},${radius} 0 0,1 ${point(index + 1.02)} Z" fill="rgb(${color.join(",")})"/>`;
+    return `<path d="M${x},${y} L${point(index)} A${radius},${radius} 0 0,1 ${point(Math.min(96.5, index + 2.5))} Z" fill="rgb(${color.join(",")})"/>`;
   }).join("");
 }
 
-async function soundWheelMotif(guided = false) {
+async function soundWheelMotif() {
   const { toneGainsAt, TONE_WORDS, presetFilterResponse } = await loadAudioMath();
   const x = 104, y = 104, radius = 96;
-  const wheel = `<defs><radialGradient id="wheel-shade"><stop offset=".06" stop-color="#0c0e14"/>
-    <stop offset=".32" stop-color="#0c0e14" stop-opacity=".8"/><stop offset=".76" stop-color="#0c0e14" stop-opacity="0"/>
+  const wheel = `<defs><radialGradient id="wheel-shade"><stop stop-color="#eeeef2" stop-opacity=".92"/>
+    <stop offset=".14" stop-color="#eeeef2" stop-opacity=".78"/><stop offset=".32" stop-color="#eeeef2" stop-opacity=".42"/>
+    <stop offset=".5" stop-color="#eeeef2" stop-opacity=".13"/><stop offset=".68" stop-color="#eeeef2" stop-opacity="0"/>
     </radialGradient></defs>${wheelRim(x, y, radius)}<circle cx="${x}" cy="${y}" r="${radius}" fill="url(#wheel-shade)"/>
     ${TONE_WORDS.map((word, index) => {
       const angle = index * Math.PI / 3;
       return `<text x="${x + 72 * Math.sin(angle)}" y="${y - 75 * Math.cos(angle) + 5}" text-anchor="middle"
-        font-size="16" font-weight="700" fill="${TEXT}" stroke="#0c0e14" stroke-width="2.5" paint-order="stroke">${word}</text>`;
+        font-size="16" font-weight="700" fill="#10141d">${word}</text>`;
     }).join("")}`;
   const base = t => 85 - 18 * gaussian(t, .08, .24) - 39 * gaussian(t, .76, .22) + 20 * gaussian(t, .99, .12);
   const shapes = { bass: { type: "LSC", hz: 105, q: Math.SQRT1_2 }, ear: { type: "PK", hz: 2800, q: .9 }, treble: { type: "HSC", hz: 6500, q: Math.SQRT1_2 } };
   return progress => {
-    const spot = { x: -.54 * progress, y: .50 * progress };
+    const spot = { x: -.40 * progress, y: .36 * progress };
     const gains = toneGainsAt(spot, 0);
     const adjusted = t => base(t) - 4.1 * Object.entries(shapes).reduce((sum, [key, shape]) =>
       sum + presetFilterResponse(20 * 1000 ** t, { ...shape, gain: gains[key] }, 48000), 0);
-    if (guided) return `${wheel}
-      <circle cx="${x}" cy="${y}" r="5" fill="none" stroke="${TEXT}" opacity=".7"/>
-      <circle cx="${x + spot.x * 82}" cy="${y + spot.y * 82}" r="10" fill="${TEXT}" stroke="#0b0d12" stroke-width="4"/>
-      <text x="235" y="46" font-size="24" fill="${TEXT}" font-weight="700">Shape your sound</text>
-      ${[["Bass", "bass"], ["Presence", "ear"], ["Treble", "treble"]].map(([label, key], i) => `<text x="235" y="${95 + 40*i}" fill="${MUTED}" font-size="21">${label}</text><text x="377" y="${95 + 40*i}" fill="${TEAL}" font-size="22" text-anchor="start">${gains[key] >= 0 ? "+" : ""}${gains[key].toFixed(1)} dB</text>`).join("")}`;
     return `${wheel}
-      <path d="M${x} ${y}l-49 45" stroke="${TEXT}" stroke-opacity=".70" stroke-width="2" stroke-dasharray="3 5"/>
-      <circle cx="${x}" cy="${y}" r="5" fill="none" stroke="${TEXT}" opacity=".7"/>
+      <path d="M${x} ${y}l-33 30" stroke="#10141d" stroke-opacity=".70" stroke-width="2" stroke-dasharray="3 5"/>
+      <circle cx="${x}" cy="${y}" r="5" fill="none" stroke="#10141d" opacity=".7"/>
       <circle cx="${x + spot.x * 82}" cy="${y + spot.y * 82}" r="10" fill="${TEXT}" stroke="#0b0d12" stroke-width="4"/>
       <g transform="translate(209 5)">
         <path d="M32 58H366 M32 86H366 M32 114H366" stroke="#2c3d45" stroke-width="1"/>
         ${plot(base, "#a2b1bc", 3, .8)}
-        ${plot(adjusted, TEAL, 5)}
+        ${plot(adjusted, ACCENT, 5)}
         <text x="33" y="151" fill="${MUTED}" font-size="18">Starting target</text>
-        <text x="210" y="151" fill="${TEAL}" font-size="18">Adjusted target</text>
+        <text x="210" y="151" fill="${ACCENT}" font-size="18">Adjusted target</text>
       </g>`;
   };
 }
@@ -186,21 +183,21 @@ async function benchmarkMotif() {
   if (rows.length !== 4 || rows[0].fitter !== `YinYang Joint Fit ${bands}`) throw new Error("Expected All-Band Fit first in the benchmark snapshot.");
   const left = 24, right = 372, longest = score(rows[3]);
   return () => `
-    <text x="${left}" y="38" fill="${TEAL}" font-size="25" font-weight="700">Target fit error</text>
+    <text x="${left}" y="38" fill="${ACCENT}" font-size="25" font-weight="700">Target fit error</text>
     <text x="${left}" y="61" fill="${MUTED}" font-size="14">${bands} bands · median RMS to 10 kHz · ${snapshot.fixtureCount} pairs</text>
     ${rows.map((row, index) => {
       const y = 94 + index * 42, first = index === 0, color = first ? TEXT : MUTED, weight = first ? 700 : 400;
       const name = first ? "YinYang All-Band Fit" : row.fitter;
       return `<text x="${left}" y="${y}" fill="${color}" font-size="16" font-weight="${weight}">${esc(name)}</text>
         <text x="${right}" y="${y}" text-anchor="end" fill="${color}" font-size="16" font-weight="${weight}">${score(row).toFixed(3)} dB</text>
-        <rect x="${left}" y="${y + 9}" width="${(right - left) * score(row) / longest}" height="8" rx="4" fill="${first ? TEAL : "#566677"}"/>`;
+        <rect x="${left}" y="${y + 9}" width="${(right - left) * score(row) / longest}" height="8" rx="4" fill="${first ? ACCENT : "#566677"}"/>`;
     }).join("")}`;
 }
 
 const motifs = {
   guided() {
     const response = t => 92 - 33 * gaussian(t, .15, .20) + 15 * gaussian(t, .5, .17) - 27 * gaussian(t, .84, .15);
-    const regions = [["Bass", .15, RED], ["Presence", .5, TEAL], ["Treble", .84, BLUE]];
+    const regions = [["Bass", .15, RED], ["Presence", .5, ACCENT], ["Treble", .84, BLUE]];
     return baseline + plot(response, TEXT, 4) + regions.map(([label, position, color]) => {
       const x = xAt(position);
       return marker(x, response(position), color)
@@ -210,7 +207,7 @@ const motifs = {
   modes(progress) {
     return ["TOURNAMENT", "BLIND", "OPEN"].map((label, i) => {
       const x = 28 + i * 117;
-      const color = [RED, TEAL, BLUE][i];
+      const color = [RED, ACCENT, BLUE][i];
       const strength = .22 + .38 * Math.max(0, 1 - Math.abs(progress * 2 - i));
       return `<rect x="${x}" y="41" width="106" height="80" rx="13" fill="${color}" fill-opacity=".09" stroke="${color}" stroke-opacity="${strength}" stroke-width="3"/>
         <circle cx="${x + 53}" cy="65" r="7" fill="${color}" opacity="${.43 + strength}"/>
@@ -220,9 +217,9 @@ const motifs = {
   finder(progress) {
     const response = t => 80 - 37 * gaussian(t, .30, .12) + 35 * gaussian(t, .68, .135);
     const x = xAt(.06 + .88 * progress), y = response(.06 + .88 * progress);
-    return baseline + plot(response, TEAL) + marker(xAt(.30), response(.30), RED)
+    return baseline + plot(response, ACCENT) + marker(xAt(.30), response(.30), RED)
       + marker(xAt(.68), response(.68), BLUE)
-      + `<path d="M${x} 24V132" stroke="${TEAL}" stroke-width="2" opacity=".70"/>` + marker(x, y, TEXT);
+      + `<path d="M${x} 24V132" stroke="${ACCENT}" stroke-width="2" opacity=".70"/>` + marker(x, y, TEXT);
   },
   blind: compare,
   embed: compare,
@@ -234,26 +231,26 @@ const motifs = {
   },
   bracket(progress) {
     const bracket = "M48 37h88v30h78v21h87M48 71h88v-4M48 103h88v19h78V88M48 137h88v-15";
-    return `<path d="${bracket}" fill="none" stroke="${TEAL}" stroke-opacity=".64" stroke-width="5"/>
+    return `<path d="${bracket}" fill="none" stroke="${ACCENT}" stroke-opacity=".64" stroke-width="5"/>
       <path d="M48 37h88v30h78v21h87" pathLength="1" fill="none" stroke="${TEXT}" stroke-width="5"
-        stroke-dasharray=".15 .85" stroke-dashoffset="${-progress}"/>` + marker(326, 88, TEAL);
+        stroke-dasharray=".15 .85" stroke-dashoffset="${-progress}"/>` + marker(326, 88, ACCENT);
   },
   ranking(progress) {
     return [.86, .71, .58, .45].map((value, i) => `<rect x="46" y="${29 + i * 34}"
       width="${300 * (value + (i % 2 ? -1 : 1) * progress * .05)}" height="19" rx="9"
-      fill="${[TEAL, BLUE, BLUE, RED][i]}" opacity="${1 - i * .12}"/>`).join("");
+      fill="${[ACCENT, BLUE, BLUE, RED][i]}" opacity="${1 - i * .12}"/>`).join("");
   },
   library(progress) {
-    return [BLUE, TEAL, RED].map((color, i) => {
+    return [BLUE, ACCENT, RED].map((color, i) => {
       const x = 129 - i * 47;
       return `<g transform="translate(${x} 24)">
         <rect width="115" height="115" rx="9" fill="#09131b" stroke="${color}" stroke-width="3"/>
         ${Array.from({ length: 30 }, (_, j) => `<path transform="rotate(${12*j} 58 58)" d="M58 35V${12 + 9*Math.sin(j*1.6+progress*3)}" stroke="${color}" stroke-width="4"/>`).join("")}
         <circle cx="58" cy="58" r="15" fill="${color}"/><circle cx="58" cy="58" r="4" fill="#09131b"/></g>`;
-    }).join("") + `<circle cx="316" cy="82" r="42" fill="${TEAL}"/><path d="M305 62 L335 82 L305 102Z" fill="#09131b"/>`;
+    }).join("") + `<circle cx="316" cy="82" r="42" fill="${ACCENT}"/><path d="M305 62 L335 82 L305 102Z" fill="#09131b"/>`;
   },
   suggestions(progress, phase) {
-    return `<circle cx="327" cy="82" r="36" fill="${TEAL}"/><path d="M310 82H344 M327 65V99" stroke="#09131b" stroke-width="7"/>` + `<g transform="scale(.75 1)">${
+    return `<circle cx="327" cy="82" r="36" fill="${ACCENT}"/><path d="M310 82H344 M327 65V99" stroke="#09131b" stroke-width="7"/>` + `<g transform="scale(.75 1)">${
     Array.from({ length: 19 }, (_, i) => {
       const envelope = 12 + 68 * gaussian(i, 9, 6.3);
       const h = envelope * (.55 + .45 * Math.sin(phase * Math.PI * 2 + i * 1.7) ** 2);
@@ -263,19 +260,19 @@ const motifs = {
   community(progress) {
     return baseline + [.42, .73, .32, .63, .51].map((value, i) => {
       const x = 61 + i * 68, y = 118 - value * 100 + (i % 2 ? -1 : 1) * progress * 8;
-      return `<path d="M${x} ${y - 19}v38" stroke="${BLUE}" stroke-width="3"/>` + marker(x, y, TEAL);
+      return `<path d="M${x} ${y - 19}v38" stroke="${BLUE}" stroke-width="3"/>` + marker(x, y, ACCENT);
     }).join("");
   },
   journal(progress) {
     return baseline + plot(t => 83 + Math.sin(t * 22) * (15 + 12 * progress) * Math.sin(Math.PI * t), BLUE);
   },
   credits(progress) {
-    return `<path d="M93 51c-21 0-35 12-35 34v17h40V68H77c2-6 8-10 16-11Zm69 0c-21 0-35 12-35 34v17h40V68h-21c2-6 8-10 16-11Z" fill="${TEAL}"/>
+    return `<path d="M93 51c-21 0-35 12-35 34v17h40V68H77c2-6 8-10 16-11Zm69 0c-21 0-35 12-35 34v17h40V68h-21c2-6 8-10 16-11Z" fill="${ACCENT}"/>
       <path d="M197 66h142m-142 31h${105 + progress * 26}" stroke="${BLUE}" stroke-width="6"/>`;
   },
   book(progress) {
     return `<path d="M199 58c-33-20-71-24-120-18v76c51-4 84 3 120 23 36-20 69-27 120-23V40c-49-6-87-2-120 18v81"
-      fill="none" stroke="${TEAL}" stroke-width="4"/>
+      fill="none" stroke="${ACCENT}" stroke-width="4"/>
       <path d="M100 66q46-3 75 9m-75 18q46-3 75 9m48-27q29-12 75-9m-75 36q29-12 75-9"
       fill="none" stroke="${BLUE}" stroke-width="4" opacity="${.55 + .45 * progress}"/>`;
   },
@@ -283,21 +280,21 @@ const motifs = {
     return [308, 216, 265].map((width, index) => {
       const y = 33 + index * 42;
       return `<path d="M46 ${y}h${width}" stroke="${MUTED}" stroke-opacity=".28" stroke-width="8"/>
-        <path d="M46 ${y}h${width * (.16 + .65 * progress / (index + 1))}" stroke="${TEAL}" stroke-width="8"/>`;
+        <path d="M46 ${y}h${width * (.16 + .65 * progress / (index + 1))}" stroke="${ACCENT}" stroke-width="8"/>`;
     }).join("");
   },
   privacy(progress) {
     return `<path d="M199 24l58 22v36c0 25-20 47-58 63-38-16-58-38-58-63V46Z"
-      fill="${TEAL}" fill-opacity="${.09 + progress * .12}" stroke="${TEAL}" stroke-width="4"/>
+      fill="${ACCENT}" fill-opacity="${.09 + progress * .12}" stroke="${ACCENT}" stroke-width="4"/>
       <path d="m174 84 16 16 33-36" fill="none" stroke="${TEXT}" stroke-width="5"/>`;
   },
   keys(progress) {
     return [["SPACE", 53, 112], ["A", 182, 62], ["B", 261, 62]].map(([label, x, width], i) =>
-      `<rect x="${x}" y="54" width="${width}" height="58" rx="10" fill="${TEAL}" fill-opacity="${i === 0 ? .14 : .08 + (i === 1 ? progress : 1 - progress) * .34}" stroke="${TEAL}" stroke-width="2"/>
+      `<rect x="${x}" y="54" width="${width}" height="58" rx="10" fill="${ACCENT}" fill-opacity="${i === 0 ? .14 : .08 + (i === 1 ? progress : 1 - progress) * .34}" stroke="${ACCENT}" stroke-width="2"/>
         <text x="${x + width / 2}" y="91" fill="${TEXT}" font-size="20" font-weight="700" text-anchor="middle">${label}</text>`).join("");
   },
   version(progress) {
-    return `<g fill="none" stroke-width="6"><path d="m128 49-47 35 47 35m142-70 47 35-47 35" stroke="${TEAL}"/>
+    return `<g fill="none" stroke-width="6"><path d="m128 49-47 35 47 35m142-70 47 35-47 35" stroke="${ACCENT}"/>
       <path d="m216 43-34 83" stroke="${RED}" opacity="${.64 + .36 * progress}"/></g>`;
   },
 };
@@ -308,35 +305,35 @@ function svg(size, body) {
 
 const headlines = {
   "listen": [
-    "Listen",
+    "Compare",
     "Switch sounds on the same song. Pick your favorite by ear."
   ],
   "software-licenses": [
-    "Software licenses",
+    "Software Licenses",
     "See the code behind your EQ."
   ],
   "eq-compare": [
-    "Compare EQs",
+    "A/B EQs",
     "Two presets. One passage. Which sounds better?"
   ],
   "shootout": [
-    "Target shootout",
+    "Target Shootout",
     "Hear two hidden tunings. Pick one to reveal the curves."
   ],
   "personal": [
-    "Personal tournament",
+    "Personal Tournament",
     "Build your own ranking, one matchup at a time."
   ],
   "preference-tuning": [
-    "Advanced tuning",
+    "Advanced Tuning",
     "Shape the curve by ear. Fine-tune up to 30 bands."
   ],
   "ear-tuning": [
-    "Peak & dip finder",
+    "Peak & Dip Finder",
     "Find the frequency behind a harsh or hollow sound."
   ],
   "community": [
-    "Community preferences",
+    "Community Preferences",
     "See which tunings listeners choose in blind tests."
   ],
   "music-library": [
@@ -344,80 +341,80 @@ const headlines = {
     "Browse by cover. Loop a passage. Listen with your EQ."
   ],
   "curve-credits": [
-    "Targets & credits",
+    "Targets & Credits",
     "Meet the creators behind the curves."
   ],
   "privacy": [
-    "Privacy notice",
+    "Privacy Notice",
     "Choose what stays local and what you share."
   ],
   "terms": [
-    "Terms of use",
+    "Terms of Use",
     "Your music, your presets and your rights."
   ],
   "glossary-guides": [
-    "EQ glossary",
+    "EQ Glossary",
     "From gain to Q, learn what each control changes."
   ],
   "audio-facts": [
-    "Audio fact checks",
+    "Audio Fact Checks",
     "What does the evidence say about headphone sound?"
   ],
   "listening-methodology": [
-    "How we test",
+    "How We Test",
     "Follow a measurement from target fit to blind vote."
   ],
   "eq-fitter-benchmark-all-band": [
-    "EQ fitter benchmark",
+    "EQ Fitter Benchmark",
     "See how closely each method matches the target."
   ],
   "shortcuts": [
-    "Playback keys",
+    "Playback Keys",
     "Switch between sounds without leaving the music."
   ],
   "about": [
-    "About the lab",
+    "About the Lab",
     "A listening lab for finding your own sound."
   ],
   "version": [
-    "Release notes",
+    "Release Notes",
     "See what changed in the lab."
   ],
   "journal": [
-    "Listening journal",
+    "Listening Journal",
     "Explore published listening notes and gear."
   ],
   "share-shootout": [
-    "Create a shootout",
+    "Create a Shootout",
     "Pick two to four targets and share a blind test."
   ],
   "blind-research": [
-    "Blind research",
+    "Blind Research",
     "Vote by ear before the targets are revealed."
   ],
   "open-comparison": [
-    "Open comparison",
+    "Open Comparison",
     "Choose both targets and hear the difference."
   ],
   "rankings": [
-    "Research rankings",
+    "Research Rankings",
     "See how targets fare in blind comparisons."
   ],
   "song-suggestions": [
-    "Suggest a song",
+    "Suggest a Song",
     "What track brings out the difference?"
   ],
   "shared-shootout": [
-    "Blind shootout",
+    "Blind Shootout",
     "Put on headphones and choose A or B."
   ],
   "private": [
-    "Private page",
+    "Private Page",
     "Open YinYang EQ to continue."
   ],
   "guided-personal-eq": [
-    "Guided personal EQ",
-    "Move the wheel. Compare blind. Keep your favorite."
+    "Guided Personal EQ",
+    "Drag to where it sounds best, then compare blind."
   ],
   "quick-autoeq": [
     "Quick AutoEQ",
@@ -429,25 +426,25 @@ const label = (x,y,text,size=22,color=TEXT,weight=600) =>
   `<text x="${x}" y="${y}" font-weight="${weight}" font-size="${size}" fill="${color}">${esc(text)}</text>`;
 const box = (x,y,w,h,fill,r=12) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`;
 const reviewRows = {
-  privacy: ["Your choices","Listening history","Research participation","Sync & devices"],
-  private: ["Private page","Your account","Saved EQs","Listening history"],
-  terms: ["Terms of use","Music and permissions","Sharing your EQ","Research choices"],
+  privacy: ["Your choices","Listening history","Research participation","Sync & Devices"],
+  private: ["Private Page","Your account","Saved EQs","Listening history"],
+  terms: ["Terms of Use","Music and permissions","Sharing your EQ","Research choices"],
   "software-licenses": ["Open source","PEQdB","Licenses","Source code"],
-  version: ["YinYang EQ","Release notes","Source code","Report a bug"],
-  "glossary-guides": ["EQ glossary","Gain  ·  Level in dB","Q  ·  Filter width","Hz  ·  Frequency"],
-  "audio-facts": ["Audio fact checks","Headphones & targets","Digital audio","Loudness & listening"],
+  version: ["YinYang EQ","Release Notes","Source code","Report a bug"],
+  "glossary-guides": ["EQ Glossary","Gain  ·  Level in dB","Q  ·  Filter width","Hz  ·  Frequency"],
+  "audio-facts": ["Audio Fact Checks","Headphones & targets","Digital audio","Loudness & listening"],
   "listening-methodology": ["Listening tests","Match the target","Compare A and B","Review the votes"],
   "curve-credits": ["Target curves","Creator","Measurement source","Reuse notes"],
-  shortcuts: ["Playback keys","Space     Play or pause","A / B       Switch sound","← / →      Seek"],
-  journal: ["Listening journal","Listening notes","Comparisons","Equipment"],
+  shortcuts: ["Playback Keys","Space     Play or pause","A / B       Switch sound","← / →      Seek"],
+  journal: ["Listening Journal","Listening notes","Comparisons","Equipment"],
   about: ["YinYang EQ","Listen blind","Create an EQ","Measure your IEMs"],
-  community: ["Community preferences","Personal tournaments","Randomized sample","How to read the results"],
-  rankings: ["Research rankings","Blind comparisons","Target preferences","How scores work"],
+  community: ["Community Preferences","Personal tournaments","Randomized sample","How to read the results"],
+  rankings: ["Research Rankings","Blind comparisons","Target preferences","How scores work"],
 };
 function wave(progress,offset=0) {
   return Array.from({length:76},(_,i)=>{
     const height=8+64*(.2+.8*Math.sin(i*.17+offset)**2)*(.38+.62*Math.cos(i*2.32)**2);
-    return box(26+i*5,83-height/2,3.5,height,i<12+progress*49?TEAL:"#607481",1.75);
+    return box(26+i*5,83-height/2,3.5,height,i<12+progress*49?ACCENT:"#607481",1.75);
   }).join("");
 }
 function demo(page,progress,phase) {
@@ -455,34 +452,34 @@ function demo(page,progress,phase) {
   if(rows) {
     const art = page.slug === "glossary-guides" ? motifs.finder : page.slug === "audio-facts" ? motifs.guided : motifs[page.kind];
     return label(24,41,rows[0],24)+`<g transform="translate(44 44) scale(.86)">${art(progress,phase)}</g>`+
-      rows.slice(1).map((text,i)=>box(20,191+52*i,390,46,i===0?"#22353c":"#1c212d",8)+label(36,222+52*i,text,20,i===0?TEAL:TEXT)).join("");
+      rows.slice(1).map((text,i)=>box(20,191+52*i,390,46,i===0?"#33291a":"#1c212d",8)+label(36,222+52*i,text,20,i===0?ACCENT:TEXT)).join("");
   }
   if(page.kind==="library"||page.kind==="suggestions"){
-    return label(22,40,page.kind==="library"?"Jukebox":"Song suggestions",26)+
+    return label(22,40,page.kind==="library"?"Jukebox":"Song Suggestions",26)+
       `<g transform="translate(16 51)">${motifs[page.kind](progress,phase)}</g>
        <g transform="translate(0 169) scale(1 .76)">${wave(progress,1)}</g>`+
-      box(22,288,385,51,TEAL,24)+label(95,321,page.kind==="library"?"▶   Play with EQ":"＋  Suggest a song",22,"#102124");
+      box(22,288,385,51,ACCENT,24)+label(95,321,page.kind==="library"?"▶   Play with EQ":"＋  Suggest a song",22,"#2a1c05");
   }
-  if(page.kind==="finder")return label(24,42,"Peak & dip finder",26)+
+  if(page.kind==="finder")return label(24,42,"Peak & Dip Finder",26)+
     `<g transform="translate(0 56) scale(1.08)">${motifs.finder(progress)}</g>`+
     label(26,254,"20 Hz",17,MUTED)+label(342,254,"20 kHz",17,MUTED)+box(22,286,385,50,"#233345")+label(52,319,"Tone       Pink noise       Music",20);
   if(page.kind==="bracket")return label(24,42,"Personal tournament",26)+
     `<g transform="translate(0 60) scale(1.09)">${motifs.bracket(progress)}</g>`+label(23,266,"Which do you prefer?",21)+choices(progress);
   if(page.slug==="share-shootout")return label(24,42,"Create a blind test",26)+
-    ["Target 1","Target 2","Add target"].map((name,i)=>box(22,70+i*62,386,52,"#1c2532")+label(42,104+i*62,name,22)+label(364,104+i*62,i===2?"+":"✓",25,TEAL)).join("")+
-    box(22,286,386,52,TEAL,26)+label(154,320,"Share link",23,"#102124")+`<circle cx="${120+progress*5}" cy="312" r="6" fill="#102124"/>`;
+    ["Target 1","Target 2","Add target"].map((name,i)=>box(22,70+i*62,386,52,"#1c2532")+label(42,104+i*62,name,22)+label(364,104+i*62,i===2?"+":"✓",25,ACCENT)).join("")+
+    box(22,286,386,52,ACCENT,26)+label(154,320,"Share link",23,"#2a1c05")+`<circle cx="${120+progress*5}" cy="312" r="6" fill="#2a1c05"/>`;
   if (page.kind === "open" || page.slug === "eq-compare" || page.slug === "listen") {
-    const [title, art, caption] = page.slug === "listen" ? ["Listen", motifs.modes, "Choose a listening mode"]
-      : page.slug === "eq-compare" ? ["Compare EQs", compare, "Switch between presets"]
+    const [title, art, caption] = page.slug === "listen" ? ["Compare", motifs.modes, "Choose a listening mode"]
+      : page.slug === "eq-compare" ? ["A/B EQs", compare, "Switch between presets"]
       : ["Open comparison", motifs.open, "Choose two targets"];
     return label(24,43,title,27) + `<g transform="translate(16 53)">${art(progress)}</g>` +
-      label(25,247,caption,22,TEAL) + choices(progress);
+      label(25,247,caption,22,ACCENT) + choices(progress);
   }
   const head = "Blind comparison";
   return label(24,43,head,27)+`<g transform="translate(0 36)">${wave(progress)}</g>`+
-    box(26,171,378,4,"#4d5560")+box(26,171,60+progress*240,4,TEAL)+
-    `<circle cx="${86+progress*240}" cy="173" r="8" fill="${TEAL}"/>`+
-    label(25,230,"Same passage",20,MUTED)+label(283,230,"↻   Loop",20,TEAL)+choices(progress);
+    box(26,171,378,4,"#4d5560")+box(26,171,60+progress*240,4,ACCENT)+
+    `<circle cx="${86+progress*240}" cy="173" r="8" fill="${ACCENT}"/>`+
+    label(25,230,"Same passage",20,MUTED)+label(283,230,"↻   Loop",20,ACCENT)+choices(progress);
 }
 function choices(progress){
   return ["A","B"].map((letter,i)=>box(22+i*198,282,188,59,i?"#253c6a":"#642435",29)+
@@ -495,7 +492,7 @@ function textArt(page, size) {
       <stop stop-color="#070e12" stop-opacity=".62"/><stop offset=".4" stop-color="#070e12" stop-opacity="0"/>
     </linearGradient></defs>
     <rect width="${W}" height="${H}" fill="url(#sky)"/>
-    <text x="600" y="148" text-anchor="middle" font-size="82" font-weight="700" fill="${TEXT}">Find your sound</text>`);
+    <text x="600" y="148" text-anchor="middle" font-size="82" font-weight="700" fill="${TEXT}">Find Your Sound</text>`);
   const feature = headlines[page.slug === "discover" ? "rankings" : page.slug];
   if (feature) {
     const [heading, sub] = feature;
@@ -505,10 +502,10 @@ function textArt(page, size) {
       <defs><linearGradient id="shade"><stop stop-color="#040914" stop-opacity=".96"/><stop offset=".37" stop-color="#040914" stop-opacity=".72"/><stop offset=".68" stop-color="#040914" stop-opacity=".1"/></linearGradient></defs>
       <rect width="1200" height="630" fill="url(#shade)"/>
       ${label(150,89,"YinYang EQ",32)}
-      ${lines.map((line,i)=>label(60,start+74*i,line,69,i===0?TEXT:TEAL,700)).join("")}
+      ${lines.map((line,i)=>label(60,start+74*i,line,69,i===0?TEXT:ACCENT,700)).join("")}
       ${wrap(sub,34,480,.56).map((line,i)=>label(64,start+74*lines.length+i*43,line,34,"#e0eaf3",400)).join("")}`);
   }
-  const title = page.private ? "Private page" : previewTitle(page);
+  const title = page.private ? "Private Page" : previewTitle(page);
   const tagline = page.private ? "Open YinYang EQ to continue." : page.tagline;
   const wide = ["soundWheel", "guided", "phoneEq", "androidApps", "qudelixApps", "quickFit", "embed"].includes(page.kind);
   const titleSize = wide ? 68 : 78;
@@ -538,7 +535,7 @@ export function encodeShareStill(frame) {
 export async function prepareShareCard(page, size = SHARE_IMAGE_SIZE) {
   // Use the same still artwork that the homepage shows with reduced motion.
   if (!scenes.has(size.width)) {
-    scenes.set(size.width, sharp(fileURLToPath(new URL("site/components/first-listen/night-scene.webp", root)))
+    scenes.set(size.width, sharp(fileURLToPath(new URL("scripts/share-artwork/mountain-lake.webp", root)))
       .resize(size.width, size.height, { fit: "cover" }).toBuffer());
   }
   const logo = await sharp(source("brand-header.svg"))
@@ -566,6 +563,21 @@ export async function prepareShareCard(page, size = SHARE_IMAGE_SIZE) {
     })));
     return () => sharp(background, { raw: info }).composite(screenshots);
   }
+  if (page.kind === "guided") {
+    // Guided tuning's own well, drawn by site/lib/guided-pad with the ball on its way to Crisp.
+    const { TONE_WORDS } = await loadAudioMath(), ratio = size.width / W, x = 872, y = 318, wide = 600, tall = 576;
+    const well = await sharp(fileURLToPath(new URL("scripts/share-artwork/guided-well.webp", root))).resize(Math.round(wide * ratio)).png().toBuffer();
+    const words = TONE_WORDS.map((word, i) => {
+      const angle = i * Math.PI / 3, side = Math.round(Math.sin(angle) * 2), near = word === "Crisp";
+      return `<text x="${x + side * 100}" y="${y - Math.cos(angle) * (side ? 246 : 243) + 9}" text-anchor="${side > 0 ? "start" : side ? "end" : "middle"}" font-size="${near ? 31 : 26}" font-weight="${near ? 700 : 600}"
+        fill="${TEXT}" stroke="#040914" stroke-opacity=".6" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${word}</text>`;
+    }).join("");
+    const dusk = svg(size, `<defs><radialGradient id="dusk"><stop offset=".5" stop-color="#040914" stop-opacity=".38"/><stop offset="1" stop-color="#040914" stop-opacity="0"/></radialGradient></defs>
+      <ellipse cx="${x}" cy="${y}" rx="400" ry="345" fill="url(#dusk)"/>`);
+    return () => sharp(background, { raw: info }).composite([
+      { input: dusk }, { input: well, left: Math.round((x - wide / 2) * ratio), top: Math.round((y - tall / 2) * ratio) }, { input: svg(size, words) },
+    ]);
+  }
   if (page.kind === "wallpaper" || page.kind === "extras") {
     const ratio = size.width / W;
     const displays = [[675, 338, 440, 244], [1022, 295, 138, 295]];
@@ -578,11 +590,11 @@ export async function prepareShareCard(page, size = SHARE_IMAGE_SIZE) {
   }
   if (headlines[page.slug] || page.slug === "discover") {
     if (page.slug === "discover") page = { ...page, slug: "rankings" };
-    const wheel = page.kind === "guided" || page.kind === "soundWheel";
+    const wheel = page.kind === "soundWheel";
     const benchmark = page.kind === "benchmark";
-    const render = wheel ? await soundWheelMotif(page.kind === "guided")
+    const render = wheel ? await soundWheelMotif()
       : benchmark ? await benchmarkMotif() : page.kind === "quickFit" ? await quickFitMotif() : null;
-    const width = wheel ? (page.kind === "guided" ? 510 : 604) : render ? 396 : 430;
+    const width = wheel ? 604 : render ? 396 : 430;
     const height = wheel ? 220 : benchmark ? 252 : 362;
     const zoom = wheel ? 560/width : benchmark ? 1.27 : 1.16;
     const x = 1150-width*zoom, y = 335-height*zoom/2;

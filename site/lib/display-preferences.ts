@@ -1,10 +1,10 @@
 /** Per-browser display preferences. Not in the Sync allowlist; cleared with other yinyang-* site data. */
-export type DisplayPreferences = { motion: "auto" | "reduced"; welcomeFlights: boolean; singleKeyShortcuts: boolean; shortcutScope: "everywhere" | "player" | "off"; siteTheme: "dark" | "light" | "mono" };
+export type DisplayPreferences = { motion: "auto" | "reduced"; welcomeFlights: boolean; singleKeyShortcuts: boolean; shortcutScope: "everywhere" | "player" | "off"; siteTheme: "system" | "dark" | "light" | "mono" };
 
 const KEY = "yinyang-display-preferences";
 export const DISPLAY_PREFERENCES_EVENT = "yinyang-display-preferences";
 let volatileSnapshot: string | null = null;
-const defaults: DisplayPreferences = { motion: "auto", welcomeFlights: false, singleKeyShortcuts: true, shortcutScope: "everywhere", siteTheme: "dark" };
+const defaults: DisplayPreferences = { motion: "auto", welcomeFlights: false, singleKeyShortcuts: true, shortcutScope: "everywhere", siteTheme: "system" };
 
 /** Raw stored string; a stable primitive snapshot for useSyncExternalStore. */
 export function displayPreferencesSnapshot() {
@@ -20,7 +20,7 @@ export function parseDisplayPreferences(raw: string): DisplayPreferences {
       singleKeyShortcuts: saved.singleKeyShortcuts !== false,
       shortcutScope: saved.shortcutScope === "player" || saved.shortcutScope === "off" ? saved.shortcutScope : "everywhere",
       // The retired `theme` key stays ignored; only choices made with the restored picker apply.
-      siteTheme: saved.siteTheme === "light" || saved.siteTheme === "mono" ? saved.siteTheme : "dark",
+      siteTheme: saved.siteTheme === "dark" || saved.siteTheme === "light" || saved.siteTheme === "mono" ? saved.siteTheme : "system",
     };
   } catch { return { ...defaults }; }
 }
@@ -42,10 +42,20 @@ export function applyMotionPreference(motion: DisplayPreferences["motion"]) {
   else delete document.documentElement.dataset.motion;
 }
 
-/** Dark is the default. public/theme-init.js applies a saved light or black-and-white choice before first paint. */
+const lightSystem = () => typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: light)") : null;
+
+/** The browser's own light or dark setting applies until a theme is chosen. public/theme-init.js does the same before first paint. */
 export function applyThemePreference(theme: DisplayPreferences["siteTheme"]) {
-  if (theme === "light" || theme === "mono") document.documentElement.dataset.siteTheme = theme;
+  const shown = theme === "system" ? lightSystem()?.matches ? "light" : "dark" : theme;
+  if (shown !== "dark") document.documentElement.dataset.siteTheme = shown;
   else delete document.documentElement.dataset.siteTheme;
+}
+
+/** Calls back when the browser switches between light and dark, for example at sunset. */
+export function watchSystemTheme(listener: () => void) {
+  const system = lightSystem();
+  system?.addEventListener("change", listener);
+  return () => system?.removeEventListener("change", listener);
 }
 
 export function subscribeDisplayPreferences(listener: (value: DisplayPreferences) => void) {

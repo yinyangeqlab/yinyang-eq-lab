@@ -794,6 +794,19 @@
       "scope": "Existing measurement research regression assertions; synthetic/source scope in the script"
     },
     {
+      "id": "measurement-rig-field",
+      "path": "scripts/checks/application/check_measurement_rig_field.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "application",
+      "scope": "Measurement rig suggestions: EarEqual BCR for over-ear only, rig stays required free text; static render of the actual field"
+    },
+    {
       "id": "media-recovery",
       "path": "scripts/checks/application/check_media_recovery.cjs",
       "runtime": "node",
@@ -1468,7 +1481,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "research",
-      "scope": "Optional Guided tuning research share: record fields, server validation, consent, one record per session, My data listing and erasure; fresh synthetic SQLite in the script"
+      "scope": "Optional Guided tuning research share: record fields, server validation, consent, one record per session, My Data listing and erasure; fresh synthetic SQLite in the script"
     },
     {
       "id": "guided-research-admin",
@@ -1492,7 +1505,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "application",
-      "scope": "Quick AutoEQ as Tune's first page, export formats, channel match, recorded downloads and the linked-phone lookup; source-level"
+      "scope": "Quick AutoEQ as the EQ tab's first page, export formats, channel match, recorded downloads and the linked-phone lookup; source-level"
     },
     {
       "id": "play-button",

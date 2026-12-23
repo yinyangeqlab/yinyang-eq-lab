@@ -123,6 +123,7 @@ function page(href: string): string {
 }
 
 const suggestions: Record<string, string[]> = {
+  "/listen": ["start", "normalization", "personal-results", "vote"],
   "/shootout/personal": ["start", "normalization", "personal-results", "vote"],
   "/preference-tuning": ["target-picker", "tune", "tuning-compare", "make-eq"],
   "/my-data": ["sharing", "submissions", "clear-browser", "sync"],
@@ -231,7 +232,7 @@ export function searchSiteHelp(input: string, pathname: string, pending?: Follow
     return { ...miss, clarification: "The site adjusts loudness during playback. To change the original audio file, use an audio editor.", related: [] };
   }
   if (/\bhow did i (?:vote|answer|choose|rate)\b/i.test(question)) {
-    return { ...miss, clarification: "To review choices you’ve saved, open My collection. For linked research submissions, check Your submitted data.",
+    return { ...miss, clarification: "To review choices you’ve saved, open My Collection. For linked research submissions, check Your submitted data.",
       related: topicsById(["collection", "submissions"]) };
   }
   if (!pending && lastTopic && canShowHelpTopic(lastTopic, question) &&

@@ -64,12 +64,12 @@ const TOPICS: Topic[] = [
       ["Match loudness", "Open Music to find this button beside the volume. Turns the louder sounds down to the level of the quietest one among AutoEQ, Your adjustments and your snapshots, so a level difference does not pass for a better sound. The estimate comes from the music that is playing and needs about a second of it. It never makes anything louder, never changes your tuning, the graph or exports, and starts again when the track, loop or starting sound changes."],
       ["EQ off", "Bypasses the AutoEQ or saved EQ and your adjustments. Channel match and playback dynamics have their own controls. Turn EQ back on to resume the sound you selected."],
       ["Channel match on / off", "Beside the EQ switch when a match is available. Applies the left and right balance correction for your headphones, from paired measurements or an uploaded preset. It is unavailable when the selected headphones have no channel match."],
-      ["Compare Channel Match fits", "In Save & export, open Channel match, then Compare Channel Match fits. Recommended starts with the closest left/right fit. It accepts a small increase in mismatch only when the correction saves at least 1.5 dB of peak boost. You can also select lowest RMS error, lowest peak boost, or lowest combined score for parametric downloads. Quick AutoEQ uses Recommended automatically."],
-      ["Channel match downloads", "In Save & export, under Channel match. Download EQ TXT (IIR) gives editable left and right parametric EQ settings. For an automatic match it approximates the correction. Download WAV (FIR) gives a stereo impulse to load into a convolver, which applies the channel correction and adds about 85 ms of delay at 48 kHz. Both follow your sample rate choice. Saved channel matches links to the ones you have kept."],
+      ["Compare Channel Match fits", "In Save & Export, open Channel match, then Compare Channel Match fits. Recommended starts with the closest left/right fit. It accepts a small increase in mismatch only when the correction saves at least 1.5 dB of peak boost. You can also select lowest RMS error, lowest peak boost, or lowest combined score for parametric downloads. Quick AutoEQ uses Recommended automatically."],
+      ["Channel match downloads", "In Save & Export, under Channel match. Download EQ TXT (IIR) gives editable left and right parametric EQ settings. For an automatic match it approximates the correction. Download WAV (FIR) gives a stereo impulse to load into a convolver, which applies the channel correction and adds about 85 ms of delay at 48 kHz. Both follow your sample rate choice. Saved channel matches links to the ones you have kept."],
     ],
   },
   {
-    id: "snapshots", title: "Snapshots", where: "Save & export",
+    id: "snapshots", title: "Snapshots", where: "Save & Export",
     rows: [
       ["What a snapshot is", "A copy of your current adjustments, kept so you can carry on editing and still listen to that version again. Saving one changes nothing in your tuning or its Undo history."],
       ["Save tuning snapshot", "Saves into the next free slot, from A through C. When all three are in use, replace or remove a snapshot to save another."],
@@ -150,7 +150,7 @@ const TOPICS: Topic[] = [
     ],
   },
   {
-    id: "fit", title: "Advanced EQ settings", where: "Filters or Save & export",
+    id: "fit", title: "Advanced EQ settings", where: "Filters or Save & Export",
     rows: [
       ["The line above it", "Names the fit in use for the AutoEQ. “Preparing fit” means a new fit is being calculated. Press Play when it is ready. With a saved EQ it describes the stored filters instead, and nothing can be changed."],
       ["AutoEQ fitter", "Choose a target to fit. All-Band Fit is the default and adjusts every filter together. PEQdB Standard smooths narrow peaks and dips first. PEQdB Precise follows the original response."],
@@ -159,7 +159,7 @@ const TOPICS: Topic[] = [
     ],
   },
   {
-    id: "export", title: "Making, saving and downloading EQ settings", where: "Save & export",
+    id: "export", title: "Making, saving and downloading EQ settings", where: "Save & Export",
     rows: [
       ["Save this EQ / Download EQ TXT", "Keeps the AutoEQ and your adjustments together. Return from a snapshot or the AutoEQ before saving. When channel matching is on, save to your collection or download both the Equalizer APO TXT and matching WAV into the same folder."],
       ["Kept as you go", "Each starting mode keeps a separate draft in this browser."],
@@ -170,7 +170,7 @@ const TOPICS: Topic[] = [
       ["Listen to both EQs", "Compares Target match and Lower boost using the same recording."],
       ["Result graph", "Response shows the predicted sound. Deviation from target shows the difference from your adjusted target. Align fits to target moves each fit vertically for shape comparison. It leaves the RMS score and audio unchanged."],
       ["Advanced EQ results", "Opens the full set of fitters and band counts. Choose a result to inspect its fit or use Compare generated EQ results to listen to your top settings."],
-      [`Download selected EQ and Save selected EQ to ${PERSONAL_AREA_TITLE}`, `Download uses the selected format. Save adds the selected filters to ${PERSONAL_AREA_TITLE}, where you can load them in Tuning or Music library.`],
+      [`Download selected EQ and Save selected EQ to ${PERSONAL_AREA_TITLE}`, `Download uses the selected format. Save adds the selected filters to ${PERSONAL_AREA_TITLE}, where you can load them in Tuning or Music Library.`],
       ["Download formats", "A parametric EQ text file, Equalizer APO, EasyEffects (use its Import APO action and set its input gain to the listed preamp if needed) and a Qudelix 5K manual-entry guide."],
       ["Download original target / Download preference target", "The original target is the curve you started from. The preference target includes your tuning changes. Both are available as CSV or TXT."],
       ["Export gain and headroom", "The Main EQ preamp is one gain setting. Gain at 1 kHz includes the filters and any selected Channel Match. Main EQ exports aim for 2 dB of estimated peak headroom within the format’s gain limits. Actual peaks depend on the recording and the rest of the playback chain."],
@@ -206,8 +206,8 @@ const STEPS: [LucideIcon, string, string][] = [
   [Play, "Press Play", "A library song starts. Open Music to pick another song or use your own files."],
   [CircleDot, "Shape the sound", "Drag the dot on the Wheel. Sliders change one part at a time, and Filters take exact values."],
   [ArrowLeftRight, "Compare", "Switch between AutoEQ and Your adjustments at the top. Loop, in Music, repeats the same few seconds."],
-  [Bookmark, "Keep versions", "Open Save & export and press Save tuning snapshot whenever you like what you hear. Undo takes back any step."],
-  [Download, "Save or download", "In Save & export, choose Save this EQ or Download EQ TXT."],
+  [Bookmark, "Keep versions", "Open Save & Export and press Save tuning snapshot whenever you like what you hear. Undo takes back any step."],
+  [Download, "Save or download", "In Save & Export, choose Save this EQ or Download EQ TXT."],
 ];
 
 export default function TuningGuide({ topic }: { topic?: GuideTopic | null }) {
@@ -226,7 +226,7 @@ export default function TuningGuide({ topic }: { topic?: GuideTopic | null }) {
   }
   return <div className="pt-guide">
     <section className="pt-guide-first" aria-labelledby="pt-guide-first-title">
-      <h3 id="pt-guide-first-title">Six steps to your own EQ</h3>
+      <h3 id="pt-guide-first-title">Six Steps to Your Own EQ</h3>
       <ol>{STEPS.map(([Icon, title, text], at) => <li key={title}>
         <span className="pt-guide-step" aria-hidden="true">{at + 1}</span>
         <div><strong><Icon size={16} aria-hidden="true"/>{title}</strong><p>{text}</p></div>
@@ -249,7 +249,7 @@ export default function TuningGuide({ topic }: { topic?: GuideTopic | null }) {
       </div>
     </details>
     <div className="pt-guide-index">
-      <h3 ref={index} tabIndex={-1}>Look up a control</h3>
+      <h3 ref={index} tabIndex={-1}>Look Up a Control</h3>
       <button type="button" aria-pressed={allOpen} onClick={() => setOpen(allOpen ? new Set<GuideTopic>() : new Set<GuideTopic>(TOPICS.map(row => row.id)))}>{allOpen ? "Close all topics" : "Open all topics"}</button>
     </div>
     <div className="pt-guide-topics">

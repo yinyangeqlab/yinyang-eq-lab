@@ -59,15 +59,6 @@ public_infra = {
         "tsconfig.json", "Pulumi.yaml",
     )
 } | {"infra/cost-guard/worker.mjs", "infra/cost-guard/policy.mjs"}
-# This release evidence contains disposable, erased fixture IDs, never credentials.
-public_evidence_root = Path("docs/verification/continue-button-release")
-public_evidence = {
-    (public_evidence_root / name).as_posix() for name in (
-        "REPORT.md", "assets.log", "build.log", "deployment.log", "erasure-verification.json",
-        "live-desktop.png", "live-flow-events.json", "live-mobile.png", "live-verification.json",
-        "no-drift.log", "source-scope.json", "types.log",
-    )
-}
 
 
 # Reviewed in-memory SQLite fixtures contain synthetic target rows,
@@ -84,7 +75,7 @@ reviewed_synthetic_target_fixtures = {
     "scripts/checks/research/check_community_v2_scope.mjs": "3feaba1e4e39c2996e6876893adb3b860bc7bee47425edff84e08cd5e2dffb69",
     "scripts/checks/application/check_target_context_and_changes.mjs": "8a461b0ec764ef1c31d3d0e2d4bec0f1b96f9a59f8723a55b065e86b90cde2ae",
     "scripts/checks/application/check_yinyangeq_history.mjs": "f2483f1b9642069fce1d9a88ebaf3d8d3df02e86dd985c25d1be433d61e0c37a",
-    "scripts/checks/research/check_guided_research.mjs": "ce97dcceeae5730e11857b5f053d6643879785618510f3cdb59a03e8a9dfe2c1",
+    "scripts/checks/research/check_guided_research.mjs": "3be4e3c2851204759057b5407e7011ea6c60cd8633bc07254f45368c6f65501d",
 }
 
 issues = []
@@ -96,7 +87,6 @@ for (metadata, _), rel in zip(entries, paths):
     parts = {part.lower() for part in rel.parts}
     if (
         (parts & blocked_parts and rel.as_posix() not in public_infra)
-        or (rel.is_relative_to(public_evidence_root) and rel.as_posix() not in public_evidence)
         or rel.parts[0] in {"private", "archive", "recovery-inputs", ".recovery-local"}
         or name in blocked_names
         or name.startswith(".env")

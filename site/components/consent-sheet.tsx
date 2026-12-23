@@ -9,7 +9,7 @@ import { PERSONAL_SHARE_ASKED } from "@/lib/participation-choices";
 import { PERSONAL_RESEARCH_NOTICE_VERSION } from "@/lib/personal-research-notice";
 import { VOTE_DATA_NOTICE_VERSION } from "@/lib/vote-data-notice";
 
-export type SavedChoices = { submissionsEnabled?: boolean; agreementVersion?: string | null; personalResearchEnabled?: boolean; communityEnabled?: boolean; sharedAdmin?: boolean; testOnly?: boolean; consentTestOnly?: boolean; error?: string };
+export type SavedChoices = { submissionsEnabled?: boolean; agreementVersion?: string | null; agreedAt?: number | null; personalResearchEnabled?: boolean; communityEnabled?: boolean; sharedAdmin?: boolean; testOnly?: boolean; consentTestOnly?: boolean; error?: string };
 export const hasAgreed = (data: SavedChoices) => data.submissionsEnabled === true && data.agreementVersion === VOTE_DATA_NOTICE_VERSION;
 
 type Props = { context?: string; onClose: () => void; onSaved: () => void };

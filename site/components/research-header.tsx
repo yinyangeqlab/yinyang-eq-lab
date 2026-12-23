@@ -1,5 +1,5 @@
 // Full-document links retain access checks and listening-page beforeunload guards.
-// The Library section navigation in the site shell links Leaderboards, Targets & credits and Community preferences,
+// The Library section navigation in the site shell links Leaderboards, Targets & Credits and Community Preferences,
 // so this header only names the page and offers its secondary shortcuts.
 import { FITTER_GUIDE_PATH } from "@/lib/share-pages.mjs";
 import "@/components/kit/kit.css";
@@ -16,7 +16,7 @@ export default function ResearchHeader({ section }: { section: ResearchSection }
   const current = sections.find(item => item.id === section)!;
   return <header className="research-area-heading">
     <div className="research-area-title"><div><h1>{current.title}</h1></div>
-      <nav className="yy-shortcuts research-shortcuts" aria-label="Related pages"><a href={FITTER_GUIDE_PATH}>EQ fitter benchmark</a>{section === "rankings" && <a href="/listeners/yinyangeq">Listening history</a>}</nav>
+      <nav className="yy-shortcuts research-shortcuts" aria-label="Related pages"><a href={FITTER_GUIDE_PATH}>EQ Fitter Benchmark</a>{section === "rankings" && <a href="/listeners/yinyangeq">Listening history</a>}</nav>
     </div>
   </header>;
 }

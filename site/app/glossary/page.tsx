@@ -14,10 +14,10 @@ export default function GlossaryPage() {
         <h2 id="glossary-guides-title">Guides</h2>
         <ul>
           <li><a href="/glossary/methodology"><BookOpen/>Methodology</a></li>
-          <li><a href="/glossary/iem-measurement"><Ear/>IEM measurement</a></li>
+          <li><a href="/glossary/iem-measurement"><Ear/>IEM Measurement</a></li>
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Full-document navigation, as for the other guide links and the site menu. */}
-          <li><a href="/glossary/audio-facts"><BadgeCheck/>Audio fact checks</a></li>
-          <li><a href="/glossary/eq-fitting"><ChartSpline/>EQ fitter benchmark</a></li>
+          <li><a href="/glossary/audio-facts"><BadgeCheck/>Audio Fact Checks</a></li>
+          <li><a href="/glossary/eq-fitting"><ChartSpline/>EQ Fitter Benchmark</a></li>
         </ul>
       </nav>
     </header>

@@ -119,10 +119,10 @@ export default function EarPracticeLeaderboard({ owner = false }: { owner?: bool
     aria-labelledby={owner ? "ear-practice-admin-title" : "ear-practice-board-title"}>
     <header className="ear-practice-board-header">
       <div>
-        <h2 id={owner ? "ear-practice-admin-title" : "ear-practice-board-title"}>{owner ? "Ranked challenge participants" : "Peak and Dip Ranked Listening Challenge results"}</h2>
+        <h2 id={owner ? "ear-practice-admin-title" : "ear-practice-board-title"}>{owner ? "Ranked Challenge Participants" : "Peak and Dip Ranked Listening Challenge Results"}</h2>
         {owner && <p>Scores combine results at the account level. Each row shows the published username and the private participant ID.</p>}
       </div>
-      {!owner && <a className="ear-practice-play-link" href="/ear-tuning">Open Peak &amp; dip finder</a>}
+      {!owner && <a className="ear-practice-play-link" href="/ear-tuning">Open Peak &amp; Dip Finder</a>}
     </header>
     {error ? <p role="status">{error} <button type="button" onClick={() => { setError(null); setRevision(value => value + 1); }}>Try again</button></p> : !board ? <p role="status">Loading scores…</p>
       : <>

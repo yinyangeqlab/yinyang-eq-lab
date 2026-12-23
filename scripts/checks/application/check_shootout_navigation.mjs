@@ -1,4 +1,4 @@
-// Shootout, Research and My collection navigation on the new theme: the site shell's section row owns the shared
+// Shootout, Research and My Collection navigation on the new theme: the site shell's section row owns the shared
 // destinations, rendered from the address on the server; Research and collection headers keep only themed
 // shortcuts; leaderboard views use the Personal / Blind / Open treatment; the route opens the requested tab and
 // view on the first render; the current item in a narrow scrolling row is revealed without moving focus.
@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import vm from 'node:vm';
 import ts from 'typescript';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { revealCurrent } from '../../../site/lib/reveal-current.ts';
+import { revealCurrent, revealItem } from '../../../site/lib/reveal-current.ts';
 
 const require = createRequire(import.meta.url);
 function load(path, deps = {}) {
@@ -48,6 +48,11 @@ const cases = [
   ['/community-preferences', '', '/music-library', '/community-preferences'],
 ];
 assert.match(shell('/', ''), /href="\/" data-tab="home" aria-current="page"/);
+assert.doesNotMatch(shell('/preference-tuning', ''), /yy-nav-short">Compare</, 'No page in the EQ row shares the Compare tab\'s name');
+for (const name of ['yy-tabs', 'yy-tabbar']) {
+  const nav = shell('/android', '').match(new RegExp(`<nav class="${name}"[^>]*>(.*?)</nav>`))[1];
+  assert.deepEqual([...nav.matchAll(/data-tab="(\w+)"/g)].map(match => match[1]), ['home', 'listen', 'tune', 'library', 'android', 'you'], `${name}: Home and the five sections stay together`);
+}
 assert.deepEqual(current(shell('/android', '')), ['/android','/android']);
 for (const [path, search, section, page] of cases) {
   const html = shell(path, search), marked = current(html);
@@ -59,6 +64,8 @@ const shellSource = readFileSync('site/components/app-shell.tsx', 'utf8');
 assert.ok(!shellSource.includes('CurrentSearch') && !shellSource.includes('setSearch'), 'the query is read during render, not copied in an effect');
 assert.ok(shellSource.includes('revealCurrent(shell.current?.querySelector<HTMLElement>(".yy-subnav")'), 'the section row reveals its current page');
 const shellCss = readFileSync('site/components/app-shell.css', 'utf8');
+assert.ok(!/\.yy-subnav[^{}]*\{[^}]*flex-wrap/.test(shellCss), 'the section row never wraps onto a second line');
+has(shell('/curve-credits', ''), /<a href="\/curve-credits" aria-label="Targets &amp; Credits" aria-current="page">.*?<span class="yy-nav-short">Targets<\/span>/, 'a shortened section name keeps its full name for screen readers');
 has(shellCss, /\.yy-tabbar a\[aria-current="page"\] \{[^}]*font-weight: 750;[^}]*box-shadow: inset 0 3px/, 'the current bottom tab has weight and a shape cue, not colour alone');
 has(shellCss, /\.yy-subnav a\[aria-current="page"\] \{[^}]*box-shadow: inset 0 0 0 1px[^}]*font-weight: 650/, 'the current section page is filled, outlined and bolder');
 
@@ -70,7 +77,7 @@ for (const section of ['rankings', 'targets', 'community']) {
   const html = renderToStaticMarkup(React.createElement(ResearchHeader, { section }));
   assert.ok(!html.includes('Research sections'), `${section}: no repeated Research row`);
   for (const href of ['/shootout?tab=rankings', '/curve-credits', '/community-preferences']) assert.ok(!html.includes(`href="${href}"`), `${section}: ${href} is left to the Library row`);
-  has(html, /<nav class="yy-shortcuts research-shortcuts" aria-label="Related pages"><a href="\/guides\/eq-fitter">EQ fitter benchmark<\/a>/, `${section}: themed shortcuts`);
+  has(html, /<nav class="yy-shortcuts research-shortcuts" aria-label="Related pages"><a href="\/guides\/eq-fitter">EQ Fitter Benchmark<\/a>/, `${section}: themed shortcuts`);
   assert.equal(html.includes('href="/listeners/yinyangeq"'), section === 'rankings', `${section}: listening history shortcut only on Leaderboards`);
 }
 for (const [file, names] of [['site/components/research-header.css', ['.research-area-heading nav', '.research-reference-links', '.alpha-collection-links']], ['site/app/alpha.css', ['.alpha-collection-heading nav']], ['site/app/site-light.css', ['.research-area-heading nav', '.alpha-collection-heading nav']]])
@@ -78,14 +85,14 @@ for (const [file, names] of [['site/components/research-header.css', ['.research
 const kit = readFileSync('site/components/kit/kit.css', 'utf8');
 has(kit, /\.yy-shortcuts a \{[^}]*text-decoration: none;/); has(kit, /\.yy-shortcuts a:focus-visible \{ outline: none; box-shadow: var\(--yy-focus\); \}/);
 
-// 3. Leaderboard views and My collection.
+// 3. Leaderboard views and My Collection.
 const view = readFileSync('site/app/shootout/shootout-view.tsx', 'utf8');
 has(view, /<nav className="yy-segmented rankings-views" aria-label="Leaderboard views" ref=\{rankingsViews\}>/, 'leaderboard views use the Personal / Blind / Open treatment');
 for (const [id, label] of [['targets', 'Targets'], ['presets', 'EQ presets']])
   assert.ok(view.includes(`<Link href="/shootout?tab=rankings&view=${id}" scroll={false} aria-current={rankingsView === "${id}" ? "page" : undefined}>${label}</Link>`), `view ${id} keeps its URL and current state`);
 assert.doesNotMatch(view, /href="\/shootout\?tab=rankings&view=practice"/, 'The archived challenge stays out of public leaderboard tabs');
 assert.ok(view.includes('useEffect(() => revealCurrent(rankingsViews.current), [rankingsView]);'), 'the current leaderboard view is revealed in a narrow row');
-assert.ok(!/PERSONAL_AREA_TABS\.map\(item=><button/.test(view) && !view.includes('onClick={()=>changeSection(item.section)}'), 'My collection has one set of real links (the You row), not history-replacing buttons');
+assert.ok(!/PERSONAL_AREA_TABS\.map\(item=><button/.test(view) && !view.includes('onClick={()=>changeSection(item.section)}'), 'My Collection has one set of real links (the You row), not history-replacing buttons');
 assert.ok(view.includes('className="collection-page-title"') && !view.includes('Your results, headphones, saved targets and EQs.'), 'collection names the active page once');
 assert.ok(current(shell('/my-data','')).includes('/my-data'), 'data remains accessible from You');
 assert.deepEqual(JSON.parse(JSON.stringify(siteNav.SITE_TABS.find(tab => tab.id === 'you').items.map(item => item.href).filter(href => href.startsWith('/shootout')))), ['/shootout?tab=profile', '/shootout?tab=measurements', '/shootout?tab=upload', '/shootout?tab=eqs'], 'the You row links all four collection pages');
@@ -113,6 +120,7 @@ let r = row([80, 90, 100, 120, 90], 3, 200); revealCurrent(r); assert.equal(r.sc
 r = row([80, 90, 100, 120, 90], 0, 200, 300); revealCurrent(r); assert.equal(r.scrollLeft, 0);
 r = row([80, 90], 1, 400, 0); revealCurrent(r); assert.equal(r.scrollLeft, 0, 'a row that fits is left alone');
 r = row([80, 90, 100], 1, 150, 40); revealCurrent(r); assert.equal(r.scrollLeft, 170 + 24 - 150, 'partly hidden item is brought fully into view');
+r = row([80, 90, 100], 0, 150); revealItem(r, { offsetLeft: 180, offsetWidth: 100 }); assert.equal(r.scrollLeft, 270 + 24 - 150, 'an item reached by keyboard is revealed');
 revealCurrent(null);
 assert.ok(!readFileSync('site/lib/reveal-current.ts', 'utf8').match(/focus\(|scrollIntoView|window\.scroll/), 'no focus or page scroll');
 console.log('PASS Shootout navigation: shell marks the requested section and page on the server render for 9 addresses; Research header has no repeated row and themed shortcuts; leaderboard views segmented with their URLs; one set of collection links; route opens the requested tab and view; current item revealed without focus or page scroll.');

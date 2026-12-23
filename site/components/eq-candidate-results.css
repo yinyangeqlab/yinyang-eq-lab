@@ -136,6 +136,15 @@
   flex: 0 0 13px;
   border-radius: 2px;
 }
+/* Mono turns every hue grey, so the fits also differ by line pattern there. The selected fit stays solid and thicker. */
+[data-site-theme="mono"] [data-eq-curve][data-line="1"] { stroke-dasharray: 9 4; }
+[data-site-theme="mono"] [data-eq-curve][data-line="2"] { stroke-dasharray: 3 3; }
+[data-site-theme="mono"] [data-eq-curve][data-line="3"] { stroke-dasharray: 9 3 2 3; }
+[data-site-theme="mono"] .eq-curve-swatch { flex-basis: 26px; width: 26px; height: 2px; border-radius: 0; }
+[data-site-theme="mono"] .eq-curve-swatch:not([data-line]) { height: 4px; }
+[data-site-theme="mono"] .eq-curve-swatch[data-line="1"] { mask: repeating-linear-gradient(90deg, #000 0 9px, #0000 9px 13px); }
+[data-site-theme="mono"] .eq-curve-swatch[data-line="2"] { mask: repeating-linear-gradient(90deg, #000 0 3px, #0000 3px 6px); }
+[data-site-theme="mono"] .eq-curve-swatch[data-line="3"] { mask: repeating-linear-gradient(90deg, #000 0 9px, #0000 9px 12px, #000 12px 14px, #0000 14px 17px); }
 
 .eq-results-section {
   margin-top: 18px;

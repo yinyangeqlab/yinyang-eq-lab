@@ -50,7 +50,7 @@ export function safeLibraryEq(value: LibraryEq): LibraryEq {
 export function parseLibraryEq(text: string, name: string): LibraryEq {
   if (text.length > 100_000) throw new Error("The EQ file is too large.");
   if (/^\s*CH:\s*[01]\s*$/im.test(text)) throw new Error(`This is a channel-match preset. Attach it to a headphone model in ${PERSONAL_AREA_TITLE} instead of importing it as a shared EQ.`);
-  if (/^\s*Channel:\s*(?:L|R|1|2)\s*(?:#.*)?$/im.test(text)) throw new Error("This EQ has separate Left/Right settings. Use Compare EQs to test the complete stereo preset; Saved EQs currently use the same filters on both channels.");
+  if (/^\s*Channel:\s*(?:L|R|1|2)\s*(?:#.*)?$/im.test(text)) throw new Error("This EQ has separate Left/Right settings. Use A/B EQs to test the complete stereo preset; Saved EQs currently use the same filters on both channels.");
   const filters: PeqFilter[] = [];
   let preamp = 0;
   let engine: LibraryEq["engine"], engineVersion: string | undefined, sampleRate: number | undefined;
@@ -122,7 +122,7 @@ export function loadLibraryEqs(ready: (rows: LibraryEq[]) => void) {
 export function saveLibraryEq(eq: LibraryEq, { refuseIfFull = false } = {}) {
   const safe = safeLibraryEq(eq), rows = readLibraryEqs(), existing = rows.find(item => item.id === safe.id);
   if (refuseIfFull && !existing && rows.length >= 30) {
-    throw new Error("You have 30 saved EQs. Remove one in My collection before importing another.");
+    throw new Error("You have 30 saved EQs. Remove one in My Collection before importing another.");
   }
   const now = Date.now();
   const next = [{ ...safe, createdAt: existing ? existing.createdAt : safe.createdAt ?? now, updatedAt: now }, ...rows.filter(item => item.id !== safe.id)].slice(0, 30);

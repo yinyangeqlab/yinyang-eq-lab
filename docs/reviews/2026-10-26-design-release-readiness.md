@@ -9,7 +9,7 @@ release and handoff; exact execution results belong in the release records.
 
 ## Selected scope
 
-The candidate starts at scrubbed public main
+The candidate starts at public main
 `a8858862cc9177a845e61e5d129185de36ab3679`. It includes the accepted final
 implementation from the isolated design workspace, rather than the unrelated
 drafts in the canonical checkout or intermediate artwork experiments.

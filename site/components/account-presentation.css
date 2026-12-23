@@ -1,5 +1,5 @@
 /*
-  Account pages (My data, Sync & devices, My profile, sign-in) on the kit theme. Presentation only: all data and
+  Account pages (My Data, Sync & Devices, My profile, sign-in) on the kit theme. Presentation only: all data and
   mutation handlers remain the live implementation. Colours, radii and control sizes come from components/kit/theme.css.
 */
 .alpha-account {
@@ -47,7 +47,7 @@
 .alpha-account .account-primary-link:hover { border-color: var(--yy-line-strong); }
 .alpha-account button:disabled { opacity: 0.45; cursor: not-allowed; }
 .alpha-account button[data-weight="primary"],
-.alpha-account .account-primary-link { background: var(--yy-accent); border-color: transparent; color: var(--yy-accent-ink); }
+.alpha-account .account-primary-link { background: var(--yy-main, var(--yy-accent)) border-box; border-color: transparent; color: var(--yy-main-ink, var(--yy-accent-ink)); }
 .alpha-account button[data-weight="quiet"] { background: transparent; border-color: transparent; color: var(--yy-text-dim); }
 .alpha-account button.data-danger { background: transparent; border-color: var(--yy-danger); color: var(--yy-danger); }
 .alpha-account button.data-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--yy-danger) 12%, transparent); border-color: var(--yy-danger); }

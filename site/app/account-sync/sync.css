@@ -1,4 +1,4 @@
-/* Sync & devices on the kit theme: one column of quiet panels. Shared account rules are in components/account-presentation.css. */
+/* Sync & Devices on the kit theme: one column of quiet panels. Shared account rules are in components/account-presentation.css. */
 .sync-page.sync-page { width: min(calc(100% - 2rem), 46rem); margin: 0 auto; }
 .sync-page .sync-heading { margin-bottom: var(--yy-space-6); }
 .sync-heading p { margin: 0; font-size: var(--yy-text-md); }
@@ -12,7 +12,7 @@
 .sync-current p { margin: 0; }
 .sync-current a { display: inline-grid; align-items: center; min-height: var(--yy-control); }
 .sync-current-actions { display: flex; flex-wrap: wrap; gap: var(--yy-space-2); }
-.sync-page .sync-current-actions button:last-child { background: var(--yy-accent); border-color: transparent; color: var(--yy-accent-ink); }
+.sync-page .sync-current-actions button:last-child { background: var(--yy-main, var(--yy-accent)) border-box; border-color: transparent; color: var(--yy-main-ink, var(--yy-accent-ink)); }
 
 .sync-page .account-devices, .sync-page .profile-sync-manager, .sync-page .sync-recovery-panel { margin: var(--yy-space-4) 0; }
 .sync-page .profile-sync-manager:not([open]) { padding-block: var(--yy-space-1); }

@@ -1,7 +1,12 @@
-/* Guided tuning prototype. Built on the kit's variables (theme.css); every class starts with gt-. */
+/* Guided tuning. Built on the kit's variables (theme.css); every class starts with gt-. */
+/* The main button is no larger than the others (its color: app/accent.css). */
+.gt :is(.gt-actions, .gt-pair, .gt-looks) .yy-button { border-radius: var(--yy-radius-pill); }
+.gt .yy-button[data-weight="primary"] { padding-inline: 1.4rem; }
 .gt { display: grid; gap: var(--yy-space-4); width: 100%; max-width: 46rem; margin-inline: auto; padding: var(--yy-space-6) var(--yy-space-4) var(--yy-space-8); color: var(--yy-text); font-family: var(--yy-font); min-width: 0; }
 .gt-head { display: grid; gap: var(--yy-space-2); }
 .gt-head h1 { margin: 0; font: 700 var(--yy-text-xl) / 1.1 var(--yy-font); letter-spacing: 0; outline: none; }
+/* The heading takes the focus when a screen opens and is no control, so it has no ring. */
+.gt .gt-head h1[tabindex]:focus-visible { outline: none; }
 .gt-head h1[tabindex] { scroll-margin-block-start: calc(var(--site-header-block-size, var(--site-topbar-height, 56px)) + 16px); }
 .gt-head p { margin: 0; color: var(--yy-text-dim); font-size: var(--yy-text-md); line-height: 1.45; }
 .gt .gt-kicker { color: var(--yy-text-faint); font-size: var(--yy-text-sm); }
@@ -18,16 +23,11 @@
 .gt-field .yy-select { width: 100%; min-width: 0; }
 .gt-pair { display: flex; gap: var(--yy-space-2); flex-wrap: wrap; }
 .gt-pair .yy-button { flex: 1 1 8rem; max-width: 13rem; }
-.gt-file { color: var(--yy-text); font: inherit; max-width: 100%; }
 .gt-actions { display: flex; flex-wrap: wrap; gap: var(--yy-space-2); }
 .gt-actions .yy-button { flex: 0 1 auto; }
-
-/* Graph */
+.gt-actions > a { align-self: center; padding: var(--yy-space-2); color: var(--yy-accent); text-decoration: underline; text-underline-offset: .2em; }
 
 .gt-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: var(--yy-space-2); }
-/* The label sits over its value, so three options fit side by side on a phone. */
-.gt .gt-option { display: grid; justify-items: center; gap: 2px; height: auto; min-height: var(--yy-control); padding: var(--yy-space-2); white-space: normal; }
-.gt-option small { color: var(--yy-text-dim); font-size: var(--yy-text-sm); font-variant-numeric: tabular-nums; }
 
 /* Play, starting sound, volume */
 .gt-transport { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-2) var(--yy-space-3); }
@@ -40,107 +40,17 @@
 .gt-table th, .gt-table td { text-align: left; padding: var(--yy-space-2) var(--yy-space-2) var(--yy-space-2) 0; border-top: 1px solid var(--yy-line); font-weight: 400; }
 .gt-table thead th { color: var(--yy-text-dim); border-top: 0; }
 .gt-table tbody th { font-weight: 600; }
-
-@media (max-width: 560px) {
-  /* The drawing is scaled to about half size on a phone, so labels are larger and every other one is dropped. */
-  .gt-minor { display: none; }
-}
-.gt-band-work { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(11rem,.8fr); gap: clamp(1rem,4vw,2.25rem); align-items: start; }
-.gt-square-control,.gt-audition { min-width: 0; display: grid; gap: var(--yy-space-3); }
-.gt-square-area { position: relative; display: grid; grid-template-columns: 2.7rem minmax(0,1fr); grid-template-rows: auto auto; align-items: start; font-size: var(--yy-text-xs); font-variant-numeric: tabular-nums; color:var(--yy-text-dim); }
-.gt-square { display:block; width:100%; aspect-ratio:1; grid-area:1 / 2; color:var(--yy-accent); background:var(--yy-menu); border:1px solid var(--yy-line-strong); border-radius:3px; touch-action:none; cursor:crosshair; user-select:none; }
-.gt-square:focus-visible { outline:2px solid var(--yy-accent); outline-offset:3px; }
-.gt-y-top,.gt-y-zero,.gt-y-bottom { grid-area:1 / 1; justify-self:end; padding-right:.55rem; }
-.gt-y-zero { align-self:center; }.gt-y-bottom { align-self:end; }
-.gt-x-axis { grid-area:2 / 2; display:flex; justify-content:space-between; margin-top:.35rem; }
-.gt-pad-grid,.gt-pad-zero,.gt-pad-guide { fill:none; stroke:var(--yy-line); stroke-width:1; vector-effect:non-scaling-stroke; }
-.gt-pad-zero { stroke:var(--yy-text-faint); }
-.gt-pad-guide { stroke:var(--yy-accent); stroke-dasharray:3 4; }
-.gt-pad-dot { fill:var(--yy-accent); stroke:var(--yy-bg); stroke-width:2; vector-effect:non-scaling-stroke; }
-.gt-square-values { display:flex; flex-wrap:wrap; gap:.5rem 1rem; justify-content:flex-end; }
-.gt-num { display:grid; gap:.25rem; color:var(--yy-text-dim); font-size:var(--yy-text-sm); }
-.gt-num span { display:flex; gap:.35rem; align-items:center; font-variant-numeric:tabular-nums; }
-.gt-num input { box-sizing:border-box; width:5.7rem; max-width:100%; min-height:2.75rem; padding:.4rem .5rem; font:inherit; color:var(--yy-text); background:var(--yy-menu); border-radius:var(--yy-radius-sm); border:1px solid var(--yy-line-strong); }
-.gt-num input:focus-visible { outline:2px solid var(--yy-accent); }
-.gt-comparators { display:grid; gap:var(--yy-space-2); }
-.gt-comparators .yy-button { width:100%; }
-.gt-audition .gt-volume { display:grid; gap:0; }
-.gt-audition .gt-volume input { width:100%; min-height:2rem; }
 .gt details summary { cursor:pointer; font-weight:600; }
 .gt details[open] summary { margin-bottom:var(--yy-space-3); }
-@media(max-width:590px) {
-  .gt-band-work { grid-template-columns:minmax(0,1fr); gap:1rem; }
-  .gt-square-control { max-width:24rem; }
-  .gt-audition { grid-template-columns:auto minmax(0,1fr); align-items:center; }
-  .gt-comparators { display:flex; flex-wrap:wrap; }
-  .gt-comparators .yy-button { width:auto; white-space:normal; }
-  .gt-audition .gt-volume,.gt-audition .gt-quiet { grid-column:1 / -1; }
-  .gt-audition > .yy-button[data-weight="quiet"] { grid-column:1 / -1; justify-self:start; }
-}
 
-/* The sound wheel as a map of the run, and the three bands in the wheel's colors: blue bass, amber presence, green treble. */
-.gt [data-band="bass"] { --gt-band: light-dark(#145f9d, #62b0ff); }
-.gt [data-band="presence"] { --gt-band: light-dark(#8a5200, #ffb45e); }
-.gt [data-band="treble"] { --gt-band: light-dark(#1f6b45, #6fe6b0); }
-.gt-band-work[data-band] .gt-square { color: var(--gt-band); }
-.gt-band-work[data-band] .gt-pad-guide { stroke: var(--gt-band); }
-.gt-band-work[data-band] .gt-pad-dot { fill: var(--gt-band); }
-.gt-side { display: grid; gap: var(--yy-space-5); min-width: 0; }
-.gt-wheel { display: grid; justify-items: center; gap: var(--yy-space-3); margin: 0; min-width: 0; }
-.gt-wheel .gt-wheel-disc { grid-area: auto; width: round(down, min(100%, 13rem), 2px); cursor: default; }
-.gt-wheel-disc:active { cursor: default; }
-.gt-wheel-disc .pt-wheel-word { font-size: var(--yy-text-xs); }
-.gt-wheel-dot { width: 24px; height: 24px; margin: -12px 0 0 -12px; border-width: 4px; transition: left .18s ease, top .18s ease; }
-.gt-wheel-start { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; box-sizing: border-box; border: 2px solid light-dark(#10141d, #fff); border-radius: 50%; opacity: .7; }
-/* The direction the band being tuned moves the dot. */
-.gt-wheel-pull { position: absolute; left: 50%; top: 7%; width: 2px; height: 43%; margin-left: -1px; transform-origin: 50% 100%; border-radius: 1px; background: linear-gradient(to top, transparent, var(--gt-band) 70%); opacity: .9; }
-.gt-wheel figcaption { display: grid; justify-items: center; gap: 2px; text-align: center; }
-.gt-wheel figcaption small { color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
-.gt-wheel figcaption strong { font: 650 var(--yy-text-lg) / 1.25 var(--yy-font); color: var(--yy-text); }
-.gt-wheel-values { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px var(--yy-space-4); margin-top: var(--yy-space-1); font-size: var(--yy-text-sm); font-variant-numeric: tabular-nums; color: var(--yy-text-dim); }
-.gt-wheel-values span { color: var(--gt-band); }
-.gt-wheel-values b { color: var(--yy-text); font-weight: 600; }
-.gt-wheel-values [data-active] { text-decoration: underline; text-underline-offset: 4px; }
-.gt-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--yy-space-2); max-width: 34rem; }
-.gt-tabs button { display: grid; gap: 2px; min-height: 44px; padding: var(--yy-space-2) var(--yy-space-3); border: 1px solid var(--yy-line); border-radius: var(--yy-radius-sm); background: none; color: var(--yy-text-dim); font: inherit; font-size: var(--yy-text-sm); text-align: start; cursor: pointer; }
-.gt-tabs button span { color: var(--gt-band); font-weight: 650; font-size: var(--yy-text-md); }
-.gt-tabs button small { font-size: var(--yy-text-sm); font-variant-numeric: tabular-nums; }
-.gt-tabs button:hover { background: var(--yy-glass-strong); }
-.gt-tabs button[aria-pressed="true"] { border-color: var(--gt-band); background: color-mix(in srgb, var(--gt-band) 14%, transparent); color: var(--yy-text); }
-.gt-tabs button:focus-visible { outline: 2px solid var(--yy-accent); outline-offset: 2px; }
-.gt-listen { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-3) var(--yy-space-4); }
-.gt-listen .gt-comparators { display: flex; flex-wrap: wrap; }
-.gt-listen .gt-comparators .yy-button { width: auto; }
-.gt-listen .gt-volume { display: flex; align-items: center; gap: var(--yy-space-2); flex: 1 1 10rem; max-width: 18rem; color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
-.gt-listen .gt-volume input { flex: 1; min-width: 0; min-height: 2rem; }
-.gt-listen .gt-quiet { flex-basis: 100%; }
-.gt-wheel-main { display: grid; justify-items: center; padding-block: var(--yy-space-2); }
-.gt-wheel-main .pt-wheel-disc { width: round(down, min(100%, 22rem), 2px); }
-.gt-fine { display: grid; gap: var(--yy-space-3); padding-top: var(--yy-space-4); border-top: 1px solid var(--yy-line); }
-.gt-fine h2 { margin: 0; font-size: var(--yy-text-md); }
-.gt-fine .gt-side { align-content: start; justify-items: start; gap: var(--yy-space-3); }
+
+/* A finished tuning: where it sits on the wheel, beside its exact values. */
 .gt-overview { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(1rem, 4vw, 2.5rem); align-items: center; }
-@media (max-width: 590px) {
-  .gt-wheel { grid-template-columns: 9rem minmax(0, 1fr); align-items: center; justify-items: start; }
-  /* The Advanced tuning wheel names a grid area on phones. This grid has none, so the disc takes its own place. */
-  .gt-wheel .gt-wheel-disc { grid-area: auto; width: 9rem; }
-  .gt-wheel figcaption { justify-items: start; text-align: start; }
-  .gt-wheel-values { justify-content: flex-start; }
-  .gt-overview { grid-template-columns: minmax(0, 1fr); }
-}
-@media (prefers-reduced-motion: reduce) { .gt-wheel-dot { transition: none; } }
-/* Advanced tuning's stylesheet hides this help text for screen readers only. Guided does not load that stylesheet. */
-.gt .pt-visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-/* On a phone the wheel is the main control here, so it keeps the full width instead of sitting beside its words. */
-@media (max-width: 40rem) {
-  .gt .gt-wheel-main .pt-wheel { grid-template: none; justify-items: center; gap: var(--yy-space-3); }
-  .gt .gt-wheel-main .pt-wheel > * { grid-area: auto; }
-  .gt .gt-wheel-main .pt-wheel-disc { width: round(down, min(100%, 20rem), 2px); }
-  .gt .gt-wheel-main .pt-wheel-words { justify-items: center; text-align: center; }
-  .gt .gt-wheel-main .pt-wheel-note { text-align: center; }
-}
-/* Choosing the music: the chosen song with its cover, a search, and one list of the listener's songs and the library. */
-/* The song on the tuning screen, beside Play. */
+@media (max-width: 40rem) { .gt-overview { grid-template-columns: minmax(0, 1fr); } }
+.gt-sound { display: grid; justify-self: center; justify-items: center; gap: var(--yy-space-1); margin: 0; }
+.gt-sound { width: 13rem; }
+.gt-sound figcaption { font: 600 var(--yy-text-md) / 1.25 var(--yy-font); text-align: center; text-wrap: balance; }
+/* The song that is playing. */
 .gt-now { display: flex; align-items: center; gap: var(--yy-space-3); margin: 0; min-width: 0; flex: 0 1 16rem; }
 .gt-now span:last-child { display: grid; gap: 2px; min-width: 0; }
 .gt-now strong, .gt-now small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -148,9 +58,6 @@
 /* A label with its symbol. */
 .gt-label { display: flex; align-items: center; gap: var(--yy-space-2); }
 .gt-label svg { flex: none; color: var(--yy-accent); }
-/* The song list's three views: small covers (the default rows), large covers as a grid, and text only. */
-/* Sorting the song list. */
-/* The A to Z strip beside the list's scroll bar. */
 /* Changing the song in the middle of a run. */
 .gt-change { display: grid; gap: var(--yy-space-3); padding-block: var(--yy-space-4); border-block: 1px solid var(--yy-line); }
 .gt-song { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-3); }
@@ -162,24 +69,96 @@
 .gt-passage-player { display: grid; gap: var(--yy-space-1); flex: 1 1 100%; min-width: 0; }
 .gt-passage-player .track-waveform { margin: 0; padding: 0; border: 0; background: transparent; min-width: 0; }
 .gt-passage-player .track-waveform canvas { height: 54px; }
+/* On a phone the channel letters beside the waveform would run off the page. */
+@media (max-width: 71.99rem) { .gt-passage-player .track-waveform { margin-inline-start: .5rem; } }
 .gt-passage-player > small { color: var(--yy-text-dim); font-size: var(--yy-text-xs); font-variant-numeric: tabular-nums; }
 
-/* The curve preview stays with the wheel: above it in one column, beside it when the window has room for both. */
-.gt-stage { display: grid; gap: var(--yy-space-4); min-width: 0; }
-.gt-stage .eqp-plot { height: clamp(13rem, 30dvh, 17rem); }
-@media (min-width: 64rem) {
-  .gt:has(> .gt-stage) { max-width: 70rem; }
-  .gt:has(> .gt-stage) > :not(.gt-stage) { width: 100%; max-width: 44rem; justify-self: center; }
-  .gt-stage { grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); align-items: center; gap: var(--yy-space-8); }
-  .gt-stage .eqp-plot { height: 24rem; }
-}
+/* The tuning steps. How far the listener is, one question, the curve, the control and its buttons, and then the music.
+   The control is as large as it can be with all of that but the music still on one screen, and never under 14rem. */
+.gt-tune { --gt-over: var(--site-header-block-size, 56px); --gt-room: calc(100svh / var(--display-scale, 1) - var(--gt-over) - var(--yy-tabbar, 0px)); --gt-around: 21.5rem;
+  gap: var(--yy-space-3); padding-block-start: var(--yy-space-4); }
+.gt-tune[data-hidden] { --gt-around: 15.5rem; }
+.gt-tune .gt-head h1 { text-wrap: balance; }
+.gt-tune .gt-head h1[tabindex] { scroll-margin-block-start: calc(var(--gt-over) + 4rem); }
+/* Two runs over the same bands, then the choice between them. The gaps between the three groups are wider than those between steps. */
+.gt-track { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(2.4rem, 1fr); gap: min(1.1rem, 3.5vw); margin: 0 0 var(--yy-space-1); padding: 0; list-style: none; }
+.gt-track li { display: grid; gap: .4rem; align-content: start; min-width: 0; color: var(--yy-text-dim); font: 500 min(.875rem, 3.8vw) / 1.1 var(--yy-font); white-space: nowrap; }
+.gt-track li[aria-current] { color: var(--yy-text); font-weight: 700; }
+.gt-track-run { display: flex; align-items: center; gap: .3rem; }
+.gt-track-steps { display: flex; gap: 3px; }
+.gt-track i { display: grid; flex: 1; gap: .3rem; min-width: 0; font-style: normal; }
+.gt-track b { height: 5px; border-radius: 3px; background: var(--yy-line-strong); }
+.gt-track i[data-at="done"] b { background: var(--yy-accent); }
+.gt-track i[data-at="now"] b { background: linear-gradient(90deg, var(--yy-accent) 50%, var(--yy-line-strong) 50%); }
+.gt-track small { display: none; color: var(--yy-text-dim); font-size: .75rem; font-weight: 500; }
+.gt-track i[data-at="now"] small { color: var(--yy-text); font-weight: 700; }
+.gt-stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--yy-space-3); min-width: 0; }
+.gt-strip { position: relative; height: 5.25rem; }
+.gt-strip svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gt-strip text { fill: var(--yy-text-dim); font: 500 12px var(--yy-font); }
+.gt-strip .gt-strip-region { font-weight: 650; }
+.gt-strip-grid { stroke: var(--yy-line); }
+.gt-strip-zero { stroke: var(--yy-line-strong); stroke-width: 1.5; }
+.gt-work { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: center; gap: var(--yy-space-3); min-width: 0; }
+.gt-work > :not(.gt-pad) { width: 100%; max-width: 27rem; }
+.gt-hear { display: flex; align-items: center; gap: var(--yy-space-3); }
+.gt-hear .yy-segmented { flex: 1; min-width: 0; }
+.gt-hear .yy-segmented button { flex: 1; }
+.gt-work .gt-actions { justify-content: space-between; }
+.gt-work .gt-actions [data-weight="primary"] { min-width: 10.5rem; }
+.gt-work .gt-actions [data-weight="quiet"] { padding-inline: .6rem; }
+.gt-looks { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-2) var(--yy-space-3); }
+.gt-stage .gt-song { padding-top: var(--yy-space-4); border-top: 1px solid var(--yy-line); }
 
-/* Guided's wheel is worth 6 dB at the edge of the dot's travel. The color comes on in three steps, at 1.5, 3 and 6 dB from the middle. */
-.gt .pt-wheel-disc {
-  background:
-    radial-gradient(circle closest-side, var(--pt-middle) 5%, color-mix(in srgb, var(--pt-middle) 86%, transparent) 9% 20%, color-mix(in srgb, var(--pt-middle) 60%, transparent) 23% 41.5%,
-      color-mix(in srgb, var(--pt-middle) 30%, transparent) 44.5% 84.5%, transparent 87.5%),
-    var(--pt-colors);
+/* The control. The words and the hint stand over its drawing and let every touch through. */
+.gt-pad { position: relative; width: 100%; aspect-ratio: 1 / .96; border-radius: var(--yy-radius-md); user-select: none; -webkit-user-select: none; }
+.gt-tune .gt-pad { width: min(100%, max(14rem, (var(--gt-room) - var(--gt-around)) / .96)); }
+.gt-pad[data-active] { touch-action: none; cursor: grab; }
+.gt-pad[data-active]:active { cursor: grabbing; }
+.gt-pad[data-choose] { cursor: pointer; }
+.gt .gt-pad[tabindex]:focus-visible { outline: 2px solid var(--yy-accent); outline-offset: 2px; }
+.gt-pad-view, .gt-pad-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gt-pad-view canvas[hidden] { display: none; }
+[data-site-theme="mono"] .gt-pad-view canvas { filter: grayscale(1); }
+.gt-pad-word, .gt-pad-hint { position: absolute; line-height: 1; white-space: nowrap; pointer-events: none; }
+.gt-pad-hint { translate: -50% -50%; padding: .3rem .55rem; border-radius: 99px; background: var(--yy-text); color: var(--yy-bg); font-size: min(.9rem, 4.3vw); font-weight: 700; }
+
+@media (max-width: 40rem) {
+  /* The site's bar scrolls away with the page here instead of staying over it, so the curve, the control and its buttons fit together. */
+  .yy-shell:has(.gt-tune) .yy-bar { position: static; }
+  .gt-tune { --gt-over: 0px; --gt-around: 22rem; }
+  .gt-tune[data-hidden] { --gt-around: 16rem; }
+  .gt-tune .yy-segmented button { min-height: 2.75rem; }
+  .gt-tune .gt-head h1[tabindex] { scroll-margin-block-start: 0; }
+  .gt-tune .gt-head h1 { font-size: 1.3rem; }
+  .gt-tune .gt-head > p { font-size: var(--yy-text-sm); }
+}
+@media (max-width: 40rem) and (max-height: 44rem) {
+  .gt-tune { --gt-around: 19.5rem; }
+  .gt-tune[data-hidden] { --gt-around: 14.5rem; }
+  .gt-tune, .gt-tune :is(.gt-stage, .gt-work) { gap: var(--yy-space-2); }
+  .gt-tune .gt-head { gap: .3rem; }
+  .gt-strip { height: 4.25rem; }
+}
+/* Each step's band has a name where there is room for ten of them. */
+@media (min-width: 40.01rem) {
+  .gt-track small { display: block; }
+  .gt-tune { --gt-around: 22.6rem; }
+  .gt-tune[data-hidden] { --gt-around: 16.6rem; }
+  .gt-tune .gt-head h1[tabindex] { scroll-margin-block-start: calc(var(--gt-over) + 5.2rem); }
+}
+/* With room for both, the curve stands beside the control, with the music under it. The width matches guided-graph.tsx. */
+@media (min-width: 52rem) {
+  .gt-tune:not([data-hidden]) { --gt-around: 18.6rem; --gt-side: 27rem; max-width: 72rem; }
+  .gt-tune:not([data-hidden]) .gt-stage { grid-template-columns: minmax(0, 1fr) minmax(0, var(--gt-side)); grid-template-rows: auto 1fr; gap: var(--yy-space-4) var(--yy-space-6); }
+  .gt-tune:not([data-hidden]) .gt-work { grid-column: 2; grid-row: 1 / span 2; }
+  .gt-tune:not([data-hidden]) .gt-song { align-content: start; }
+  .gt-tune .eqp-plot { height: clamp(15rem, var(--gt-room) - 24rem, 24rem); }
+}
+@media (min-width: 72rem) {
+  .gt-tune:not([data-hidden]) { --gt-side: 31rem; }
+  .gt-tune:not([data-hidden]) .gt-stage { column-gap: var(--yy-space-8); }
+  .gt-tune:not([data-hidden]) .gt-work > :not(.gt-pad) { max-width: 29rem; }
 }
 
 .gt:has(.gt-jukebox) { max-width: 65rem; grid-template-columns: minmax(0,1fr); }
@@ -198,4 +177,10 @@
   .gt-steps { font-size: .81rem; justify-content: space-between; }
   .gt-steps li { gap: 3px; }
   .gt-steps span { height: 20px; width: 20px; }
+}
+
+/* A phone set to very large text: the choices stack instead of running off the page. */
+@media (max-width: 17rem) {
+  .gt .yy-segmented { grid-auto-flow: row; border-radius: 1.4rem; }
+  .gt-looks .yy-segmented { width: 100%; }
 }

@@ -24,7 +24,7 @@ type Props = { value: TuningBaseline; onChange: (next: TuningBaseline) => void; 
 
 export default function TuningBaselinePicker({ value, onChange, disabled, restoreTargetId }: Props) {
   return <fieldset className="tuning-baseline" disabled={disabled}>
-    <legend>Starting sound</legend>
+    <legend>Starting Sound</legend>
     <div className="tuning-baseline-modes">
       <button type="button" aria-pressed={value.mode === "stock"} onClick={() => { if (value.mode !== "stock") onChange({ mode: "stock" }); }}><Headphones size={16} aria-hidden="true"/>No EQ</button>
       <button type="button" aria-pressed={value.mode === "target"} onClick={() => { if (value.mode !== "target") onChange({ mode: "target", measurement: null, target: null }); }}><Target size={16} aria-hidden="true"/>Match a target</button>
@@ -238,7 +238,7 @@ export function TargetSetup({ ranking, value, onChange, disabled, restoreTargetI
     </h3>;
   }
   return <div className="tuning-baseline-fields" inert={disabled}>
-    {pairedUpload ? step(1, "Headphone type", !value.measurement && !sides.left && !sides.right && !typeChosen) : <h3>Headphone measurement</h3>}
+    {pairedUpload ? step(1, "Headphone type", !value.measurement && !sides.left && !sides.right && !typeChosen) : <h3>Headphone Measurement</h3>}
     <div className="shootout-content" inert={sourceLocked("search")}>
       <HeadphonePicker tuningSearch
         stepHeading={pairedUpload && step(2, "Add a measurement", needsMeasurement && (typeChosen || !!sides.left || !!sides.right))} rows={rows} selectedId={value.measurement?.id ?? ""} headphoneType={type}

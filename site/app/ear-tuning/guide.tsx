@@ -302,7 +302,7 @@ function ClipPractice({ requestListening, onBeforePractice, stopPracticeRef, swe
   return <section ref={section} className="ear-guide-practice" aria-labelledby={title}
     data-ear-player={player} onKeyDown={playbackKeys} tabIndex={0}>
     <div className="ear-guide-practice-heading">
-      <h2 id={title}>{sweeps ? "Tone sweep trials" : "Beginner practice"}</h2>
+      <h2 id={title}>{sweeps ? "Tone Sweep Trials" : "Beginner Practice"}</h2>
       <span>Round {round + 1} of 2</span>
     </div>
     {sweeps && <PracticeSounds signal={signal} onChange={chooseSound} sweeps/>}
@@ -385,7 +385,7 @@ export default function EarTuningGuide({ requestListening, onBeforePractice, sto
         <ClipPractice {...listening} stopPracticeRef={intermediate} onBeforePractice={() => preparePlayback(intermediate)} sweeps/>
       </details>
       <AdvancedPractice {...listening} onOpenRanked={onOpenRanked} stopPracticeRef={advanced} onBeforePractice={() => preparePlayback(advanced)}/>
-      <h2 className="ear-guide-method">Find a change on your headphones</h2>
+      <h2 className="ear-guide-method">Find a Change on Your Headphones</h2>
       <ol className="ear-guide-steps">
         <li><strong>Locate it.</strong> Start quietly. Use a slow sweep through one region, then stop near a spot that stands out or drops away. Try a few pitches on either side. Same-level tones can sound louder or quieter at different pitches, so listen for local changes you can find again. <a href="https://pubmed.ncbi.nlm.nih.gov/15376658/">Research on equal loudness</a></li>
         <li><strong>Check that region.</strong> Switch to pink noise and use <em>Isolate frequencies at the playhead</em>. Compare nearby positions at the same listening level. Reseat your headphones and repeat. If the spot moves or disappears, skip it for now.</li>

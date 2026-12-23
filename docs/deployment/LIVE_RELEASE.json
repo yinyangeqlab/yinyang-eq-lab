@@ -1,6 +1,6 @@
 {
-  "baselineCommit": "7e872f39d560379c4ccd0e98c474e511a3541e30",
-  "cpuLimitMs": 5000,
+  "baselineCommit": "ed36fc44135d3201d0666a9f808e1ab8036d74f2",
+  "cpuLimitMs": 2500,
   "documentationFiles": [
     {
       "path": "docs/releases/update275-publication.json",
@@ -15,20 +15,20 @@
       "sha256": "f5bad268f049158768a11a7d53f8037803d37189f28105d0220b1371859b07a6"
     }
   ],
-  "evidence": "docs/releases/update281-verification.json",
+  "evidence": "docs/releases/update282-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "review/combined-media280",
+    "branch": "perf/research281",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "ed36fc44135d3201d0666a9f808e1ab8036d74f2",
+    "implementationCommit": "9525eee40255706e3a74204c8a0428837c0eb9e8",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update281-publication.json",
+    "publicationEvidence": "docs/releases/update282-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publicationTag": "update281",
-    "publishedSourceCommit": "ed36fc44135d3201d0666a9f808e1ab8036d74f2",
+    "publicationTag": "update282",
+    "publishedSourceCommit": "9525eee40255706e3a74204c8a0428837c0eb9e8",
     "pushed": true,
-    "releaseTag": "update281",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update281",
+    "releaseTag": "update282",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update282",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -58,42 +58,31 @@
     "dailyWorkflowActive": true,
     "hostedValidationPassed": true,
     "hostedValidationPending": false,
-    "latestDataSnapshotUnchanged": false,
+    "latestDataSnapshotUnchanged": true,
     "latestHostedRunMode": "validate-only",
     "matchingCurrentReleaseBaseline": true,
-    "matchingMediaDataSnapshot": true,
-    "newDataExport": true,
+    "metadataOnlyHandoverVerified": true,
+    "metadataValidationPassed": true,
+    "newDataExport": false,
     "nextScheduledRunMayRefuseBaselineMismatch": false,
-    "previousSchemaUpdate": 279,
-    "releaseMetadataHandover": {
-      "dataExportPerformed": true,
-      "evidence": "docs/releases/update281-recovery-verification.json",
-      "fullReconstructionVerified": true,
-      "hostedValidationPassed": true,
-      "independentDownloadDecryptionVerified": true,
-      "matchingPreparedSourceCommit": "ed36fc44135d3201d0666a9f808e1ab8036d74f2",
-      "newDataSnapshots": 1,
-      "registered": true,
-      "update": 281
-    },
+    "previousSchemaUpdate": 281,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 281,
-    "sourceBaselineVerifiedAt": "2026-12-22T02:26:38Z",
+    "sourceBaselineUpdate": 282,
+    "sourceBaselineVerifiedAt": "2026-12-22T04:42:50Z",
     "sourceOnlyHandoverPending": false,
-    "update281MediaRecovery": {
-      "databaseExport": true,
-      "evidence": "docs/releases/update281-recovery-verification.json",
-      "exportedBeforeDeployment": true,
-      "metadataOnly": false,
-      "preDeploymentBackupCreatedAt": "2026-12-22T00:17:55.518648+00:00",
+    "update282SourceOnlyHandover": {
+      "databaseExport": false,
+      "evidence": "docs/releases/update282-recovery-verification.json",
+      "metadataOnly": true,
+      "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "Load credited PEQdB Studio measurements directly in Quick AutoEQ and Compare EQs. Search measurements together and select L + R where available. The music library now includes compact cover artwork, artist credits and a revised listening selection.",
+  "scope": "Research rankings reuse calculations across matching filters. Scores, ties and uncertainty ranges follow the same rules. The site now uses a lower CPU limit per request.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "review/combined-media280",
-  "sourceCommit": "ed36fc44135d3201d0666a9f808e1ab8036d74f2",
-  "update": 281,
-  "verifiedAt": "2026-12-22T00:24:24.730047Z",
+  "sourceBranch": "perf/research281",
+  "sourceCommit": "9525eee40255706e3a74204c8a0428837c0eb9e8",
+  "update": 282,
+  "verifiedAt": "2026-12-22T03:51:31.787219Z",
   "version": "0.2.0-beta.1"
 }

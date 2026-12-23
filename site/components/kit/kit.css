@@ -68,6 +68,8 @@ a.yy-button { text-decoration: none; }
   content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
   background: var(--yy-text-dim); transition: transform var(--yy-fast) var(--yy-ease), background var(--yy-fast) var(--yy-ease);
 }
+/* The switch is drawn 28px tall; a press lands within 44px. */
+.yy-switch::before { content: ""; position: absolute; inset: -9px -1px; }
 .yy-switch[aria-checked="true"] { background: var(--yy-accent); border-color: transparent; }
 .yy-switch[aria-checked="true"]::after { transform: translateX(18px); background: var(--yy-accent-ink); }
 .yy-switch:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -92,8 +94,10 @@ a.yy-button { text-decoration: none; }
   background: var(--yy-glass-strong) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23a8afbd' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M1 1.5 6 6.5l5-5'/%3E%3C/svg%3E") no-repeat right 0.9rem center;
   font: 500 var(--yy-text-md) / 1 var(--yy-font); appearance: none; cursor: pointer; color-scheme: inherit;
 }
-.yy-select option, .yy-select optgroup { background: var(--yy-menu); color: var(--yy-text); }
-.yy-select option:disabled { color: var(--yy-text-faint); }
+/* Doubled so the older site-wide select colors never outrank the theme. */
+.yy-select.yy-select { background-color: var(--yy-glass-strong); color: var(--yy-text); color-scheme: inherit; }
+.yy-select.yy-select :is(option, optgroup) { background-color: var(--yy-menu); color: var(--yy-text); }
+.yy-select.yy-select option:disabled { color: var(--yy-text-faint); }
 .yy-select:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* Tile: the Sound A and Sound B pads */
@@ -122,6 +126,8 @@ a.yy-button { text-decoration: none; }
   border: 1px solid var(--yy-line); border-radius: var(--yy-radius-lg) var(--yy-radius-lg) 0 0; overflow: auto;
   background: var(--yy-menu); color: var(--yy-text); font-family: var(--yy-font); box-shadow: var(--yy-shadow);
 }
+.yy-sheet[data-wide] { --sheet-pad: var(--yy-space-6); width: min(100%, 62rem); max-height: min(94dvh, 58rem); padding: var(--sheet-pad); }
+@media (max-width: 639px) { .yy-sheet[data-wide] { --sheet-pad: var(--yy-space-4); max-width: 100%; } }
 .yy-sheet::backdrop { background: rgb(0 0 0 / 0.55); backdrop-filter: blur(4px); }
 .yy-sheet:not([open]) { display: none; }
 .yy-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--yy-space-4); margin-bottom: var(--yy-space-2); }

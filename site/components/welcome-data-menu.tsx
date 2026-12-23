@@ -1,31 +1,32 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { Contrast, Database, Keyboard, Laptop, Megaphone, Moon, Settings, ShieldCheck, Sun } from "lucide-react";
+import { Contrast, Database, Keyboard, Laptop, Megaphone, Monitor, Moon, Settings, ShieldCheck, Sun } from "lucide-react";
 import { displayPreferencesSnapshot, parseDisplayPreferences, subscribeDisplayPreferences, writeDisplayPreferences } from "@/lib/display-preferences";
 import { buildLabel } from "@/lib/release-info";
 import { markUpdateSeen, startUpdateNotice, subscribeUpdateNotice, updateIsNew } from "@/lib/update-notice";
 import "./welcome-data-menu.css";
 
 // The update242 settings button, grouped, with the coloured icon tiles of the earlier data menu.
-// One Sync entry: linking another browser (/sync) is a step inside Sync & devices.
+// One Sync entry: linking another browser (/sync) is a step inside Sync & Devices.
 const groups = [
   { heading: "Sync", links: [
-    { href: "/account-sync", label: "Sync & devices", Icon: Laptop, color: "mint" },
+    { href: "/account-sync", label: "Sync & Devices", Icon: Laptop, color: "mint" },
   ] },
-  { heading: "Your data", links: [
-    { href: "/my-data", label: "My data", Icon: Database, color: "violet" },
-    { href: "/privacy", label: "Privacy notice", Icon: ShieldCheck, color: "green" },
+  { heading: "Your Data", links: [
+    { href: "/my-data", label: "My Data", Icon: Database, color: "violet" },
+    { href: "/privacy", label: "Privacy Notice", Icon: ShieldCheck, color: "green" },
   ] },
   { heading: "Help", links: [
-    { href: "/version", label: "What\u2019s new", Icon: Megaphone, color: "mint" },
-    { href: "/shortcuts", label: "Help & hotkeys", Icon: Keyboard, color: "amber" },
+    { href: "/version", label: "What\u2019s New", Icon: Megaphone, color: "mint" },
+    { href: "/shortcuts", label: "Help & Hotkeys", Icon: Keyboard, color: "amber" },
   ] },
 ] as const;
 
 const themes = [
-  { value: "dark", label: "Dark", Icon: Moon },
   { value: "light", label: "Light", Icon: Sun },
+  { value: "dark", label: "Dark", Icon: Moon },
+  { value: "system", label: "System", Icon: Monitor },
   { value: "mono", label: "Mono", Icon: Contrast },
 ] as const;
 
@@ -77,7 +78,7 @@ export default function SiteDataMenu({ pathname }: { pathname: string }) {
         </fieldset>
         {/* The system's reduced-motion setting always applies, whatever is chosen here. */}
         <label className="site-motion-option"><input type="checkbox" checked={preferences.motion === "reduced"}
-          onChange={event => writeDisplayPreferences({ motion: event.target.checked ? "reduced" : "auto" })} />Pause motion</label>
+          onChange={event => writeDisplayPreferences({ motion: event.target.checked ? "reduced" : "auto" })} />Pause Motion</label>
       </section>
       {groups.map(({ heading, links }) => <section key={heading} aria-label={heading}>
         <p className="site-settings-group" aria-hidden="true">{heading}</p>

@@ -164,7 +164,7 @@ export default function AccountSyncManager({ admin = false }: { admin?: boolean 
       <button type="button" disabled={busy || loading} onClick={() => void load()}>{loading ? 'Loading…' : 'Reload saved copies'}</button>
       {error && <p role="alert">{error}</p>}
       {feedback && <p role="status">{feedback}</p>}
-      {data?.enabled === false ? <p>{data.devicePaused ? 'Resume this browser to inspect saved copies.' : 'Turn on account sync in Data choices to inspect saved copies.'}</p> : data && <>
+      {data?.enabled === false ? <p>{data.devicePaused ? 'Resume this browser to inspect saved copies.' : 'Turn on account sync in Data Choices to inspect saved copies.'}</p> : data && <>
         {!data.initialized && <p>Your account is waiting for its first sync.</p>}
         {data.initialized && !sections.length && <p>There’s no saved data to compare yet.</p>}
         {sections.map(key => {
@@ -173,12 +173,12 @@ export default function AccountSyncManager({ admin = false }: { admin?: boolean 
           return <details key={key} className="sync-saved-section">
             <summary>{name}{differs && <small className="sync-difference">Copies differ</small>}</summary>
             {differs ? <div className="sync-copies">
-              <div><h3>Account copy</h3><SavedCopy value={data.values[key]} />
+              <div><h3>Account Copy</h3><SavedCopy value={data.values[key]} />
                 <button disabled={busy || loading} onClick={() => void resolveSection(key, true)}>
                   {data.values[key] === undefined ? 'Remove this browser-only section' : 'Keep account copy'}
                 </button>
               </div>
-              <div><h3>This browser’s copy</h3><SavedCopy value={local[key]} />
+              <div><h3>This Browser’s Copy</h3><SavedCopy value={local[key]} />
                 <button disabled={busy || loading} onClick={() => void resolveSection(key, false)}>
                   {data.values[key] === undefined ? 'Add this browser’s copy to account' :
                     local[key] === undefined ? 'Remove account section' : 'Keep browser copy'}
@@ -189,7 +189,7 @@ export default function AccountSyncManager({ admin = false }: { admin?: boolean 
         })}
         <details className="sync-activity-history">
           <summary>Private activity history</summary>
-          <p>Activity is recorded while monitoring is enabled in Data choices.</p>
+          <p>Activity is recorded while monitoring is enabled in Data Choices.</p>
           {data.activity?.length ? <ul>{data.activity.map(row =>
             <li key={row.id}><time dateTime={new Date(row.created_at).toISOString()}>{new Date(row.created_at).toLocaleString()}</time> {row.route} {row.event_type}</li>,
           )}</ul> : <p>No activity recorded.</p>}

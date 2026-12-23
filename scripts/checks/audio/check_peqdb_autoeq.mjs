@@ -113,7 +113,7 @@ for (const fixture of fixtures) {
   // Saved AutoEQ and personalized EQs are compared with a PEQdB fit of their own headphones and target.
   const measurement = { id: 'm', name: 'Synthetic', device: 'Synthetic', type: 'oe', rig: 'Synthetic', points: raw };
   const rows = [measurement]; globalThis.localStorage = { getItem: () => JSON.stringify(rows) };
-  const saved = { id: 'eq', name: 'Mine', source: 'Guided personal EQ', filters: Array.from({ length: 12 }, () => ({ hz: 100, gain: 1, q: 1 })), preamp: -3, measurementId: 'm', headphone: 'Synthetic', target: { name: 'Mine', points: target } };
+  const saved = { id: 'eq', name: 'Mine', source: 'Guided Personal EQ', filters: Array.from({ length: 12 }, () => ({ hz: 100, gain: 1, q: 1 })), preamp: -3, measurementId: 'm', headphone: 'Synthetic', target: { name: 'Mine', points: target } };
   for (const bands of fitters.PEQDB_COMPARISON_BANDS) {
     const fitted = await fitPeqdbForSavedEq(saved, 'peqdb-standard', bands, async request => (await run(request)).results);
     assert.equal(fitted.filters.length, bands); assert.deepEqual(fitted.fitter, { method: 'peqdb-standard', bands });

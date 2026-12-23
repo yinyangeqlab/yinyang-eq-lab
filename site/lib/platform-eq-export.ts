@@ -677,7 +677,7 @@ export function buildQuickQudelixExport({ preferred, ranked, match, target, manu
   let matchIssue: string | undefined;
   const rate = fitSampleRate(preferred);
   const canRankPair = model === "5k-plus" && match && match.channelMatchMode !== "custom" && !!target?.length;
-  if (match && !limits.channelBands) matchIssue = "Set the Channel Match limit above zero in Advanced tuning to export it.";
+  if (match && !limits.channelBands) matchIssue = "Set the Channel Match limit above zero in Advanced Tuning to export it.";
   if (match && limits.channelBands && !canRankPair && match.channelMatchMode === "custom") {
     try {
       preset = channelMatchIirPreset(match, qudelixChannelBudget(model, limits.channelBands), "recommended", true, rate);

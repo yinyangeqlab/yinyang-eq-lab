@@ -16,8 +16,8 @@ const tools = {
 
 export default function YouPage() {
   return <main className="yy-you">
-    <h1>My collection</h1>
-    <nav className="you-collection" aria-label="My collection">
+    <h1>My Collection</h1>
+    <nav className="you-collection" aria-label="My Collection">
       {PERSONAL_AREA_TABS.map(({section,label}) => {
         const [Icon, hint] = tools[section];
         return <a key={section} href={`/shootout?tab=${section}`}>
@@ -27,16 +27,16 @@ export default function YouPage() {
       })}
     </nav>
     <div className="you-controls">
-      <section><h2><Cloud/>Sync &amp; devices</h2>
+      <section><h2><Cloud/>Sync &amp; Devices</h2>
         <a href="/account-sync">Manage devices and backups</a>
         <a href="/sync">Link a browser</a>
         <a href="/sync-recovery">Recovery code</a>
       </section>
       <section><h2><ShieldCheck/>Privacy</h2>
         <Surface flat><SharingRow/></Surface>
-        <nav><a href="/my-data">My data</a><a href="/participation?review=1">Data choices</a><a href="/privacy">Privacy notice</a></nav>
+        <nav><a href="/my-data">My Data</a><a href="/participation?review=1">Data Choices</a><a href="/privacy">Privacy Notice</a></nav>
       </section>
     </div>
-    <nav aria-label="Help"><a href="/shortcuts">Help &amp; hotkeys</a><a href="/version">About this version</a></nav>
+    <nav aria-label="Help"><a href="/shortcuts">Help &amp; Hotkeys</a><a href="/version">About This Version</a></nav>
   </main>;
 }

@@ -10,7 +10,7 @@
 .companion-approval .approval-actions {display:flex;gap:.5rem;flex-wrap:wrap;margin:1.4rem 0}
 .companion-approval button,.companion-approval summary {cursor:pointer;font:inherit;min-height:48px}
 .companion-approval button {padding:var(--yy-space-2) var(--yy-space-4);border:1px solid var(--yy-line);border-radius:var(--yy-radius-pill);background:var(--yy-glass-strong);color:var(--yy-text);font-weight:600}
-.companion-approval .approval-primary {background:var(--yy-accent);color:var(--yy-accent-ink);border-color:transparent}
+.companion-approval .approval-primary {background:var(--yy-main, var(--yy-accent)) border-box;color:var(--yy-main-ink, var(--yy-accent-ink));border-color:transparent}
 .companion-approval button:disabled {opacity:.55}
 .companion-approval :focus-visible {outline:none;box-shadow:var(--yy-focus)}
 .companion-approval footer,.companion-approval details {border-top:1px solid var(--yy-line);margin-top:1.6rem;padding-top:1rem}

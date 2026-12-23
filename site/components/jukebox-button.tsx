@@ -24,6 +24,11 @@ export function JukeboxIcon() {
   </svg>;
 }
 
+/** The Jukebox in the page or a sheet, without a button to open it. Its code loads only when it is shown. */
+export function JukeboxPicker(props: JukeboxProps) {
+  return <Suspense fallback={<p className="jb-opening" role="status">Opening Jukebox…</p>}><Player {...props}/></Suspense>;
+}
+
 export default function JukeboxButton({disabled, compact, ...props}: JukeboxProps & {disabled?: boolean; compact?: boolean}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open,setOpen] = useState(false);

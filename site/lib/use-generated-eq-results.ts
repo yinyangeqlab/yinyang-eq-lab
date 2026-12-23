@@ -125,7 +125,7 @@ export function readEqSampleRate(): EqSampleRate {
   return DEFAULT_EQ_SAMPLE_RATE;
 }
 
-/** The rate new EQ files are fitted for. One choice covers Quick AutoEQ, Advanced tuning and shootout results. */
+/** The rate new EQ files are fitted for. One choice covers Quick AutoEQ, Advanced Tuning and shootout results. */
 export function useEqSampleRate() {
   const [sampleRate, setSampleRate] = useState<EqSampleRate>(DEFAULT_EQ_SAMPLE_RATE);
   useEffect(() => {

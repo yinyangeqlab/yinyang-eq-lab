@@ -81,7 +81,7 @@ export function TesterInvites() {
     return row.code_expires_at > now ? "Unused invitation" : "Expired invitation";
   }
   return <section className="tester-invites">
-    <h2>Invite system</h2>
+    <h2>Invite System</h2>
     <button type="button" role="switch" aria-checked={enabled === true} disabled={busy || enabled === null} onClick={() => void toggle()}>Invite system: {enabled === null ? "Loading…" : enabled ? "On" : "Off"}</button>
     <p>{enabled === null ? "Loading access setting…" : enabled ? "Invitation codes are required. Existing invitations and their expiry periods apply." : "Anyone can enter. Invitation links, references and code redemption are hidden. Enabling restores the existing invitation process; existing expiry dates are preserved."}</p>
     {error && <p role="alert">{error}</p>}

@@ -176,7 +176,7 @@ export default function HeadphonePicker({ rows, selectedId, headphoneType, onTyp
       </div>}
       {removing && <dialog ref={removeDialog} className="measurement-remove-dialog" aria-labelledby={`${resultsId}-remove-title`} aria-describedby={`${resultsId}-remove-text`} onClose={() => setRemoving(null)}>
         <h2 id={`${resultsId}-remove-title`}>Remove {removing.name}?</h2>
-        <p id={`${resultsId}-remove-text`}>This is permanent. The saved measurement is removed from this browser and cannot be restored. With Account Sync on, it is also removed from your synced copy.{removing.researchContributionId ? " The copy you contributed to research is not affected; manage it in My data." : ""}</p>
+        <p id={`${resultsId}-remove-text`}>This is permanent. The saved measurement is removed from this browser and cannot be restored. With Account Sync on, it is also removed from your synced copy.{removing.researchContributionId ? " The copy you contributed to research is not affected; manage it in My Data." : ""}</p>
         <div className="measurement-remove-actions">
           <button type="button" autoFocus onClick={() => removeDialog.current?.close?.()}>Cancel</button>
           <button type="button" data-danger="" onClick={confirmRemove}>Remove permanently</button>

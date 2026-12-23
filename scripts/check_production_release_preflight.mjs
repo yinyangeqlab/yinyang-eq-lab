@@ -365,6 +365,8 @@ esac
       matchingCurrentReleaseBaseline: false, sourceOnlyHandoverPending: false, nextScheduledRunMayRefuseBaselineMismatch: true,
     },
   };
+  // Releases before update282 ran with the 5000 ms CPU limit.
+  update197.cpuLimitMs = 5000;
   delete update197.deploymentRefresh;
   delete update197.gitSource.publishedSourceCommit;
   const migration = '0046_companion_library.sql';
@@ -378,7 +380,7 @@ esac
   const update197Receipt = {
     ...deploymentRecord, update: 197, sourceCommit: update197Source,
     deploymentVerification: {
-      ...deploymentRecord.deploymentVerification, update: 197, at: deployedAt, revision: update197Source, migrations: [migration],
+      ...deploymentRecord.deploymentVerification, update: 197, at: deployedAt, revision: update197Source, cpuMs: 5000, migrations: [migration],
     },
     candidateVerification: { ...deploymentRecord.candidateVerification, sourceRevision: update197Source },
   };

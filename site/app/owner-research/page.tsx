@@ -64,7 +64,7 @@ function ExportCurvePreview({ curve }: { curve: string }) {
   const low = Math.min(...points.map(point => point[1])), high = Math.max(...points.map(point => point[1]));
   const height = Math.max(1, high - low);
   const path = points.map(([hz, db]) => `${(Math.log(Math.max(20, hz) / 20) / Math.log(1000) * 150).toFixed(1)},${(46 - (db - low) / height * 40).toFixed(1)}`).join(" ");
-  return <svg className="owner-export-curve" viewBox="0 0 150 52" role="img" aria-label={`Exported curve from ${low.toFixed(1)} to ${high.toFixed(1)} dB`}><line x1="0" y1="26" x2="150" y2="26" stroke="#33575b"/><polyline points={path} fill="none" stroke="#68e8d8" strokeWidth="2" vectorEffect="non-scaling-stroke"/></svg>;
+  return <svg className="owner-export-curve" viewBox="0 0 150 52" role="img" aria-label={`Exported curve from ${low.toFixed(1)} to ${high.toFixed(1)} dB`}><line x1="0" y1="26" x2="150" y2="26" stroke="#4a4a50"/><polyline points={path} fill="none" stroke="#f0cc7d" strokeWidth="2" vectorEffect="non-scaling-stroke"/></svg>;
 }
 
 export default function OwnerResearch() {
@@ -197,7 +197,7 @@ export default function OwnerResearch() {
       </div>
       <div id="submission-review">{rawData && <AdminReview data={rawData} reload={load} targetLabel={target} />}</div>
       <section id="research-records" aria-label="Listening research">
-        <h2>Listening research</h2>
+        <h2>Listening Research</h2>
         <p>Song and mode apply to the next four tables. Each table has its own keyword filters.</p>
         <div className="owner-filters">
           <label>Song<select value={song} onChange={event => setSong(event.target.value)}>
@@ -211,7 +211,7 @@ export default function OwnerResearch() {
             <option value="open">Open comparison</option>
           </select></label>
         </div>
-        <h3>Raw preference results</h3>
+        <h3>Raw Preference Results</h3>
         <p>{filteredVotes.length} recorded blind votes · {filteredOpen.length} private open choices. Win percentage excludes ties. Every recorded choice counts equally here, including repeated choices. Official rankings use qualifying blind comparisons and account for opponents, repeat choices, vote weights and uncertainty.</p>
         <AdminTable label="Raw preference results" rows={standings} rowKey={byId} columns={[
           { key: "target", label: "Target", value: row => target(row.id), search: byId },
@@ -222,7 +222,7 @@ export default function OwnerResearch() {
             render: row => row.wins + row.losses ? `${Math.round(100 * row.wins / (row.wins + row.losses))}%` : "—",
             search: row => row.wins + row.losses ? `${Math.round(100 * row.wins / (row.wins + row.losses))}%` : null },
         ]} />
-        <h3>Comparisons and descriptions</h3>
+        <h3>Comparisons and Descriptions</h3>
         <AdminTable label="Comparisons and descriptions" rows={grouped} rowKey={byId} initialSort={latestFirst} columns={[
           adminDate("Submitted", (row: { createdAt?: number | null }) => row.createdAt), ...identityColumns<Feedback>(), ...songColumns,
           { key: "mode", label: "Mode", value: row => row.testMode },
@@ -233,7 +233,7 @@ export default function OwnerResearch() {
             render: row => <><strong>{target(row.targetBId)}</strong><br />{descriptions(row.b) || "—"}</> },
           { key: "comparison", label: "Comparison ID", value: row => row.comparisonId, render: row => <code className="admin-id">{row.comparisonId}</code> },
         ]} />
-        <h3>Recorded choices</h3>
+        <h3>Recorded Choices</h3>
         <AdminTable label="Recorded choices" rows={choices} rowKey={row => row.key} initialSort={latestFirst} columns={[
           adminDate("Submitted", (row: { createdAt?: number | null }) => row.createdAt), ...identityColumns<Vote | OpenChoice>(), ...songColumns,
           { key: "mode", label: "Mode", value: row => row.testMode },
@@ -242,7 +242,7 @@ export default function OwnerResearch() {
           { key: "feedback", label: "Earlier vote feedback", value: row => row.description },
           recordColumn,
         ]} />
-        <h3>Completed listening runs</h3>
+        <h3>Completed Listening Runs</h3>
         <p>Headphone used shows the name, device and rig saved with the trial. Trials from before names were saved show a name only when the listener also contributed that measurement; otherwise just the measurement’s browser ID and rig, or nothing if none was selected.</p>
         <AdminTable label="Completed listening runs" rows={runs} rowKey={byId} initialSort={latestFirst} columns={[
           adminDate<ListeningRun>("Completed", row => row.createdAt), ...identityColumns<ListeningRun>(), ...songColumns,
@@ -261,16 +261,16 @@ export default function OwnerResearch() {
       </section>
       <section id="music-records">
         <h2>Music</h2>
-        <h3>Music library votes</h3>
-        <AdminTable label="Music library votes" rows={[...data.musicVotes].sort((a,b) => b.updatedAt - a.updatedAt || a.userId.localeCompare(b.userId) || a.trackUrl.localeCompare(b.trackUrl))}
+        <h3>Music Library Votes</h3>
+        <AdminTable label="Music Library votes" rows={[...data.musicVotes].sort((a,b) => b.updatedAt - a.updatedAt || a.userId.localeCompare(b.userId) || a.trackUrl.localeCompare(b.trackUrl))}
           rowKey={row => JSON.stringify([row.userId, row.trackUrl])} initialSort={latestFirst} columns={[
             adminDate<MusicVote>("Updated", row => row.updatedAt), ...identityColumns<MusicVote>(row => row.userName),
             { key: "song", label: "Song", value: row => musicByUrl.get(row.trackUrl)?.title ?? row.trackUrl, search: row => row.trackUrl },
             { key: "artist", label: "Artist", value: row => musicByUrl.get(row.trackUrl)?.artist },
             { key: "choice", label: "Choice", value: row => row.choice === "keep" ? "Upvote" : "Downvote" },
           ]} />
-        <h3>Song suggestions</h3>
-        <AdminTable label="Song suggestions" rows={[...data.songSuggestions].sort(newest)} rowKey={byId} initialSort={latestFirst} columns={[
+        <h3>Song Suggestions</h3>
+        <AdminTable label="Song Suggestions" rows={[...data.songSuggestions].sort(newest)} rowKey={byId} initialSort={latestFirst} columns={[
           adminDate("Submitted", (row: { createdAt?: number | null }) => row.createdAt), ...identityColumns<SongSuggestion>(),
           { key: "title", label: "Song", value: row => row.title },
           { key: "artist", label: "Artist", value: row => row.artist },
@@ -279,7 +279,7 @@ export default function OwnerResearch() {
         ]} />
       </section>
       <section id="target-submissions">
-        <h2>Target submissions</h2>
+        <h2>Target Submissions</h2>
         <p>Targets shared through the upload page. Private uploads stay in the participant’s browser.</p>
         <AdminTable label="Target submissions" rows={data.targets.filter(row => row.status).sort(newest)} rowKey={byId} initialSort={latestFirst} columns={[
           adminDate("Submitted", (row: { createdAt?: number | null }) => row.createdAt), ...identityColumns<Target>(),
@@ -292,8 +292,8 @@ export default function OwnerResearch() {
       </section>
       <TargetRemovalPanel />
       <section>
-        <h2>Measurements and exports</h2>
-        <h3>Contributed raw measurements</h3>
+        <h2>Measurements and Exports</h2>
+        <h3>Contributed Raw Measurements</h3>
         <AdminTable label="Contributed raw measurements" rows={data.researchMeasurements.map(row => ({ ...row, originals: measurementFiles(row.files) })).sort(newest)}
           rowKey={byId} initialSort={latestFirst} columns={[
             adminDate("Submitted", (row: { createdAt?: number | null }) => row.createdAt), ...identityColumns<ResearchMeasurement>(),
@@ -310,7 +310,7 @@ export default function OwnerResearch() {
                 <small>{file.points} points · SHA-256 {file.sha256.slice(0, 12)}…</small>
               </div>) }, recordColumn,
           ]} />
-        <h3>Exported preference curves and EQ files</h3>
+        <h3>Exported Preference Curves and EQ Files</h3>
         <AdminTable label="Exported preference curves and EQ files" rows={[...data.preferenceExports].sort(newest)} rowKey={byId} initialSort={latestFirst} columns={[
           adminDate<PreferenceExport>("Downloaded", row => row.createdAt), ...identityColumns<PreferenceExport>(),
           { key: "target", label: "Target", value: row => row.targetName },
@@ -354,12 +354,12 @@ export default function OwnerResearch() {
       <GuidedSessionsAdmin />
       <ActivityMonitoringPanel />
       {data.shootoutFailuresQueryUrl && <section aria-labelledby="shootout-diagnostics">
-        <h2 id="shootout-diagnostics">Shootout diagnostics</h2>
+        <h2 id="shootout-diagnostics">Shootout Diagnostics</h2>
         <p><a href={data.shootoutFailuresQueryUrl} target="_blank" rel="noreferrer">View submission failures in Cloudflare (opens in a new tab)</a></p>
       </section>}
       <ServiceStatusPanel />
       <section id="admin-tools" aria-label="More admin tools">
-        <h2>More tools</h2>
+        <h2>More Tools</h2>
         <AdminBrowserOwnershipProof />
         <AdminLegacyReview />
         <details className="admin-tool-group"><summary>Ranked listening challenge participants</summary><EarPracticeLeaderboard owner /></details>

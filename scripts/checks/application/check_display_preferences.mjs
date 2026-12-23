@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 
 // Minimal browser globals: storage, events and the root element the shell marks for reduced motion.
 const store = new Map();
@@ -15,10 +16,17 @@ globalThis.window = {
   dispatchEvent: event => { for (const fn of listeners.get(event.type) || []) fn(event); return true; },
 };
 globalThis.document = { documentElement: { dataset: {} } };
+// The browser's own light or dark setting.
+let systemLight = false;
+const systemListeners = new Set();
+globalThis.matchMedia = query => {
+  assert.equal(query, '(prefers-color-scheme: light)');
+  return { get matches() { return systemLight; }, addEventListener: (_, fn) => systemListeners.add(fn), removeEventListener: (_, fn) => systemListeners.delete(fn) };
+};
 
 const prefs = await import('../../../site/lib/display-preferences.ts');
 const KEY = 'yinyang-display-preferences';
-const defaults = { motion: 'auto', welcomeFlights: false, singleKeyShortcuts: true, shortcutScope: 'everywhere', siteTheme: 'dark' };
+const defaults = { motion: 'auto', welcomeFlights: false, singleKeyShortcuts: true, shortcutScope: 'everywhere', siteTheme: 'system' };
 
 assert.deepEqual(prefs.readDisplayPreferences(), defaults, 'motion and shortcuts start on; flying artwork starts off');
 store.set(KEY, '{not json');
@@ -58,19 +66,49 @@ storageBroken = false;
 
 const legacy = prefs.parseDisplayPreferences(JSON.stringify({ theme: 'light', motion: 'reduced', shortcutScope: 'player' }));
 assert.deepEqual(legacy, { ...defaults, motion: 'reduced', shortcutScope: 'player' }, 'light choices saved under the retired key are ignored while motion and shortcuts are retained');
-assert.equal('siteTheme' in document.documentElement.dataset, false, 'the dark default leaves the root element unmarked');
+assert.equal('siteTheme' in document.documentElement.dataset, false, 'a dark browser leaves the root element unmarked');
 prefs.writeDisplayPreferences({ siteTheme: 'light' });
 assert.equal(document.documentElement.dataset.siteTheme, 'light', 'choosing the light theme marks the root element');
 assert.equal(prefs.readDisplayPreferences().siteTheme, 'light', 'the light theme is a saved choice');
 prefs.writeDisplayPreferences({ siteTheme: 'dark' });
 assert.equal('siteTheme' in document.documentElement.dataset, false, 'choosing dark removes the root marker');
-const init = readFileSync(new URL('../../../public/theme-init.js', import.meta.url), 'utf8');
-assert.ok(init.includes("'yinyang-display-preferences'".replaceAll("'", '"')) && init.includes('.siteTheme;') && init.includes('theme === "light" || theme === "mono"'), 'the early theme script reads the same saved choice');
+assert.equal(prefs.readDisplayPreferences().siteTheme, 'dark', 'dark is a saved choice too');
 prefs.writeDisplayPreferences({ siteTheme: 'mono' });
 assert.equal(document.documentElement.dataset.siteTheme, 'mono', 'choosing black and white marks the root element');
 assert.equal(prefs.readDisplayPreferences().siteTheme, 'mono', 'black and white is a saved choice');
 prefs.writeDisplayPreferences({ siteTheme: 'dark' });
 assert.equal('siteTheme' in document.documentElement.dataset, false, 'returning to dark removes the root marker');
+
+// Until a theme is chosen the site follows the browser. The early script and the page agree in every case.
+const init = readFileSync(new URL('../../../public/theme-init.js', import.meta.url), 'utf8');
+const pairing = readFileSync(new URL('../../../site/lib/browser-pairing.mjs', import.meta.url), 'utf8').match(/<script nonce="\$\{nonce\}">(let t;.*?)<\/script>/)[1];
+const shown = () => document.documentElement.dataset.siteTheme ?? 'dark';
+for (const [saved, light, expected] of [
+  [undefined, false, 'dark'], [undefined, true, 'light'], ['system', true, 'light'], ['system', false, 'dark'], ['sepia', true, 'light'],
+  ['dark', true, 'dark'], ['light', false, 'light'], ['mono', true, 'mono'], ['mono', false, 'mono'],
+]) {
+  systemLight = light; store.set(KEY, JSON.stringify(saved ? { siteTheme: saved } : { motion: 'auto' }));
+  document.documentElement.dataset = {}; prefs.applyThemePreference(prefs.readDisplayPreferences().siteTheme);
+  assert.equal(shown(), expected, `saved ${saved}, browser ${light ? 'light' : 'dark'}`);
+  for (const [name, code] of [['early theme script', init], ['browser linking page', pairing]]) {
+    document.documentElement.dataset = {}; vm.runInNewContext(code, { document, localStorage, matchMedia, JSON });
+    assert.equal(shown(), expected, `${name}: saved ${saved}, browser ${light ? 'light' : 'dark'}`);
+  }
+}
+systemLight = true; storageBroken = true; document.documentElement.dataset = {};
+vm.runInNewContext(init, { document, localStorage, matchMedia, JSON });
+assert.equal(shown(), 'light', 'the browser setting still applies when storage is blocked');
+storageBroken = false;
+store.delete(KEY); prefs.writeDisplayPreferences({ motion: 'reduced' });
+assert.equal(prefs.readDisplayPreferences().siteTheme, 'system', 'changing another setting does not pick a theme');
+let switched = 0;
+const stopSystem = prefs.watchSystemTheme(() => switched++);
+for (const fn of systemListeners) fn();
+stopSystem();
+assert.equal(switched, 1); assert.equal(systemListeners.size, 0, 'the page follows the browser while it is open');
+const shell = readFileSync(new URL('../../../site/components/app-shell.tsx', import.meta.url), 'utf8');
+assert.match(shell, /watchSystemTheme\(\(\) => apply\(\)\)/, 'the site shell follows the browser');
+systemLight = false; prefs.writeDisplayPreferences({ siteTheme: 'dark', motion: 'auto' });
 
 // Display preferences are per-browser: they must not enter account Sync.
 const { ACCOUNT_SYNC_KEYS } = await import('../../../site/lib/account-sync.mjs');

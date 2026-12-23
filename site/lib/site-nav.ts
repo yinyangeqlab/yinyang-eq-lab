@@ -7,41 +7,43 @@ export type SiteTabId = "listen" | "tune" | "library" | "android" | "you";
 export type SiteNavItem = { label: string; href: string; hint?: string };
 export type SiteTab = { id: SiteTabId; label: string; href: string; items: readonly SiteNavItem[] };
 
-/** The three listening tests: one switch on the Listen screen. */
+/** The Listen screen's one switch: three listening tests, then Compare EQs, which has its own private page. */
 export const LISTEN_MODES = [
   { id: "personal", label: "Personal", hint: "Rank sounds for your own ears" },
   { id: "blind", label: "Blind", hint: "Names hidden; votes count" },
   { id: "open", label: "Open", hint: "Names shown; pick any two" },
+  { id: "compare", label: "A/B EQs", hint: "Any two EQ presets, blind or named" },
 ] as const;
 export type ListenMode = typeof LISTEN_MODES[number]["id"];
-export const listenHref = (mode: ListenMode) => `/listen?mode=${mode}`;
+/** The modes the /listen page runs itself. */
+export type ListenTest = Exclude<ListenMode, "compare">;
+export const listenHref = (mode: ListenMode) => mode === "compare" ? BLIND_EQ_COMPARE_PATH : `/listen?mode=${mode}`;
 /** The test a /listen address asks for. Personal is the default, as it was on the old chooser page. */
-export function listenModeFor(value: string | null | undefined): ListenMode {
+export function listenModeFor(value: string | null | undefined): ListenTest {
   return value === "blind" || value === "bring" ? "blind" : value === "open" ? "open" : "personal";
 }
 
 export const SITE_TABS: readonly SiteTab[] = [
-  { id: "listen", label: "Listen", href: "/listen", items: [] },
-  { id: "tune", label: "Tune", href: "/preference-tuning/quick", items: [
+  { id: "listen", label: "Compare", href: "/listen", items: [] },
+  { id: "tune", label: "EQ", href: "/preference-tuning/quick", items: [
     { label: "Quick AutoEQ", href: "/preference-tuning/quick" },
-    { label: "Guided personal EQ", href: "/preference-tuning/guided" },
-    { label: "Advanced tuning", href: "/preference-tuning" },
-    { label: "Compare EQs", href: BLIND_EQ_COMPARE_PATH },
+    { label: "Guided Personal EQ", href: "/preference-tuning/guided" },
+    { label: "Advanced Tuning", href: "/preference-tuning" },
   ] },
   { id: "library", label: "Library", href: "/music-library", items: [
-    { label: "Music library", href: "/music-library" },
+    { label: "Music Library", href: "/music-library" },
     { label: "Leaderboards", href: "/shootout?tab=rankings" },
-    { label: "Targets & credits", href: "/curve-credits" },
-    { label: "Community preferences", href: "/community-preferences" },
-    { label: "Glossary & guides", href: "/glossary" },
+    { label: "Targets & Credits", href: "/curve-credits" },
+    { label: "Community Preferences", href: "/community-preferences" },
+    { label: "Glossary & Guides", href: "/glossary" },
     { label: "Wallpapers", href: "/wallpapers" },
   ] },
   { id: "android", label: "Android", href: "/android", items: [] },
   { id: "you", label: "You", href: "/you", items: [
     { label: "Overview", href: "/you" },
     ...PERSONAL_AREA_TABS.map(({ section, label }) => ({ label, href: `/shootout?tab=${section}` })),
-    { label: "Sync & devices", href: "/account-sync" },
-    { label: "My data", href: "/my-data" },
+    { label: "Sync & Devices", href: "/account-sync" },
+    { label: "My Data", href: "/my-data" },
   ] },
 ];
 
@@ -53,7 +55,7 @@ export function siteTabFor(path: string, search = ""): SiteTabId | null {
     if (tab === "rankings" || tab === "music") return "library";
     return tab && tab !== "shootout" ? "you" : "listen";
   }
-  if (path === "/listen" || path.startsWith("/shootout/")) return "listen";
+  if (path === "/listen" || path === BLIND_EQ_COMPARE_PATH || path.startsWith("/shootout/")) return "listen";
   if (path === "/android") return "android";
   if (path === "/you") return "you";
   const owner = SITE_TABS.find(tab => tab.items.some(item => { const base = item.href.split(/[?#]/)[0]; return base !== "/shootout" && (path === base || path.startsWith(base + "/")); }));

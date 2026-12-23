@@ -28,7 +28,7 @@ export default async function AndroidPage({ searchParams }: { searchParams: Andr
           <p className="phone-eq-credits">The audio engine is adapted from <a href="https://github.com/nanbeimerco/Quve/releases/tag/v1.0.2">Quve by nanbeimerco</a>. <a href={repository + "/tree/" + releaseTag + "/android-playback"}>Phone EQ source and license</a></p>
         </div>
         <div className="phone-eq-setup">
-          <h3>Set up Shizuku</h3>
+          <h3>Set Up Shizuku</h3>
           <ol>
             <li>Install Shizuku from <a href="https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api">Google Play</a> or <a href="https://github.com/RikkaApps/Shizuku/releases">GitHub</a>.</li>
             <li>Start Shizuku using wireless debugging. <a href="https://shizuku.rikka.app/guide/setup/">Shizuku setup guide</a></li>
@@ -36,7 +36,7 @@ export default async function AndroidPage({ searchParams }: { searchParams: Andr
           </ol>
         </div>
         <div className="phone-eq-screens">
-          <h3>Phone EQ 0.4.4 preview</h3>
+          <h3>Phone EQ 0.4.4 Preview</h3>
           <div className="phone-eq-shots">
             {[
               { src: "/android/screens/phone-eq/home.webp", name: "Home", alt: "Phone EQ Home with Create EQ, preset import, and Shizuku setup" },
@@ -63,7 +63,7 @@ export default async function AndroidPage({ searchParams }: { searchParams: Andr
             <img src="/android/companion.svg" width="44" height="44" alt=""/>
             YinYangEQ Qudelix 5K Companion
           </p>
-          <h1 id="companion-title">Build and manage EQs on Android.</h1>
+          <h1 id="companion-title">Build and Manage EQs on Android.</h1>
           <p className="companion-intro">Import, edit and export parametric EQ files. Create an EQ offline from your headphone or IEM measurements, then save it with your left and right Channel Match as a paired preset.</p>
           <p className="companion-plus-pitch">On the <strong>5K Plus</strong>, use <strong>up to 30 Main EQ bands</strong> or split the available slots between Main EQ and separate left and right correction.</p>
           <div className="companion-install" id="install">
@@ -103,7 +103,7 @@ export default async function AndroidPage({ searchParams }: { searchParams: Andr
       <TrailerPlayer/>
 
       <section className="companion-allocation" aria-labelledby="allocation-title">
-        <h2 id="allocation-title">How the 5K Plus shares its bands</h2>
+        <h2 id="allocation-title">How the 5K Plus Shares Its Bands</h2>
         <table className="companion-band-table">
           <caption className="sr-only">Example allocations on the 5K Plus. Each ear processes up to 30 bands.</caption>
           <thead><tr><th scope="col">Main EQ</th><th scope="col">Left match</th><th scope="col">Right match</th><th scope="col">Total settings</th></tr></thead>
@@ -120,7 +120,7 @@ export default async function AndroidPage({ searchParams }: { searchParams: Andr
 
       <section className="companion-support" aria-labelledby="supported-title">
         <div>
-          <h2 id="supported-title">Where the models differ</h2>
+          <h2 id="supported-title">Where the Models Differ</h2>
           <p>YinYang EQ Lab develops this independent companion. Device photos by Qudelix.</p>
           <a className="companion-guide-link" href={repository + "/blob/main/FEATURES.md"}>Read the feature guide</a>
           <ShareCompanion/>

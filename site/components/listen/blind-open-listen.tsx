@@ -10,7 +10,6 @@ import ConsentSheet from "@/components/consent-sheet";
 import EqRunExports from "@/components/eq-run-exports";
 import FeedbackPanel from "@/components/feedback-panel";
 import HeadphonePicker from "@/components/headphone-picker";
-import { BLIND_EQ_COMPARE_PATH } from "@/lib/blind-eq";
 import { navigateFresh } from "@/lib/browser-navigation";
 import { TargetCurveDownloads } from "@/components/target-curve-downloads";
 import { useBlindOpenSession } from "@/components/use-blind-open-session";
@@ -27,6 +26,7 @@ export default function BlindOpenListen() {
   const root = useRef<HTMLElement>(null);
   const [headphonesOpen, setHeadphonesOpen] = useState(false);
   const [afterOpen, setAfterOpen] = useState(false);
+  const [dynamicsSlot, setDynamicsSlot] = useState<HTMLElement | null>(null);
   const open = testMode === "open";
   const allowed = sharedAdmin || submissionsEnabled && voteDataAccepted === true;
 
@@ -62,25 +62,32 @@ export default function BlindOpenListen() {
     <Button weight="quiet" aria-haspopup="dialog" onClick={() => setHeadphonesOpen(true)}><Headphones size={16} aria-hidden="true"/><span>{selectedMeasurement?.name ?? "Choose headphones"}</span></Button>
   </>;
 
-  const options = <>
-    <Row label="Headphones" hint={selectedMeasurement ? selectedMeasurement.type === "ie" ? "In-ear" : "Over-ear" : undefined}><Button onClick={() => setHeadphonesOpen(true)}>{selectedMeasurement?.name ?? "Choose"}</Button></Row>
-    <Row label="Loudness" hint={open ? loudnessTarget === "off" ? "Songs may differ a lot in level" : undefined : levelMatchPassage ? "Each side matched after EQ" : "Fixed for blind tests"}>
+  /** In Blind this ends the session being counted, so ask first once it holds votes. */
+  function switchPassageRule(required: boolean) {
+    if (!open && sessionTrials.length && !sessionFinished && !window.confirm("This starts a new session. Your votes so far stay saved. Continue?")) return;
+    changePassageRequirement(required);
+  }
+
+  const settings = !allowed || starting ? null : <>
+    <Row label="Loudness" hint={open ? loudnessTarget === "off" ? "Songs may differ a lot in level" : "Every song plays at this level" : levelMatchPassage ? "Fixed. Each side is matched after EQ" : "Fixed, so every blind vote compares fairly"}>
       {open ? <Select aria-label="Track loudness target" value={loudnessTarget} onChange={event => setLoudnessTarget(event.target.value as typeof loudnessTarget)}>
         <option value="-14">−14 LUFS</option><option value="-16">−16 LUFS</option><option value="-18">−18 LUFS</option><option value="off">Off</option>
       </Select> : <span>−16 LUFS</span>}
     </Row>
-    {open && selectedMeasurement && <Row label="Channel balance">
+    {open && selectedMeasurement && <Row label="Channel Balance" hint="Evens out your headphone’s two sides">
       <Select aria-label="Open comparison channel balance" value={selectedMeasurement.channelMatchMode === "custom" ? "custom" : "auto"} onChange={event => updateMeasurement({ ...selectedMeasurement, channelMatchMode: event.target.value as "auto" | "custom" })}>
         <option value="auto">Auto</option><option value="custom" disabled={!selectedMeasurement.channelMatchPreset}>My preset</option>
       </Select>
     </Row>}
-    <Row label="Same passage on both" hint={passageRequired ? "Five seconds each before you choose" : open ? "Off: choose any time" : "Off: Rapid, counts as Free Listening"}>
-      <Switch label="Require the same passage on both sides" checked={passageRequired} disabled={busy} onChange={changePassageRequirement}/>
+    <Row label="Same Passage on Both" hint={<>{passageRequired ? "Hear five seconds of each before you choose." : open ? "Off: choose any time." : "Off: choose any time. Votes count as Free Listening."}{!open && " Changing this starts a new session."}</>}>
+      <Switch label="Require the same passage on both sides" checked={passageRequired} disabled={busy} onChange={switchPassageRule}/>
     </Row>
-    {named && <Row label="Show curves"><Switch label="Show target curves" checked={showCurves} onChange={toggleCurves}/></Row>}
-    <Row label="Before you listen" hint="Volume and other EQ"><Button onClick={() => { musicPanelRef.current?.stop(); pendingSoundAction.current = null; setDontShowSoundPrompt(false); setSoundPrompt(true); }}>Open</Button></Row>
-    <Row label="Data choices"><Button onClick={() => setReviewVoteData(true)}>Review</Button></Row>
+    {named && <Row label="Show Curves" hint="Draws each target on its sound"><Switch label="Show target curves" checked={showCurves} onChange={toggleCurves}/></Row>}
+    {open && <div className="yy-settings-slot" ref={setDynamicsSlot}/>}
+    <Row label="Data Choices" hint={testMode === "blind" ? "What your votes are used for" : researchSharing ? "Song details are shared" : "Song details are not shared"}><Button onClick={() => setReviewVoteData(true)}>Review</Button></Row>
   </>;
+
+  const options = <Row label="Before You Listen" hint="Check your volume and turn off other EQ"><Button onClick={() => { musicPanelRef.current?.stop(); pendingSoundAction.current = null; setDontShowSoundPrompt(false); setSoundPrompt(true); }}>Show</Button></Row>;
 
   const destination = sharedAdmin ? "Private test: choices stay in this browser."
     : open ? pair?.some(id => allTargets.find(row => row.id === id)?.status !== "approved") ? "Private-target choices stay in this browser; they are not sent for research or public rankings." : "Open choices are saved for private owner research and never affect public rankings."
@@ -93,39 +100,44 @@ export default function BlindOpenListen() {
         {openTargets.map(row => <option key={row.id} value={row.id}>{row.name}{row.status === "approved" ? "" : " · private"}</option>)}
       </Select>
     </label>)}
-    <Button wide disabled={openTargets.length < 3} onClick={randomizeAndCompare}><Shuffle size={16} aria-hidden="true"/>Shuffle both</Button>
-    {revealed && <Button wide weight="quiet" onClick={() => setAfterOpen(true)}>EQ, downloads, notes</Button>}
-    {/* Open compares targets. Saved EQs, such as a guided tuning result, are compared on the Compare EQs page. */}
-    <a className="yy-link" href={BLIND_EQ_COMPARE_PATH}>Compare saved EQs</a>
+    <div className="yy-actions">
+      <Button disabled={openTargets.length < 3} onClick={randomizeAndCompare}><Shuffle size={16} aria-hidden="true"/>Shuffle both</Button>
+      {revealed && <Button onClick={() => setAfterOpen(true)}>EQ, downloads, notes</Button>}
+    </div>
   </> : <>
-    <h2>This session</h2>
+    <h2>This Session</h2>
     <p className="yy-stat"><strong>{sessionTrials.length}</strong> {sessionTrials.length === 1 ? "vote" : "votes"}</p>
     {idleMinutes > 0 && <p className="yy-note" role="status">Pauses in {idleMinutes} min without activity</p>}
-    <Segmented label="Music for blind tests" value={visibleMode === "bring" ? "bring" : "blind"} options={[{ value: "blind", label: "Library" }, { value: "bring", label: "My music" }]} onChange={changeTestMode}/>
-    {sessionTrials.length >= 2 && !sessionFinished && <Button wide disabled={busy} onClick={finishBlindTest}>Finish and see results</Button>}
-    {revealed && <Button wide weight="quiet" onClick={() => setAfterOpen(true)}>EQ, downloads, notes</Button>}
+    {(sessionTrials.length >= 2 && !sessionFinished || revealed) && <div className="yy-actions">
+      {sessionTrials.length >= 2 && !sessionFinished && <Button disabled={busy} onClick={finishBlindTest}>Finish and see results</Button>}
+      {revealed && <Button onClick={() => setAfterOpen(true)}>EQ, downloads, notes</Button>}
+    </div>}
     <a className="yy-link" href="/shootout?tab=rankings">Community ranking</a>
   </>;
 
   return <>
-    <ListenFrame mode={open ? "open" : "blind"} summary={summary} panel={panel} rootRef={root} inert={reviewVoteData || soundPrompt}>
+    <ListenFrame mode={open ? "open" : "blind"} summary={summary} panel={panel} settings={settings} rootRef={root} inert={reviewVoteData || soundPrompt}>
       {voteDataAccepted === null ? <StageNote title="Loading…"/>
-        : !allowed ? <StageNote title={open ? "Open comparison" : "Blind test"} actions={<Button weight="primary" onClick={() => changeTestMode(testMode)}>Review and start</Button>}><p>Starting saves your comparisons, so we ask about your data once.</p></StageNote>
-        : starting ? <StageNote title={previewMode === "open" ? "Start an open comparison?" : `Start a new blind test with ${previewMode === "bring" ? "your own music" : "library music"}?`} actions={<><Button weight="primary" onClick={() => startTestMode(previewMode)}>Start</Button><Button onClick={() => setPreviewMode(null)}>Keep current test</Button></>}><p>Listening progress on the current test resets. Finished results stay saved.</p></StageNote>
-        : !open && sessionExpired ? <StageNote title="Test paused" actions={<Button weight="primary" onClick={startNewBlindTest}>Start a new test</Button>}><p>Ten minutes passed without activity.</p></StageNote>
-        : !open && sessionFinished ? <StageNote title="Your results" actions={<Button weight="primary" onClick={startNewBlindTest}>Start a new test</Button>}>
+        : !allowed ? <StageNote title={open ? "Open Comparison" : "Blind Test"} actions={<Button weight="primary" onClick={() => changeTestMode(testMode)}>Review and start</Button>}><p>Starting saves your comparisons, so we ask about your data once.</p></StageNote>
+        : starting ? <StageNote title={previewMode === "open" ? "Start an Open Comparison?" : `Start a new blind test with ${previewMode === "bring" ? "your own music" : "library music"}?`} actions={<><Button weight="primary" onClick={() => startTestMode(previewMode)}>Start</Button><Button onClick={() => setPreviewMode(null)}>Keep current test</Button></>}><p>Listening progress on the current test resets. Finished results stay saved.</p></StageNote>
+        : !open && sessionExpired ? <StageNote title="Test Paused" actions={<Button weight="primary" onClick={startNewBlindTest}>Start a new test</Button>}><p>Ten minutes passed without activity.</p></StageNote>
+        : !open && sessionFinished ? <StageNote title="Your Results" actions={<Button weight="primary" onClick={startNewBlindTest}>Start a new test</Button>}>
             <p>{sessionTrials.length} votes · {sessionSummary.length} targets{checkRate === null ? "" : ` · same-sound checks ${Math.round(checkRate * 100)}%`}</p>
             <ol className="yy-results">{sessionSummary.map(row => <li key={row.id}><strong>{row.name}</strong><span>{row.wins} of {row.n} preferred{row.ties ? ` · ${row.ties} tied` : ""}</span></li>)}</ol>
             <CommunityInvite/>
           </StageNote>
-        : !selectedMeasurement ? <StageNote title="Choose your headphones" actions={<Button weight="primary" onClick={browseMeasurements}>Find my model</Button>}><p>Each sound is fitted to your model.</p></StageNote>
-        : testPool.length < 2 ? <StageNote title="Two targets are needed" actions={<a className="yy-button" data-weight="primary" href="/shootout?tab=upload">Add a target</a>}/>
-        : !ready && <StageNote title={sourceCurves.error ? "Curves did not load" : "Getting the next pair…"}>{message && <p role="status">{message}</p>}<div className="yy-legacy"><AutoEqCurveStatus {...sourceCurves}/></div></StageNote>}
+        : !selectedMeasurement ? <StageNote title="Choose Your Headphones" actions={<Button weight="primary" onClick={browseMeasurements}>Find my model</Button>}><p>Each sound is fitted to your model.</p></StageNote>
+        : testPool.length < 2 ? <StageNote title="Two Targets Are Needed" actions={<a className="yy-button" data-weight="primary" href="/shootout?tab=upload">Add a target</a>}/>
+        : !ready && <StageNote title={sourceCurves.error ? "Curves Did Not Load" : "Getting the Next Pair…"}>{message && <p role="status">{message}</p>}<div className="yy-legacy"><AutoEqCurveStatus {...sourceCurves}/></div></StageNote>}
 
       <div className="yy-play-area" hidden={!active}>
         {pair && <SoundTiles active={listenSide} playing={musicPlaying} disabled={!sourceCurves.ready} onListen={side => void listenToSide(side)}
           tiles={[tile(0), tile(1)]}/>}
-        <ListenDeck ref={musicPanelRef} surfaces={() => root.current} options={options} comparisonNotes={<p>{destination}</p>}
+        <ListenDeck ref={musicPanelRef} surfaces={() => root.current} options={options} settingsSlot={dynamicsSlot} comparisonNotes={<p>{destination}</p>}
+          songNote={testMode === "blind" ? "Your pick plays for this pair only." : undefined}
+          musicSource={open ? undefined : close => <Row label="Music From" hint="Starts a new test">
+            <Segmented label="Music for blind tests" value={visibleMode === "bring" ? "bring" : "blind"} options={[{ value: "blind", label: "Library" }, { value: "bring", label: "My Music" }]} onChange={mode => { if (mode === visibleMode) return; close(); changeTestMode(mode); }}/>
+          </Row>}
           levelMatchPassage={levelMatchPassage} freeListening={!passageRequired} pair={sourceCurves.ready ? pair : null} testMode={testMode} loudnessTarget={open ? loudnessTarget : "-16"} targets={playbackTargets} suggestions={suggestions} measurement={selectedMeasurement} consent={researchSharing}
           onDataSettings={() => setReviewVoteData(true)} onPassagePlay={() => void listenToPassage()} comparisonComplete={revealed} onSideChange={setListenSide} onHeard={handleHeard} onPlaybackChange={onMusicPlayback} onSourceReadyChange={setMusicSourceReady} onListenShortcut={onComparisonShortcut}/>
         <Ballot locked={voteLocked && !revealed} reason={voteHold ?? (passageQualified ? undefined : "Listen to both first")} disabled={busy || revealed} selected={revealed && selectedChoice !== null ? choices[selectedChoice] : null}
@@ -141,7 +153,7 @@ export default function BlindOpenListen() {
     </Sheet>
 
     <Sheet open={afterOpen && revealed} onClose={() => setAfterOpen(false)} title="After this pair" actions={<Button weight="primary" onClick={() => setAfterOpen(false)}>Done</Button>}>
-      {pair && selectedMeasurement && <Row label="Make EQ for">
+      {pair && selectedMeasurement && <Row label="Make EQ For">
         <Select aria-label="Make EQ settings for" value={exportId} onChange={event => setExportTargetId(event.target.value)}>
           {pair.map((id, index) => <option key={`${id}-${index}`} value={id}>{allTargets.find(row => row.id === id)?.name || "Target"}</option>)}
         </Select>

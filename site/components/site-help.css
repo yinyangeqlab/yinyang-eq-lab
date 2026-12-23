@@ -4,8 +4,8 @@
   --help-edge: #46656e;
   --help-text: #edf7fa;
   --help-muted: #b3cbd3;
-  --help-accent: #91e6d8;
-  --help-button-text: #092824;
+  --help-accent: #eecf8f;
+  --help-button-text: #27211a;
   padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
   color: var(--help-text);
   font: inherit;
@@ -14,10 +14,10 @@
 :root[data-site-theme="light"] .site-help {
   --help-surface: #fcffff;
   --help-input: #f0f8f7;
-  --help-edge: #78948f;
+  --help-edge: #978c76;
   --help-text: #173239;
   --help-muted: #425f66;
-  --help-accent: #14655c;
+  --help-accent: #71511e;
   --help-button-text: #fff;
 }
 
@@ -213,4 +213,4 @@
 .site-help-confirm h2 { margin: 0 0 8px; font-size: 18px; }
 .site-help-confirm p { margin: 0 0 14px; }
 
-[data-site-help-highlight] { outline: 3px solid #54cfba !important; outline-offset: 3px; box-shadow: 0 0 0 5px #10473fb3 !important; }
+[data-site-help-highlight] { outline: 3px solid #d9b15b !important; outline-offset: 3px; box-shadow: 0 0 0 5px #503815b3 !important; }

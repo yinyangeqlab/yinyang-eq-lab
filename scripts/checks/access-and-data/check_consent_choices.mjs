@@ -7,7 +7,7 @@ let index=0;const state=[];
 const saves=[];
 const props={syncEnabled:false,onSyncChange:value=>{props.syncEnabled=value;},savedActivityMonitoring:false,loadFailed:false,nickname:'',sharedAdmin:false,loading:false,submit:false,shareMusic:false,activityMonitoring:false,personalResearch:false,community:false,busy:false,error:'',returning:false,changed:true,onNicknameChange:value=>{props.nickname=value;},onClose:()=>{},onSubmitChange:value=>{props.submit=value;},onMusicChange:value=>{props.shareMusic=value;},onActivityMonitoringChange:value=>{props.activityMonitoring=value;},onPersonalResearchChange:value=>{props.personalResearch=value;},onCommunityChange:value=>{props.community=value;},onSave:preset=>{saves.push(preset);}};
 const jsx=(type,props)=>({type,props:props||{}});
-const deps={'react':{useEffect:()=>{},useRef:()=>({current:null}),useState:initial=>{const i=index++;return[state[i]??initial,value=>{state[i]=value;}];}},'react/jsx-runtime':{jsx,jsxs:jsx,Fragment:Symbol.for('fragment')},'lucide-react':{X:()=>null},'@/lib/listener-nickname':nickname,'@/lib/account-sync-notice.mjs':{ACCOUNT_SYNC_NOTICE:'Synthetic sync notice'},'@/lib/personal-sharing-notice':{PERSONAL_SHARING_NOTICE:'Synthetic combined notice'},'./comparison-data-settings.css':{}};
+const deps={'react':{useEffect:()=>{},useRef:()=>({current:null}),useState:initial=>{const i=index++;return[state[i]??initial,value=>{state[i]=value;}];}},'react/jsx-runtime':{jsx,jsxs:jsx,Fragment:Symbol.for('fragment')},'lucide-react':{X:()=>null},'@/lib/listener-nickname':nickname,'@/lib/account-sync-notice.mjs':{ACCOUNT_SYNC_NOTICE:'Synthetic sync notice'},'@/lib/personal-sharing-notice':{PERSONAL_SHARING_NOTICE:'Synthetic combined notice'},'@/lib/guided-research-notice':{GUIDED_RESEARCH_NOTICE:'Synthetic Guided notice'},'./comparison-data-settings.css':{}};
 const context={exports:{},require:name=>{assert.ok(name in deps,name);return deps[name];}};
 vm.runInNewContext(ts.transpileModule(readFileSync('site/components/comparison-data-settings.tsx','utf8'),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,context);
 const render=()=>{index=0;return context.exports.default(props);};
@@ -19,7 +19,7 @@ Object.assign(props,{submit:true,activityMonitoring:true,personalResearch:true,c
 let root=render();
 const field=(root,label)=>nodes(root).find(({node})=>node.type==='input'&&node.props['aria-label']===label)?.node;
 assert.equal(nodes(root).find(({node})=>node.props.className==='agreement-summary').node.props.children.length,3);
-for(const label of ['Live activity monitoring','Song details','Personal test results','Private sync']){
+for(const label of ['Live Activity Monitoring','Song Details','Personal Test Results','Private Sync']){
  assert.ok(field(root,label).props.checked);
  assert.ok(nodes(root).some(({node,ancestors})=>node===field(root,label)&&!ancestors.some(a=>a.type==='details')));
 }
@@ -27,10 +27,10 @@ const footer=nodes(root).find(({node})=>node.props.className==='agreement-footer
 assert.ok(footer && !footer.ancestors.some(node=>node.props.className==='agreement-copy'));
 assert.deepEqual(nodes(footer.node).filter(({node})=>node.type==='button').map(({node})=>text(node)),['Not now','Agree to all']);
 const custom='Agree to selected only';
-field(root,'Live activity monitoring').props.onChange({target:{checked:false}});
+field(root,'Live Activity Monitoring').props.onChange({target:{checked:false}});
 root=render();assert.equal(button(root,custom).props.disabled,false);button(root,custom).props.onClick();
 assert.deepEqual(saves,[undefined],'An explicit No never applies the all preset');
-field(root,'Live activity monitoring').props.onChange({target:{checked:true}});
+field(root,'Live Activity Monitoring').props.onChange({target:{checked:true}});
 assert.ok(button(render(),'Agree to all'));
 props.returning=true;root=render();
 field(root,'Participation').props.onChange({target:{checked:false}});

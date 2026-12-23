@@ -4,7 +4,7 @@ Update117 is deployed and verified with one matching encrypted off-device recove
 
 # Jason J. Chevallier music import — October 23, 2026
 
-Prepared locally from fetched scrubbed GitHub main `b22885f` (live update116). Existing workspace drafts and historical releases are preserved. The release is prepared on an isolated lab branch; deployment and recovery receipts record actual completion. No production database mutation or schema change is part of this import.
+Prepared from public main `b22885f` (update116) on a separate branch. Deployment and recovery receipts record actual completion. No production database mutation or schema change is part of this import.
 
 ## Corrected source selection
 

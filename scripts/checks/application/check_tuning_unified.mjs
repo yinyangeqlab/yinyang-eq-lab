@@ -256,7 +256,7 @@ const libraryChanges=[],libraryStore=new Map([['target-lab-measurements',JSON.st
 const linkedLibrary=mount('site/components/library-eq-panel.tsx',{props:{onChange:eq=>libraryChanges.push(eq)},globals:{localStorage:{getItem:key=>libraryStore.get(key)??null,setItem:(key,value)=>libraryStore.set(key,value)},fetch:async()=>({ok:true,json:async()=>[]})}});
 const librarySetup=()=>linkedLibrary.find(n=>n.type==='@/components/sound-setup');
 linkedLibrary.render();linkedLibrary.find(n=>n.type==='@/components/headphone-picker').props.onSelect(measurementB.id);linkedLibrary.render();librarySetup().props.onMode('saved');linkedLibrary.render();librarySetup().props.onPreset('saved');linkedLibrary.render();linkedLibrary.find(n=>n.props?.['aria-label']==='Enable EQ').props.onChange({target:{checked:true}});linkedLibrary.render();
-check(libraryChanges.at(-1).measurementId===measurementA.id && JSON.stringify(libraryChanges.at(-1).filters)===JSON.stringify(linkedStored.filters),'Music library uses the selected EQ’s saved headphone and exact stored filters');
+check(libraryChanges.at(-1).measurementId===measurementA.id && JSON.stringify(libraryChanges.at(-1).filters)===JSON.stringify(linkedStored.filters),'Music Library uses the selected EQ’s saved headphone and exact stored filters');
 libraryStore.set('target-lab-measurements',JSON.stringify([measurementB]));linkedLibrary.events.get('storage').forEach(fn=>fn());linkedLibrary.render();linkedLibrary.render();
 check(libraryChanges.at(-1).measurementId===measurementA.id && JSON.stringify(libraryChanges.at(-1).filters)===JSON.stringify(linkedStored.filters),'Missing linked headphone does not replace or refit Library playback');linkedLibrary.unmount();
 
@@ -281,7 +281,7 @@ check(toneCurve().mode==='tone' && toneRanges().length===0 && tones.find(n=>type
 check(tones.find(n=>n.props?.className==='pt-strip-seek').props.hidden,'The idle player leaves out the unavailable seek row');
 check(!collect(tones.tree,n=>n.props?.['data-tab']==='save').length,'Save has no duplicate tab');
 setEditorView('export');
-check(collect(tones.find(n=>n.props?.id==='tuning-export'),n=>n.props?.id==='tuning-saved').length===1,'Stock mode keeps exact saves in Save & export');
+check(collect(tones.find(n=>n.props?.id==='tuning-export'),n=>n.props?.id==='tuning-saved').length===1,'Stock mode keeps exact saves in Save & Export');
 tones.find(n=>n.props?.['data-tab']==='graph').props.onClick();tones.render();
 setEditorView('wheel');
 setEditorView('sliders');
@@ -397,7 +397,7 @@ const pickerSelects=index=>curatedPickers().length===1 && curatedPickers().every
 const dynamicsButtons=()=>collect(player.tree,n=>n.type==='button'&&/dynamics|dynamic range/i.test(n.props?.['aria-label']||''));
 const resetDynamics=()=>dynamicsButtons().find(n=>n.props['aria-label']==='Reset track dynamics');
 player.render();player.find(n=>n.props?.['data-tab']==='music').props.onClick();player.render();curatedPickers()[0].props.onSelect(0);await flushPlayer();
-check(trackLabel().startsWith('First fixture · Synthetic artist · Music library') && controlsAudio.src==='/first-fixture.wav' && pickerSelects(0),'Selecting a recording updates the current-song display, dropdown and single audio source together');
+check(trackLabel().startsWith('First fixture · Synthetic artist · Music Library') && controlsAudio.src==='/first-fixture.wav' && pickerSelects(0),'Selecting a recording updates the current-song display, dropdown and single audio source together');
 player.find(n=>n.type==='audio').props.onLoadedMetadata();player.render();playControl().props.onClick();await flushPlayer();
 check(!controlsAudio.paused && playControl().props['aria-label']==='Pause music','The media play event accepts the prepared Tuning audio and keeps playing');
 check(!playerWave().dynamicRangeDisabled && !resetDynamics(),'Ready playback has no dynamics reset when the original dynamics are unchanged');
@@ -417,7 +417,7 @@ check(collect(player.tree,n=>n.type==='@/components/track-waveform').length===1,
 const another=player.button('Random song');
 check(collect(player.tree,n=>n.type==='button'&&n.props.onClick===another.props.onClick).length===1,'There is exactly one random library-song action');
 another.props.onClick();await flushPlayer();
-check(controlsAudio.src==='/second-fixture.wav' && trackLabel().startsWith('Second fixture · Synthetic artist · Music library') && playControl().props['aria-label']==='Pause music' && pickerSelects(1),'Random song updates the player, current-song display and dropdown without repeating the selected track');
+check(controlsAudio.src==='/second-fixture.wav' && trackLabel().startsWith('Second fixture · Synthetic artist · Music Library') && playControl().props['aria-label']==='Pause music' && pickerSelects(1),'Random song updates the player, current-song display and dropdown without repeating the selected track');
 const localFixture=Object.assign(new Blob(['synthetic audio'],{type:'audio/wav'}),{name:'local-fixture.wav'});
 player.find(n=>n.type==='input'&&n.props.type==='file'&&!n.props.multiple&&n.props.accept.startsWith('audio/')).props.onChange({target:{files:[localFixture]}});await flushPlayer();
 check(pickerSelects(-1) && controlsAudio.src.startsWith('blob:') && trackLabel().startsWith('local-fixture.wav · File on your device'),'Loading a local file clears the library selection and identifies the local audio source');
@@ -443,17 +443,42 @@ searchInput().props.onFocus();songSearch.render();searchOptions()[0].props.onCli
 check(picked.at(-1)===0 && !searchInput().props['aria-expanded'],'Pointer selection uses the same track selection path');
 songSearch.unmount();
 
-// The new shared music list retains matching, numeric title order, and original callback indices.
-const sharedPicked=[];
-const musicList=mount('site/components/music-list.tsx',{props:{rows:[{title:'Song 10',artist:'Björk',url:'ten'},{title:'Song 2',artist:'Björk',url:'two'},{title:'Other',artist:'Fixture',own:true}],onSelect:i=>sharedPicked.push(i)},imports:{'@/components/kit':{Select:'fixture-select'}}});
-musicList.render();
-musicList.find(n=>n.props?.['aria-label']==='Search songs or artists').props.onChange({target:{value:'bjork'}});musicList.render();
-const musicRows=()=>collect(musicList.tree,n=>n.type==='li'&&n.props['data-letter']);
-check(musicRows().length===2,'Shared music search keeps accented artist matches');
-musicList.find(n=>n.type==='fixture-select').props.onChange({target:{value:'title'}});musicList.render();
-musicRows()[0].props.children.props.onClick();
-check(sharedPicked.at(-1)===1,'Numeric title ordering preserves the original library index');
-musicList.unmount();
+// The Jukebox is every page's song list: accent-insensitive search, numeric title order, letter jumps and the picked row itself.
+const sharedPicked=[],ownRow=(title,artist)=>({title,artist,file:{name:`${title}.wav`,size:1,lastModified:1}});
+const jukebox=mount('site/components/jukebox.tsx',{props:{filesOnly:true,compact:true,files:[ownRow('Song 10','Björk'),ownRow('Song 2','Björk'),ownRow('Other','Fixture'),ownRow('7 Days','Fixture')],onPick:row=>sharedPicked.push(row.title)},imports:{'@/lib/music-catalog':{listeningPool:[]}},globals:{CSS:{escape:value=>value},fetch:async()=>({ok:false}),localStorage:{getItem:()=>null,setItem(){}}}});
+jukebox.render();
+const jukeboxRows=()=>collect(jukebox.tree,n=>n.props?.['data-jb-song']!==undefined);
+const letterButton=name=>jukebox.find(n=>n.props?.['data-jump']===name);
+const jukeboxStage=()=>jukebox.find(n=>n.props?.className==='jb-stage');
+// A 200 px list of 100 px rows. The harness refills refs on every render, so this one keeps the stage below.
+const stage={dataset:{view:'Flow'},scrollTop:0,getBoundingClientRect:()=>({top:100,bottom:300}),
+  querySelectorAll:()=>jukeboxRows().map((n,index)=>({dataset:{jbSong:n.props['data-jb-song']},getBoundingClientRect:()=>({top:100+index*100-stage.scrollTop,bottom:200+index*100-stage.scrollTop})})),
+  querySelector:query=>stage.querySelectorAll().find(row=>query===`[data-jb-song="${row.dataset.jbSong}"]`)??null};
+Object.defineProperty(jukeboxStage().props.ref,'current',{get:()=>stage,set(){}});
+// Each view draws a fresh list, which starts at the top.
+const showAs=view=>{jukebox.find(n=>n.props?.['aria-label']===view).props.onClick();stage.dataset.view=view;stage.scrollTop=0;jukebox.render();};
+const scrollJukebox=top=>{stage.scrollTop=top;jukeboxStage().props.onScroll({target:stage,currentTarget:stage});jukebox.render();};
+const markedLetter=()=>collect(jukebox.tree,n=>n.props?.['data-jump']!==undefined&&n.props['aria-current']).map(n=>n.props['data-jump']).join('');
+showAs('Text only');
+check(jukeboxRows().map(n=>n.props['data-letter']).join('')==='OSS#','Jukebox files songs by letter, with numbers last');
+check(!letterButton('S').props.disabled&&letterButton('B').props.disabled&&!!letterButton('#'),'The letter strip offers only the letters in the list');
+letterButton('S').props.onClick();jukebox.render();
+check(markedLetter()==='S'&&stage.scrollTop===94,'A letter press scrolls the list to its first song and marks the letter');
+jukeboxStage().props.onScroll({target:stage,currentTarget:stage});jukebox.render();
+check(markedLetter()==='S','The scroll a letter press makes leaves its letter marked');
+scrollJukebox(0);
+check(markedLetter()==='O','Scrolling the list by hand moves the marked letter');
+scrollJukebox(194);
+check(markedLetter()==='S','The marked letter follows the first song in sight');
+showAs('Large covers');
+check(markedLetter()==='S'&&stage.scrollTop===194,'Another view opens at the song the listener was on');
+showAs('Text only');letterButton('S').props.onClick();jukebox.render();
+jukebox.find(n=>n.props?.['aria-label']==='Search Jukebox').props.onChange({target:{value:'bjork'}});jukebox.render();
+check(jukeboxRows().length===2,'Jukebox search keeps accented artist matches');
+jukeboxRows()[0].props.onClick();jukebox.render();
+jukebox.find(n=>n.props?.className==='jb-use').props.onClick();
+check(sharedPicked.at(-1)==='Song 2','Numeric title ordering hands back the chosen song');
+jukebox.unmount();
 
 // A browser can tune stock headphones from a clean start and carry the exact chain through save/download.
 const personalStore = new Map(), downloads = [];

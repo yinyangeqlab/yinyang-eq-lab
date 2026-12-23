@@ -27,7 +27,7 @@ export function ListenerName() {
       window.removeEventListener("yinyang-data-changed",refresh);
     };
   },[]);
-  return name ? <a className="yy-listener-name" href="/my-data#data-choices" title="Edit name in My data"><UserRound size={16}/><span>{name}</span></a> : null;
+  return name ? <a className="yy-listener-name" href="/my-data#data-choices" title="Edit name in My Data"><UserRound size={16}/><span>{name}</span></a> : null;
 }
 
 export function PublicNameEditor({initial}:{initial:string}) {

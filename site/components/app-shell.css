@@ -1,6 +1,6 @@
 /*
-  The site shell: Home and five sections. From 45em (720 px at the default text size) the sections sit in
-  the bar; below that they are bottom tabs a thumb can reach. The breakpoint is in em so that enlarged
+  The site shell: Home and five sections, always together. From 45em (720 px at the default text size) they sit
+  in the bar; below that they are bottom tabs a thumb can reach. The breakpoint is in em so that enlarged
   browser text keeps the bottom tabs until the bar has room for the larger labels. Colours and sizes come
   from kit/theme.css.
 */
@@ -24,7 +24,7 @@
 .yy-tabs a { flex: none; }
 .yy-tabs a, .yy-tabbar a { display: flex; align-items: center; justify-content: center; gap: var(--yy-space-2); color: var(--yy-text-dim); text-decoration: none; font: 600 var(--yy-text-md) / 1 var(--yy-font); }
 .yy-tabs a { min-height: var(--yy-control); padding: 0 var(--yy-space-4); border-radius: var(--yy-radius-pill); }
-/* Pointing at a section: a soft mint glow, and its icon moves once. */
+/* Pointing at a section: a soft gold glow, and its icon moves once. */
 @media (hover: hover) {
   /* Most of the light is inside the pill, so it keeps the pill's shape; the outer part fades out within the bar. */
   .yy-tabs a { --tab-glow: inset 0 0 14px color-mix(in srgb, var(--yy-accent) 26%, transparent), 0 0 10px color-mix(in srgb, var(--yy-accent) 24%, transparent); }
@@ -100,7 +100,7 @@
 @keyframes yy-sync-turn { to { transform: rotate(360deg); } }
 @media print { .yy-bar, .yy-tabbar { display: none !important; } }
 
-.yy-tabbar { grid-template-columns: repeat(5,minmax(0,1fr)); }
+.yy-tabbar { grid-template-columns: repeat(6,minmax(0,1fr)); }
 .yy-tabs a,.yy-tabbar a,.yy-subnav a {font-weight:650;color:var(--yy-text);letter-spacing:-.01em}
 .yy-tabs a {font-size:1rem;padding-inline:13px}
 .yy-subnav a {font-size:.91rem;min-height:40px;color:var(--yy-text-dim);font-weight:550}
@@ -126,15 +126,7 @@
   .yy-tabs a{font-size:.9rem;padding-inline:8px;gap:5px}
   .yy-tabs a svg{width:18px}
 }
-/* Keep Home in the top bar on phones, leaving the five bottom targets at full width. */
-@media (width < 45em) {
-  .yy-bar-row { gap: 6px; }
-  .yy-tabs { display: flex; padding: 3px; margin: 0 auto; flex-shrink: 0; }
-  .yy-tabs a:not([data-tab=home]) { display: none; }
-  .yy-tabs a { min-height: 40px; padding: 0 10px; font-size: .92rem; gap: 5px; }
-  .yy-tabs a svg { width: 18px; }
-}
-@media (width < 22em), (45em <= width < 50em) { .yy-brand span { display: none; } }
+@media (45em <= width < 50em) { .yy-brand span { display: none; } }
 @media (45em <= width < 57em){.yy-tabs a:not([data-tab=android]) svg{display:none}}
 
 /* Navigation and collection tools */
@@ -170,15 +162,33 @@
 .yy-shell .alpha-account .account-group{border:1px solid var(--yy-line);border-radius:16px;padding:clamp(12px,2vw,22px);margin-bottom:16px;background:var(--yy-glass)}
 .yy-shell .alpha-account .account-group>h2{font:650 1.23rem/1.25 var(--yy-font);color:var(--yy-text);letter-spacing:-.015em}
 .yy-shell .alpha-account :is(.sync-connect-list,.data-section-links){display:flex;flex-wrap:wrap;gap:8px}
-@media(max-width:910px){
- .yy-shell .yy-subnav{flex-wrap:wrap;gap:4px;justify-content:center;padding-inline:6px}
- .yy-shell .yy-subnav a{font-size:.82rem;padding:4px 8px;min-height:34px;gap:4px;justify-content:center;text-align:center;white-space:normal;line-height:1.15}
- .yy-shell .yy-subnav[aria-label="Library pages"] a{flex:1 1 30%}
- .yy-shell .yy-subnav[aria-label="You pages"] a{flex:1 1 22%}
+/* The section row stays on one line at every width. Narrow screens use the shorter names; a row that still does
+   not fit scrolls sideways, and a faded edge shows there is more. */
+.yy-shell .yy-subnav a { white-space: nowrap; }
+.yy-nav-short { display: none; }
+@media (max-width: 910px) {
+  .yy-shell .yy-subnav { justify-content: safe center; padding-inline: 6px; }
+  .yy-shell .yy-subnav a { gap: 5px; padding-inline: 10px; font-size: .84rem; }
 }
-@media(max-width:620px){
- .yy-shell .yy-subnav[aria-label="Tune pages"] a{flex:1 1 45%}
- .yy-shell .yy-subnav a{font-size:clamp(.72rem,3.2vw,.84rem);padding:4px 2px}
+@media (width < 45em) {
+  .yy-shell .yy-subnav { gap: 2px; padding-block: 2px; scrollbar-width: none; }
+  .yy-shell .yy-subnav a { gap: 4px; padding-inline: 7px; font-size: .875rem; }
+  .yy-nav-long { display: none; }
+  .yy-nav-short { display: inline; }
+}
+@property --nav-fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --nav-fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes yy-nav-fade {
+  0% { --nav-fade-start: 0px; --nav-fade-end: 24px; }
+  15%, 85% { --nav-fade-start: 24px; --nav-fade-end: 24px; }
+  100% { --nav-fade-start: 24px; --nav-fade-end: 0px; }
+}
+@supports (animation-timeline: scroll()) {
+  .yy-shell .yy-subnav {
+    mask-image: linear-gradient(to right, transparent, #000 var(--nav-fade-start), #000 calc(100% - var(--nav-fade-end)), transparent);
+    animation: yy-nav-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
 }
 .yy-shell .history-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
 .yy-shell .history-heading a,.yy-shell .targets-collection-bar a,.yy-shell .companion-page :is(.companion-jumps a,.companion-release-link,.companion-guide-link){display:inline-flex;align-items:center;min-height:36px;padding:6px 10px;text-decoration:none;border:1px solid var(--yy-line-strong);border-radius:10px;font:600 .9rem/1.25 var(--yy-font);color:var(--yy-text);background:var(--yy-glass)}

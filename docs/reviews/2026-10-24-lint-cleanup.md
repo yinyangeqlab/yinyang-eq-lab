@@ -2,7 +2,7 @@
 
 Status: runtime update123 remains deployed and verified under persistent admin-only maintenance; owner-approved source-only recovery registration, independent reconstruction and exact hosted validation passed.
 
-Baseline: scrubbed main `7121ee23b1dfeecfe00d9626880ba63a0df517eb`, live update122. Original canonical checkout/drafts and Claude setup files remain preserved. Owner authorized remaining lint fixes, tests and any runtime deployment under the persistent owner-only lock.
+Baseline: public main `7121ee23b1dfeecfe00d9626880ba63a0df517eb`, live update122. Original canonical checkout/drafts and Claude setup files remain preserved. Owner authorized remaining lint fixes, tests and any runtime deployment under the persistent owner-only lock.
 
 ## Findings and implementation
 

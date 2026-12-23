@@ -12,7 +12,7 @@ import './sync.css';
 export default function Page() {
   return <main className="profile-page alpha-account sync-page">
     <header className="sync-heading">
-      <h1>Sync &amp; devices</h1>
+      <h1>Sync &amp; Devices</h1>
       <nav className="collection-tools" aria-label="Sync sections"><a href="#approved-devices">Devices</a><a href="#saved-sync-data">Saved data</a><a href="#sync-connect-title">Connect</a><a href="#sync-options">Recovery</a></nav>
     </header>
     <ListeningAccountSignIn />
@@ -20,7 +20,7 @@ export default function Page() {
     <div id="approved-devices"><AccountDeviceStatus settingsPage promptCurrent /></div>
     <div id="saved-sync-data"><AccountSyncManager /></div>
     <nav className="sync-connect" aria-labelledby="sync-connect-title">
-      <h2 id="sync-connect-title">Connect a device</h2>
+      <h2 id="sync-connect-title">Connect a Device</h2>
       <div className="sync-connect-list">
         <a href="/sync">Link another browser</a>
         <a href="/companion-link">Linked phones</a>

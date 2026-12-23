@@ -2,6 +2,7 @@
 import { recordAdminTestIfNeeded, saveAdminTestRecord } from "@/lib/admin-test-store";
 
 import MeasurementFileDrop from "@/components/measurement-file-drop";
+import MeasurementRigField from "@/components/measurement-rig-field";
 import DataChoicesEditor from "@/components/data-choices-editor";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pencil, Plus, X } from "lucide-react";
@@ -137,7 +138,7 @@ export default function MeasurementManager({ rows, selectedId, editId, onAdd, on
   }
   const removeConfirmation = removing && <dialog ref={removeDialog} className="measurement-remove-dialog" aria-labelledby="measurement-remove-title" aria-describedby="measurement-remove-text" onClose={() => setRemoving(null)}>
     <h2 id="measurement-remove-title">Remove {removing.name}?</h2>
-    <p id="measurement-remove-text">This is permanent. The saved measurement and its attachments are removed from this browser and cannot be restored. With Account Sync on, it is also removed from your synced copy.{removing.researchContributionId ? " The copy you contributed to research is not affected; manage it in My data." : ""}</p>
+    <p id="measurement-remove-text">This is permanent. The saved measurement and its attachments are removed from this browser and cannot be restored. With Account Sync on, it is also removed from your synced copy.{removing.researchContributionId ? " The copy you contributed to research is not affected; manage it in My Data." : ""}</p>
     <div className="measurement-remove-actions">
       <button type="button" autoFocus onClick={() => removeDialog.current?.close?.()}>Cancel</button>
       <button type="button" data-danger="" onClick={confirmRemove}>Remove permanently</button>
@@ -158,8 +159,7 @@ export default function MeasurementManager({ rows, selectedId, editId, onAdd, on
       {editing && !embedded && <h2>{`Edit ${editing.name}`}</h2>}
       <label>Measurement name<input name="name" required maxLength={80} defaultValue={editing?.name} placeholder="My headphones · stock pads" /></label>
       <label>Headphone model<input name="device" required maxLength={120} defaultValue={editing?.device} placeholder="Manufacturer and model" /></label>
-      <label>Device type<select name="type" defaultValue={editing?.type ?? "ie"}><option value="ie">In-Ear</option><option value="oe">Over-Ear</option></select></label>
-      <label>Measurement test equipment (rig)<small>Find this in the file creator’s notes; do not guess. Examples: 711, KEMAR, 5128.</small><input name="rig" required maxLength={120} defaultValue={editing?.rig} placeholder="711, KEMAR, 5128, other…" /></label>
+      <MeasurementRigField type={editing?.type} rig={editing?.rig} />
       <details><summary>More measurement details (optional)</summary><label>Tips or pads<input name="fit" maxLength={120} defaultValue={editing?.fit} placeholder="Foam tips, stock pads, etc." /></label>
       <label>Fit, seal, vents and other notes<textarea name="notes" maxLength={500} defaultValue={editing?.notes} placeholder="Vent blocked; shallow insertion; glasses; channel…" /></label>
       <label>Source or measurer <span>optional</span><input name="source" maxLength={500} defaultValue={editing?.source} placeholder="Your measurement or a credited source URL" /></label>
@@ -189,7 +189,7 @@ export default function MeasurementManager({ rows, selectedId, editId, onAdd, on
     </div>
     {embedded ? <>
       <section id="collection-measurement-editor" hidden={!editorOpen} aria-labelledby="collection-measurement-editor-title">
-        <h3 id="collection-measurement-editor-title" ref={editorHeading} tabIndex={-1}>{editing ? `Edit ${editing.name}` : "Add a headphone measurement"}</h3>
+        <h3 id="collection-measurement-editor-title" ref={editorHeading} tabIndex={-1}>{editing ? `Edit ${editing.name}` : "Add a Headphone Measurement"}</h3>
         {intro}
         {form}
       </section>
@@ -218,7 +218,7 @@ export default function MeasurementManager({ rows, selectedId, editId, onAdd, on
       </section>
     </> : <>
       {intro}
-      <div className="private-list" id="saved-measurements"><h2>Saved measurements</h2>{rows.length ? rows.map(row => <div className="private-row" key={row.id}><span><strong>{row.name}</strong><small>{row.type === "ie" ? "In-Ear" : "Over-Ear"} · {row.device} · {row.rig}{row.fit ? ` · ${row.fit}` : ""} · {row.channelMatchMode === "custom" ? "custom match in Open comparison" : row.leftPoints && row.rightPoints ? "automatic Left/Right match" : "shared stereo EQ"}{row.researchContributionId ? " · contributed to research" : ""}</small>{isImportedMeasurement(row) && <small>Imported from {importedSource(row)}</small>}{row.notes && <small>{row.notes}</small>}</span><button type="button" onClick={() => onSelect(row.id)}>{row.id === selectedId ? "Selected" : "Use for listening"}</button><button type="button" className="measurement-icon-button" aria-label={`Edit ${row.name}`} title="Edit" onClick={() => { beginEdit(row); requestAnimationFrame(()=>formRef.current?.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"})); }}><Pencil size={17} aria-hidden="true"/></button><button type="button" className="measurement-icon-button" aria-label={`Remove ${row.name}`} title="Remove" aria-haspopup="dialog" onClick={() => setRemoving(row)}><X size={18} aria-hidden="true"/></button></div>) : <p className="footnote">No measurements saved yet.</p>}{removeConfirmation}</div>
+      <div className="private-list" id="saved-measurements"><h2>Saved Measurements</h2>{rows.length ? rows.map(row => <div className="private-row" key={row.id}><span><strong>{row.name}</strong><small>{row.type === "ie" ? "In-Ear" : "Over-Ear"} · {row.device} · {row.rig}{row.fit ? ` · ${row.fit}` : ""} · {row.channelMatchMode === "custom" ? "custom match in Open comparison" : row.leftPoints && row.rightPoints ? "automatic Left/Right match" : "shared stereo EQ"}{row.researchContributionId ? " · contributed to research" : ""}</small>{isImportedMeasurement(row) && <small>Imported from {importedSource(row)}</small>}{row.notes && <small>{row.notes}</small>}</span><button type="button" onClick={() => onSelect(row.id)}>{row.id === selectedId ? "Selected" : "Use for listening"}</button><button type="button" className="measurement-icon-button" aria-label={`Edit ${row.name}`} title="Edit" onClick={() => { beginEdit(row); requestAnimationFrame(()=>formRef.current?.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"})); }}><Pencil size={17} aria-hidden="true"/></button><button type="button" className="measurement-icon-button" aria-label={`Remove ${row.name}`} title="Remove" aria-haspopup="dialog" onClick={() => setRemoving(row)}><X size={18} aria-hidden="true"/></button></div>) : <p className="footnote">No measurements saved yet.</p>}{removeConfirmation}</div>
       <details className="measurement-editor" open={editorOpen} onToggle={event => setEditorOpen(event.currentTarget.open)}>
         <summary>{editing ? `Edit ${editing.name}` : "Add a headphone measurement"}</summary>
         {form}

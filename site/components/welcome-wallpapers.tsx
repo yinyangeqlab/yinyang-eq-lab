@@ -117,7 +117,7 @@ export function WallpaperGallery() {
 
   return <section className="welcome-wallpapers" aria-labelledby="legacy-wallpapers-title">
     <div className="welcome-section-head">
-      <h3 id="legacy-wallpapers-title">Legacy wallpaper downloads</h3>
+      <h3 id="legacy-wallpapers-title">Legacy Wallpaper Downloads</h3>
       <p className="welcome-wallpaper-usage">
         <a href={wallpaperUsagePath}>Personal use only</a>. Use in products, services, or advertising requires written permission.
       </p>

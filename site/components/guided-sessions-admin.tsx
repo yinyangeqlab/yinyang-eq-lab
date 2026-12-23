@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminTable, adminDate, identityColumns, type SubmissionIdentity } from "@/components/admin-table";
 import type { GuidedResearchRecord } from "@/lib/guided-research";
-import { REGIONS } from "@/lib/guided-tuning";
+import { PLAN, REGIONS, bandGap, type Band } from "@/lib/guided-tuning";
 import { listeningPool } from "@/lib/music-catalog";
 
 type Session = SubmissionIdentity & {
@@ -27,12 +27,50 @@ export function passageLabel(passage: GuidedResearchRecord["passage"], titles: M
     : titles.get(passage.trackKey) ?? `Library track ${passage.trackKey}`;
 }
 
+const bandName = (key: string) => REGIONS.find(region => region.key === key)?.name ?? key;
+const setting = (band: Band) => `${band.hz} Hz ${signed(band.gain)}`;
+
 export function stepsLabel(record: GuidedResearchRecord) {
+  if (record.protocol === "guided-research-2") return record.steps.map(step => `${bandName(step.band)} ${setting(step)}`).join(" · ");
   return record.steps.map(step => {
-    const name = REGIONS.find(region => region.key === step.band)?.name ?? step.band;
-    const before = step.firstPass ? ` (first pass ${step.firstPass.hz} Hz ${signed(step.firstPass.gain)})` : "";
-    return `${name} ${step.hz} Hz ${signed(step.gain)} ${step.answer === "skipped" ? "skipped" : step.answer === "kept" ? "kept" : "not judged"}${before}`;
+    const before = step.firstPass ? ` (first pass ${setting(step.firstPass)})` : "";
+    return `${bandName(step.band)} ${setting(step)} ${step.answer === "skipped" ? "skipped" : step.answer === "kept" ? "kept" : "not judged"}${before}`;
   }).join(" · ");
+}
+
+export function headphoneLabel(record: GuidedResearchRecord) {
+  if (record.protocol === "guided-research-1") return "Not asked";
+  const type = record.headphoneType === "ie" ? "In-ear" : record.headphoneType === "oe" ? "Over-ear" : "Not stated";
+  return record.headphones.kind === "catalog" ? `${record.headphones.name} · ${type}` : record.headphones.kind === "own" ? `Their own measurement · ${type}` : type;
+}
+
+/** Each confirmed setting in order: the bands that step sets, right after it. A step done again shows again. */
+export function walkLines(record: GuidedResearchRecord) {
+  if (record.protocol === "guided-research-1") return [];
+  return record.walk.map(({ step, bands }) => {
+    const now = PLAN[step];
+    if (now.kind === "band") return `${REGIONS[now.band].name}${now.pass === 2 ? ", hidden" : ""}: ${setting(bands[now.band])}`;
+    return `${now.kind === "choose" ? "Final choice" : "Overall"}: ${REGIONS.map((region, i) => `${region.name} ${setting(bands[i])}`).join(" · ")}`;
+  });
+}
+
+/** The EQ the listener ended up with, one line per filter. */
+export function eqLines(record: GuidedResearchRecord) {
+  if (record.protocol === "guided-research-1" || !record.eq) return [];
+  return record.eq.filters.map(({ type, hz, gain, q }) => `${type} ${Math.round(hz * 10) / 10} Hz ${signed(gain)} Q ${Math.round(q * 1000) / 1000}`);
+}
+
+/** Both tries of each band, how far apart they ended, and which one was kept. */
+export function triesLabel(record: GuidedResearchRecord) {
+  if (record.protocol === "guided-research-1") return record.pass === 2 ? "Two passes, not hidden" : "One pass";
+  const { tries } = record;
+  if (tries.state === "none") return "One pass";
+  const both = REGIONS.map((region, i) => `${region.name} ${setting(tries.first[i])} then ${setting(tries.again[i])} (${bandGap(i, tries.first[i], tries.again[i]).toFixed(1)} dB apart)`).join(" · ");
+  return `${both} · kept the ${tries.kept === "first" ? "first" : "second"}, ${tries.how === "blind" ? "chosen blind" : "tries agreed"}${record.songChanged ? " · changed the song" : ""}`;
+}
+
+function RecordLines({ title, lines }: { title: string; lines: string[] }) {
+  return lines.length > 0 && <details><summary>{title}</summary><ol className="admin-record-lines">{lines.map((line, i) => <li key={i}>{line}</li>)}</ol></details>;
 }
 
 function CurvePreview({ curve }: { curve: [number, number][] }) {
@@ -40,8 +78,8 @@ function CurvePreview({ curve }: { curve: [number, number][] }) {
   const y = (db: number) => (46 - (db - low) / (high - low) * 40).toFixed(1);
   const path = curve.map(([hz, db]) => `${(Math.log(Math.max(20, hz) / 20) / Math.log(1000) * 150).toFixed(1)},${y(db)}`).join(" ");
   return <svg className="owner-export-curve" viewBox="0 0 150 52" role="img" aria-label={`Guided adjustment from ${low.toFixed(1)} to ${high.toFixed(1)} dB`}>
-    <line x1="0" y1={y(0)} x2="150" y2={y(0)} stroke="#33575b" />
-    <polyline points={path} fill="none" stroke="#68e8d8" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+    <line x1="0" y1={y(0)} x2="150" y2={y(0)} stroke="#4a4a50" />
+    <polyline points={path} fill="none" stroke="#f0cc7d" strokeWidth="2" vectorEffect="non-scaling-stroke" />
   </svg>;
 }
 
@@ -72,21 +110,24 @@ export default function GuidedSessionsAdmin() {
   }, [sessions]);
 
   return <details className="admin-tool-group" id="guided-tuning-sessions">
-    <summary>Shared Guided tuning sessions <small>{data ? `${sessions.length} sessions` : "loading"}</small></summary>
-    <p>One record per session the listener chose to share at the end of Guided tuning. Sharing again replaces it. Audio, file names, song tags and headphone measurements are never sent. Blind rounds over all sessions: tuning {blindTotals.tuned} · start {blindTotals.start} · no preference {blindTotals.none}. Deleted by listeners in My data: {deleted}.</p>
+    <summary>Guided tuning runs <small>{data ? `${sessions.length} runs` : "loading"}</small></summary>
+    <p>One record per Guided tuning result, from listeners who agreed to it. Keeping the other sound replaces it, and tuning again adds another. A run from a private target has no finished EQ here. Audio, file names, song tags and headphone measurements are never sent. Blind rounds over all sessions: tuning {blindTotals.tuned} · start {blindTotals.start} · no preference {blindTotals.none}. Deleted by listeners in My Data: {deleted}.</p>
     {error && <p role="alert">{error} <button type="button" onClick={() => void load()}>Try again</button></p>}
-    {data && <AdminTable label="Shared Guided tuning sessions" rows={sessions} rowKey={row => row.id} initialSort={{ key: "date", descending: true }}
-      empty="No shared Guided tuning sessions yet." columns={[
-        adminDate<Session>("Shared", row => row.updatedAt), ...identityColumns<Session>(),
+    {data && <AdminTable label="Guided tuning runs" rows={sessions} rowKey={row => row.id} initialSort={{ key: "date", descending: true }}
+      empty="No Guided tuning runs yet." columns={[
+        adminDate<Session>("Saved", row => row.updatedAt), ...identityColumns<Session>(),
         { key: "start", label: "Starting sound", value: row => row.startLabel, search: row => row.record?.start.mode === "target" ? row.record.start.targetId : null },
+        { key: "headphones", label: "Headphones", value: row => row.record ? headphoneLabel(row.record) : null },
         { key: "passage", label: "Passage", value: row => row.record ? passageLabel(row.record.passage, titles) : null },
-        { key: "pass", label: "Passes", value: row => row.record?.pass },
         { key: "steps", label: "Bands", value: row => row.record ? stepsLabel(row.record) : null },
+        { key: "tries", label: "Two tries", value: row => row.record ? triesLabel(row.record) : null },
         { key: "chosen", label: "Kept", value: row => row.record ? row.record.chosen === "tuned" ? "Their tuning" : "Starting sound" : null },
         { key: "blind", label: "Blind comparison", value: row => row.record ? blindCounts(row.record.blind) : null },
         { key: "replaced", label: "Replaced", value: row => row.updatedAt > row.createdAt ? "Yes" : "No" },
         { key: "curve", label: "Curve and details", render: row => row.record ? <>
           <CurvePreview curve={row.record.curve} />
+          <RecordLines title="Every step" lines={walkLines(row.record)} />
+          <RecordLines title={`Finished EQ, preamp ${row.record.protocol === "guided-research-2" ? row.record.eq?.preamp.toFixed(1) : ""} dB`} lines={eqLines(row.record)} />
           <details><summary>View exact record</summary><small>{row.protocol} · notice {row.noticeVersion}</small><pre>{JSON.stringify(row.record, null, 1)}</pre></details>
         </> : <details><summary>Unreadable record</summary><pre>{row.raw}</pre></details> },
         { key: "record", label: "Record ID", value: row => row.id, render: row => <code className="admin-id">{row.id}</code> },

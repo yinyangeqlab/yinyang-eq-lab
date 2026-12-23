@@ -1,6 +1,8 @@
 // Homepage facts that live in two files and must agree, and the owner's choices of 2026-12-15. Source-level; no browser.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import sharp from "sharp";
+import { existsSync, readFileSync } from "node:fs";
 const read = file => readFileSync(new URL(`../../../site/${file}`, import.meta.url), "utf8");
 const home = read("app/home-content.tsx"), css = read("components/first-listen/home.css"), audio = read("components/first-listen/audio.js");
 const shell = read("components/app-shell.css"), shellSource = read("components/app-shell.tsx");
@@ -15,8 +17,27 @@ assert.deepEqual(measured, ["intro", "player", "sample-head"]);
 for (const name of measured) assert.match(home, new RegExp(`className="(?:[^"]* )?${name}[ "]`), `the first screen has .${name}`);
 // The music reaches the shader as 64 bands.
 assert.match(levels, /LIVE_BANDS = 64;/); assert.match(engine, /gl\.RG8, 64, 1, /); assert.match(engine, /mix\(\.5\/64\., 63\.5\/64\./);
+// The mountains are pictures made ahead of time (scripts/generate-mountains.mjs). The painter's sizes must match them, and
+// the skyline must cover both sides, or the line and the glow leave the ridge.
+const painter = read("lib/night-scene-paint.ts"), ridges = JSON.parse(read("components/mountains/ridges.json"));
+const pictures = [...painter.matchAll(/new URL\("\.\.\/(components\/mountains\/[\w-]+\.avif)"/g)].map(match => match[1]);
+assert.deepEqual(pictures.map(name => name.split("/").at(-1)), ["coast-a.avif", "coast-b.avif", "mirror-a.avif", "mirror-b.avif"]);
+const [, unit, wide, above, high] = painter.match(/const UNIT = (\d+), WIDE = (\d+), ABOVE = (\d+), HIGH = (\d+)/).map(Number);
+for (const name of pictures) {
+  assert.ok(existsSync(new URL(`../../../site/${name}`, import.meta.url)), `missing ${name}`);
+  const { width, height, hasAlpha } = await sharp(fileURLToPath(new URL(`../../../site/${name}`, import.meta.url))).metadata();
+  assert.ok(hasAlpha, `${name} has a transparent sky`);
+  if (name.includes("coast")) assert.deepEqual([width, height], [wide, high], `${name} matches the painter's sizes`);
+}
+for (const side of ["a", "b"]) {
+  assert.equal(ridges[side].length, 440);
+  assert.ok(ridges[side].every(value => value > 0 && value / 4000 * unit <= above), `side ${side}'s skyline fits in its picture`);
+}
 // Without WebGL 2 the page shows a still of the scene.
-assert.match(scene, /dataset\.state = "still"/); assert.match(css, /\[data-state="still"\] \{[^}]*night-scene\.webp/);
+assert.match(scene, /dataset\.state = "still"/);
+const stills = [...read("components/night-scene.css").matchAll(/url\("\.\/(first-listen\/[\w-]+\.webp)"\)/g)].map(match => match[1]);
+assert.deepEqual(stills.map(name => name.split("/")[1]), ["night-scene.webp", "day-scene.webp", "night-scene-phone.webp", "day-scene-phone.webp"]);
+for (const name of stills) assert.ok(existsSync(new URL(`../../../site/components/${name}`, import.meta.url)), `missing ${name}`);
 
 // Play first, then choose: the controls start locked and play() unlocks them.
 assert.match(home, /id="sample" data-locked=""/);
@@ -43,4 +64,4 @@ assert.match(engine, /moving && lit && audio.kickAt/);
 // The sections sit in the middle of the page: equal space either side of them.
 assert.match(shell, /grid-template-columns: minmax\(max-content, 1fr\) auto minmax\(max-content, 1fr\);/);
 assert.ok(shellSource.includes("<AccountAutoSync slot={syncSlot}/>"), "account sync shows its state beside Settings");
-console.log("Homepage passed: pinned artwork sizes, scene measurements and music bands, play-first choice, EQ names, direct links for both EQ paths, next-section strip and centred sections.");
+console.log("Homepage passed: pinned artwork sizes, scene measurements, mountain pictures and music bands, play-first choice, EQ names, direct links for both EQ paths, next-section strip and centred sections.");

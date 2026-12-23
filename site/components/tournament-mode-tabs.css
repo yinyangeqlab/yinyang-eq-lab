@@ -1,6 +1,6 @@
 /* Keep the existing mode palette and footprint, with the header links' soft aura. */
 .shell .tournament-modes .tournament-mode {
-  --mode-glow:#7ccbc8;
+  --mode-glow:#d3b77d;
   --mode-surface:var(--workbench-soft);
   position:relative;
   isolation:isolate;

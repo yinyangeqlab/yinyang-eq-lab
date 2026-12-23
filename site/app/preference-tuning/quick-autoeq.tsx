@@ -199,7 +199,7 @@ export default function QuickAutoEq({ ranking, ready, headphones, targetId, busy
         : fitting ? <div className="pt-generating" role="status"><span>Drawing your AutoEQ…</span><i aria-hidden="true"/></div> : null}/>
       <section className="qa-panel" aria-label={result ? "Your AutoEQ" : "Set up AutoEQ"}>
         {result && ranked && chosen && limits ? <div className="qa-result">
-          <h2 ref={heading} tabIndex={-1}>{busy ? `Fitting for ${sampleRateLabel(sampleRate)}…` : "Your AutoEQ is ready"}</h2>
+          <h2 ref={heading} tabIndex={-1}>{busy ? `Fitting for ${sampleRateLabel(sampleRate)}…` : "Your AutoEQ Is Ready"}</h2>
           <p className="qa-pair"><strong>{result.headphones}</strong> matched to <strong>{result.targetName}</strong> <button type="button" className="pt-link-button" onClick={() => { setDevice(undefined); setManualKey(undefined); onChange(); }}><Pencil size={14} aria-hidden="true"/>Change</button></p>
           <p className="qa-fit" role="status">
             <strong>{manual ? "Your pick" : qudelix?.balancePreferred ? "Better channel balance" : score ? "Best 5K Plus fit" : "Best fit"}</strong> ·{" "}
@@ -215,13 +215,13 @@ export default function QuickAutoEq({ ranking, ready, headphones, targetId, busy
           <QuickSave key={result.match ? "match" : "main"} fit={chosen} qudelix={qudelix} onDevice={setDevice} result={result} busy={busy} sampleRate={sampleRate} onSampleRate={onSampleRate} onSave={onSave} onDownload={onDownload} disclosure={disclosure}/>
           <OtherFits fits={ranked.fits} best={ranked.best} chosen={chosen} limit={limits.mainBands} onPick={fit => setManualKey(candidateKey(fit))}/>
           <PeqdbComparison fit={chosen} variants={ranked.fits} context={{ headphones: result.headphones, target: result.targetName }} sharedMatch={result.match} onCompare={onCompare} onChoose={fit => setManualKey(candidateKey(fit))}/>
-          <Link href={advancedHref} prefetch={false} className="pt-btn qa-adjust"><SlidersHorizontal size={16} aria-hidden="true"/>Advanced tuning</Link>
+          <Link href={advancedHref} prefetch={false} className="pt-btn qa-adjust"><SlidersHorizontal size={16} aria-hidden="true"/>Advanced Tuning</Link>
           <Link href={advancedHref + "#tuning-export"} prefetch={false} className="pt-btn qa-adjust">All fits &amp; export</Link>
         </div> : <>
           {ready && <TargetSetup ranking={ranking} value={choice} onChange={setChoice} disabled={busy} pairedUpload onPairPendingChange={setPairPending} restoreTargetId={targetId !== "flat" ? targetId : FIRST_TARGET_ID}/>}
           <div className="qa-go">
             <button type="button" className="pt-btn pt-primary qa-generate" disabled={busy || pairPending || !measurement || !target} onClick={() => { if (measurement && target) onGenerate(measurement, target); }}><Sparkles size={18} aria-hidden="true"/>{busy ? "Generating…" : "Generate AutoEQ"}</button>
-            <p className="qa-note">{pairPending ? "Finish or cancel the paired upload first." : message || (!measurement ? "Find your model or add a file." : !target ? "Pick a target or import one." : replacesEdits ? "This replaces your adjustments in Advanced tuning. Undo there brings them back." : "Ready to generate.")}</p>
+            <p className="qa-note">{pairPending ? "Finish or cancel the paired upload first." : message || (!measurement ? "Find your model or add a file." : !target ? "Pick a target or import one." : replacesEdits ? "This replaces your adjustments in Advanced Tuning. Undo there brings them back." : "Ready to generate.")}</p>
           </div>
         </>}
       </section>

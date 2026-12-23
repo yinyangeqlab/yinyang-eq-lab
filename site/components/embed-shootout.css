@@ -1,8 +1,8 @@
-/* Shareable shootout: listening page and iframe embed. Palette follows the site: teal accent, A red, B blue. */
-.es-root { --es-a:var(--workbench-red); --es-b:var(--workbench-blue); --es-teal:var(--workbench-teal); --es-ink:var(--workbench-ink); --es-muted:var(--workbench-muted); --es-line:light-dark(color-mix(in srgb, var(--workbench-teal-edge) 24%, transparent), rgba(88,216,201,.24));
+/* Shareable shootout: listening page and iframe embed. Palette follows the site: gold accent, A red, B blue. */
+.es-root { --es-a:var(--workbench-red); --es-b:var(--workbench-blue); --es-teal:var(--workbench-teal); --es-ink:var(--workbench-ink); --es-muted:var(--workbench-muted); --es-line:light-dark(color-mix(in srgb, var(--workbench-teal-edge) 24%, transparent), rgba(226,186,100,.24));
   min-height:100vh; background:radial-gradient(ellipse at 50% -10%, var(--workbench-soft) 0%, var(--workbench-page) 55%, var(--workbench-page) 100%); color:var(--es-ink); font-family:Arial, Helvetica, sans-serif; padding:20px 16px 36px; }
 .es-root.es-embed { min-height:0; background:var(--workbench-page); padding:0; }
-.es-card { max-width:760px; margin:0 auto; background:linear-gradient(180deg, light-dark(color-mix(in srgb, var(--workbench-surface) 92%, transparent), rgba(8,20,24,.92)), light-dark(color-mix(in srgb, var(--workbench-page) 96%, transparent), rgba(3,8,10,.96))); border:1px solid var(--es-line); border-radius:22px; padding:clamp(18px,4vw,34px); box-shadow:0 20px 70px rgba(0,0,0,.55), 0 0 60px rgba(88,216,201,.06); }
+.es-card { max-width:760px; margin:0 auto; background:linear-gradient(180deg, light-dark(color-mix(in srgb, var(--workbench-surface) 92%, transparent), rgba(8,20,24,.92)), light-dark(color-mix(in srgb, var(--workbench-page) 96%, transparent), rgba(3,8,10,.96))); border:1px solid var(--es-line); border-radius:22px; padding:clamp(18px,4vw,34px); box-shadow:0 20px 70px rgba(0,0,0,.55), 0 0 60px rgba(226,186,100,.06); }
 .es-embed .es-card { max-width:none; border-radius:0; border:0; box-shadow:none; min-height:100vh; }
 .es-card h1 { margin:6px 0 12px; font-size:clamp(26px,5vw,38px); line-height:1.1; letter-spacing:-.01em; }
 .es-eyebrow { margin:0; color:var(--es-teal); font-size:12px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }
@@ -32,7 +32,7 @@
 .es-link { background:none; border:0; color:var(--workbench-teal); text-decoration:underline; text-underline-offset:3px; font-size:13px; padding:4px 0; cursor:pointer; }
 .es-button { display:inline-flex; align-items:center; justify-content:center; min-height:46px; padding:0 20px; border-radius:12px; border:1px solid var(--workbench-line); background:var(--workbench-surface); color:var(--es-ink); font-size:15px; font-weight:700; text-decoration:none; cursor:pointer; }
 .es-button:hover { border-color:var(--es-teal); }
-.es-primary { background:linear-gradient(135deg,#58d8c9,#2fa9b5); color:#021012; border-color:transparent; }
+.es-primary { background:var(--yy-main, var(--yy-accent)); color:var(--yy-main-ink, var(--yy-accent-ink)); border-color:transparent; }
 .es-primary:hover { filter:brightness(1.08); border-color:transparent; }
 .es-root button:focus-visible, .es-root a:focus-visible, .es-root input:focus-visible { outline:2px solid var(--workbench-teal); outline-offset:3px; }
 
@@ -58,10 +58,20 @@
 .es-hint { margin-left:auto; }
 
 .es-plot { width:100%; height:auto; margin:6px 0 4px; }
-.es-plot-grid { stroke:light-dark(color-mix(in srgb, var(--workbench-teal) 14%, transparent), rgba(88,216,201,.14)); stroke-width:1; } .es-plot-zero { stroke:light-dark(color-mix(in srgb, var(--workbench-ink) 28%, transparent), rgba(255,255,255,.28)); stroke-width:1.2; }
+.es-plot-grid { stroke:light-dark(color-mix(in srgb, var(--workbench-teal) 14%, transparent), rgba(226,186,100,.14)); stroke-width:1; } .es-plot-zero { stroke:light-dark(color-mix(in srgb, var(--workbench-ink) 28%, transparent), rgba(255,255,255,.28)); stroke-width:1.2; }
 .es-plot-label { fill:var(--workbench-muted); font-size:11px; font-family:Arial, sans-serif; }
 .es-plot-line { fill:none; stroke-width:3.2; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:1; stroke-dashoffset:1; animation:es-draw 1.4s ease-out forwards; }
 @keyframes es-draw { to { stroke-dashoffset:0; } }
+/* Mono turns every hue grey, so each target gets its own line pattern there. The path length is 1, so these are fractions of it. */
+[data-site-theme="mono"] .es-plot-line { stroke-dashoffset:0; animation:none; }
+[data-site-theme="mono"] .es-plot-line[data-line="0"] { stroke-dasharray:none; }
+[data-site-theme="mono"] .es-plot-line[data-line="1"] { stroke-dasharray:.024 .016; }
+[data-site-theme="mono"] .es-plot-line[data-line="2"] { stroke-dasharray:.0005 .012; }
+[data-site-theme="mono"] .es-plot-line[data-line="3"] { stroke-dasharray:.028 .013 .0005 .013; }
+[data-site-theme="mono"] .es-reveal .es-dot { flex-basis:32px; width:32px; height:4px; margin-top:10px; border-radius:0; box-shadow:none; }
+[data-site-theme="mono"] .es-reveal .es-dot[data-line="1"] { mask:repeating-linear-gradient(90deg, #000 0 9px, #0000 9px 14px); }
+[data-site-theme="mono"] .es-reveal .es-dot[data-line="2"] { mask:repeating-linear-gradient(90deg, #000 0 4px, #0000 4px 8px); }
+[data-site-theme="mono"] .es-reveal .es-dot[data-line="3"] { mask:repeating-linear-gradient(90deg, #000 0 10px, #0000 10px 14px, #000 14px 18px, #0000 18px 22px); }
 .es-reveal { list-style:none; margin:12px 0 4px; padding:0; display:grid; gap:12px; }
 .es-reveal li { display:flex; gap:12px; padding:12px 14px; border-radius:14px; border:1px solid var(--workbench-line); background:var(--workbench-surface); }
 .es-reveal li div { display:flex; flex-direction:column; gap:3px; min-width:0; }

@@ -36,7 +36,7 @@ export default function AudioFactSearch({ cards, topics }: { cards: typeof audio
           </article>
         </li>)}
       </ul> : <div className="terms-no-results">
-        <h2>No matching fact checks</h2>
+        <h2>No Matching Fact Checks</h2>
         <p>Try a shorter term such as “ABX”, “bitrate” or “headroom”, or reset the filters.</p>
         <button type="button" onClick={() => { setQuery(""); setTopic(""); input.current?.focus(); }}>Show all fact checks</button>
       </div>}

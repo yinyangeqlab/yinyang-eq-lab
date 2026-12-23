@@ -69,7 +69,7 @@
 .alpha-tuning .pt-listen .pt-source-row{flex-wrap:wrap;gap:8px}
 .alpha-tuning .pt-listen .pt-source-row .pt-track-play,.alpha-tuning .pt-listen .pt-source-row .pt-file,.alpha-tuning .pt-listen .pt-source-row select{min-height:38px;font-size:12px}
 .alpha-tuning .pt-chart-card button,.alpha-tuning .pt-listen button,.alpha-tuning .pt-finalize button{transition:background-color 150ms ease,border-color 150ms ease,box-shadow 150ms ease}
-.alpha-tuning .pt-chart-card button:hover:not(:disabled),.alpha-tuning .pt-listen button:hover:not(:disabled){border-color:var(--workbench-teal-edge);box-shadow:0 0 14px #65d8ca12}
+.alpha-tuning .pt-chart-card button:hover:not(:disabled),.alpha-tuning .pt-listen button:hover:not(:disabled){border-color:var(--workbench-teal-edge);box-shadow:0 0 14px #e3bc6812}
 .alpha-tuning .pt-gesture-guide{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;font-size:11px;color:var(--workbench-muted);margin:8px 0}
 .alpha-tuning .pt-gesture-guide label{display:flex;align-items:center;gap:6px;min-height:32px;color:var(--workbench-teal-ink)}
 .alpha-tuning .pt-gesture-guide input{accent-color:var(--workbench-teal)}
@@ -156,7 +156,7 @@
 .shell.alpha-listening .tournament-modes{width:100%;max-width:none;margin:0 0 14px;gap:8px}
 .shell.alpha-listening .tournament-modes .tournament-mode{min-height:62px;padding:12px 14px;border-radius:10px;box-shadow:none;transition:border-color 160ms ease,background-color 160ms ease,box-shadow 160ms ease}
 .shell.alpha-listening .tournament-modes .tournament-mode[aria-pressed=true]{box-shadow:inset 0 -2px 0 currentColor}
-.shell.alpha-listening .tournament-modes .tournament-mode:hover{box-shadow:0 0 18px #75d8cb15}
+.shell.alpha-listening .tournament-modes .tournament-mode:hover{box-shadow:0 0 18px #e1bf7515}
 .shell.alpha-listening .measurement-picker{margin:0;padding:3px 0;gap:10px;grid-template-columns:32px 160px minmax(0,1fr) auto}
 .shell.alpha-listening .measurement-picker .headphone-mark svg{width:28px;height:28px}
 .shell.alpha-listening .measurement-picker .headphone-search input{min-height:42px;border:1px solid var(--workbench-line);border-radius:8px;background:var(--workbench-surface);font-weight:550;box-shadow:none}
@@ -179,7 +179,7 @@
 .shell.alpha-listening .pair-picker .target-search-field:nth-child(2) .target-search-input{border-color:light-dark(color-mix(in srgb, var(--workbench-blue-edge) 30%, transparent), #6192b54d);background:var(--workbench-surface);color:var(--workbench-blue-ink)}
 .alpha-target-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
 .shell.alpha-listening .pair-picker :is(.alpha-target-actions,.alpha-song-action) button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 11px;border:1px solid var(--workbench-line);border-radius:8px;background:var(--workbench-surface);box-shadow:none;color:var(--workbench-teal);font-size:12px;font-weight:550;line-height:1.35;white-space:normal}
-.shell.alpha-listening .pair-picker .alpha-target-actions .alpha-primary-action{background:var(--workbench-teal);border-color:var(--workbench-teal-edge);color:var(--yy-accent-ink);font-weight:750}
+.shell.alpha-listening .pair-picker .alpha-target-actions .alpha-primary-action{background:var(--yy-main, var(--yy-accent)) border-box;border-color:var(--workbench-teal-edge);color:var(--yy-main-ink, var(--yy-accent-ink));font-weight:750}
 .shell.alpha-listening .pair-picker .alpha-song-action{grid-column:2;justify-self:end}
 .shell.alpha-listening .pair-picker .alpha-song-action button{background:transparent;border-color:#ffffff24;color:var(--workbench-muted)}
 .shell.alpha-listening .pair-picker .pending-indicator{color:var(--workbench-amber);font-size:10px;display:block}
@@ -198,7 +198,7 @@
 .shell.alpha-listening section.matched-passage-box .passage-play{font-weight:650;background:var(--workbench-amber-wash);border-color:light-dark(color-mix(in srgb, var(--workbench-amber-edge) 44%, transparent), #a58b5070);color:var(--workbench-amber)}
 .shell.alpha-listening .personal-duel>h2{margin:18px 0 5px;font-size:21px;letter-spacing:-.025em}
 .shell.alpha-listening .personal-duel>p:not(.personal-listen-status){font-size:12px;line-height:1.6;color:var(--workbench-muted)}
-.shell.alpha-listening .personal-progress{padding:12px 14px;gap:7px;border-color:light-dark(color-mix(in srgb, var(--workbench-line) 40%, transparent), #36524a66);background:var(--workbench-surface)}
+.shell.alpha-listening .personal-progress{padding:12px 14px;gap:7px;border-color:light-dark(color-mix(in srgb, var(--workbench-line) 40%, transparent), #504a4366);background:var(--workbench-surface)}
 .shell.alpha-listening .personal-progress>div:first-child{gap:8px 18px}
 .shell.alpha-listening .personal-progress>p{margin:0;font-size:11px;color:var(--workbench-muted);line-height:1.6}
 .shell.alpha-listening .personal-progress .personal-actions{margin:4px 0;gap:8px}
@@ -243,8 +243,8 @@
 .shell.alpha-listening .music-panel-host:not(.persistent) .source-controls .sample-row{flex:1 1 350px}
 .shell.alpha-listening .music-panel-host:not(.persistent) .playback-transport{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;width:fit-content;max-width:100%;margin:2px auto;padding:4px 0;min-height:52px}
 .shell.alpha-listening .music-panel-host:not(.persistent) .playback-transport button{min-width:36px;min-height:36px;border-radius:7px;box-shadow:none;transition:background-color 140ms ease,border-color 140ms ease,box-shadow 140ms ease}
-.shell.alpha-listening .music-panel-host:not(.persistent) .playback-transport .deck-play{width:48px;height:48px;min-height:48px;border:1px solid var(--workbench-teal-edge);background:var(--workbench-teal);color:var(--yy-accent-ink);border-radius:50%;box-shadow:0 0 18px #6ed6c516}
-.shell.alpha-listening .music-panel-host:not(.persistent) .playback-transport .deck-play:hover{background:var(--workbench-teal);box-shadow:0 0 20px #75d9c932}
+.shell.alpha-listening .music-panel-host:not(.persistent) .playback-transport .deck-play{width:48px;height:48px;min-height:48px;border:1px solid var(--workbench-teal-edge);background:var(--yy-main, var(--yy-accent)) border-box;color:var(--yy-main-ink, var(--yy-accent-ink));border-radius:50%;box-shadow:0 0 18px #e0bb6d16}
+.shell.alpha-listening .music-panel-host:not(.persistent) .playback-transport .deck-play:hover{filter:brightness(1.06);box-shadow:0 0 20px #e3bf7432}
 .shell.alpha-listening .music-panel-host:not(.persistent) .playback-transport .waveform-zoom{padding:3px 5px;border:1px solid #ffffff18;border-radius:8px;background:var(--workbench-page);gap:5px}
 .shell.alpha-listening .music-panel-host:not(.persistent) .waveform-zoom button{border:0;background:var(--workbench-soft);color:var(--workbench-blue-ink)}
 .shell.alpha-listening .music-panel-host:not(.persistent) .waveform-zoom button:disabled{color:#536571;background:var(--workbench-surface);opacity:1}
@@ -482,8 +482,8 @@
 .pt-shell.alpha-tuning .pt-deck-heading small{font-size:10px;color:var(--workbench-muted)}
 .pt-shell.alpha-tuning .pt-deck-actions{gap:9px}
 .pt-shell.alpha-tuning .pt-deck-actions button,.pt-shell.alpha-tuning .pt-deck-volume button{width:36px;height:36px;min-height:36px;border:1px solid var(--workbench-line);border-radius:7px;background:var(--workbench-surface);color:var(--workbench-blue-ink);box-shadow:none}
-.pt-shell.alpha-tuning .pt-deck-actions .pt-deck-play{width:48px;height:48px;border-radius:50%;background:var(--workbench-teal);border-color:var(--workbench-teal-edge);color:var(--yy-accent-ink)}
-.pt-shell.alpha-tuning .pt-deck-actions .pt-deck-play:hover:not(:disabled){background:var(--workbench-teal);box-shadow:0 0 20px #75d9c932}
+.pt-shell.alpha-tuning .pt-deck-actions .pt-deck-play{width:48px;height:48px;border-radius:50%;background:var(--yy-main, var(--yy-accent)) border-box;border-color:var(--workbench-teal-edge);color:var(--yy-main-ink, var(--yy-accent-ink))}
+.pt-shell.alpha-tuning .pt-deck-actions .pt-deck-play:hover:not(:disabled){filter:brightness(1.06);box-shadow:0 0 20px #e3bf7432}
 .pt-shell.alpha-tuning .pt-deck-zoom{padding:3px 5px;margin:0;gap:5px;border:1px solid #ffffff18;border-radius:8px;background:var(--workbench-page)}
 .pt-shell.alpha-tuning .pt-deck-zoom button{width:30px;height:30px;min-height:30px;border:0;background:var(--workbench-soft);border-radius:7px;font-size:18px}
 .pt-shell.alpha-tuning .pt-deck-title{font-size:12px;color:var(--workbench-teal)}

@@ -19,7 +19,7 @@ export default function SharingRow() {
     : community ? "On · Blind and Open · Personal: Community use only"
     : "On · Blind and Open";
   return <>
-    <Row label="Sharing my results" hint={status}>{saved && <Button onClick={() => setOpen(true)}>{on ? "Change" : "Review"}</Button>}</Row>
+    <Row label="Sharing My Results" hint={status}>{saved && <Button onClick={() => setOpen(true)}>{on ? "Change" : "Review"}</Button>}</Row>
     {open && <ConsentSheet onClose={() => setOpen(false)} onSaved={() => { setOpen(false); load(); }}/>}
   </>;
 }
