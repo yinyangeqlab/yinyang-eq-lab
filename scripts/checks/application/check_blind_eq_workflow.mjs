@@ -118,7 +118,7 @@ function listenerFixture(options = {}) {
     constructor() { players.push(this); } setVolume(v) { this.volume = v; } resume() { const value = this.nextResume; this.nextResume = null; return value?.promise || Promise.resolve(); }
     play() { assert.ok(!this.closed); this.playCalls++; this.playing = true; } playTrack(track, presets, gains, side, loop) { this.play(); this.loop = loop; } seek(at) { this.time = at; } switch() {} pause() { this.playing = false; } restart() { this.pause(); this.time = 0; } async close() { this.closed = true; this.pause(); }
   }
-  async function prepare(buffer, presets, at, seconds, match, signal) { renders.push({ at, signal, seconds }); if (options.failFrom !== undefined && at >= options.failFrom) throw Error('This passage is silent or too quiet to compare. Choose another passage.'); if (options.silent && at === 9) throw Error('This passage is silent or too quiet to compare. Choose another passage.'); return { buffers: [], seconds, gains: [1, 1] }; }
+  async function prepare(buffer, presets, at, seconds, match, signal) { renders.push({ at, signal, seconds }); if (options.hold) await options.hold.promise; if (options.failFrom !== undefined && at >= options.failFrom) throw Error('This passage is silent or too quiet to compare. Choose another passage.'); if (options.silent && at === 9) throw Error('This passage is silent or too quiet to compare. Choose another passage.'); return { buffers: [], seconds, gains: [1, 1] }; }
   const fetch = async (url, config) => { requests.push(config); if (options.fetch) return await options.fetch.promise; return { ok: !options.maintenance, status: options.maintenance ? 503 : 200, headers: { get: n => options.maintenance && n === 'X-YinYang-Service' ? 'owner-only-maintenance' : null }, arrayBuffer: async () => new ArrayBuffer(10) }; };
   const h = mount('site/components/blind-eq-listener.tsx', { './music-preview': { RecordingTitle: 'title' }, './loop-toggle': { default: 'loop-toggle' }, '@/lib/playback-loop': loopRules, './track-waveform': { default: 'waveform' }, '@/lib/loudness': { measureSourceWaveform: () => ({}) }, '@/lib/blind-eq-audio': { BlindEqPlayer: Player, prepareComparison: prepare } }, { document, window, fetch, Event }, { freeListening: options.free, song: options.song || { id: 'synthetic', title: 'Synthetic', artist: 'Fixture', url: '/tone.wav' }, presets: [flat('one'), flat('two')], match: true, sourceCache:options.sourceCache, initialVolume: .07, onVolumeChange: v => volumes.push(v), onEvidence: value => evidence.push(value) });
   return Object.assign(h, { players, requests, evidence, volumes, renders, async prepare() { h.button('Get this song ready').props.onClick(); await flush(); h.render(); }, hide() { document.visibilityState = 'hidden'; events.get('visibilitychange')?.(); }, show() { document.visibilityState = 'visible'; }, tick(seconds = .2) { players[0].elapsed += seconds; for (const fn of intervals) fn(); h.render(); } });
@@ -178,6 +178,23 @@ for (const action of ['hide', 'unmount', 'change-passage']) {
   check(h.find(n => n.type === 'waveform').props.passage === null && text(h.tree).includes('silent or too quiet') && all(h.tree, n => n.type === 'button' && text(n) === 'Play A').length === 1, 'A part too quiet to match is refused and the song can still play'); h.unmount();
   const fixed = listenerFixture(); await fixed.prepare(); const props = fixed.find(n => n.type === 'waveform').props;
   check(props.displayOnly && props.onLoopChange === undefined && !all(fixed.tree, n => n.type === 'loop-toggle').length, 'The fixed level-matched section has no loop to change'); fixed.unmount();
+}
+// Matching a new loop takes a moment. Play, Pause and a second loop still count while it runs.
+{
+  const wave = h => h.find(n => n.type === 'waveform'), start = async (options = {}) => { const settings = { free: true, ...options }, h = listenerFixture(settings); await h.prepare(); return { h, settings, player: h.players[0] }; };
+  const press = async (h, name) => { const button = h.button(name); if (!button.props.disabled) button.props.onClick(); await flush(); h.render(); };
+  const matching = async ({ h, settings }, loop) => { settings.hold = deferred(); wave(h).props.onLoopChange(loop); await flush(); h.render(); };
+  const matched = async ({ h, settings }) => { settings.hold.resolve(); settings.hold = null; await flush(); h.render(); };
+  let t = await start(); await matching(t, { start: 10, end: 18 }); await press(t.h, 'Play A'); check(!t.player.playing, 'Nothing plays before the loop is matched');
+  await matched(t); check(t.player.playing && t.player.loop?.start === 10, 'Play pressed while a loop is matched starts it once ready'); t.h.unmount();
+  t = await start(); await press(t.h, 'Play A'); await matching(t, { start: 10, end: 18 }); await press(t.h, 'Pause'); await matched(t);
+  check(!t.player.playing, 'Pause pressed while a loop is matched stays paused'); t.h.unmount();
+  t = await start(); await press(t.h, 'Play A'); await matching(t, { start: 10, end: 18 }); const first = t.settings.hold; await matching(t, { start: 12, end: 20 }); first.resolve(); await matched(t);
+  check(t.player.playing && t.player.loop?.start === 12, 'Choosing another part before the first is matched keeps the music playing'); t.h.unmount();
+  t = await start({ failFrom: 20 }); await matching(t, { start: 10, end: 18 }); const earlier = t.settings.hold; await matching(t, { start: 22, end: 28 }); earlier.resolve(); await matched(t); await press(t.h, 'Play A');
+  check(t.player.playing && wave(t.h).props.passage === null, 'The song still plays when a second part is too quiet to match'); t.h.unmount();
+  t = await start(); await press(t.h, 'Play A'); await matching(t, { start: 10, end: 18 }); t.h.hide(); t.h.show(); await matched(t);
+  check(!t.player.playing, 'A tab hidden while a loop is matched stays silent'); t.h.unmount();
 }
 // Exercise cancellation in the real DSP renderer, including between the two EQs.
 {

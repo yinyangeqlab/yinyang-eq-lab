@@ -27,12 +27,15 @@ export default function BlindEqListener({ song, presets, match, context, onEvide
   // The next pair of a comparison keeps the part this listener is looping.
   const [loop, setLoop] = useState<LoopRange | null>(() => freeListening && sourceCache?.current?.id === song.id ? sourceCache.current.loop ?? null : null);
   const loopRef = useRef(loop);
+  // A new loop is matched before it can play. Keep the listener's wish to hear it, and the last levels that worked.
+  const queuedRef = useRef(false), usable = useRef<PreparedComparison | null>(null), [queued, setQueued] = useState(false);
   const [busy, setBusy] = useState(false), [ready, setReady] = useState(false), [playing, setPlaying] = useState(false), [error, setError] = useState("");
   const [needsAdminSignIn, setNeedsAdminSignIn] = useState(false);
   const [side, setSide] = useState<0 | 1>(0), [volume, setVolume] = useState(initialVolume), [heard, setHeard] = useState<[number, number]>([0, 0]);
   const [duration, setDuration] = useState(0), [start, setStart] = useState(0), [draftStart, setDraftStart] = useState(0), [position, setPosition] = useState(0);
 
   function resetEvidence() { heardRef.current = [0, 0]; setHeard([0, 0]); report.current({ heard: [0, 0], ...passageRef.current }); }
+  function queuePlay(value: boolean) { queuedRef.current = value; setQueued(value); }
   function pause() { playRequest.current++; player.current?.pause(); setPlaying(false); }
   useEffect(() => {
     // Generated-set rounds remount for each pair. Reuse decoded audio and prepare,
@@ -52,13 +55,13 @@ export default function BlindEqListener({ song, presets, match, context, onEvide
       const next: [number, number] = [...heardRef.current]; next[sideRef.current] = Math.min(freeListening ? Infinity : 5, next[sideRef.current] + delta);
       heardRef.current = next; setHeard(next); report.current({ heard: next, ...passageRef.current });
     }, 100);
-    const visibility = () => { if (document.visibilityState !== "visible") { playRequest.current++; player.current?.pause(); setPlaying(false); } };
-    const interrupt = () => { playRequest.current++; player.current?.pause(); setPlaying(false); };
+    const interrupt = () => { playRequest.current++; queuePlay(false); player.current?.pause(); setPlaying(false); };
+    const visibility = () => { if (document.visibilityState !== "visible") interrupt(); };
     window.addEventListener("yy-jukebox-start", interrupt);
     document.addEventListener("visibilitychange", visibility);
     // These refs own resources for this component instance, rather than DOM nodes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    return () => { window.removeEventListener("yy-jukebox-start", interrupt); window.clearInterval(timer); document.removeEventListener("visibilitychange", visibility); generation.current++; playRequest.current++; controller.current?.abort(); const retired = player.current; player.current = null; source.current = null; prepared.current = null; void retired?.close(); };
+    return () => { window.removeEventListener("yy-jukebox-start", interrupt); window.clearInterval(timer); document.removeEventListener("visibilitychange", visibility); generation.current++; playRequest.current++; controller.current?.abort(); const retired = player.current; player.current = null; source.current = null; prepared.current = null; usable.current = null; void retired?.close(); };
   }, [freeListening]);
 
   async function renderPassage(decoded: AudioBuffer, at: number, token: number, signal: AbortSignal, length = 15, from = 0) {
@@ -67,13 +70,13 @@ export default function BlindEqListener({ song, presets, match, context, onEvide
     if (token !== generation.current || signal.aborted) return;
     if (sourceCache?.current?.id === song.id) sourceCache.current.start = at;
     player.current?.restart(); if (from) player.current?.seek(from);
-    prepared.current = value; passageRef.current = { start: at, seconds: value.seconds };
+    prepared.current = value; usable.current = value; passageRef.current = { start: at, seconds: value.seconds };
     setStart(at); setDraftStart(at); resetEvidence(); setReady(true); setPosition(from);
   }
   async function load() {
     const token = ++generation.current;
     controller.current?.abort(); const abort = new AbortController(); controller.current = abort;
-    setError(""); setNeedsAdminSignIn(false); setBusy(true); setReady(false); setDuration(0); setStart(0); setDraftStart(0); resetEvidence(); pause(); source.current = null; prepared.current = null;
+    setError(""); setNeedsAdminSignIn(false); setBusy(true); setReady(false); setDuration(0); setStart(0); setDraftStart(0); resetEvidence(); pause(); queuePlay(false); source.current = null; prepared.current = null; usable.current = null;
     try {
       player.current ??= new BlindEqPlayer(context);
       // Resume in the user gesture before any asynchronous fetch/decode.
@@ -129,7 +132,7 @@ export default function BlindEqListener({ song, presets, match, context, onEvide
   }
   /** Free listening: repeat a part and match both EQs on it, or play the whole song again with the levels it has. */
   async function changeLoop(next: LoopRange | null) {
-    const decoded = source.current, resume = !!player.current?.playing;
+    const decoded = source.current, resume = queuedRef.current || !!player.current?.playing;
     if (!decoded) return;
     const from = insideLoop(next, player.current?.time ?? 0);
     loopRef.current = next; setLoop(next);
@@ -137,18 +140,17 @@ export default function BlindEqListener({ song, presets, match, context, onEvide
     if (!next) { if (resume) { pause(); void play(); } return; }
     const token = ++generation.current;
     controller.current?.abort(); const abort = new AbortController(); controller.current = abort;
-    const before = prepared.current;
-    pause(); prepared.current = null; setBusy(true); setError("");
+    pause(); queuePlay(resume); prepared.current = null; setBusy(true); setError("");
     try {
       await renderPassage(decoded, next.start, token, abort.signal, matchLength(next), from);
-      if (token === generation.current && resume) void play();
+      if (token === generation.current && queuedRef.current) void play();
     } catch (cause) {
       if (token !== generation.current) return;
       // Too quiet to match, for example: keep the levels already in use and play the whole song.
-      prepared.current = before; loopRef.current = null; setLoop(null);
+      prepared.current = usable.current; loopRef.current = null; setLoop(null);
       if (sourceCache?.current?.id === song.id) sourceCache.current.loop = null;
       setError(cause instanceof Error ? cause.message : "Could not prepare this part of the song.");
-    } finally { if (token === generation.current) setBusy(false); }
+    } finally { if (token === generation.current) { queuePlay(false); setBusy(false); } }
   }
   async function play() {
     const current = player.current, value = prepared.current, token = generation.current;
@@ -195,7 +197,13 @@ export default function BlindEqListener({ song, presets, match, context, onEvide
     {ready && <>
       <div className={sideLabels ? "eq-ab eq-ab-named" : "eq-ab"} role="group" aria-label="Choose the EQ to hear">{([0, 1] as const).map(value => <button type="button" key={value} aria-pressed={side === value} onClick={() => switchSide(value)}><strong>{sideLabels?.[value] ?? (value === 0 ? "A" : "B")}</strong><span>{side === value ? "Selected" : "Switch to this EQ"}</span></button>)}</div>
       <div className="eq-actions">
-        <button type="button" className="eq-primary" disabled={busy} onClick={() => playing ? pause() : void play()}>{playing ? "Pause" : `Play ${sideLabels?.[side] ?? (side === 0 ? "A" : "B")}`}</button>
+        <button type="button" className="eq-primary" aria-busy={queued || undefined} onClick={() => {
+          if (playing) { pause(); return; }
+          if (!busy) { void play(); return; }
+          // The loop is still being matched: start (or stay paused) once it is ready.
+          if (!queued) void player.current?.resume().catch(() => {});
+          queuePlay(!queued);
+        }}>{playing || queued ? "Pause" : `Play ${sideLabels?.[side] ?? (side === 0 ? "A" : "B")}`}</button>
         {freeListening ? <LoopToggle className="eq-loop" loop={loop} disabled={busy} onToggle={() => {
           if (loop) { void changeLoop(null); return; }
           const next = loopAt(player.current?.time ?? position, duration);
