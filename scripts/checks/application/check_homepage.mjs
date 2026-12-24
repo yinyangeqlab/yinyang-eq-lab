@@ -80,14 +80,14 @@ for (const kept of ["Pause Motion", "Sync & Devices", "My Data", "Privacy Notice
 for (const theme of ["light", "dark", "system", "mono"]) assert.ok(menu.includes(`"${theme}"`), `Settings keeps the ${theme} theme`);
 for (const [name, source] of Object.entries({ menu, topbar, footer })) assert.ok(!/\{[^{}]*(?:buildLabel|updateLabel|releaseInfo)[^{}]*\}<\//.test(source), `the ${name} shows no build label`);
 const notice = read("components/site-beta-notice.tsx");
-assert.match(notice, /<strong>Active Development<\/strong> — New features and target curves are added regularly\. Have feedback or spot an issue\? <a href="\/shortcuts#report-or-request">Let us know<\/a>\./);
+assert.match(notice, /<strong>Active Development<\/strong> — New features and target curves are added regularly\. Have feedback or spot an issue\? <a className="site-beta-notice-link" href="\/shortcuts#report-or-request">Let us know<\/a>\./);
 assert.ok(read("app/shortcuts/page.tsx").includes('id="report-or-request"'), "the notice links to a section that exists");
 
-// The A/B buttons lead. The note and the tournament are plain text links, the scrubber comes straight after them, and an EQ is
+// The A/B buttons lead. The note and the tournament are quiet outlined buttons, the scrubber comes straight after them, and an EQ is
 // named on its button only once it has been chosen, so the first choice is by ear.
-assert.match(css, /#first-listen-home \.sample-reveal-toggle \{[^}]*border: 0;\s*background: none;/);
-assert.match(css, /#first-listen-home :is\(\.sample-reveal-toggle, \.sample-next\) \{ text-decoration: underline;/);
-assert.ok(!/\.sample-next[^{]*\{[^}]*(?:background|border):/.test(css), "the tournament link has no button box");
+assert.match(css, /#first-listen-home :is\(\.sample-reveal-toggle, \.sample-next\) \{[^}]*border: 1px solid[^}]*background: none;[^}]*text-decoration: none;/, "both are outlined, with no fill and no underline");
+assert.match(css, /#first-listen-home :is\(\.sample-reveal-toggle, \.sample-next\):hover \{[^}]*box-shadow: none; filter: none;/, "they get no ring or glow on hover");
+assert.ok(!/\.sample-(?:next|reveal-toggle)[^{]*\{[^}]*text-decoration[^:]*:\s*underline/.test(css), "neither is underlined");
 assert.ok(home.indexOf('className="channels') < home.indexOf('className="rail"') && home.indexOf('className="rail"') < home.indexOf('className="song'), "choices, then scrubber, then credits");
 // The fit example reads as sentences wherever the lines break, and to a screen reader.
 assert.match(home, /<strong>0\.006 dB from target<\/strong>\. Thanks to/);

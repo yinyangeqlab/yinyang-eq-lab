@@ -223,7 +223,7 @@
 }
 @container first-listen (min-width: 2000px) { #first-listen-home .player.stage { width: clamp(920px, 48cqw, 1120px); } }
 /* Heading and note on the left; "Show what changed" keeps its place on the right until the first choice.
-   The two sound buttons are the only filled controls here besides Play. Everything else is a text link. */
+   The two sound buttons are the only filled controls here besides Play. The other two are quiet outlined buttons. */
 #first-listen-home .sample-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; margin-bottom: 14px; }
 #first-listen-home .sample-head h2 { font-size: calc(1.36 * var(--sample-text)); font-weight: 600; line-height: 1.2; letter-spacing: -.005em; }
 #first-listen-home .sample-head p { margin-top: 3px; color: #b8c1c4; font-size: var(--sample-text); line-height: 1.35; }
@@ -312,26 +312,31 @@
 #first-listen-home .rail-loop i { position: absolute; inset-block: 0; left: -8px; width: 16px; cursor: ew-resize; }
 #first-listen-home .rail-loop i[data-edge="end"] { left: auto; right: -8px; }
 #first-listen-home .time { grid-area: time; align-self: center; justify-self: end; margin-top: -4px; color: #c8cfd1; font-size: var(--sample-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
-#first-listen-home .sample-reveal-toggle {
+/* Two quiet buttons: a thin outline, no fill and no underline, so Prefer A and Prefer B stay the obvious choice. They
+   answer the pointer with a light fill instead of the ring and glow other buttons get. */
+#first-listen-home :is(.sample-reveal-toggle, .sample-next) {
+  display: inline-flex;
+  align-items: center;
   min-height: var(--toggle-h);
-  padding: 2px 0;
-  border: 0;
+  padding: 4px 14px;
+  border: 1px solid rgb(200 207 209 / .3);
+  border-radius: 8px;
   background: none;
-  color: #c8cfd1;
+  color: #dde2e0;
   font-size: var(--sample-text);
-  font-weight: 400;
+  font-weight: 500;
   line-height: 1.2;
+  text-decoration: none;
 }
-#first-listen-home :is(.sample-reveal-toggle, .sample-next) { text-decoration: underline; text-decoration-color: rgb(200 207 209 / .5); text-decoration-thickness: 1px; text-underline-offset: .25em; }
-#first-listen-home :is(.sample-reveal-toggle, .sample-next):hover { color: var(--fg); text-decoration-color: currentColor; }
+#first-listen-home :is(.sample-reveal-toggle, .sample-next):hover { border-color: rgb(200 207 209 / .5); background: rgb(200 207 209 / .1); color: var(--fg); box-shadow: none; filter: none; }
 /* Hidden, it still holds its place, so the sound buttons don't move under the pointer when it appears. */
-#first-listen-home .sample-reveal-toggle[hidden] { display: block; visibility: hidden; }
+#first-listen-home .sample-reveal-toggle[hidden] { display: inline-flex; visibility: hidden; }
 /* It opens at the top of the player, which grows upwards over the artwork, so nothing moves under the pointer. */
 #first-listen-home .sample-reveal { order: -1; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid #2b343b; }
 #first-listen-home .first-copy:has(.sample-reveal:not([hidden])) { --art-room: 96px; }
 @media (width >= 37.5em) { #first-listen-home .sample-reveal:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 20px; } }
 #first-listen-home .sample-reveal p { max-width: 64ch; color: #d5e1e4; font-size: calc(1.05 * var(--sample-text)); line-height: 1.45; }
-#first-listen-home .sample-next { display: inline-flex; align-items: center; min-height: 44px; color: #dde2e0; font-size: var(--sample-text); }
+@media (width < 37.5em) { #first-listen-home .sample-next { margin-top: 10px; } }
 
 /* Artwork controls: two small icons in the artwork's corner (flying carpets, pause), faint until you
    point at the art or tab to them. Touch screens, with no hover, keep them a little more visible. */
@@ -703,8 +708,8 @@
 [data-site-theme="light"] #first-listen-home .rail:has(:focus-visible) .rail-bar { outline-color: #3e4859; }
 [data-site-theme="light"] #first-listen-home .rail-bar i { background: #131722; }
 [data-site-theme="light"] #first-listen-home .rail-loop { background: rgb(62 72 89 / .16); box-shadow: inset 0 0 0 1px rgb(62 72 89 / .75); }
-[data-site-theme="light"] #first-listen-home :is(.sample-reveal-toggle, .sample-next) { color: #494d55; text-decoration-color: rgb(74 82 98 / .5); }
-[data-site-theme="light"] #first-listen-home :is(.sample-reveal-toggle, .sample-next):hover { color: var(--site-light-ink); text-decoration-color: currentColor; }
+[data-site-theme="light"] #first-listen-home :is(.sample-reveal-toggle, .sample-next) { border-color: rgb(74 82 98 / .35); color: #3b4049; }
+[data-site-theme="light"] #first-listen-home :is(.sample-reveal-toggle, .sample-next):hover { border-color: rgb(74 82 98 / .55); background: rgb(74 82 98 / .08); color: var(--site-light-ink); }
 [data-site-theme="light"] #first-listen-home .sample-reveal { border-bottom-color: var(--site-light-line); }
 [data-site-theme="light"] #first-listen-home .sample-reveal p { color: #2d3442; }
 [data-site-theme="light"] #first-listen-home .scene-corner button { background: rgb(255 255 255 / .6); color: #131722; }

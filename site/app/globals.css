@@ -2199,7 +2199,8 @@ footer.site-data-footer {
 .site-footer-inner { max-width:1240px;margin-inline:auto;container:site-footer / inline-size; }
 .site-data-footer .site-beta-notice { margin:0 0 22px;color:var(--yy-text-dim,#9dbcc5);font-size:15px;line-height:1.5; }
 .site-beta-notice strong { color:var(--yy-text,#e1eff2);font-weight:650; }
-.site-beta-notice a { text-decoration:underline; }
+/* Heavier and brighter than the sentence instead of underlined. The class opts it out of the underline inline links get. */
+.site-beta-notice-link { color:var(--yy-text,#e1eff2);font-weight:650;text-decoration:none; }
 .site-footer-links { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px clamp(16px,4cqw,48px);margin-bottom:24px; }
 @container site-footer (width >= 820px) { .site-footer-links { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 @container site-footer (width < 280px) { .site-footer-links { grid-template-columns:minmax(0,1fr); } }
