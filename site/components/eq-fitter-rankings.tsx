@@ -20,6 +20,10 @@ const metrics = [
   { key: "peak_combined_boost_db", heading: "Peak boost" },
 ] as const;
 
+/** Shown beside the scores and never used for the ranking: it says how loud a fit can play, not how close it is. */
+const loudness = "loudness_below_clipping_db";
+const level = (db: number) => `${db <= -.05 ? "−" : ""}${Math.abs(db).toFixed(1)}`;
+
 const androidTool = "Loundess PEQ";
 
 // Preset Frequencies and Sequential Fit under their original names. The site no longer offers them, so only the CSV files list them.
@@ -49,14 +53,15 @@ export function EqStudioSample() {
   return <details className="fitter-coverage catalog-case">
     <summary>Scores for the {studioSample.pairs} PEQdB Studio measurements</summary>
     <table className="fitter-score-table">
-      <caption>Median RMS to 10 kHz, in dB. Sorted by the 10-band score.</caption>
-      <thead><tr><th scope="col">Fitter</th><th scope="col">5 bands</th><th scope="col">10 bands</th></tr></thead>
+      <caption>Median RMS to 10 kHz and loudness, in dB. Sorted by the 10-band score.</caption>
+      <thead><tr><th scope="col">Fitter</th><th scope="col">5 bands</th><th scope="col">10 bands</th><th scope="col">Loudness, 10 bands</th></tr></thead>
       <tbody>{sampleAt(10).map(row => {
         const name = displayFitter(row.fitter);
         return <tr key={name}>
           <th scope="row">{name}</th>
           <td>{five.get(name)?.toFixed(3)}</td>
           <td>{row.medians[core].toFixed(3)}</td>
+          <td>{level(row.medians[loudness])}</td>
         </tr>;
       })}</tbody>
     </table>
@@ -84,13 +89,14 @@ export default function EqFitterRankings() {
     </div>
     <p role="status" className="sr-only">{rows.length} setups at {budget} bands, ranked by {metric.heading}.</p>
     <table className="fitter-score-table">
-      <caption>{rows.length} setups from {new Set(rows.map(row => row.tool)).size} tools. Median of {snapshot.fixtureCount} measurements (4 in-ear, 3 over-ear), in dB. Lower is closer.</caption>
+      <caption>{rows.length} setups from {new Set(rows.map(row => row.tool)).size} tools. Median of {snapshot.fixtureCount} measurements (4 in-ear, 3 over-ear), in dB. Lower is closer. Loudness doesn’t affect the rank.</caption>
       <thead>
         <tr>
           <th scope="col">Rank</th>
           <th scope="col">Fitter</th>
           <th scope="col" aria-sort="ascending">{metric.heading}</th>
           <th scope="col">{supportingMetric.heading}</th>
+          <th scope="col">Loudness</th>
         </tr>
       </thead>
       <tbody>
@@ -102,6 +108,7 @@ export default function EqFitterRankings() {
             <th scope="row">{displayFitter(row.fitter)}{row.tool === androidTool && <span className="fitter-reference-note">Android app</span>}</th>
             <td>{rank === 1 ? <strong>{value.toFixed(3)}</strong> : value.toFixed(3)}</td>
             <td>{row.medians[supportingMetric.key].toFixed(3)}</td>
+            <td>{level(row.medians[loudness])}</td>
           </tr>;
         })}
       </tbody>
@@ -111,6 +118,7 @@ export default function EqFitterRankings() {
           <th scope="row">Before EQ</th>
           <td>{baseline.medians[metric.key].toFixed(3)}</td>
           <td>{baseline.medians[supportingMetric.key].toFixed(3)}</td>
+          <td>{level(baseline.medians[loudness])}</td>
         </tr>
       </tfoot>
     </table>

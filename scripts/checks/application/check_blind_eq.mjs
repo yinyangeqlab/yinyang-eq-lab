@@ -2,14 +2,16 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import vm from 'node:vm';
-import { createRequire } from 'node:module';
+import { createRequire, registerHooks } from 'node:module';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { captureAccountValues } from '../../../site/lib/account-sync.mjs';
 import * as presetLimits from '../../../site/lib/peq-preset.ts';
 
+registerHooks({ resolve(specifier, context, next) { return next(/^\.\.?\//.test(specifier) && !/\.[a-z]+$/.test(specifier) ? `${specifier}.ts` : specifier, context); } });
 const source = readFileSync(new URL('../../../site/lib/blind-eq.ts', import.meta.url), 'utf8');
 const javascript = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText
-  .replace('"./peq-preset"', JSON.stringify(new URL('../../../site/lib/peq-preset.ts', import.meta.url).href));
+  .replace('"./peq-preset"', JSON.stringify(new URL('../../../site/lib/peq-preset.ts', import.meta.url).href))
+  .replace('"./song-peaks"', JSON.stringify(new URL('../../../site/lib/song-peaks.ts', import.meta.url).href));
 const { parseEqPresetText: parse, validateEqPreset, loadSavedEqPair, eqCoefficients, comparisonGains, createBlindSession, recordBlindRound, revealBlindSession } = await import('data:text/javascript;base64,' + Buffer.from(javascript).toString('base64'));
 let assertions = 0;
 const check = (condition, message) => { assert.ok(condition, message); assertions++; };
@@ -69,13 +71,22 @@ for (const gain of [-12, 0, 8]) {
 check(Math.abs(response({ type: 'LSC', hz: 100, gain: 6, q: .5 }, 200) - response({ type: 'LSC', hz: 100, gain: 6, q: 2 }, 200)) > .5, 'Shelf Q changes response');
 rejects(() => eqCoefficients({ type: 'PK', hz: 24000, gain: 0, q: 1 }, 48000), /playback rate/);
 for (const match of [true, false]) {
-  const stats = [{ rms: .2, peak: 2 }, { rms: .1, peak: .8 }], gains = comparisonGains(stats, match);
-  check(stats.every((stat, index) => stat.peak * gains[index] <= 10 ** (-3 / 20) + 1e-10), 'Common 3 dB sample-peak headroom');
-  if (match) check(Math.abs(stats[0].rms * gains[0] - stats[1].rms * gains[1]) < 1e-12, 'Rendered RMS levels match');
+  const stats = [{ level: .2, peak: 2 }, { level: .1, peak: .8 }], gains = comparisonGains(stats, match);
+  const ceiling = 10 ** (-1.5 / 20), highest = values => Math.max(...values.map((peak, index) => peak * gains[index]));
+  check(Math.abs(highest(stats.map(stat => stat.peak)) - ceiling) < 1e-10, 'The higher peak reaches 1.5 dB below full scale, and no peak passes it');
+  if (match) check(Math.abs(stats[0].level * gains[0] - stats[1].level * gains[1]) < 1e-12, 'Rendered levels match');
   else check(gains[0] === gains[1], 'Without matching, preamp level differences preserved');
 }
-rejects(() => comparisonGains([{ rms: 0, peak: 0 }, { rms: .1, peak: .2 }], true), /silent/);
-rejects(() => comparisonGains([{ rms: NaN, peak: 0 }, { rms: .1, peak: .2 }], true), /invalid/);
+{
+  // Quiet passages are raised by one shared gain. A whole song counts at its own peaks, and one that isn't measured is never raised.
+  const quiet = [{ level: .02, peak: .1 }, { level: .01, peak: .08 }], ratio = gains => gains[0] / gains[1];
+  const passage = comparisonGains(quiet, true), song = comparisonGains(quiet, true, [.4, .3]), unknown = comparisonGains(quiet, true, null);
+  check(passage[1] > 1 && song[1] < passage[1] && unknown[1] === 1, 'Raised by the passage, by the whole song, or not at all');
+  check([passage, song, unknown].every(gains => Math.abs(ratio(gains) - .5) < 1e-12), 'The sides stay matched at every level');
+  check(Math.abs(Math.max(.4 * song[0], .3 * song[1]) - 10 ** (-1.5 / 20)) < 1e-10, 'The whole song stays below the ceiling');
+}
+rejects(() => comparisonGains([{ level: 0, peak: 0 }, { level: .1, peak: .2 }], true), /silent/);
+rejects(() => comparisonGains([{ level: NaN, peak: 0 }, { level: .1, peak: .2 }], true), /invalid/);
 
 const round = { song: 'Synthetic song', artist: 'Fixture', start: 0, seconds: 15, choice: 'A', heard: [5, 5] };
 for (const random of [() => 0, () => .99]) {

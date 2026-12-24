@@ -91,7 +91,7 @@ for (const invalid of [{format:'txt',filename:'fixture.csv'},{format:'equalizera
 }
 const jobs=[],stages=[],statuses=[],messages=[],fits=[];
 const current={context:{sampleRate:48000,currentTime:0},output:{gain:{cancelScheduledValues(){},setValueAtTime(){}}},toneInput:{},toneGain:1};
-const state={playbackAllowed:{current:true},playbackIntent:{current:0},stagePreamp:(_filters,preamp)=>preamp,fitter:{method:"standard",bands:10},AbortController,Error,JSON,useCallback:fn=>fn,measurement:{points:raw},normalized:[[20,0],[20000,0]],filters:added,soundMode:'target',savedEq:undefined,eqOn:true,graph:{current},media:{current:{pause(){}}},previewGain:()=>1,replaceEqStage(_context,_input,_output,filters){stages.push(filters);return{};},safeGain(){},setFit:value=>fits.push(value),setPreparingEq:value=>statuses.push(value),setMessage:value=>messages.push(value),fitAutoEqAsync(_request,signal){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});jobs.push({promise,resolve,reject,signal});return promise;}};
+const state={playbackAllowed:{current:true},playbackIntent:{current:0},stagePreamp:(_filters,preamp)=>preamp,fitter:{method:"standard",bands:10},AbortController,Error,JSON,useCallback:fn=>fn,measurement:{points:raw},normalized:[[20,0],[20000,0]],filters:added,soundMode:'target',savedEq:undefined,eqOn:true,graph:{current},media:{current:{pause(){}}},previewGain:()=>1,applyOutput(){},setOutput:(graph,db)=>graph.output.gain.setValueAtTime(10**(db/20),0),replaceEqStage(_context,_input,_output,filters){stages.push(filters);return{};},safeGain(){},setFit:value=>fits.push(value),setPreparingEq:value=>statuses.push(value),setMessage:value=>messages.push(value),fitAutoEqAsync(_request,signal){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});jobs.push({promise,resolve,reject,signal});return promise;}};
 const key=ast.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='previewFitKey');
 assert.ok(key);
 const prepare=vm.runInNewContext(ts.transpileModule(key.getText(ast)+';('+initializer+')',{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,state);
@@ -152,7 +152,7 @@ const toneControl=(label)=>h.find(n=>n.props?.['aria-label']===label);
 function collect(n,predicate){return !n||typeof n!=='object'?[]:Array.isArray(n)?n.flatMap(item=>collect(item,predicate)):[...(predicate(n)?[n]:[]),...collect(n.props?.children,predicate)];}
 h.find(n=>n.props?.['data-tab']==='filters').props.onClick();h.render();
 const methodPicker=()=>toneControl('AutoEQ fitter'), limitPicker=()=>toneControl('AutoEQ band limit');
-check(collect(methodPicker(),n=>n.type==='option').map(n=>n.props.value).join()==='joint,peqdb-standard,peqdb-precise' && collect(limitPicker(),n=>n.type==='option').length===5,'Target fitting offers All-Band Fit and PEQdB Studio, separate from their five band limits');
+check(collect(methodPicker(),n=>n.type==='option').map(n=>n.props.value).join()==='joint,louder,peqdb-standard,peqdb-precise' && collect(limitPicker(),n=>n.type==='option').length===5,'Target fitting offers All-Band Fit, Louder and PEQdB Studio, separate from their five band limits');
 limitPicker().props.onChange({target:{value:'30'}});h.render();
 methodPicker().props.onChange({target:{value:'peqdb-standard'}});h.render();
 check(limitPicker().props.value===30 && methodPicker().props.value==='peqdb-standard','Changing the fitter preserves the target band limit');

@@ -1,9 +1,11 @@
 import GuideTabs from "@/components/guide-tabs";
+import { LOUDER_MEANING } from "@/lib/louder-mode";
 import EqFitterRankings, { EqStudioSample } from "@/components/eq-fitter-rankings";
 import EqCatalogBenchmark from "@/components/eq-catalog-benchmark";
 import snapshot from "@/data/eq-fitter-rankings.json";
 import androidCatalog from "@/data/squig-live-vs-meow.json";
 import { FIT_BANDS, fitterNames } from "@/lib/fitter-settings";
+import { MUSIC_RECORDINGS } from "@/lib/music-spectrum";
 
 const benchmarkDate = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
 
@@ -70,6 +72,8 @@ const ranking = <>
     <li><strong>YinYang All-Band Fit came closest at every band limit,</strong> up to 10&nbsp;kHz and up to 20&nbsp;kHz.</li>
     <li><strong>Other tools came closer from 30 Hz to 6 kHz</strong> at 5, 10 and 15 bands, and one was closer in the bass at 5.</li>
     <li><strong>Some fits use less peak boost</strong> than All-Band Fit at every band limit.</li>
+    <li><strong>A close fit doesn’t play louder.</strong> With 10 bands, and a preamp that makes room for its boosts, All-Band Fit makes typical music about 6&nbsp;dB quieter on these seven measurements. Most other tools are within 1&nbsp;dB of that. On the 600 PEQdB Studio measurements it’s about 8&nbsp;dB, the third quietest of the 15 setups.</li>
+    <li><strong>{fitterNames.louder} played loudest at every band limit.</strong> It holds back the highest boosts, so with 10 bands typical music gets about 3&nbsp;dB quieter instead of 6. It follows the target less closely, with a median RMS to 20&nbsp;kHz of 0.68&nbsp;dB instead of 0.19.</li>
     <li><strong>These scores are for the full range.</strong> On this site, All-Band Fit switches to a headroom mode when a target needs a large boost above 10&nbsp;kHz. It limits that boost, so it follows the target less closely there and plays louder.</li>
   </ul>
   <EqFitterRankings />
@@ -81,6 +85,7 @@ const ranking = <>
     <li><strong>RMS to 10 kHz</strong> leaves out the upper treble, where peaks and dips shift with fit and placement. <strong>RMS to 20 kHz</strong> includes it.</li>
     <li><strong>95th percentile error</strong> and <strong>worst error</strong> show the biggest misses. If only the worst error is high, the miss is isolated.</li>
     <li><strong>Peak boost</strong> is the largest gain the filters add together. More boost needs more preamp, so playback gets quieter.</li>
+    <li><strong>Loudness</strong> is how much quieter typical music gets when the EQ is set as loud as it can go without its boosts clipping. Closer to 0 plays louder. Boost below 20&nbsp;Hz counts too, because it still clips. It’s an estimate from the average spectrum of {MUSIC_RECORDINGS} recordings on this site, and it isn’t part of the ranking.</li>
   </ul>
   <p>A score shows how well the EQ fits one measurement. It can’t tell you which EQ you’ll prefer. Channel Match isn’t part of these scores.</p>
 </>;
@@ -93,7 +98,8 @@ const headphones = <>
 const whichFit = <>
   <ul>
     <li><strong>Start with Best fit.</strong> It has the lowest error within the band limit you set in Advanced Tuning.</li>
-    <li><strong>Try the fit that needs the least headroom</strong>, under All fits, if a big bass boost sounds strained, or if playback is too quiet after the preamp. A +6 dB peak needs about −6 dB of preamp.</li>
+    <li><strong>Choose Louder if playback is too quiet.</strong> On 1,200 other headphone and IEM measurements, it typically played about 3&nbsp;dB louder than All-Band Fit and never quieter. For about 1 in 100, it couldn’t gain at least half a decibel, so it kept the All-Band Fit.</li>
+    <li><strong>Try the fit that needs the least headroom</strong>, under All fits, if a big bass boost sounds strained. A +6 dB peak needs about −6 dB of preamp.</li>
     <li><strong>Look at the graph.</strong> A higher score can come from one sharp treble peak. Before you correct a peak like that, reseat the earphone and check that it’s still in the same place.</li>
     <li id="listening-preference"><strong>Compare at the same volume.</strong> If two fits sound the same to you, use Best fit.</li>
     <li><strong>On a Qudelix 5K Plus,</strong> Main EQ and Channel Match share one set of filters.</li>
@@ -106,6 +112,7 @@ const whichFit = <>
   <h2 id="peqdb-optimizer">What the Fitter Names Mean</h2>
   <ul>
     <li><strong>{fitterNames.joint}</strong> adjusts every filter’s frequency, gain and width together. Older results call it Joint Fit.</li>
+    <li><strong>{fitterNames.louder}</strong> {LOUDER_MEANING}</li>
     <li><strong>{fitterNames["peqdb-standard"]}</strong> and <strong>{fitterNames["peqdb-precise"]}</strong> run PEQdB’s fitter with its own published settings. Standard softens narrow peaks and dips for your headphone type first. Precise fits the detailed measurement. This site added both after these benchmarks.</li>
     <li><strong>YinYang-tuned PEQdB</strong> is PEQdB’s open-source fitter run with settings we chose. PEQdB made the fitter, but these two setups are ours, so their scores don’t represent PEQdB Studio. The CSV files list them as YinYang PEQdB Unsmoothed and YinYang PEQdB Smoothed.</li>
     <li><strong>{fitterNames.peqdb}</strong> fits the detailed measurement and keeps the overall level fixed for listening tests. Try it when narrow peaks and dips show up in the same place every time you measure.</li>
@@ -115,8 +122,8 @@ const whichFit = <>
   <details className="fitter-coverage">
     <summary>When each result was measured</summary>
     <ul>
-      <li>The original results are from <time dateTime={snapshot.date}>{benchmarkDate.format(new Date(snapshot.date))}</time>, and All-Band Fit from <time dateTime={snapshot.jointFit.date}>{benchmarkDate.format(new Date(snapshot.jointFit.date))}</time>.</li>
-      <li>MEOW and every 5-band result were added on <time dateTime={snapshot.fiveBand.date}>{benchmarkDate.format(new Date(snapshot.fiveBand.date))}</time>, using the same curves, scoring and saved copy of each tool. AutoEq.app fits on its own server, so its 5-band results came from the live site.</li>
+      <li>The original results are from <time dateTime={snapshot.date}>{benchmarkDate.format(new Date(snapshot.date))}</time>, and both All-Band Fits from <time dateTime={snapshot.jointFit.date}>{benchmarkDate.format(new Date(snapshot.jointFit.date))}</time>.</li>
+      <li>MEOW and the other 5-band results were added on <time dateTime={snapshot.fiveBand.date}>{benchmarkDate.format(new Date(snapshot.fiveBand.date))}</time>, using the same curves, scoring and saved copy of each tool. AutoEq.app fits on its own server, so its 5-band results came from the live site.</li>
       <li>Every fit was scored at 48 kHz. Settings and versions vary by tool. The CSV records the date and active filter count for each fit.</li>
     </ul>
   </details>
@@ -143,6 +150,7 @@ const data = <>
     <li><strong>At 5 bands,</strong> All-Band Fit had the lowest median on all eight error measures.</li>
     <li><strong>At 10 bands,</strong> it had the lowest on six. modernGraphTool Treble-safe came closer in the bass and from 30 Hz to 6 kHz.</li>
     <li><strong>Several setups used less peak boost</strong> than All-Band Fit.</li>
+    <li><strong>{fitterNames.louder} was the loudest</strong> at both limits. At 10 bands it makes typical music about 4.3&nbsp;dB quieter. The next loudest, Tryptify Shelf ends, makes it about 5.9&nbsp;dB quieter.</li>
   </ul>
   <EqStudioSample />
   <details className="fitter-coverage">
@@ -150,6 +158,7 @@ const data = <>
     <ul>
       <li>PEQdB Studio doesn’t list the measurement rig, so those measurements use the Harman target for their headphone type. That compares the fitters fairly, but the target may not suit the rig.</li>
       <li>We left out cases where PEQdB’s fitter couldn’t fit the curve and a backup was used. At 20 bands that was 89 smoothed fits.</li>
+      <li>All-Band Fit’s catalog scores are from its first version, which could turn music down more than the EQ needed. The current version wins that volume back. On 600 of these measurements at 20 bands, it changed 91 EQs and added at most 0.03&nbsp;dB of error.</li>
     </ul>
   </details>
   <details className="fitter-coverage catalog-case">

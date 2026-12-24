@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { measurementChannelMatch, loadLibraryEqs, removeLibraryEqs, saveLibraryEq, type LibraryEq } from "@/lib/music-library-eq";
 import { downloadChannelMatch, downloadLocalFile } from "@/lib/channel-match-export";
 import ExportNameEditor from "./export-name-editor";
+import { LOUDNESS_NOTE, loudnessText, savedEqLoudness, signedDb } from "@/lib/eq-loudness";
 import { exportName, noteEqText } from "@/lib/export-label";
 import { DEFAULT_EQ_SAMPLE_RATE, fitSampleRate, sampleRateLabel, sampleRateNote } from "@/lib/fitter-settings";
 import { parseChannelMatchPreset } from "@/lib/peq-preset";
@@ -93,6 +94,7 @@ export default function SavedEqCollection({ measurements, onUpdate, onSetAutomat
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not read this preset."); }
   }
   const [search, setSearch] = useState("");
+  const loudnesses = useMemo(() => new Map(eqs.map(eq => [eq, savedEqLoudness(eq)])), [eqs]);
   const visible = eqs.filter(eq=>[eq.name,eq.headphone,eq.source].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
   return <section className="saved-eq-collection" aria-labelledby="saved-eq-title">
     <h2 id="saved-eq-title" className="sr-only">Saved EQs &amp; Channel Matches</h2>
@@ -116,14 +118,15 @@ export default function SavedEqCollection({ measurements, onUpdate, onSetAutomat
       </div>
       {deleteRequest && pendingIds.length > 0 && <div className="saved-eq-confirm" role="group" aria-label="Confirm bulk EQ deletion"><p>Delete {pendingIds.length === 1 ? eqs.find(eq=>eq.id===pendingIds[0])?.name : pendingIds.length + " selected EQs"}? They will also disappear from Tuning and Music Library. This cannot be undone.</p><button type="button" onClick={() => { if (act(() => removeLibraryEqs(pendingIds), `${pendingIds.length} ${pendingIds.length === 1 ? "EQ deleted" : "EQs deleted"} from ${PERSONAL_AREA_TITLE}, Tuning and Music Library.`)) { setSelectedIds([]); setDeleteRequest(null); } }}>Delete {pendingIds.length} {pendingIds.length === 1 ? "EQ" : "EQs"}</button><button type="button" onClick={() => setDeleteRequest(null)}>Cancel</button></div>}
       {!visible.length && <p role="status">No matching EQs.</p>}
+      {visible[0] && <p className="saved-eq-note">{LOUDNESS_NOTE} A saved Left/Right correction is counted too, with the level it takes to make room for it.</p>}
       {visible[0] && <ExportNameEditor names={settings => [exportName(savedEqLabel(visible[0]), "txt", settings)]}/>}
       <ul id="saved-eq-list" className="saved-eq-list">{visible.map(eq => {
         const chosenId = eqModels[eq.id] ?? eq.measurementId ?? "";
         const chosen = measurements.find(row => row.id === chosenId);
-        const match = matches.get(chosenId);
+        const match = matches.get(chosenId), loudness = loudnesses.get(eq);
         return <li key={eq.id} className={selectedIds.includes(eq.id) ? "is-selected" : undefined}>
           <div className="saved-eq-row-heading"><label className="saved-eq-check"><input type="checkbox" aria-label={`Select ${eq.name}`} checked={selectedIds.includes(eq.id)} onChange={event => { const checked = event.target.checked; setSelectedIds(ids => checked ? [...ids, eq.id] : ids.filter(id => id !== eq.id)); setDeleteRequest(null); }}/><span className="sr-only">Select EQ</span></label><div><h3>{eq.name}</h3><div className="saved-eq-dates"><SavedDate value={eq.createdAt} label="Saved"/>{eq.updatedAt && eq.updatedAt !== eq.createdAt && <SavedDate value={eq.updatedAt} label="Updated"/>}</div></div></div>
-          <p>{eq.headphone && `${eq.headphone} · `}{eq.source} · {eq.filters.length} filters · {eq.preamp.toFixed(1)} dB preamp{fitSampleRate(eq) !== DEFAULT_EQ_SAMPLE_RATE && ` · fitted for ${sampleRateLabel(fitSampleRate(eq))}`}</p><small>{eq.channelMatch ? "Left/Right correction saved. Channel match is on by default while listening." : ""}</small>
+          <p>{eq.headphone && `${eq.headphone} · `}{eq.source} · {eq.filters.length} filters · {signedDb(eq.preamp)} preamp{loudness && ` · loudness change ${loudnessText(loudness.ears ?? [loudness.main, loudness.main])}`}{fitSampleRate(eq) !== DEFAULT_EQ_SAMPLE_RATE && ` · fitted for ${sampleRateLabel(fitSampleRate(eq))}`}</p><small>{eq.channelMatch ? "Left/Right correction saved. Channel match is on by default while listening." : ""}</small>
           <div className="saved-eq-actions">
             <Link className="saved-eq-try" aria-label={`Try ${eq.name} in Tuning`} href={`/preference-tuning#saved-eq=${encodeURIComponent(eq.id)}`} prefetch={false}>Try in Tuning</Link>
             <button type="button" onClick={() => act(() => downloadSavedEq(eq), "EQ settings downloaded.")}>Download EQ TXT</button>

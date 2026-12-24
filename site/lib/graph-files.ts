@@ -44,5 +44,28 @@ export function readGraphFile(fileName: string, bytes: Uint8Array): GraphFile {
   if (/^\s*#!|<\s*(?:!doctype|html|head|body|script|svg|iframe|\?php|\?xml)\b|<\?(?:php|xml)/i.test(text)) throw Error("This is a web page or script, not a curve or an EQ.");
   if (/^\s*(?:Preamp|Filter(?:\s+\d+)?|GraphicEQ|CH|Channel)\s*:/im.test(text)) return { name, kind: "eq", preset: parseEqPresetText(text, name) };
   requireCurveRows(text);
-  return { name, kind: "curve", points: parseCurve(text) };
+  // The recorded level is kept, so left and right opened together keep their real difference. The graph lines curves up itself.
+  return { name, kind: "curve", points: parseCurve(text, false) };
+}
+
+/** The site's own target files, and most others, say so in their name. Underscores and hyphens count as breaks. */
+export const namesTarget = (name: string) => /(^|[^a-z])target([^a-z]|$)/i.test(name);
+
+const SIDE = /(^|[^a-z])(left|right|l|r)(?![a-z0-9])/gi;
+/** The side a file name ends with or mentions last, and the name without it: "HD 600 L" is the left of "HD 600". */
+export function fileSide(name: string): { side: "left" | "right"; base: string } | null {
+  const found = [...name.matchAll(SIDE)].at(-1);
+  if (!found) return null;
+  const at = found.index + found[1].length;
+  const base = (name.slice(0, at) + name.slice(at + found[2].length)).replace(/[([{]\s*[)\]}]/g, "").replace(/([\s_.-])[\s_.-]+/g, "$1").replace(/^[\s_.-]+|[\s_.-]+$/g, "");
+  return base ? { side: /^l/i.test(found[2]) ? "left" : "right", base } : null;
+}
+/** Files opened together whose names differ only by side, as one headphone. Anything unclear stays as it was opened. */
+export function pairSides<T extends { name: string }>(files: readonly T[]): ({ file: T } | { name: string; left: T; right: T })[] {
+  const sided = files.map(file => ({ file, ...fileSide(file.name) })), key = (base?: string) => base?.toLowerCase();
+  return sided.flatMap((row): ({ file: T } | { name: string; left: T; right: T })[] => {
+    const same = row.base ? sided.filter(other => key(other.base) === key(row.base)) : [];
+    if (same.length !== 2 || same[0].side === same[1].side) return [{ file: row.file }];
+    return same[0] === row ? [{ name: row.base!, left: same.find(other => other.side === "left")!.file, right: same.find(other => other.side === "right")!.file }] : [];
+  });
 }

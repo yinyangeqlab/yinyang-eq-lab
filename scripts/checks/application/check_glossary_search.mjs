@@ -8,8 +8,8 @@ const source = readFileSync("site/lib/glossary.ts", "utf8");
 vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText, { module: mod, exports: mod.exports });
 const { glossaryTerms, searchGlossary } = mod.exports;
 const ids = query => Array.from(searchGlossary(query), term => term.id);
-// 12 original terms plus 38 added on 2026-12-09.
-const TERM_COUNT = 50;
+// 12 original terms, 38 added on 2026-12-09 and Loudness change.
+const TERM_COUNT = 51;
 assert.equal(glossaryTerms.length, TERM_COUNT);
 assert.deepEqual(Array.from(glossaryTerms, term => term.title), Array.from(glossaryTerms, term => term.title).sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" })));
 assert.equal(new Set(ids("")).size, TERM_COUNT, "blank search shows every term once");

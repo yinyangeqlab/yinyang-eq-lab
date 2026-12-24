@@ -2,7 +2,7 @@ import type { Point } from "./curves";
 import type { HeadphoneMeasurement } from "./measurement";
 import type { FinalizedVariant } from "./preference-finalize";
 import { exportFitRms } from "./preference-finalize";
-import { FIT_BANDS, FIT_METHODS, JOINT_FITTER, type FitBands, type FitterMethod } from "./fitter-settings";
+import { FIT_BANDS, FIT_METHODS, JOINT_FITTER, isJointMethod, type FitBands, type FitterMethod } from "./fitter-settings";
 export async function collectEqCandidates(fitAutoEqAsync: typeof import("./autoeq-client").fitAutoEqAsync, raw: Point[], target: Point[], signal: AbortSignal, onProgress: (count: number) => void = () => {}, headphoneType?: HeadphoneMeasurement["type"], tuning = false, helper?: typeof fitAutoEqAsync, methods: readonly FitterMethod[] = FIT_METHODS, sampleRate = 48000, bandLimits: readonly FitBands[] = FIT_BANDS) {
   const candidates: FinalizedVariant[] = [];
   const settings = methods.flatMap(method => bandLimits.map(bands => ({ method, bands })));
@@ -19,7 +19,8 @@ export async function collectEqCandidates(fitAutoEqAsync: typeof import("./autoe
   try {
     await Promise.all(lanes.map(async (run, lane) => {
       for (const [index, { method, bands }] of requested.entries()) {
-        const worker = helper && method === "joint" && bands === 30 ? 1 : 0;
+        // Louder starts from the same search, so it runs where that search was made.
+        const worker = helper && isJointMethod(method) && bands === 30 ? 1 : 0;
         if (lane !== worker) continue;
         if (controller.signal.aborted) throw new DOMException("EQ calculation cancelled.", "AbortError");
         try {
@@ -34,7 +35,7 @@ export async function collectEqCandidates(fitAutoEqAsync: typeof import("./autoe
           candidates[index] = { ...fit, bands, method, priority: "close", rms: exportFitRms(raw, target, fit.filters, sampleRate) };
         } catch (error) {
           // Keep established export choices if Joint Fit isn't supported.
-          if (method !== "joint" || controller.signal.aborted) throw error;
+          if (!isJointMethod(method) || controller.signal.aborted) throw error;
         }
         onProgress(++completed);
       }

@@ -3,20 +3,23 @@ import type { EqPreset } from "@/lib/blind-eq";
 import { connectPreset } from "@/lib/blind-eq-audio";
 import { channelBalance, type ChannelMatch } from "@/lib/channel-balance";
 import { connectLoudnessWeighting, integratedLoudness } from "@/lib/loudness";
+import { PLAY_CEILING_DB } from "@/lib/song-peaks";
 
-export type LoudnessTarget = -14 | -16 | -18 | "off";
+/** Both EQs equally loud: as loud as the song allows, or at a level the listener chose. "off" keeps their own difference. */
+export type LoudnessTarget = "max" | -14 | -16 | -18 | "off";
 type Measured = { loudness: number; peak: number };
 export function comparisonLevels(measured: [Measured, Measured], target: LoudnessTarget) {
   const gains: [number, number] = [1, 1];
   if (target !== "off") {
-    // Reserve common headroom at the loudest target. Each quieter setting
+    // Reserve common headroom at the loudest numbered target. Each quieter setting
     // then brings both outputs down by the exact requested difference.
     measured.forEach((side, i) => { gains[i] = 10 ** ((-14 - side.loudness) / 20); });
   }
   const highestPeak = Math.max(...measured.map((side, i) => side.peak * gains[i]));
-  const headroom = Math.min(1, 10 ** (-3 / 20) / Math.max(1e-9, highestPeak));
-  const scale = headroom * (target === "off" ? 1 : 10 ** ((target + 14) / 20));
-  return { gains: [gains[0] * scale, gains[1] * scale] as [number, number], headroomDb: 20 * Math.log10(headroom) };
+  // One gain for both sides, so raising them to the ceiling leaves the comparison as it is.
+  const reach = 10 ** (PLAY_CEILING_DB / 20) / Math.max(1e-9, highestPeak);
+  const scale = typeof target === "number" ? Math.min(1, reach) * 10 ** ((target + 14) / 20) : reach;
+  return { gains: [gains[0] * scale, gains[1] * scale] as [number, number], lufs: target === "off" ? null : -14 + 20 * Math.log10(scale) };
 }
 
 export async function measureComparison(source: AudioBuffer, presets: [EqPreset, EqPreset], match: ChannelMatch | undefined, signal: AbortSignal) {

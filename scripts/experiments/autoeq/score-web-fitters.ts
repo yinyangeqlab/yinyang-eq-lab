@@ -2,8 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { eqCoefficients, type EqFilter } from "../../../site/lib/blind-eq";
-import { FIT_BANDS, JOINT_FITTER, jointFitterVersion } from "../../../site/lib/fitter-settings";
+import { FIT_BANDS, JOINT_FITTER, jointFitterVersion, louderFitterVersion } from "../../../site/lib/fitter-settings";
 import { fitJointEq } from "../../../site/lib/joint-fit";
+import { fitLouderEq } from "../../../site/lib/louder-fit";
+import { MUSIC_SPECTRUM } from "../../../site/lib/music-spectrum";
+import { loudnessChange } from "../../../site/lib/passage-loudness";
 import { at, fitGrid, validatePoints } from "../../../site/lib/peqdb-engine";
 import type { Point } from "../../../site/lib/curves";
 
@@ -17,6 +20,8 @@ const captureTypes = { PK: "PK", LSC: "LSQ", HSC: "HSQ" } as const;
 const snapshotDate = "2026-11-25";
 const sampleRate = 48_000;
 const addedBudget = 5;
+/** 0.1 Hz to just under half the sample rate. */
+const wideGrid = Array.from({ length: 4096 }, (_, index) => .1 * (sampleRate / 2 / .1) ** (index / 4096));
 const all = FIT_BANDS.filter(bands => bands !== addedBudget);
 const upTo20 = [10, 15, 20];
 const sources = [
@@ -57,13 +62,16 @@ function measure(fixture: Fixture, capture: Capture) {
   const coefficients = nativeCoefficients?.map(([b0, b1, b2, a1, a2]) =>
     ({ feedforward: [b0, b1, b2], feedback: [1, a1, a2] }))
     ?? active.map(filter => eqCoefficients({ ...filter, type: filterTypes[filter.type] }, sampleRate));
-  const response = fitGrid.map(hz => {
+  const responseAt = (hz: number) => {
     const w = 2 * Math.PI * hz / sampleRate;
     const power = ([x, y, z]: number[]) =>
       (x + y * Math.cos(w) + z * Math.cos(2 * w)) ** 2 + (y * Math.sin(w) + z * Math.sin(2 * w)) ** 2;
     return coefficients.reduce((sum, { feedforward, feedback }) =>
       sum + 10 * Math.log10(power(feedforward) / power(feedback)), 0);
-  });
+  };
+  const response = fitGrid.map(responseAt);
+  // Boost nobody hears still clips, so this covers everything a 48 kHz file can hold.
+  const highest = Math.max(...response, ...wideGrid.map(responseAt));
   const residual = fitGrid.map((hz, index) => response[index] + at(fixture.points, hz) - at(fixture.target, hz));
   const offset = average(residual);
   const errors = residual.map(value => Math.abs(value - offset));
@@ -89,23 +97,24 @@ function measure(fixture: Fixture, capture: Capture) {
     filters_at_or_above_16kHz_with_6dB_gain_magnitude:
       active.filter(filter => filter.hz >= 16_000 && Math.abs(filter.gain) >= 6).length,
     rms_30Hz_to_6kHz_db: Math.sqrt(average(androidRangeResidual.map(value => (value - androidRangeOffset) ** 2))),
+    // How much quieter typical music gets with the EQ as loud as it can be set without its boosts clipping. The overall
+    // level a tool gives its fit cancels out, so tools that save different preamps compare fairly.
+    loudness_below_clipping_db: loudnessChange(MUSIC_SPECTRUM, MUSIC_SPECTRUM.map(([hz]) => responseAt(hz))) - highest,
   };
 }
 
-const [inputDirectory, csvPath, summaryPath, jointFlag, jointDate, additionalFlag, additionalDate, updateFlag, updateDate, ...extra] = process.argv.slice(2);
+const [inputDirectory, csvPath, summaryPath, updateFlag, updateDate, jointFlag, jointDate, ...extra] = process.argv.slice(2);
 assert(inputDirectory && csvPath && summaryPath, "Provide the input directory and destinations for the scores and ranking summary.");
-assert(extra.length === 0 && (!jointFlag || jointFlag === "--joint-fit-date" && jointDate) &&
-  (!additionalFlag || jointDate && additionalFlag === "--additional-joint-fit-date" && additionalDate) &&
-  (!updateFlag || additionalDate && updateFlag === "--five-band-date" && updateDate),
-  "Use --joint-fit-date, --additional-joint-fit-date and --five-band-date in that order, each with YYYY-MM-DD.");
-for (const value of [jointDate, additionalDate, updateDate].filter(Boolean)) {
+assert(extra.length === 0 && (!updateFlag || updateFlag === "--five-band-date" && updateDate) &&
+  (!jointFlag || updateDate && jointFlag === "--joint-fit-date" && jointDate),
+  "Use --five-band-date and --joint-fit-date in that order, each with YYYY-MM-DD.");
+for (const value of [updateDate, jointDate].filter(Boolean)) {
   const date = new Date(value);
   assert(/^\d{4}-\d{2}-\d{2}$/.test(value) && value > snapshotDate &&
     Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value,
     "New fits need a measurement date after the original snapshot.");
 }
-assert(!additionalDate || additionalDate >= jointDate);
-assert(!updateDate || updateDate >= additionalDate);
+assert(!jointDate || jointDate >= updateDate);
 const read = (filename: string) => JSON.parse(readFileSync(join(inputDirectory, filename), "utf8"));
 const fixtures: Fixture[] = [...read("fixtures.json"), read("studio-fixture.json")];
 assert.equal(fixtures.length, 7);
@@ -160,25 +169,25 @@ assert.equal(androidCaptures.length, fixtures.length * all.length);
 scores.push(...all.map(budget => summarize(squigLive, androidTool, budget, androidCaptures, "android")));
 
 function scoreJointFit(bands: typeof FIT_BANDS[number], date: string) {
-  const captures = fixtures.map(({ name, points, target }) => {
-    const filters = fitJointEq(points, target, sampleRate, bands).map(filter => ({
-      ...filter, type: captureTypes[filter.type ?? "PK"],
-    }));
-    assert.equal(filters.length, bands, `Unexpected filter count for ${name}`);
-    return { name, bands, filters };
-  });
-  scores.push(summarize(`YinYang Joint Fit ${bands}`, "YinYang EQ", bands, captures, "web", date));
+  for (const [fitter, fit] of [[`YinYang Joint Fit ${bands}`, fitJointEq], ["YinYang All-Band Fit (louder)", fitLouderEq]] as const) {
+    const captures = fixtures.map(({ name, points, target }) => {
+      const filters = fit(points, target, sampleRate, bands, "full").map(filter => ({
+        ...filter, type: captureTypes[filter.type ?? "PK"],
+      }));
+      assert.equal(filters.length, bands, `Unexpected filter count for ${name}`);
+      return { name, bands, filters };
+    });
+    scores.push(summarize(fitter, "YinYang EQ", bands, captures, "web", date));
+  }
 }
 
-if (jointDate) scoreJointFit(JOINT_FITTER.bands, jointDate);
-const additionalBudgets = all.filter(bands => bands !== JOINT_FITTER.bands);
-if (additionalDate) for (const bands of additionalBudgets) scoreJointFit(bands, additionalDate);
+if (jointDate) for (const bands of [JOINT_FITTER.bands, ...all.filter(bands => bands !== JOINT_FITTER.bands)]) scoreJointFit(bands, jointDate);
 
 if (updateDate) {
   // Every tool at five bands, plus MEOW at the budgets already published for the other Android fitter.
   baseline.push(beforeEq(addedBudget, updateDate));
   for (const { tool, name, capture } of sources) scores.push(summarize(name, tool, addedBudget, read(`${capture}-five-fits.json`), "web", updateDate));
-  scoreJointFit(addedBudget, updateDate);
+  if (jointDate) scoreJointFit(addedBudget, jointDate);
   scores.push(summarize(squigLive, androidTool, addedBudget, read("loundess-peq-five-fits.json"), "android", updateDate));
   const meowCaptures: Capture[] = read("loundess-meow-fits.json");
   assert.equal(meowCaptures.length, fixtures.length * FIT_BANDS.length);
@@ -191,9 +200,8 @@ const csvCell = (value: string | number) => typeof value === "string" && /[",\r\
 writeFileSync(csvPath, [columns, ...rows].map(row => row.map(csvCell).join(",")).join("\n") + "\n");
 const snapshot = {
   date: snapshotDate, fixtureCount: fixtures.length, sampleRate, baseline, scores,
-  ...(jointDate ? { jointFit: { date: jointDate, version: jointFitterVersion(JOINT_FITTER.bands) } } : {}),
-  ...(additionalDate ? { additionalJointFit: { date: additionalDate, budgets: additionalBudgets, version: jointFitterVersion(additionalBudgets[0]) } } : {}),
-  ...(updateDate ? { fiveBand: { date: updateDate, jointVersion: jointFitterVersion(addedBudget) } } : {}),
+  ...(jointDate ? { jointFit: { date: jointDate, versions: Object.fromEntries(FIT_BANDS.map(bands => [bands, jointFitterVersion(bands)])), louder: louderFitterVersion("full") } } : {}),
+  ...(updateDate ? { fiveBand: { date: updateDate } } : {}),
 };
 writeFileSync(summaryPath, JSON.stringify(snapshot, null, 2) + "\n");
 console.log(`Scored ${scores.length * fixtures.length} fits across ${new Set(scores.map(({ tool }) => tool)).size} tools, plus before-EQ baselines.`);

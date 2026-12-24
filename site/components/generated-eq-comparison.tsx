@@ -1,4 +1,5 @@
 "use client";
+import { START_VOLUME } from "@/lib/song-peaks";
 import JukeboxButton from "@/components/jukebox-button";
 import { ShootoutBallot, ShootoutVote } from "@/components/shootout-ballot";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -26,7 +27,7 @@ export default function GeneratedEqComparison({ variants, signature, context, sh
   const [selected, setSelected] = useState(() => variants.map((_, i) => i));
   const [session, setSession] = useState<GeneratedComparison | null>(null), [saved, setSaved] = useState<GeneratedComparison | null>(null), [storageKey, setStorageKey] = useState("");
   const [loaded, setLoaded] = useState(false), [message, setMessage] = useState(""), [confirmNew, setConfirmNew] = useState(false);
-  const [locals, setLocals] = useState<ComparisonSong[]>([]), [songId, setSongId] = useState(""), [readingFile, setReadingFile] = useState(false), [volume, setVolume] = useState(1), [evidence, setEvidence] = useState<ListeningEvidence>(emptyEvidence);
+  const [locals, setLocals] = useState<ComparisonSong[]>([]), [songId, setSongId] = useState(""), [readingFile, setReadingFile] = useState(false), [volume, setVolume] = useState(START_VOLUME), [evidence, setEvidence] = useState<ListeningEvidence>(emptyEvidence);
   const live = useRef(true), fileRequest = useRef(0);
   const songs = useMemo<ComparisonSong[]>(() => [...locals, ...listeningPool.map(track => ({ id: track.url, catalogUrl: track.url, recordingId: generatedRecordingId(track), title: track.title, artist: track.artist, url: track.fileUrl }))], [locals]);
   const song = songs.find(row => row.id === songId);
@@ -96,7 +97,7 @@ export default function GeneratedEqComparison({ variants, signature, context, sh
   function download() {
     if (!session?.revealed) return;
     try {
-    const blob = new Blob([JSON.stringify({ createdOn: "yinyangeq.com", createdAt: new Date().toISOString(), mode: "selected-generated-eq-results", context, levelMatching: "rendered-passage-stereo-RMS", channelMatch: sharedMatch ? "shared-correction" : "off", dynamics: "off", sampleRate: session.sampleRate, session, candidates: session.selected.map(i => ({ id: String(i), ...variants[i] })), leadingResult: generatedLeadingResult(session.run) }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ createdOn: "yinyangeq.com", createdAt: new Date().toISOString(), mode: "selected-generated-eq-results", context, levelMatching: "rendered-passage-LUFS", channelMatch: sharedMatch ? "shared-correction" : "off", dynamics: "off", sampleRate: session.sampleRate, session, candidates: session.selected.map(i => ({ id: String(i), ...variants[i] })), leadingResult: generatedLeadingResult(session.run) }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob), link = document.createElement("a"); link.href = url; link.download = "EQ-Comparison-Results_yinyangeq.json"; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setMessage("Results download requested. Check that the file saved before replacing this comparison.");
     } catch { setMessage("The download could not start. Your saved comparison remains available here."); }

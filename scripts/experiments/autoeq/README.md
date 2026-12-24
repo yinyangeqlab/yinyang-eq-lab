@@ -120,12 +120,65 @@ To rescore the snapshot, keep curves and preset captures outside Git. The input 
 ```sh
 node_modules/.bin/esbuild scripts/experiments/autoeq/score-web-fitters.ts \
   --bundle --platform=node --format=esm --outfile=/tmp/score-web-fitters.mjs
-node /tmp/score-web-fitters.mjs /path/to/captures /tmp/eq-fitter-web-scores.csv /tmp/eq-fitter-rankings.json --joint-fit-date 2026-11-27 --additional-joint-fit-date 2026-11-27 --five-band-date 2026-12-22
+node /tmp/score-web-fitters.mjs /path/to/captures /tmp/eq-fitter-web-scores.csv /tmp/eq-fitter-rankings.json --five-band-date 2026-12-22 --joint-fit-date 2026-12-23
 cmp /tmp/eq-fitter-web-scores.csv public/eq-fitting/eq-fitter-web-scores.csv
 cmp /tmp/eq-fitter-rankings.json site/data/eq-fitter-rankings.json
 ```
 
-Leave out `--five-band-date` to reproduce the November rows alone. With it, the input directory also needs `loundess-meow-fits.json` and a `-five-fits.json` file for each capture.
+Leave out both dates to reproduce the November rows of the other fitters alone. With `--five-band-date`, the input directory also needs `loundess-meow-fits.json` and a `-five-fits.json` file for each capture. `--joint-fit-date` adds All-Band Fit and its louder version, fitted with the current code.
+
+## December 23, 2026 loudness column
+
+`loudness_below_clipping_db` is how much quieter typical music gets with the EQ set as loud as its boosts allow without clipping: the loudness change of the filters over `site/lib/music-spectrum.ts`, minus the highest point of their combined response from 0.1 Hz to 24 kHz. Boost outside 20 Hz to 20 kHz counts because it still clips. An overall gain cancels out, so tools that save different preamps compare fairly. It never ranks a fit. It was added from the saved captures without fitting any other tool again, and every earlier column of their rows stayed the same byte for byte. The 600-measurement sample has the same figure from its saved fits. The full headphone catalog keeps scores only, so it has no loudness figure.
+
+`site/lib/music-spectrum.ts` is the average spectrum of the site’s recordings after each is brought to the same loudness, weighted as in ITU-R BS.1770. `scripts/prepare-music-spectrum.mjs` makes it from the packaged recordings.
+
+## December 23, 2026 Louder
+
+`YinYang All-Band Fit (louder)` (`yinyang-louder-fit-v1`, `site/lib/louder-fit.ts`) starts from the finished All-Band Fit. It lowers the highest point the target may reach until the weighted distance given up is 0.6 dB, then refines the same filters against that target, with every frequency from 0.1 Hz to just under half the sample rate held to that ceiling. A boost is never held below 0 dB, because that would win nothing at that fit's level. When the ceiling would fall below 0 dB, Louder also fits the pair again from new starting filters at a higher overall level. Each step has to be at least 0.5 dB louder than the one before it, or Louder keeps the earlier one, starting from the All-Band Fit itself. The refit may also cost no more than 0.3 dB of RMS for each dB it adds.
+
+The budget and the refit's limit were chosen on 240 pairs. These are 1,200 separate ones at 48 kHz: the 600 Studio measurements in full mode, and 600 catalog pairs with headroom mode wherever the site uses it. Loudness is `loudness_below_clipping_db`. RMS is from 20 Hz to 20 kHz.
+
+| Pairs | Bands | Loudness, All-Band | Loudness, Louder | Median gain | RMS, All-Band | RMS, Louder | Unchanged | Quieter |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 600 Studio | 5 | −7.5 dB | −4.5 dB | 2.7 dB | 0.76 dB | 1.01 dB | 6 | 0 |
+| 600 Studio | 10 | −8.1 dB | −4.3 dB | 3.4 dB | 0.32 dB | 0.78 dB | 3 | 0 |
+| 600 Studio | 20 | −8.6 dB | −4.2 dB | 3.8 dB | 0.04 dB | 0.70 dB | 0 | 0 |
+| 600 catalog | 5 | −7.2 dB | −4.4 dB | 2.5 dB | 0.91 dB | 1.13 dB | 9 | 0 |
+| 600 catalog | 10 | −7.3 dB | −4.3 dB | 3.0 dB | 0.42 dB | 0.81 dB | 3 | 0 |
+| 600 catalog | 20 | −7.7 dB | −4.2 dB | 3.4 dB | 0.08 dB | 0.71 dB | 6 | 0 |
+
+- **Seven ranked pairs.** Louder was added at all five band limits, where it has the highest median loudness of every setup. All 750 earlier rows stayed the same byte for byte.
+- **600 Studio measurements.** Louder was added at 5 and 10 bands, where it's also the loudest. At 10 bands the next is Tryptify Shelf ends at −5.9 dB.
+- **Full catalog.** Louder hasn't been run on it.
+
+## December 23, 2026 All-Band Fit, version 2
+
+The fitter scores 20 Hz to 20 kHz. Outside that range nothing held it back, so a wide shelf could keep climbing below 20 Hz. One Sennheiser HD 600 measurement fitted to Harman over-ear 2018 with 20 bands reached 6 dB at 20 Hz and 16 dB at 1 Hz, so its export needed an 18 dB preamp. Version 2 needs 8.2 dB for the same pair, and both follow the target within 0.03 dB.
+
+Version 2 (`yinyang-joint-fit-v2`, `-five-band-v2`, `-band-limits-v2`) starts from the version 1 fit and wins back volume in two ways. Every other fit has the same filters as version 1. Installed phone apps keep version 1.
+
+1. **Shelves that both cut.** Version 1 leaves the overall level free, so a low shelf and a high shelf could both cut and leave the whole EQ below 0 dB. One fit sat 14 dB down at every frequency. Exports never use a preamp above 0 dB, so that volume was lost. A high shelf that cuts has exactly the shape of a low shelf that boosts, with the same frequency, Q and gain, at another overall level. Version 2 rewrites one shelf that way, which raises the EQ and changes nothing else. Headroom mode does this too. Its sound and its version name are unchanged.
+2. **Boost outside 20 Hz to 20 kHz.** If the EQ reaches more than 1 dB higher outside that range than inside it, version 2 refines the fit once more with everything outside held to the audible peak. It keeps the result if it saves at least 1 dB of preamp and costs no more than 0.02 dB of RMS for each dB saved. If that costs too much, it tries holding the boost a quarter, half and three quarters of the way back up, and keeps the first that passes. The refined fit also has to win volume in the download, which leaves room for the highest boost at 44.1, 48 and 96 kHz.
+
+The rules were chosen on the same 240 pairs. This compares version 2 with version 1 on the 1,200 separate ones, at 48 kHz, with headroom mode wherever the site uses it. The first results on these pairs led to two changes: the partial trims, and the check at every sample rate. RMS is from 20 Hz to 20 kHz. Louder is the loudness change in the file the site exports.
+
+| Pairs | Bands | Fits that change | RMS, median change | RMS, largest increase | Louder, median | Louder, most |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 600 Studio | 5 | 34 | +0.004 dB | +0.123 dB | 1.3 dB | 10.9 dB |
+| 600 Studio | 10 | 105 | +0.008 dB | +0.100 dB | 2.8 dB | 14.8 dB |
+| 600 Studio | 20 | 153 | +0.003 dB | +0.123 dB | 2.7 dB | 13.3 dB |
+| 600 catalog | 5 | 33 | +0.001 dB | +0.132 dB | 1.2 dB | 10.7 dB |
+| 600 catalog | 10 | 82 | +0.001 dB | +0.121 dB | 2.9 dB | 11.8 dB |
+| 240 catalog | 15 | 31 | 0.000 dB | +0.037 dB | 2.4 dB | 8.5 dB |
+| 600 catalog | 20 | 91 | 0.000 dB | +0.034 dB | 2.8 dB | 11.0 dB |
+| 240 catalog | 30 | 35 | 0.000 dB | +0.010 dB | 2.8 dB | 6.4 dB |
+
+No download comes out more than 0.1 dB quieter.
+
+- **Seven ranked pairs.** All 35 All-Band Fit rows were fitted again. Two changed. The median errors moved by 0.003 dB or less, and no rank moved.
+- **600 Studio measurements.** All-Band Fit was fitted again at 5 and 10 bands. The other tools keep their saved fits.
+- **Full catalog and the check on 600 separate pairs.** Their published All-Band Fit scores are version 1. The table above shows the size of the difference.
 
 ## December 22, 2026 five-band benchmark
 
@@ -133,7 +186,7 @@ All 24 configurations from the 15 tools ran at 5 bands on the same seven pairs, 
 
 - **Web tools** ran from the November captures listed above. Their existing budgets were rerun first and reproduced, except one CurveLab fit, whose optimizer uses unseeded random numbers. AutoEq.app fits on its own server, so its 5-band fits came from the live endpoint, which still served the same application file.
 - **MEOW** is the Measurement, Equalization & Optimization Wizard in the same Loundess PEQ source. It records a sweep through a microphone and then fits an EQ. Only the fitting step was replayed, at its default 20 Hz–20 kHz range and all five caps. It is ranked as its own configuration.
-- **All-Band Fit, Sequential Fit and Preset Frequencies** use separate 5-band algorithms (`yinyang-joint-fit-five-band-v1`, `yinyang-precise-five-band-v1`, `yinyang-standard-five-band-v1`). Their weights were chosen on 240 catalog pairs that exclude the seven ranked pairs. Preset Frequencies keeps its centers at 40, 159, 632, 2,518 and 10,024 Hz.
+- **All-Band Fit, Sequential Fit and Preset Frequencies** use separate 5-band algorithms (`yinyang-joint-fit-five-band-v1` at the time, `yinyang-precise-five-band-v1`, `yinyang-standard-five-band-v1`). Their weights were chosen on 240 catalog pairs that exclude the seven ranked pairs. Preset Frequencies keeps its centers at 40, 159, 632, 2,518 and 10,024 Hz.
 - **PEQdB Unsmoothed and Smoothed** use the unchanged engine at 5 bands.
 
 The website has since stopped offering Sequential Fit and Preset Frequencies. The CSV and JSON files keep their scores as YinYang Movable Bands and YinYang Fixed Bands, and the page leaves them out of its tables.
@@ -161,19 +214,19 @@ Only names, reviewers, targets and scores are published. The curves are not.
 
 #### Other tools on 600 Studio measurements
 
-The same eleven web configurations as the check below ran on 600 randomly chosen Studio measurements (seed 20261222; 426 in-ear, 174 over-ear) at 5 and 10 bands. Every configuration returned a fit for all 600. Our five catalog fitters ran on the same inputs, with the same scoring. Scores are medians in dB. "Best other" takes the lowest of the eleven separately for each measure. All medians are in `site/data/eq-fitter-studio-sample.json`.
+The same eleven web configurations as the check below ran on 600 randomly chosen Studio measurements (seed 20261222; 426 in-ear, 174 over-ear) at 5 and 10 bands. Every configuration returned a fit for all 600. Our five catalog fitters ran on the same inputs, with the same scoring. Scores are medians in dB. "Best other" takes the lowest of the eleven separately for each measure. All-Band Fit is version 2. All medians are in `site/data/eq-fitter-studio-sample.json`.
 
 | Measure | All-Band, 5 bands | Best other, 5 bands | All-Band, 10 bands | Best other, 10 bands |
 | --- | ---: | ---: | ---: | ---: |
-| RMS to 10 kHz | 0.503 | 0.783 | 0.225 | 0.257 |
-| RMS to 20 kHz | 0.754 | 1.284 | 0.321 | 0.757 |
-| RMS 10–20 kHz | 1.632 | 2.163 | 0.576 | 1.296 |
-| RMS 5–10 kHz | 0.922 | 1.619 | 0.256 | 0.391 |
-| RMS 20–200 Hz | 0.163 | 0.171 | 0.101 | 0.079 |
-| RMS 30 Hz–6 kHz | 0.427 | 0.473 | 0.210 | 0.141 |
-| 95th percentile | 1.608 | 2.557 | 0.661 | 0.834 |
-| Worst error | 3.956 | 5.773 | 1.611 | 3.809 |
-| Peak boost | 6.124 | 5.406 | 6.123 | 3.785 |
+| RMS to 10 kHz | 0.503 | 0.783 | 0.228 | 0.257 |
+| RMS to 20 kHz | 0.756 | 1.284 | 0.321 | 0.757 |
+| RMS 10–20 kHz | 1.638 | 2.163 | 0.577 | 1.296 |
+| RMS 5–10 kHz | 0.928 | 1.619 | 0.255 | 0.391 |
+| RMS 20–200 Hz | 0.165 | 0.171 | 0.104 | 0.079 |
+| RMS 30 Hz–6 kHz | 0.427 | 0.473 | 0.212 | 0.141 |
+| 95th percentile | 1.608 | 2.557 | 0.662 | 0.834 |
+| Worst error | 3.977 | 5.773 | 1.643 | 3.809 |
+| Peak boost | 6.125 | 5.406 | 6.138 | 3.785 |
 
 At 10 bands, modernGraphTool Treble-safe had the lowest bass and 30 Hz–6 kHz error. The seven-pair ranking of all 15 tools is unchanged.
 

@@ -2,7 +2,9 @@ import { peqCoefficients, type PeqFilter } from "./autoeq";
 import { measureSourceWaveform, type TrackAnalysis } from "./loudness";
 import { GUIDED_CEILING_DB, GUIDED_ROOM_DB, REGIONS, freshBands, guidedFilters, responseAt, type Bands } from "./guided-tuning";
 import { loudnessChange, passageEnergy, type PassageEnergy } from "./passage-loudness";
+import { loudestGainDb } from "./play-level";
 import { insideLoop } from "./playback-loop";
+import { START_VOLUME, type SongPeaks } from "./song-peaks";
 
 export type Heard = "tuned" | "start";
 export type Passage = { start: number; end: number };
@@ -91,6 +93,9 @@ export class GuidedTuner {
   private baseResponse: number[] = [];
   /** The whole song without the starting EQ. It is measured once, so removing a loop does not measure it again. */
   private song: PassageEnergy = [];
+  /** How high the song's peaks go, once that is known. Until then every level leaves room for a full-level song. */
+  private peaks: SongPeaks | undefined;
+  private startDb: number | null = null;
   private trim: GainNode | null = null;
   private nodes: AudioNode[] = [];
   private source: AudioBufferSourceNode | null = null;
@@ -99,7 +104,7 @@ export class GuidedTuner {
   private began = 0;
   private offset = 0;
 
-  constructor(volume = 1, sampleRate?: number) {
+  constructor(volume: number = START_VOLUME, sampleRate?: number) {
     this.context = new AudioContext(sampleRate ? { sampleRate } : undefined);
     this.volume = this.context.createGain();
     this.volume.gain.value = volume;
@@ -136,18 +141,24 @@ export class GuidedTuner {
     this.source.loopStart = start; this.source.loopEnd = end;
     this.setLevel();
   }
-  /** The fixed level while tuning. The finished EQ has its own preamp (finishedPreamp). */
-  get preampDb() { return Math.min(this.basePreampDb, GUIDED_CEILING_DB) - GUIDED_ROOM_DB; }
+  /** The fixed level while tuning: as loud as the starting sound can go on this song, less the room a boosted setting needs.
+   * The finished EQ has its own preamp (finishedPreamp). */
+  get preampDb() {
+    return this.startDb ??= loudestGainDb(this.peaks, this.base, this.context.sampleRate, Math.min(this.basePreampDb, GUIDED_CEILING_DB)) - GUIDED_ROOM_DB;
+  }
+  /** The song's peaks, when they are measured after it was loaded. Music that already plays gets louder gently. */
+  setPeaks(peaks: SongPeaks) { this.peaks = peaks; this.startDb = null; this.setLevel(.4); }
   setVolume(value: number) { this.volume.gain.setTargetAtTime(Math.max(0, Math.min(1, value)), this.context.currentTime, .015); }
-  load(buffer: AudioBuffer) {
+  load(buffer: AudioBuffer, peaks?: SongPeaks) {
     this.pause();
+    this.peaks = peaks; this.startDb = null;
     this.buffer = toStereo(this.context, buffer); this.part = null; this.offset = 0; this.energy = [];
     // Measured while the song is still loading, so the first play and the first drag do not have to wait for it.
     this.song = passageEnergy(this.buffer, this.loop);
   }
   setBase(filters: readonly PeqFilter[], preamp: number) {
     this.pause();
-    this.base = filters.map(f => ({...f})); this.basePreampDb = preamp; this.energy = [];
+    this.base = filters.map(f => ({...f})); this.basePreampDb = preamp; this.energy = []; this.startDb = null;
   }
   private gain(i: number) { return this.heard === "start" ? 0 : this.settings[i].gain; }
   private measure() {
@@ -157,7 +168,7 @@ export class GuidedTuner {
     this.baseResponse = heard.map(([hz]) => responseAt(hz, base, rate));
     this.energy = heard.map(([hz, power], i) => [hz, power * 10 ** (this.baseResponse[i] / 10)]);
   }
-  /** The gain that keeps the present setting as loud as the starting sound. It never lifts the highest boost, starting EQ included, above the ceiling. */
+  /** The gain that keeps the present setting as loud as the starting sound. It never lifts the song's peaks, starting EQ included, above the ceiling. */
   get matchDb() {
     if (!this.buffer || this.heard === "start") return 0;
     const rate = this.context.sampleRate, filters = guidedFilters(this.settings);
@@ -165,7 +176,8 @@ export class GuidedTuner {
     this.measure();
     const response = this.energy.map(([hz]) => responseAt(hz, filters, rate));
     const peak = Math.max(0, ...response.map((db, i) => db + this.baseResponse[i]));
-    return Math.min(-loudnessChange(this.energy, response), GUIDED_CEILING_DB - peak - this.preampDb);
+    const most = loudestGainDb(this.peaks, [...this.base, ...filters], rate, GUIDED_CEILING_DB - peak);
+    return Math.min(-loudnessChange(this.energy, response), most - this.preampDb);
   }
   setBands(bands: Bands, heard: Heard = "tuned") {
     this.settings = bands; this.heard = heard;
@@ -176,7 +188,7 @@ export class GuidedTuner {
     });
     this.setLevel();
   }
-  private setLevel() { this.trim?.gain.setTargetAtTime(10 ** ((this.preampDb + this.matchDb) / 20), this.context.currentTime, .012); }
+  private setLevel(seconds = .012) { this.trim?.gain.setTargetAtTime(10 ** ((this.preampDb + this.matchDb) / 20), this.context.currentTime, seconds); }
   async play() {
     if (!this.buffer) return false;
     this.pause();

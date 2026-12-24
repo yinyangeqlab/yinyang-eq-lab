@@ -22,7 +22,8 @@
         "max_single_filter_boost_db": 0,
         "max_single_filter_cut_db": 0,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 1.7738
+        "rms_30Hz_to_6kHz_db": 1.7738,
+        "loudness_below_clipping_db": 0
       }
     },
     {
@@ -44,7 +45,8 @@
         "max_single_filter_boost_db": 0,
         "max_single_filter_cut_db": 0,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 1.7738
+        "rms_30Hz_to_6kHz_db": 1.7738,
+        "loudness_below_clipping_db": 0
       }
     },
     {
@@ -66,7 +68,8 @@
         "max_single_filter_boost_db": 0,
         "max_single_filter_cut_db": 0,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 1.7738
+        "rms_30Hz_to_6kHz_db": 1.7738,
+        "loudness_below_clipping_db": 0
       }
     },
     {
@@ -88,7 +91,8 @@
         "max_single_filter_boost_db": 0,
         "max_single_filter_cut_db": 0,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 1.7738
+        "rms_30Hz_to_6kHz_db": 1.7738,
+        "loudness_below_clipping_db": 0
       }
     },
     {
@@ -110,7 +114,8 @@
         "max_single_filter_boost_db": 0,
         "max_single_filter_cut_db": 0,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 1.7738
+        "rms_30Hz_to_6kHz_db": 1.7738,
+        "loudness_below_clipping_db": 0
       }
     }
   ],
@@ -134,7 +139,8 @@
         "max_single_filter_boost_db": 3.52,
         "max_single_filter_cut_db": 2.92,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.55567
+        "rms_30Hz_to_6kHz_db": 0.55567,
+        "loudness_below_clipping_db": -4.10737
       }
     },
     {
@@ -156,7 +162,8 @@
         "max_single_filter_boost_db": 4.69,
         "max_single_filter_cut_db": 6.15,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.40107
+        "rms_30Hz_to_6kHz_db": 0.40107,
+        "loudness_below_clipping_db": -4.8584
       }
     },
     {
@@ -178,7 +185,8 @@
         "max_single_filter_boost_db": 6.69,
         "max_single_filter_cut_db": 7.22,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 1,
-        "rms_30Hz_to_6kHz_db": 0.23492
+        "rms_30Hz_to_6kHz_db": 0.23492,
+        "loudness_below_clipping_db": -5.02607
       }
     },
     {
@@ -200,7 +208,8 @@
         "max_single_filter_boost_db": 6.79,
         "max_single_filter_cut_db": 8.42,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 1,
-        "rms_30Hz_to_6kHz_db": 0.11351
+        "rms_30Hz_to_6kHz_db": 0.11351,
+        "loudness_below_clipping_db": -6.03442
       }
     },
     {
@@ -222,7 +231,8 @@
         "max_single_filter_boost_db": 7,
         "max_single_filter_cut_db": 10.22,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 1,
-        "rms_30Hz_to_6kHz_db": 0.33649
+        "rms_30Hz_to_6kHz_db": 0.33649,
+        "loudness_below_clipping_db": -6.51001
       }
     },
     {
@@ -244,7 +254,8 @@
         "max_single_filter_boost_db": 7,
         "max_single_filter_cut_db": 10.22,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 1,
-        "rms_30Hz_to_6kHz_db": 0.24341
+        "rms_30Hz_to_6kHz_db": 0.24341,
+        "loudness_below_clipping_db": -6.67918
       }
     },
     {
@@ -266,7 +277,8 @@
         "max_single_filter_boost_db": 7,
         "max_single_filter_cut_db": 10.22,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 1,
-        "rms_30Hz_to_6kHz_db": 0.16364
+        "rms_30Hz_to_6kHz_db": 0.16364,
+        "loudness_below_clipping_db": -6.68301
       }
     },
     {
@@ -288,7 +300,8 @@
         "max_single_filter_boost_db": 7,
         "max_single_filter_cut_db": 10.22,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 1,
-        "rms_30Hz_to_6kHz_db": 0.14454
+        "rms_30Hz_to_6kHz_db": 0.14454,
+        "loudness_below_clipping_db": -6.66303
       }
     },
     {
@@ -310,7 +323,8 @@
         "max_single_filter_boost_db": 11.1738,
         "max_single_filter_cut_db": 8.51812,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.13686
+        "rms_30Hz_to_6kHz_db": 0.13686,
+        "loudness_below_clipping_db": -6.34562
       }
     },
     {
@@ -332,7 +346,8 @@
         "max_single_filter_boost_db": 10.55684,
         "max_single_filter_cut_db": 6.35076,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.03849
+        "rms_30Hz_to_6kHz_db": 0.03849,
+        "loudness_below_clipping_db": -7.32782
       }
     },
     {
@@ -354,7 +369,8 @@
         "max_single_filter_boost_db": 10.41946,
         "max_single_filter_cut_db": 6.50957,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.03049
+        "rms_30Hz_to_6kHz_db": 0.03049,
+        "loudness_below_clipping_db": -7.9042
       }
     },
     {
@@ -376,7 +392,8 @@
         "max_single_filter_boost_db": 10.98315,
         "max_single_filter_cut_db": 10.86701,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.02414
+        "rms_30Hz_to_6kHz_db": 0.02414,
+        "loudness_below_clipping_db": -9.80336
       }
     },
     {
@@ -398,7 +415,8 @@
         "max_single_filter_boost_db": 6.66097,
         "max_single_filter_cut_db": 5.78875,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.09469
+        "rms_30Hz_to_6kHz_db": 0.09469,
+        "loudness_below_clipping_db": -6.26861
       }
     },
     {
@@ -420,7 +438,8 @@
         "max_single_filter_boost_db": 7.18639,
         "max_single_filter_cut_db": 6.25051,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.08876
+        "rms_30Hz_to_6kHz_db": 0.08876,
+        "loudness_below_clipping_db": -6.32636
       }
     },
     {
@@ -442,7 +461,8 @@
         "max_single_filter_boost_db": 7.39893,
         "max_single_filter_cut_db": 13.79521,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.08626
+        "rms_30Hz_to_6kHz_db": 0.08626,
+        "loudness_below_clipping_db": -7.28181
       }
     },
     {
@@ -464,7 +484,8 @@
         "max_single_filter_boost_db": 8.10634,
         "max_single_filter_cut_db": 14.53972,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.08542
+        "rms_30Hz_to_6kHz_db": 0.08542,
+        "loudness_below_clipping_db": -8.56652
       }
     },
     {
@@ -486,7 +507,8 @@
         "max_single_filter_boost_db": 6.43188,
         "max_single_filter_cut_db": 9.65169,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.12815
+        "rms_30Hz_to_6kHz_db": 0.12815,
+        "loudness_below_clipping_db": -5.99955
       }
     },
     {
@@ -508,7 +530,8 @@
         "max_single_filter_boost_db": 6.29729,
         "max_single_filter_cut_db": 8.75955,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.0978
+        "rms_30Hz_to_6kHz_db": 0.0978,
+        "loudness_below_clipping_db": -8.03336
       }
     },
     {
@@ -530,7 +553,8 @@
         "max_single_filter_boost_db": 6.55613,
         "max_single_filter_cut_db": 9.38178,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.08836
+        "rms_30Hz_to_6kHz_db": 0.08836,
+        "loudness_below_clipping_db": -7.25099
       }
     },
     {
@@ -552,7 +576,8 @@
         "max_single_filter_boost_db": 9.03512,
         "max_single_filter_cut_db": 11.62185,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.1342
+        "rms_30Hz_to_6kHz_db": 0.1342,
+        "loudness_below_clipping_db": -6.33868
       }
     },
     {
@@ -574,7 +599,8 @@
         "max_single_filter_boost_db": 7.88203,
         "max_single_filter_cut_db": 13.10828,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.0497
+        "rms_30Hz_to_6kHz_db": 0.0497,
+        "loudness_below_clipping_db": -6.8399
       }
     },
     {
@@ -596,7 +622,8 @@
         "max_single_filter_boost_db": 7.05627,
         "max_single_filter_cut_db": 8.96058,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.03413
+        "rms_30Hz_to_6kHz_db": 0.03413,
+        "loudness_below_clipping_db": -7.9824
       }
     },
     {
@@ -618,7 +645,8 @@
         "max_single_filter_boost_db": 4.5,
         "max_single_filter_cut_db": 2,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.15754
+        "rms_30Hz_to_6kHz_db": 0.15754,
+        "loudness_below_clipping_db": -6.26785
       }
     },
     {
@@ -640,7 +668,8 @@
         "max_single_filter_boost_db": 4.5,
         "max_single_filter_cut_db": 2,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.15517
+        "rms_30Hz_to_6kHz_db": 0.15517,
+        "loudness_below_clipping_db": -6.26785
       }
     },
     {
@@ -662,7 +691,8 @@
         "max_single_filter_boost_db": 4.5,
         "max_single_filter_cut_db": 2,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.15517
+        "rms_30Hz_to_6kHz_db": 0.15517,
+        "loudness_below_clipping_db": -6.26785
       }
     },
     {
@@ -684,7 +714,8 @@
         "max_single_filter_boost_db": 5.8,
         "max_single_filter_cut_db": 3.9,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.19146
+        "rms_30Hz_to_6kHz_db": 0.19146,
+        "loudness_below_clipping_db": -6.65574
       }
     },
     {
@@ -706,7 +737,8 @@
         "max_single_filter_boost_db": 5.8,
         "max_single_filter_cut_db": 7.6,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 1,
-        "rms_30Hz_to_6kHz_db": 0.18318
+        "rms_30Hz_to_6kHz_db": 0.18318,
+        "loudness_below_clipping_db": -6.35365
       }
     },
     {
@@ -728,7 +760,8 @@
         "max_single_filter_boost_db": 5.8,
         "max_single_filter_cut_db": 6.8,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 1,
-        "rms_30Hz_to_6kHz_db": 0.18318
+        "rms_30Hz_to_6kHz_db": 0.18318,
+        "loudness_below_clipping_db": -6.35365
       }
     },
     {
@@ -750,7 +783,8 @@
         "max_single_filter_boost_db": 9.2,
         "max_single_filter_cut_db": 5.9,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.16223
+        "rms_30Hz_to_6kHz_db": 0.16223,
+        "loudness_below_clipping_db": -5.69955
       }
     },
     {
@@ -772,7 +806,8 @@
         "max_single_filter_boost_db": 9.5,
         "max_single_filter_cut_db": 5.9,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.15956
+        "rms_30Hz_to_6kHz_db": 0.15956,
+        "loudness_below_clipping_db": -6.08471
       }
     },
     {
@@ -794,7 +829,8 @@
         "max_single_filter_boost_db": 9.5,
         "max_single_filter_cut_db": 5.9,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.16223
+        "rms_30Hz_to_6kHz_db": 0.16223,
+        "loudness_below_clipping_db": -6.08471
       }
     },
     {
@@ -816,7 +852,8 @@
         "max_single_filter_boost_db": 4.4537,
         "max_single_filter_cut_db": 2.62714,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.13111
+        "rms_30Hz_to_6kHz_db": 0.13111,
+        "loudness_below_clipping_db": -5.56297
       }
     },
     {
@@ -838,7 +875,8 @@
         "max_single_filter_boost_db": 4.45984,
         "max_single_filter_cut_db": 2.3516,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.29234
+        "rms_30Hz_to_6kHz_db": 0.29234,
+        "loudness_below_clipping_db": -4.56049
       }
     },
     {
@@ -860,7 +898,8 @@
         "max_single_filter_boost_db": 4.82039,
         "max_single_filter_cut_db": 2.13938,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.54709
+        "rms_30Hz_to_6kHz_db": 0.54709,
+        "loudness_below_clipping_db": -5.12112
       }
     },
     {
@@ -882,7 +921,8 @@
         "max_single_filter_boost_db": 5.19648,
         "max_single_filter_cut_db": 2.14459,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.62337
+        "rms_30Hz_to_6kHz_db": 0.62337,
+        "loudness_below_clipping_db": -4.36346
       }
     },
     {
@@ -904,7 +944,8 @@
         "max_single_filter_boost_db": 12,
         "max_single_filter_cut_db": 12,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.18337
+        "rms_30Hz_to_6kHz_db": 0.18337,
+        "loudness_below_clipping_db": -6.24029
       }
     },
     {
@@ -926,7 +967,8 @@
         "max_single_filter_boost_db": 12,
         "max_single_filter_cut_db": 12,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.06189
+        "rms_30Hz_to_6kHz_db": 0.06189,
+        "loudness_below_clipping_db": -6.24725
       }
     },
     {
@@ -948,7 +990,8 @@
         "max_single_filter_boost_db": 12,
         "max_single_filter_cut_db": 12,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.05339
+        "rms_30Hz_to_6kHz_db": 0.05339,
+        "loudness_below_clipping_db": -6.2828
       }
     },
     {
@@ -970,7 +1013,8 @@
         "max_single_filter_boost_db": 12,
         "max_single_filter_cut_db": 12,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.04064
+        "rms_30Hz_to_6kHz_db": 0.04064,
+        "loudness_below_clipping_db": -6.31932
       }
     },
     {
@@ -992,7 +1036,8 @@
         "max_single_filter_boost_db": 9.4,
         "max_single_filter_cut_db": 9.6,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.07345
+        "rms_30Hz_to_6kHz_db": 0.07345,
+        "loudness_below_clipping_db": -5.59589
       }
     },
     {
@@ -1014,7 +1059,8 @@
         "max_single_filter_boost_db": 12,
         "max_single_filter_cut_db": 11.5,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.04109
+        "rms_30Hz_to_6kHz_db": 0.04109,
+        "loudness_below_clipping_db": -5.67706
       }
     },
     {
@@ -1036,7 +1082,8 @@
         "max_single_filter_boost_db": 12,
         "max_single_filter_cut_db": 10.9,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.04361
+        "rms_30Hz_to_6kHz_db": 0.04361,
+        "loudness_below_clipping_db": -5.91117
       }
     },
     {
@@ -1058,7 +1105,8 @@
         "max_single_filter_boost_db": 12,
         "max_single_filter_cut_db": 12,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.04472
+        "rms_30Hz_to_6kHz_db": 0.04472,
+        "loudness_below_clipping_db": -6.08323
       }
     },
     {
@@ -1080,7 +1128,8 @@
         "max_single_filter_boost_db": 5.08881,
         "max_single_filter_cut_db": 5.96684,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.28268
+        "rms_30Hz_to_6kHz_db": 0.28268,
+        "loudness_below_clipping_db": -6.14831
       }
     },
     {
@@ -1102,7 +1151,8 @@
         "max_single_filter_boost_db": 4.46652,
         "max_single_filter_cut_db": 6.46748,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.16335
+        "rms_30Hz_to_6kHz_db": 0.16335,
+        "loudness_below_clipping_db": -6.00526
       }
     },
     {
@@ -1124,7 +1174,8 @@
         "max_single_filter_boost_db": 4.66421,
         "max_single_filter_cut_db": 7.34732,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.26881
+        "rms_30Hz_to_6kHz_db": 0.26881,
+        "loudness_below_clipping_db": -6.12209
       }
     },
     {
@@ -1146,7 +1197,8 @@
         "max_single_filter_boost_db": 3.76715,
         "max_single_filter_cut_db": 7.12544,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.15149
+        "rms_30Hz_to_6kHz_db": 0.15149,
+        "loudness_below_clipping_db": -5.81066
       }
     },
     {
@@ -1168,7 +1220,8 @@
         "max_single_filter_boost_db": 5.61105,
         "max_single_filter_cut_db": 6,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 1,
-        "rms_30Hz_to_6kHz_db": 0.80863
+        "rms_30Hz_to_6kHz_db": 0.80863,
+        "loudness_below_clipping_db": -5.41877
       }
     },
     {
@@ -1190,7 +1243,8 @@
         "max_single_filter_boost_db": 7.5,
         "max_single_filter_cut_db": 5.7,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.17639
+        "rms_30Hz_to_6kHz_db": 0.17639,
+        "loudness_below_clipping_db": -5.90732
       }
     },
     {
@@ -1212,7 +1266,8 @@
         "max_single_filter_boost_db": 7.5,
         "max_single_filter_cut_db": 5.7,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.19825
+        "rms_30Hz_to_6kHz_db": 0.19825,
+        "loudness_below_clipping_db": -5.87362
       }
     },
     {
@@ -1234,7 +1289,8 @@
         "max_single_filter_boost_db": 7.5,
         "max_single_filter_cut_db": 5.7,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.15379
+        "rms_30Hz_to_6kHz_db": 0.15379,
+        "loudness_below_clipping_db": -5.87362
       }
     },
     {
@@ -1256,7 +1312,8 @@
         "max_single_filter_boost_db": 7.5,
         "max_single_filter_cut_db": 5.7,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.17639
+        "rms_30Hz_to_6kHz_db": 0.17639,
+        "loudness_below_clipping_db": -5.90732
       }
     },
     {
@@ -1278,7 +1335,8 @@
         "max_single_filter_boost_db": 7.5,
         "max_single_filter_cut_db": 5.7,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.19825
+        "rms_30Hz_to_6kHz_db": 0.19825,
+        "loudness_below_clipping_db": -5.87362
       }
     },
     {
@@ -1300,7 +1358,8 @@
         "max_single_filter_boost_db": 7.5,
         "max_single_filter_cut_db": 5.7,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.15379
+        "rms_30Hz_to_6kHz_db": 0.15379,
+        "loudness_below_clipping_db": -5.87362
       }
     },
     {
@@ -1322,7 +1381,8 @@
         "max_single_filter_boost_db": 7.5,
         "max_single_filter_cut_db": 5.7,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.17639
+        "rms_30Hz_to_6kHz_db": 0.17639,
+        "loudness_below_clipping_db": -5.90732
       }
     },
     {
@@ -1344,7 +1404,8 @@
         "max_single_filter_boost_db": 7.5,
         "max_single_filter_cut_db": 5.7,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.19825
+        "rms_30Hz_to_6kHz_db": 0.19825,
+        "loudness_below_clipping_db": -5.87362
       }
     },
     {
@@ -1366,7 +1427,8 @@
         "max_single_filter_boost_db": 7.5,
         "max_single_filter_cut_db": 5.7,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.15379
+        "rms_30Hz_to_6kHz_db": 0.15379,
+        "loudness_below_clipping_db": -5.87362
       }
     },
     {
@@ -1388,7 +1450,8 @@
         "max_single_filter_boost_db": 7.5,
         "max_single_filter_cut_db": 5.7,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.17639
+        "rms_30Hz_to_6kHz_db": 0.17639,
+        "loudness_below_clipping_db": -5.90732
       }
     },
     {
@@ -1410,7 +1473,8 @@
         "max_single_filter_boost_db": 7.5,
         "max_single_filter_cut_db": 5.7,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.19825
+        "rms_30Hz_to_6kHz_db": 0.19825,
+        "loudness_below_clipping_db": -5.87362
       }
     },
     {
@@ -1432,7 +1496,8 @@
         "max_single_filter_boost_db": 7.5,
         "max_single_filter_cut_db": 5.7,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.15379
+        "rms_30Hz_to_6kHz_db": 0.15379,
+        "loudness_below_clipping_db": -5.87362
       }
     },
     {
@@ -1454,7 +1519,8 @@
         "max_single_filter_boost_db": 6.8,
         "max_single_filter_cut_db": 4.5,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.17174
+        "rms_30Hz_to_6kHz_db": 0.17174,
+        "loudness_below_clipping_db": -6.25348
       }
     },
     {
@@ -1476,7 +1542,8 @@
         "max_single_filter_boost_db": 6.8,
         "max_single_filter_cut_db": 4.5,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.16179
+        "rms_30Hz_to_6kHz_db": 0.16179,
+        "loudness_below_clipping_db": -6.25348
       }
     },
     {
@@ -1498,7 +1565,8 @@
         "max_single_filter_boost_db": 6.8,
         "max_single_filter_cut_db": 4.5,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.15828
+        "rms_30Hz_to_6kHz_db": 0.15828,
+        "loudness_below_clipping_db": -6.25348
       }
     },
     {
@@ -1520,7 +1588,8 @@
         "max_single_filter_boost_db": 4.5,
         "max_single_filter_cut_db": 2,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.15754
+        "rms_30Hz_to_6kHz_db": 0.15754,
+        "loudness_below_clipping_db": -6.26785
       }
     },
     {
@@ -1542,7 +1611,8 @@
         "max_single_filter_boost_db": 4.5,
         "max_single_filter_cut_db": 2,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.15517
+        "rms_30Hz_to_6kHz_db": 0.15517,
+        "loudness_below_clipping_db": -6.26785
       }
     },
     {
@@ -1564,7 +1634,8 @@
         "max_single_filter_boost_db": 4.5,
         "max_single_filter_cut_db": 2,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.15517
+        "rms_30Hz_to_6kHz_db": 0.15517,
+        "loudness_below_clipping_db": -6.26785
       }
     },
     {
@@ -1586,7 +1657,8 @@
         "max_single_filter_boost_db": 5.78932,
         "max_single_filter_cut_db": 2.323,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.32072
+        "rms_30Hz_to_6kHz_db": 0.32072,
+        "loudness_below_clipping_db": -6.11811
       }
     },
     {
@@ -1608,7 +1680,8 @@
         "max_single_filter_boost_db": 5.78932,
         "max_single_filter_cut_db": 2.323,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.32072
+        "rms_30Hz_to_6kHz_db": 0.32072,
+        "loudness_below_clipping_db": -6.11811
       }
     },
     {
@@ -1630,7 +1703,8 @@
         "max_single_filter_boost_db": 5.78932,
         "max_single_filter_cut_db": 2.323,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.32072
+        "rms_30Hz_to_6kHz_db": 0.32072,
+        "loudness_below_clipping_db": -6.11811
       }
     },
     {
@@ -1652,7 +1726,8 @@
         "max_single_filter_boost_db": 5.78932,
         "max_single_filter_cut_db": 2.323,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.32072
+        "rms_30Hz_to_6kHz_db": 0.32072,
+        "loudness_below_clipping_db": -6.11811
       }
     },
     {
@@ -1674,7 +1749,31 @@
         "max_single_filter_boost_db": 8.92991,
         "max_single_filter_cut_db": 12.81294,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 1,
-        "rms_30Hz_to_6kHz_db": 0.01973
+        "rms_30Hz_to_6kHz_db": 0.01974,
+        "loudness_below_clipping_db": -6.23924
+      }
+    },
+    {
+      "fitter": "YinYang All-Band Fit (louder)",
+      "tool": "YinYang EQ",
+      "budget": 20,
+      "cases": 7,
+      "medians": {
+        "active_filters": 20,
+        "rms_20Hz_to_10kHz_db": 0.50596,
+        "rms_20Hz_to_20kHz_db": 0.694,
+        "rms_20Hz_to_200Hz_db": 0.44194,
+        "rms_5kHz_to_10kHz_db": 0.64217,
+        "rms_10kHz_to_20kHz_db": 0.89633,
+        "p95_absolute_error_db": 1.20852,
+        "max_absolute_error_db": 3.22242,
+        "peak_combined_boost_db": 1.78461,
+        "peak_combined_boost_20Hz_to_80Hz_db": 1.77233,
+        "max_single_filter_boost_db": 9.08706,
+        "max_single_filter_cut_db": 8.30199,
+        "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 1,
+        "rms_30Hz_to_6kHz_db": 0.33984,
+        "loudness_below_clipping_db": -3.11066
       }
     },
     {
@@ -1696,7 +1795,31 @@
         "max_single_filter_boost_db": 16,
         "max_single_filter_cut_db": 16,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 1,
-        "rms_30Hz_to_6kHz_db": 0.15314
+        "rms_30Hz_to_6kHz_db": 0.15314,
+        "loudness_below_clipping_db": -6.13754
+      }
+    },
+    {
+      "fitter": "YinYang All-Band Fit (louder)",
+      "tool": "YinYang EQ",
+      "budget": 10,
+      "cases": 7,
+      "medians": {
+        "active_filters": 10,
+        "rms_20Hz_to_10kHz_db": 0.54929,
+        "rms_20Hz_to_20kHz_db": 0.67937,
+        "rms_20Hz_to_200Hz_db": 0.27546,
+        "rms_5kHz_to_10kHz_db": 0.63395,
+        "rms_10kHz_to_20kHz_db": 0.94753,
+        "p95_absolute_error_db": 1.2796,
+        "max_absolute_error_db": 3.21397,
+        "peak_combined_boost_db": 1.48854,
+        "peak_combined_boost_20Hz_to_80Hz_db": 0.63963,
+        "max_single_filter_boost_db": 9.83515,
+        "max_single_filter_cut_db": 13.83858,
+        "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 1,
+        "rms_30Hz_to_6kHz_db": 0.33203,
+        "loudness_below_clipping_db": -3.23578
       }
     },
     {
@@ -1718,7 +1841,31 @@
         "max_single_filter_boost_db": 8.98209,
         "max_single_filter_cut_db": 14.62409,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 1,
-        "rms_30Hz_to_6kHz_db": 0.06553
+        "rms_30Hz_to_6kHz_db": 0.06553,
+        "loudness_below_clipping_db": -6.17809
+      }
+    },
+    {
+      "fitter": "YinYang All-Band Fit (louder)",
+      "tool": "YinYang EQ",
+      "budget": 15,
+      "cases": 7,
+      "medians": {
+        "active_filters": 15,
+        "rms_20Hz_to_10kHz_db": 0.50681,
+        "rms_20Hz_to_20kHz_db": 0.69404,
+        "rms_20Hz_to_200Hz_db": 0.44317,
+        "rms_5kHz_to_10kHz_db": 0.70527,
+        "rms_10kHz_to_20kHz_db": 0.89925,
+        "p95_absolute_error_db": 1.21249,
+        "max_absolute_error_db": 3.21854,
+        "peak_combined_boost_db": 2.80573,
+        "peak_combined_boost_20Hz_to_80Hz_db": 2.79344,
+        "max_single_filter_boost_db": 10.00658,
+        "max_single_filter_cut_db": 16,
+        "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 2,
+        "rms_30Hz_to_6kHz_db": 0.33989,
+        "loudness_below_clipping_db": -3.2069
       }
     },
     {
@@ -1729,18 +1876,42 @@
       "medians": {
         "active_filters": 30,
         "rms_20Hz_to_10kHz_db": 0.01302,
-        "rms_20Hz_to_20kHz_db": 0.01328,
+        "rms_20Hz_to_20kHz_db": 0.01341,
         "rms_20Hz_to_200Hz_db": 0.01149,
-        "rms_5kHz_to_10kHz_db": 0.0124,
-        "rms_10kHz_to_20kHz_db": 0.01711,
-        "p95_absolute_error_db": 0.02616,
+        "rms_5kHz_to_10kHz_db": 0.01198,
+        "rms_10kHz_to_20kHz_db": 0.02009,
+        "p95_absolute_error_db": 0.02694,
         "max_absolute_error_db": 0.04907,
-        "peak_combined_boost_db": 6.00038,
+        "peak_combined_boost_db": 6.00046,
         "peak_combined_boost_20Hz_to_80Hz_db": 1.86795,
         "max_single_filter_boost_db": 8.05645,
-        "max_single_filter_cut_db": 12.26561,
+        "max_single_filter_cut_db": 12.06487,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 1,
-        "rms_30Hz_to_6kHz_db": 0.01311
+        "rms_30Hz_to_6kHz_db": 0.01311,
+        "loudness_below_clipping_db": -6.23706
+      }
+    },
+    {
+      "fitter": "YinYang All-Band Fit (louder)",
+      "tool": "YinYang EQ",
+      "budget": 30,
+      "cases": 7,
+      "medians": {
+        "active_filters": 30,
+        "rms_20Hz_to_10kHz_db": 0.50302,
+        "rms_20Hz_to_20kHz_db": 0.6941,
+        "rms_20Hz_to_200Hz_db": 0.44056,
+        "rms_5kHz_to_10kHz_db": 0.64135,
+        "rms_10kHz_to_20kHz_db": 0.89883,
+        "p95_absolute_error_db": 1.20368,
+        "max_absolute_error_db": 3.21266,
+        "peak_combined_boost_db": 5.23489,
+        "peak_combined_boost_20Hz_to_80Hz_db": 3.22327,
+        "max_single_filter_boost_db": 8.32162,
+        "max_single_filter_cut_db": 9.84508,
+        "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 1,
+        "rms_30Hz_to_6kHz_db": 0.33568,
+        "loudness_below_clipping_db": -3.10931
       }
     },
     {
@@ -1762,7 +1933,8 @@
         "max_single_filter_boost_db": 1.52,
         "max_single_filter_cut_db": 5.02,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.63022
+        "rms_30Hz_to_6kHz_db": 0.63022,
+        "loudness_below_clipping_db": -4.22088
       }
     },
     {
@@ -1784,7 +1956,8 @@
         "max_single_filter_boost_db": 5.58,
         "max_single_filter_cut_db": 10.85,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.41778
+        "rms_30Hz_to_6kHz_db": 0.41778,
+        "loudness_below_clipping_db": -5.09324
       }
     },
     {
@@ -1806,7 +1979,8 @@
         "max_single_filter_boost_db": 10.94289,
         "max_single_filter_cut_db": 6.24776,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.49475
+        "rms_30Hz_to_6kHz_db": 0.49475,
+        "loudness_below_clipping_db": -6.67254
       }
     },
     {
@@ -1828,7 +2002,8 @@
         "max_single_filter_boost_db": 4.4364,
         "max_single_filter_cut_db": 4.463,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.4562
+        "rms_30Hz_to_6kHz_db": 0.4562,
+        "loudness_below_clipping_db": -6.12298
       }
     },
     {
@@ -1850,7 +2025,8 @@
         "max_single_filter_boost_db": 10.29227,
         "max_single_filter_cut_db": 9.92588,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.43109
+        "rms_30Hz_to_6kHz_db": 0.43109,
+        "loudness_below_clipping_db": -6.74219
       }
     },
     {
@@ -1872,7 +2048,8 @@
         "max_single_filter_boost_db": 10.37345,
         "max_single_filter_cut_db": 6.6034,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.48073
+        "rms_30Hz_to_6kHz_db": 0.48073,
+        "loudness_below_clipping_db": -6.85762
       }
     },
     {
@@ -1894,7 +2071,8 @@
         "max_single_filter_boost_db": 4.2,
         "max_single_filter_cut_db": 2,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.30241
+        "rms_30Hz_to_6kHz_db": 0.30241,
+        "loudness_below_clipping_db": -3.74095
       }
     },
     {
@@ -1916,7 +2094,8 @@
         "max_single_filter_boost_db": 6.6,
         "max_single_filter_cut_db": 2.1,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.2985
+        "rms_30Hz_to_6kHz_db": 0.2985,
+        "loudness_below_clipping_db": -6.53002
       }
     },
     {
@@ -1938,7 +2117,8 @@
         "max_single_filter_boost_db": 4.1,
         "max_single_filter_cut_db": 2.3,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.41891
+        "rms_30Hz_to_6kHz_db": 0.41891,
+        "loudness_below_clipping_db": -4.22965
       }
     },
     {
@@ -1960,7 +2140,8 @@
         "max_single_filter_boost_db": 5.09622,
         "max_single_filter_cut_db": 3.72503,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.44641
+        "rms_30Hz_to_6kHz_db": 0.44641,
+        "loudness_below_clipping_db": -5.35644
       }
     },
     {
@@ -1982,7 +2163,8 @@
         "max_single_filter_boost_db": 12,
         "max_single_filter_cut_db": 8.1,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.5069
+        "rms_30Hz_to_6kHz_db": 0.5069,
+        "loudness_below_clipping_db": -6.02187
       }
     },
     {
@@ -2004,7 +2186,8 @@
         "max_single_filter_boost_db": 8.7,
         "max_single_filter_cut_db": 7,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.47655
+        "rms_30Hz_to_6kHz_db": 0.47655,
+        "loudness_below_clipping_db": -5.28726
       }
     },
     {
@@ -2026,7 +2209,8 @@
         "max_single_filter_boost_db": 4.09601,
         "max_single_filter_cut_db": 4.12956,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.51328
+        "rms_30Hz_to_6kHz_db": 0.51328,
+        "loudness_below_clipping_db": -5.24427
       }
     },
     {
@@ -2048,7 +2232,8 @@
         "max_single_filter_boost_db": 4.65332,
         "max_single_filter_cut_db": 3.08443,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.53367
+        "rms_30Hz_to_6kHz_db": 0.53367,
+        "loudness_below_clipping_db": -4.67148
       }
     },
     {
@@ -2070,7 +2255,8 @@
         "max_single_filter_boost_db": 4.89692,
         "max_single_filter_cut_db": 6,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.93648
+        "rms_30Hz_to_6kHz_db": 0.93648,
+        "loudness_below_clipping_db": -5.52284
       }
     },
     {
@@ -2092,7 +2278,8 @@
         "max_single_filter_boost_db": 5.5,
         "max_single_filter_cut_db": 2,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.28253
+        "rms_30Hz_to_6kHz_db": 0.28253,
+        "loudness_below_clipping_db": -4.85503
       }
     },
     {
@@ -2114,7 +2301,8 @@
         "max_single_filter_boost_db": 5.5,
         "max_single_filter_cut_db": 2,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.28253
+        "rms_30Hz_to_6kHz_db": 0.28253,
+        "loudness_below_clipping_db": -4.85503
       }
     },
     {
@@ -2136,7 +2324,8 @@
         "max_single_filter_boost_db": 5.5,
         "max_single_filter_cut_db": 2,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.28253
+        "rms_30Hz_to_6kHz_db": 0.28253,
+        "loudness_below_clipping_db": -4.85503
       }
     },
     {
@@ -2158,7 +2347,8 @@
         "max_single_filter_boost_db": 5.5,
         "max_single_filter_cut_db": 2,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.28253
+        "rms_30Hz_to_6kHz_db": 0.28253,
+        "loudness_below_clipping_db": -4.85503
       }
     },
     {
@@ -2180,7 +2370,8 @@
         "max_single_filter_boost_db": 6.2,
         "max_single_filter_cut_db": 2,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.33757
+        "rms_30Hz_to_6kHz_db": 0.33757,
+        "loudness_below_clipping_db": -5.95156
       }
     },
     {
@@ -2202,7 +2393,8 @@
         "max_single_filter_boost_db": 4.2,
         "max_single_filter_cut_db": 2,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.30241
+        "rms_30Hz_to_6kHz_db": 0.30241,
+        "loudness_below_clipping_db": -3.74095
       }
     },
     {
@@ -2224,7 +2416,31 @@
         "max_single_filter_boost_db": 6.14221,
         "max_single_filter_cut_db": 10.84136,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.29715
+        "rms_30Hz_to_6kHz_db": 0.29715,
+        "loudness_below_clipping_db": -5.67586
+      }
+    },
+    {
+      "fitter": "YinYang All-Band Fit (louder)",
+      "tool": "YinYang EQ",
+      "budget": 5,
+      "cases": 7,
+      "medians": {
+        "active_filters": 5,
+        "rms_20Hz_to_10kHz_db": 0.673,
+        "rms_20Hz_to_20kHz_db": 0.76355,
+        "rms_20Hz_to_200Hz_db": 0.43622,
+        "rms_5kHz_to_10kHz_db": 0.8524,
+        "rms_10kHz_to_20kHz_db": 1.69618,
+        "p95_absolute_error_db": 1.66934,
+        "max_absolute_error_db": 4.23106,
+        "peak_combined_boost_db": 3.1545,
+        "peak_combined_boost_20Hz_to_80Hz_db": 2.43439,
+        "max_single_filter_boost_db": 3.43282,
+        "max_single_filter_cut_db": 8.76588,
+        "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
+        "rms_30Hz_to_6kHz_db": 0.48947,
+        "loudness_below_clipping_db": -3.22456
       }
     },
     {
@@ -2246,7 +2462,8 @@
         "max_single_filter_boost_db": 5.78932,
         "max_single_filter_cut_db": 2.323,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 0,
-        "rms_30Hz_to_6kHz_db": 0.32072
+        "rms_30Hz_to_6kHz_db": 0.32072,
+        "loudness_below_clipping_db": -6.11811
       }
     },
     {
@@ -2268,7 +2485,8 @@
         "max_single_filter_boost_db": 5.19153,
         "max_single_filter_cut_db": 23.8491,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 1,
-        "rms_30Hz_to_6kHz_db": 0.8276
+        "rms_30Hz_to_6kHz_db": 0.8276,
+        "loudness_below_clipping_db": -8.90622
       }
     },
     {
@@ -2290,7 +2508,8 @@
         "max_single_filter_boost_db": 5.19153,
         "max_single_filter_cut_db": 23.8491,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 1,
-        "rms_30Hz_to_6kHz_db": 0.8276
+        "rms_30Hz_to_6kHz_db": 0.8276,
+        "loudness_below_clipping_db": -8.5192
       }
     },
     {
@@ -2312,7 +2531,8 @@
         "max_single_filter_boost_db": 5.19153,
         "max_single_filter_cut_db": 23.8491,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 1,
-        "rms_30Hz_to_6kHz_db": 0.8276
+        "rms_30Hz_to_6kHz_db": 0.8276,
+        "loudness_below_clipping_db": -8.5192
       }
     },
     {
@@ -2334,7 +2554,8 @@
         "max_single_filter_boost_db": 5.19153,
         "max_single_filter_cut_db": 23.8491,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 1,
-        "rms_30Hz_to_6kHz_db": 0.8276
+        "rms_30Hz_to_6kHz_db": 0.8276,
+        "loudness_below_clipping_db": -8.5192
       }
     },
     {
@@ -2356,25 +2577,23 @@
         "max_single_filter_boost_db": 5.19153,
         "max_single_filter_cut_db": 23.8491,
         "filters_at_or_above_16kHz_with_6dB_gain_magnitude": 1,
-        "rms_30Hz_to_6kHz_db": 0.8276
+        "rms_30Hz_to_6kHz_db": 0.8276,
+        "loudness_below_clipping_db": -8.5192
       }
     }
   ],
   "jointFit": {
-    "date": "2026-11-27",
-    "version": "yinyang-joint-fit-v1"
-  },
-  "additionalJointFit": {
-    "date": "2026-11-27",
-    "budgets": [
-      10,
-      15,
-      30
-    ],
-    "version": "yinyang-joint-fit-band-limits-v1"
+    "date": "2026-12-23",
+    "versions": {
+      "5": "yinyang-joint-fit-five-band-v2",
+      "10": "yinyang-joint-fit-band-limits-v2",
+      "15": "yinyang-joint-fit-band-limits-v2",
+      "20": "yinyang-joint-fit-v2",
+      "30": "yinyang-joint-fit-band-limits-v2"
+    },
+    "louder": "yinyang-louder-fit-v1"
   },
   "fiveBand": {
-    "date": "2026-12-22",
-    "jointVersion": "yinyang-joint-fit-five-band-v1"
+    "date": "2026-12-22"
   }
 }

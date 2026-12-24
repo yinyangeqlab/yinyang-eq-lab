@@ -306,7 +306,7 @@ export function parsePersonalRuns(raw: string | null): PersonalRun[] {
     if (r.schedulerVersion !== undefined && r.schedulerVersion !== "personal-v2" && r.schedulerVersion !== PERSONAL_TOURNAMENT_SCHEDULER) throw Error("Unsupported saved scheduler version.");
     if (r.fitter && !usesJointFit(r) &&
       (!["standard", "precise", "peqdb", "peqdb-smoothed"].includes(r.fitter.method) || ![5, 10, 15, 20, 30].includes(r.fitter.bands))) throw Error("Invalid saved fitter settings.");
-    if (r.playback && (!["-14","-16","-18","off"].includes(r.playback.loudnessTarget)||!["auto","uploaded","off"].includes(r.playback.channelMode))) throw Error("Invalid saved playback settings.");
+    if (r.playback && (!["max","-14","-16","-18","off"].includes(r.playback.loudnessTarget)||!["auto","uploaded","off"].includes(r.playback.channelMode))) throw Error("Invalid saved playback settings.");
     if (r.music && (!["pool","song","playlist","upload"].includes(r.music.mode) || !Array.isArray(r.music.ids) || r.music.ids.length > 200 || r.music.ids.some(id => typeof id !== "string") || r.music.mode === "song" && r.music.ids.length !== 1)) throw Error("Invalid saved music choices.");
     const ids = new Set(r.candidates.map(c => c?.id));
     if (ids.size !== r.candidates.length || r.candidates.some(c => !c || typeof c.id !== "string" || typeof c.name !== "string" || typeof c.family !== "string")) throw Error("Invalid saved target list.");

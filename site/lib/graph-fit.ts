@@ -2,7 +2,9 @@
 // and EQ file that Quick AutoEQ uses, so the same curves give the same EQ on both pages.
 import { fitAutoEqAsync } from "./autoeq-client";
 import type { Point } from "./curves";
-import { DEFAULT_EQ_SAMPLE_RATE, JOINT_FITTER, type FitBands } from "./fitter-settings";
+import { DEFAULT_EQ_SAMPLE_RATE, JOINT_FITTER, LOUDER_METHOD, type FitBands } from "./fitter-settings";
+import type { EarLoudness } from "./eq-loudness";
+import { labelEqFile, namePart } from "./export-label";
 import { cleanCurve, GRAPH_HIGH_HZ, GRAPH_LOW_HZ, levelAt } from "./graph-view";
 import { scoringTarget } from "./headroom-mode";
 import type { PresetFilter } from "./peq-preset";
@@ -11,8 +13,14 @@ import { levelMatchedExportFit, type FinalizedVariant } from "./preference-final
 
 export type GraphFit = {
   bands: FitBands; filters: PresetFilter[]; variant: FinalizedVariant; headphones: string; goal: string;
+  /** What the goal is. Another headphone is not a target. */
+  target: boolean;
+  /** The one ear it was fitted to. Missing when it was fitted to both. */
+  side?: string;
   /** Typical distance from the target in dB, without and with the EQ. */
   before: number; after: number;
+  /** For Louder, how much louder it plays than the closest match, in dB. */
+  louderBy?: number;
   /** The treble boost limit in dB when headroom mode was used. */
   limit: number | null;
   /** The frequencies both curves cover, when that is not nearly everything. */
@@ -48,19 +56,30 @@ export function fitCurves(headphone: readonly Point[], goal: readonly Point[]) {
   return { raw: fitterCurve(a, from, to), target: fitterCurve(b, from, to), covers };
 }
 
-export async function fitGraphEq({ headphone, goal, bands, names, signal, run = fitAutoEqAsync }: { headphone: readonly Point[]; goal: readonly Point[]; bands: FitBands; names: { headphones: string; goal: string }; signal?: AbortSignal; run?: typeof fitAutoEqAsync }): Promise<GraphFit> {
-  const { raw, target, covers } = fitCurves(headphone, goal), rate = DEFAULT_EQ_SAMPLE_RATE;
-  const [fit] = await run({ raw, targets: [target], kind: "export", method: JOINT_FITTER.method, bands, sampleRate: rate }, signal);
+export async function fitGraphEq({ headphone, goal, bands, louder = false, names, signal, run = fitAutoEqAsync }: { headphone: readonly Point[]; goal: readonly Point[]; bands: FitBands; louder?: boolean; names: Pick<GraphFit, "headphones" | "goal" | "target" | "side">; signal?: AbortSignal; run?: typeof fitAutoEqAsync }): Promise<GraphFit> {
+  const { raw, target, covers } = fitCurves(headphone, goal), rate = DEFAULT_EQ_SAMPLE_RATE, method = louder ? LOUDER_METHOD : JOINT_FITTER.method;
+  const fitted = async (method: FinalizedVariant["method"]): Promise<FinalizedVariant> => {
+    const [fit] = await run({ raw, targets: [target], kind: "export", method, bands, sampleRate: rate }, signal);
+    return { ...fit, bands, method, priority: "close" };
+  };
+  const loudness = (variant: FinalizedVariant) => exported({ variant, bands }).loudness[0];
+  const close = louder ? await fitted(JOINT_FITTER.method) : undefined, fit = await fitted(method);
   const scored = scoringTarget([fit], raw, target), distance = (filters: typeof fit.filters) => levelMatchedExportFit(raw, scored.points, filters, rate).rms;
-  return { ...names, bands, covers, limit: scored.limit, before: distance([]), after: distance(fit.filters),
+  return { ...names, bands, covers, limit: scored.limit, before: distance([]), after: distance(fit.filters), ...(close ? { louderBy: loudness(fit) - loudness(close) } : {}),
     filters: fit.filters.map(filter => ({ type: filter.type ?? "PK", hz: filter.hz, gain: filter.gain, q: filter.q })),
-    variant: { ...fit, bands, method: JOINT_FITTER.method, priority: "close" } };
+    variant: fit };
 }
 
-const fileName = (text: string) => text.normalize("NFKD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "curve";
+const exported = (fit: Pick<GraphFit, "variant" | "bands">) => buildPlatformEq({ contents: "main", destination: "txt", model: "5k", fit: fit.variant, mainLimit: fit.bands }, "graph-viewer-eq");
 
-/** The parametric EQ TXT that Quick AutoEQ gives for this fit, with its preamp. */
+/** The parametric EQ TXT that Quick AutoEQ gives for this fit, with its preamp and the site's usual name and notes. */
 export function graphFitFile(fit: GraphFit) {
-  const { files } = buildPlatformEq({ contents: "main", destination: "txt", model: "5k", fit: fit.variant, mainLimit: fit.bands }, `${fileName(fit.headphones)}-to-${fileName(fit.goal)}-${fit.bands}-band-eq`);
-  return files[0];
+  const notes = [...(fit.target ? [] : [`Made to sound like: ${fit.goal}`]), ...(fit.side ? [`Fitted to the ${fit.side.toLowerCase()} side only.`] : [])];
+  return labelEqFile(exported(fit).files[0], { headphones: fit.headphones, target: fit.target ? { name: fit.goal } : undefined, tool: "Graph Viewer", part: "main", destination: "txt", fit: fit.variant,
+    kind: [!fit.target && `to-${namePart(fit.goal)}`, fit.side && `${fit.side}-side`].filter(Boolean).join("_") || undefined, notes });
+}
+/** The numbers of that same file. */
+export function graphFitLevels(fit: GraphFit): { preamp: EarLoudness; loudness: EarLoudness } {
+  const { mainPreampDb = 0, loudness } = exported(fit);
+  return { preamp: [mainPreampDb, mainPreampDb], loudness };
 }

@@ -71,6 +71,10 @@
   .fitter-score-table { font-size: 13px; }
   .fitter-score-table th, .fitter-score-table td { padding: 8px 5px; }
 }
+@media (max-width: 360px) {
+  .fitter-score-table { font-size: 12px; }
+  .fitter-score-table th, .fitter-score-table td { padding-inline: 3px; }
+}
 
 .guide-jump-links{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 0;font-size:14px}
 #glossary-terms,.terms-page dl > div[id]{scroll-margin-top:72px}

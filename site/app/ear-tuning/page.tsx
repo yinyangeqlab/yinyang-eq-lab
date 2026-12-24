@@ -3,7 +3,7 @@ import JukeboxButton from "@/components/jukebox-button";
 
 import { PERSONAL_AREA_TITLE } from "@/lib/personal-area";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { AudioLines, Save, SlidersHorizontal, Trash2 } from "lucide-react";
 import BeforeYouListen from "@/components/before-you-listen";
 import MusicPreview from "@/components/music-preview";
@@ -22,9 +22,14 @@ import type { Point } from "@/lib/curves";
 import { EarTuningAudio, EAR_ADJUSTMENT_LIMIT, EAR_LOW_HZ, EAR_HIGH_HZ, EAR_SWEEP_SECONDS, type EarSignal } from "@/lib/ear-tuning-audio";
 import { JOINT_FITTER, fitSampleRate, sampleRateNote } from "@/lib/fitter-settings";
 import type { HeadphoneMeasurement } from "@/lib/measurement";
+import { curatedSongPeaks } from "@/lib/curated-song-peaks";
 import { listeningPool } from "@/lib/music-catalog";
+import type { SongPeaks } from "@/lib/song-peaks";
 import { LIBRARY_EQ_FILTER_LIMIT, libraryEqPreamp, loadLibraryEqs, saveLibraryEq, type LibraryEq } from "@/lib/music-library-eq";
 import FrequencyNavigator from "./frequency-navigator";
+import SetupOffer from "@/components/setup-offer";
+import { currentSetup, newSetup, sameHeadphone, setupChanges, setupNames, setupSeen, shareSetup, type SharedSetup } from "@/lib/shared-setup";
+import { FINDER_SESSION_KEY, keepInTab, keptInTab } from "@/lib/tab-memory";
 import EarTuningGuide from "./guide";
 import PeakDipIcon from "./peak-dip-icon";
 import { useEarPlaybackKeys } from "./playback-keys";
@@ -36,8 +41,22 @@ import "./style.css";
 type MarkKind = "peak" | "dip";
 type ReferenceMode = "manual" | "target" | "saved";
 type Comparison = "raw" | "reference" | "adjusted";
-type Target = { id: string; name: string; points: Point[] };
+type Target = { id: string; name: string; points: Point[]; creator?: string; privateCopy?: boolean };
 type Base = { key: string; fit: AutoEqFit };
+/** The sound, adjustments and reference stay while other pages are open. The volume starts low again, and local music files aren't kept. */
+type KeptFinder = { signal: EarSignal; hz: number; rangeIndex: number; pinkFocus: boolean; musicFocus: boolean; adjustments: Adjustment[]; selectedAdjustment?: string; song?: string; mode: ReferenceMode;
+  selectedPreset?: LibraryEq; measurementId: string; targetId: string; base: Base | null; name: string; carried: Carried };
+/** Headphones and a target from another tool that aren't in this page's own lists. */
+type Carried = { headphone?: HeadphoneMeasurement; target?: Target };
+function keptFinder(): KeptFinder | null {
+  try {
+    const kept = JSON.parse(keptInTab(FINDER_SESSION_KEY) ?? "null") as KeptFinder | null;
+    const whole = kept && stimuli.some(row => row.id === kept.signal) && Number.isFinite(kept.hz) && !!sweepRanges[kept.rangeIndex] && ["manual", "target", "saved"].includes(kept.mode) && kept.carried
+      && kept.adjustments.length <= EAR_ADJUSTMENT_LIMIT && kept.adjustments.every(row => [row.hz, row.gain, row.q].every(Number.isFinite))
+      && [kept.selectedPreset, kept.base?.fit].every(row => !row || Array.isArray(row.filters)) && [kept.carried.headphone, kept.carried.target].every(row => !row || Array.isArray(row.points));
+    return whole ? kept : null;
+  } catch { return null; }
+}
 const flat: Target = { id: "flat", name: "Flat reference", points: [[20, 0], [20000, 0]] };
 const emptyFilters: PeqFilter[] = [];
 const INITIAL_LISTENING_LEVEL = .10;
@@ -89,12 +108,19 @@ export default function EarTuningPage() {
   const [selectedAdjustment, setSelectedAdjustment] = useState<string>();
   const [songIndex, setSongIndex] = useState(-1);
   const [localSong, setLocalSong] = useState<{ url: string; title: string; file: File } | null>(null);
+  const [ownPeaks, setOwnPeaks] = useState<SongPeaks | undefined>();
   const [mode, setMode] = useState<ReferenceMode>("manual");
   const [presets, setPresets] = useState<LibraryEq[]>([]);
   const [selectedPreset, setSelectedPreset] = useState<LibraryEq>();
-  const [measurements, setMeasurements] = useState<HeadphoneMeasurement[]>([]);
+  const [savedMeasurements, setMeasurements] = useState<HeadphoneMeasurement[]>([]);
+  const [carried, setCarried] = useState<Carried>({});
+  const measurements = carried.headphone && !savedMeasurements.some(row => row.id === carried.headphone!.id) ? [carried.headphone, ...savedMeasurements] : savedMeasurements;
+  /** Chosen in another tool while adjustments or a reference EQ were made here. */
+  const [offer, setOffer] = useState<SharedSetup | null>(null);
+  const [ready, setReady] = useState(false);
   const [measurementId, setMeasurementId] = useState("");
-  const [targets, setTargets] = useState<Target[]>([flat]);
+  const [listedTargets, setTargets] = useState<Target[]>([flat]);
+  const targets = carried.target && !listedTargets.some(row => row.id === carried.target!.id) ? [...listedTargets, carried.target] : listedTargets;
   const [targetId, setTargetId] = useState(flat.id);
   const [targetStatus, setTargetStatus] = useState("");
   const [base, setBase] = useState<Base | null>(null);
@@ -127,13 +153,36 @@ export default function EarTuningPage() {
   const bandFocus = signal === "pink" ? pinkFocus : signal === "music" && musicFocus;
   const pitchReference = pitchAnchor ?? hz;
 
+  const restore = useEffectEvent((saved: HeadphoneMeasurement[], active: string) => {
+    setMeasurements(saved); setMeasurementId(active);
+    const kept = keptFinder(), song = kept?.song ? listeningPool.findIndex(row => row.url === kept.song) : -1;
+    if (kept) {
+      setSignal(kept.signal); setHz(boundHz(kept.hz)); setRangeIndex(kept.rangeIndex); setPinkFocus(kept.pinkFocus); setMusicFocus(kept.musicFocus);
+      setAdjustments(kept.adjustments); setSelectedAdjustment(kept.selectedAdjustment); setSongIndex(song); setMode(kept.mode); setSelectedPreset(kept.selectedPreset);
+      setMeasurementId(kept.measurementId); setTargetId(kept.targetId); setBase(kept.base); setName(kept.name); setCarried(kept.carried);
+    }
+    const now = kept?.carried.headphone?.id === kept?.measurementId && kept?.carried.headphone || saved.find(row => row.id === (kept?.measurementId ?? active));
+    const next = setupChanges(kept ? newSetup("finder") : currentSetup(), now, kept?.targetId ?? targetId);
+    if (!next) setupSeen("finder");
+    else if (kept && (kept.adjustments.length || kept.base || kept.selectedPreset)) setOffer(next);
+    else { takeSetup(next, saved); setMessage(`Using ${setupNames(next)}, chosen in ${next.from}.`); }
+    setReady(true);
+  });
   useEffect(() => {
+    // A sweep moves the frequency on every frame. Where it ends is kept.
+    if (ready && !sweeping) keepInTab(FINDER_SESSION_KEY, JSON.stringify({ signal, hz, rangeIndex, pinkFocus, musicFocus, adjustments, selectedAdjustment, song: listeningPool[songIndex]?.url, mode,
+      selectedPreset, measurementId, targetId, base, name, carried } satisfies KeptFinder));
+  }, [ready, sweeping, signal, hz, rangeIndex, pinkFocus, musicFocus, adjustments, selectedAdjustment, songIndex, mode, selectedPreset, measurementId, targetId, base, name, carried]);
+
+  useEffect(() => {
+    let saved: HeadphoneMeasurement[] = [], active = "";
     try {
-      const saved: unknown = JSON.parse(localStorage.getItem("target-lab-measurements") || "[]");
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Read saved headphones after hydration.
-      if (Array.isArray(saved)) setMeasurements(saved.filter(row => row && typeof row.id === "string" && Array.isArray(row.points) && row.points.length > 1));
-      setMeasurementId(localStorage.getItem("target-lab-active-measurement") || "");
+      const rows: unknown = JSON.parse(localStorage.getItem("target-lab-measurements") || "[]");
+      if (Array.isArray(rows)) saved = rows.filter(row => row && typeof row.id === "string" && Array.isArray(row.points) && row.points.length > 1);
+      active = localStorage.getItem("target-lab-active-measurement") || "";
     } catch { /* Manual adjustments work with no saved measurements. */ }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Read saved headphones and what was kept after hydration.
+    restore(saved, active);
     const cancelIntent = () => { playIntent.current++; };
     const visibility = () => {
       if (document.visibilityState !== "hidden") return;
@@ -195,6 +244,8 @@ export default function EarTuningPage() {
   }, [mode]);
 
   useEffect(() => () => fitRequest.current?.abort(), [setupKey, mode]);
+  const songPeaks = localSong ? ownPeaks : curatedSongPeaks(chosenSong?.url);
+  useEffect(() => { engine.current?.setSong(songPeaks); }, [songPeaks]);
   useEffect(() => {
     engine.current?.configure({ base: auditionFilters, preamp: basePreamp, adjustments, bypass,
       focus: bandFocus });
@@ -210,6 +261,14 @@ export default function EarTuningPage() {
     frame = window.requestAnimationFrame(followSweep);
     return () => window.cancelAnimationFrame(frame);
   }, [sweeping]);
+
+  function takeSetup({ headphone, target: goal }: SharedSetup, saved = savedMeasurements) {
+    const row = headphone && (saved.find(item => sameHeadphone(item, headphone)) ?? headphone);
+    setCarried(current => ({ headphone: row ?? current.headphone, target: goal && goal.points.length > 1 ? goal : current.target }));
+    if (row) setMeasurementId(row.id);
+    if (goal) setTargetId(goal.id);
+    setupSeen("finder"); setOffer(null);
+  }
 
   function stop() {
     playIntent.current++;
@@ -282,6 +341,7 @@ export default function EarTuningPage() {
       const player = engine.current;
       player.configure({ base: auditionFilters, preamp: basePreamp, adjustments, bypass,
         focus: bandFocus });
+      player.setSong(songPeaks);
       player.setFrequency(hz);
       const started = await player.play(signal, () => volumeRef.current, scan ? sweepRanges[rangeIndex] : undefined);
       if (intent !== playIntent.current) return;
@@ -346,7 +406,7 @@ export default function EarTuningPage() {
     stop();
     if (fileUrl.current) URL.revokeObjectURL(fileUrl.current);
     fileUrl.current = URL.createObjectURL(file);
-    setLocalSong({ url: fileUrl.current, title: file.name, file });
+    setOwnPeaks(undefined); setLocalSong({ url: fileUrl.current, title: file.name, file });
     setSongIndex(-1);
     setMessage("");
   }
@@ -358,6 +418,17 @@ export default function EarTuningPage() {
     setFitting(false);
     setComparison("adjusted");
     setMessage("");
+  }
+
+  function chooseMeasurement(id: string) {
+    setMeasurementId(id);
+    const row = measurements.find(item => item.id === id);
+    if (row) shareSetup("finder", { headphone: row });
+  }
+  function chooseTarget(id: string) {
+    setTargetId(id);
+    const row = targets.find(item => item.id === id);
+    if (row) shareSetup("finder", { target: { ...row, creator: row.creator ?? "" } });
   }
 
   function choosePreset(id: string) {
@@ -442,6 +513,7 @@ export default function EarTuningPage() {
     </div>
     <section className="ear-card" aria-labelledby="ear-listen" data-ear-player="finder" onKeyDown={playbackKeys} tabIndex={0}>
       <div className="ear-step"><AudioLines size={19} aria-hidden="true"/><h2 id="ear-listen">1. Find a Peak or Dip</h2></div>
+      {offer && <SetupOffer setup={offer} onUse={() => { changeSetup(); takeSetup(offer); }} onDismiss={() => { setupSeen("finder"); setOffer(null); }}/>}
       <details className="ear-setup">
         <summary>Reference sound · {referenceName ?? { manual: "Manual adjustments only", target: "Target setup", saved: "Saved EQ setup" }[mode]}</summary>
       <fieldset className="ear-mode">
@@ -456,7 +528,7 @@ export default function EarTuningPage() {
           {selectedPreset && !presets.some(row => row.id === selectedPreset.id) && <option value={selectedPreset.id}>{selectedPreset.name}</option>}
           {presets.map(row => <option key={row.id} value={row.id}>{row.id === selectedPreset?.id ? selectedPreset.name : row.name}</option>)}
         </select></label>
-        <label>Headphone measurement (optional)<select value={measurement?.id ?? ""} onChange={event => setMeasurementId(event.target.value)}>
+        <label>Headphone measurement (optional)<select value={measurement?.id ?? ""} onChange={event => chooseMeasurement(event.target.value)}>
           <option value="">EQ response only</option>
           {measurements.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
         </select></label>
@@ -464,11 +536,11 @@ export default function EarTuningPage() {
         {selectedPreset && <p>A headphone measurement lets you see how the EQ and your edits change its response.</p>}
       </div>}
       {mode === "target" && <div className="ear-base">
-        <label>Saved measurement<select value={measurementId} onChange={event => { changeSetup(); setMeasurementId(event.target.value); }}>
+        <label>Saved measurement<select value={measurementId} onChange={event => { changeSetup(); chooseMeasurement(event.target.value); }}>
           <option value="">Choose headphones or IEMs</option>
           {measurements.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
         </select></label>
-        <label>Target<select value={targetId} onChange={event => { changeSetup(); setTargetId(event.target.value); }}>
+        <label>Target<select value={targetId} onChange={event => { changeSetup(); chooseTarget(event.target.value); }}>
           {targets.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
         </select></label>
         <TargetCurveDownloads key={selectedTarget.id} target={selectedTarget}/>
@@ -491,7 +563,7 @@ export default function EarTuningPage() {
           stop();if(fileUrl.current)URL.revokeObjectURL(fileUrl.current);
           fileUrl.current="";setSongIndex(song.index);setLocalSong(null);setMessage("");
         }}/>
-        {chosenSong?.title && <MusicPreview key={chosenSong.url} song={{ ...chosenSong, artist: localSong ? "" : listeningPool[songIndex]?.artist ?? "" }} audio={audio} playing={playing} onSeek={seconds => { if (audio.current) audio.current.currentTime = seconds; }}/>}
+        {chosenSong?.title && <MusicPreview key={chosenSong.url} song={{ ...chosenSong, artist: localSong ? "" : listeningPool[songIndex]?.artist ?? "" }} audio={audio} playing={playing} onPeaks={setOwnPeaks} onSeek={seconds => { if (audio.current) audio.current.currentTime = seconds; }}/>}
         <p>Your file stays on this device.</p>
       </div>}
       <audio ref={audio} src={chosenSong?.url} crossOrigin="anonymous" preload="none" onError={() => {
@@ -523,7 +595,7 @@ export default function EarTuningPage() {
         <span>{outputPeak > .0001 ? "Browser audio signal detected" : "No output signal"}</span>
       </div>}
       {mode === "manual" && measurements.length > 0 && <label className="ear-measurement">Graph measurement
-        <select value={measurement?.id ?? ""} onChange={event => setMeasurementId(event.target.value)}>
+        <select value={measurement?.id ?? ""} onChange={event => chooseMeasurement(event.target.value)}>
           <option value="">Flat guide</option>
           {measurements.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
         </select>

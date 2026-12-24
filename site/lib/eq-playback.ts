@@ -38,14 +38,15 @@ export function replaceEqStage(context: AudioContext, upstream: AudioNode, outpu
   return stage;
 }
 
-export function safeGain(node: GainNode, value: number, time: number, immediateDecrease = true) {
+/** `rise` is how gently a gain goes up, in seconds. Use a slow one when a song gets louder while it plays. */
+export function safeGain(node: GainNode, value: number, time: number, immediateDecrease = true, rise = .03) {
   node.gain.cancelScheduledValues(time);
   if (!immediateDecrease && value < node.gain.value) {
     node.gain.setValueAtTime(node.gain.value, time);
     node.gain.linearRampToValueAtTime(value, time + .005);
   } else {
     node.gain.setValueAtTime(Math.min(node.gain.value, value), time);
-    node.gain.setTargetAtTime(value, time, .03);
+    node.gain.setTargetAtTime(value, time, rise);
   }
 }
 

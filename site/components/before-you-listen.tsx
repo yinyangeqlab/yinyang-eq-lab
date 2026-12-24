@@ -56,7 +56,7 @@ export default function BeforeYouListen({
           <strong>Use a low listening level and short checks.</strong> If you have tinnitus, sound sensitivity, or an elevated risk of hearing damage, consider skipping these tests. Ask a hearing care professional if you are unsure. Stop if you notice discomfort, ringing, or worsening symptoms.
         </p>}
         <p><strong>Start with the volume low.</strong> Raise it slowly until it’s comfortable. Take quiet breaks and stop if you notice ringing or discomfort.</p>
-        {!earTuning && <p><strong>Check that you have enough volume.</strong> EQ can make music quieter. If it’s still too quiet near full volume, use a headphone amp, and turn the volume down before you connect it.</p>}
+        {!earTuning && <p><strong>Check that you have enough volume.</strong> Players start at half volume. If full volume is still too quiet, use a headphone amp, and turn the volume down before you connect it.</p>}
         <p><strong>Turn off other EQs.</strong> Check your phone, music player and headphone app so the same adjustment isn’t applied twice.</p>
         {!earTuning && <p className="sound-check-correction">{comparisonSession
           ? "Both EQs use the same headphone channel correction setting."

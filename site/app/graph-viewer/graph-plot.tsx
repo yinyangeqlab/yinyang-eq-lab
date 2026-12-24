@@ -1,9 +1,11 @@
 "use client";
 // The graph itself: placed curves in, drawing and the inspected frequency out. Alignment and scale live in lib/graph-view.ts.
 import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
+import { FADED } from "@/lib/graph-image";
+import type { Side } from "@/lib/graph-list";
 import { frequencyTicks, graphHzAt, graphX, type GraphView, type PlacedCurve, type Span } from "@/lib/graph-view";
 
-export type PlotCurve = PlacedCurve & { id: string; name: string; color: string; dash?: string; /** Dots need a heavier line to read as well as a solid one. */ dotted?: boolean };
+export type PlotCurve = PlacedCurve & { id: string; /** The row it belongs to. A headphone can draw its left and right sides. */ row: string; side: Side; name: string; color: string; line: { dash?: string; weight: number }; /** Kept in view as a reference. */ faded?: boolean };
 const tickLabel = (hz: number) => hz < 1000 ? String(hz) : `${hz / 1000}k`;
 export const hzLabel = (hz: number) => hz < 1000 ? `${Math.round(hz)} Hz` : `${(hz / 1000).toFixed(hz < 10000 ? 2 : 1)} kHz`;
 
@@ -26,8 +28,11 @@ export default function GraphPlot({ curves, view, range, active, inspect, onPoin
   const path = (points: PlotCurve["points"]) => points.map(([hz, db], i) => `${i ? "L" : "M"}${x(hz).toFixed(1)} ${y(db).toFixed(1)}`).join("");
   const pointed = (event: PointerEvent<SVGSVGElement>) => graphHzAt((event.clientX - event.currentTarget.getBoundingClientRect().left - left) / (right - left), range);
   const alignLeft = Math.max(left, x(alignX[0])), alignRight = Math.min(right, x(alignX[1]));
-  // Curves arrive front first, and what is drawn last covers the rest. Pointing at one in the list highlights it in its place.
+  // Curves arrive front first, and what is drawn last covers the rest. `active` is the row being pointed at, highlighted in its place.
   const drawn = [...curves].reverse();
+  // Pointing at a faded curve only makes its line heavier, so a curve can be seen fading while the pointer is still on its row.
+  const lit = curves.some(curve => curve.row === active && !curve.faded);
+  const strength = (curve: PlotCurve) => (curve.faded ? FADED : 1) * (lit && curve.row !== active ? curve.faded ? .5 : .4 : 1);
   return <div className="graph-plot" ref={box}>
     <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label} onPointerDown={event => onHold(pointed(event))} onPointerLeave={() => onPoint(null)}
       onPointerMove={event => { if (event.buttons) onHold(pointed(event)); else if (event.pointerType === "mouse") onPoint(pointed(event)); }}>
@@ -39,7 +44,7 @@ export default function GraphPlot({ curves, view, range, active, inspect, onPoin
       <rect className="graph-grid" fill="none" x={left} y={top} width={Math.max(0, right - left)} height={Math.max(0, bottom - top)}/>
       <text x={left} y={top - 10}>{unit}</text><text x={right} y={top - 10} textAnchor="end">Hz</text>
       <g clipPath={`url(#${clip})`}>
-        {drawn.map(curve => <path key={curve.id} d={path(curve.points)} fill="none" stroke={curve.color} strokeDasharray={curve.dash} strokeWidth={(curve.id === active ? 4 : 2.25) + (curve.dotted ? .9 : 0)} opacity={active && curve.id !== active ? .4 : 1} strokeLinejoin="round" strokeLinecap="round"/>)}
+        {drawn.map(curve => <path key={curve.id} d={path(curve.points)} fill="none" stroke={curve.color} strokeDasharray={curve.line.dash} strokeWidth={curve.line.weight + (curve.row === active ? 1.75 : 0)} opacity={strength(curve)} strokeLinejoin="round"/>)}
         <line className="graph-inspect" x1={x(inspect)} x2={x(inspect)} y1={top} y2={bottom}/>
       </g>
       <text className="graph-reading" x={Math.min(right - 60, Math.max(left + (unit.length > 2 ? 135 : 60), x(inspect)))} y={top - 10} textAnchor="middle">{hzLabel(inspect)}</text>

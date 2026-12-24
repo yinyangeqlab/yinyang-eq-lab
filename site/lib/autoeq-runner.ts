@@ -2,21 +2,25 @@ import { at, createEngine } from './peqdb-engine';
 import type { Point } from './curves';
 import { fitJointEq } from './joint-fit';
 import { headroomLimit, limitedTarget } from './headroom-mode';
-import { isPeqdbStudioMethod } from './fitter-settings';
+import { LOUDER_METHOD, isJointMethod, isPeqdbStudioMethod } from './fitter-settings';
+import type { fitLouderEq } from './louder-fit';
 import { correction, describeFit, fitSmoothing, legacyBatch, validateRequest, type AutoEqRequest } from './autoeq-fit';
-/** Installed companion apps download a fitter built from this file, so headroom mode is on only where it is asked for. */
-export function createFitRunner(loadEngine: () => ReturnType<typeof createEngine>, { headroomMode = false } = {}) {
+/** Installed companion apps download a fitter built from this file, so changes to All-Band Fit are on only where they are asked for. Louder is the website's own, and is handed in so those apps don't carry it. */
+export function createFitRunner(loadEngine: () => ReturnType<typeof createEngine>, { website = false, louder }: { website?: boolean; louder?: typeof fitLouderEq } = {}) {
   let engine: ReturnType<typeof createEngine> | undefined;
   let unavailable = false;
   return async (request: AutoEqRequest) => {
     validateRequest(request);
     let results;
-    if (request.method === "joint") {
-      const limit = headroomMode ? headroomLimit(request.raw, request.targets) : null;
-      const headroom = limit !== null;
+    if (isJointMethod(request.method)) {
+      if (request.method === LOUDER_METHOD && !(website && louder)) throw Error("This fitter is not available here.");
+      const limit = website ? headroomLimit(request.raw, request.targets) : null;
+      const mode = limit !== null ? "headroom" : website ? "full" : "original";
       results = request.targets.map(target => {
-        const goal = headroom ? limitedTarget(request.raw, target, limit) : target;
-        return describeFit(request, target, fitJointEq(request.raw, goal, request.sampleRate, request.bands, headroom), "joint", undefined, headroom);
+        const goal = limit !== null ? limitedTarget(request.raw, target, limit) : target;
+        const filters = request.method === LOUDER_METHOD ? louder!(request.raw, goal, request.sampleRate, request.bands, limit !== null ? "headroom" : "full")
+          : fitJointEq(request.raw, goal, request.sampleRate, request.bands, mode);
+        return describeFit(request, target, filters, "joint", undefined, mode);
       });
       return { results, unavailable: false };
     }

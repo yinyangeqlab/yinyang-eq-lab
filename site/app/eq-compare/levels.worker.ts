@@ -1,5 +1,5 @@
 import { eqCoefficients, type EqPreset } from "@/lib/blind-eq";
-import { integratedLoudness } from "@/lib/loudness";
+import { LOUDNESS_SHELF_HZ, LOW_CUT_HZ, LOW_CUT_Q, integratedLoudness } from "@/lib/loudness";
 
 // Keep filter history across blocks, without building a fresh Web Audio graph per block.
 function biquad({ feedforward: [b0,b1,b2], feedback: [,a1,a2] }: ReturnType<typeof eqCoefficients>) {
@@ -17,11 +17,11 @@ function biquad({ feedforward: [b0,b1,b2], feedback: [,a1,a2] }: ReturnType<type
   };
 }
 
-// Match connectLoudnessWeighting. Web Audio highpass Q is in dB, shelf slope is one.
+// Match connectLoudnessWeighting. Its shelf slope is one.
 function weighting(rate: number) {
-  const shelf = eqCoefficients({ type: "HSC", hz: Math.fround(1681.974), q: Math.SQRT1_2, gain: 4 }, rate);
-  const omega = 2*Math.PI*Math.fround(38.135)/rate;
-  const c = Math.cos(omega), alpha = Math.sin(omega)/(2 * 10**(.5/20));
+  const shelf = eqCoefficients({ type: "HSC", hz: Math.fround(LOUDNESS_SHELF_HZ), q: Math.SQRT1_2, gain: 4 }, rate);
+  const omega = 2*Math.PI*Math.fround(LOW_CUT_HZ)/rate;
+  const c = Math.cos(omega), alpha = Math.sin(omega)/(2*LOW_CUT_Q);
   const b = (1+c)/2/(1+alpha);
   return [biquad(shelf), biquad({ feedforward: [b,-2*b,b], feedback: [1,-2*c/(1+alpha),(1-alpha)/(1+alpha)] })];
 }

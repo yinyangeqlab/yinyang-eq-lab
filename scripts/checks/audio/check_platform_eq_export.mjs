@@ -244,6 +244,9 @@ const cutHeavy = {
   ...fit, method: "joint", preamp: -0.5,
   filters: [{ type: "LSC", hz: 16200, gain: -15, q: 0.6 }, { type: "HSC", hz: 75, gain: -12, q: 0.7 }],
 };
+const { MUSIC_SPECTRUM } = load("site/lib/music-spectrum.ts");
+/** The loudness change of one ear, worked out here from the filters the file holds. */
+const loudAt = stage => 10 * Math.log10(MUSIC_SPECTRUM.reduce((sum, [hz, share]) => sum + share * 10 ** (dbAt(stage, hz, 48000) / 10), 0) / MUSIC_SPECTRUM.reduce((sum, [, share]) => sum + share, 0));
 const dbAt = (stage, hz, rate) => stage.filters.reduce((db, filter) => db + response(hz, filter, rate), stage.preampDb);
 for (const contents of ["main", "both"]) {
   const selection = { ...settings, contents, destination: "easy-effects-json", fit: cutHeavy };
@@ -263,7 +266,7 @@ for (const contents of ["main", "both"]) {
   for (const index of [0, 1]) {
     const ear = contents === "both" ? match.channels[index] : { preampDb: 0, filters: [] };
     const stage = { preampDb: cutHeavy.preamp + ear.preampDb, filters: [...cutHeavy.filters, ...ear.filters] };
-    equal(normalized.gainAt1kHz[index], dbAt(stage, 1000, 48000) + normalized.recoveredDb);
+    equal(normalized.loudness[index], loudAt(stage) + normalized.recoveredDb);
     for (const rate of [44100, 48000, 88200, 96000]) {
       const frequencies = [0, rate / 2, ...Array.from({ length: 1801 }, (_, k) => 20 * (rate / 40) ** (k / 1800))];
       assert.ok(frequencies.every(hz => dbAt(stage, hz, rate) + normalized.recoveredDb <= -2 + 1e-6));
@@ -276,7 +279,7 @@ assert.match(standaloneTxt.files[0].text, /Preamp: 0\.0 dB/);
 const pairedApo = build("equalizerapo", "both", { fit: cutHeavy });
 assert.ok(pairedApo.recoveredDb > standaloneTxt.recoveredDb);
 for (const [index, stage] of apoChannels(pairedApo.files[0].text).entries()) {
-  equal(pairedApo.gainAt1kHz[index], dbAt(stage, 1000, 48000));
+  equal(pairedApo.loudness[index], loudAt(stage));
   equal(stage.preampDb, cutHeavy.preamp + match.channels[index].preampDb + pairedApo.recoveredDb);
 }
 const jointBoost = build("easy-effects-json", "both", { fit: { ...cutHeavy, ...boost } });

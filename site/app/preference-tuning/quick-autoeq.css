@@ -20,6 +20,8 @@
 #tuning-page .qa-result h2 { font-size: 1.5rem; }
 #tuning-page .qa-result h2:focus { outline: none; }
 #tuning-page .qa-fit b { color: var(--yy-accent); }
+#tuning-page .qa-aim { display: grid; justify-items: start; gap: var(--yy-space-2); }
+#tuning-page .qa-aim small { margin-inline-start: var(--yy-space-1); font: inherit; font-variant-numeric: tabular-nums; }
 #tuning-page .qa-save { display: grid; gap: var(--yy-space-3); padding-top: var(--yy-space-4); border-top: 1px solid var(--yy-line); }
 #tuning-page .qa-field { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: center; gap: var(--yy-space-2); font-weight: 600; }
 #tuning-page .qa-field select { width: 100%; min-height: 44px; padding: 0 var(--yy-space-3); border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-sm); background: var(--yy-menu); color: var(--yy-text); font: 500 1rem var(--yy-font); }

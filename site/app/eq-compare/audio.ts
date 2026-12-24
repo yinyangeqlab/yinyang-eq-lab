@@ -41,7 +41,8 @@ export class ComparisonAudio {
   readonly player = new BlindEqPlayer();
   private source?: Promise<AudioBuffer>;
   private levels?: ReturnType<typeof measureComparison>;
-  headroomDb = 0;
+  /** The level both sides play at, in LUFS, or null while they are not matched. */
+  lufs: number | null = null;
   /** The part of the song to repeat, or null for the whole song. Used from the next play or seek. */
   loop: LoopRange | null = null;
   private songRequest = new AbortController();
@@ -99,8 +100,8 @@ export class ComparisonAudio {
       window.dispatchEvent(Object.assign(new Event(EQ_COMPARISON_PLAY_EVENT), { source: this }));
       const [, { buffer, measured }] = await Promise.all([this.player.resume(), this.prepare(presets, match)]);
       if (token !== this.generation || document.hidden) return;
-      const { gains, headroomDb } = comparisonLevels(measured, target);
-      this.headroomDb = headroomDb;
+      const { gains, lufs } = comparisonLevels(measured, target);
+      this.lufs = lufs;
       this.player.playTrack(buffer, presets, gains, side, this.loop ?? undefined, match);
       this.active = side;
     } finally { if (token === this.generation) this.requested = null; }

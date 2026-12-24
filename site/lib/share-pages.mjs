@@ -84,7 +84,7 @@ export const sharePages = [
     title: "EQ Fitter Benchmark | YinYang EQ",
     description: "Compare how closely 15 AutoEQ tools match the same seven headphone and target pairs, then look up fit scores for your own headphones.",
     tagline: "Featuring All-Band Fit.",
-    imageAlt: "The four closest of 22 fitter setups at 10 bands, by median RMS to 10 kHz. YinYang All-Band Fit is first at 0.161 dB.",
+    imageAlt: "The four closest of 23 fitter setups at 10 bands, by median RMS to 10 kHz. YinYang All-Band Fit is first at 0.161 dB.",
   },
   { path: "/wallpapers", slug: "wallpapers", kind: "wallpaper", stillOnly: true, tagline: "Background art for phone and desktop.", title: "Wallpapers | YinYang EQ", description: "Free YinYang EQ background art for your phone or desktop." },
   { path: "/miscellaneous", slug: "miscellaneous", kind: "extras", stillOnly: true, tagline: "Android apps and wallpapers.", title: "Miscellaneous | YinYang EQ", description: "YinYang EQ apps for Android and free background art wallpapers for your phone or desktop." },

@@ -1,7 +1,7 @@
 import { response } from "./autoeq";
 import { exportFitRms, peakBoost, type FinalizedVariant } from "./preference-finalize";
 import type { Point } from "./curves";
-import { fitSampleRate } from "./fitter-settings";
+import { fitSampleRate, isLouderFit } from "./fitter-settings";
 export const candidateKey = (fit: FinalizedVariant) => `${fit.method}:${fit.bands}:${fit.engine}:${fit.engineVersion}`;
 const deepBassFrequencies = Array.from({ length: 97 }, (_, index) => 20 * 4 ** (index / 96));
 
@@ -54,11 +54,17 @@ export function recommendDeviceFits<T extends {rms:number;peak:number;count:numb
 const byAccuracy = (a: FinalizedVariant, b: FinalizedVariant) =>
   a.rms - b.rms || a.filters.length - b.filters.length || b.preamp - a.preamp;
 
+/** Louder gives up accuracy on purpose, so it is offered beside a recommendation and never as one. Alone, its fits are ranked among themselves. */
+const recommendable = (fits: FinalizedVariant[]) => {
+  const close = fits.filter(fit => !isLouderFit(fit));
+  return close.length ? close : fits;
+};
+
 /** Rank exactly the filters the download will contain. The close window only affects the default. */
 export function fitsWithinBandLimit(fits: FinalizedVariant[], limit: number) {
-  const compatible = fits.filter(fit =>
+  const compatible = recommendable(fits.filter(fit =>
     fit.filters.length > 0 && fit.filters.length <= limit && Number.isFinite(fit.rms) && Number.isFinite(fit.preamp)
-  ).sort(byAccuracy);
+  )).sort(byAccuracy);
   const best = compatible[0];
   const recommended = best && compatible.filter(fit => fit.rms <= best.rms + CLOSE_FIT_RMS_DB)
     .sort((a, b) => a.filters.length - b.filters.length || byAccuracy(a, b))[0];
@@ -68,7 +74,7 @@ export function fitsWithinBandLimit(fits: FinalizedVariant[], limit: number) {
 /** A disclosed numerical heuristic, not an audibility threshold or preference result. */
 export function recommendCandidates(fits: FinalizedVariant[], tuning?: { raw: Point[]; target: Point[] }) {
   if (!fits.length) return null;
-  const valid = fits.filter(f => Number.isFinite(f.rms) && Number.isFinite(f.preamp) && (!tuning || Number.isFinite(f.peakBoost)) && f.filters.length);
+  const valid = recommendable(fits.filter(f => Number.isFinite(f.rms) && Number.isFinite(f.preamp) && (!tuning || Number.isFinite(f.peakBoost)) && f.filters.length));
   if (!valid.length) return null;
   const bestError = [...valid].sort((a,b)=>a.rms-b.rms || a.bands-b.bands || b.preamp-a.preamp)[0];
   const leastHeadroom = [...valid].sort((a,b)=>b.preamp-a.preamp || a.rms-b.rms)[0];

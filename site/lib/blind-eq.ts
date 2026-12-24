@@ -1,5 +1,6 @@
 import { isPresetQ, MAX_PRESET_Q, MIN_PRESET_Q } from "./peq-preset";
 import type { LibraryEq } from "./music-library-eq";
+import { PLAY_CEILING_DB } from "./song-peaks";
 
 /** Private preset comparisons have no server or browser-storage representation. */
 export type EqFilter = { type: "PK" | "LSC" | "HSC"; hz: number; gain: number; q: number };
@@ -138,16 +139,17 @@ export function eqCoefficients(filter: EqFilter, sampleRate: number) {
   return { feedforward: b.map(value => value / a[0]), feedback: a.map(value => value / a[0]) };
 }
 
-/** Same attenuation on L/R preserves the preset's channel balance. Match each
- * rendered passage's stereo RMS, then apply common headroom to both variants. */
-export function comparisonGains(stats: [{ rms: number; peak: number }, { rms: number; peak: number }], match: boolean): [number, number] {
-  if (stats.some(s => !Number.isFinite(s.rms) || !Number.isFinite(s.peak))) throw Error("This preset produced invalid audio.");
-  if (stats.some(s => s.rms < 1e-7)) throw Error("This passage is silent or too quiet to compare. Choose another passage.");
-  const target = Math.min(stats[0].rms, stats[1].rms);
-  const gain = stats.map(s => match ? target / s.rms : 1);
-  const peak = Math.max(...stats.map((s, i) => s.peak * gain[i]));
-  const headroom = Math.min(1, 10 ** (-3 / 20) / Math.max(peak, 1e-9));
-  return [gain[0] * headroom, gain[1] * headroom];
+/** The same gain on L/R preserves the preset's channel balance. Match how loud each rendered passage is, then raise or
+ * lower both variants together until the higher peak reaches the ceiling. When more is played than was rendered,
+ * `songPeaks` holds each variant's highest peak in the whole song (or null while unknown, which never raises them). */
+export function comparisonGains(stats: [{ level: number; peak: number }, { level: number; peak: number }], match: boolean, songPeaks?: readonly [number, number] | null): [number, number] {
+  if (stats.some(s => !Number.isFinite(s.level) || !Number.isFinite(s.peak))) throw Error("This preset produced invalid audio.");
+  if (stats.some(s => s.level < 1e-7)) throw Error("This passage is silent or too quiet to compare. Choose another passage.");
+  const target = Math.min(stats[0].level, stats[1].level);
+  const gain = stats.map(s => match ? target / s.level : 1);
+  const peak = Math.max(...stats.map((s, i) => (songPeaks?.[i] ?? s.peak) * gain[i]));
+  const level = 10 ** (PLAY_CEILING_DB / 20) / Math.max(peak, 1e-9), common = songPeaks === null ? Math.min(1, level) : level;
+  return [gain[0] * common, gain[1] * common];
 }
 
 export function createBlindSession(presets: [EqPreset, EqPreset], random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32): BlindSession {

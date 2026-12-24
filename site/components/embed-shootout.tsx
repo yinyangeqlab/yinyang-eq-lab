@@ -6,6 +6,7 @@ import { usePlaybackShortcutContext } from "@/lib/use-playback-shortcut-context"
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Audition, type SourceKind } from "@/lib/embed-audio";
+import { START_VOLUME } from "@/lib/song-peaks";
 import { EMBED_LISTENER_KINDS, KIND_LABELS, SIGNAL_LABELS, summarize, type ListenerKind, type StoredPick } from "@/lib/embed-shootout";
 import {
   TARGET_COLORS, alreadyVoted, bandX, copyText, markVoted, siteOrigin,
@@ -106,7 +107,7 @@ export default function EmbedShootout({ id, embed = false }: { id: string; embed
   const [fileName, setFileName] = useState("");
   const [fileError, setFileError] = useState("");
   const [useFile, setUseFile] = useState(false);
-  const [volume, setVolume] = useState(1);
+  const [volume, setVolume] = useState(START_VOLUME);
   const [step, setStep] = useState(0);
   const [side, setSide] = useState<Side | null>(null);
   const [playing, setPlaying] = useState(false);

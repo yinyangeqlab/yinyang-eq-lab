@@ -1,4 +1,4 @@
-import { WEB_FIT_CANDIDATE_COUNT, jointFitterVersion } from './fitter-settings';
+import { LOUDER_METHOD, WEB_FIT_CANDIDATE_COUNT, isJointMethod, jointFitterVersion, louderFitterVersion } from './fitter-settings';
 import { legacyBatch, validateRequest, type AutoEqFit, type AutoEqRequest } from './autoeq-fit';
 type Reply = { id: number; results?: AutoEqFit[]; error?: string; unavailable?: boolean };
 type Pending = { resolve: (fits: AutoEqFit[]) => void; reject: (error: Error) => void; request: AutoEqRequest; cleanup: () => void };
@@ -17,9 +17,10 @@ export function createAutoEqService(makeWorker = () => new Worker(new URL('./aut
     while (cache.size && (cache.size >= WEB_FIT_CANDIDATE_COUNT || cacheChars + encoded.length > 500000)) { const oldest = cache.keys().next().value!; cacheChars -= oldest.length; cache.delete(oldest); }
     cache.set(encoded, structuredClone(results)); cacheChars += encoded.length;
   };
+  const versions = ({ method, bands }: AutoEqRequest) => (["full", "headroom"] as const).map(mode => method === LOUDER_METHOD ? louderFitterVersion(mode) : jointFitterVersion(bands, mode));
   const validResults = (results: AutoEqFit[] | undefined, request: AutoEqRequest) => Array.isArray(results) && results.length === request.targets.length && results.every(f =>
-    f && (!request.method || f.method === request.method && f.bands === request.bands) && (request.method === 'joint' ? f.engine === 'joint' && [false, true].some(headroom => f.engineVersion === jointFitterVersion(request.bands, headroom)) && f.engineVersion === results[0].engineVersion : ['peqdb', 'legacy'].includes(f.engine)) && f.engine === results[0].engine && typeof f.engineVersion === 'string' && f.engineVersion.length <= 160 && f.sampleRate === request.sampleRate &&
-    [f.preamp, f.rms, f.peakBoost].every(Number.isFinite) && f.preamp <= 0 && f.rms >= 0 && Array.isArray(f.filters) && (request.method === "joint" ? f.filters.length === request.bands : f.filters.length >= 1 && f.filters.length <= request.bands) && f.filters.every(filter =>
+    f && (!request.method || f.method === request.method && f.bands === request.bands) && (isJointMethod(request.method) ? f.engine === 'joint' && versions(request).includes(f.engineVersion) && f.engineVersion === results[0].engineVersion : ['peqdb', 'legacy'].includes(f.engine)) && f.engine === results[0].engine && typeof f.engineVersion === 'string' && f.engineVersion.length <= 160 && f.sampleRate === request.sampleRate &&
+    [f.preamp, f.rms, f.peakBoost].every(Number.isFinite) && f.preamp <= 0 && f.rms >= 0 && Array.isArray(f.filters) && (isJointMethod(request.method) ? f.filters.length === request.bands : f.filters.length >= 1 && f.filters.length <= request.bands) && f.filters.every(filter =>
       ['PK', 'LSC', 'HSC'].includes(filter.type ?? 'PK') && [filter.hz, filter.gain, filter.q].every(Number.isFinite) && filter.hz >= 20 && filter.hz < request.sampleRate / 2 && Math.abs(filter.gain) <= 24 && filter.q >= .1 && filter.q <= 20));
   function stop() {
     if (worker) { worker.onmessage = null; worker.onerror = null; worker.onmessageerror = null; worker.terminate(); }
@@ -60,7 +61,7 @@ export function createAutoEqService(makeWorker = () => new Worker(new URL('./aut
       // Match the worker's cloned inputs throughout fallback and cache insertion.
       request = structuredClone(request);
       const cached = cache.get(key(request)); if (cached) return structuredClone(cached);
-      if (unavailable || peqdbUnavailable && request.method !== "joint") {
+      if (unavailable || peqdbUnavailable && !isJointMethod(request.method)) {
         const fits = legacyBatch(request, 'The background EQ engine was unavailable; the original fitter was used.');
         remember(request, fits); return fits;
       }

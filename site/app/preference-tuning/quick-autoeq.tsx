@@ -15,18 +15,23 @@ import type { ChannelMatch } from "@/lib/channel-balance";
 import { downloadLocalFile } from "@/lib/channel-match-export";
 import ExportNameEditor from "@/components/export-name-editor";
 import type { NameSettings } from "@/lib/export-name-settings";
+import { bothEars, LOUDNESS_NOTE, loudnessText, signedDb } from "@/lib/eq-loudness";
+import { LOUDER_GAIN_DB, LOUDER_MEANING } from "@/lib/louder-mode";
+import { Segmented } from "@/components/kit";
 import { labelEqFile, type ExportAbout } from "@/lib/export-label";
 import { CHANNEL_MATCH_WIDEBAND_REFERENCE_BANDS } from "@/lib/channel-match-ranking";
 import type { Point } from "@/lib/curves";
 import { candidateKey, fitsWithinBandLimit } from "@/lib/eq-recommendation";
-import { FIT_BANDS, JOINT_FITTER, WEB_FIT_CANDIDATE_COUNT, fitSampleRate, fitterLabel, isPeqdbMethod, sampleRateLabel, type EqSampleRate, type FitterSettings } from "@/lib/fitter-settings";
+import { FIT_BANDS, JOINT_FITTER, WEB_FIT_CANDIDATE_COUNT, fitSampleRate, fitterLabel, fitterName, isLouderFit, isPeqdbMethod, sampleRateLabel, type EqSampleRate, type FitterSettings } from "@/lib/fitter-settings";
 import type { HeadphoneMeasurement } from "@/lib/measurement";
 import { PERSONAL_AREA_TITLE } from "@/lib/personal-area";
-import { buildQuickQudelixExport, EXPORT_DESTINATIONS, MAX_STACKED_EXTRA_ATTENUATION_DB, supportsContents, type EqExportFile, type ExportDestination, type QudelixModel } from "@/lib/platform-eq-export";
+import { buildPlatformEq, buildQuickQudelixExport, EXPORT_DESTINATIONS, MAX_STACKED_EXTRA_ATTENUATION_DB, supportsContents, type EqExportFile, type ExportDestination, type QudelixModel } from "@/lib/platform-eq-export";
 import { levelMatchedExportFit, type FinalizedVariant } from "@/lib/preference-finalize";
 import { FIRST_TARGET_ID } from "@/lib/tuning-target-options";
 import { headroomNote, scoringTarget } from "@/lib/headroom-mode";
 import { quickPlusLimits, type EqDeviceLimits } from "@/lib/use-generated-eq-results";
+import SetupOffer from "@/components/setup-offer";
+import { newSetup, setupChanges, setupSeen, type SharedSetup } from "@/lib/shared-setup";
 import { TargetSetup, type TargetStart } from "./tuning-baseline-picker";
 import "./quick-autoeq.css";
 
@@ -34,8 +39,11 @@ import "./quick-autoeq.css";
 export function rankQuickFits(variants: FinalizedVariant[], raw: Point[], target: Point[], limit: number) {
   const goal = scoringTarget(variants, raw, target);
   const fits = variants.map(fit => ({ ...fit, rms: levelMatchedExportFit(raw, goal.points, fit.filters, fitSampleRate(fit)).rms })).sort((a, b) => a.rms - b.rms);
-  const { best } = fitsWithinBandLimit(fits, limit);
-  return { fits, best: best ?? fits[0], goal };
+  const { best = fits[0] } = fitsWithinBandLimit(fits, limit), louder = fitsWithinBandLimit(fits.filter(isLouderFit), limit).best;
+  // How much louder the download plays. A few headphones leave nothing to win back, and then there is no choice to show.
+  const loudness = (fit: FinalizedVariant) => bothEars(buildPlatformEq({ destination: "txt", contents: "main", model: "5k", fit, mainLimit: fit.filters.length }, MAIN_NAME).loudness);
+  const gain = louder && !isLouderFit(best) ? loudness(louder) - loudness(best) : 0;
+  return { fits, best, goal, louder: louder && gain >= LOUDER_GAIN_DB ? { fit: louder, gain } : undefined };
 }
 
 type Result = {
@@ -45,8 +53,9 @@ type Result = {
 type Props = {
   ranking: import("./target-picker").TargetRanking;
   /** False until this browser’s saved headphones have been read. */
-  ready: boolean; headphones: HeadphoneMeasurement | null; targetId: string; busy: boolean; progress: number; message: string; result: Result | null; replacesEdits: boolean;
+  ready: boolean; headphones: HeadphoneMeasurement | null; targetId: string; /** A target imported in Advanced Tuning. */ ownTarget?: { id: string; name: string; creator: string; points: Point[]; privateCopy?: boolean }; busy: boolean; progress: number; message: string; result: Result | null; replacesEdits: boolean;
   onGenerate: (headphones: HeadphoneMeasurement, target: { id: string; name: string; points: Point[] }) => void; onChange: () => void;
+  /** The fit chosen instead of the best one. */ pick?: string; onManualPick: (key?: string) => void;
   onPick: (fit: FinalizedVariant) => void; /** `recorded`: a download that is recorded itself follows, so the save needs no research copy of its own. */
   onSave: (fit: FinalizedVariant, recorded?: boolean) => boolean; onDownload: (file: EqExportFile, fit: FinalizedVariant) => void;
   /** Pauses the page player before a separate listening comparison opens. */
@@ -73,6 +82,7 @@ function QuickSave({ fit, qudelix, onDevice, result, busy, sampleRate, onSampleR
   const phone = destination === "phone-eq" || destination === "qudelix";
   const saveFit = qudelix?.fit ?? fit;
   const saved = result.isSaved(saveFit);
+  const levels = qudelix ?? eq.exported;
   const eqIssue = qudelix ? qudelix.issue : eq.issue;
   const matchIssue = !match ? "Channel Match needs a left and a right measurement. Choose Change, then add both files."
     : qudelix ? qudelix.matchIssue ?? qudelix.issue : pair.issue;
@@ -108,6 +118,7 @@ function QuickSave({ fit, qudelix, onDevice, result, busy, sampleRate, onSampleR
       {!qudelix.score && <p className="qa-note">Use these files in <strong>YYEQ 5K</strong> for your Qudelix. For system-wide Android EQ, choose <strong>YYEQ PhoneEQ</strong> above.</p>}
       {qudelix.fit && qudelix.fit !== fit && <p className="qa-note">This export uses the best compatible {qudelix.fit.filters.length}-band fit for the selected model{qudelix.matchFile ? " with room for Channel Match" : ""}.</p>}
     </>}
+    {levels?.loudness && levels.mainPreampDb !== undefined && <p className="qa-note" title={LOUDNESS_NOTE}>Preamp <b>{signedDb(levels.mainPreampDb)}</b> · Loudness change <b>{loudnessText(levels.loudness)}</b>{qudelix?.matchFile && ", both files together"}</p>}
     {qudelix?.capGainRecoveredDb !== undefined && <p className="qa-note" role="status">{MAX_STACKED_EXTRA_ATTENUATION_DB} dB cap applied. Recovered {qudelix.capGainRecoveredDb.toFixed(2)} dB of gain in the combined export.</p>}
     <div className="qa-actions">
       <button type="button" className="pt-btn pt-primary" disabled={busy || !!eqIssue} onClick={downloadEq}><Download size={18} aria-hidden="true"/>Download EQ</button>
@@ -133,6 +144,7 @@ function QuickSave({ fit, qudelix, onDevice, result, busy, sampleRate, onSampleR
     {phone && <PhoneAppStatus app={destination} saved={!!saved}/>}
     <details className="qa-more"><summary>How to use these files, and what is kept</summary>
       {qudelix?.score && <p>The 5K Plus has 30 slots per ear. We compare both ears with the target at {sampleRateLabel(fitSampleRate(fit))} after rounding the filters. Both ears share one volume adjustment. The scores show RMS error in dB. The first 10 Main filters go in USR. Any remaining Main filters go in both sides of SPK alongside Channel Match.</p>}
+      <p>{LOUDNESS_NOTE}</p>
       <p id={`${id}-help`}>{eq.help ?? "Import this TXT in your EQ app."}</p>
       <p>Saving puts the EQ in {PERSONAL_AREA_TITLE} in this browser. If you turned on <a href="/account-sync">Sync</a>, your other devices get it too.</p>
       <p>{disclosure}</p>
@@ -158,12 +170,12 @@ function OtherFits({ fits, best, chosen, limit, onPick }: { fits: FinalizedVaria
   </details>;
 }
 
-export default function QuickAutoEq({ ranking, ready, headphones, targetId, busy, progress, message, result, replacesEdits, onGenerate, onChange, onPick, onSave, onDownload, onCompare, sampleRate, onSampleRate, disclosure, advancedHref, compare, player }: Props) {
+export default function QuickAutoEq({ ranking, ready, headphones, targetId, ownTarget, busy, progress, message, result, replacesEdits, onGenerate, onChange, pick: manualKey, onManualPick: setManualKey, onPick, onSave, onDownload, onCompare, sampleRate, onSampleRate, disclosure, advancedHref, compare, player }: Props) {
   const [pairPending, setPairPending] = useState(false);
   const [choice, setChoice] = useState<TargetStart>({ mode: "target", measurement: headphones, target: null });
   // The editor restores its headphones a moment after the first render; take them while nothing has been chosen here.
-  const [offered, setOffered] = useState(headphones);
-  if (headphones !== offered) { setOffered(headphones); if (headphones && !choice.measurement) setChoice({ ...choice, measurement: headphones }); }
+  const [restored, setRestored] = useState(headphones);
+  if (headphones !== restored) { setRestored(headphones); if (headphones && !choice.measurement) setChoice({ ...choice, measurement: headphones }); }
   const { measurement, target } = choice;
   // The preview is the same All-Band Fit the editor starts from. It stays here until Generate is pressed.
   const [preview, setPreview] = useState<{ measurement: HeadphoneMeasurement; target: TargetStart["target"]; filters?: PeqFilter[] } | null>(null);
@@ -183,7 +195,6 @@ export default function QuickAutoEq({ ranking, ready, headphones, targetId, busy
     ? quickPlusLimits(savedLimits) : savedLimits, [device, savedLimits, automaticMatch]);
   const ranked = useMemo(() => variants && raw && goal && limits && rankQuickFits(variants, raw, goal, limits.mainBands),
     [variants, raw, goal, limits]);
-  const [manualKey, setManualKey] = useState<string>();
   const manual = manualKey ? ranked?.fits.find(fit => candidateKey(fit) === manualKey) : undefined;
   const preferred = manual ?? ranked?.best;
   const qudelix = useMemo(() => device && ranked && preferred && limits
@@ -200,6 +211,12 @@ export default function QuickAutoEq({ ranking, ready, headphones, targetId, busy
   const before = useMemo(() => raw && ranked ? levelMatchedExportFit(raw, ranked.goal.points, []).rms : 0, [raw, ranked]);
   const heading = useRef<HTMLHeadingElement>(null), done = !!result;
   useEffect(() => { if (done) heading.current?.focus({ preventScroll: true }); }, [done]);
+  // A finished AutoEQ stays when other headphones or another target were chosen elsewhere. They are offered beside it.
+  const [offer, setOffer] = useState<SharedSetup | null>(null);
+  useEffect(() => { if (done) queueMicrotask(() => setOffer(newSetup("quick-result"))); }, [done]);
+  const offered = done ? setupChanges(offer, headphones, targetId) : null;
+  /** Back to the choices, which open with whatever was chosen last. */
+  function change() { setDevice(undefined); setOffer(null); onChange(); }
   const fitting = !result && !!measurement && !!target && !previewed;
   return <div className="pt-content qa-page">
     <header className="qa-top">
@@ -213,14 +230,20 @@ export default function QuickAutoEq({ ranking, ready, headphones, targetId, busy
       <section className="qa-panel" aria-label={result ? "Your AutoEQ" : "Set up AutoEQ"}>
         {result && ranked && chosen && limits ? <div className="qa-result">
           <h2 ref={heading} tabIndex={-1}>{busy ? `Fitting for ${sampleRateLabel(sampleRate)}…` : "Your AutoEQ Is Ready"}</h2>
-          <p className="qa-pair"><strong>{result.headphones}</strong> matched to <strong>{result.targetName}</strong> <button type="button" className="pt-link-button" onClick={() => { setDevice(undefined); setManualKey(undefined); onChange(); }}><Pencil size={14} aria-hidden="true"/>Change</button></p>
+          <p className="qa-pair"><strong>{result.headphones}</strong> matched to <strong>{result.targetName}</strong> <button type="button" className="pt-link-button" onClick={change}><Pencil size={14} aria-hidden="true"/>Change</button></p>
+          {offered && <SetupOffer setup={offered} onUse={change} onDismiss={() => { setupSeen("quick-result"); setOffer(null); }}/>}
           <p className="qa-fit" role="status">
-            <strong>{manual ? "Your pick" : qudelix?.balancePreferred ? "Better channel balance" : score ? "Best 5K Plus fit" : "Best fit"}</strong> ·{" "}
+            <strong>{manual ? isLouderFit(manual) ? fitterName(manual) : "Your pick" : qudelix?.balancePreferred ? "Better channel balance" : score ? "Best 5K Plus fit" : "Best fit"}</strong> ·{" "}
             {score ? <>{chosen.filters.length} Main + {score.count} Channel Match filters per ear.{" "}
               <b>{fitDistance(score.rms)} dB</b> from target.</>
-              : <>{fitterLabel(chosen)}. Typical distance from the target: {before.toFixed(1)} dB before, <b>{fitDistance(chosen.rms)} dB with AutoEQ</b>.</>}
-            {manual && <> <button type="button" className="pt-link-button" onClick={() => setManualKey(undefined)}>Back to best fit</button></>}
+              : <>{isLouderFit(chosen) && manual ? `${chosen.bands} bands` : fitterLabel(chosen)}. Typical distance from the target: {before.toFixed(1)} dB before, <b>{fitDistance(chosen.rms)} dB with AutoEQ</b>.</>}
+            {manual && !isLouderFit(manual) && <> <button type="button" className="pt-link-button" onClick={() => setManualKey(undefined)}>Back to best fit</button></>}
           </p>
+          {ranked.louder && <div className="qa-aim">
+            <Segmented label="Aim for" value={manual ? isLouderFit(manual) ? "louder" : "other" : "close"} onChange={aim => setManualKey(aim === "louder" ? candidateKey(ranked.louder!.fit) : undefined)}
+              options={[{ value: "close", label: "Closest match" }, { value: "louder", label: <>Louder <small>{signedDb(ranked.louder.gain)}</small></> }]}/>
+            {isLouderFit(chosen) && <p className="qa-note">Louder {LOUDER_MEANING}</p>}
+          </div>}
           {ranked.goal.limit !== null && <p className="qa-note">{headroomNote(ranked.goal.limit)}</p>}
           {qudelix?.matchRms && <div className="qa-note" role="status">
             <div><strong>Channel Match RMS</strong> · {qudelix.matchRms.recommended.toFixed(3)} dB · 100 Hz–10 kHz · used by Recommended</div>
@@ -232,7 +255,7 @@ export default function QuickAutoEq({ ranking, ready, headphones, targetId, busy
           <Link href={advancedHref} prefetch={false} className="pt-btn qa-adjust"><SlidersHorizontal size={16} aria-hidden="true"/>Advanced Tuning</Link>
           <Link href={advancedHref + "#tuning-export"} prefetch={false} className="pt-btn qa-adjust">All fits &amp; export</Link>
         </div> : <>
-          {ready && <TargetSetup ranking={ranking} value={choice} onChange={setChoice} disabled={busy} pairedUpload onPairPendingChange={setPairPending} restoreTargetId={targetId !== "flat" ? targetId : FIRST_TARGET_ID}/>}
+          {ready && <TargetSetup ranking={ranking} value={choice} onChange={setChoice} disabled={busy} pairedUpload tool="quick" onPairPendingChange={setPairPending} restoreTargetId={targetId !== "flat" ? targetId : FIRST_TARGET_ID} restoreTarget={ownTarget}/>}
           <div className="qa-go">
             <button type="button" className="pt-btn pt-primary qa-generate" disabled={busy || pairPending || !measurement || !target} onClick={() => { if (measurement && target) onGenerate(measurement, target); }}><Sparkles size={18} aria-hidden="true"/>{busy ? "Generating…" : "Generate AutoEQ"}</button>
             <p className="qa-note">{pairPending ? "Finish or cancel the paired upload first." : message || (!measurement ? "Find your model or add a file." : !target ? "Pick a target or import one." : replacesEdits ? "This replaces your adjustments in Advanced Tuning. Undo there brings them back." : "Ready to generate.")}</p>

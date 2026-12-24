@@ -5,6 +5,7 @@ import { ChevronDown, Eye, EyeClosed, Headphones } from "lucide-react";
 import BeforeYouListen from "@/components/before-you-listen";
 import PlayButton from "@/components/play-button";
 import type { LoudnessTarget } from "./levels";
+import { START_VOLUME } from "@/lib/song-peaks";
 import LoopToggle from "@/components/loop-toggle";
 import TrackWaveform from "@/components/track-waveform";
 import { insideLoop, loopAt, type LoopRange } from "@/lib/playback-loop";
@@ -20,6 +21,7 @@ import EqCurve from "./eq-curve";
 import ComparePicker, { type Device, type Loaded, type Picker } from "./picker";
 import { Cover } from "@/components/music-cover";
 import SongPicker from "./song-picker";
+import { COMPARE_SESSION_KEY, keepInTab, keptInTab } from "@/lib/tab-memory";
 import { useOwnMusic } from "@/lib/use-own-music";
 import { ComparisonAudio, original, type Side, type Song } from "./audio";
 import { Button, Row, Select, Sheet, Switch } from "@/components/kit";
@@ -29,6 +31,16 @@ import "@/components/listen/listen.css";
 import "./quick-compare.css";
 
 const songs: Song[] = listeningPool.map(track => ({ title: track.title, artist: track.artist, duration: track.duration, url: track.fileUrl, catalogUrl: track.url }));
+/** The two EQs, headphones and settings stay while other pages are open. Votes and results end with the page. */
+type KeptCompare = { slots: [Loaded | null, Loaded | null]; device: Device | null; blind: boolean; trials: string; target: LoudnessTarget; useCorrection: boolean; song?: string };
+function keptCompare(): KeptCompare | null {
+  try {
+    const kept = JSON.parse(keptInTab(COMPARE_SESSION_KEY) ?? "null") as KeptCompare | null;
+    const whole = kept && kept.slots.length === 2 && kept.slots.every(slot => slot === null || typeof slot.preset.name === "string" && slot.preset.channels.length === 2 && slot.preset.channels.every(channel => Array.isArray(channel.filters)))
+      && (kept.device === null || typeof kept.device.id === "string") && typeof kept.trials === "string" && (kept.target === "max" || kept.target === "off" || Number.isFinite(kept.target));
+    return whole ? kept : null;
+  } catch { return null; }
+}
 type Session = { total: number; votes: [number, number]; ties: number; start: number };
 const sides = [0, 1] as const;
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
@@ -71,12 +83,13 @@ export default function EqCompare() {
   const [loop, setLoop] = useState<LoopRange | null>(null);
   const [wave, setWave] = useState<ReturnType<typeof curatedWaveform>>(null);
   const [picker, setPicker] = useState<Picker | null>(null), [error, setError] = useState("");
-  const [target, setTarget] = useState<LoudnessTarget>(-14), [useCorrection, setUseCorrection] = useState(true);
-  const [headroom, setHeadroom] = useState(0);
+  const [target, setTarget] = useState<LoudnessTarget>("max"), [useCorrection, setUseCorrection] = useState(true);
+  const [lufs, setLufs] = useState<number | null>(null);
+  const [ready, setReady] = useState(false);
   const [reminder, setReminder] = useState<{ side: Side | null } | null>(null);
   const [skipReminder, setSkipReminder] = useState(false), [skipDraft, setSkipDraft] = useState(false);
   const remindedForSong = useRef(false);
-  const [volume, setVolume] = useState(1), [zoom, setZoom] = useState(1), [optionsOpen, setOptionsOpen] = useState(false);
+  const [volume, setVolume] = useState(START_VOLUME), [zoom, setZoom] = useState(1), [optionsOpen, setOptionsOpen] = useState(false);
   const audible = useRef(true);
   const [selectedSide, setSelectedSide] = useState<Side>(0);
   const [playingSlot, setPlaying] = useState<Side | null>(null), [pendingSlot, setPending] = useState<Side | null>(null);
@@ -108,9 +121,21 @@ export default function EqCompare() {
         if (sameModel) setDevice(headphones.find(d => d.id === first.measurementId || d.name === first.headphone) ?? null);
       } catch (cause) { setError(cause instanceof Error ? cause.message : "Couldn’t load saved EQs."); }
     };
+    let live = true;
+    const restore = () => {
+      if (!live) return;
+      const kept = keptCompare(), song = kept && songs.find(row => row.url === kept.song);
+      if (kept) { setSlots(kept.slots); setDevice(kept.device); setTrials(kept.trials); setTarget(kept.target); setUseCorrection(kept.useCorrection); if (kept.blind) { setBlind(true); setOrder(shuffled()); } }
+      if (song) { setSong(song); setDuration(song.duration); }
+      setReady(true);
+    };
+    queueMicrotask(restore);
     const frame = requestAnimationFrame(() => { cancel = loadLibraryEqs(showPresets); });
-    return () => { cancelAnimationFrame(frame); cancel?.(); };
+    return () => { live = false; cancelAnimationFrame(frame); cancel?.(); };
   }, []);
+  useEffect(() => {
+    if (ready) keepInTab(COMPARE_SESSION_KEY, JSON.stringify({ slots, device, blind, trials, target, useCorrection, song: song.url } satisfies KeptCompare));
+  }, [ready, slots, device, blind, trials, target, useCorrection, song]);
 
   useEffect(() => {
     const requests = playRequest;
@@ -140,7 +165,7 @@ export default function EqCompare() {
     };
   }, []);
   function invalidate() {
-    playRequest.current++; audio.current?.invalidate(); setHeadroom(0);
+    playRequest.current++; audio.current?.invalidate(); setLufs(null);
     setPlaying(null); setPending(null); setError("");
   }
   function newSession() {
@@ -193,7 +218,7 @@ export default function EqCompare() {
       const task = engine.play(order[side], presets, useCorrection ? device.match : undefined, requestedTarget);
       setPending(engine.pending); setMeasuring(engine.preparingLevels); setPlaying(engine.side);
       await task;
-      if (token === playRequest.current) { setPlaying(engine.side); setPending(engine.pending); setMeasuring(engine.preparingLevels); setHeadroom(engine.headroomDb); }
+      if (token === playRequest.current) { setPlaying(engine.side); setPending(engine.pending); setMeasuring(engine.preparingLevels); setLufs(engine.lufs); }
     } catch (cause) {
       if (token === playRequest.current) { setPlaying(null); setPending(null); setError(cause instanceof Error ? cause.message : "Couldn’t play the song."); }
     }
@@ -212,7 +237,7 @@ export default function EqCompare() {
   function changeTarget(next: LoudnessTarget) {
     const engine = audio.current, resume = engine?.side ?? engine?.pending;
     playRequest.current++; engine?.stop();
-    setPlaying(null); setPending(null); setHeadroom(0); setTarget(next);
+    setPlaying(null); setPending(null); setLufs(null); setTarget(next);
     if (resume != null) void listen(order[resume], next);
   }
   function seek(seconds: number) {
@@ -265,16 +290,17 @@ export default function EqCompare() {
   const curveSpan = blind ? 12 : eqCurveSpan(slots.map(slot => slot?.preset));
   const mismatch = device && slots.some(item => item?.eq?.headphone && item.eq.measurementId !== device.id && item.eq.headphone.toLowerCase() !== device.name.toLowerCase());
 
-  const matched = target === "off" ? "Loudness matching is off." : `Both EQs play at about ${(target + headroom).toFixed(1).replace("-", "−")} LUFS.`;
+  const heardLufs = lufs === null ? "" : `${lufs.toFixed(1).replace("-", "−")} LUFS`;
+  const matched = target === "off" ? "Loudness matching is off." : heardLufs ? `Both EQs play at about ${heardLufs} at full volume.` : "Both EQs will play equally loud.";
   const status = error || (pending !== null ? measuring ? "Checking EQ levels…" : "Loading song…" : playDisabled ? "Load an EQ on either side to play." : matched);
   const stopPlayback = () => { playRequest.current++; audio.current?.stop(); setPlaying(null); setPending(null); };
 
   const summary = <Button weight="quiet" id="quick-headphones" aria-haspopup="dialog" disabled={active} title={active ? "End the session to change headphones" : undefined} onClick={() => setPicker({ kind: "headphones" })}><Headphones size={16} aria-hidden="true"/><span>{device?.name || "Choose headphones"}</span></Button>;
 
   const settings = <>
-    <Row label="Loudness" hint={active ? "Locked during a blind session" : target === "off" ? "The louder EQ may seem better" : headroom < -.05 ? `Playing at about ${(target + headroom).toFixed(1).replace("-", "−")} LUFS to leave peak headroom` : "Both EQs matched to the same level"}>
-      <Select id="eq-match-levels" aria-label="Match loudness" value={target} disabled={active} onChange={event => changeTarget(event.target.value === "off" ? "off" : Number(event.target.value) as LoudnessTarget)}>
-        <option value="-14">−14 LUFS</option><option value="-16">−16 LUFS</option><option value="-18">−18 LUFS</option><option value="off">Off</option>
+    <Row label="Loudness" hint={active ? "Locked during a blind session" : target === "off" ? "The louder EQ may seem better" : target === "max" ? "Both EQs matched, as loud as this song allows" : lufs !== null && lufs < target - .05 ? `Playing at about ${heardLufs} to leave peak headroom` : "Both EQs matched to the same level"}>
+      <Select id="eq-match-levels" aria-label="Match loudness" value={target} disabled={active} onChange={event => changeTarget(event.target.value === "off" || event.target.value === "max" ? event.target.value : Number(event.target.value) as LoudnessTarget)}>
+        <option value="max">Loudest</option><option value="-14">−14 LUFS</option><option value="-16">−16 LUFS</option><option value="-18">−18 LUFS</option><option value="off">Off</option>
       </Select>
     </Row>
     {device?.match && <Row label="Channel Balance" hint={active ? "Locked during a blind session" : "Your headphone’s left and right correction, on both EQs"}>

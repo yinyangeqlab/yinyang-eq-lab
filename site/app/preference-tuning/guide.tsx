@@ -5,6 +5,7 @@
  * Control names are written as they appear on the page; keep them in step with the editor when a label changes.
  */
 import { ArrowLeftRight, Bookmark, CircleDot, Download, Headphones, Play, type LucideIcon } from "lucide-react";
+import { LOUDNESS_NOTE } from "@/lib/eq-loudness";
 import { PERSONAL_AREA_TITLE } from "@/lib/personal-area";
 import { useEffect, useRef, useState } from "react";
 
@@ -155,6 +156,7 @@ const TOPICS: Topic[] = [
     rows: [
       ["The line above it", "Names the fit in use for the AutoEQ. “Preparing fit” means a new fit is being calculated. Press Play when it is ready. With a saved EQ it describes the stored filters instead, and nothing can be changed."],
       ["AutoEQ fitter", "Choose a target to fit. All-Band Fit is the default and adjusts every filter together. PEQdB Standard smooths narrow peaks and dips first. PEQdB Precise follows the original response."],
+      ["All-Band Fit (louder)", "Holds back the EQ’s highest boosts, so its preamp turns your music down less. The strongest boosts fall short of the target. Typically it plays about 3 dB louder than All-Band Fit."],
       ["Headroom mode", "Many measurements fall steeply above 10 kHz. Boosting all of it back takes headroom, so the whole EQ has to play quieter. When a target needs more than 10 dB of boost over 1 kHz because of that range, All-Band Fit limits the boost above 10 kHz to the most needed below it, if that saves at least 3 dB. Below 10 kHz it follows the same target. The fit’s name shows when it was used."],
       ["Band limit", "Allow up to 5, 10, 15, 20 or 30 filters for the target fit. Any manual PEQ bands you add are separate and can increase the total in your export."],
       ["Use this as my default", "Keeps the selected method and band count for new sessions in this browser. Uncheck it to return to the site default."],
@@ -163,7 +165,7 @@ const TOPICS: Topic[] = [
   {
     id: "export", title: "Making, saving and downloading EQ settings", where: "Save & Export",
     rows: [
-      ["Choose an EQ", "Best fit is the closest generated fit within your filter limit. The Qudelix rows use those devices’ full filter count. Current EQ is what you’re hearing, with your adjustments. Everything below the list works on the EQ you pick here."],
+      ["Choose an EQ", "Best fit is the closest generated fit within your filter limit. Louder plays louder and follows the target less closely. The Qudelix rows use those devices’ full filter count. Current EQ is what you’re hearing, with your adjustments. Everything below the list works on the EQ you pick here."],
       ["Save or download", `Pick a format and select Download, or save the EQ to ${PERSONAL_AREA_TITLE} to load it later in Tuning or the Music Library. Choosing a Qudelix row sets the format and model for you.`],
       ["Exact tuning (TXT)", "For Current EQ. Keeps the AutoEQ and your adjustments at the level you hear. Return from a snapshot or the AutoEQ first. When channel matching is on, download the matching WAV into the same folder."],
       ["What to include", "Appears when your headphones have a channel match. Choose Main EQ only, Channel Match only, or both."],
@@ -175,7 +177,7 @@ const TOPICS: Topic[] = [
       ["Compare by ear", "Pick a second EQ and listen to both with the same recording, or rank every fit without seeing the names. Levels are matched while you listen."],
       ["Download formats", "A parametric EQ text file, Equalizer APO, Peace, Easy Effects, SoundSource, APOMac, YYEQ PhoneEQ and files for the Qudelix 5K and 5K Plus."],
       ["Download original target / Download preference target", "The original target is the curve you started from. The preference target includes your tuning changes. Both are available as CSV or TXT."],
-      ["Export gain and headroom", "The Main EQ preamp is one gain setting. Gain at 1 kHz includes the filters and any selected Channel Match, and Total gain in the results is the same figure. Main EQ exports aim for 2 dB of estimated peak headroom within the format’s gain limits. Actual peaks depend on the recording and the rest of the playback chain."],
+      ["Loudness change and headroom", "The Main EQ preamp is one gain setting. " + LOUDNESS_NOTE + " Channel Match is counted when it is part of the download. Main EQ exports aim for 2 dB of estimated peak headroom within the format’s gain limits. Actual peaks depend on the recording and the rest of the playback chain."],
       ["Save as new EQ (saved EQ mode)", `Saves the saved EQ plus your adjustments as a new EQ in ${PERSONAL_AREA_TITLE}, named “… · tuned”. The original EQ is unchanged.`],
     ],
   },

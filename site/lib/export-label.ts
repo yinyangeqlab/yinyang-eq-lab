@@ -1,6 +1,6 @@
 // The file name and the notes that say where a downloaded EQ, Channel Match or curve came from.
 // They are added only to the file the listener keeps. Copies recorded for research stay without them, because they hold a local time.
-import { fitSampleRate, fitterLabel, sampleRateLabel, type FitterSettings } from "./fitter-settings";
+import { fitSampleRate, fitterLabel, isLouderFit, sampleRateLabel, type FitterSettings } from "./fitter-settings";
 import { readNameSettings, type NamePartId, type NameSettings } from "./export-name-settings";
 import { isYinYangTarget } from "./target-labels";
 
@@ -51,7 +51,7 @@ export function exportName(label: Label, extension: string, { order }: NameSetti
   const build = (max: number) => {
     const values: Record<NamePartId, string | false | undefined> = {
       headphones: namePart(label.headphones, max), target: !match && namePart(label.target?.name, max),
-      bands: eq && !!bands && `${bands}-band${fit?.reducedBoost ? "-Reduced-Boost" : ""}`,
+      bands: eq && !!bands && `${bands}-band${fit?.reducedBoost ? "-Reduced-Boost" : ""}${isLouderFit(fit ?? {}) ? "-Louder" : ""}`,
       kind: label.kind ?? (match ? `${made ? "" : "Uploaded-"}Channel-Match` : part === "both" ? "with-Channel-Match" : ""),
       format, fitter: eq && !!fit?.method && !!fit.bands && namePart(fitterLabel(fit as FitterSettings).split(" · ")[0]),
       // A format that already names its rate does not say it twice.
@@ -71,6 +71,8 @@ export function localTime(date: Date) {
   const offset = -date.getTimezoneOffset(), size = Math.abs(offset);
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())} ${two(date.getHours())}:${two(date.getMinutes())} (UTC${offset < 0 ? "-" : "+"}${two(Math.floor(size / 60))}:${two(size % 60)})`;
 }
+/** Who made a target, when that is a person or company and not this site or a note about where it came from. */
+export const targetCreator = ({ id, creator }: { id?: string; creator?: string }) => !isYinYangTarget(id) && creator && !/^(Reference|Your file|Imported in this browser)$/.test(creator) ? creator : undefined;
 export function exportNotes({ headphones, measuredBy, target, tool, part, fit, sampleRate, notes = [], made = true, measured }: Label, now = new Date()) {
   const count = fit?.filters?.length;
   const contents = part === "curve" ? "" : ["Contains: " + PARTS[part],
@@ -79,7 +81,7 @@ export function exportNotes({ headphones, measuredBy, target, tool, part, fit, s
   return [
     (made ? "Created on " : "Downloaded from ") + SITE + (tool ? " with " + tool : ""),
     headphones && "Headphones: " + headphones + (measuredBy ? `, measured by ${measuredBy}` : ""),
-    part !== "match" && target && "Target: " + target.name + (isYinYangTarget(target.id) ? ", an original YinYang EQ target" : target.creator && !/^(Reference|Your file|Imported in this browser)$/.test(target.creator) ? `, by ${target.creator}` : ""),
+    part !== "match" && target && "Target: " + target.name + (isYinYangTarget(target.id) ? ", an original YinYang EQ target" : targetCreator(target) ? `, by ${target.creator}` : ""),
     contents,
     part === "curve" && !measured && "This is a target curve, the goal for the finished sound. Load it as a target, not as a headphone measurement. An EQ made for it is already part of it.",
     "Date: " + localTime(now),
@@ -109,7 +111,7 @@ export function labelEqFile<T extends EqFile>(file: T, label: Label & { destinat
   const format = NOTED.has(destination) || rate === fitSampleRate({}) ? device : `${device}_${rate / 1000}kHz`;
   const part: ExportPart = bank ? bank[2] === "usr" ? "main" : "match" : label.part;
   return {
-    ...file, filename: exportName({ ...label, part, format, kind: bank ? bank[2].toUpperCase() : undefined }, file.mime === "application/json" ? "json" : "txt", settings, now),
+    ...file, filename: exportName({ ...label, part, format, kind: bank ? bank[2].toUpperCase() : label.kind }, file.mime === "application/json" ? "json" : "txt", settings, now),
     text: NOTED.has(destination) ? noteEqText(file.text, label, now) : file.text,
   };
 }

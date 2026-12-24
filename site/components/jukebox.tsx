@@ -12,6 +12,7 @@ import { useOwnMusic } from "@/lib/use-own-music";
 import { curatedWaveform } from "@/lib/curated-waveforms";
 import type { TrackAnalysis } from "@/lib/loudness";
 import { canAnalyzePreview, localPreviewWaveform } from "@/lib/local-preview-waveform";
+import { START_VOLUME, type SongPeaks } from "@/lib/song-peaks";
 import { EQ_COMPARISON_PLAY_EVENT } from "@/lib/blind-eq-audio";
 import { insideLoop, loopAt, type LoopRange } from "@/lib/playback-loop";
 import LoopToggle from "./loop-toggle";
@@ -48,6 +49,8 @@ const isAudioFile=(file:File)=>file.type.startsWith("audio/")||/\.(mp3|wav|flac|
 const letters=[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ","#"];
 const letterOf=(text:string)=>{const first=clean(text.trim()).charAt(0).toUpperCase();return first>="A"&&first<="Z"?first:"#";};
 type Song = {title:string; artist:string; id:string; genre:string; groups:string[]; album?:string; filename?:string; duration?:number; fileUrl?:string; url?:string; file?:File; own?:boolean; art?:Blob; index:number};
+/** What a page needs to know to set the level of the song that plays. */
+export type JukeboxSound={changed:boolean;peaks?:SongPeaks};
 export type JukeboxProps={
   selectedUrl?:string;
   selectedFile?:File;
@@ -67,6 +70,8 @@ export type JukeboxProps={
   filterTools?:ReactNode;
   filterSong?:(track:MusicCandidate)=>boolean;
   output?:(context:AudioContext, song?:MusicCandidate)=>AudioNode;
+  /** For a page that sets the level: hears whether Dynamics changes the song, and the peaks of a listener's own file. */
+  onSound?:(sound:JukeboxSound)=>void;
   recordingDetails?:(track:MusicCandidate)=>ReactNode;
   /** An extra control for the player row, such as the Library's Listening EQ. */
   playerTools?:ReactNode;
@@ -172,7 +177,7 @@ function Artwork({song, wave, local}: {song: Song; wave: boolean; local?: Wave})
 const fileId=(file:File)=>`own:${file.name}:${file.size}:${file.lastModified}`;
 type Order="sequential"|"shuffle"|"random";
 function randomSong(songs:Song[]){return songs[Math.floor(Math.random()*songs.length)];}
-export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,allowFiles=true,addFiles,onPick,action="Use song",heading="Choose Music",picks,compact=false,songVotes,filterSong,filterTools,output,recordingDetails,playerTools,playerPanel}:JukeboxProps){
+export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,allowFiles=true,addFiles,onPick,action="Use song",heading="Choose Music",picks,compact=false,songVotes,filterSong,filterTools,output,onSound,recordingDetails,playerTools,playerPanel}:JukeboxProps){
   const {own,add}=useOwnMusic();
   // A local genre choice lasts for this visit and never modifies the source file.
   const [localGenres,setLocalGenres]=useState<Map<string,string>>(()=>new Map());
@@ -191,7 +196,7 @@ export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,
   const [view,setView]=useState<string>("Flow"), [wave,setWave]=useState(false);
   const [gridSize,setGridSize]=useState<typeof gridSizes[number]>("Medium");
   const [stars,setStars]=useState<string[]>([]);
-  const [volume,setVolume]=useState(1);
+  const [volume,setVolume]=useState(START_VOLUME);
   const [mode,setMode]=useState("Preview"),[order,setOrder]=useState<Order>("sequential");
   const [request,setRequest]=useState<{id:string;mode:string;seq:number}>({id:"",mode:"Off",seq:0});
   // The player may still be choosing its song when this opens. Follow it until the listener browses or plays something.
@@ -590,7 +595,7 @@ export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,
       {onPick&&<button type="button" className="jb-use" disabled={!usable||inUse} title={usable?undefined:"This recording cannot be used here"} onClick={()=>onPick(current)}>{picks?picks.includes(current.id)?"Remove from playlist":"Add to playlist":inUse?"In use":action}</button>}
     </div>
     {voting.message&&<p className="jb-rated" role="status">{voting.message}</p>}
-    <Transport tools={playerTools} output={output} cancelBrowse={()=>{
+    <Transport tools={playerTools} output={output} onSound={onSound} cancelBrowse={()=>{
       clearTimeout(settle.current);
       if(!queue.current.length && shown.includes(current))queue.current=shown.map(song=>song.id);
     }} onWave={setLocalWaves} volume={volume} setVolume={setVolume} key={current.id} song={current} request={request.id===current.id?request:undefined} mode={mode} setMode={setMode} order={order} changeOrder={changeOrder} next={step} expanded={expanded} expand={expand}/></div>
@@ -623,10 +628,11 @@ function DynamicsStep({up,disabled,step}:{up:boolean;disabled:boolean;step:()=>v
   </button>;
 }
 
-function Transport({tools,output,cancelBrowse,onWave,song,request,mode,setMode,order,changeOrder,next,expanded,expand,volume,setVolume}:{
+function Transport({tools,output,onSound,cancelBrowse,onWave,song,request,mode,setMode,order,changeOrder,next,expanded,expand,volume,setVolume}:{
   tools?:ReactNode;
   cancelBrowse:()=>void;
   output?:JukeboxProps["output"];
+  onSound?:JukeboxProps["onSound"];
   onWave: React.Dispatch<React.SetStateAction<Map<File,Wave>>>;
   song:Song; request?:{seq:number;mode:string}; mode:string; setMode:(value:string)=>void;
   order:Order; changeOrder:(value:Order)=>void; next:(dir:number,auto?:boolean)=>void;
@@ -639,7 +645,9 @@ function Transport({tools,output,cancelBrowse,onWave,song,request,mode,setMode,o
   /** The part being looped, or the part Preview is playing. Only a loop is drawn on the waveform. */
   const [range,highlight]=useState<LoopRange|null>(null);
   const [analysis,setAnalysis]=useState<Pick<TrackAnalysis,"waveform">|null>(null);
-  const [error,report]=useState(""),[ready,setReady]=useState(false);
+  const [error,report]=useState(""),[ready,setReady]=useState(false),[peaks,setPeaks]=useState<SongPeaks>();
+  const measures=!!onSound;
+  useEffect(()=>{onSound?.({changed:amount!==0,peaks});},[amount,peaks,onSound]);
   const previewEnd=useRef(0);
   const lastPosition=useRef(0);
   const resumeAt=useRef<number|null>(null);
@@ -653,7 +661,7 @@ function Transport({tools,output,cancelBrowse,onWave,song,request,mode,setMode,o
     const analyze=()=>{
       const file=song.file;
       if(!file||!canAnalyzePreview(file,el.duration))return;
-      void localPreviewWaveform(file,()=>live).then(result=>{
+      void localPreviewWaveform(file,()=>live,measures?setPeaks:undefined).then(result=>{
         if(!live||!result)return;
         setAnalysis(result);
         onWave(previous=>{
@@ -677,7 +685,7 @@ function Transport({tools,output,cancelBrowse,onWave,song,request,mode,setMode,o
       el.pause();el.removeAttribute("src");el.load();if(blob)URL.revokeObjectURL(blob);
       void ctx.current?.close();ctx.current=null;fx.current=null;
     }
-  },[song.file,song.fileUrl,onWave]);
+  },[song.file,song.fileUrl,onWave,measures]);
   useEffect(()=>{if(audio.current)audio.current.volume=volume;},[volume]);
   async function start(el:HTMLAudioElement){
     // Media elements hide the HTTP status. Retry only on an explicit play

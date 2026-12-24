@@ -12,16 +12,20 @@ import { Cover } from "@/components/music-cover";
 import type { Point } from "@/lib/curves";
 import type { PresetFilter } from "@/lib/peq-preset";
 import { fitAutoEqAsync } from "@/lib/autoeq-client";
-import { fitterLabel, readDefaultFitter, type FitterSettings } from "@/lib/fitter-settings";
+import { JOINT_FITTER, fitterLabel, isLouderFit, readDefaultFitter, type FitterSettings } from "@/lib/fitter-settings";
 import { listeningPool } from "@/lib/music-catalog";
 import { insideLoop, loopAt, type LoopRange } from "@/lib/playback-loop";
 import { musicDisplayTitle } from "@/lib/music-display";
 import { libraryEqPreamp, loadLibraryEqs, saveLibraryEq } from "@/lib/music-library-eq";
 import { BlindEqPlayer, EQ_COMPARISON_PLAY_EVENT, preparePassageLevelMatch } from "@/lib/blind-eq-audio";
+import { measureFilePeaks } from "@/lib/file-song-peaks";
+import { curatedSongPeaks } from "@/lib/curated-song-peaks";
+import { START_VOLUME, type SongPeaks } from "@/lib/song-peaks";
 import type { EqPreset } from "@/lib/blind-eq";
 import { TUNING_PLAYBACK_EVENT, claimTuningPlayback } from "@/lib/tuning-playback-owner";
 import { BLIND_ROUNDS, DRAFT_KEY, GUIDED_PROTOCOL, GUIDED_HEADROOM_DB, LEGACY_DRAFT_KEY, REGIONS, bandGap, blindTally, curveAt, curveText, exactEqText, exactFilters, finishedPreamp, frequencyGrid, freshBands, guidedFilters, legacyGains, parseDraft, portableFilters, responseAt, resultCurves, type Baseline, type BlindOutcome, type BlindRound, type GuidedDraft, type Sound } from "@/lib/guided-tuning";
 import ExportNameEditor from "@/components/export-name-editor";
+import { eqLoudness, signedDb } from "@/lib/eq-loudness";
 import { exportName, measuredBy, noteCurveText, noteEqText } from "@/lib/export-label";
 import { GuidedTuner, PASSAGE_MIN_SECONDS, comparisonSource, guidedWaveform, pinkNoise } from "@/lib/guided-tuning-audio";
 import TuningBaselinePicker, { findSavedMeasurement, type TuningBaseline } from "../tuning-baseline-picker";
@@ -70,7 +74,9 @@ async function freezeBaseline(input: TuningBaseline, sampleRate: number, signal:
   if (!measurement || !target) throw Error("Choose a headphone measurement and a target.");
   const sorted = (points: Point[]) => [...points].sort((a,b) => a[0] - b[0]);
   const raw = measurement.points, points = sorted(target.points);
-  const fitter: FitterSettings = savedFitter ? { method: savedFitter.method, bands: savedFitter.bands } : readDefaultFitter("tuning");
+  const chosen: FitterSettings = savedFitter ? { method: savedFitter.method, bands: savedFitter.bands } : readDefaultFitter("tuning");
+  // Guided starts at the target itself, so it uses the close fit even when Louder is the default elsewhere.
+  const fitter: FitterSettings = isLouderFit(chosen) ? { ...JOINT_FITTER, bands: chosen.bands } : chosen;
   const [fit] = await fitAutoEqAsync({ raw, targets: [points], kind: "shootout", ...fitter, headphoneType: measurement.type, sampleRate }, signal);
   if (!fit?.filters.length) throw Error("The headphone match could not be prepared. Try another measurement or target.");
   const filters = fit.filters.map(f => ({ ...f, type: f.type ?? "PK" as const }));
@@ -120,7 +126,7 @@ async function loadSound(audio: GuidedTuner, source: Source, file: File | null, 
     audio.load(pinkNoise(audio.context, seed));
     return { kind:"noise", seed };
   }
-  let bytes: ArrayBuffer, desc: Exclude<Sound, {kind:"noise"}>;
+  let bytes: ArrayBuffer, desc: Exclude<Sound, {kind:"noise"}>, peaks: SongPeaks | undefined;
   if (original?.kind === "file" || !original && source === "file") {
     if (!file) throw Error("Choose the original audio file to play this song.");
     bytes = await file.arrayBuffer();
@@ -132,13 +138,17 @@ async function loadSound(audio: GuidedTuner, source: Source, file: File | null, 
     const r = await fetch(track.fileUrl, {signal});
     if (!r.ok) throw Error("This song could not be loaded. Try again, or choose another one.");
     bytes = await r.arrayBuffer();
+    peaks = curatedSongPeaks(track.fileUrl);
     desc = {kind:"track", name: musicDisplayTitle(track.title), trackKey: track.filename, digest:""};
   }
   desc.digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), b=>b.toString(16).padStart(2,"0")).join("");
   if (original && original.digest !== desc.digest) throw Error("This audio differs from the original song. Select the original file, or start a new run.");
   const buffer = await audio.context.decodeAudioData(bytes);
   if (buffer.duration < PASSAGE_MIN_SECONDS) throw Error("Choose a sound at least five seconds long.");
-  audio.load(buffer);
+  audio.load(buffer, peaks);
+  const loaded = audio.track;
+  // A listener's own song is measured while it can already play.
+  if (!peaks) void measureFilePeaks(buffer).then(result => { if (result && audio.track === loaded) audio.setPeaks(result); });
   if (audio.track) guidedWaveform(audio.track);
   return desc;
 }
@@ -185,7 +195,7 @@ export default function GuidedTuning() {
   const { own, add } = useOwnMusic();
   /** The saved run being reopened. While set, the setup shows its original choices and asks for anything missing. */
   const [resuming, setResuming] = useState<GuidedDraft | null>(null), [pickerKey, setPickerKey] = useState(0);
-  const [volume,setVolume] = useState(1), [playing,setPlaying] = useState(false);
+  const [volume,setVolume] = useState(START_VOLUME), [playing,setPlaying] = useState(false);
   const [busy,setBusy] = useState(false), [message,setMessage] = useState("");
   /** Whether the Jukebox is open. It stays closed until the listener asks for it. */
   const [storageError,setStorageError] = useState(false), [picking,setPicking] = useState(false);
@@ -371,7 +381,7 @@ export default function GuidedTuning() {
       {message && quick && <p className="gt-error" role="alert">{message}</p>}</section>}
     <div className="gt-own">
     {!resuming && <h2>Or Set It Up Yourself</h2>}
-    <TuningBaselinePicker key={pickerKey} value={baseline} onChange={setBaseline} disabled={busy} restoreTargetId={r?.mode === "target" ? r.targetId : undefined}/>
+    <TuningBaselinePicker key={pickerKey} value={baseline} onChange={setBaseline} disabled={busy} restoreTargetId={r?.mode === "target" ? r.targetId : undefined} tool={r ? undefined : "guided"}/>
     <section className="gt-section" aria-labelledby="gt-music-title"><h3 id="gt-music-title">Music</h3>
       <div className="gt-song">{chosen ? <p className="gt-now"><Cover row={chosen} size={48} eager/><span><strong>{musicDisplayTitle(chosen.title, chosen.url)}</strong><small>{chosen.artist}</small></span></p> : <p className="gt-now">No song chosen yet</p>}
         <button type="button" className="gt-change-button" disabled={busy} onClick={() => { setSource(randomSource(source)); setFile(null); setPicking(false); setMessage(""); }}><Shuffle size={18} aria-hidden="true"/>Random song</button>
@@ -495,7 +505,7 @@ function Compare({ music, engine, draft, volume, onVolume, startName, heading, o
     const channel = (filters: PresetFilter[]) => ({ preampDb: engine.preampDb, filters: filters.map(filter => ({ ...filter, type: filter.type ?? "PK" as const })) });
     const preset = (name: string, filters: PresetFilter[]): EqPreset => ({ name, channels: [channel(filters), channel(filters)] });
     const presets: [EqPreset, EqPreset] = [preset("Start", draft.baseline.filters), preset("Tuned", exactFilters(draft.baseline, draft.bands))];
-    preparePassageLevelMatch(part.buffer, presets, part.start, part.end, null, abort.signal).then(match => {
+    preparePassageLevelMatch(part.buffer, presets, part.start, part.end, null, abort.signal, true).then(match => {
       if (abort.signal.aborted) return;
       matched.current = { presets, gains: [match.gains[0] * part.trim, match.gains[1] * part.trim] };
       player.current = new BlindEqPlayer(engine.context);
@@ -622,7 +632,7 @@ function Result({ music, draft, picked, onChange, storageStatus, onReview, onRes
       <Button aria-pressed={chosen==="start"} onClick={()=>choose("start")}>Starting sound</Button></div></section>
     {chosen==="tuned" && <div className="gt-overview"><SoundPicture bands={bands}/><BandSummary draft={draft}/></div>}
     <GuidedGraph baseline={baseline} bands={bands}/>
-    <p className="gt-quiet">{(neutral ? "This flat preset keeps your headphones’ tone. " : "The EQ keeps the filters you heard. ") + "Its preamp, " + appliedPreamp.toFixed(1).replace("-", "−") + " dB, leaves just enough room to avoid clipping, so it can play louder than it did here."}</p>
+    <p className="gt-quiet">{(neutral ? "This flat preset keeps your headphones’ tone. " : "The EQ keeps the filters you heard. ") + "Its preamp, " + appliedPreamp.toFixed(1).replace("-", "−") + " dB, leaves just enough room to avoid clipping with any song, so it can play louder or quieter than it did here. Loudness change: " + signedDb(eqLoudness([{ preampDb: appliedPreamp, filters }], baseline.sampleRate)) + " for typical music, compared with no EQ."}</p>
     <div className="gt-actions"><Button weight="primary" onClick={()=>{try{download(exportName(label,"txt"),noteEqText(exactEqText(filters,appliedPreamp,name,draft.protocol),label));}catch(e){setNote(e instanceof Error?e.message:"Could not export this EQ.");}}}><Download size={18} aria-hidden="true"/>Download EQ</Button>
       <Button disabled={!!collectedId} onClick={save}>{collectedId?"Saved":"Save to my collection"}</Button>
       {collectedId && <Link href={"/preference-tuning#saved-eq="+encodeURIComponent(collectedId)}>Fine-tune this saved EQ</Link>}</div>

@@ -4,12 +4,16 @@
 // one-third-octave peaking filter bank running in parallel on the same source,
 // so switching A/B is instant, sample-aligned and click-free.
 
+import { safeGain } from "@/lib/eq-playback";
 import { BAND_HZ, type EmbedSignal } from "@/lib/embed-shootout";
+import { measureFilePeaks } from "@/lib/file-song-peaks";
+import { ceilingGuard, loudestSharedGainDb, matchedTrimsDb } from "@/lib/play-level";
+import { START_VOLUME } from "@/lib/song-peaks";
 
 const BAND_Q = 4.318; // one-third-octave bandwidth
 const SWITCH_SECONDS = 0.03;
-/** Full volume stays 6 dB down, below the limiter, so the limiter does not color the comparison. */
-const FULL_LEVEL = 0.5;
+/** Full volume until a sound is measured, in dB: low enough that the limiter does not color the comparison. */
+const SAFE_LEVEL_DB = -6;
 
 export type SourceKind = EmbedSignal | "file";
 
@@ -118,22 +122,30 @@ export class Audition {
   private source: AudioBufferSourceNode | null = null;
   private current: SourceKind | null = null;
   private selected: number | null = null;
+  private sides: { filters: { type: "PK"; hz: number; q: number; gain: number }[]; trimDb: number }[] = [];
+  /** The gain at full volume: as loud as this sound's peaks allow through every curve, so no curve is limited. */
+  private full = 10 ** (SAFE_LEVEL_DB / 20);
+  private volume = START_VOLUME;
+  private guard: ReturnType<typeof ceilingGuard>;
+  private request = 0;
   fileName = "";
 
   constructor() {
     const Context = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     this.ctx = new Context();
     this.master = this.ctx.createGain();
-    this.master.gain.value = FULL_LEVEL;
-    const limiter = this.ctx.createDynamicsCompressor();
-    limiter.threshold.value = -4; limiter.knee.value = 0; limiter.ratio.value = 20; limiter.attack.value = 0.002; limiter.release.value = 0.12;
+    this.master.gain.value = this.level;
+    this.guard = ceilingGuard(this.ctx);
     this.analyser = this.ctx.createAnalyser();
     this.analyser.fftSize = 4096; this.analyser.smoothingTimeConstant = 0.8; this.analyser.minDecibels = -96; this.analyser.maxDecibels = -18;
-    this.master.connect(limiter).connect(this.analyser).connect(this.ctx.destination);
+    this.master.connect(this.guard.node).connect(this.analyser).connect(this.ctx.destination);
   }
+
+  private get level() { return this.full * this.volume ** 1.6; }
 
   /** One filter bank per curve; trims are the loudness-matching gains in dB. */
   setCurves(bands: readonly (readonly number[])[], trims: readonly number[]) {
+    this.sides = bands.map((gains, index) => ({ trimDb: trims[index], filters: BAND_HZ.map((hz, band) => ({ type: "PK" as const, hz, q: BAND_Q, gain: gains[band] })).filter(filter => filter.hz < this.ctx.sampleRate * .49) }));
     for (const chain of this.chains) { chain.input.disconnect(); chain.select.disconnect(); }
     this.chains = bands.map((gains, index) => {
       const input = this.ctx.createGain(), trim = this.ctx.createGain(), select = this.ctx.createGain();
@@ -153,7 +165,7 @@ export class Audition {
     this.select(this.selected);
   }
 
-  setVolume(value: number) { this.master.gain.setTargetAtTime(FULL_LEVEL * Math.max(0, Math.min(1, value)) ** 1.6, this.ctx.currentTime, 0.03); }
+  setVolume(value: number) { this.volume = Math.max(0, Math.min(1, value)); this.master.gain.setTargetAtTime(this.level, this.ctx.currentTime, 0.03); }
 
   /** Makes exactly one curve audible (or none), with a short cross-fade. */
   select(index: number | null) {
@@ -176,12 +188,21 @@ export class Audition {
   }
 
   /** Builds a sound ahead of time so switching to it is instant. */
-  async preload(kind: SourceKind) { if (kind !== "file") await this.bufferFor(kind); }
+  async preload(kind: SourceKind) { if (kind !== "file") await measureFilePeaks(await this.bufferFor(kind)); }
 
   /** Switches the sound source. The position restarts, so call between rounds. */
   async useSource(kind: SourceKind) {
-    const buffer = await this.bufferFor(kind);
+    const request = ++this.request, buffer = await this.bufferFor(kind), peaks = await measureFilePeaks(buffer);
+    if (request !== this.request) return;
     if (this.source) { try { this.source.stop(); } catch { /* already stopped */ } this.source.disconnect(); }
+    // The curves arrive matched for sound in general. Now that this sound is measured, match them on it.
+    if (peaks) {
+      const trims = matchedTrimsDb(peaks, this.sides.map(side => side.filters), this.ctx.sampleRate);
+      this.sides = this.sides.map((side, index) => ({ ...side, trimDb: trims[index] }));
+      this.chains.forEach((chain, index) => safeGain(chain.trim, 10 ** (trims[index] / 20), this.ctx.currentTime));
+    }
+    this.full = 10 ** ((loudestSharedGainDb(peaks, this.sides, this.ctx.sampleRate, SAFE_LEVEL_DB) - this.guard.addsDb) / 20);
+    safeGain(this.master, this.level, this.ctx.currentTime);
     const source = this.ctx.createBufferSource();
     source.buffer = buffer; source.loop = true;
     this.chains.forEach(chain => source.connect(chain.input));

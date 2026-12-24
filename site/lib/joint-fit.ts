@@ -1,17 +1,22 @@
 import { at, fitGrid } from "./peqdb-engine";
-import type { PeqFilter } from "./autoeq";
-import type { FitBands } from "./fitter-settings";
+import { response as filterGain, type PeqFilter } from "./autoeq";
+import { EQ_SAMPLE_RATES, type FitBands, type JointMode } from "./fitter-settings";
 import type { Point } from "./curves";
 
 const DB = 10 / Math.LN10;
 const LOG_GAIN = Math.LN10 / 40;
 const PEAK_CAP = 6;
-/** Headroom mode also counts boost outside 20 Hz to 20 kHz, which nobody hears but every export has to leave room for. */
+/** How much boost outside 20 Hz to 20 kHz counts. Nobody hears it, but every export has to leave room for it. */
 const OUTSIDE_WEIGHT = 2;
+/** Full mode refines a finished fit again when that boost costs more preamp than this, and uses the result only when it saves this much. */
+const OUTSIDE_SAVING_DB = 1;
+/** The accuracy one decibel of saved preamp may cost, as typical dB from the target. */
+const OUTSIDE_COST = .02;
 const outsideFrequencies = (rate: number) => [
   1, 4, 8, 12, 16,
   ...[.1, .3, .5, .7, .9, .99].map(share => 20_000 + share * (rate / 2 - 20_000)),
 ];
+const outsideGrid = (rate: number) => Float64Array.from(outsideFrequencies(rate), hz => Math.log(Math.tan(Math.PI * hz / rate)));
 type Outside = { grid: Float64Array; ceiling: number };
 const weightsFor = (trebleWeight: number) => fitGrid.map(hz =>
   Math.sqrt((hz <= 10_000 ? 1.7 : 1) * (hz <= 200 ? 2.3 : 1) * (hz >= 5_000 && hz <= 10_000 ? trebleWeight : 1)));
@@ -231,7 +236,7 @@ function solverContext(raw: Point[], target: Point[], rate: number, bandLimit: F
   }
   const desired = Float64Array.from(fitGrid, hz => at(target, hz) - at(raw, hz));
   const outside = limitOutside ? {
-    grid: Float64Array.from(outsideFrequencies(rate), hz => Math.log(Math.tan(Math.PI * hz / rate))),
+    grid: outsideGrid(rate),
     ceiling: Math.max(...desired),
   } : undefined;
   return { prepared, grid, weights, shapes, desired, outside };
@@ -334,7 +339,7 @@ const rounded = (filters: PeqFilter[]) => filters.map(filter =>
 
 /** Sequential Fit at five bands. */
 export function fitFiveBandSequential(raw: Point[], target: Point[], rate: number): PeqFilter[] {
-  return rounded(toFilters(sequentialSolution(solverContext(raw, target, rate, FIVE_BANDS)), rate));
+  return rounded(toFilters(sequentialSolution(solverContext(raw, target, rate, FIVE_BANDS)).sections, rate));
 }
 
 /** Preset Frequencies at five bands: evenly spaced centers stay put, while gain, width and end shelves adapt. */
@@ -344,12 +349,12 @@ export function fitFiveBandPresets(raw: Point[], target: Point[], rate: number):
   const layouts = ([0, 1] as const).flatMap(low => ([0, -1] as const).map(high => centers.map((hz, i): Section => ({
     center: Math.log(Math.tan(Math.PI * hz / rate)), kind: i === 0 ? low : i === FIVE_BANDS - 1 ? high : 0, gain: .01, logQ: Math.log(.7),
   }))));
-  return rounded(toFilters(lowestCost(layouts.map(layout => refine(layout, grid, desired, weights, { fixedCenters: true, gainPenalty: PRESET_GAIN_PENALTY }))), rate));
+  return rounded(toFilters(lowestCost(layouts.map(layout => refine(layout, grid, desired, weights, { fixedCenters: true, gainPenalty: PRESET_GAIN_PENALTY }))).sections, rate));
 }
 
-function toFilters(candidate: Candidate, rate: number): PeqFilter[] {
+function toFilters(sections: Section[], rate: number): PeqFilter[] {
   const names = { 0: "PK", 1: "LSC", [-1]: "HSC" } as const;
-  return candidate.sections.map(value => ({
+  return sections.map(value => ({
     type: names[value.kind],
     hz: clamp(rate / Math.PI * Math.atan(Math.exp(value.center)), 20, 20_000),
     gain: value.gain,
@@ -357,7 +362,120 @@ function toFilters(candidate: Candidate, rate: number): PeqFilter[] {
   })).sort((a, b) => a.hz - b.hz);
 }
 
-/** Headroom mode passes its limited target and sets limitOutside. Without it, results are the same as before that mode existed. */
-export function fitJointEq(raw: Point[], target: Point[], rate: number, bandLimit: FitBands = 20, limitOutside = false): PeqFilter[] {
-  return toFilters(jointSolution(raw, target, rate, bandLimit, limitOutside).best, rate);
+/** Typical distance from the target in dB, at the best overall level. */
+function distance(residual: Float64Array) {
+  const level = mean(residual);
+  return Math.sqrt(mean(residual.map(value => (value - level) ** 2)));
+}
+
+/** An EQ that stays below 0 dB everywhere is raised when that wins back at least this much. */
+const RAISE_DB = .1;
+
+/**
+ * When a low shelf and a high shelf both cut, the whole EQ can sit below 0 dB. That turns the music down for nothing, because
+ * exports never use a preamp above 0 dB. A cutting shelf has exactly the shape of the opposite shelf boosting, at another level,
+ * so rewriting one wins the volume back and changes nothing else. The smallest one that wins it all back needs the least preamp.
+ */
+function raise(sections: Section[], grid: Float64Array, rate: number): Section[] {
+  const everywhere = Float64Array.from([...outsideGrid(rate), ...grid]), response = new Float64Array(everywhere.length);
+  for (const value of sections) section(value, everywhere, response);
+  const wasted = -Math.max(...response);
+  if (wasted < RAISE_DB) return sections;
+  const [cut] = sections.filter(({ kind, gain }) => kind && gain < 0)
+    .sort((a, b) => Math.min(-b.gain, wasted) - Math.min(-a.gain, wasted) || b.gain - a.gain);
+  if (!cut) return sections;
+  return raise(sections.map(value => value === cut ? { ...cut, kind: -cut.kind as Kind, gain: -cut.gain } : value), grid, rate);
+}
+
+/** The highest point a download makes room for. It has to be safe at every playback rate, and treble filters change shape with it. */
+function downloadPeak(sections: Section[], fittedRate: number) {
+  const filters = toFilters(sections, fittedRate);
+  return Math.max(0, ...EQ_SAMPLE_RATES.flatMap(rate => [...fitGrid, ...outsideFrequencies(rate)]
+    .map(hz => filters.reduce((sum, filter) => sum + filterGain(hz, filter, rate), 0))));
+}
+
+/**
+ * The solver scores 20 Hz to 20 kHz, so a wide shelf can keep climbing below that and need far more preamp than anything
+ * audible does. Start from the finished fit and pull that boost down to its audible peak. The audible fit barely moves.
+ */
+function trimOutside(fit: Candidate, { grid, desired, weights }: Pick<SolverContext, "grid" | "desired" | "weights">, rate: number): Section[] {
+  const beyond = outsideGrid(rate);
+  // Peaks over the fit's own level, so a refined fit that settles at another level compares fairly.
+  const measure = (sections: Section[]) => {
+    const inside = new Float64Array(grid.length), outside = new Float64Array(beyond.length);
+    for (const value of sections) { section(value, grid, inside); section(value, beyond, outside); }
+    const residual = inside.map((value, i) => value - desired[i]), level = mean(residual);
+    // An EQ that only cuts what people hear still reaches 0 dB outside it, and the preamp makes room for that.
+    return { level, inside: Math.max(...inside) - level, all: Math.max(0, ...inside, ...outside) - level, error: distance(residual) };
+  };
+  const best = raise(fit.sections, grid, rate);
+  const before = measure(best);
+  if (before.all - before.inside <= OUTSIDE_SAVING_DB) return best;
+  // All the way down to the audible peak if that is worth it, or else part of the way.
+  for (const left of [0, .25, .5, .75]) {
+    const refined = raise(refine(best, grid, desired, weights, {
+      outside: { grid: beyond, ceiling: before.inside + left * (before.all - before.inside) },
+      gainPenalty: best.length === FIVE_BANDS ? FIVE_BAND_GAIN_PENALTY : 0,
+    }).sections, grid, rate);
+    const after = measure(refined), saved = before.all - after.all;
+    if (saved < OUTSIDE_SAVING_DB || after.error - before.error > OUTSIDE_COST * saved) continue;
+    if (downloadPeak(refined, rate) - after.level < downloadPeak(best, rate) - before.level) return refined;
+  }
+  return best;
+}
+
+/** The website's finished fit. Headroom mode already counts boost outside 20 Hz to 20 kHz while it fits. */
+const finished = (solution: ReturnType<typeof jointSolution>, rate: number, mode: Exclude<JointMode, "original">) =>
+  mode === "full" ? trimOutside(solution.best, solution, rate) : raise(solution.best.sections, solution.grid, rate);
+
+/** How far Louder may move the target, as typical dB weighted like the fit itself. Chosen on 240 headphone measurements kept apart from the benchmarks. */
+const LOUDER_BUDGET_DB = .6;
+/** Keeps gains small when a fit is made again to raise its level. */
+const LOUDER_GAIN_PENALTY = .1;
+
+/** How far a curve strays from its own level, weighted like a fit. */
+function spread(values: Float64Array) {
+  const level = mean(values);
+  const total = values.reduce((sum, value, i) => sum + (defaultWeights[i] * (value - level)) ** 2, 0);
+  return Math.sqrt(total / defaultWeights.reduce((sum, weight) => sum + weight ** 2, 0));
+}
+
+/**
+ * All-Band Fit, and the same fit with its highest boosts held down so its preamp can be higher. The ceiling comes down until
+ * holding the target under it would cost the budget, so a narrow peak gives up more than a broad one.
+ * Below 0 dB there is nothing left to win at that fit's level. Then it is also made again at a higher one, with smaller gains.
+ */
+export function fitHeldEq(raw: Point[], target: Point[], rate: number, bandLimit: FitBands, mode: "full" | "headroom") {
+  const solution = jointSolution(raw, target, rate, bandLimit, mode === "headroom");
+  const { grid, desired, weights } = solution;
+  const full = finished(solution, rate, mode);
+  const everywhere = Float64Array.from([...outsideGrid(rate), ...grid]);
+  const inside = new Float64Array(grid.length), all = new Float64Array(everywhere.length);
+  for (const value of full) { section(value, grid, inside); section(value, everywhere, all); }
+  const level = mean(inside.map((value, i) => value - desired[i]));
+  let low = Math.min(...desired), high = Math.max(Math.max(...all) - level, ...desired);
+  for (let i = 0; i < 40; i++) {
+    const middle = (low + high) / 2;
+    if (spread(desired.map(value => Math.max(0, value - middle))) > LOUDER_BUDGET_DB) low = middle;
+    else high = middle;
+  }
+  const under = (ceiling: number) => ({ goal: desired.map(value => Math.min(value, ceiling)), outside: { grid: everywhere, ceiling } });
+  const { goal, outside } = under(Math.max(high, -level));
+  const held = [refine(full, grid, goal, weights, { outside, gainPenalty: bandLimit === FIVE_BANDS ? FIVE_BAND_GAIN_PENALTY : 0 })];
+  if (high < -level) {
+    const { shapes } = solverContext(raw, target, rate, bandLimit), { goal, outside } = under(high);
+    held.push(lowestCost([true, false].map(shelves => refine(seed([], bandLimit, grid, goal, shapes, weights, shelves), grid, goal, weights, { outside, gainPenalty: LOUDER_GAIN_PENALTY }))));
+  }
+  const finish = (sections: Section[]) => {
+    const response = new Float64Array(grid.length);
+    for (const value of sections) section(value, grid, response);
+    return { filters: toFilters(sections, rate), error: distance(response.map((value, i) => value - desired[i])) };
+  };
+  return { full: finish(full), held: held.map(({ sections }) => finish(raise(sections, grid, rate))) };
+}
+
+/** Headroom mode passes its limited target. The original mode gives the first version's filters, which installed phone apps still use. */
+export function fitJointEq(raw: Point[], target: Point[], rate: number, bandLimit: FitBands = 20, mode: JointMode = "full"): PeqFilter[] {
+  const solution = jointSolution(raw, target, rate, bandLimit, mode === "headroom");
+  return toFilters(mode === "original" ? solution.best.sections : finished(solution, rate, mode), rate);
 }

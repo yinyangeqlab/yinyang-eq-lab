@@ -25,6 +25,11 @@ import { replaceEqStage, safeGain, watchAudioInterruptions, type EqStage } from 
 import { channelBalance } from "@/lib/channel-balance";
 import type { HeadphoneMeasurement } from "@/lib/measurement";
 import { analyzeTrack, type TrackAnalysis } from "@/lib/loudness";
+import type { LoudnessTarget } from "@/lib/personal-playback";
+import { curatedSongPeaks } from "@/lib/curated-song-peaks";
+import { measureFilePeaks } from "@/lib/file-song-peaks";
+import { loudestSharedGainDb, matchedTrimsDb } from "@/lib/play-level";
+import { START_VOLUME, type SongPeaks } from "@/lib/song-peaks";
 import {stablePassageSelection,type StablePassageSelection} from "@/lib/stable-passage";
 import { shuffleComparisonPassage, rememberComparisonPassage, comparisonOrder, type PassageShuffleBook, type ComparisonPassage } from "@/lib/comparison-passage";
 import { insideLoop, loopAt } from "@/lib/playback-loop";
@@ -127,7 +132,7 @@ function sourceBitrateLabel(details: SourceRate, fallback: number | null, file: 
 const MAX_MATCHED_POOL_TRACK_SECONDS = 180;
 const REFERENCE_FITTER = { method: "peqdb", bands: 10 } as const;
 
-export type MusicPanelProps = { fixedReferenceProtocol?: boolean; levelMatchPassage?: boolean; freeListening?: boolean; fitterSettings?: FitterSettings; passageHistory?: PassageShuffleBook; beforePlayback?:()=>boolean; sourceControls?: ReactNode; compareControls?: ReactNode; choiceControls?: ReactNode; comparisonNotes?: ReactNode; songActions?: ReactNode; musicChooserOpen?:boolean; onMusicChooserOpenChange?:(open:boolean)=>void; pair: [string, string] | null; testMode: "blind" | "bring" | "open"; loudnessTarget: "-14" | "-16" | "-18" | "off"; targets: Target[]; suggestions: SongSuggestion[]; personalOnly?: boolean; excludedRecordingIds?: string[]; includedRecordingIds?: string[]; measurement?: HeadphoneMeasurement; consent: boolean; onDataSettings?: () => void; onPassagePlay?: () => void; passageControlsHostId?: string; comparisonComplete?: boolean; onConsentChange?: (enabled: boolean) => void; onSideChange: (side: 0 | 1) => void; onHeard: (seconds: [number, number]) => void; onPlaybackChange?: (playing: boolean) => void; onSourceReadyChange?: (ready: boolean) => void; onListenShortcut?: (side: 0 | 1) => unknown; retainedFile?: File | null; onFileChosen?: (file: File | null) => void };
+export type MusicPanelProps = { fixedReferenceProtocol?: boolean; levelMatchPassage?: boolean; freeListening?: boolean; fitterSettings?: FitterSettings; passageHistory?: PassageShuffleBook; beforePlayback?:()=>boolean; sourceControls?: ReactNode; compareControls?: ReactNode; choiceControls?: ReactNode; comparisonNotes?: ReactNode; songActions?: ReactNode; musicChooserOpen?:boolean; onMusicChooserOpenChange?:(open:boolean)=>void; pair: [string, string] | null; testMode: "blind" | "bring" | "open"; loudnessTarget: LoudnessTarget; targets: Target[]; suggestions: SongSuggestion[]; personalOnly?: boolean; excludedRecordingIds?: string[]; includedRecordingIds?: string[]; measurement?: HeadphoneMeasurement; consent: boolean; onDataSettings?: () => void; onPassagePlay?: () => void; passageControlsHostId?: string; comparisonComplete?: boolean; onConsentChange?: (enabled: boolean) => void; onSideChange: (side: 0 | 1) => void; onHeard: (seconds: [number, number]) => void; onPlaybackChange?: (playing: boolean) => void; onSourceReadyChange?: (ready: boolean) => void; onListenShortcut?: (side: 0 | 1) => unknown; retainedFile?: File | null; onFileChosen?: (file: File | null) => void };
 // Where the engine finds the curve canvases, level meters and live-level readouts it paints. The pages render
 // those outside the player, so the default is the whole document; a page that hosts its own passes its container.
 export type MusicEngineOptions = { surfaces?: () => Pick<ParentNode, "querySelector"> | null };
@@ -187,8 +192,9 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
   const [musicVoteMessage, setMusicVoteMessage] = useState("");
   const [candidateUrl, setCandidateUrl] = useState<string | null>(null);
   const selectedPoolTrack = curatedMusic.find(track => track.url === candidateUrl);
-  const requestedLoudness = testMode === "open" || personalOnly ? loudnessTarget : "-16";
-  const sharedPlaybackTarget = requestedLoudness === "off" ? null : playbackTarget(selectedPoolTrack ? curatedMusic.filter(track => (track.songFamily || track.url) === (selectedPoolTrack.songFamily || selectedPoolTrack.url)) : [], Number(requestedLoudness));
+  // The community reference songs stay at the level their earlier rounds were heard at.
+  const requestedLoudness: LoudnessTarget = testMode === "open" || personalOnly ? loudnessTarget : fixedReferenceProtocol ? "-16" : "max";
+  const sharedPlaybackTarget = requestedLoudness === "off" || requestedLoudness === "max" ? null : playbackTarget(selectedPoolTrack ? curatedMusic.filter(track => (track.songFamily || track.url) === (selectedPoolTrack.songFamily || selectedPoolTrack.url)) : [], Number(requestedLoudness));
   const includedRecordingIdsRef = useRef(includedRecordingIds);
   includedRecordingIdsRef.current = includedRecordingIds;
   const excludedRecordingIdsRef = useRef(excludedRecordingIds);
@@ -267,6 +273,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
     finally { setMusicSaving(false); }
   }
   const measuredLufsRef = useRef<number | null>(null);
+  const [songPeaks, setSongPeaks] = useState<SongPeaks | undefined>();
   const samplesRef = useRef<File[]>([]);
   const sampleIndexRef = useRef(-1);
   const intervalsRef = useRef<Interval[]>([]);
@@ -305,7 +312,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
   useEffect(() => { onSourceReadyChange?.(!!file && duration > 0); }, [file, duration, onSourceReadyChange]);
-  const [volume, setVolume] = useState(1);
+  const [volume, setVolume] = useState(START_VOLUME);
   const [volumeOpen, setVolumeOpen] = useState(false);
   useEffect(() => { const current = engine.current; if (current) current.volumeGain.gain.setTargetAtTime(volume, current.context.currentTime, .01); }, [volume]);
   const [waveformFocus,setWaveformFocus]=useState<number|null>(null);
@@ -321,7 +328,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
     if (!dynamicsAdjusted || !analysis || !duration) return 0;
     return estimateWaveformSpread(previewDynamics(analysis.waveform, dynamicRange, duration)) - estimateWaveformSpread(analysis.waveform);
   }, [analysis, duration, dynamicRange, dynamicsAdjusted]);
-  const displayedLoudness = levelMatchPassage ? "The selected passage is level-matched after EQ." : analysis ? `${selectedPoolTrack && sourceKindRef.current === "curated" ? `${selectedPoolTrack.integrated_lufs.toFixed(1)} LUFS measured` : `Estimated ${analysis.integratedLufs.toFixed(1)} LUFS`} · ${requestedLoudness === "off" ? "normalization off" : `matching to ${sharedPlaybackTarget?.toFixed(1)} LUFS`}` : loudnessStatus;
+  const displayedLoudness = levelMatchPassage ? "The selected passage is level-matched after EQ." : analysis ? `${selectedPoolTrack && sourceKindRef.current === "curated" ? `${selectedPoolTrack.integrated_lufs.toFixed(1)} LUFS measured` : `Estimated ${analysis.integratedLufs.toFixed(1)} LUFS`} · ${requestedLoudness === "off" ? "normalization off" : requestedLoudness === "max" ? "as loud as the song allows" : `matching to ${sharedPlaybackTarget?.toFixed(1)} LUFS`}` : loudnessStatus;
   const clock = (seconds: number) => Number.isFinite(seconds) ? `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}` : "0:00";
   const pairTargets = useMemo(() => pair?.map(id => targets.find(t => t.id === id)), [pair, targets]);
   const raw = useMemo<Point[]>(() => measurement?.points ?? [[20, 0], [20000, 0]], [measurement?.points]);
@@ -584,7 +591,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
     if (testMode === "blind" && pair) void chooseRandomSample("random");
   // eslint-disable-next-line react-hooks/exhaustive-deps -- Reset and choose music once per pair/mode; restarting for callback identity would discard current listening evidence.
   }, [pair, testMode]);
-  function clearMusicSource(openChooser = true){if(openChooser)setChooserOpen(true);setSampleStatus("");folderSerialRef.current++;cancelPassage();curatedFetchRef.current++;sourceSerialRef.current++;hashSerialRef.current++;candidateUrlRef.current=null;measuredLufsRef.current=null;setDuration(0);setPassageOverride(null);setLoopSection(false);setPosition(0); sourceKindRef.current=null;setCandidateUrl(null);setMusicVoteMessage("");setMeta({songTitle:"",songArtist:"",songAlbum:"",recordingId:"",sha256:null,audioFormat:null,sampleRate:null,bitrate:null,duration:null});setBitrateDetails({}); audioRef.current?.pause();markPlaybackStopped(); if (urlRef.current) {URL.revokeObjectURL(urlRef.current);urlRef.current=null;} setFile(null);setAnalysis(null);setCuratedPreview(null);if(audioRef.current){audioRef.current.removeAttribute("src");audioRef.current.load();}resetHeard();setHashing(false);setSourceError("");setWaveformZoom(1);setWaveformFocus(null);setLoudnessStatus("Choose a stereo song to measure loudness.");}
+  function clearMusicSource(openChooser = true){if(openChooser)setChooserOpen(true);setSampleStatus("");folderSerialRef.current++;cancelPassage();curatedFetchRef.current++;sourceSerialRef.current++;hashSerialRef.current++;candidateUrlRef.current=null;measuredLufsRef.current=null;setSongPeaks(undefined);setDuration(0);setPassageOverride(null);setLoopSection(false);setPosition(0); sourceKindRef.current=null;setCandidateUrl(null);setMusicVoteMessage("");setMeta({songTitle:"",songArtist:"",songAlbum:"",recordingId:"",sha256:null,audioFormat:null,sampleRate:null,bitrate:null,duration:null});setBitrateDetails({}); audioRef.current?.pause();markPlaybackStopped(); if (urlRef.current) {URL.revokeObjectURL(urlRef.current);urlRef.current=null;} setFile(null);setAnalysis(null);setCuratedPreview(null);if(audioRef.current){audioRef.current.removeAttribute("src");audioRef.current.load();}resetHeard();setHashing(false);setSourceError("");setWaveformZoom(1);setWaveformFocus(null);setLoudnessStatus("Choose a stereo song to measure loudness.");}
   // eslint-disable-next-line react-hooks/exhaustive-deps -- Clear audio only when the source mode changes, never on incidental renders.
   useEffect(()=>{if(testMode==="bring")clearMusicSource(!retainedFile);else if(testMode==="open")setOpenMusicSource(sourceKindRef.current==="uploaded"?"own":"pool");},[testMode]);
   // The page remounts this player each round. Reload the song the listener already chose (held in memory only, never stored).
@@ -597,8 +604,8 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
     if(source==="pool"){samplesRef.current=[];setSamples([]);void chooseRandomSample("random");}
     else setSampleStatus("Choose a stereo song or a music folder from your device. Audio stays local.");
   }
-  const fitControls = useRef({ measurement, customAllowed: testMode === "open" || personalOnly, requestedLoudness });
-  fitControls.current = { measurement, customAllowed: testMode === "open" || personalOnly, requestedLoudness };
+  const fitControls = useRef({ measurement, customAllowed: testMode === "open" || personalOnly, requestedLoudness, songPeaks, dynamics: dynamicsAdjusted });
+  fitControls.current = { measurement, customAllowed: testMode === "open" || personalOnly, requestedLoudness, songPeaks, dynamics: dynamicsAdjusted };
   function preparePlaybackFit() {
     const current = engine.current;
     if (!current || !pairTargets?.[0] || !pairTargets[1]) { setFitNotice("Choose two targets to prepare playback EQ."); return false; }
@@ -664,7 +671,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
         });
         current.fitReadyAt = current.context.currentTime + (levelMatchPassage ? 0 : .04);
       }
-      const { measurement, customAllowed, requestedLoudness } = fitControls.current;
+      const { measurement, customAllowed, requestedLoudness, songPeaks, dynamics } = fitControls.current;
       const balanceChanged = current.balanceKey !== measurement || current.balanceCustomAllowed !== customAllowed;
       if (balanceChanged) {
         const balance = channelBalance(measurement, current.context.sampleRate, customAllowed);
@@ -680,15 +687,21 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
       }
       const currentTrack = curatedMusic.find(track => track.url === candidateUrlRef.current);
       const family = currentTrack ? curatedMusic.filter(track => (track.songFamily || track.url) === (currentTrack.songFamily || currentTrack.url)) : [];
-      const target = requestedLoudness === "off" ? null : playbackTarget(family, Number(requestedLoudness));
+      const target = requestedLoudness === "off" || requestedLoudness === "max" ? null : playbackTarget(family, Number(requestedLoudness));
       const loudnessGainDb = target !== null && measuredLufsRef.current !== null ? target - measuredLufsRef.current : 0;
       if (levelMatchPassage) {
         current.preamp.gain.cancelScheduledValues(current.context.currentTime);
         current.preamp.gain.setValueAtTime(10 ** (-Math.max(0, current.balanceBoostDb) / 20), current.context.currentTime);
       } else {
-        const trims = fits.map(fit => hasFreeLevel(fit) ? midrangeEqTrim(fit.filters, current.context.sampleRate) : 0);
+        // "Loudest" makes A and B equally loud on this song. The other settings keep the way they always aligned the two,
+        // at 250 to 2500 Hz, because saved comparisons belong to them.
+        const trims = requestedLoudness === "max" ? matchedTrimsDb(songPeaks, fits.map(fit => fit.filters), current.context.sampleRate)
+          : fits.map(fit => hasFreeLevel(fit) ? midrangeEqTrim(fit.filters, current.context.sampleRate) : 0);
         const headroom = Math.min(0, ...fits.map((fit, index) => fit.preamp - trims[index]));
-        safeGain(current.preamp, 10 ** ((headroom - current.balanceBoostDb - 1 + loudnessGainDb) / 20), current.context.currentTime, balanceChanged);
+        // Changed dynamics move the peaks, so then the level that fits any song is used.
+        const level = requestedLoudness !== "max" ? headroom - 1 + loudnessGainDb
+          : loudestSharedGainDb(dynamics ? undefined : songPeaks, fits.map((fit, index) => ({ filters: fit.filters, trimDb: trims[index] })), current.context.sampleRate, headroom - 1);
+        safeGain(current.preamp, 10 ** ((level - current.balanceBoostDb) / 20), current.context.currentTime, balanceChanged, audioRef.current?.paused === false && !newFit ? .4 : .03);
         current.sideTrims.forEach((node, index) => safeGain(node, 10 ** (trims[index] / 20), current.context.currentTime));
       }
       if (newFit || !current.fitReady) {
@@ -721,7 +734,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
       audioRef.current?.pause();
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- Apply the live graph for the listed audio/setup inputs; helper identity must not restart playback.
-  }, [fitInputs, file, measurement, loudnessTarget, testMode, loudnessStatus, sharedPlaybackTarget, levelMatchPassage]);
+  }, [fitInputs, file, measurement, loudnessTarget, testMode, loudnessStatus, sharedPlaybackTarget, levelMatchPassage, songPeaks, dynamicsAdjusted]);
   useEffect(() => {
     const current = engine.current;
     if (!levelMatchPassage) {
@@ -959,7 +972,9 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
       }
     }).catch(() => {});
     const current = engine.current;
-    void analyzeTrack(next, levelMatchPassage && current ? decodeForLevelMatch(current, next) : undefined).then(result => {
+    void analyzeTrack(next, levelMatchPassage && current ? decodeForLevelMatch(current, next) : undefined, sourceKindRef.current === "curated" || levelMatchPassage ? undefined : song => {
+      void measureFilePeaks(song).then(peaks => { if (sourceSerial === sourceSerialRef.current) setSongPeaks(peaks); });
+    }).then(result => {
       if (sourceSerial !== sourceSerialRef.current) return;
       setAnalysis(result);
       // Pool files already have native-source R128 measurements. Browser estimates
@@ -1057,6 +1072,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
       setDuration(track.duration);
       setHashing(false);
       measuredLufsRef.current = track.integrated_lufs;
+      setSongPeaks(curatedSongPeaks(track.fileUrl));
       setLoudnessStatus(`Listening pool · ${track.integrated_lufs.toFixed(1)} LUFS measured`);
       const audited=catalogSource(track);setBitrateDetails(audited??{});
       setMeta({ songTitle: track.title, songArtist: track.artist, songAlbum: track.album, recordingId: track.url, ownDownvoteSkips, songChoice: requestedUrl && !fixedReferenceProtocol ? "picked" : "random", sha256: track.sha256 ?? null, audioFormat: format, sampleRate: audited?.sampleRate??null, bitrate: audited?.bitrate??(track.bitrate_kbps ? track.bitrate_kbps * 1000 : null), duration: track.duration });
@@ -1155,6 +1171,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
     setBitrateDetails({});
     setMeta({ songTitle: matched?.title ?? "", songArtist: matched?.artist ?? "", songAlbum: matched?.album ?? "", recordingId: matched?.recordingId ?? "", songChoice, sha256: null, audioFormat: format, sampleRate: null, bitrate: null, duration: null });
     measuredLufsRef.current = null;
+    setSongPeaks(undefined);
     setLoudnessStatus("Analyzing track…");
     setAnalysis(null);
     setCuratedPreview(null);

@@ -6,14 +6,19 @@ export const PEQDB_STUDIO_METHODS = ["peqdb-standard", "peqdb-precise"] as const
 export const PEQDB_COMPARISON_BANDS = [5, 10, 15, 20] as const;
 export type PeqdbComparisonBands = typeof PEQDB_COMPARISON_BANDS[number];
 export type PeqdbStudioMethod = typeof PEQDB_STUDIO_METHODS[number];
-export type FitterMethod = typeof FIT_METHODS[number] | PeqdbStudioMethod | "joint";
+/** All-Band Fit with its highest boosts held down, so the preamp can be higher. The website only. */
+export const LOUDER_METHOD = "louder";
+export type FitterMethod = typeof FIT_METHODS[number] | PeqdbStudioMethod | "joint" | typeof LOUDER_METHOD;
+export const isLouderFit = (fit: { method?: unknown }) => fit.method === LOUDER_METHOD;
+/** All-Band Fit and Louder share one engine. */
+export const isJointMethod = (method: unknown) => method === "joint" || method === LOUDER_METHOD;
 export const isPeqdbStudioMethod = (method: unknown): method is PeqdbStudioMethod => PEQDB_STUDIO_METHODS.includes(method as PeqdbStudioMethod);
 export const isPeqdbMethod = (method: unknown) => method === "peqdb" || method === "peqdb-smoothed" || isPeqdbStudioMethod(method);
 /** These fitters leave the overall level free, so a constant offset is neither a fit error nor a loudness choice. */
 export const hasFreeLevel = (fit: { engine?: string; method?: unknown; bands?: number }) =>
   fit.engine === "joint" || fit.engine === "legacy" && fit.bands === 5 || fit.engine === "peqdb" && isPeqdbStudioMethod(fit.method);
-/** The website generates All-Band Fit and PEQdB's configurations. FIT_METHODS keeps the earlier methods and fixed-reference variants for past records and the companion app. */
-export const WEB_FIT_METHODS = PEQDB_STUDIO_METHODS;
+/** The website generates All-Band Fit and these. FIT_METHODS keeps the earlier methods and fixed-reference variants for past records and the companion app. */
+export const WEB_FIT_METHODS = [LOUDER_METHOD, ...PEQDB_STUDIO_METHODS] as const;
 /** The website no longer offers these. Saved EQs, past votes and the PEQdB backup still use them. */
 const RETIRED_FIT_METHODS: readonly unknown[] = ["standard", "precise"];
 export const isRetiredMethod = (method: unknown) => RETIRED_FIT_METHODS.includes(method);
@@ -37,21 +42,30 @@ export const sampleRateLabel = (rate: number) => `${rate / 1000} kHz`;
 export const sampleRateSuffix = (rate: number) => rate === DEFAULT_EQ_SAMPLE_RATE ? "" : `-${rate / 1000}khz`;
 export const sampleRateNote = (rate: number) => rate === DEFAULT_EQ_SAMPLE_RATE ? "" : `# Fitted for ${sampleRateLabel(rate)}\n`;
 export const JOINT_FITTER = { method: "joint", bands: 20 } as const;
-export const JOINT_FITTER_VERSION = "yinyang-joint-fit-v1";
+/**
+ * "full" follows the target to 20 kHz without boosting where nobody hears it. "headroom" also limits treble boost.
+ * "original" is the first version of full mode. Installed phone apps keep it, and earlier votes were made with it.
+ */
+export type JointMode = "full" | "headroom" | "original";
+export const JOINT_FITTER_VERSION = "yinyang-joint-fit-v2";
+export const ORIGINAL_JOINT_VERSION = "yinyang-joint-fit-v1";
 /** Headroom mode changes the filters, so its fits and votes are recorded apart from full mode's. */
 export const HEADROOM_FITTER_VERSION = "yinyang-joint-headroom-v1";
-export const jointFitterVersion = (bands: FitBands, headroom = false) => {
-  if (bands === JOINT_FITTER.bands) return headroom ? HEADROOM_FITTER_VERSION : JOINT_FITTER_VERSION;
-  return `yinyang-joint-${headroom ? "headroom" : "fit"}-${bands === 5 ? "five-band" : "band-limits"}-v1`;
+export const jointFitterVersion = (bands: FitBands, mode: JointMode = "full") => {
+  if (bands === JOINT_FITTER.bands) return { full: JOINT_FITTER_VERSION, headroom: HEADROOM_FITTER_VERSION, original: ORIGINAL_JOINT_VERSION }[mode];
+  return `yinyang-joint-${mode === "headroom" ? "headroom" : "fit"}-${bands === 5 ? "five-band" : "band-limits"}-${mode === "full" ? "v2" : "v1"}`;
 };
-export const isHeadroomFit = (fit: { engineVersion?: string }) => !!fit.engineVersion?.startsWith("yinyang-joint-headroom-");
+/** Louder is recorded apart too. Its version is the same at every band limit. */
+export const louderFitterVersion = (mode: Exclude<JointMode, "original">) => `yinyang-louder-${mode === "headroom" ? "headroom" : "fit"}-v1`;
+export const isHeadroomFit = (fit: { engineVersion?: string }) => /^yinyang-(?:joint|louder)-headroom-/.test(fit.engineVersion ?? "");
 export const WEB_FIT_CANDIDATE_COUNT = (WEB_FIT_METHODS.length + 1) * FIT_BANDS.length;
 /** Results saved before the earlier methods were retired hold five fitters at five band limits. */
 export const MAX_SAVED_FIT_COUNT = 25;
 export const MAIN_FITTER_COHORT = "standard:10:legacy:yinyang-standard-close@listening-fitter-v1";
 export const JOINT_FITTER_COHORT = `joint:20:joint:${JOINT_FITTER_VERSION}`;
-/** Both All-Band Fit modes count in the rankings: each pair shares one mode and one treble limit, and is matched for level. */
-export const isJointCohort = (key: string) => key === JOINT_FITTER_COHORT || key === `joint:20:joint:${HEADROOM_FITTER_VERSION}`;
+const RANKED_JOINT_VERSIONS = [JOINT_FITTER_VERSION, ORIGINAL_JOINT_VERSION, HEADROOM_FITTER_VERSION];
+/** Every All-Band Fit version counts in the rankings: each pair shares one mode and one treble limit, and is matched for level. */
+export const isJointCohort = (key: string) => RANKED_JOINT_VERSIONS.some(version => key === `joint:20:joint:${version}`);
 export type FitProvenance = { method?: FitterMethod; bands: number; filterCount?: number; engine: string; engineVersion: string; sampleRate: number; rms: number; preamp: number };
 
 export function cleanFitMetadata(value: unknown): FitProvenance[] {
@@ -69,7 +83,7 @@ export function cleanFitMetadata(value: unknown): FitProvenance[] {
 export function validFitter(value: unknown): value is FitterSettings {
   if (!value || typeof value !== "object") return false;
   const v = value as FitterSettings;
-  return FIT_BANDS.includes(v.bands) && (v.method === "joint" || isPeqdbStudioMethod(v.method) || FIT_METHODS.includes(v.method));
+  return FIT_BANDS.includes(v.bands) && (isJointMethod(v.method) || isPeqdbStudioMethod(v.method) || FIT_METHODS.includes(v.method));
 }
 export const validExportFitter = validFitter;
 
@@ -92,9 +106,10 @@ export const fitterNames: Record<FitterMethod, string> = {
   "peqdb-standard": "PEQdB Standard",
   "peqdb-precise": "PEQdB Precise",
   joint: "All-Band Fit",
+  louder: "All-Band Fit (louder)",
 };
 /** The fitter's name, with All-Band Fit's headroom mode when a fit used it. */
-export const fitterName = (fit: { method: FitterMethod; engineVersion?: string }) => fitterNames[fit.method] + (isHeadroomFit(fit) ? " (headroom mode)" : "");
+export const fitterName = (fit: { method: FitterMethod; engineVersion?: string }) => isHeadroomFit(fit) ? `${fitterNames.joint} (${isLouderFit(fit) ? "louder, " : ""}headroom mode)` : fitterNames[fit.method];
 export const fitterLabel = (settings: FitterSettings & { engineVersion?: string }) => `${fitterName(settings)} · ${settings.bands} bands`;
 
 /** Missing historical provenance must never be inferred as today's default. */
@@ -111,7 +126,7 @@ export function fitterCohort(context: string | null | undefined): { key: string;
 }
 function isJointFit(fit: FitProvenance) {
   return fit.method === JOINT_FITTER.method && fit.bands === JOINT_FITTER.bands &&
-    fit.engine === "joint" && (fit.engineVersion === JOINT_FITTER_VERSION || fit.engineVersion === HEADROOM_FITTER_VERSION) && fit.filterCount === JOINT_FITTER.bands &&
+    fit.engine === "joint" && RANKED_JOINT_VERSIONS.includes(fit.engineVersion) && fit.filterCount === JOINT_FITTER.bands &&
     fit.sampleRate >= 44_100 && fit.sampleRate <= 192_000;
 }
 

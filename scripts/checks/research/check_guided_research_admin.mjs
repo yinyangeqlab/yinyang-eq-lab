@@ -25,7 +25,7 @@ function load(file,deps={}){
     if(name in shared)return shared[name];
     if(name==='react/jsx-runtime')return jsxRuntime;
     if(name.startsWith('.'))return load(path.resolve(path.dirname(file),name)+'.ts');
-    if(['@/lib/guided-research','@/lib/guided-research-notice','@/lib/guided-tuning','@/lib/request-json','@/lib/owner-access','@/lib/autoeq','@/lib/preference-finalize','@/lib/curves'].includes(name))return load(path.resolve('site',name.slice(2))+'.ts',name==='@/lib/owner-access'?{'cloudflare:workers':env}:{});
+    if(['@/lib/guided-research','@/lib/guided-research-notice','@/lib/guided-tuning','@/lib/request-json','@/lib/owner-access','@/lib/autoeq','@/lib/preference-finalize','@/lib/curves','@/lib/eq-loudness'].includes(name))return load(path.resolve('site',name.slice(2))+'.ts',name==='@/lib/owner-access'?{'cloudflare:workers':env}:{});
     throw Error('Unmocked dependency '+name+' in '+file);
   }});
   return mod.exports;

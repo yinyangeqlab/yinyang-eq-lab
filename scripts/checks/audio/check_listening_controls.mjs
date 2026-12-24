@@ -17,7 +17,8 @@ for (const bands of settings.FIT_BANDS) {
   assert.doesNotThrow(() => core.validateRequest({ ...jointRequest, bands }));
 }
 assert.throws(() => core.validateRequest({ ...jointRequest, bands: 12 }), /Unsupported EQ request/);
-assert.equal(settings.WEB_FIT_CANDIDATE_COUNT, 15);
+assert.equal(settings.WEB_FIT_CANDIDATE_COUNT, 20);
+assert.ok(settings.WEB_FIT_CANDIDATE_COUNT <= settings.MAX_SAVED_FIT_COUNT, 'A full set can be kept');
 assert.equal(settings.MAX_SAVED_FIT_COUNT, 25, 'Sets saved with the retired fitters still open');
 assert.equal(settings.jointFitterVersion(20), settings.JOINT_FITTER_VERSION);
 assert.equal(new Set([5, 10, 20].map(bands => settings.jointFitterVersion(bands))).size, 3, 'Each All-Band algorithm has its own version');

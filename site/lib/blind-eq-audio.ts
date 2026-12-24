@@ -1,6 +1,8 @@
 import { comparisonGains, eqCoefficients, type EqPreset } from "./blind-eq";
 import { estimateLufs } from "./loudness";
 import { channelBalance, type ChannelMatch } from "./channel-balance";
+import { filterResponse } from "./eq-response";
+import { PLAY_CEILING_DB, peakLimitDb, type SongPeaks } from "./song-peaks";
 
 export const EQ_COMPARISON_PLAY_EVENT = "yinyang:eq-comparison-play";
 
@@ -11,8 +13,18 @@ function stats(buffer: AudioBuffer) {
   for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
     for (const value of buffer.getChannelData(channel)) { power += value * value; peak = Math.max(peak, Math.abs(value)); }
   }
-  return { rms: Math.sqrt(power / (buffer.length * buffer.numberOfChannels)), peak };
+  return { level: Math.sqrt(power / (buffer.length * buffer.numberOfChannels)), peak };
 }
+
+/** Both passages with their loudness as a gain. Without enough sound to measure it, their plain signal level counts. */
+async function loudnessStats(buffers: readonly [AudioBuffer, AudioBuffer]): Promise<[ReturnType<typeof stats>, ReturnType<typeof stats>]> {
+  const [a, b] = [stats(buffers[0]), stats(buffers[1])];
+  try { return [{ ...a, level: 10 ** (await estimateLufs(buffers[0]) / 20) }, { ...b, level: 10 ** (await estimateLufs(buffers[1]) / 20) }]; }
+  catch { return [a, b]; }
+}
+
+/** The highest peak a whole song can reach through a preset. The headphone correction never adds level, so it is left out. */
+const presetPeak = (song: SongPeaks, preset: EqPreset, rate: number) => Math.max(...preset.channels.map(({ preampDb, filters }) => 10 ** ((preampDb + peakLimitDb(song, filterResponse(filters, rate))) / 20)));
 
 export function connectPreset(context: BaseAudioContext, input: AudioNode, channels: number, preset: EqPreset, balance: ReturnType<typeof channelBalance>) {
   const splitter = context.createChannelSplitter(2), merger = context.createChannelMerger(2);
@@ -61,10 +73,13 @@ async function renderComparison(source: AudioBuffer, presets: [EqPreset, EqPrese
   return [buffers[0], buffers[1]];
 }
 
-export async function prepareComparison(source: AudioBuffer, presets: [EqPreset, EqPreset], start: number, seconds: number, match: boolean, signal?: AbortSignal, sharedMatch?: ChannelMatch, freeListening = false): Promise<PreparedComparison> {
+export async function prepareComparison(source: AudioBuffer, presets: [EqPreset, EqPreset], start: number, seconds: number, match: boolean, signal?: AbortSignal, sharedMatch?: ChannelMatch, freeListening = false, song?: SongPeaks): Promise<PreparedComparison> {
   const balance = sharedMatch ? channelBalance(sharedMatch, source.sampleRate) : null;
   const buffers = await renderComparison(source, presets, start, seconds, balance, signal, freeListening);
-  const gains = comparisonGains([stats(buffers[0]), stats(buffers[1])], match);
+  // Free listening plays the whole song at these gains, so its loudest moment counts, not the passage's.
+  const whole = !freeListening ? undefined : song ? [presetPeak(song, presets[0], source.sampleRate), presetPeak(song, presets[1], source.sampleRate)] as const : null;
+  const gains = comparisonGains(await loudnessStats(buffers), match, whole);
+  if (signal?.aborted) throw Error("Comparison preparation was cancelled.");
   applyComparisonGains(buffers, gains);
   return { buffers, seconds: buffers[0].duration, gains };
 }
@@ -78,14 +93,16 @@ function applyComparisonGains(buffers: [AudioBuffer, AudioBuffer], gains: [numbe
   });
 }
 
-export async function preparePassageLevelMatch(source: AudioBuffer, presets: [EqPreset, EqPreset], start: number, end: number, balance: ReturnType<typeof channelBalance>, signal: AbortSignal) {
+/** Matches both sides on one passage, then plays them as loud as the higher peak allows. With `keepLevel` they stay at the
+ * quieter side's own level instead, for a comparison that follows tuning at that level. */
+export async function preparePassageLevelMatch(source: AudioBuffer, presets: [EqPreset, EqPreset], start: number, end: number, balance: ReturnType<typeof channelBalance>, signal: AbortSignal, keepLevel = false) {
   if (source.numberOfChannels !== 2) throw Error("Ranked playback requires a stereo recording.");
   const buffers = await renderComparison(source, presets, start, end - start, balance, signal);
   const a = await estimateLufs(buffers[0]);
   const b = await estimateLufs(buffers[1]);
-  const samplePeak = 10 ** (-3 / 20);
+  const samplePeak = 10 ** (PLAY_CEILING_DB / 20);
   const ceiling = (buffer: AudioBuffer, level: number) => level + 20 * Math.log10(samplePeak / stats(buffer).peak);
-  const target = Math.min(a, b, -16, ceiling(buffers[0], a), ceiling(buffers[1], b));
+  const target = Math.min(ceiling(buffers[0], a), ceiling(buffers[1], b), ...keepLevel ? [a, b] : []);
   const gains: [number, number] = [10 ** ((target - a) / 20), 10 ** ((target - b) / 20)];
   applyComparisonGains(buffers, gains);
   // The absolute loudness gate can change after attenuation. Verify the measured result.

@@ -100,11 +100,12 @@ function sharedFrequencies(a: readonly Point[], b: readonly Point[]) {
 /**
  * One curve as drawn: aligned, moved by its own offset, and shown as the difference from `baseline` when there is one.
  * Without a baseline curves meet at `meet`; with one they meet at 0 dB and the baseline is a flat line.
+ * `together` is the level to align by when two lines move as one, so the difference between them stays visible.
  */
-export function placeCurve(input: readonly Point[], align: FixedAlign, offset = 0, baseline?: readonly Point[], meet = GRAPH_LEVEL_DB): PlacedCurve {
+export function placeCurve(input: readonly Point[], align: FixedAlign, offset = 0, baseline?: readonly Point[], meet = GRAPH_LEVEL_DB, together?: number): PlacedCurve {
   const points = cleanCurve(input), base = baseline && cleanCurve(baseline);
   if (!points.length) return { points: [], limited: false };
-  const level = alignmentLevel(points, align), move = Number.isFinite(offset) ? clamp(offset, -GRAPH_OFFSET_DB, GRAPH_OFFSET_DB) : 0;
+  const level = together ?? alignmentLevel(points, align), move = Number.isFinite(offset) ? clamp(offset, -GRAPH_OFFSET_DB, GRAPH_OFFSET_DB) : 0;
   const baseLevel = base?.length ? alignmentLevel(base, align) : 0;
   const centre = base?.length ? 0 : Number.isFinite(meet) ? clamp(meet, GRAPH_LEVEL_MIN_DB, GRAPH_LEVEL_MAX_DB) : GRAPH_LEVEL_DB;
   let limited = false;
@@ -129,6 +130,28 @@ export function eqResponsePoints(filters: readonly PresetFilter[]): Point[] {
     if (near >= GRAPH_LOW_HZ && near <= GRAPH_HIGH_HZ) frequencies.add(near);
   }
   return [...frequencies].sort((a, b) => a - b).map(hz => [hz, filters.reduce((sum, filter) => sum + presetFilterResponse(hz, filter, EQ_RATE), 0)]);
+}
+
+/** Two curves averaged in dB, over the range both cover. */
+export function averageCurve(a: readonly Point[], b: readonly Point[]): Point[] {
+  return a.length && b.length ? sharedFrequencies(a, b).map((hz): Point => [hz, (levelAt(a, hz) + levelAt(b, hz)) / 2]) : [];
+}
+
+/** More points than this add nothing to an average, and would slow the graph down. */
+const AVERAGE_POINTS = 4000;
+/**
+ * Several curves averaged in dB, over the range they all cover, so no curve joins or leaves partway along. Each is first
+ * moved to meet the others at `meet`, so the recorded levels, which depend on how loud each was measured, play no part.
+ */
+export function averageCurves(curves: readonly (readonly Point[])[], align: FixedAlign, meet = GRAPH_LEVEL_DB): Point[] {
+  const rows = curves.map(cleanCurve);
+  if (!rows.length || rows.some(points => points.length < 2)) return [];
+  const from = Math.max(...rows.map(points => points[0][0])), to = Math.min(...rows.map(points => points[points.length - 1][0]));
+  if (from >= to) return [];
+  let frequencies = [...new Set(rows.flatMap(points => points.map(([hz]) => hz)))].filter(hz => hz >= from && hz <= to).sort((a, b) => a - b);
+  if (frequencies.length > AVERAGE_POINTS) frequencies = Array.from({ length: AVERAGE_POINTS }, (_, i) => i === AVERAGE_POINTS - 1 ? to : from * (to / from) ** (i / (AVERAGE_POINTS - 1)));
+  const levels = rows.map(points => alignmentLevel(points, align));
+  return frequencies.map(hz => [hz, meet + rows.reduce((sum, points, i) => sum + levelAt(points, hz) - levels[i], 0) / rows.length]);
 }
 
 /** A headphone with an EQ applied, over the range the headphone was measured. */

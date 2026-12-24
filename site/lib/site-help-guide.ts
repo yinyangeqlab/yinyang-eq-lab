@@ -56,7 +56,7 @@ export const helpTopics: readonly HelpTopic[] = [
   {
     id: "normalization", title: "Normalize track loudness in Personal Tournament", href: personal, targets: ["select[aria-label='Track loudness target']", "[data-setup='change']"],
     terms: "loudness normalization; normalization; normalisation; normalize songs; does this support loudness normalization; match volume across songs; lufs; loudness; track loudness; keep music at same volume; level normalize; a song blasts compared with the next one",
-    steps: ["Yes. In Personal Tournament, use Loudness on the start screen. During a run, use Change setup under Settings. Choose −14, −16, or −18 LUFS, or Off.", "This adjusts the source level before EQ. Perceived loudness can still change after EQ. Changing this setting can switch you to a different saved run."],
+    steps: ["Yes. In Personal Tournament, use Loudness on the start screen. During a run, use Change setup under Settings. It starts at Loudest, which makes both sides equally loud and plays every song as loud as it can without clipping. You can also choose −14, −16 or −18 LUFS, or Off.", "The LUFS settings set the song’s level before EQ, so songs are closer to each other but quieter. They match A and B in the mids only, so a side with more bass or treble can sound a little louder. Changing this setting can switch you to a different saved run."],
   },
   {
     id: "personal-channels", title: "Match the left and right channels", href: personal, targets: ["select[aria-label='Personal channel matching']", "[data-setup='change']"],
@@ -150,6 +150,31 @@ export const helpTopics: readonly HelpTopic[] = [
     steps: ["In Tune by ear, use the overlay checkboxes below the chart to show the available responses. Use Graph display to adjust the chart scale and size.", "A linked headphone measurement is needed for raw or predicted headphone response overlays. Saved filters can still work without a linked measurement."],
   },
   {
+    id: "graph-viewer-order", title: "Choose which curve is in front in Graph Viewer", href: "/graph-viewer", targets: ["[aria-label='Graph']"],
+    terms: "graph viewer; bring to front; bring forward; curve order; layer order; curve hidden behind another; overlapping curves; reorder curves; drag curves; legend; which curve is which; hide a curve; fade a curve; curve opacity; left and right channels on graph; compare headphone and target graphs; download target curve",
+    steps: ["Headphones are in the left column and targets in the right. Drag a curve higher in its list to bring it forward.", "When both columns have curves, choose In front in a column’s heading to draw it over the other. The number in each row counts the curves from the front.", "Press the eye in a row to fade its curve, press again to hide it, and once more to bring it back.", "If a headphone has left and right measurements, choose Left & right in its row. The left side is solid and the right side has short dashes. Targets have long dashes.", "Left and right files whose names differ only by L and R become one headphone, whether you open them together or one after the other."],
+  },
+  {
+    id: "graph-viewer-clear", title: "Clear the graph or start over in Graph Viewer", href: "/graph-viewer", targets: [".graph-bulk"],
+    terms: "graph viewer; clear graph; reset graph; remove all curves; delete curves; start over; undo; graph disappeared; keep graph; graph saved when switching tabs; reset view; zoom",
+    steps: ["Clear, beside Save image, takes every curve off the graph. With rows checked it says Remove and takes only those. Undo brings them back.", "On an empty graph, Start over brings back the two starting targets and the original settings. Reset view changes only the part of the graph shown.", "Your graph stays when you visit other pages or reload. It is kept in this browser tab until you close it, and it isn’t synced."],
+  },
+  {
+    id: "shared-setup", title: "Keep your headphones, files and target when you switch tools", href: "/graph-viewer", targets: [".graph-add"],
+    terms: "graph viewer to advanced tuning; switch pages; keep my headphones; keep my files; same headphones in every tool; same target; remember my settings; carry over; use here; keep mine; settings lost when changing page; import files again; use my measurement in another tool",
+    steps: ["The headphones and target you chose last open in the next EQ tool or in Graph Viewer. Files you opened count too, with their left and right sides.", "If you already started something there, the page asks first. Choose Use here to switch, or Keep mine to stay as you are.", "Your setup in A/B EQs and Peak & Dip Finder also stays while you visit other pages. All of this is kept in this browser tab until you close it, and it isn’t synced.", "Listening tests keep their own headphones, because your votes are recorded with them."],
+  },
+  {
+    id: "graph-viewer-save", title: "Average, download or share graphs in Graph Viewer", href: "/graph-viewer", targets: [".graph-bulk"],
+    terms: "graph viewer; average curves; average measurements; average several headphones; select all graphs; checkbox; download all curves; download selected; zip; save graph as image; screenshot; share graph; picture with legend; png",
+    steps: ["Check the rows you want, or the box beside Headphones or Targets for the whole column. With nothing checked, the actions use every curve that isn’t hidden.", "Average adds one new curve for the headphones and one for the targets, over the range they all cover. It is drawn heavier than the rest.", "Download saves the curves as text files that open here and in REW. Several arrive together in one ZIP.", "Save image makes a PNG of the graph with a legend: names, line styles, who measured each headphone, and what each EQ does to the level."],
+  },
+  {
+    id: "loudness-change", title: "See how much louder or quieter an EQ is", href: "/shootout?tab=eqs", targets: [],
+    terms: "loudness change; total gain; preamp; gain at 1 khz; how much quieter is my eq; why is my eq so quiet; louder eq; volume loss; loudness score; headroom; make my eq louder; loudest eq; louder fit; all-band fit louder",
+    steps: ["Look for Loudness change beside the preamp in Quick AutoEQ, your Advanced Tuning results, My Collection and Graph Viewer. It estimates how much louder or quieter typical music gets, preamp and Channel Match included.", "Two EQs with the same preamp can play at different volumes, because boosts give some of the level back. A song with more or less bass can differ from the estimate by about 1 dB, sometimes more.", "To get some volume back, choose Louder: after Generate AutoEQ in Quick AutoEQ, in the list of EQs in Advanced Tuning, or under Aim for in Graph Viewer. It holds back the highest boosts, so the EQ follows the target less closely."],
+  },
+  {
     id: "make-eq", title: "Make, save or download EQ settings", href: tuning, targets: [".pt-finalize-button", ".pt-sound-bar"],
     terms: "download eq; export eq to device; how do i get this eq onto my device; make my eq; generate eq; save eq preset; equalizer apo peace; export easyeffects; qudelix 5k; make eq button unavailable; no eq results; peq txt export; sample rate; 44.1 khz eq; 48 khz eq; 96 khz eq; which sample rate should i pick",
     steps: ["The quickest way is Quick AutoEQ in the EQ tab: choose your headphones and a sound, select Generate AutoEQ, then Save and download. To adjust the sound first, open Save & Export in Advanced Tuning and select Generate My EQ. Then choose an EQ from the list, including the one you’re hearing now, and save or download it for a compatible app.", "For Peace or Equalizer APO, download the Equalizer APO TXT, which includes the preamp. EasyEffects can also import that file. For YYEQ 5K, save the EQ and refresh Sync in the app. On Android, YYEQ PhoneEQ opens it straight from the browser.", "Choose a sample rate to match the rate your EQ app or device runs at: 44.1, 48 or 96 kHz. Keep 48 kHz if you’re not sure. A higher rate doesn’t make the EQ sound better."],
@@ -230,24 +255,24 @@ export const helpTopics: readonly HelpTopic[] = [
     steps: ["Open My Collection → My results. Filter dated trials by headphone measurement. Personal Tournament history is in its own view, and the ranking summarizes all dates.", "For submitted research records and browser deletion controls, use My Data."],
   },
   {
-    id: "library-loudness", title: "Reduce volume differences between recordings", href: "/music-library", targets: [".library-loudness input"],
+    id: "library-loudness", title: "Match loudness between recordings", href: "/music-library", targets: [".library-loudness input"],
     terms: "normalize library songs; normalization; normalisation; loudness normalization; loudness; match music volumes; loud listening pool songs; library volume differences; even out different recordings; match volume across tracks",
-    steps: ["Yes. In the Listening Pool, enable Reduce volume differences between recordings to bring the source levels closer together. The player’s volume still controls listening level."],
+    steps: ["Yes. In the Listening Pool, turn on Match recording loudness. Songs then play at about the same level, as far as their peaks allow. With it off, each song plays as loud as it can without clipping."],
   },
   {
     id: "open-loudness", title: "Set track normalization in Open Comparison", href: "/shootout?mode=open", targets: ["#listen-settings select[aria-label='Track loudness target']"],
     terms: "normalization in open comparison; open comparison loudness; normalization; normalisation; loudness normalization; normalize open comparison track; adjust lufs in open; how do i make the volumes even",
-    steps: ["In Open Comparison, use Loudness under Settings. Choose −14, −16, or −18 LUFS, or Off.", "Blind tests use a fixed −16 LUFS source target. Advanced Tuning has a separate option to match levels between EQ versions."],
+    steps: ["In Open Comparison, use Loudness under Settings. It starts at Loudest, which plays every song as loud as it can without clipping. You can also choose −14, −16 or −18 LUFS, or Off.", "Blind tests always use Loudest. Advanced Tuning has a separate option to match levels between EQ versions."],
   },
   {
     id: "research-loudness", title: "Understand locked loudness in blind tests", href: "/shootout?mode=blind", targets: ["#listen-settings"],
     terms: "normalization in blind tests; blind test loudness; normalization in blind research; blind research loudness; normalization; normalisation; loudness normalization; loudness locked; why cant i change lufs; fixed loudness; volume adjustment stuck at one number; ranked loudness settings",
-    steps: ["Blind tests use a fixed −16 LUFS source loudness target, shown under Settings, so research comparisons use the same source target.", "If you want to choose a different source level, use Open Comparison or Personal Tournament."],
+    steps: ["Blind tests make both sides equally loud, then play them as loud as the song allows without clipping. A Ranked Blind Shootout matches the passage you hear, and a Rapid Shootout matches the whole song. It is fixed so that every comparison works the same way. Your volume control sets how loud you hear it.", "To choose a different level, use Open Comparison or Personal Tournament."],
   },
   {
     id: "blind-eq-loudness", title: "Match levels in A/B EQs", href: "/eq-compare", targets: ["#eq-match-levels"],
     terms: "loudness normalization; normalization; normalisation; match eq playback levels; loudness; one eq louder; fair comparison if one preset comes in hotter; test eq at same level; volume match blind eq",
-    steps: ["In A/B EQs, use Loudness under Settings. It defaults to −14 LUFS. Choose −16 or −18 LUFS to make both sides quieter, or choose Off to keep the presets’ relative levels. It is locked during a blind session."],
+    steps: ["In A/B EQs, use Loudness under Settings. It starts at Loudest, which makes both sides equally loud and plays them as loud as the song allows. Choose −14, −16 or −18 LUFS for a fixed, quieter level, or Off to keep the presets’ relative levels. It is locked during a blind session."],
   },
   {
     id: "sign-in", title: "Get help with listening access", href: "/listen", targets: ["#welcome-modes-title"],

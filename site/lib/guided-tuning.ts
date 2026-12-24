@@ -2,6 +2,7 @@ import type { Point } from "./curves";
 import { validFitter, type FitterSettings } from "./fitter-settings";
 import { libraryEqPreamp } from "./music-library-eq";
 import { presetFilterResponse, type PresetFilter } from "./peq-preset";
+import { PLAY_CEILING_DB } from "./song-peaks";
 import type { HeadphoneType } from "./target-type";
 
 /** Runs tuned step by step: the whole sound, each band, then each band again with the directions hidden. */
@@ -105,8 +106,8 @@ export const sameBands = (a: readonly Band[], b: readonly Band[]) => a.length ==
  * The ear gain peak adds at most another 6, and the mids sit where the others leave room for them.
  * So a finished EQ never needs more than this below its starting sound. */
 export const GUIDED_HEADROOM_DB = 12;
-/** The highest level anything reaches while tuning, for a full-level song: the clipping margin of every saved EQ. */
-export const GUIDED_CEILING_DB = -1.5;
+/** The highest level a song's peaks reach while tuning: the clipping margin of every saved EQ. */
+export const GUIDED_CEILING_DB = PLAY_CEILING_DB;
 /** How far below that ceiling the starting sound plays, so a boosted setting can match its loudness. 6 dB is enough for
  * nearly every tuning (96 to 100% of simulated settings). A setting that needs more plays a little quieter instead of clipping. */
 export const GUIDED_ROOM_DB = 6;

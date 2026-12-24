@@ -1,0 +1,4 @@
+.setup-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 14px; }
+.setup-offer > p, .tuning-carried { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.setup-offer > p { flex: 1 1 16rem; min-inline-size: 0; }
+.setup-offer > div { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -79,7 +79,10 @@ for (const fixture of fixtures) {
   const { collectEqCandidates } = await import(load('site/lib/eq-candidate-core.ts'));
   const { peqdbCounterparts, fitPeqdbForSavedEq } = await import(load('site/lib/peqdb-comparison.ts'));
   const { fitGrid } = await import(load('site/lib/peqdb-engine.ts'));
+  const { fitLouderEq } = await import(load('site/lib/louder-fit.ts'));
   const run = createFitRunner(async () => engine);
+  // The website's own runner also has Louder. Installed phone apps don't.
+  const runWebsite = createFitRunner(async () => engine, { website: true, louder: fitLouderEq });
   // An uneven response with an overall level difference, which PEQdB removes before fitting.
   const raw = fitGrid.map(hz => [hz, 70 + 4 * Math.sin(2 * Math.log(hz)) + 3 * Math.exp(-(((Math.log2(hz / 8000)) * 6) ** 2))]);
   const target = [[20, 6], [120, 2], [1000, 0], [3000, 8], [20000, -6]];
@@ -96,9 +99,9 @@ for (const fixture of fixtures) {
   assert.notDeepEqual((await run({ ...base, method: 'peqdb-standard', bands: 10, headphoneType: 'ie' })).results[0].filters,
     (await run({ ...base, method: 'peqdb-standard', bands: 10, headphoneType: 'oe' })).results[0].filters, 'Standard uses the smoothing for the headphone type');
   const requests = [];
-  const website = await collectEqCandidates(async request => { requests.push(request); return (await run(request)).results; }, raw, target, new AbortController().signal, undefined, 'oe', true, undefined, fitters.WEB_FIT_METHODS);
-  assert.equal(website.length, fitters.WEB_FIT_CANDIDATE_COUNT); assert.equal(website.length, 15, 'Three fitters at five band counts');
-  assert.deepEqual([...new Set(website.map(fit => fit.method))], ['joint', 'peqdb-standard', 'peqdb-precise']);
+  const website = await collectEqCandidates(async request => { requests.push(request); return (await runWebsite(request)).results; }, raw, target, new AbortController().signal, undefined, 'oe', true, undefined, fitters.WEB_FIT_METHODS);
+  assert.equal(website.length, fitters.WEB_FIT_CANDIDATE_COUNT); assert.equal(website.length, 20, 'Four fitters at five band counts');
+  assert.deepEqual([...new Set(website.map(fit => fit.method))], ['joint', 'louder', 'peqdb-standard', 'peqdb-precise']);
   const companion = await collectEqCandidates(async () => [{ filters: [], preamp: 0, peakBoost: 0 }], raw, target, new AbortController().signal, undefined, 'oe', true, undefined, fitters.FIT_METHODS, 48_000, fitters.COMPANION_FIT_BANDS);
   assert.equal(companion.length, 20, 'The companion app keeps its own five fitters at four band limits');
   assert.match(readFileSync('site/lib/companion-fitter.js', 'utf8'), /FIT_METHODS,rate,COMPANION_FIT_BANDS\)/, 'Installed companion apps get no 5-band fits');

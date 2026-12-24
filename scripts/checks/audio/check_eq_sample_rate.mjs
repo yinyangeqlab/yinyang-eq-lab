@@ -48,7 +48,9 @@ const fit = createFitRunner(async () => ({ fit: (_raw, _target, _smooth, bands, 
   return { filters: Array.from({ length: bands }, (_, i) => ({ type: 'PK', hz: 100 * (i + 1), gain: 1, q: 1 })), offset: 0, fitMs: 0, memoryBytes: 0, objective: [] };
 } }));
 const request = (method, bands, sampleRate) => ({ raw, targets: [target], kind: 'export', method, bands, headphoneType: method === 'peqdb-standard' ? 'ie' : undefined, sampleRate });
-const fitOne = async (...choice) => (await fit(request(...choice))).results[0];
+// Only the website has Louder. The other fits keep the options their recorded results were made with.
+const louder = createFitRunner(() => { throw Error('Louder needs no engine.'); }, { website: true, louder: lib('louder-fit').fitLouderEq });
+const fitOne = async (...choice) => (await (choice[0] === 'louder' ? louder : fit)(request(...choice))).results[0];
 
 // 48 kHz: recorded from the source before the sample rate could be chosen.
 const base = {};

@@ -3,14 +3,11 @@
 import { useState } from "react";
 import AutoEqCurveStatus from "@/components/autoeq-curve-status";
 import { downloadLocalFile } from "@/lib/channel-match-export";
-import { exportName, noteCurveText } from "@/lib/export-label";
-import type { Point } from "@/lib/curves";
+import { targetCurveFile, type TargetCurve } from "@/lib/target-curve-file";
 import { useAutoEqSourceCurves } from "@/lib/use-autoeq-source-curves";
 import "./target-curve-downloads.css";
 
-type Target = { id: string; name: string; creator?: string; points: Point[] };
-
-export function TargetCurveDownloads({ target }: { target: Target }) {
+export function TargetCurveDownloads({ target }: { target: TargetCurve }) {
   const [open, setOpen] = useState(false);
   return <details className="target-curve-downloads" onToggle={event => setOpen(event.currentTarget.open)}>
     <summary aria-label={`Download target: ${target.name}`}>Download target</summary>
@@ -18,20 +15,14 @@ export function TargetCurveDownloads({ target }: { target: Target }) {
   </details>;
 }
 
-function DownloadFormats({ target }: { target: Target }) {
+function DownloadFormats({ target }: { target: TargetCurve }) {
   const source = useAutoEqSourceCurves([target.id]);
   const { points } = source.resolve(target);
 
   function download(format: "csv" | "txt") {
     if (!source.ready || points.length < 2) return;
-    const separator = format === "csv" ? "," : "\t";
-    // Flat references have two endpoints in the player. Add equivalent rows so the importer accepts the file.
-    const rows = target.id === "flat"
-      ? [20, 40, 80, 160, 320, 640, 1000, 2000, 4000, 8000, 16000, 20000].map(hz => [hz, 0])
-      : [...points].sort(([a], [b]) => a - b);
-    const contents = [`frequency_hz${separator}level_db`, ...rows.map(point => point.join(separator))].join("\n") + "\n";
-    const label = { target, part: "curve" as const, kind: "Target-Curve" };
-    downloadLocalFile(exportName(label, format), format === "csv" ? contents : noteCurveText(contents, label), format === "csv" ? "text/csv" : "text/plain");
+    const file = targetCurveFile({ ...target, points }, format);
+    downloadLocalFile(file.filename, file.text, file.mime);
   }
 
   return <div className="target-curve-download-formats" role="group" aria-label={`Download formats for ${target.name}`}>

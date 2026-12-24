@@ -1,4 +1,4 @@
-import { FIT_BANDS, hasFreeLevel, jointFitterVersion, validFitter, isPeqdbMethod, isPeqdbStudioMethod, type FitBands, type FitterMethod } from "./fitter-settings";
+import { FIT_BANDS, LOUDER_METHOD, hasFreeLevel, isJointMethod, jointFitterVersion, louderFitterVersion, validFitter, isPeqdbMethod, isPeqdbStudioMethod, type FitBands, type FitterMethod, type JointMode } from "./fitter-settings";
 import { fitAutoEq, autoEqReferenceOffset, response, type PeqFilter } from './autoeq';
 import { finalizeVariant, peakBoost } from './preference-finalize';
 import { at, fitGrid, validatePoints, type SmoothMode } from './peqdb-engine';
@@ -15,7 +15,7 @@ export function validateRequest(request: AutoEqRequest) {
   if (!['shootout', 'export'].includes(request.kind) || !FIT_BANDS.includes(request.bands) || request.method !== undefined && !validFitter(request) || !request.method && request.kind === 'shootout' && request.bands !== 10 ||
       !Number.isFinite(request.sampleRate) || request.sampleRate < 3000 || request.sampleRate > 768000 || request.targets.length < 1 || request.targets.length > 3 || request.legacyPriority !== undefined && !['smooth', 'close'].includes(request.legacyPriority)) throw Error('Unsupported EQ request.');
   request.targets.forEach(validatePoints);
-  if (request.method === "joint" && (request.sampleRate < 44_100 || request.sampleRate > 192_000)) throw Error("Joint Fit requires a playback sample rate from 44.1 to 192 kHz.");
+  if (isJointMethod(request.method) && (request.sampleRate < 44_100 || request.sampleRate > 192_000)) throw Error("Joint Fit requires a playback sample rate from 44.1 to 192 kHz.");
 }
 
 export function correction(raw: Point[], target: Point[], kind: AutoEqRequest['kind']): Point[] {
@@ -54,7 +54,11 @@ function fitOwn(request: AutoEqRequest, target: Point[]): PeqFilter[] {
   return request.kind === 'shootout' ? fitAutoEq(request.raw, target).filters : finalizeVariant(request.raw, target, request.bands, 'precise', priority, '1khz', rate).filters;
 }
 
-export function describeFit(request: AutoEqRequest, target: Point[], filters: PeqFilter[], engine: AutoEqFit['engine'], fallbackReason?: string, headroom = false): AutoEqFit {
+function jointVersion({ method, bands }: AutoEqRequest, mode: JointMode = "full") {
+  return method === LOUDER_METHOD ? louderFitterVersion(mode === "headroom" ? mode : "full") : jointFitterVersion(bands, mode);
+}
+
+export function describeFit(request: AutoEqRequest, target: Point[], filters: PeqFilter[], engine: AutoEqFit['engine'], fallbackReason?: string, mode?: JointMode): AutoEqFit {
   if (filters.length < 1 || filters.length > request.bands || filters.some(f => !['PK', 'LSC', 'HSC'].includes(f.type ?? 'PK') || ![f.hz, f.gain, f.q].every(Number.isFinite) || f.hz < 20 || f.hz >= request.sampleRate / 2 || Math.abs(f.gain) > 24 || f.q < .1 || f.q > 20)) throw Error('The EQ engine returned invalid filters.');
   const desired = correction(request.raw, target, request.kind);
   let peak = peakBoost(filters);
@@ -67,13 +71,13 @@ export function describeFit(request: AutoEqRequest, target: Point[], filters: Pe
   const rms = Math.sqrt(residual.reduce((sum, value) => sum + (value - offset) ** 2, 0) / desired.length);
   if (![peak, rms].every(Number.isFinite)) throw Error('The EQ engine returned an invalid response.');
   return { filters, peakBoost: peak, preamp: -Math.ceil((Math.max(0, peak) + (request.kind === 'shootout' ? 1 : .5)) * 10) / 10,
-    rms, engine, ...(request.method ? { method: request.method, bands: request.bands } : {}), engineVersion: engine === 'joint' ? jointFitterVersion(request.bands, headroom) : engine === 'peqdb' ? `${PEQDB_VERSION}:${peqdbConfiguration(request)}` : ownFitterVersion(request), sampleRate: request.sampleRate,
+    rms, engine, ...(request.method ? { method: request.method, bands: request.bands } : {}), engineVersion: engine === 'joint' ? jointVersion(request, mode) : engine === 'peqdb' ? `${PEQDB_VERSION}:${peqdbConfiguration(request)}` : ownFitterVersion(request), sampleRate: request.sampleRate,
     smoothing: engine === 'joint' ? 'none' : engine === 'peqdb' ? fitSmoothing(request) : 'legacy', ...(fallbackReason ? { fallbackReason } : {}) };
 }
 
 export function legacyBatch(request: AutoEqRequest, reason: string): AutoEqFit[] {
   validateRequest(request);
-  if (request.method === "joint") throw Error("Joint Fit could not prepare EQ for this comparison.");
+  if (isJointMethod(request.method)) throw Error("Joint Fit could not prepare EQ for this comparison.");
   return request.targets.map(target => {
     const fitted = fitOwn(request, target);
     const filters = (fitted.length ? fitted : [{ hz: 1000, gain: 0, q: 1 }]).map(f => ({ ...f, hz: Math.min(f.hz, request.sampleRate * .49) }));

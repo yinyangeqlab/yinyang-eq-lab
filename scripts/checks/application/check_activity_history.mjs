@@ -445,7 +445,7 @@ const settle = ms => React.act(async () => { await new Promise(resolve => setTim
   const store = new Map([['yinyang-activity-monitoring', 'true']]);
   const storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
   const extra = { window: win, document: doc, CustomEvent: globalThis.CustomEvent, localStorage: storage, sessionStorage: storage, fetch: (_url, init) => { sent.push(JSON.parse(init.body)); return Promise.resolve(); } };
-  const events = load('site/components/privacy-events.tsx', { react: React, 'next/navigation': { usePathname: () => path }, '@/lib/browser-navigation': { navigateFresh() {} }, '@/lib/activity-contract': contract }, extra);
+  const events = load('site/components/privacy-events.tsx', { react: React, 'next/navigation': { usePathname: () => path }, '@/lib/browser-navigation': { navigateFresh() {} }, '@/lib/tab-memory': { forgetTab() {} }, '@/lib/activity-contract': contract }, extra);
   const running = load('site/components/use-running-test.ts', { react: React, '@/lib/activity-contract': contract }, extra);
   const base = { ready: true, allowed: true, previewOfOtherMode: false, open: false, sessionExpired: false, sessionFinished: false, sharedAdmin: false, setupSheetOpen: false, afterPairSheetOpen: false, dataChoicesSheetOpen: false, soundCheckShown: false };
   const Screen = ({ state }) => { running.useRunningTestReport(contract.listenComparisonScreen(state), 'blind'); return null; };

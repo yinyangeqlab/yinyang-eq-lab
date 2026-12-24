@@ -12,6 +12,7 @@ import {
 } from "@/lib/platform-eq-export";
 import type { NameSettings } from "@/lib/export-name-settings";
 import ExportNameEditor from "./export-name-editor";
+import { LOUDNESS_NOTE, loudnessText, savedEqLoudness, signedDb } from "@/lib/eq-loudness";
 import { labelEqFile, type ExportAbout } from "@/lib/export-label";
 import type { FinalizedVariant } from "@/lib/preference-finalize";
 import type { EqDeviceLimits } from "@/lib/use-generated-eq-results";
@@ -51,11 +52,6 @@ const formatHelp: Partial<Record<ExportDestination, string>> = {
   "phone-eq": "In YYEQ PhoneEQ, import this TXT. It holds your EQ and, when included, the left and right match.",
   qudelix: "Import the USR file into Main EQ and the SPK file into Channel Match. Apply each file once. Values are rounded to device resolution. Device headroom adds to the exported preamp.",
 };
-
-function signedDb(db: number) {
-  const rounded = Number(db.toFixed(1));
-  return (rounded < 0 ? "−" : rounded > 0 ? "+" : "") + Math.abs(rounded).toFixed(1) + " dB";
-}
 
 /** Everything behind an export menu: the choices, the finished files or the reason there are none, and the download itself. */
 export function useEqExport({ basename, fit, match, matchPriority = "recommended", limits, sampleRate, onRecordedDownload, start, about }: Pick<EqExportProps, "about" | "basename" | "fit" | "match" | "matchPriority" | "limits" | "sampleRate" | "onRecordedDownload"> & { start: NonNullable<EqExportProps["start"]> }) {
@@ -151,7 +147,7 @@ export default function EqExportControls({ basename, fit, match, matchName, matc
   const [exactChosen, setExactChosen] = useState(true);
   const { contents, changeContents, destination, setDestination, model, setModel, exported, issue, recorded, help, shown, counts, needMatch, download, names } =
     useEqExport({ basename, fit, match, matchPriority, limits, sampleRate, onRecordedDownload, about, start: start ?? { contents: fit ? "main" : "match", destination: fit ? "txt" : "equalizerapo" } });
-  const isExact = !!exact && exactChosen;
+  const isExact = !!exact && exactChosen, exactLoudness = useMemo(() => isExact && fit ? savedEqLoudness(fit) : null, [isExact, fit]);
 
   return <section className="eq-export-controls" aria-label="Save or download">
     <h3 className="eq-results-heading">{title}</h3>
@@ -184,12 +180,16 @@ export default function EqExportControls({ basename, fit, match, matchName, matc
     {save?.saved}
     <ExportNameEditor names={isExact && exact.names || names}/>
     <div className="eq-export-details" id={helpId}>
-      {isExact ? <p>{exact.help}</p> : <>
+      {isExact ? <>
+        {exactLoudness && fit && <dl className="eq-export-levels" aria-label="Levels of this download">
+          <div><dt>Main EQ preamp</dt><dd>{signedDb(fit.preamp)}</dd></div>
+          <div title={LOUDNESS_NOTE}><dt>{exact.matchFile ? "Main EQ loudness change" : "Loudness change"}</dt><dd>{signedDb(exactLoudness.main)}</dd></div>
+        </dl>}
+        <p>{exact.help}</p></> : <>
         {needMatch && match && <span>{[matchName, channelMatchSource(match), counts && "Left " + counts[0] + " · Right " + counts[1] + " filters"].filter(Boolean).join(" · ")}</span>}
-        {exported && <dl className="eq-export-levels" aria-label="Gain of this download">
+        {exported && <dl className="eq-export-levels" aria-label="Levels of this download">
           {exported.mainPreampDb !== undefined && <div><dt>Main EQ preamp</dt><dd>{signedDb(exported.mainPreampDb)}</dd></div>}
-          <div><dt>Gain at 1 kHz</dt>
-            <dd>{needMatch ? <>L {signedDb(exported.gainAt1kHz[0])} · R {signedDb(exported.gainAt1kHz[1])}</> : signedDb(exported.gainAt1kHz[0])}</dd></div>
+          <div title={LOUDNESS_NOTE}><dt>Loudness change</dt><dd>{loudnessText(exported.loudness)}</dd></div>
           <div><dt>Peak headroom</dt><dd>{exported.headroomDb.toFixed(1)} dB</dd></div>
           {exported.recoveredDb > 0 && <div><dt>Level recovered</dt><dd>{exported.recoveredDb.toFixed(1)} dB</dd></div>}
         </dl>}

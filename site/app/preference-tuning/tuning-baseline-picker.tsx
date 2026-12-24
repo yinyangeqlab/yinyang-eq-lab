@@ -1,35 +1,37 @@
 "use client";
 
 import { Headphones, Target, Upload, FileUp, Plus, Check } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import HeadphonePicker from "@/components/headphone-picker";
 import AutoEqCurveStatus from "@/components/autoeq-curve-status";
 import { importCatalogEntry } from "@/lib/public-measurements";
-import { at, averageChannels } from "@/lib/channel-balance";
 import { parseCurve, type Point } from "@/lib/curves";
 import type { HeadphoneMeasurement } from "@/lib/measurement";
 import { navigateFresh } from "@/lib/browser-navigation";
 import { removeSavedMeasurement } from "@/lib/saved-measurements";
+import { pairedMeasurement, singleMeasurement } from "@/lib/file-measurement";
+import { currentSetup, importedTargetId, sameHeadphone, setupChanges, setupNames, setupSeen, shareSetup, type SetupTool } from "@/lib/shared-setup";
 import { isSourceAutoEqTarget } from "@/lib/autoeq-target-sources";
 import { useAutoEqSourceCurves } from "@/lib/use-autoeq-source-curves";
 import { loadTuningTargets, tuningTargetOptions, type TuningTargetOption } from "@/lib/tuning-target-options";
 import TuningTargetPicker, { RecommendedStarts, type TargetRanking } from "./target-picker";
 import "./tuning-baseline.css";
+import "@/components/setup-offer.css";
 
 type StartingTarget = { id: string; name: string; points: Point[]; localOnly?: boolean };
 export type TargetStart = { mode: "target"; measurement: HeadphoneMeasurement | null; target: StartingTarget | null };
 export type TuningBaseline = { mode: "stock" } | TargetStart;
 /** restoreTargetId preselects a target by ID when the picker opens, for a resumed run; it is found once the catalog loads. */
-type Props = { value: TuningBaseline; onChange: (next: TuningBaseline) => void; disabled?: boolean; restoreTargetId?: string };
+type Props = { value: TuningBaseline; onChange: (next: TuningBaseline) => void; disabled?: boolean; restoreTargetId?: string; tool?: SetupTool };
 
-export default function TuningBaselinePicker({ value, onChange, disabled, restoreTargetId }: Props) {
+export default function TuningBaselinePicker({ value, onChange, disabled, restoreTargetId, tool }: Props) {
   return <fieldset className="tuning-baseline" disabled={disabled}>
     <legend>Starting Sound</legend>
     <div className="tuning-baseline-modes">
       <button type="button" aria-pressed={value.mode === "stock"} onClick={() => { if (value.mode !== "stock") onChange({ mode: "stock" }); }}><Headphones size={16} aria-hidden="true"/>No EQ</button>
       <button type="button" aria-pressed={value.mode === "target"} onClick={() => { if (value.mode !== "target") onChange({ mode: "target", measurement: null, target: null }); }}><Target size={16} aria-hidden="true"/>Match a target</button>
     </div>
-    {value.mode === "target" && <TargetSetup value={value} onChange={onChange} disabled={disabled} restoreTargetId={restoreTargetId}/>}
+    {value.mode === "target" && <TargetSetup value={value} onChange={onChange} disabled={disabled} restoreTargetId={restoreTargetId} tool={tool}/>}
   </fieldset>;
 }
 
@@ -39,27 +41,8 @@ async function readCurveFile(file: File, normalize = true) {
 }
 
 type Side = "left" | "right";
-type SideFile = { name: string; points: Point[] };
 type PairFiles = Partial<Record<Side, File>>;
 type MeasurementSource = "search" | "single" | "pair";
-const baseName = (name: string) => name.replace(/\.(txt|csv)$/i, "");
-const SIDE_WORDS: Record<Side, RegExp> = { left: /(^|[^a-z])(l|left|lch)(?=[^a-z]|$)/i, right: /(^|[^a-z])(r|right|rch)(?=[^a-z]|$)/i };
-/** Left or right, when a file name says one and not the other, as in "Model L.csv" or "model_right.txt". */
-export function sideFromName(name: string): Side | undefined {
-  const base = baseName(name), left = SIDE_WORDS.left.test(base), right = SIDE_WORDS.right.test(base);
-  return left === right ? undefined : left ? "left" : "right";
-}
-/** One headphone from a left and a right file: their average is what is fitted, and the two sides make the channel match. */
-export function pairedMeasurement(left: SideFile, right: SideFile, type: "ie" | "oe"): HeadphoneMeasurement {
-  const strip = (name: string) => baseName(name).replace(SIDE_WORDS[sideFromName(name) ?? "left"], "$1").replace(/[\s_\-.()[\]]+$/, "").replace(/^[\s_\-.()[\]]+/, "").trim();
-  const name = (strip(left.name) || strip(right.name) || baseName(left.name)).slice(0, 80);
-  const leftLevelDb = at(left.points, 1000), rightLevelDb = at(right.points, 1000);
-  const leftPoints = left.points.map(([hz, db]): Point => [hz, db - leftLevelDb]);
-  const rightPoints = right.points.map(([hz, db]): Point => [hz, db - rightLevelDb]);
-  return { id: crypto.randomUUID(), name, device: name, type, rig: "Rig unknown", fit: "", notes: "", source: `${left.name}, ${right.name}`.slice(0, 500), origin: "upload",
-    points: averageChannels(leftPoints, rightPoints), leftPoints, rightPoints, leftLevelDb, rightLevelDb, leftFileName: left.name.slice(0, 180), rightFileName: right.name.slice(0, 180),
-    channelMatchMode: "auto", createdAt: Date.now() };
-}
 
 function browserStorage() {
   try { return window.localStorage; } catch { return undefined; }
@@ -79,8 +62,9 @@ function savedMeasurements(): HeadphoneMeasurement[] {
 
 /** Headphones and a target, chosen by search, suggestion or file. A measurement of the listener's own is one file, or a left and a right one.
  * Guided uses it inside its starting sound and fits their average. Quick AutoEQ uses it on its own with pairedUpload: numbered steps, one way of
- * adding a measurement at a time, and both sides kept so the result can carry a channel match. */
-export function TargetSetup({ ranking, value, onChange, disabled, restoreTargetId, pairedUpload = false, onPairPendingChange }: { ranking?: TargetRanking; value: TargetStart; onChange: (next: TargetStart) => void; disabled?: boolean; restoreTargetId?: string; pairedUpload?: boolean; onPairPendingChange?: (pending: boolean) => void }) {
+ * adding a measurement at a time, and both sides kept so the result can carry a channel match. With a tool named, it opens with the headphones
+ * and target chosen last in any EQ tool or Graph Viewer, and tells the others what is chosen here. */
+export function TargetSetup({ ranking, value, onChange, disabled, restoreTargetId, restoreTarget, pairedUpload = false, onPairPendingChange, tool }: { ranking?: TargetRanking; value: TargetStart; onChange: (next: TargetStart) => void; disabled?: boolean; restoreTargetId?: string; /** The target itself, when it is a file the lists here don’t have. */ restoreTarget?: TuningTargetOption; pairedUpload?: boolean; onPairPendingChange?: (pending: boolean) => void; tool?: SetupTool }) {
   const inputId = useId();
   const [rows, setRows] = useState<HeadphoneMeasurement[]>(savedMeasurements);
   const [type, setType] = useState<"ie" | "oe">(value.measurement?.type ?? "ie");
@@ -110,6 +94,9 @@ export function TargetSetup({ ranking, value, onChange, disabled, restoreTargetI
     return true;
   }
   const changeId = useId();
+  /** The target the listener picked here, as opposed to the one the page starts with. */
+  const pickedTarget = useRef("");
+  const [carried, setCarried] = useState("");
   const measureInput = useRef<HTMLInputElement>(null);
   const measureRequest = useRef(0), targetRequest = useRef(0);
   const mounted = useRef(false);
@@ -129,19 +116,37 @@ export function TargetSetup({ ranking, value, onChange, disabled, restoreTargetI
   }, [retry]);
   const latest = useRef({ value, onChange, disabled });
   useEffect(() => { latest.current = { value, onChange, disabled }; }, [value, onChange, disabled]);
-  const options = fileTarget ? [...targets, fileTarget] : targets;
+  const options = [...targets, ...[fileTarget, restoreTarget].filter((row, i, own): row is TuningTargetOption => !!row && !targets.some(item => item.id === row.id) && own.findIndex(item => item?.id === row.id) === i)];
   const selected = options.find(row => row.id === targetId);
   const source = useAutoEqSourceCurves([targetId]);
   useEffect(() => {
     if (!selected || !source.ready || disabled || value.target?.id === selected.id) return;
     const target = source.resolve(selected);
+    if (tool && target.points.length > 1 && pickedTarget.current === target.id) { pickedTarget.current = ""; shareSetup(tool, { target }); }
     if (target.points.length > 1) onChange({ ...value, target: { ...target, localOnly: isSourceAutoEqTarget(target.id) || !!target.privateCopy || target.id.startsWith("tuning-file-") } });
-  }, [value, onChange, selected, source, disabled]);
+  }, [value, onChange, selected, source, disabled, tool]);
+  const takeCarried = useEffectEvent(() => {
+    if (!tool || disabled) return;
+    const last = currentSetup(), next = setupChanges(last, value.measurement, targetId);
+    // Advanced Tuning lists a target file under its own ID.
+    if (last?.target && last.target.id !== targetId && importedTargetId(last.target.points) === targetId) setFileTarget({ ...last.target, id: targetId });
+    setupSeen(tool);
+    if (!next) return;
+    const { headphone, target } = next, row = headphone && (rows.find(item => sameHeadphone(item, headphone)) ?? headphone);
+    if (row) {
+      setRows(current => current.includes(row) ? current : [row, ...current]);
+      setType(row.type); setSource(row.origin !== "upload" ? "search" : row.leftPoints?.length && row.rightPoints?.length ? "pair" : "single");
+    }
+    if (target) { if (target.points.length > 1) setFileTarget(target); setTargetId(target.id); }
+    onChange({ ...value, ...(row ? { measurement: row } : {}), ...(target ? { target: null } : {}) });
+    setCarried(`${setupNames(next)}, chosen in ${next.from}`);
+  });
+  useEffect(() => { queueMicrotask(() => { if (mounted.current) takeCarried(); }); }, []);
 
   function chooseTarget(id: string) {
     if (disabled) return;
-    targetRequest.current++;
-    setFileError(""); setTargetId(id);
+    targetRequest.current++; pickedTarget.current = id;
+    setFileError(""); setTargetId(id); setCarried("");
     if (value.target?.id !== id) onChange({ ...value, target: null });
   }
   function setPairFiles(files: PairFiles) {
@@ -159,7 +164,17 @@ export function TargetSetup({ ranking, value, onChange, disabled, restoreTargetI
     cancelPair();
     if (row) setType(row.type);
     else setSource(null);
+    setCarried(""); if (tool) shareSetup(tool, { headphone: row });
     onChange({ ...value, measurement: row });
+  }
+  /** The listener's own file is whatever type they say. A measurement from the catalog, or one saved with its type, is taken off. */
+  function retype(next: "ie" | "oe") {
+    const own = value.measurement;
+    if (own?.origin !== "upload" || findSavedMeasurement(own.id)) return false;
+    const row = { ...own, type: next };
+    setRows(current => current.map(item => item.id === row.id ? row : item)); onChange({ ...value, measurement: row });
+    if (tool) shareSetup(tool, { headphone: row });
+    return true;
   }
   /** Removes a headphone from this list and, when it was saved in this browser, from the saved copy too.
    * The picker has already asked the listener to confirm. */
@@ -179,6 +194,7 @@ export function TargetSetup({ ranking, value, onChange, disabled, restoreTargetI
       setRows(current => [row, ...current.filter(item => item.id !== row.id)]);
       setType(row.type);
       latest.current.onChange({ ...latest.current.value, measurement: row });
+      setCarried(""); if (tool) shareSetup(tool, { headphone: row });
     } catch (reason) {
       if (!mounted.current || request !== measureRequest.current) return;
       setPairFiles({});
@@ -190,9 +206,7 @@ export function TargetSetup({ ranking, value, onChange, disabled, restoreTargetI
   function importMeasurementFile(file: File) {
     if (!selectSource("single") || (pairedUpload && latest.current.value.measurement)) return;
     void loadMeasurement(async () => {
-      const points = await readCurveFile(file);
-      const name = baseName(file.name);
-      return { id: crypto.randomUUID(), name, device: name, type, rig: "Rig unknown", fit: "", notes: "", source: file.name, origin: "upload", points, createdAt: Date.now() };
+      return singleMeasurement(file.name, await readCurveFile(file), type);
     });
   }
   function loadPair(left: File, right: File) {
@@ -231,6 +245,7 @@ export function TargetSetup({ ranking, value, onChange, disabled, restoreTargetI
       const points = await readCurveFile(file);
       if (!mounted.current || request !== targetRequest.current || latest.current.disabled) return;
       const target = { id: "tuning-file-" + crypto.randomUUID(), name: file.name.replace(/\.(csv|txt)$/i, ""), creator: "Your file", points, privateCopy: true };
+      pickedTarget.current = target.id; setCarried("");
       setFileTarget(target); setTargetId(target.id);
     } catch (reason) {
       if (mounted.current && request === targetRequest.current) setFileError(reason instanceof Error ? reason.message : "Could not read the target.");
@@ -257,11 +272,12 @@ export function TargetSetup({ ranking, value, onChange, disabled, restoreTargetI
     </h3>;
   }
   return <div className="tuning-baseline-fields" inert={disabled}>
+    {carried && <p className="tuning-carried" role="status">Using {carried}.</p>}
     {pairedUpload ? step(1, "Headphone type", !value.measurement && !sides.left && !sides.right && !typeChosen) : <h3>Headphone Measurement</h3>}
     <div className="shootout-content" inert={sourceLocked("search")}>
       <HeadphonePicker tuningSearch
         stepHeading={pairedUpload && step(2, "Add a measurement", needsMeasurement && (typeChosen || !!sides.left || !!sides.right))} rows={rows} selectedId={value.measurement?.id ?? ""} headphoneType={type}
-        onType={next => { setTypeChosen(true); if (next !== type) { setType(next); chooseMeasurement(null); } }}
+        onType={next => { setTypeChosen(true); if (next !== type) { setType(next); if (!retype(next)) chooseMeasurement(null); } }}
         onSelect={id => chooseMeasurement(rows.find(row => row.id === id) ?? null)} onClear={() => chooseMeasurement(null)}
         onImport={async entry => {
           if (!selectSource("search")) return;

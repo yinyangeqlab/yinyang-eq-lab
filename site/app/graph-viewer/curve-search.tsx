@@ -8,7 +8,7 @@ export type SearchGroup = { title: string; rows: { id: string; name: string; det
 export default function CurveSearch({ label, groups, onPick }: { label: string; groups: SearchGroup[]; onPick: (id: string) => void }) {
   const [open, setOpen] = useState(false), [query, setQuery] = useState("");
   const host = useRef<HTMLDivElement>(null), input = useRef<HTMLInputElement>(null), results = useId();
-  // Without a search the lists keep their own order, with the site's targets first.
+  // Without a search the lists keep their own order, with the listener's own first.
   const found = useMemo(() => open ? groups.map(group => ({ ...group, rows: query.trim() ? searchRows(group.rows, query, row => [row.name, row.detail]) : group.rows })).filter(group => group.rows.length > 0) : [], [groups, open, query]);
   const options = () => [...host.current?.querySelectorAll<HTMLElement>("[data-measurement-option]") ?? []];
   function keys(event: KeyboardEvent) {

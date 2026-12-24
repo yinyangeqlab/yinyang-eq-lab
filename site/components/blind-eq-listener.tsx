@@ -9,6 +9,9 @@ import { measureSourceWaveform, type TrackAnalysis } from "@/lib/loudness";
 import { BlindEqPlayer, EQ_COMPARISON_PLAY_EVENT, prepareComparison, type PreparedComparison } from "@/lib/blind-eq-audio";
 import type { EqPreset } from "@/lib/blind-eq";
 import type { ChannelMatch } from "@/lib/channel-balance";
+import { measureFilePeaks } from "@/lib/file-song-peaks";
+import { curatedSongPeaks } from "@/lib/curated-song-peaks";
+import { START_VOLUME } from "@/lib/song-peaks";
 
 export type EqSong = { id: string; title: string; artist: string; url?: string; catalogUrl?: string; file?: File };
 export type ListeningEvidence = { heard: [number, number]; start: number; seconds: number };
@@ -17,7 +20,7 @@ const SECTION_BOUNDS = { minimum: 5, endPadding: 0 }, LONGEST_MATCH_SECONDS = 60
 const matchLength = (part: LoopRange) => Math.min(LONGEST_MATCH_SECONDS, part.end - part.start);
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
-export default function BlindEqListener({ song, presets, match, context, onEvidence, initialVolume = 1, onVolumeChange, sourceCache, sharedMatch, freeListening = false, sideLabels }: { freeListening?: boolean; sideLabels?: [string, string]; sourceCache?: { current: { id: string; buffer: AudioBuffer; start?: number; loop?: LoopRange | null } | null }; sharedMatch?: ChannelMatch; context?: AudioContext; initialVolume?: number; onVolumeChange?: (volume: number) => void; song: EqSong; presets: [EqPreset, EqPreset]; match: boolean; onEvidence: (evidence: ListeningEvidence) => void }) {
+export default function BlindEqListener({ song, presets, match, context, onEvidence, initialVolume = START_VOLUME, onVolumeChange, sourceCache, sharedMatch, freeListening = false, sideLabels }: { freeListening?: boolean; sideLabels?: [string, string]; sourceCache?: { current: { id: string; buffer: AudioBuffer; start?: number; loop?: LoopRange | null } | null }; sharedMatch?: ChannelMatch; context?: AudioContext; initialVolume?: number; onVolumeChange?: (volume: number) => void; song: EqSong; presets: [EqPreset, EqPreset]; match: boolean; onEvidence: (evidence: ListeningEvidence) => void }) {
   const [analysis, setAnalysis] = useState<Pick<TrackAnalysis, "waveform"> | null>(null);
   const player = useRef<BlindEqPlayer | null>(null), source = useRef<AudioBuffer | null>(null), prepared = useRef<PreparedComparison | null>(null);
   const playRequest = useRef(0), generation = useRef(0), controller = useRef<AbortController | null>(null), heardRef = useRef<[number, number]>([0, 0]);
@@ -66,7 +69,8 @@ export default function BlindEqListener({ song, presets, match, context, onEvide
 
   async function renderPassage(decoded: AudioBuffer, at: number, token: number, signal: AbortSignal, length = 15, from = 0) {
     const seconds = Math.min(length, decoded.duration);
-    const value = await prepareComparison(decoded, presets, at, seconds, match, signal, sharedMatch, freeListening);
+    const peaks = freeListening ? curatedSongPeaks(song.url) ?? await measureFilePeaks(decoded) : undefined;
+    const value = await prepareComparison(decoded, presets, at, seconds, match, signal, sharedMatch, freeListening, peaks);
     if (token !== generation.current || signal.aborted) return;
     if (sourceCache?.current?.id === song.id) sourceCache.current.start = at;
     player.current?.restart(); if (from) player.current?.seek(from);
@@ -223,7 +227,7 @@ export default function BlindEqListener({ song, presets, match, context, onEvide
     {duration > 0 && <>
       {(!freeListening || !ready && !busy) && <><label className="eq-passage">Section start · {clock(draftStart)}<input type="range" aria-label="Section start" disabled={busy} min={0} max={Math.max(0, duration - Math.min(15, duration))} step={.1} value={draftStart} onChange={event => setDraftStart(Number(event.target.value))} /></label>
       <button type="button" disabled={busy || (ready && !changed)} onClick={() => void changePassage()}>{ready ? "Use this section" : "Prepare this section"}</button></>}
-      <p className="eq-muted">{freeListening ? `The song plays from start to finish. Hold and drag across the waveform to loop a part. Levels are matched on ${loop ? loop.end - loop.start > LONGEST_MATCH_SECONDS ? "the first minute of the loop" : "the loop" : `${clock(start)} to ${clock(start + matchedSeconds)}`}, so loudness may vary elsewhere.` : <>{!ready ? "Choose another passage and prepare it, or skip this song. " : changed ? "The player still uses the previous passage until you apply this change. " : ""}Both EQs use the same {Math.min(15, duration).toFixed(0)} seconds. {match ? "Rendered stereo RMS levels are matched for this passage; perceived loudness can still differ." : "Preset preamp differences are preserved."} {sharedMatch && "The same channel correction is applied to both. "}Common headroom protects sample peaks. Start at a comfortable volume with other EQ disabled.</>}</p>
+      <p className="eq-muted">{freeListening ? `The song plays from start to finish. Hold and drag across the waveform to loop a part. Levels are matched on ${loop ? loop.end - loop.start > LONGEST_MATCH_SECONDS ? "the first minute of the loop" : "the loop" : `${clock(start)} to ${clock(start + matchedSeconds)}`}, so loudness may vary elsewhere.` : <>{!ready ? "Choose another passage and prepare it, or skip this song. " : changed ? "The player still uses the previous passage until you apply this change. " : ""}Both EQs use the same {Math.min(15, duration).toFixed(0)} seconds. {match ? "Both are matched in loudness (LUFS) on this passage, though they can still sound a little different in level." : "Preset preamp differences are preserved."} {sharedMatch && "The same channel correction is applied to both. "}Common headroom protects sample peaks. Start at a comfortable volume with other EQ disabled.</>}</p>
     </>}
     {needsAdminSignIn && <p><a href="/admin-login" target="_blank" rel="noopener noreferrer">Open admin sign-in in a new tab</a></p>}
     {error && <p className="eq-error" role="alert">{error}</p>}

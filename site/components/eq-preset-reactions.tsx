@@ -9,6 +9,9 @@ import { replaceEqStage, watchAudioInterruptions } from "@/lib/eq-playback";
 import type { PublishedPreset } from "@/lib/eq-rankings";
 import { parseLibraryEq, type LibraryEq } from "@/lib/music-library-eq";
 import { listeningPool } from "@/lib/music-catalog";
+import { curatedSongPeaks } from "@/lib/curated-song-peaks";
+import { loudestGainDb } from "@/lib/play-level";
+import { START_VOLUME } from "@/lib/song-peaks";
 
 type Preview = NonNullable<PublishedPreset["preview"]>;
 type Reaction = "up" | "down";
@@ -94,7 +97,8 @@ function ReactionPreview({ modelId, presetId, name, preview }: { modelId: string
         const output = context.createGain();
         const source = context.createMediaElementSource(element);
         const stage = replaceEqStage(context, source, output, eq.filters);
-        output.gain.value = 0.3 * 10 ** (eq.preamp / 20);
+        // There is no volume control here, so it plays where the others start.
+        output.gain.value = START_VOLUME * 10 ** (loudestGainDb(curatedSongPeaks(previewTrack?.fileUrl), eq.filters, context.sampleRate, eq.preamp) / 20);
         output.connect(context.destination);
         const stopWatching = watchAudioInterruptions(context, () => element, () => setPlaying(false));
         graph.current = { context, dispose() { stopWatching(); stage.dispose(); output.disconnect(); void context.close(); } };

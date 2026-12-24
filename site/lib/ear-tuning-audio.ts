@@ -1,5 +1,7 @@
 import { type PeqFilter } from "./autoeq";
 import { replaceEqStage, safeGain, type EqStage } from "./eq-playback";
+import { loudestGainDb } from "./play-level";
+import type { SongPeaks } from "./song-peaks";
 
 export const EAR_ADJUSTMENT_LIMIT = 8;
 export const EAR_LOW_HZ = 40;
@@ -74,6 +76,8 @@ export class EarTuningAudio {
   private voice: GeneratedVoice | undefined;
   private scan: (EarSweep & { at: number }) | undefined;
   private mediaActive = false;
+  private song: SongPeaks | undefined;
+  private basePreampDb = 0;
   private request = 0;
   private frequency = EAR_LOW_HZ;
   private headroomLevel = 1;
@@ -133,11 +137,13 @@ export class EarTuningAudio {
       this.stage = replaceEqStage(this.context, this.headroom, this.adjustmentInput, base.map(filter => ({ ...filter, hz: Math.min(filter.hz, this.context.sampleRate * .49) })), this.stage);
       this.appliedBase = base;
     }
+    this.basePreampDb = Math.min(0, preamp);
+    if (this.mediaActive) safeGain(this.mediaLevel, this.songGain, now);
     // Reserve the same worst-case boost on both sides of A/B. Finder edits
     // use the spare headroom at the listener's current level before attenuating.
     const boostBudget = adjustments.reduce((sum, filter) => sum + Math.max(0, filter.gain), 0);
     const reserveDb = this.options.useListeningHeadroom ? 0 : boostBudget;
-    const headroomLevel = 10 ** ((Math.min(0, preamp) - reserveDb) / 20);
+    const headroomLevel = 10 ** ((this.basePreampDb - reserveDb) / 20);
     if (headroomLevel !== this.headroomLevel) {
       safeGain(this.headroom, headroomLevel, now);
       this.headroomLevel = headroomLevel;
@@ -161,6 +167,18 @@ export class EarTuningAudio {
     });
     this.focused.gain.setTargetAtTime(focus ? 1 : 0, now, .015);
     this.full.gain.setTargetAtTime(focus ? 0 : 1, now, .015);
+  }
+
+  /** The peaks of the song, so that music plays as loud as it can at the full listening level. The test tones never change. */
+  setSong(song: SongPeaks | undefined) {
+    if (song === this.song) return;
+    this.song = song;
+    if (this.mediaActive) safeGain(this.mediaLevel, this.songGain, this.context.currentTime, true, .4);
+  }
+
+  private get songGain() {
+    if (!this.song) return 1;
+    return 10 ** ((loudestGainDb(this.song, this.appliedBase ?? [], this.context.sampleRate, this.basePreampDb) - this.basePreampDb) / 20) / MAX_LISTENING_GAIN;
   }
 
   setFrequency(hz: number) {
@@ -287,7 +305,7 @@ export class EarTuningAudio {
           return false;
         }
         this.mediaActive = true;
-        this.mediaLevel.gain.setValueAtTime(1, this.context.currentTime);
+        this.mediaLevel.gain.setValueAtTime(this.songGain, this.context.currentTime);
         this.volume(volume());
         return true;
       }

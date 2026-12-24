@@ -1,3 +1,5 @@
+import { forgetHeadphone } from "./shared-setup";
+
 const SAVED_MEASUREMENTS_KEY = "target-lab-measurements";
 
 /** Removes one saved headphone measurement from this browser. Returns false when browser storage cannot be
@@ -8,6 +10,7 @@ export function removeSavedMeasurement(id: string): boolean {
     if (Array.isArray(rows) && rows.some(row => row?.id === id)) {
       window.localStorage.setItem(SAVED_MEASUREMENTS_KEY, JSON.stringify(rows.filter(row => row?.id !== id)));
     }
+    forgetHeadphone(id);
     return true;
   } catch { return false; }
 }

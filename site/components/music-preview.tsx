@@ -2,6 +2,7 @@
 import { useEffect, useState, type RefObject } from "react";
 import { canAnalyzePreview, localPreviewWaveform } from "@/lib/local-preview-waveform";
 import type { TrackAnalysis } from "@/lib/loudness";
+import type { SongPeaks } from "@/lib/song-peaks";
 import { musicDisplayTitle } from "@/lib/music-display";
 import { Cover } from "./music-cover";
 import LoopToggle from "./loop-toggle";
@@ -18,8 +19,9 @@ export function RecordingTitle({ song }: { song: Recording }) {
 }
 
 // Use the existing media element so seeking keeps the current EQ and volume.
-export default function MusicPreview({ song, audio, playing, onSeek }: {
-  song: Recording; audio: RefObject<HTMLAudioElement | null>; playing: boolean; onSeek: (seconds: number) => void;
+// `onPeaks` hears how high the peaks of a listener's own file go. Pass the same function on every render.
+export default function MusicPreview({ song, audio, playing, onSeek, onPeaks }: {
+  song: Recording; audio: RefObject<HTMLAudioElement | null>; playing: boolean; onSeek: (seconds: number) => void; onPeaks?: (peaks: SongPeaks) => void;
 }) {
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -48,12 +50,12 @@ export default function MusicPreview({ song, audio, playing, onSeek }: {
     let active = true;
     const load = typeof key === "string"
       ? import("@/lib/curated-waveforms").then(module => module.curatedWaveform(key))
-      : localPreviewWaveform(key, () => active);
+      : localPreviewWaveform(key, () => active, onPeaks);
     void load.then(data => {
       if (active && data) setPreview({key,data});
     }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
-  }, [song.file, song.url, duration, oversized]);
+  }, [song.file, song.url, duration, oversized, onPeaks]);
   return <div style={{minWidth: 0}}>
     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
       <div style={{ flex: "1 1 220px", minWidth: 0 }}><RecordingTitle song={song}/></div>

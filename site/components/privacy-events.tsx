@@ -1,5 +1,6 @@
 "use client";
 import {navigateFresh} from "@/lib/browser-navigation";
+import { forgetTab } from "@/lib/tab-memory";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { activityEvent, comparisonReporters, isActivityRoute, onComparisonReport, type ActivityEventType } from "@/lib/activity-contract";
@@ -10,11 +11,11 @@ export default function PrivacyEvents() {
   const pathname = usePathname();
   useEffect(() => {
     let handled = false;
-    const refresh = () => { if (!handled) { handled = true; navigateFresh("/my-data?browser-cleared=1"); } };
+    const refresh = () => { if (!handled) { handled = true; forgetTab(); navigateFresh("/my-data?browser-cleared=1"); } };
     const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("yinyang-privacy-erasure") : null;
     if (channel) channel.onmessage = refresh;
     const syncChannel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("yinyang-browser-sync") : null;
-    const synced = () => {if(!handled){handled=true;window.location.replace("/sync?linked=1");}};
+    const synced = () => {if(!handled){handled=true;forgetTab();window.location.replace("/sync?linked=1");}};
     if(syncChannel)syncChannel.onmessage=synced;
     const storage = (event: StorageEvent) => { if(event.key==="yinyang-sync-event" && event.newValue) {synced();return;} if (event.key === "yinyang-erasure-event" && event.newValue) refresh();
       if (event.key === "yinyang-sharing-event" && event.newValue && !handled) { handled=true; window.location.reload(); } };

@@ -15,7 +15,7 @@ const check=(value,message)=>{assert.ok(value,message);checks++;};
  const source=fs.readFileSync('site/app/preference-tuning/editor.tsx','utf8'),ast=ts.createSourceFile('tuning.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);let initializer;
  const visit=node=>{if(ts.isVariableDeclaration(node)&&node.name.getText(ast)==='preparePreviewFit')initializer=node.initializer.getText(ast);ts.forEachChild(node,visit);};visit(ast);assert.ok(initializer);
  const jobs=[],messages=[],current={context:{sampleRate:48000,currentTime:0},output:{gain:{cancelScheduledValues(){},setValueAtTime(){}}},filters:[{}]};
- const state={playbackAllowed:{current:true},playbackIntent:{current:0},stagePreamp:(_filters,preamp)=>preamp,fitter:{method:"standard",bands:10},AbortController,Error,JSON,useCallback:fn=>fn,measurement:{points:[[20,0],[20000,0]]},normalized:[[20,0],[20000,0]],filters:[],soundMode:"target",savedEq:undefined,eqOn:true,setPreparingEq(){},graph:{current},media:{current:{pause(){}}},previewGain:()=>1,replaceEqStage:()=>({}),safeGain(){},setFit(){},setMessage:value=>messages.push(value),fitAutoEqAsync(_request,signal){const job=deferred();jobs.push(job);signal.addEventListener('abort',()=>job.reject(new DOMException('EQ request cancelled.','AbortError')),{once:true});return job.promise;}};
+ const state={playbackAllowed:{current:true},playbackIntent:{current:0},stagePreamp:(_filters,preamp)=>preamp,fitter:{method:"standard",bands:10},AbortController,Error,JSON,useCallback:fn=>fn,measurement:{points:[[20,0],[20000,0]]},normalized:[[20,0],[20000,0]],filters:[],soundMode:"target",savedEq:undefined,eqOn:true,setPreparingEq(){},graph:{current},media:{current:{pause(){}}},previewGain:()=>1,applyOutput(){},setOutput:(graph,db)=>graph.output.gain.setValueAtTime(10**(db/20),0),replaceEqStage:()=>({}),safeGain(){},setFit(){},setMessage:value=>messages.push(value),fitAutoEqAsync(_request,signal){const job=deferred();jobs.push(job);signal.addEventListener('abort',()=>job.reject(new DOMException('EQ request cancelled.','AbortError')),{once:true});return job.promise;}};
  const key=ast.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='previewFitKey');
  assert.ok(key);
  const prepare=vm.runInNewContext(ts.transpileModule(key.getText(ast)+';('+initializer+')',{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,state);
@@ -48,6 +48,7 @@ function mount(path,{globals={},imports={},audio,props={},queueFunctional=false}
   if(id==='@base-ui/react/combobox'||id==='@base-ui/react/menu')return { [id.endsWith('/menu') ? 'Menu' : 'Combobox']:new Proxy({},{get:(_,part)=>`${id}/${part}`}) };
   // Worker execution has its own real-engine suite; these tests defer transports.
   if(id==='@/lib/autoeq-client'||id==='./autoeq-client')return{fitAutoEqAsync:async()=>[]};
+  if(id==='@/lib/file-song-peaks'||id==='./file-song-peaks')return{measureFilePeaks:async()=>undefined};
   if(id==='@/components/embed-common')return load('site/components/embed-common.ts');
   if(id==='@/components/playback-transport')return load('site/components/playback-transport.tsx');
   if(id==='@/components/admin-table')return load('site/components/admin-table.tsx');
@@ -249,6 +250,15 @@ function tuning({blocked=false,queueFunctional=false}={}){
  finder.configure({...setup,adjustments:[]});
  check(gate.gain.value===0,'An edit after stopping cannot reopen the listening gate');
  finder.close();
+ const heard=new EarTuningAudio(Object.assign(new EventTarget(),{pause(){},play:async()=>{}}),()=>{},{useListeningHeadroom:true});
+ heard.context.resume=async()=>{};heard.configure({...setup,adjustments:[]});
+ const [listening,music,reference]=heard.context.gains,quiet={peak:.25,below:Array(9).fill(.25),range:Array(10).fill(.25)};
+ heard.setSong(quiet);check(music.gain.value===0,'A measured song changes nothing while test tones play');
+ check(await heard.play('music',()=>1),'The Finder plays a song');
+ const songLevel=()=>20*Math.log10(.25*listening.gain.value*music.gain.value*reference.gain.value);
+ check(Math.abs(songLevel()+1.5)<.1,'At the full listening level a song plays as loud as it can');
+ heard.setSong(undefined);check(Math.abs(music.gain.value-1)<1e-12,'A song that is not measured keeps the earlier level');
+ heard.close();
  const practice=new EarTuningAudio(media,()=>{});
  practice.volume(.1);
  practice.configure(setup);

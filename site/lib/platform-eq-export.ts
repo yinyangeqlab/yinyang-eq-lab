@@ -6,9 +6,10 @@ import {
   CHANNEL_MATCH_MAX_RMS_TRADEOFF_DB, CHANNEL_MATCH_MIN_BOOST_SAVING_DB, CHANNEL_MATCH_MIN_IMPROVEMENT,
   rankAutomaticChannelMatches, type ChannelMatchRankings,
 } from "./channel-match-ranking";
-import { peqCoefficients, response, type PeqFilter } from "./autoeq";
+import { peqCoefficients, type PeqFilter } from "./autoeq";
+import { eqLoudness, type EarLoudness } from "./eq-loudness";
 import type { ChannelMatchPreset } from "./peq-preset";
-import { fitSampleRate, sampleRateNote, sampleRateSuffix } from "./fitter-settings";
+import { fitSampleRate, isLouderFit, sampleRateNote, sampleRateSuffix } from "./fitter-settings";
 import { exportEasyEffects, exportPeq, weightAt, type FinalizedVariant } from "./preference-finalize";
 
 export const EXPORT_CONTENTS = {
@@ -350,13 +351,8 @@ export function buildPlatformEq(selection: ExportSelection, basename: string) {
   const allocation = allocatePlatformEq(selection);
   const { main, attenuationDb, recoveredDb, headroomDb, outputMakeupDb } = allocation;
   let { ears } = allocation;
-  const gainAt1kHz = ([0, 1] as const).map(index => {
-    const ear = ears?.[index];
-    return [...(main?.filters ?? []), ...(ear?.filters ?? [])].reduce(
-      (db, filter) => db + response(1000, filter, rate),
-      (main?.preampDb ?? 0) + (ear?.preampDb ?? 0) + outputMakeupDb,
-    );
-  });
+  const heard = ([0, 1] as const).map(index => eqLoudness([main, ears?.[index], { preampDb: outputMakeupDb, filters: [] }].filter(stage => !!stage), rate));
+  const loudness: EarLoudness = [heard[0], heard[1]];
   const scope = contents === "main" ? "" : contents === "match" ? "-channel-match" : "-paired";
   const file = (suffix: string, text: string, mime: EqExportFile["mime"] = "text/plain", label?: string): EqExportFile =>
     ({ filename: basename + sampleRateSuffix(rate) + scope + suffix, text, mime, label });
@@ -408,7 +404,7 @@ export function buildPlatformEq(selection: ExportSelection, basename: string) {
     }
   }
   return {
-    files, attenuationDb, recoveredDb, mainPreampDb: main?.preampDb, gainAt1kHz,
+    files, attenuationDb, recoveredDb, mainPreampDb: main?.preampDb, loudness,
     headroomDb,
   };
 }
@@ -665,7 +661,7 @@ function rankPlusPairs(fits: readonly FinalizedVariant[], match: ChannelMatch, t
 }
 
 /** Both Qudelix files share a single allocation, including room for channel correction on the 5K Plus. */
-export function buildQuickQudelixExport({ preferred, ranked, match, target, manual, limits, model, basename }: {
+export function buildQuickQudelixExport({ preferred, ranked: generated, match, target, manual, limits, model, basename }: {
   preferred: FinalizedVariant;
   target?: Point[];
   manual?: boolean;
@@ -674,10 +670,12 @@ export function buildQuickQudelixExport({ preferred, ranked, match, target, manu
   limits: { mainBands: number; channelBands: number };
   model: QudelixModel;
   basename: string;
-}): { fit?: FinalizedVariant; mainFile?: EqExportFile; matchFile?: EqExportFile; score?: PairScore; matchRms?: QuickMatchRms; balancePreferred?: boolean; capGainRecoveredDb?: number; issue?: string; matchIssue?: string } {
+}): { fit?: FinalizedVariant; mainFile?: EqExportFile; matchFile?: EqExportFile; mainPreampDb?: number; loudness?: EarLoudness; score?: PairScore; matchRms?: QuickMatchRms; balancePreferred?: boolean; capGainRecoveredDb?: number; issue?: string; matchIssue?: string } {
   let preset: ChannelMatchPreset | undefined;
   let matchIssue: string | undefined;
   const rate = fitSampleRate(preferred);
+  // A smaller fit stands in when the chosen one has too many filters. It stays louder, or stays close.
+  const ranked = generated.filter(fit => isLouderFit(fit) === isLouderFit(preferred));
   const canRankPair = model === "5k-plus" && match && match.channelMatchMode !== "custom" && !!target?.length;
   if (match && !limits.channelBands) matchIssue = "Set the Channel Match limit above zero in Advanced Tuning to export it.";
   if (match && limits.channelBands && !canRankPair && match.channelMatchMode === "custom") {
@@ -697,7 +695,7 @@ export function buildQuickQudelixExport({ preferred, ranked, match, target, manu
   if (canRankPair && limits.channelBands) {
     try {
       const scores = rankPlusPairs(manual ? [preferred] : ranked, match, target, limits.mainBands, limits.channelBands);
-      let bestTarget: { fit: FinalizedVariant; mainFile: EqExportFile; matchFile: EqExportFile; score: PairScore; matchRms: QuickMatchRms; capGainRecoveredDb?: number } | undefined;
+      let bestTarget: { fit: FinalizedVariant; mainFile: EqExportFile; matchFile: EqExportFile; mainPreampDb?: number; loudness: EarLoudness; score: PairScore; matchRms: QuickMatchRms; capGainRecoveredDb?: number } | undefined;
       let bestTargetScore: PairScore | undefined;
       for (const { score, stack } of scores) {
         if (bestTargetScore) {
@@ -708,8 +706,8 @@ export function buildQuickQudelixExport({ preferred, ranked, match, target, manu
         const { fit } = score;
         try {
           const { preset, score: stackedScore, matchRms, capGainRecoveredDb } = stack();
-          const { files: [mainFile, matchFile] } = buildPlatformEq({ ...selection, contents: "both", fit, match: preset }, `${basename}-${fit.bands}band-${fit.method}`);
-          const result = { fit, mainFile, matchFile, score: stackedScore, matchRms, capGainRecoveredDb };
+          const { files: [mainFile, matchFile], mainPreampDb, loudness } = buildPlatformEq({ ...selection, contents: "both", fit, match: preset }, `${basename}-${fit.bands}band-${fit.method}`);
+          const result = { fit, mainFile, matchFile, mainPreampDb, loudness, score: stackedScore, matchRms, capGainRecoveredDb };
           if (bestTarget) return { ...result, balancePreferred: true };
           bestTarget = result;
           bestTargetScore = score;
@@ -733,9 +731,9 @@ export function buildQuickQudelixExport({ preferred, ranked, match, target, manu
         const stacked = { ...selection, contents: "both" as const, fit };
         try {
           const { candidate, capGainRecoveredDb } = selectStackedChannelMatch(rankings, stacked);
-          const { files: [mainFile, matchFile] } = buildPlatformEq({ ...stacked, match: candidate.preset }, `${basename}-${fit.bands}band-${fit.method}`);
+          const { files: [mainFile, matchFile], mainPreampDb, loudness } = buildPlatformEq({ ...stacked, match: candidate.preset }, `${basename}-${fit.bands}band-${fit.method}`);
           const matchRms = { recommended: candidate.rms, wideband: measureMatch(candidate.preset).mismatch };
-          return { fit, mainFile, matchFile, capGainRecoveredDb, matchRms };
+          return { fit, mainFile, matchFile, mainPreampDb, loudness, capGainRecoveredDb, matchRms };
         } catch (reason) {
           matchIssue ??= reason instanceof Error ? reason.message : "Could not prepare Channel Match.";
         }
@@ -747,8 +745,8 @@ export function buildQuickQudelixExport({ preferred, ranked, match, target, manu
   const fit = [preferred, ...ranked].find(candidate => !platformEqIssue({ ...selection, fit: candidate }));
   if (!fit) return { matchIssue, issue: platformEqIssue({ ...selection, fit: preferred }) ?? "No compatible Qudelix fit is available." };
   try {
-    const { files: [mainFile, matchFile] } = buildPlatformEq({ ...selection, fit }, `${basename}-${fit.bands}band-${fit.method}`);
-    return { fit, mainFile, matchFile, matchIssue };
+    const { files: [mainFile, matchFile], mainPreampDb, loudness } = buildPlatformEq({ ...selection, fit }, `${basename}-${fit.bands}band-${fit.method}`);
+    return { fit, mainFile, matchFile, mainPreampDb, loudness, matchIssue };
   } catch (reason) {
     return { matchIssue, issue: reason instanceof Error ? reason.message : "Could not prepare the Qudelix files." };
   }

@@ -51,7 +51,7 @@ const tours: Partial<Record<string, readonly HelpStep[]>> = {
   ],
   normalization: [
     { text: "Loudness is on the start screen. During a run, its current level is under Settings.", target: trackLoudness, ifMissing: "#listen-settings", prerequisite: duringRun },
-    { text: "Choose −14, −16, or −18 LUFS. Choose Off to keep the track’s original playback level before EQ.", target: trackLoudness, ifMissing: changeSetup, prerequisite: duringRun },
+    { text: "Loudest plays every song as loud as it can without clipping. Choose −14, −16 or −18 LUFS for a fixed level, or Off to keep the track’s original level before EQ.", target: trackLoudness, ifMissing: changeSetup, prerequisite: duringRun },
   ],
   "personal-channels": [
     { text: "Left/right matching is on the start screen. During a run, its current choice is under Settings.", target: "select[aria-label='Personal channel matching']", ifMissing: "#listen-settings", prerequisite: duringRun },

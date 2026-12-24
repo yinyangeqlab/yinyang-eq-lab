@@ -2,6 +2,7 @@
 /* eslint-disable react-hooks/immutability -- The view clears a ref the session hook owns, exactly as the old page does. */
 // Blind and Open on the Listen screen. All behaviour comes from useBlindOpenSession, the same hook the old
 // /shootout page uses; this file only draws it.
+import { LOUDNESS_TARGETS, loudnessTargetHint, loudnessTargetText } from "@/lib/personal-playback";
 import { useEffect, useRef, useState } from "react";
 import { Headphones, Shuffle } from "lucide-react";
 import AutoEqCurveStatus from "@/components/autoeq-curve-status";
@@ -69,10 +70,10 @@ export default function BlindOpenListen() {
   }
 
   const settings = !allowed || starting ? null : <>
-    <Row label="Loudness" hint={open ? loudnessTarget === "off" ? "Songs may differ a lot in level" : "Every song plays at this level" : levelMatchPassage ? "Fixed. Each side is matched after EQ" : "Fixed, so every blind vote compares fairly"}>
+    <Row label="Loudness" hint={open ? loudnessTargetHint(loudnessTarget) : levelMatchPassage ? "Fixed. Each side is matched after EQ" : "Fixed. A and B are equally loud on each song"}>
       {open ? <Select aria-label="Track loudness target" value={loudnessTarget} onChange={event => setLoudnessTarget(event.target.value as typeof loudnessTarget)}>
-        <option value="-14">−14 LUFS</option><option value="-16">−16 LUFS</option><option value="-18">−18 LUFS</option><option value="off">Off</option>
-      </Select> : <span>−16 LUFS</span>}
+        {LOUDNESS_TARGETS.map(target => <option key={target} value={target}>{loudnessTargetText(target)}</option>)}
+      </Select> : <span>{loudnessTargetText("max")}</span>}
     </Row>
     {open && selectedMeasurement && <Row label="Channel Balance" hint="Evens out your headphone’s two sides">
       <Select aria-label="Open comparison channel balance" value={selectedMeasurement.channelMatchMode === "custom" ? "custom" : "auto"} onChange={event => updateMeasurement({ ...selectedMeasurement, channelMatchMode: event.target.value as "auto" | "custom" })}>
@@ -139,7 +140,7 @@ export default function BlindOpenListen() {
           musicSource={open ? undefined : close => <Row label="Music From" hint="Starts a new test">
             <Segmented label="Music for blind tests" value={visibleMode === "bring" ? "bring" : "blind"} options={[{ value: "blind", label: "Library" }, { value: "bring", label: "My Music" }]} onChange={mode => { if (mode === visibleMode) return; close(); changeTestMode(mode); }}/>
           </Row>}
-          levelMatchPassage={levelMatchPassage} freeListening={!passageRequired} pair={sourceCurves.ready ? pair : null} testMode={testMode} loudnessTarget={open ? loudnessTarget : "-16"} targets={playbackTargets} suggestions={suggestions} measurement={selectedMeasurement} consent={researchSharing}
+          levelMatchPassage={levelMatchPassage} freeListening={!passageRequired} pair={sourceCurves.ready ? pair : null} testMode={testMode} loudnessTarget={open ? loudnessTarget : "max"} targets={playbackTargets} suggestions={suggestions} measurement={selectedMeasurement} consent={researchSharing}
           onDataSettings={() => setReviewVoteData(true)} onPassagePlay={() => void listenToPassage()} comparisonComplete={revealed} onSideChange={setListenSide} onHeard={handleHeard} onPlaybackChange={onMusicPlayback} onSourceReadyChange={setMusicSourceReady} onListenShortcut={onComparisonShortcut}
           ballot={<Ballot locked={voteLocked && !revealed} reason={voteHold ?? (passageQualified ? undefined : "Listen to both first")} disabled={busy || revealed} selected={revealed && selectedChoice !== null ? choices[selectedChoice] : null}
           onVote={choice => void vote(choices.indexOf(choice))}

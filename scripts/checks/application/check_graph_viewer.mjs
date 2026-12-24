@@ -5,7 +5,7 @@ registerHooks({ resolve(specifier, context, next) { return next(specifier.starts
 const g = await import('../../../site/lib/graph-view.ts');
 const { parseCurve } = await import('../../../site/lib/curves.ts');
 const c = await import('../../../site/lib/graph-color.ts');
-const { readGraphFile, graphFileName } = await import('../../../site/lib/graph-files.ts');
+const { fileSide, graphFileName, namesTarget, pairSides, readGraphFile } = await import('../../../site/lib/graph-files.ts');
 
 const grid = Array.from({ length: 300 }, (_, i) => 20 * 1000 ** (i / 299));
 const curve = level => grid.map((hz, i) => [hz, level(hz, i)]);
@@ -123,13 +123,16 @@ const head = (name, extra = {}) => ({ kind: 'headphone', name, points: curves.sm
 const bass = l.presetEq(parseEqPresetText('Preamp: -6 dB\nFilter 1: ON PK Fc 100 Hz Gain 6 dB Q 1', 'Bass'), 'eq:bass');
 const sides = l.presetEq(parseEqPresetText('Channel: L\nFilter 1: ON PK Fc 3000 Hz Gain 8 dB Q 2\nChannel: R\nFilter 2: ON PK Fc 3000 Hz Gain 2 dB Q 2', 'Sides'), 'eq:sides');
 let list = l.addCurves([], [goal('T1'), head('H1'), goal('T2'), head('H2'), head('H1')]);
-const order = (rows, kinds = ['target', 'headphone', 'eq']) => l.stacked(rows, kinds).map(row => row.name).join(' ');
-assert.equal(order(list), 'T1 T2 H1 H2 H1'); assert.equal(order(list, ['headphone', 'target', 'eq']), 'H1 H2 H1 T1 T2', 'a column can be put in front');
+const order = (rows, front = 'target') => l.stacked(rows, front).map(row => row.name).join(' ');
+assert.equal(order(list), 'T1 T2 H1 H2 H1'); assert.equal(order(list, 'headphone'), 'H1 H2 H1 T1 T2', 'either column can be in front');
 const [h1, h2, h3] = list.filter(row => row.kind === 'headphone');
 assert.equal(order(l.moveCurve(list, h2.id, 0)), 'T1 T2 H2 H1 H1'); assert.equal(order(l.moveCurve(list, h1.id, 99)), 'T1 T2 H2 H1 H1'); assert.equal(order(l.moveCurve(list, h1.id, 1)), 'T1 T2 H2 H1 H1');
 for (const id of [h1.id, h2.id, h3.id]) for (let to = -1; to < 5; to++) { const moved = l.moveCurve(list, id, to); assert.equal(moved.length, 5); assert.equal(moved.filter(row => row.kind === 'headphone').findIndex(row => row.id === id), Math.min(2, Math.max(0, to))); }
 assert.equal(l.curveNames(list).get(h3.id), 'H1 (2)'); assert.equal(l.curveNames(l.moveCurve(list, h3.id, 0)).get(h3.id), 'H1 (2)', 'reordering does not rename a curve');
+assert.equal(order(l.moveCurve(list, h2.id, 0), 'headphone'), 'H2 H1 H1 T1 T2', 'moving a curve changes its own column and never which column is in front');
 assert.equal(new Set(list.map(row => row.color)).size, 5);
+assert.ok(list.every(row => row.visibility === 'full'), 'a new curve is fully shown');
+assert.deepEqual(['full', 'faded', 'hidden'].map(now => l.NEXT_VISIBILITY[now].to), ['faded', 'hidden', 'full'], 'the eye goes from shown to faded to hidden and back');
 assert.equal(l.eqHeadphone(list).id, h3.id, 'an EQ goes on the headphone added last'); assert.equal(l.eqHeadphone(l.moveCurve(list, h3.id, 0)).id, h3.id); assert.equal(l.eqHeadphone(list, h1.id).id, h1.id);
 list = l.addCurves(list, [], [bass], h1.id);
 const withBass = list.find(row => row.id === h1.id);
@@ -142,32 +145,72 @@ const fewer = l.removeEq(twice, bass.id); assert.deepEqual([fewer.eqs.length, fe
 const none = l.removeEq(fewer, sides.id); assert.deepEqual([none.eqs.length, none.eqId, none.eqOn], [0, undefined, false]); assert.equal(l.drawnPoints(none), none.points);
 const [stereo] = l.addCurves([], [head('Pair', { channels: { average: curves.flat, left: curves.flat, right: curves.flat } })], [sides]);
 for (const [channel, db] of [['left', 8], ['right', 2], ['average', 5]]) near(g.levelAt(l.drawnPoints({ ...stereo, channel }), 3000), db, `the ${channel} side gets its own EQ`, .01);
+assert.deepEqual([stereo.channel, l.shownSides(stereo), l.shownSides({ ...stereo, channel: 'both' }), l.mainSide({ ...stereo, channel: 'both' })], ['average', ['average'], ['left', 'right'], 'average']);
+assert.deepEqual([l.hasSides(h1), l.shownChannel({ ...h1, channel: 'left' })], [false, 'average'], 'a single measurement has no sides to choose');
+assert.ok(l.hasSides(twice.eqs.length && l.attachEq([h1], h1.id, sides)[0]), 'an EQ that treats the ears differently gives it two');
+// Left and right keep their real difference in level, and meet the other curves half way between them.
+const uneven = l.sideCurves(curves.small, curves.small, 3, 1), shown = ['left', 'right'].map(side => uneven[side]), together = shown.reduce((sum, points) => sum + g.alignmentLevel(points, at1k), 0) / 2;
+const [leftLine, rightLine] = shown.map(points => g.placeCurve(points, at1k, 0, undefined, 75, together).points);
+near(g.levelAt(leftLine, 1000), 76, 'left'); near(g.levelAt(rightLine, 1000), 74, 'right'); near(g.levelAt(uneven.average, 1000), g.levelAt(curves.small, 1000), 'their average');
+assert.deepEqual(l.sideCurves(curves.flat, curves.partial).average.map(([hz]) => hz), curves.partial.map(([hz]) => hz), 'sides are averaged only where both were measured');
 let alone = l.addCurves([], [goal('T')], [bass, sides]);
-assert.equal(order(alone), 'T Bass Sides (Left) Sides (Right)', 'without a headphone an EQ is drawn on its own');
+assert.equal(order(alone), 'T Bass Sides', 'without a headphone an EQ is drawn on its own'); assert.equal(order(alone, 'headphone'), 'Bass Sides T', 'in the headphone column');
+assert.deepEqual(l.shownSides(alone.at(-1)), ['left', 'right'], 'with both of its sides');
 alone = l.addCurves(alone, [head('H')]);
 assert.equal(order(alone), 'T H'); assert.deepEqual(alone.find(row => row.kind === 'headphone').eqs.map(eq => eq.name), ['Bass', 'Sides'], 'and moves to the first headphone');
 assert.equal(l.addCurves([], [], [bass]).length + l.addCurves(l.addCurves([], [], [bass]), [], [bass]).length, 2);
 assert.equal(l.addCurves([], Array.from({ length: 30 }, (_, i) => goal(`T${i}`))).length, l.MAX_CURVES); assert.equal(l.addCurves(l.addCurves([], [goal('A', { source: 'a' })]), [goal('A', { source: 'a' })]).length, 1);
 assert.equal(l.addCurves([], [goal('bad', { points: [[20, 1]] })]).length, 0);
+// Levels: the preamp, the loudness change and what a saved Channel Match adds, for each ear.
+const { savedEqLoudness } = await import('../../../site/lib/eq-loudness.ts');
+const { savedEqToBlindPreset } = await import('../../../site/lib/blind-eq.ts');
+const mine = { id: 'm', name: 'Mine', source: 'Upload', preamp: -5, filters: [{ type: 'PK', hz: 100, gain: 5, q: 1 }], channelMatch: { leftPoints: [[20, 0], [20000, 0]], rightPoints: [[20, 0], [20000, 0]], leftLevelDb: 0, rightLevelDb: -4 } };
+const kept = l.savedEq(savedEqToBlindPreset(mine), mine, 'eq:m'), own = savedEqLoudness(mine);
+assert.deepEqual([kept.preamp, kept.loudness, kept.mainLoudness], [[-5, -5], own.ears, own.main]);
+near(g.levelAt(kept.points.right, 1000) - g.levelAt(kept.points.left, 1000), 4, 'the saved Channel Match is drawn', .01);
+assert.deepEqual([bass.preamp, bass.mainLoudness], [[-6, -6], undefined]); assert.ok(sides.loudness[0] > sides.loudness[1]);
+
+// Files opened together: left and right of one headphone become one row. Anything unclear stays apart.
+const named = names => pairSides(names.map(name => ({ name }))).map(row => 'file' in row ? row.file.name : `${row.name}=${row.left.name}+${row.right.name}`);
+assert.deepEqual(named(['HD 600 R', 'HD 600 L', 'Other']), ['HD 600=HD 600 L+HD 600 R', 'Other']);
+assert.deepEqual(named(['ie200_left', 'IE200_Right']), ['ie200=ie200_left+IE200_Right']); assert.deepEqual(named(['ATH-R70x (L)', 'ATH-R70x (R)']), ['ATH-R70x=ATH-R70x (L)+ATH-R70x (R)']);
+for (const apart of [['HD 600 L', 'HD 650 R'], ['A L', 'A L'], ['A L', 'A R', 'A R'], ['L', 'R'], ['Lcd-2', 'Red'], ['ATH-R70x', 'ATH-L70x']]) assert.deepEqual(named(apart), apart);
+assert.equal(fileSide('Bright right-ear seal.v2')?.side, 'right');
+const earFile = (name, by) => readGraphFile(name, bytes(curves.small.map(([hz, db]) => `${hz.toFixed(2)},${db + 90 + by}`).join('\n'))).points, ears = l.sideCurves(earFile('A L.csv', 1.5), earFile('A R.csv', 0));
+near(g.levelAt(ears.left, 1000) - g.levelAt(ears.right, 1000), 1.5, 'files keep the difference in level between left and right', .01);
+assert.deepEqual(['Harman_Target-Curve_yinyangeq', 'my target', 'TARGET 2', 'Retargeted IEM', 'targets'].map(namesTarget), [true, true, true, false, false]);
+const { targetCurveFile } = await import('../../../site/lib/target-curve-file.ts');
+for (const format of ['txt', 'csv']) { const file = targetCurveFile({ id: 't', name: 'Köln “2”', points: curves.small }, format), again = readGraphFile(file.filename, bytes(file.text)); assert.ok(namesTarget(again.name), 'a downloaded target opens as a target'); for (const hz of [30, 300, 8000]) near(g.levelAt(again.points, hz) - g.levelAt(again.points, 1000), g.levelAt(curves.small, hz) - g.levelAt(curves.small, 1000), 'with the same shape', .01); }
+assert.equal(readGraphFile('flat.txt', bytes(targetCurveFile({ id: 'flat', name: 'Flat', points: [[20, 0], [20000, 0]] }, 'txt').text)).points.length, 12);
 
 // 11. Fit EQ: gives what Quick AutoEQ gives, never corrects where nothing was measured, and its file opens again.
 const f = await import('../../../site/lib/graph-fit.ts');
 const { createFitRunner } = await import('../../../site/lib/autoeq-runner.ts');
-const runner = createFitRunner(() => { throw Error('not used'); }, { headroomMode: true });
+const { fitLouderEq } = await import('../../../site/lib/louder-fit.ts');
+const runner = createFitRunner(() => { throw Error('not used'); }, { website: true, louder: fitLouderEq });
 const run = async request => (await runner(request)).results;
 const bump = (hz, at, db, width) => db * Math.exp(-((Math.log2(hz / at) / width) ** 2));
 const phone = curve(hz => 90 + bump(hz, 60, 5, 1.5) - bump(hz, 5000, 7, .5) + bump(hz, 8500, 6, .3)), aim = curve(hz => bump(hz, 40, 4, 1.2) + bump(hz, 3000, 9, 1));
-const names = { headphones: 'Ünit & “X” / 2', goal: 'Target (rev. 2)' };
+const names = { headphones: 'Ünit & “X” / 2', goal: 'Target (rev. 2)', target: true };
 for (const bands of [5, 20]) {
   const fit = await f.fitGraphEq({ headphone: phone, goal: aim, bands, names, run }), [same] = await run({ raw: phone, targets: [aim], kind: 'export', method: 'joint', bands, sampleRate: 48000 });
   assert.equal(fit.filters.length, bands); assert.ok(fit.after < fit.before / 2 && fit.after < (bands === 5 ? 2 : .6), `${bands} bands: ${fit.before} to ${fit.after}`);
   fit.filters.forEach((filter, i) => { near(filter.hz, same.filters[i].hz, 'the same filters as Quick AutoEQ', .5); near(filter.gain, same.filters[i].gain, 'and gains', .05); });
   assert.deepEqual([fit.covers, fit.limit], [null, null]);
   const file = f.graphFitFile(fit), again = readGraphFile(file.filename, bytes(file.text));
-  assert.equal(file.filename, `Unit-X-2-to-Target-rev-2-${bands}-band-eq.txt`); assert.equal(again.kind, 'eq'); assert.equal(again.preset.channels[0].filters.length, bands); assert.ok(again.preset.channels[0].preampDb <= 0);
+  assert.equal(file.filename, `Ünit-X-2_Target-rev-2_${bands}-band_Parametric-EQ_yinyangeq.txt`); assert.match(file.text, /^# Created on yinyangeq\.com with Graph Viewer\n/); assert.equal(again.kind, 'eq');
+  const levels = f.graphFitLevels(fit), opened = l.presetEq(again.preset, 'x'); near(levels.preamp[0], opened.preamp[0], 'the preamp shown is the one in the file', 1e-6); near(levels.loudness[0], opened.loudness[0], 'and so is the loudness', .02);
+  const side = f.graphFitFile({ ...fit, side: 'Left', target: false }); assert.match(side.filename, /_to-Target-rev-2_Left-side_/); assert.match(side.text, /# Fitted to the left side only\./); assert.doesNotMatch(side.text, /^# Target:/m); assert.equal(again.preset.channels[0].filters.length, bands); assert.ok(again.preset.channels[0].preampDb <= 0);
   const reopened = l.presetEq(again.preset, 'x').points.average, drawn = l.fitEq(fit, 'y').points.average;
   for (const hz of [25, 100, 1000, 4000, 12000]) near(g.levelAt(reopened, hz), g.levelAt(drawn, hz), `the file is the EQ drawn at ${hz} Hz`, .02);
 }
+// Louder goes on the same headphone beside the closest match, so its name, file and numbers must tell them apart.
+const [closest, loudest] = await Promise.all([false, true].map(louder => f.fitGraphEq({ headphone: phone, goal: aim, bands: 10, louder, names, run })));
+assert.equal(closest.louderBy, undefined); assert.ok(loudest.louderBy >= .5 && loudest.after < loudest.before);
+near(loudest.louderBy, f.graphFitLevels(loudest).loudness[0] - f.graphFitLevels(closest).loudness[0], 'the gain is the difference between the two files', 1e-9);
+assert.deepEqual([closest, loudest].map(fit => l.fitEq(fit, 'x').name), ['Target (rev. 2), 10 bands', 'Target (rev. 2), 10 bands, louder']);
+assert.match(f.graphFitFile(loudest).filename, /_10-band-Louder_/);
+assert.equal((await f.fitGraphEq({ headphone: aim, goal: aim, bands: 5, louder: true, names, run })).louderBy, 0, 'nothing to win back');
 const part = f.fitCurves(phone.filter(([hz]) => hz > 200 && hz < 8000), aim);
 assert.ok(part.covers[0] > 200 && part.covers[1] < 8000 && [part.raw, part.target].every(points => points[0][0] === part.covers[0] && points.at(-1)[0] === part.covers[1]), 'both curves end where the shorter one does');
 assert.ok(f.fitCurves(curves.loud, aim).raw.every(([, db]) => db === 0), 'the recorded level does not matter');
@@ -175,5 +218,118 @@ assert.throws(() => f.fitCurves(curves.wild, aim), /too extreme/); assert.throws
 const dense = Array.from({ length: 30_000 }, (_, i) => [20 * 1000 ** (i / 29_999), Math.sin(i / 3000)]);
 assert.ok(f.fitCurves(dense, aim).raw.length <= 20_000, 'very long files are thinned for the fitter');
 
+{
+// Averages: the mean shape in dB, whatever level each curve was recorded at, over the range they all cover.
+const one = curve(hz => 90 + bump(hz, 100, 6, 1)), two = curve(hz => 40 - bump(hz, 100, 2, 1) + bump(hz, 5000, 4, .5)), mean = g.averageCurves([one, two], at1k);
+for (const hz of [20, 100, 1000, 5000, 20000]) near(g.levelAt(mean, hz) - g.levelAt(mean, 1000), (g.levelAt(one, hz) - g.levelAt(one, 1000) + g.levelAt(two, hz) - g.levelAt(two, 1000)) / 2, `the average at ${hz} Hz`);
+near(g.levelAt(mean, 1000), 75, 'it meets the others where they are aligned');
+const louder = g.averageCurves([one.map(([hz, db]) => [hz, db + 30]), two], at1k); mean.forEach(([, db], i) => near(louder[i][1], db, 'a louder recording does not count for more'));
+const cut = g.averageCurves([one, curves.partial], at1k); assert.deepEqual([cut[0][0], cut.at(-1)[0]], [curves.partial[0][0], curves.partial.at(-1)[0]], 'only where every curve has data');
+assert.ok(g.averageCurves(Object.values(curves), at1k).every(([, db]) => Number.isFinite(db)), 'extreme curves average to finite levels');
+assert.ok(g.averageCurves(Array.from({ length: 12 }, (_, i) => dense.map(([hz, db]) => [Math.min(20000, hz * (1 + i * 1e-6)), db])), at1k).length <= 4000, 'many long curves are thinned');
+assert.deepEqual([g.averageCurves([], at1k), g.averageCurves([one, []], at1k), g.averageCurves([one.filter(([hz]) => hz < 100), one.filter(([hz]) => hz > 200)], at1k)], [[], [], []]);
+
+const own = l.addCurves([], [
+  { kind: 'headphone', name: 'Ünit “X”', points: one, by: 'A. Person' }, { kind: 'headphone', name: 'Pair', points: two, channels: l.sideCurves(one, two), channel: 'both' },
+  { kind: 'target', name: 'Aim', points: aim, target: { id: 't', name: 'Aim', creator: 'Some Lab', points: aim } }, { kind: 'target', name: 'Opened', points: phone, opened: true },
+]), ids = own.map(entry => entry.id), all = l.addAverages(own, ids, at1k);
+assert.deepEqual(all.entries.filter(entry => entry.averageOf).map(entry => entry.name).sort(), ['Average of 2 headphones', 'Average of 2 targets'], 'headphones and targets are averaged apart'); assert.equal(all.problem, undefined);
+for (const column of ['headphone', 'target']) { const top = all.entries.find(entry => entry.kind === column); assert.equal(top.name, `Average of 2 ${column}s`, 'an average starts at the top of its column'); assert.deepEqual(top.averageOf, own.filter(entry => entry.kind === column).map(entry => entry.name)); }
+assert.deepEqual(own.map(entry => entry.id), ids, 'the curves themselves are left alone');
+const twice = l.addAverages(all.entries, ids, at1k); assert.equal(twice.entries.length, all.entries.length); assert.match(twice.problem, /already on the graph/);
+assert.match(l.addAverages(own, [ids[0], ids[2]], at1k).problem, /at least two headphones or two targets/, 'a headphone and its goal are not averaged together');
+const fullGraph = l.addCurves([], Array.from({ length: l.MAX_CURVES }, (_, i) => ({ kind: 'headphone', name: `H${i}`, points: one }))); assert.match(l.addAverages(fullGraph, fullGraph.map(entry => entry.id), at1k).problem, /holds 12 curves/);
+const equalized = l.attachEq(own, ids[0], l.presetEq(readGraphFile('a.txt', bytes('Preamp: -4 dB\nFilter 1: ON PK Fc 100 Hz Gain 4 dB Q 1')).preset, 'e')), mixed = l.addAverages(equalized, ids.slice(0, 2), at1k);
+assert.equal(mixed.added[0], 'Average of 2 headphones, some with EQ'); assert.ok(g.levelAt(mixed.entries.find(entry => entry.averageOf).points, 100) - g.levelAt(all.entries.find(entry => entry.averageOf && entry.kind === 'headphone').points, 100) > 1.5, 'EQs that are on are part of the average');
+
+// Downloads: each file opens again as what it was, and several come in one ZIP that other programs can read.
+const d = await import('../../../site/lib/graph-download.ts'), { crc32 } = await import('node:zlib');
+const day = new Date(2026, 0, 2, 3, 4, 6), names2 = l.curveNames(all.entries), zipped = d.graphDownload(all.entries.map(entry => ({ entry, title: names2.get(entry.id) })), day);
+function unzip(data) {
+  const view = new DataView(data.buffer), text = (at, size) => new TextDecoder('utf-8', { fatal: true }).decode(data.subarray(at, at + size)), end = data.length - 22, files = [];
+  assert.equal(view.getUint32(end, true), 0x06054b50);
+  for (let i = 0, at = view.getUint32(end + 16, true); i < view.getUint16(end + 10, true); i++) {
+    assert.equal(view.getUint32(at, true), 0x02014b50); const size = view.getUint32(at + 20, true), named = view.getUint16(at + 28, true), start = view.getUint32(at + 42, true), name = text(at + 46, named);
+    assert.equal(view.getUint32(start, true), 0x04034b50); assert.equal(text(start + 30, named), name); const body = data.subarray(start + 30 + named, start + 30 + named + size);
+    assert.equal(view.getUint32(at + 16, true), crc32(body), 'the checksum matches'); files.push({ name, text: text(start + 30 + named, size) }); at += 46 + named;
+  }
+  return files;
+}
+const files = unzip(zipped.contents); assert.deepEqual([zipped.count, zipped.mime, files.length, new Set(files.map(file => file.name)).size], [7, 'application/zip', 7, 7]); assert.match(zipped.filename, /\.zip$/);
+const reopened = files.map(file => readGraphFile(file.name, bytes(file.text))); assert.ok(reopened.every(file => file.kind === 'curve'));
+assert.equal(reopened.filter(file => namesTarget(file.name)).length, 3, 'targets open as targets'); assert.equal(pairSides(reopened).filter(row => 'left' in row).length, 1, 'left and right open as one headphone');
+const sides = pairSides(reopened).find(row => 'left' in row); near(g.levelAt(sides.left.points, 1000) - g.levelAt(sides.right.points, 1000), g.levelAt(one, 1000) - g.levelAt(two, 1000), 'with their difference in level', 1e-3);
+assert.match(files.find(file => file.name.startsWith('Ünit-X')).text, /measured by A\. Person/); assert.match(files.find(file => /Average-of-2-headphones/.test(file.name)).text, /The average of Ünit “X” and Pair\./);
+const single = d.graphDownload([{ entry: equalized[0], title: 'Ünit “X”' }], day); assert.equal(single.count, 1); assert.match(single.filename, /_Response-with-EQ_.*\.txt$/); assert.match(single.contents, /With this EQ: a\. Its preamp is left out\./); assert.equal(d.graphDownload([]), null);
+const { uniqueNames } = await import('../../../site/lib/zip.ts'); assert.deepEqual(uniqueNames(['a.txt', 'A.txt', 'a_2.txt', 'a.txt'].map(filename => ({ filename, text: '' }))).map(file => file.filename), ['a.txt', 'A_2.txt', 'a_2_2.txt', 'a_3.txt']);
+
+// The saved picture: every curve is in the legend, and no text or line leaves the picture, however long the names are.
+const pic = await import('../../../site/lib/graph-image.ts');
+function pen() {
+  const log = [], state = { font: '', textAlign: 'left' }, size = () => Number(/(\d+)px/.exec(state.font)[1]);
+  return Object.assign(state, { log, measureText: text => ({ width: [...text].length * size() * .6 }), fillText(text, x, y) { log.push({ text, x: state.textAlign === 'right' ? x - [...text].length * size() * .6 : state.textAlign === 'center' ? x - [...text].length * size() * .3 : x, y, width: [...text].length * size() * .6 }); } },
+    Object.fromEntries(['beginPath', 'moveTo', 'lineTo', 'stroke', 'fillRect', 'strokeRect', 'rect', 'clip', 'save', 'restore', 'setLineDash', 'scale'].map(name => [name, (...args) => { log.push({ name, args }); }])));
+}
+const colors = { background: '#000', text: '#fff', dim: '#aaa', grid: '#333' }, stroke = { color: '#5ed3bd', weight: 2, dash: '12 5', sample: '11.5 5' };
+const legend = (count, name) => Array.from({ length: count }, (_, i) => ({ rank: i + 1, name: `${name} ${i}`, details: ['Measured by someone with quite a long name', 'x'.repeat(90)], samples: i % 2 ? [{ line: stroke, label: 'L' }, { line: stroke, label: 'R' }] : [{ line: stroke }] }));
+for (const groups of [[], [{ label: 'Headphones', rows: legend(1, 'One') }], [{ label: 'Headphones', rows: [] }, { label: 'Targets', rows: legend(5, 'A target with a name that needs more than one line to fit') }], [{ label: 'Headphones', rows: legend(9, 'W'.repeat(100)) }, { label: 'Targets', rows: legend(3, 'Aim') }]]) {
+  const placed = g.placeCurve(one, at1k), picture = { curves: [{ points: placed.points, line: stroke }], view: g.graphView([placed], 'auto', 75), range: g.FULL_RANGE, unit: 'dB', groups, caption: 'Aligned at 1.00 kHz to 75 dB. '.repeat(6), site: 'yinyangeq.com', colors, font: 'sans-serif' };
+  const tool = pen(), layout = pic.pictureLayout(tool, picture); pic.drawPicture(tool, picture, layout);
+  const words = tool.log.filter(row => row.text !== undefined), rows = groups.flatMap(group => group.rows);
+  assert.ok(words.every(({ x, y, width }) => x >= 0 && x + width <= pic.PICTURE_WIDTH + 1e-6 && y > 0 && y < layout.height), 'all text is inside the picture');
+  assert.equal(layout.blocks.length, rows.length); for (const row of rows) assert.ok(words.some(({ text }) => text === String(row.rank)));
+  assert.equal(layout.blocks.map(({ name }) => name.join('')).join('').replace(/\s/g, ''), rows.map(row => row.name).join('').replace(/\s/g, ''), 'names are never cut short');
+  for (const [i, block] of layout.blocks.entries()) { const next = layout.blocks[i + 1]; if (next?.x === block.x) assert.ok(next.y >= block.y + block.name.length * 24 + block.details.length * 21, 'rows do not overlap'); }
+}
+assert.equal(pic.grey('#ffffff'), '#ffffff'); assert.equal(pic.grey('#ff0000'), '#363636');
+}
+
+{
+// Left and right opened one after the other become one headphone, in place, and keep what was already set.
+const file = (name, points, extra = {}) => ({ kind: 'headphone', name, points, opened: true, ...extra }), first = l.addCurves([], [goalRow(), file('IEM L', curves.small.map(([hz, db]) => [hz, db + 2]))]);
+function goalRow() { return { kind: 'target', name: 'Goal', points: curves.flat, source: 'target:goal' }; }
+const colored = first.map(entry => entry.name === 'IEM L' ? { ...entry, color: '#123456', offset: 3 } : entry), joined = l.addCurves(colored, [file('IEM R', curves.small)]), pair = joined[1];
+assert.deepEqual([joined.length, pair.id, pair.name, pair.channel, pair.color, pair.offset], [2, colored[1].id, 'IEM', 'both', '#123456', 3]);
+near(g.levelAt(pair.channels.left, 1000) - g.levelAt(pair.channels.right, 1000), 2, 'with left as left, whichever came first', 1e-9);
+near(g.levelAt(l.addCurves(l.addCurves([], [file('IEM R', curves.small)]), [file('IEM L', curves.small.map(([hz, db]) => [hz, db + 2]))])[0].channels.left, 1000), g.levelAt(pair.channels.left, 1000), 'and the other way round', 1e-9);
+for (const row of [file('IEM L', curves.small), file('Other R', curves.small), file('IEM R', curves.small, { kind: 'target' }), file('IEM R', curves.small, { opened: undefined })]) assert.equal(l.joinSide(first, row), null, 'anything else stays apart');
+assert.equal(l.joinSide(joined, file('IEM L', curves.small)), null, 'a pair that is complete is left alone');
+const twelve = l.addCurves(first, Array.from({ length: l.MAX_CURVES - 2 }, (_, i) => ({ kind: 'headphone', name: `H${i}`, points: curves.flat }))); assert.equal(twelve.length, l.MAX_CURVES); assert.ok(l.addCurves(twelve, [file('IEM R', curves.small)])[1].channels, 'the second side fits on a full graph');
+
+// Undo: removed curves return to their places, and curves that stayed keep later changes.
+const later = joined.filter(entry => entry.id !== pair.id).map(entry => ({ ...entry, visibility: 'faded' })), back = l.putBack(later, joined);
+assert.deepEqual([back.map(entry => entry.id), back[0].visibility, back[1] === pair], [joined.map(entry => entry.id), 'faded', true]);
+
+// The graph kept while other pages are open: what comes back draws the same lines, with the same choices.
+const k = await import('../../../site/lib/graph-session.ts'), { GRAPH_SESSION_KEY, forgetTab } = await import('../../../site/lib/tab-memory.ts');
+const { isSiteBrowserKey, SYNC_KEYS } = await import('../../../site/lib/browser-sync.mjs');
+assert.ok(isSiteBrowserKey(GRAPH_SESSION_KEY), 'erasing browser data erases the graph'); assert.ok(!SYNC_KEYS.includes(GRAPH_SESSION_KEY), 'the graph is never synced');
+const fitted = l.fitEq(await f.fitGraphEq({ headphone: phone, goal: aim, bands: 5, names, run }), 'fit:x'), ears2 = l.presetEq(parseEqPresetText('Channel: L\nFilter 1: ON PK Fc 3000 Hz Gain 8 dB Q 2\nChannel: R\nFilter 2: ON PK Fc 3000 Hz Gain 2 dB Q 2', 'Ears'), 'eq:ears');
+const whole = l.attachEq(l.attachEq(joined, pair.id, ears2), pair.id, fitted), graph = { entries: whole, align: { kind: 'range', from: 250, to: 2500 }, level: 80, levels: [40, 90], frequencies: 'fit', baselineId: whole[0].id, held: 3000, type: 'ie', eqOn: pair.id, front: 'headphone', checked: [pair.id] };
+const again = k.unpackGraph(k.packGraph(graph)); assert.ok(again);
+const { entries: before, ...choices } = graph, { entries: after, ...kept } = again; assert.deepEqual(kept, choices);
+for (const [i, entry] of after.entries()) {
+  assert.deepEqual([entry.id, entry.name, entry.kind, entry.color, entry.offset, entry.eqId, entry.eqOn, l.hasSides(entry), l.shownSides(entry)], [before[i].id, before[i].name, before[i].kind, before[i].color, before[i].offset, before[i].eqId, before[i].eqOn, l.hasSides(before[i]), l.shownSides(before[i])]);
+  for (const side of ['average', 'left', 'right']) for (const hz of [25, 400, 3000, 12000]) near(g.levelAt(l.drawnPoints(entry, side), hz), g.levelAt(l.drawnPoints(before[i], side), hz), `${entry.name}, ${side}, ${hz} Hz`, 1e-3);
+}
+const [plainEq, earsEq] = [after[1].eqs.find(eq => eq.fit), after[1].eqs.find(eq => !eq.fit)]; assert.ok(plainEq.points.left === plainEq.points.average && earsEq.points.left !== earsEq.points.average, 'an EQ alike for both ears still has one line');
+assert.equal(f.graphFitFile(plainEq.fit).text.replace(/^#.*$/gm, ''), f.graphFitFile(fitted.fit).text.replace(/^#.*$/gm, ''), 'an EQ made here still downloads the same');
+assert.deepEqual(k.unpackGraph(k.packGraph({ ...graph, entries: [], baselineId: '', eqOn: '', checked: [] })).entries, [], 'a cleared graph stays cleared');
+const packed = JSON.parse(k.packGraph(graph)), bent = change => { const copy = structuredClone(packed), inner = JSON.parse(copy.graph); change(copy, inner); return JSON.stringify({ ...copy, graph: JSON.stringify(inner) }); };
+assert.ok(k.unpackGraph(bent(() => {})));
+for (const [what, change] of Object.entries({ 'a missing line': copy => { copy.lines.pop(); }, 'text for a number': copy => { copy.lines[0] = '20,x,30,1'; }, 'an odd line': copy => { copy.lines[0] += ',1'; }, 'an unknown kind': (_, graph) => { graph.entries[0].kind = 'script'; }, 'a color that is not one': (_, graph) => { graph.entries[1].color = 'red;x'; }, 'no EQ list': (_, graph) => { delete graph.entries[1].eqs; }, 'a broken view': (_, graph) => { graph.levels = [1]; }, 'a missing setting': (_, graph) => { delete graph.align; }, 'too many curves': (_, graph) => { graph.entries = Array(13).fill(graph.entries[0]); } })) assert.equal(k.unpackGraph(bent(change)), null, `${what} starts a new graph`);
+for (const stored of [null, '', 'x', '{}', 'null', '[]']) assert.equal(k.unpackGraph(stored), null);
+const biggest = { ...graph, entries: Array.from({ length: l.MAX_CURVES }, (_, i) => { const line = by => Array.from({ length: 2000 }, (_, n) => [20 * 1000 ** ((n + by) / 2000), Math.sin(n * (i + 2) + by) * 30]); return l.addCurves([], [{ kind: 'headphone', name: `Long ${i}`, points: line(0), channels: l.sideCurves(line(0), line(.5)) }])[0]; }) };
+assert.ok(k.packGraph(biggest).length < 5_000_000, 'twelve of the longest pairs fit in a tab');
+
+// Storage that is full, blocked or erased by another tab.
+let store = {}, room = Infinity; const real = globalThis.sessionStorage;
+Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: { getItem: key => store[key] ?? null, setItem: (key, value) => { if (value.length > room) throw Error('full'); store[key] = value; }, removeItem: key => { delete store[key]; } } });
+assert.equal(k.loadGraph(), null); assert.equal(k.keepGraph(graph), true); assert.equal(k.loadGraph().entries.length, 2);
+room = 10; assert.equal(k.keepGraph(graph), false); assert.equal(k.loadGraph(), null, 'an older graph does not come back in its place');
+room = Infinity; k.keepGraph(graph); forgetTab(); assert.deepEqual(store, {}); k.keepGraph(graph); assert.deepEqual(store, {}, 'a page that is closing does not write an erased graph back');
+Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: real });
+}
+
 near(g.graphX(g.graphHzAt(.37)), .37, 'the frequency axis reverses');
-console.log(`PASS graph viewer: ${cases} placements stay finite and in view; alignment, limits, fits, gaps, stacked EQs, list order, headphone EQs, Fit EQ and ${Object.keys(refused).length} refused files`);
+console.log(`PASS graph viewer: ${cases} placements stay finite and in view; alignment, limits, fits, gaps, stacked EQs, list order, headphone EQs, Fit EQ, averages, downloads, the saved picture, sides opened apart, undo, the graph kept between pages and ${Object.keys(refused).length} refused files`);

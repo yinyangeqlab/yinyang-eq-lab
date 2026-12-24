@@ -1112,6 +1112,19 @@
       "scope": "All-Band Fit headroom mode on synthetic curves: mode choice, shared pair limit, export level, unchanged full mode and companion fits, vote cohorts"
     },
     {
+      "id": "louder-fit",
+      "path": "scripts/checks/audio/check_louder_fit.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 120000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "audio",
+      "scope": "Louder fits: louder downloads, their accuracy cost, own version names, and staying out of automatic picks, votes and installed phone apps"
+    },
+    {
       "id": "five-band-fitting",
       "path": "scripts/checks/audio/check_five_band_fitting.mjs",
       "runtime": "node",
@@ -2044,6 +2057,28 @@
       "scope": "EQ format serialization, asymmetric channel trims and response, headroom, and Qudelix bank allocation on synthetic fixtures."
     },
     {
+      "id": "eq-loudness",
+      "path": "scripts/checks/audio/check_eq_loudness.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 30000,
+      "requires": [],
+      "owner": "audio-protocol",
+      "scope": "The estimated loudness change shown for EQs: its music spectrum, preamps, both ears and Channel Match, on synthetic EQs."
+    },
+    {
+      "id": "play-level",
+      "path": "scripts/checks/audio/check_play_level.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 30000,
+      "requires": [],
+      "owner": "audio-protocol",
+      "scope": "How loud the players go: the peak limit against rendered synthetic audio, the shared level rule, the measured recordings, and where volumes start."
+    },
+    {
       "id": "community-eligibility",
       "path": "scripts/checks/research/check_community_eligibility.mjs",
       "runtime": "node",
@@ -2176,7 +2211,18 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "application",
-      "scope": "Graph Viewer alignment, view limits, fits, accepted files, and extreme, broken and partial curves on synthetic data"
+      "scope": "Graph Viewer alignment, view limits, fits, order, left and right, EQ levels, accepted and paired files, target downloads, and extreme, broken and partial curves on synthetic data"
+    },
+    {
+      "id": "shared-setup",
+      "path": "scripts/checks/application/check_shared_setup.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "application",
+      "scope": "Headphones, targets and files carried between Graph Viewer and the EQ tools: once each, kept in the tab only, offered over work in progress, erased with browser data, on synthetic data"
     }
   ]
 }

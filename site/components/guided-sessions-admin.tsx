@@ -4,6 +4,7 @@ import { AdminTable, adminDate, identityColumns, type SubmissionIdentity } from 
 import type { GuidedResearchRecord } from "@/lib/guided-research";
 import { PLAN, REGIONS, bandGap, type Band } from "@/lib/guided-tuning";
 import { listeningPool } from "@/lib/music-catalog";
+import { savedEqLoudness, signedDb } from "@/lib/eq-loudness";
 
 type Session = SubmissionIdentity & {
   id: string; protocol: string; noticeVersion: string; startLabel: string; createdAt: number; updatedAt: number;
@@ -58,6 +59,12 @@ export function walkLines(record: GuidedResearchRecord) {
 export function eqLines(record: GuidedResearchRecord) {
   if (record.protocol === "guided-research-1" || !record.eq) return [];
   return record.eq.filters.map(({ type, hz, gain, q }) => `${type} ${Math.round(hz * 10) / 10} Hz ${signed(gain)} Q ${Math.round(q * 1000) / 1000}`);
+}
+
+export function eqTitle(record: GuidedResearchRecord) {
+  if (record.protocol === "guided-research-1" || !record.eq) return "Finished EQ";
+  const loudness = savedEqLoudness(record.eq);
+  return `Finished EQ, preamp ${signedDb(record.eq.preamp)}${loudness ? `, loudness change ${signedDb(loudness.main)}` : ""}`;
 }
 
 /** Both tries of each band, how far apart they ended, and which one was kept. */
@@ -127,7 +134,7 @@ export default function GuidedSessionsAdmin() {
         { key: "curve", label: "Curve and details", render: row => row.record ? <>
           <CurvePreview curve={row.record.curve} />
           <RecordLines title="Every step" lines={walkLines(row.record)} />
-          <RecordLines title={`Finished EQ, preamp ${row.record.protocol === "guided-research-2" ? row.record.eq?.preamp.toFixed(1) : ""} dB`} lines={eqLines(row.record)} />
+          <RecordLines title={eqTitle(row.record)} lines={eqLines(row.record)} />
           <details><summary>View exact record</summary><small>{row.protocol} · notice {row.noticeVersion}</small><pre>{JSON.stringify(row.record, null, 1)}</pre></details>
         </> : <details><summary>Unreadable record</summary><pre>{row.raw}</pre></details> },
         { key: "record", label: "Record ID", value: row => row.id, render: row => <code className="admin-id">{row.id}</code> },

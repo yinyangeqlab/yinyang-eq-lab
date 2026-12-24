@@ -53,10 +53,12 @@ export function measureSourceWaveform(buffer: AudioBuffer, start = 0, end = buff
   return { minL, maxL, minR, maxR, rmsL, rmsR, clip };
 }
 
-export async function analyzeTrack(file: Blob, source?: Promise<AudioBuffer>): Promise<TrackAnalysis> {
+/** `onDecoded` gets the decoded song, so a caller can measure more of it without decoding it again. */
+export async function analyzeTrack(file: Blob, source?: Promise<AudioBuffer>, onDecoded?: (song: AudioBuffer) => void): Promise<TrackAnalysis> {
   const decoder = source ? null : new AudioContext();
   try {
     const decoded = await (source ?? decoder!.decodeAudioData(await file.arrayBuffer()));
+    onDecoded?.(decoded);
     if (decoded.numberOfChannels !== 2) throw new Error("Stereo audio required.");
     const left = decoded.getChannelData(0), right = decoded.getChannelData(1);
     const count = Math.min(Math.ceil(decoded.length / 64), 1_048_576);
@@ -117,9 +119,12 @@ export async function analyzeTrack(file: Blob, source?: Promise<AudioBuffer>): P
   } finally { await decoder?.close(); }
 }
 
+/** The two filters of ITU-R BS.1770, in Web Audio's terms. It names a shelf by its middle, 1499 Hz here, where the standard's own
+ * formula says 1682 Hz, and it reads the Q of a low or high cut in dB. */
+export const LOUDNESS_SHELF_HZ = 1681.974450955533 / 10 ** (4 / 80), LOW_CUT_HZ = 38.13547087602444, LOW_CUT_Q = .5003270373238773;
 export function connectLoudnessWeighting(context: BaseAudioContext, source: AudioNode) {
-  const shelf = context.createBiquadFilter(); shelf.type = "highshelf"; shelf.frequency.value = 1681.974; shelf.gain.value = 4;
-  const highpass = context.createBiquadFilter(); highpass.type = "highpass"; highpass.frequency.value = 38.135; highpass.Q.value = .5;
+  const shelf = context.createBiquadFilter(); shelf.type = "highshelf"; shelf.frequency.value = LOUDNESS_SHELF_HZ; shelf.gain.value = 4;
+  const highpass = context.createBiquadFilter(); highpass.type = "highpass"; highpass.frequency.value = LOW_CUT_HZ; highpass.Q.value = 20 * Math.log10(LOW_CUT_Q);
   source.connect(shelf); shelf.connect(highpass);
   return highpass;
 }

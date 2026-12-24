@@ -203,6 +203,17 @@ tuner.setLoop({start:0,end:5});assert.equal(tuner.time,0,'a new part away from t
 tuner.setLoop(null);assert.equal(tuner.segment,null);assert.deepEqual(copy(tuner.loop),{start:0,end:10});assert.equal(tuner.playing,true,'removing the loop plays on');
 near(tuner.matchDb,songMatch,1e-9);
 tuner.pause();tuner.load(music);assert.equal(tuner.segment,null,'another song starts without a loop');assert.equal(tuner.time,0);
+// With the song's peaks known, every setting plays at least as loud as before, and the real peak of the rendered song stays below full scale.
+{
+  const {songPeakMeter}=load('site/lib/song-peaks.ts'),meter=songPeakMeter(48000),sides=[0,1].map(side=>music.getChannelData(side));
+  for(let start=-meter.before;start<music.length;start+=meter.step)meter.add(...sides.map(side=>Float32Array.from({length:meter.size},(_,i)=>side[start+i]??0)));
+  const realPeak=filters=>20*Math.log10(Math.max(...sides.map(side=>{let data=side;for(const filter of filters)data=through(data,peqCoefficients(filter,48000));return data.reduce((max,value)=>Math.max(max,Math.abs(value)),0);})));
+  const every=[settings,otherTry,loudest,quietest,g.freshBands().with(1,{hz:2200,gain:6})],level=bands=>{tuner.setBands(bands);return tuner.preampDb+tuner.matchDb;},before=every.map(level),match=(tuner.setBands(otherTry),tuner.matchDb);
+  tuner.setPeaks(meter.result());
+  every.forEach((bands,i)=>{const now=level(bands);assert.ok(now>=before[i]-1e-9,'a measured song is never quieter');assert.ok(realPeak([...target.filters,...g.guidedFilters(bands)])+now<=-1,'the loudest setting stays clear of full scale');});
+  tuner.setBands(otherTry);assert.ok(tuner.preampDb>before[0]);near(tuner.matchDb,match,.5);
+  tuner.load(music);tuner.setBands(settings,'tuned');near(level(settings),before[0],1e-9);
+}
 // The blind comparison is matched on a short part itself, and on pieces from the whole of a long one, with room for its highest peak.
 const plain=(seconds,rate=100)=>{const arrays=[0,1].map(()=>new Float32Array(seconds*rate).fill(.25));return {numberOfChannels:2,length:seconds*rate,duration:seconds,sampleRate:rate,getChannelData:i=>arrays[i],copyToChannel:(data,i,at=0)=>arrays[i].set(data,at)};};
 const pieces={createBuffer:(_channels,length,rate)=>plain(length/rate,rate)};

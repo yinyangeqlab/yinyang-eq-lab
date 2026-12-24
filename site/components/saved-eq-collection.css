@@ -11,7 +11,7 @@
 .saved-eq-compare p{margin:0;flex:1 1 220px}
 @media(max-width:600px){.saved-eq-compare :is(a,button){width:100%}}
 
-.saved-eq-collection .automatch-note{margin:0;font-size:13px}
+.saved-eq-collection .automatch-note,.saved-eq-collection .saved-eq-note{margin:0;font-size:13px}
 .automatch-files article{flex-wrap:wrap}
 .automatch-files article.is-selected{border-color:var(--workbench-teal-edge)}
 .automatch-files .saved-eq-row-heading{align-items:center;flex:1 1 200px;overflow-wrap:anywhere}

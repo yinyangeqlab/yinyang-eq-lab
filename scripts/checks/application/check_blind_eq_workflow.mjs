@@ -11,8 +11,10 @@ const flat = name => ({ name, channels: [{ preampDb: 0, filters: [] }, { preampD
 const compile = path => ts.transpileModule(readFileSync(new URL('../../../' + path, import.meta.url), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
 const baseGlobals = { Error, URL, URLSearchParams, Blob, AbortController, structuredClone, crypto, console };
 function load(path, require, globals = {}) { const mod = { exports: {} }; vm.runInNewContext(compile(path), { ...baseGlobals, ...globals, require, module: mod, exports: mod.exports }); return mod.exports; }
+const songPeaks = load('site/lib/song-peaks.ts', id => { if (id === './passage-loudness') return load('site/lib/passage-loudness.ts', other => { throw Error(other); }); throw Error(id); });
 const model = load('site/lib/blind-eq.ts', id => {
   if (id === './peq-preset') return presetLimits;
+  if (id === './song-peaks') return songPeaks;
   throw Error(id);
 });
 const text = node => node == null || typeof node === 'boolean' ? '' : typeof node === 'string' || typeof node === 'number' ? String(node) : Array.isArray(node) ? node.map(text).join('') : text(node.props?.children);
@@ -92,16 +94,18 @@ function mount(path, imports, globals, props) {
   silent.close();
 }
 {
-  const { comparisonLevels } = load('site/app/eq-compare/levels.ts', () => ({}));
+  const { comparisonLevels } = load('site/app/eq-compare/levels.ts', id => id === '@/lib/song-peaks' ? songPeaks : {});
   for (const peak of [.1, .95]) {
     const meters = [{ loudness: -22, peak }, { loudness: -18, peak: peak / 2 }];
     const results = [-14, -16, -18].map(target => comparisonLevels(meters, target));
     for (const [index, result] of results.entries()) {
       const output = meters.map((side, i) => side.loudness + 20 * Math.log10(result.gains[i]));
       check(Math.abs(output[0]-output[1]) < 1e-9, 'Both filtered outputs share the same loudness');
-      check(Math.abs(output[0] - (-14 - 2*index + result.headroomDb)) < 1e-9, 'Quieter targets are 2 and 4 dB lower with common headroom');
-      check(meters.every((side,i)=>side.peak*result.gains[i] <= 10**(-3/20) + 1e-10), 'Peak headroom is preserved for both sides');
+      check(Math.abs(output[0] - result.lufs) < 1e-9 && Math.abs(output[0] - (results[0].lufs - 2*index)) < 1e-9 && result.lufs <= -14 - 2*index + 1e-9, 'Quieter targets are 2 and 4 dB lower, and the shown level is the real one');
+      check(meters.every((side,i)=>side.peak*result.gains[i] <= 10**(-1.5/20) + 1e-10), 'Peak headroom is preserved for both sides');
     }
+    const loudest = comparisonLevels(meters, 'max'), heard = meters.map((side, i) => side.loudness + 20 * Math.log10(loudest.gains[i])), top = Math.max(...meters.map((side, i) => side.peak * loudest.gains[i]));
+    check(Math.abs(heard[0]-heard[1]) < 1e-9 && Math.abs(top - 10**(-1.5/20)) < 1e-10 && loudest.lufs >= results[0].lufs - 1e-9, 'Loudest keeps both sides equal and brings the higher peak to the ceiling');
     const off = comparisonLevels(meters, 'off');
     check(off.gains[0] === off.gains[1], 'Off preserves relative preset levels');
   }
@@ -118,9 +122,9 @@ function listenerFixture(options = {}) {
     constructor() { players.push(this); } setVolume(v) { this.volume = v; } resume() { const value = this.nextResume; this.nextResume = null; return value?.promise || Promise.resolve(); }
     play() { assert.ok(!this.closed); this.playCalls++; this.playing = true; } playTrack(track, presets, gains, side, loop) { this.play(); this.loop = loop; } seek(at) { this.time = at; } switch() {} pause() { this.playing = false; } restart() { this.pause(); this.time = 0; } async close() { this.closed = true; this.pause(); }
   }
-  async function prepare(buffer, presets, at, seconds, match, signal) { renders.push({ at, signal, seconds }); if (options.hold) await options.hold.promise; if (options.failFrom !== undefined && at >= options.failFrom) throw Error('This passage is silent or too quiet to compare. Choose another passage.'); if (options.silent && at === 9) throw Error('This passage is silent or too quiet to compare. Choose another passage.'); return { buffers: [], seconds, gains: [1, 1] }; }
+  async function prepare(buffer, presets, at, seconds, match, signal, sharedMatch, freeListening, song) { renders.push({ at, signal, seconds, song }); if (options.hold) await options.hold.promise; if (options.failFrom !== undefined && at >= options.failFrom) throw Error('This passage is silent or too quiet to compare. Choose another passage.'); if (options.silent && at === 9) throw Error('This passage is silent or too quiet to compare. Choose another passage.'); return { buffers: [], seconds, gains: [1, 1] }; }
   const fetch = async (url, config) => { requests.push(config); if (options.fetch) return await options.fetch.promise; return { ok: !options.maintenance, status: options.maintenance ? 503 : 200, headers: { get: n => options.maintenance && n === 'X-YinYang-Service' ? 'owner-only-maintenance' : null }, arrayBuffer: async () => new ArrayBuffer(10) }; };
-  const h = mount('site/components/blind-eq-listener.tsx', { './music-preview': { RecordingTitle: 'title' }, './loop-toggle': { default: 'loop-toggle' }, '@/lib/playback-loop': loopRules, './track-waveform': { default: 'waveform' }, '@/lib/loudness': { measureSourceWaveform: () => ({}) }, '@/lib/blind-eq-audio': { BlindEqPlayer: Player, prepareComparison: prepare } }, { document, window, fetch, Event }, { freeListening: options.free, song: options.song || { id: 'synthetic', title: 'Synthetic', artist: 'Fixture', url: '/tone.wav' }, presets: [flat('one'), flat('two')], match: true, sourceCache:options.sourceCache, initialVolume: .07, onVolumeChange: v => volumes.push(v), onEvidence: value => evidence.push(value) });
+  const h = mount('site/components/blind-eq-listener.tsx', { './music-preview': { RecordingTitle: 'title' }, './loop-toggle': { default: 'loop-toggle' }, '@/lib/playback-loop': loopRules, './track-waveform': { default: 'waveform' }, '@/lib/loudness': { measureSourceWaveform: () => ({}) }, '@/lib/blind-eq-audio': { BlindEqPlayer: Player, prepareComparison: prepare }, '@/lib/file-song-peaks': { measureFilePeaks: async () => ({ measured: 'here' }) }, '@/lib/curated-song-peaks': { curatedSongPeaks: () => undefined }, '@/lib/song-peaks': songPeaks }, { document, window, fetch, Event }, { freeListening: options.free, song: options.song || { id: 'synthetic', title: 'Synthetic', artist: 'Fixture', url: '/tone.wav' }, presets: [flat('one'), flat('two')], match: true, sourceCache:options.sourceCache, initialVolume: .07, onVolumeChange: v => volumes.push(v), onEvidence: value => evidence.push(value) });
   return Object.assign(h, { players, requests, evidence, volumes, renders, async prepare() { h.button('Get this song ready').props.onClick(); await flush(); h.render(); }, hide() { document.visibilityState = 'hidden'; events.get('visibilitychange')?.(); }, show() { document.visibilityState = 'visible'; }, tick(seconds = .2) { players[0].elapsed += seconds; for (const fn of intervals) fn(); h.render(); } });
 }
 {
@@ -203,7 +207,7 @@ for (const action of ['hide', 'unmount', 'change-passage']) {
   class Buffer { constructor({ numberOfChannels, length, sampleRate }) { this.numberOfChannels = numberOfChannels; this.length = length; this.sampleRate = sampleRate; this.duration = length / sampleRate; this.data = Array.from({ length: numberOfChannels }, () => new Float32Array(length).fill(.1)); } getChannelData(c) { return this.data[c]; } copyToChannel(values, c) { this.data[c].set(values); } }
   const node = () => ({ gain: {}, connect() {}, start() {} });
   class Offline { constructor(channels, length, rate) { instances++; this.destination = {}; this.output = new Buffer({ numberOfChannels: channels, length, sampleRate: rate }); } createBufferSource() { return node(); } createChannelSplitter() { return node(); } createChannelMerger() { return node(); } createGain() { return node(); } async startRendering() { await firstRender.promise; return this.output; } }
-  const dsp = load('site/lib/blind-eq-audio.ts', id => id === './blind-eq' ? model : id === './channel-balance' ? {channelBalance:()=>null} : id === './loudness' ? {estimateLufs:()=>assert.fail('Regular comparisons use RMS')} : (() => { throw Error(id); })(), { AudioBuffer: Buffer, OfflineAudioContext: Offline });
+  const dsp = load('site/lib/blind-eq-audio.ts', id => id === './blind-eq' ? model : id === './channel-balance' ? {channelBalance:()=>null} : id === './loudness' ? {estimateLufs:()=>assert.fail('A cancelled comparison is never measured')} : id === './song-peaks' ? songPeaks : id === './eq-response' ? {filterResponse:()=>()=>0} : (() => { throw Error(id); })(), { AudioBuffer: Buffer, OfflineAudioContext: Offline });
   const buffer = new Buffer({ numberOfChannels: 2, length: 48_000 * 6, sampleRate: 48_000 }), controller = new AbortController();
   const render = dsp.prepareComparison(buffer, [flat('one'), flat('two')], 0, 5, true, controller.signal); controller.abort(); firstRender.resolve();
   await assert.rejects(render, /cancelled/); check(instances === 1, 'Cancellation after the first offline render prevents rendering the second preset');

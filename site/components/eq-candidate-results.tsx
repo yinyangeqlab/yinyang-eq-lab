@@ -6,7 +6,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "rea
 import type {Point} from "@/lib/curves";
 import {eqResponse} from "@/lib/eq-response";
 import {candidateKey,fitsWithinBandLimit,recommendCandidates} from "@/lib/eq-recommendation";
-import {FIT_BANDS, PEQDB_COMPARISON_BANDS, fitterLabel, fitterName, isPeqdbMethod, isPeqdbStudioMethod, fitSampleRate, sampleRateLabel } from "@/lib/fitter-settings";
+import {FIT_BANDS, PEQDB_COMPARISON_BANDS, fitterLabel, fitterName, isLouderFit, isPeqdbMethod, isPeqdbStudioMethod, fitSampleRate, sampleRateLabel } from "@/lib/fitter-settings";
 import { levelMatchedExportFit, type FinalizedVariant } from "@/lib/preference-finalize";
 import { buildQuickQudelixExport, type EqExportFile, type QudelixModel } from "@/lib/platform-eq-export";
 import EqExportControls, { type EqExportProps } from "./eq-export-controls";
@@ -20,7 +20,9 @@ import type { ChannelMatch } from "@/lib/channel-balance";
 import { CHANNEL_MATCH_BAND_OPTIONS, useEqDeviceLimits } from "@/lib/use-generated-eq-results";
 import type { ExportAbout } from "@/lib/export-label";
 import { buildPlatformEq } from "@/lib/platform-eq-export";
+import { bothEars, LOUDNESS_MEANING, signedDb } from "@/lib/eq-loudness";
 import { headroomNote, scoringTarget } from "@/lib/headroom-mode";
+import { LOUDER_GAIN_DB, LOUDER_MEANING } from "@/lib/louder-mode";
 import { channelMatchIirPreset } from "@/lib/channel-match-export";
 const curveColors = [
   ["#ffdc83", "#805504"], ["#6de7cd", "#00665a"], ["#f3a3e2", "#8a3575"],
@@ -37,16 +39,15 @@ const QUDELIX_LIMITS = { "5k": { mainBands: 10, channelBands: 10 }, "5k-plus": {
 /** pairRms: when the 5K Plus split is chosen, the deviation it was chosen on, across both ears with Channel Match applied. */
 /** Names the count as Main EQ, so it is not read against the Channel Match count beside it. */
 const mainEqNote = (fit: FinalizedVariant) => `${fitterName(fit)} · ${fit.filters.length} Main EQ filters`;
-type DeviceChoice = { model: QudelixModel; fit: FinalizedVariant; matchBands: number; balancePreferred: boolean; pairRms?: number; gain?: number; mainGain?: number };
+type DeviceChoice = { model: QudelixModel; fit: FinalizedVariant; matchBands: number; balancePreferred: boolean; pairRms?: number; loudness?: number; mainLoudness?: number };
 /**
- * How much the download changes the level at 1 kHz, filters and preamp together: Main EQ plus Channel Match when one is
- * given, averaged over both ears. It comes from the same calculation as the export panel, so a card and its download agree.
+ * How much louder or quieter the download makes typical music, filters and preamp together: Main EQ plus Channel Match when
+ * one is given, as one figure for both ears. It comes from the same calculation as the export panel, so they agree.
  */
-function totalGainChange(fit: FinalizedVariant, preset: ReturnType<typeof channelMatchIirPreset> | undefined,
+function loudnessOf(fit: FinalizedVariant, preset: ReturnType<typeof channelMatchIirPreset> | undefined,
   target: { destination: "equalizerapo" | "qudelix"; model: QudelixModel; mainLimit: number }) {
   try {
-    const { gainAt1kHz: [left, right] } = buildPlatformEq({ ...target, contents: preset ? "both" : "main", fit, match: preset }, "gain");
-    return (left + right) / 2;
+    return bothEars(buildPlatformEq({ ...target, contents: preset ? "both" : "main", fit, match: preset }, "loudness").loudness);
   } catch { return undefined; }
 }
 const targetColor = graphColor("#c0c5cb", "#58656f");
@@ -237,7 +238,7 @@ export default function EqCandidateResults({ variants: generatedVariants, raw, t
      const result = buildQuickQudelixExport({ preferred, ranked, match: availableMatch, target: goal.points, limits: device, model, basename: "qudelix" });
      const fit = result.score?.fit ?? result.fit;
      if (!fit) return [model, undefined];
-     // The gain is worked out for the split this device actually gets: the Channel Match the selection kept, on the device itself.
+     // The loudness is worked out for the split this device actually gets: the Channel Match the selection kept, on the device itself.
      let preset: ReturnType<typeof channelMatchIirPreset> | undefined;
      try { if (availableMatch && !result.matchIssue) preset = channelMatchIirPreset(availableMatch, device.channelBands, undefined, false, fitSampleRate(fit)); } catch { /* Main EQ only. */ }
      if (preset && result.score) {
@@ -245,10 +246,11 @@ export default function EqCandidateResults({ variants: generatedVariants, raw, t
        preset = count ? { channels: [0, 1].map(side => ({ ...preset!.channels[side], filters: preset!.channels[side].filters.slice(0, count) })) as typeof preset.channels } : undefined;
      }
      const matchBands = preset ? Math.max(...preset.channels.map(channel => channel.filters.length)) : 0;
-     return [model, { model, fit, matchBands, balancePreferred: !!result.balancePreferred, pairRms: result.score?.rms, gain: totalGainChange(fit, preset, { destination: "qudelix", model, mainLimit: device.mainBands }),
-       mainGain: totalGainChange(fit, undefined, { destination: "qudelix", model, mainLimit: device.mainBands }) }];
+     return [model, { model, fit, matchBands, balancePreferred: !!result.balancePreferred, pairRms: result.score?.rms, loudness: loudnessOf(fit, preset, { destination: "qudelix", model, mainLimit: device.mainBands }),
+       mainLoudness: loudnessOf(fit, undefined, { destination: "qudelix", model, mainLimit: device.mainBands }) }];
    })) as Record<QudelixModel, DeviceChoice | undefined>;
  }, [scored, availableMatch, goal]);
+ const louderFit = useMemo(() => fitsWithinBandLimit(variants.filter(isLouderFit), limits.mainBands).best, [variants, limits.mainBands]);
  const qudelix5kFit = qudelix["5k"]?.fit;
  const qudelixFit = qudelix["5k-plus"]?.fit;
  const overall = recommended;
@@ -295,16 +297,16 @@ export default function EqCandidateResults({ variants: generatedVariants, raw, t
    <button type="button" onClick={() => changeLimits({ ...limits, mainBands: MAX_MAIN_EQ_BANDS })}>Raise the limit to {MAX_MAIN_EQ_BANDS}</button>
  </p>;
  /**
-  * The level change of the download at 1 kHz: Main EQ plus Channel Match when one is attached.
+  * The loudness change of the download: Main EQ plus Channel Match when one is attached.
   * It comes from the same calculation as the export panel, so a card and its download agree.
   */
- const gainChange = useMemo(() => {
+ const change = useMemo(() => {
    let preset: ReturnType<typeof channelMatchIirPreset> | undefined;
    try { if (availableMatch && limits.channelBands) preset = channelMatchIirPreset(availableMatch, limits.channelBands, undefined, false, fitSampleRate(candidates[0])); } catch { /* Main EQ only. */ }
    const matchBands = preset ? Math.max(...preset.channels.map(channel => channel.filters.length)) : 0;
    const at = { destination: "equalizerapo", model: "5k-plus", mainLimit: MAX_MAIN_EQ_BANDS } as const;
-   return { matchBands, of: new Map(candidates.map(fit => [fit, totalGainChange(fit, preset, at)])),
-     mainOnly: new Map(candidates.map(fit => [fit, preset ? totalGainChange(fit, undefined, at) : undefined])) };
+   return { matchBands, of: new Map(candidates.map(fit => [fit, loudnessOf(fit, preset, at)])),
+     mainOnly: new Map(candidates.map(fit => [fit, preset ? loudnessOf(fit, undefined, at) : undefined])) };
  }, [candidates, availableMatch, limits.channelBands]);
  if (!variants.length) return showAllFits ? <div className="eq-candidates">{showAllFits}</div> : null;
  if (!overall || !active || !plots[0]?.rows.length) return null;
@@ -326,7 +328,6 @@ export default function EqCandidateResults({ variants: generatedVariants, raw, t
    onCompare?.();
    setComparison(mode);
  }
- const db = (value: number) => value.toFixed(1).replace("-", "−");
  /** What the Channel Match column says for a fit. With a left/right pair it is the filters used; without one, what the setting or device leaves for it. */
  function matchCell(fit: FinalizedVariant, device?: DeviceChoice) {
    if (device) {
@@ -336,14 +337,14 @@ export default function EqCandidateResults({ variants: generatedVariants, raw, t
      return room ? <>Room for <b>{room}</b> filters each L/R</> : "No room left";
    }
    if (!limits.channelBands) return "Off";
-   return availableMatch ? gainChange.matchBands ? <><b>{gainChange.matchBands}</b> filters each L/R</> : "None" : <>Up to <b>{limits.channelBands}</b> filters each L/R</>;
+   return availableMatch ? change.matchBands ? <><b>{change.matchBands}</b> filters each L/R</> : "None" : <>Up to <b>{limits.channelBands}</b> filters each L/R</>;
  }
- function gainCell(fit: FinalizedVariant, device?: DeviceChoice) {
-   const gain = device ? device.gain : gainChange.of.get(fit);
-   if (gain === undefined) return <><b>{db(fit.preamp)} dB</b><small>Main EQ preamp</small></>;
-   const withMatch = device ? device.matchBands > 0 : gainChange.matchBands > 0;
-   const mainGain = availableMatch && withMatch ? device ? device.mainGain : gainChange.mainOnly.get(fit) : undefined;
-   return <><b>{db(gain)} dB</b>{mainGain !== undefined && <small>Main EQ only {db(mainGain)} dB</small>}</>;
+ function loudnessCell(fit: FinalizedVariant, device?: DeviceChoice) {
+   const loudness = device ? device.loudness : change.of.get(fit);
+   if (loudness === undefined) return <><b>{signedDb(fit.preamp)}</b><small>Main EQ preamp</small></>;
+   const withMatch = device ? device.matchBands > 0 : change.matchBands > 0;
+   const main = availableMatch && withMatch ? device ? device.mainLoudness : change.mainOnly.get(fit) : undefined;
+   return <><b>{signedDb(loudness)}</b>{main !== undefined && <small>Main EQ only {signedDb(main)}</small>}</>;
  }
  /** The deviation in plain words, so the number does not have to be read as a grade. */
  const matchWords = (db: number) => db < 0.25 ? "Very close match" : db < 0.75 ? "Close match" : db < 1.5 ? "Fair match" : "Loose match";
@@ -360,7 +361,7 @@ export default function EqCandidateResults({ variants: generatedVariants, raw, t
  function fitTable(rows: Row[], caption: string) {
    return <table className="eq-fit-table">
      <caption className="sr-only">{caption}</caption>
-     <thead><tr><th scope="col">EQ</th><th scope="col">Deviation from target</th><th scope="col">Total gain</th><th scope="col">Channel Match</th></tr></thead>
+     <thead><tr><th scope="col">EQ</th><th scope="col">Deviation from target</th><th scope="col">Loudness change</th><th scope="col">Channel Match</th></tr></thead>
      <tbody>{rows.map(row => {
        const id = `${tableId}-${caption}-${row.key}`;
        const rowKey = `${caption}:${row.key}`;
@@ -373,21 +374,24 @@ export default function EqCandidateResults({ variants: generatedVariants, raw, t
            <label htmlFor={id}><span>{row.label}</span>{row.note !== "" && <small>{row.note ?? fitterLabel(row.fit)}</small>}</label>
          </div></th>
          <td data-label="Deviation">{deviationCell(row.fit, row.device)}</td>
-         <td data-label="Total gain">{gainCell(row.fit, row.device)}</td>
+         <td data-label="Loudness change">{loudnessCell(row.fit, row.device)}</td>
          <td data-label="Channel Match">{matchCell(row.fit, row.device)}</td>
        </tr>;
      })}</tbody>
    </table>;
  }
+ /** Only worth a row when it plays louder. A few headphones leave nothing to win back. */
+ const louderGain = louderFit && recommended && !isLouderFit(recommended) ? (change.of.get(louderFit) ?? 0) - (change.of.get(recommended) ?? 0) : 0;
  const choiceRows: Row[] = [
    ...(recommended ? [{ key: "best", label: "Best fit", fit: recommended, best: true, note: mainEqNote(recommended) }] : []),
+   ...(louderFit && louderGain >= LOUDER_GAIN_DB ? [{ key: "louder", label: "Louder", fit: louderFit, note: `${signedDb(louderGain)} over Best fit · ${louderFit.filters.length} Main EQ filters` }] : []),
    ...(qudelix5kFit ? [{ key: "5k", label: "Qudelix 5K", fit: qudelix5kFit, device: qudelix["5k"], note: mainEqNote(qudelix5kFit) }] : []),
    ...(qudelixFit ? [{ key: "5k-plus", label: "Qudelix 5K Plus", fit: qudelixFit, device: qudelix["5k-plus"], note: mainEqNote(qudelixFit) }] : []),
    ...(currentFit ? [{ key: "current", label: "Current EQ", fit: currentFit, note: `Exactly as you hear it · ${currentFit.filters.length} filters` }] : []),
  ];
  const deviceName = activeDevice && (activeDevice.model === "5k" ? "Qudelix 5K" : "Qudelix 5K Plus");
  const isCurrent = !!current && active === currentFit;
- const chosenName = isCurrent ? "Current EQ" : deviceName ?? (active === recommended ? "Best fit" : nameOf(active));
+ const chosenName = isCurrent ? "Current EQ" : deviceName ?? (active === recommended ? "Best fit" : active === louderFit ? "Louder" : nameOf(active));
  return <div className="eq-candidates">
    {comparison && <GeneratedEqComparison
      key={`${comparison}:${signature}`}
@@ -433,7 +437,8 @@ export default function EqCandidateResults({ variants: generatedVariants, raw, t
    <details className="eq-results-advanced">
      <summary>What the numbers mean</summary>
      <p className="eq-results-caveat"><strong>Deviation from target</strong> is the average gap between the predicted response and your target, with the overall level aligned. Lower is closer.</p>
-     <p className="eq-results-caveat"><strong>Total gain</strong> is the level change at 1 kHz with the filters and preamp applied, Main EQ and Channel Match together.</p>
+     <p className="eq-results-caveat"><strong>Loudness change</strong> {LOUDNESS_MEANING} With Channel Match, it’s one figure for both ears.</p>
+     <p className="eq-results-caveat"><strong>Louder</strong> {LOUDER_MEANING}</p>
      <p className="eq-results-caveat"><strong>Peak headroom</strong> is worked out from the filters at 44.1, 48, 88.2 and 96 kHz and aims for 2 dB within the format’s gain limits. A recording’s peaks and other effects can change the actual level.</p>
      <p className="eq-results-caveat"><strong>Qudelix rows</strong> use the device’s full filter count, whatever your limits say.{!qudelixFit && " No generated fit works on the Qudelix 5K Plus."}</p>
    </details>

@@ -25,7 +25,7 @@ import type { PassageShuffleBook } from "@/lib/comparison-passage";
 
 import { PERSONAL_RESEARCH_NOTICE_VERSION } from "@/lib/personal-research-notice";
 import { personalSubmissionTargets, sendPersonalSubmissions, submissionOutcomeText, type SubmissionOutcome } from "@/lib/personal-contribution-status";
-import { DEFAULT_PERSONAL_PLAYBACK, PERSONAL_PLAYBACK_KEY, parsePersonalPlayback, personalPlaybackMeasurement, personalPlaybackProtocol, type PersonalPlayback } from "@/lib/personal-playback";
+import { DEFAULT_PERSONAL_PLAYBACK, PERSONAL_PLAYBACK_KEY, firstPersonalPlayback, loudnessTargetText, parsePersonalPlayback, personalPlaybackMeasurement, personalPlaybackProtocol, type PersonalPlayback } from "@/lib/personal-playback";
 import { personalMusicToken } from "@/lib/personal-music";
 import { parseChannelMatchPreset } from "@/lib/peq-preset";
 
@@ -194,8 +194,8 @@ export function usePersonalSession() {
     function load() {
       player.current?.stop(); setHeard(emptyPair); setPractice(false);
       try {
-        const playbackRaw=localStorage.getItem(PERSONAL_PLAYBACK_KEY);setPlayback(playbackRaw?parsePersonalPlayback(JSON.parse(playbackRaw)):DEFAULT_PERSONAL_PLAYBACK);
         const stored = exportPersonalRuns(() => localStorage.getItem(PERSONAL_KEY)); setDamagedRuns(stored.kind === "damaged" ? stored.text : null);
+        const playbackRaw=localStorage.getItem(PERSONAL_PLAYBACK_KEY);setPlayback(playbackRaw?parsePersonalPlayback(JSON.parse(playbackRaw)):firstPersonalPlayback(stored.kind === "runs" ? stored.runs : []));
         if (stored.kind !== "runs") throw Error(stored.kind === "damaged" ? "Saved Personal runs are damaged and could not be read. Download them as recovery data before starting again." : stored.message);
         const raw = localStorage.getItem(PERSONAL_KEY); const saved = stored.runs;
         storageSnapshot.current = raw; setRuns(saved); setStorageError("");
@@ -257,7 +257,7 @@ export function usePersonalSession() {
     if (currentRuns.length >= MAX_PERSONAL_SETUPS || runs.length >= 2 * MAX_PERSONAL_SETUPS) {
       throw Error("Saved setups are full. Export and delete a run below before starting another.");
     }
-    const next = createPersonalRun(context, `${measurement.device || measurement.name} · ${measurement.type === "ie" ? "In-Ear" : "Over-Ear"} · ${playback.loudnessTarget==="off"?"Normalization off":`${playback.loudnessTarget} LUFS`} · Channel ${playback.channelMode} · ${fitterLabel(fitter)}`, pool.map(t => ({ id:t.id, name:t.name, family:targetFamily(t) })), budget, PERSONAL_TOURNAMENT_SCHEDULER);
+    const next = createPersonalRun(context, `${measurement.device || measurement.name} · ${measurement.type === "ie" ? "In-Ear" : "Over-Ear"} · ${playback.loudnessTarget==="off"?"Normalization off":loudnessTargetText(playback.loudnessTarget)} · Channel ${playback.channelMode} · ${fitterLabel(fitter)}`, pool.map(t => ({ id:t.id, name:t.name, family:targetFamily(t) })), budget, PERSONAL_TOURNAMENT_SCHEDULER);
     next.measurement = { id: measurement.id, name: measurement.name, device: measurement.device, rig: measurement.rig };
     next.requireMatchedPassage = false;
     next.adminTestOnly=adminTesting===true;next.playback=playback;next.fitter=fitter;

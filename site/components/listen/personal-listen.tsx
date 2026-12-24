@@ -19,7 +19,7 @@ import { listeningPool } from "@/lib/music-catalog";
 import { musicDisplayTitle } from "@/lib/music-display";
 import { useOwnMusic } from "@/lib/use-own-music";
 import { personalSharingSummary } from "@/lib/personal-contribution-status";
-import { type PersonalPlayback } from "@/lib/personal-playback";
+import { LOUDNESS_TARGETS, loudnessTargetHint, loudnessTargetText, type PersonalPlayback } from "@/lib/personal-playback";
 import { PERSONAL_KEY, exportPersonalRuns, usesJointFit, type PersonalMusic } from "@/lib/personal-shootout";
 import { retainedSongFor } from "@/lib/personal-start-status";
 import { Button, Chip, Row, Select, Sheet, Switch } from "@/components/kit";
@@ -87,9 +87,9 @@ export default function PersonalListen() {
   </>;
 
   const soundRows = <>
-    <Row label="Loudness" hint={playback.loudnessTarget === "off" ? "Songs may differ a lot in level" : "Every song plays at this level"}>
+    <Row label="Loudness" hint={loudnessTargetHint(playback.loudnessTarget)}>
       <Select aria-label="Track loudness target" value={playback.loudnessTarget} onChange={event => choosePlayback({ ...playback, loudnessTarget: event.target.value as PersonalPlayback["loudnessTarget"] })}>
-        <option value="-14">−14 LUFS</option><option value="-16">−16 LUFS</option><option value="-18">−18 LUFS</option><option value="off">Off</option>
+        {LOUDNESS_TARGETS.map(target => <option key={target} value={target}>{loudnessTargetText(target)}</option>)}
       </Select>
     </Row>
     <Row label="Left/Right Matching" hint={playback.channelMode === "uploaded" ? measurement?.channelMatchPreset ? measurement.channelMatchFileName || "Saved preset" : "Needs a two-channel TXT preset" : playback.channelMode === "off" ? "Both sides play uncorrected" : "Evens out your headphone’s two sides"}>
@@ -129,7 +129,7 @@ export default function PersonalListen() {
     {duel && <><Row label="Same Passage on Both" hint={passageRequired ? "Hear five seconds of each before you choose" : "Off: play both, then choose"}><Switch label="Require the same passage on both sides" checked={passageRequired} onChange={changePassageRequirement}/></Row>
     <Row label="Practice" hint={practice ? "On: your next choice is not saved" : "Try a choice without saving it"}><Switch label="Practice" checked={practice} onChange={value => { player.current?.stop(); player.current?.reset(); setPractice(value); setNotice(value ? "Practice: this choice does not count." : ""); }}/></Row></>}
     <dl className="yy-facts">
-      <div><dt>Loudness</dt><dd>{playback.loudnessTarget === "off" ? "Off" : `${playback.loudnessTarget.replace("-", "−")} LUFS`}</dd></div>
+      <div><dt>Loudness</dt><dd>{loudnessTargetText(playback.loudnessTarget)}</dd></div>
       <div><dt>Left/right matching</dt><dd>{playback.channelMode === "auto" ? "Auto" : playback.channelMode === "uploaded" ? "Uploaded" : "Off"}</dd></div>
       <div><dt>Sounds to Compare</dt><dd>{poolName}</dd></div>
       <div><dt>Sharing</dt><dd>{sharingLabels}</dd></div>

@@ -28,7 +28,7 @@ const median = values => {
 };
 
 // Our own fitters never touch the PEQdB engine at five bands.
-const fit = createFitRunner(() => { throw Error('The PEQdB engine is not part of this check.'); });
+const fit = createFitRunner(() => { throw Error('The PEQdB engine is not part of this check.'); }, { website: true });
 const curve = shape => Array.from({ length: 200 }, (_, i) => 20 * 1000 ** (i / 199)).map(hz => [hz, shape(Math.log2(hz / 1000))]);
 const rounded = ({ type, hz, gain, q }) => [type, hz, gain, q].map(value => typeof value === 'number' ? value.toFixed(4) : value);
 const bump = (octave, center, gain, width) => gain * Math.exp(-(((octave - center) / width) ** 2));
@@ -37,7 +37,7 @@ const pairs = [
   { raw: curve(o => 2 * Math.sin(o * 1.7) + bump(o, 2.6, -8, .3)), target: curve(o => bump(o, 1.5, 9, .9) - Math.max(0, o - 2.5) * 3) },
   { raw: curve(o => -1.5 * o), target: curve(() => 0) },
 ];
-const versions = { joint: 'yinyang-joint-fit-five-band-v1', standard: 'yinyang-standard-five-band-v1', precise: 'yinyang-precise-five-band-v1' };
+const versions = { joint: 'yinyang-joint-fit-five-band-v2', standard: 'yinyang-standard-five-band-v1', precise: 'yinyang-precise-five-band-v1' };
 for (const { raw, target } of pairs) for (const sampleRate of [44_100, 48_000, 96_000]) {
   const error = {};
   for (const method of Object.keys(versions)) {
@@ -82,11 +82,25 @@ assert.deepEqual([bassFirst.fitter, bassSecond.fitter], ['modernGraphTool Treble
 assert.equal((bassSecond.medians[bass] - bassFirst.medians[bass]).toFixed(3), '0.007');
 const narrowBest = byScore(5, narrow)[0].medians[narrow];
 assert.equal(new Set(at(5).filter(row => row.medians[narrow] === narrowBest).map(row => row.tool)).size, 4);
-assert.equal(at(5).length, 22);
+assert.equal(at(5).length, 23);
 for (const bands of [5, 10, 15, 20, 30]) for (const fitter of ['Loundess PEQ Squig AutoEQ', 'Loundess PEQ MEOW']) {
   assert.equal(at(bands).filter(row => row.fitter === fitter).length, 1, `${fitter} is ranked at ${bands} bands`);
 }
 assert.ok(rankings.scores.every(row => row.cases === rankings.fixtureCount), 'Every ranked median uses all seven pairs');
+
+// Loudness is shown beside the scores and never ranks a fit. The page's statements about it follow from the same medians.
+const loud = 'loudness_below_clipping_db', component = read('site/components/eq-fitter-rankings.tsx');
+assert.ok(rankings.baseline.every(row => row.medians[loud] === 0), 'No EQ changes no loudness');
+assert.ok(rankings.scores.every(row => row.medians[loud] < 0 && row.medians[loud] > -12), 'Making room for boosts always costs loudness');
+assert.ok(!component.slice(component.indexOf('const metrics'), component.indexOf('] as const')).includes(loud));
+const ours = at(10).find(row => row.fitter === 'YinYang Joint Fit 10').medians[loud];
+assert.equal(Math.round(ours), -6);
+const louderFit = 'YinYang All-Band Fit (louder)', loudest = rows => rows.toSorted((a, b) => b.medians[loud] - a.medians[loud]);
+assert.ok(at(10).filter(row => row.fitter !== louderFit && Math.abs(row.medians[loud] - ours) <= 1).length >= at(10).length - 2);
+for (const bands of [5, 10, 15, 20, 30]) assert.equal(loudest(at(bands))[0].fitter, louderFit, `Louder plays loudest at ${bands} bands`);
+const louderTen = at(10).find(row => row.fitter === louderFit).medians, closeTen = at(10).find(row => row.fitter === 'YinYang Joint Fit 10').medians;
+assert.deepEqual([Math.round(louderTen[loud]), louderTen[measures[1]].toFixed(2), closeTen[measures[1]].toFixed(2)], [-3, '0.68', '0.19']);
+assert.equal(rankings.jointFit.louder, 'yinyang-louder-fit-v1');
 
 // The share card and its description state the same 10-band result as the page.
 const [closest] = byScore(10, measures[0]);
@@ -98,11 +112,15 @@ const sample = json('site/data/eq-fitter-studio-sample.json');
 const sampled = bands => sample.scores.filter(row => row.budget === bands && !retired.includes(row.fitter));
 const sampleBest = (bands, key) => sampled(bands).toSorted((a, b) => a.medians[key] - b.medians[key])[0].fitter;
 const others = sampled(10).filter(row => row.tool !== 'YinYang EQ');
-assert.deepEqual([sample.pairs, others.length, new Set(others.map(row => row.tool)).size, sampled(5).length, sampled(10).length], [600, 11, 8, 14, 14]);
+assert.deepEqual([sample.pairs, others.length, new Set(others.map(row => row.tool)).size, sampled(5).length, sampled(10).length], [600, 11, 8, 15, 15]);
 for (const key of measures) {
   assert.equal(sampleBest(5, key), 'YinYang Joint Fit 5');
   assert.equal(sampleBest(10, key), key === bass || key === narrow ? 'modernGraphTool Treble-safe' : 'YinYang Joint Fit 10');
 }
+for (const bands of [5, 10]) assert.equal(loudest(sampled(bands))[0].fitter, louderFit);
+assert.deepEqual(loudest(sampled(10)).slice(0, 2).map(row => [row.fitter, row.medians[loud].toFixed(1)]), [[louderFit, '-4.3'], ['Tryptify Shelf ends', '-5.9']]);
+const thirdQuietest = sampled(10).toSorted((a, b) => a.medians[loud] - b.medians[loud])[2];
+assert.deepEqual([thirdQuietest.fitter, Math.round(thirdQuietest.medians[loud])], ['YinYang Joint Fit 10', -8]);
 for (const bands of [5, 10]) assert.ok(sampled(bands).filter(row => row.medians.peak_combined_boost_db < sampled(bands).find(row => row.fitter === `YinYang Joint Fit ${bands}`).medians.peak_combined_boost_db).length > 3);
 
 const android = json('site/data/squig-live-vs-meow.json');

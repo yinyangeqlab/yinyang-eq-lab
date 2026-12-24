@@ -1,7 +1,9 @@
+import { measureFilePeaks } from "./file-song-peaks";
 import { measureSourceWaveform, type TrackAnalysis } from "./loudness";
+import type { SongPeaks } from "./song-peaks";
 
 type Preview = Pick<TrackAnalysis, "waveform">;
-const previews = new WeakMap<File, Preview>();
+const previews = new WeakMap<File, Preview>(), songs = new WeakMap<File, SongPeaks>();
 // Compressed size alone can hide hours of audio. Only create an optional
 // decoded preview if the file and estimated stereo PCM fit the budget.
 export function canAnalyzePreview(file: File, seconds: number) {
@@ -13,17 +15,20 @@ export function canAnalyzePreview(file: File, seconds: number) {
 
 // Avoid overlapping full decodes when someone quickly skips through files.
 // A closed picker retains neither audio buffers nor a strong file reference.
+// A player that sets its level by the song passes `onPeaks`, and hears from it once the peaks are measured too.
 let pending = Promise.resolve();
-export function localPreviewWaveform(file: File, active: () => boolean) {
+export function localPreviewWaveform(file: File, active: () => boolean, onPeaks?: (peaks: SongPeaks) => void) {
   const run = pending.then(async () => {
     if (!active()) return;
-    const cached = previews.get(file);
-    if (cached) return cached;
+    const cached = previews.get(file), known = songs.get(file);
+    if (known) onPeaks?.(known);
+    if (cached && (known || !onPeaks)) return cached;
     const data = await file.arrayBuffer();
     if (!active()) return;
     const buffer = await new OfflineAudioContext(2, 1, 44100).decodeAudioData(data);
     if (!active()) return;
-    const result = { waveform: measureSourceWaveform(buffer) };
+    if (onPeaks && !known) void measureFilePeaks(buffer).then(peaks => { if (!peaks) return; songs.set(file, peaks); if (active()) onPeaks(peaks); });
+    const result = cached ?? { waveform: measureSourceWaveform(buffer) };
     previews.set(file, result);
     return result;
   });

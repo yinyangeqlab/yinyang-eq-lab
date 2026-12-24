@@ -35,7 +35,7 @@ function fixture() {
     setIsPlaying: value => { state.isPlaying = value; }, onPlaybackChange: value => { state.notified = value; },
     curatedFetchRef: { current: 0 }, hashSerialRef: { current: 0 }, candidateUrlRef: { current: null }, measuredLufsRef: { current: null }, sourceKindRef: { current: 'uploaded' }, urlRef: { current: null }, resetHeard() {},
   };
-  for (const name of ['SampleStatus', 'Meta', 'BitrateDetails', 'ChooserOpen', 'Duration', 'PassageOverride', 'LoopSection', 'Position', 'CandidateUrl', 'MusicVoteMessage', 'File', 'Analysis', 'CuratedPreview', 'Hashing', 'WaveformZoom', 'WaveformFocus', 'LoudnessStatus']) state['set' + name] = value => { state[name] = value; };
+  for (const name of ['SampleStatus', 'Meta', 'BitrateDetails', 'ChooserOpen', 'Duration', 'PassageOverride', 'LoopSection', 'Position', 'CandidateUrl', 'MusicVoteMessage', 'File', 'Analysis', 'CuratedPreview', 'Hashing', 'WaveformZoom', 'WaveformFocus', 'LoudnessStatus', 'SongPeaks']) state['set' + name] = value => { state[name] = value; };
   vm.createContext(state);
   vm.runInContext(ts.transpileModule([...bodies.values()].join('\n'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, state);
   return { state, errors, calls, plays, resumes, audio };

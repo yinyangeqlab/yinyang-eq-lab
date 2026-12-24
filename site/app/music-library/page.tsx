@@ -1,12 +1,16 @@
 "use client";
-import Jukebox from "@/components/jukebox";
+import Jukebox, { type JukeboxSound } from "@/components/jukebox";
 import { JukeboxIcon } from "@/components/jukebox-button";
 import { useSongVotes } from "@/components/use-song-votes";
 
 import {isAnalysisNote,isAiMusic,aiMusicNote} from "@/lib/music-display";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { musicCandidates as tracks, type MusicCandidate as Track } from "@/lib/music-catalog";
-import { rankMusic, musicReview, playbackGain, playbackTarget, rememberedMusicChoices } from "@/lib/music-preferences";
+import { rankMusic, musicReview, rememberedMusicChoices } from "@/lib/music-preferences";
+import { curatedSongPeaks } from "@/lib/curated-song-peaks";
+import { eqLoudness } from "@/lib/eq-loudness";
+import { ceilingGuard, librarySongGainDb } from "@/lib/play-level";
+import type { SongPeaks } from "@/lib/song-peaks";
 import { replaceEqStage, safeGain, type EqStage } from "@/lib/eq-playback";
 
 import { useSearchParams } from "next/navigation";
@@ -82,13 +86,14 @@ export default function MusicLibraryPage() {
     if(reveal)root.current?.querySelector(".jb-song")?.scrollIntoView({block:"center"});
   }, [reveal]);
   const filterSong=useCallback((track:Track)=>filter==="review"?musicReview(voting.byTrack?.[track.url]).flagged:filter==="unrated"?!decisions[track.url]:decisions[track.url]===filter,[filter,voting.byTrack,decisions]);
+  const [sound,setSound]=useState<JukeboxSound>({changed:false});
   const graph=useRef<ReturnType<typeof createOutput>|null>(null);
   useEffect(()=>{
-    if(graph.current?.context.state!=="closed")graph.current?.update(eq,matchLoudness);
-  },[eq,matchLoudness]);
+    if(graph.current?.context.state!=="closed")graph.current?.update(eq,matchLoudness,sound);
+  },[eq,matchLoudness,sound]);
   function output(context:AudioContext,track?:Track){
     graph.current=createOutput(context,track);
-    graph.current.update(eq,matchLoudness);
+    graph.current.update(eq,matchLoudness,sound);
     return graph.current.input;
   }
   return <main className="library-page" ref={root}><Suspense fallback={null}><QueryLibraryView onChange={changeView}/></Suspense>
@@ -97,9 +102,9 @@ export default function MusicLibraryPage() {
     <nav className="library-view-tabs" aria-label="Music Library sections"><button type="button" aria-pressed={libraryView==="jukebox"} onClick={()=>changeView("jukebox")}><JukeboxIcon/>Jukebox</button><button type="button" aria-pressed={libraryView === "suggestions"} onClick={()=>changeView("suggestions")}><MessageSquarePlus size={16} aria-hidden="true"/>Song Suggestions</button></nav>
     {libraryView==="jukebox" && <>
     <Jukebox key={reveal?.turn} selectedUrl={reveal?.url} songVotes={voting}
-      playerPanel={<section id="listening-eq" className="library-listening-eq" aria-label="Listening EQ" hidden={!eqOpen}><LibraryEqPanel onChange={setEq}/><div className="library-loudness"><label><input type="checkbox" checked={matchLoudness} onChange={event => setMatchLoudness(event.target.checked)}/> Match recording loudness</label><small>Matching adjusts playback gain. EQ and Dynamics can still change perceived loudness. Downloads stay unchanged.</small></div></section>}
+      playerPanel={<section id="listening-eq" className="library-listening-eq" aria-label="Listening EQ" hidden={!eqOpen}><LibraryEqPanel onChange={setEq}/><div className="library-loudness"><label><input type="checkbox" checked={matchLoudness} onChange={event => setMatchLoudness(event.target.checked)}/> Match recording loudness</label><small>Songs play at about the same level, as far as their peaks allow. Turn it off to play each one as loud as it can go. Downloads stay unchanged.</small></div></section>}
       playerTools={<button type="button" className="library-eq-button" aria-expanded={eqOpen} aria-controls="listening-eq" onClick={()=>setEqOpen(open=>!open)}><SlidersHorizontal/>Listening EQ <span>{eq?.filters.length ? "On" : eq?.channelMatch ? "Channel match on" : "Off"}</span></button>}
-      filterTools={<select className="jb-filter" aria-label="Filter recordings" value={filter} onChange={event => { setFilter(event.target.value as typeof filter); }}><option value="unrated">Unrated ({newCount})</option><option value="all">All recordings</option><option value="keep">Upvoted only</option><option value="pass">Downvoted only</option><option value="review">Flagged for review</option></select>} filterSong={filter==="all"?undefined:filterSong} output={output}
+      filterTools={<select className="jb-filter" aria-label="Filter recordings" value={filter} onChange={event => { setFilter(event.target.value as typeof filter); }}><option value="unrated">Unrated ({newCount})</option><option value="all">All recordings</option><option value="keep">Upvoted only</option><option value="pass">Downvoted only</option><option value="review">Flagged for review</option></select>} filterSong={filter==="all"?undefined:filterSong} output={output} onSound={setSound}
       recordingDetails={track=>{
         const group=families.get(track.songFamily || track.url)??[track];
         return <section className="library-current" key={`details:${track.url}`}>
@@ -120,7 +125,7 @@ export default function MusicLibraryPage() {
 
 
 // Keep a single audio element, waveform, passage and queue. The library alone
-// inserts the matched gain and protected EQ stage after Jukebox dynamics.
+// inserts the level and protected EQ stage after Jukebox dynamics.
 const ceilingCurve = new Float32Array(65537);
 for (let index = 0; index < ceilingCurve.length; index++) {
   const input = index / (ceilingCurve.length - 1) * 2 - 1;
@@ -129,25 +134,24 @@ for (let index = 0; index < ceilingCurve.length; index++) {
 }
 
 function createOutput(context:AudioContext,track?:Track) {
-  const input=context.createGain(), preamp=context.createGain();
-  const target=track?playbackTarget(families.get(track.songFamily||track.url)??[track]):-16;
-  const safety=context.createDynamicsCompressor(), ceiling=context.createWaveShaper();
-  safety.threshold.value=-1.5;
-  safety.knee.value=0;safety.ratio.value=20;safety.attack.value=.003;safety.release.value=.08;
+  const input=context.createGain(), versions=track?families.get(track.songFamily||track.url)??[track]:[];
+  const safety=ceilingGuard(context), ceiling=context.createWaveShaper();
   ceiling.curve=ceilingCurve;ceiling.oversample="4x";
-  safety.connect(ceiling).connect(context.destination);
-  input.connect(preamp);
+  safety.node.connect(ceiling).connect(context.destination);
   let stage:EqStage|undefined;
   let previous:LibraryEq|null|undefined;
-  return {context,input,update(eq:LibraryEq|null,match:boolean){
-    const now=context.currentTime;
-    const gain=match?playbackGain(track?.integrated_lufs,target):1;
-    if(stage)safeGain(input,gain,now);else input.gain.value=gain;
+  let peaks:SongPeaks|undefined;
+  return {context,input,update(eq:LibraryEq|null,match:boolean,sound:JukeboxSound){
+    const filters=eq?.filters??[], rate=context.sampleRate;
+    // Changed dynamics move the peaks, so then the level that fits any song is used.
+    const recording=(row?:Track)=>({lufs:row?.integrated_lufs,peaks:sound.changed?undefined:row?curatedSongPeaks(row.fileUrl):sound.peaks});
+    const processing=!!eq&&(eq.filters.length>0||!!eq.channelMatch), song=recording(track);
+    const level=10**((librarySongGainDb({song,versions:versions.map(recording),filters,rate,safeDb:eq?.preamp??0,eqChangeDb:eqLoudness([{preampDb:0,filters}],rate),match})-(processing?safety.addsDb:0))/20);
+    // A listener's own file is measured while it plays, so it gets louder gently.
+    if(stage)safeGain(input,level,context.currentTime,true,!track&&peaks!==song.peaks?.4:.03);else input.gain.value=level;
+    peaks=song.peaks;
     if(previous===eq)return;
-    const processing=!!eq&&(eq.filters.length>0||!!eq.channelMatch);
-    const level=eq?10**(eq.preamp/20):1;
-    if(stage)safeGain(preamp,level,now);else preamp.gain.value=level;
-    stage=replaceEqStage(context,preamp,processing?safety:context.destination,eq?.filters??[],stage,eq?.channelMatch);
+    stage=replaceEqStage(context,input,processing?safety.node:context.destination,eq?.filters??[],stage,eq?.channelMatch);
     previous=eq;
   }};
 }
