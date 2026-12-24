@@ -12,7 +12,16 @@ import type { LibraryEq } from "@/lib/music-library-eq";
 
 type TrackSource = { title: string; artist: string; fileUrl: string; duration: number; integrated_lufs?: number };
 
-type EqGraph = { context: AudioContext; normalization: GainNode; preamp: GainNode; stage: EqStage; safety: DynamicsCompressorNode; ceiling: WaveShaperNode; stopInterruptions: () => void; volumeGain: GainNode };
+type EqGraph = {
+  context: AudioContext;
+  normalization: GainNode;
+  preamp: GainNode;
+  stage: EqStage;
+  safety: DynamicsCompressorNode;
+  ceiling: WaveShaperNode;
+  stopInterruptions: () => void;
+  volumeGain: GainNode
+};
 const ceilingCurve = new Float32Array(65537);
 for (let index = 0; index < ceilingCurve.length; index++) {
   const input = index / (ceilingCurve.length - 1) * 2 - 1;
@@ -20,7 +29,23 @@ for (let index = 0; index < ceilingCurve.length; index++) {
   ceilingCurve[index] = Math.sign(input) * (magnitude <= .94 ? magnitude : .94 + .04 * Math.tanh((magnitude - .94) / .04));
 }
 
-export default function LibraryWavePlayer({ track, onPlay, onPause, active = false, eq = null, matchLoudness = true, targetLufs = -16 }: { active?: boolean; matchLoudness?: boolean; targetLufs?: number; track: TrackSource; onPlay: (audio: HTMLAudioElement) => void; onPause?: (audio: HTMLAudioElement) => void; eq?: LibraryEq | null }) {
+export default function LibraryWavePlayer({
+  track,
+  onPlay,
+  onPause,
+  active = false,
+  eq = null,
+  matchLoudness = true,
+  targetLufs = -16
+}: {
+  active?: boolean;
+  matchLoudness?: boolean;
+  targetLufs?: number;
+  track: TrackSource;
+  onPlay: (audio: HTMLAudioElement) => void;
+  onPause?: (audio: HTMLAudioElement) => void;
+  eq?: LibraryEq | null
+}) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const missingAudioProbe = useRef<AbortController | null>(null);
   const playbackAttempt = useRef(0);
@@ -49,7 +74,13 @@ export default function LibraryWavePlayer({ track, onPlay, onPause, active = fal
   const [duration, setDuration] = useState(track.duration);
   const [volume, setVolume] = useState(1);
   const [error, setError] = useState("");
-  useEffect(() => { const current = graph.current; if (current) current.volumeGain.gain.setTargetAtTime(volume, current.context.currentTime, .01); }, [volume]);
+  useEffect(
+    () => {
+      const current = graph.current;
+      if (current) current.volumeGain.gain.setTargetAtTime(volume, current.context.currentTime, .01);
+    },
+    [volume]
+  );
 
   useEffect(() => {
     const current = graph.current;
@@ -64,10 +95,23 @@ export default function LibraryWavePlayer({ track, onPlay, onPause, active = fal
 
     current.safety.threshold.setTargetAtTime(processing ? -1.5 : 0, now, .025);
     current.ceiling.curve = processing ? ceilingCurve : null;
-    current.stage = replaceEqStage(current.context, current.preamp, processing ? current.safety : current.volumeGain, eq?.filters ?? [], current.stage, eq?.channelMatch);
+    current.stage = replaceEqStage(
+      current.context,
+      current.preamp,
+      processing ? current.safety : current.volumeGain,
+      eq?.filters ?? [],
+      current.stage,
+      eq?.channelMatch
+    );
     safeGain(current.preamp, eq ? 10 ** (eq.preamp / 20) : 1, now, false);
   }, [eq, processing]);
-  useEffect(() => () => { graph.current?.stopInterruptions(); if (graph.current && graph.current.context.state !== "closed") void graph.current.context.close(); }, []);
+  useEffect(
+    () => () => {
+      graph.current?.stopInterruptions();
+      if (graph.current && graph.current.context.state !== "closed") void graph.current.context.close();
+    },
+    []
+  );
 
   useEffect(() => {
     if (active || !graph.current) return;
@@ -149,8 +193,11 @@ export default function LibraryWavePlayer({ track, onPlay, onPause, active = fal
       const response = await fetch(url, { method: "HEAD", cache: "no-store", credentials: "same-origin", signal: controller.signal });
       // Abort alone is insufficient: a settled response can race with retry,
       // successful playback, element replacement or unmount cleanup.
-      if (controller.signal.aborted || missingAudioProbe.current !== controller || audioRef.current !== audio || audio.src !== sourceUrl || !audio.paused) return;
-      if (response.status === 404 || response.status === 503) setError("This recording's audio file is not installed in this local copy, so it cannot play here. See “Run locally” in the README.");
+      if (controller.signal.aborted || missingAudioProbe.current !== controller || audioRef.current !== audio || audio.src !== sourceUrl
+        || !audio.paused) return;
+      if (response.status === 404 || response.status === 503) setError(
+        "This recording's audio file is not installed in this local copy, so it cannot play here. See “Run locally” in the README."
+      );
     } catch {} finally {
       window.clearTimeout(timeout);
       if (missingAudioProbe.current === controller) missingAudioProbe.current = null;
@@ -158,12 +205,77 @@ export default function LibraryWavePlayer({ track, onPlay, onPause, active = fal
   }
 
   return <div className="library-player" role="group" aria-label={`Preview ${track.title} by ${track.artist}`}>
-    <PlaybackTransport playing={playing} onToggle={() => void togglePlayback()} volume={volume} onVolume={setVolume} playLabel={`Play ${track.title}`} pauseLabel={`Pause ${track.title}`}/>
-    <TrackWaveform showLevelKey playing={playing&&!buffering} getPlaybackPosition={()=>audioRef.current?.currentTime??position} deferDetail compact hideZoom hideHeading analysis={waveform} sourceUrl={track.fileUrl} placeholder="Waveform unavailable" position={position} duration={duration} onSeek={seconds => { if (audioRef.current) { audioRef.current.currentTime = seconds; setPosition(seconds); } }} dynamicRange={0} onDynamicRangeChange={() => {}} />
-    <PlaybackTime position={position} duration={duration}/><NowPlaying title={track.title} artist={track.artist} source="Music Library" playing={playing}/>
-    {matchLoudness && <small className="library-match-status">{Number.isFinite(track.integrated_lufs) ? `${targetLufs.toFixed(1)} LUFS target · ${(20 * Math.log10(playbackGain(track.integrated_lufs, targetLufs))).toFixed(1)} dB gain` : "Loudness not measured; original level"}</small>}
+    <PlaybackTransport
+      playing={playing}
+      onToggle={() => void togglePlayback()}
+      volume={volume}
+      onVolume={setVolume}
+      playLabel={`Play ${track.title}`}
+      pauseLabel={`Pause ${track.title}`}
+    />
+    <TrackWaveform
+      showLevelKey
+      playing={playing&&!buffering}
+      getPlaybackPosition={()=>audioRef.current?.currentTime??position}
+      deferDetail
+      compact
+      hideZoom
+      hideHeading
+      analysis={waveform}
+      sourceUrl={track.fileUrl}
+      placeholder="Waveform unavailable"
+      position={position}
+      duration={duration}
+      onSeek={seconds => { if (audioRef.current) { audioRef.current.currentTime = seconds; setPosition(seconds); } }}
+      dynamicRange={0}
+      onDynamicRangeChange={() => {}}
+    />
+    <PlaybackTime position={position} duration={duration}/>
+      <NowPlaying title={track.title} artist={track.artist} source="Music Library" playing={playing}/>
+    {matchLoudness
+      && <small className="library-match-status">
+        {Number.isFinite(track.integrated_lufs)
+          ? `${targetLufs.toFixed(1)} LUFS target · ${(20 * Math.log10(playbackGain(track.integrated_lufs, targetLufs))).toFixed(1)} dB gain`
+          : "Loudness not measured; original level"}
+      </small>}
     {buffering && <p className="library-player-buffering" role="status">Buffering audio…</p>}
     {error && <p className="library-player-error" role="alert">{error}</p>}
-    <audio key={audioGeneration} ref={audioRef} src={track.fileUrl} preload="none" crossOrigin="anonymous" onPlay={event => { cancelMissingAudioProbe(); setError(""); setPlaying(true); onPlay(event.currentTarget); }} onPlaying={() => { cancelMissingAudioProbe(); setError(""); setBuffering(false); }} onWaiting={() => setBuffering(true)} onSeeking={() => setBuffering(true)} onSeeked={event => { if (event.currentTarget.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) setBuffering(false); }} onPause={event => { setPlaying(false); setBuffering(false); onPause?.(event.currentTarget); }} onEnded={event => { setPlaying(false); setBuffering(false); setPosition(0); onPause?.(event.currentTarget); }} onTimeUpdate={event => setPosition(event.currentTarget.currentTime)} onLoadedMetadata={event => { if (restorePosition.current !== null) { event.currentTarget.currentTime = Math.min(restorePosition.current, Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : restorePosition.current); event.currentTarget.volume = 1; restorePosition.current = null; } const seconds = event.currentTarget.duration; if (Number.isFinite(seconds) && seconds > 0) setDuration(seconds); }} onError={event => { if (mediaRecovery.current?.handleError()) return; setBuffering(false); setError(audioRef.current?.error?.code === 2 ? "The audio connection was interrupted. Press Play to try again." : "This preview could not be loaded."); void explainMissingAudio(event.currentTarget); }} />
+    <audio
+      key={audioGeneration}
+      ref={audioRef}
+      src={track.fileUrl}
+      preload="none"
+      crossOrigin="anonymous"
+      onPlay={event => { cancelMissingAudioProbe(); setError(""); setPlaying(true); onPlay(event.currentTarget); }}
+      onPlaying={() => { cancelMissingAudioProbe(); setError(""); setBuffering(false); }}
+      onWaiting={() => setBuffering(true)}
+      onSeeking={() => setBuffering(true)}
+      onSeeked={event => { if (event.currentTarget.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) setBuffering(false); }}
+      onPause={event => { setPlaying(false); setBuffering(false); onPause?.(event.currentTarget); }}
+      onEnded={event => { setPlaying(false); setBuffering(false); setPosition(0); onPause?.(event.currentTarget); }}
+      onTimeUpdate={event => setPosition(event.currentTarget.currentTime)}
+      onLoadedMetadata={event => {
+        if (restorePosition.current !== null) {
+          event.currentTarget.currentTime = Math.min(
+            restorePosition.current,
+            Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : restorePosition.current
+          );
+          event.currentTarget.volume = 1;
+          restorePosition.current = null;
+        }
+        const seconds = event.currentTarget.duration;
+        if (Number.isFinite(seconds) && seconds > 0) setDuration(seconds);
+      }}
+      onError={event => {
+        if (mediaRecovery.current?.handleError()) return;
+        setBuffering(false);
+        setError(
+          audioRef.current?.error?.code === 2
+            ? "The audio connection was interrupted. Press Play to try again."
+            : "This preview could not be loaded."
+        );
+        void explainMissingAudio(event.currentTarget);
+      }}
+    />
   </div>;
 }

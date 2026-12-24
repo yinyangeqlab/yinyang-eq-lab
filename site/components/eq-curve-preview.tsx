@@ -15,7 +15,12 @@ export function eqPreviewCurves(raw: Point[], target?: Point[], filters?: PeqFil
   const plot = tuningResponsePlot(raw, goal, filters ?? [], [], sampleRate, "shootout", true, 75, { alignPrediction: true });
   if (!filters) return { raw: plot.raw, target: plot.target };
   const rawAt = new Map(plot.raw);
-  return { raw: plot.raw, target: plot.target, after: plot.after, change: plot.after?.map(([hz, db]): Point => [hz, db - (rawAt.get(hz) ?? db)]) };
+  return {
+    raw: plot.raw,
+    target: plot.target,
+    after: plot.after,
+    change: plot.after?.map(([hz, db]): Point => [hz, db - (rawAt.get(hz) ?? db)])
+  };
 }
 
 // AutoEQ is a wide colored line and the target a thin dotted one drawn over it, so both can be followed even where they meet.
@@ -25,14 +30,34 @@ const CURVES = {
   target: { color: graphColor("#ffffff", "#10161b"), width: 2, dash: "1 6" },
 } as const;
 const ORDER = ["raw", "after", "target"] as const;
-const TICKS: readonly [number, string][] = [[20, "20"], [100, "100"], [500, "500"], [1000, "1k"], [5000, "5k"], [10000, "10k"], [20000, "20k"]];
+const TICKS: readonly [number, string][] = [
+  [20, "20"],
+  [100, "100"],
+  [500, "500"],
+  [1000, "1k"],
+  [5000, "5k"],
+  [10000, "10k"],
+  [20000, "20k"]
+];
 const inRange = (points: Point[]) => points.filter(([hz]) => hz >= 20 && hz <= 20000);
 
 export type EqPreviewLabels = { raw: string; after: string; target: string; change: string; changeShort: string; empty: string };
-const QUICK_LABELS: EqPreviewLabels = { raw: "Your headphones now", after: "With AutoEQ", target: "Target", change: "What AutoEQ turns up and down", changeShort: "What AutoEQ changes", empty: "Choose your headphones to see their response" };
+const QUICK_LABELS: EqPreviewLabels = {
+  raw: "Your headphones now",
+  after: "With AutoEQ",
+  target: "Target",
+  change: "What AutoEQ turns up and down",
+  changeShort: "What AutoEQ changes",
+  empty: "Choose your headphones to see their response"
+};
 
 /** The curve preview shared by Quick AutoEQ and Guided tuning: the sound before, the sound with EQ and the target, with the EQ's own change underneath. */
-export default function EqCurvePreview({ curves, working, labels, className }: { curves: EqPreviewCurves | null; working?: ReactNode; labels?: Partial<EqPreviewLabels>; className?: string }) {
+export default function EqCurvePreview({ curves, working, labels, className }: {
+  curves: EqPreviewCurves | null;
+  working?: ReactNode;
+  labels?: Partial<EqPreviewLabels>;
+  className?: string
+}) {
   const text = { ...QUICK_LABELS, ...labels }, id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const colors = `eqp-colors-${id}`, clip = `eqp-clip-${id}`, legendColors = `eqp-legend-${id}`;
   const box = useRef<HTMLDivElement>(null);
@@ -67,15 +92,31 @@ export default function EqCurvePreview({ curves, working, labels, className }: {
   const x = (hz: number) => left + (right - left) * Math.log(hz / 20) / Math.log(1000);
   const y = (db: number) => top + (plotBottom - top) * (high - db) / (high - low);
   const change = (db: number) => zero - db / reach * stripHeight / 2;
-  const path = (points: Point[], level: (db: number) => number) => inRange(points).map(([hz, db], i) => `${i ? "L" : "M"}${x(hz).toFixed(1)} ${level(db).toFixed(1)}`).join("");
+  const path = (points: Point[], level: (db: number) => number) => inRange(points).map(([hz, db], i) => `${i ? "L" : "M"}${x(hz).toFixed(1)} ${level(db).toFixed(1)}`)
+    .join(
+    ""
+  );
   const step = (high - low) / (plotBottom - top) * 34 > 10 ? 20 : 10;
-  const ticks = Array.from({ length: Math.floor((high - low) / step) + 1 }, (_, i) => Math.ceil(low / step) * step + i * step).filter(db => db <= high);
+  const ticks = Array.from({ length: Math.floor((high - low) / step) + 1 }, (_, i) => Math.ceil(low / step) * step + i * step)
+    .filter(db => db <= high);
   const changeLine = curves?.change && path(curves.change, change);
   return <div className={className ? `eqp ${className}` : "eqp"}>
     <div className="eqp-plot" ref={box}>
-      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={shown.length ? `Two graphs from 20 hertz to 20 kilohertz. The first shows level in decibels with every curve at the target’s level: ${shown.map(key => text[key].toLowerCase()).join(", ")}.${changeLine ? ` The second shows how much the EQ turns each part up or down, within ${reach} decibels.` : ""}` : "Empty graph. Choose your headphones to see their sound."}>
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        role="img"
+        aria-label={shown.length
+          ? `Two graphs from 20 hertz to 20 kilohertz. The first shows level in decibels with every curve at the target’s level: ${shown.map(key => text[key].toLowerCase()).join(", ")}.${changeLine ? ` The second shows how much the EQ turns each part up or down, within ${reach} decibels.` : ""}`
+          : "Empty graph. Choose your headphones to see their sound."}
+      >
         <defs>
-          <linearGradient id={colors} gradientUnits="userSpaceOnUse" x1={left} x2={right} y1="0" y2="0">{BANDS.map(band => <stop key={band.name} offset={(x(Math.sqrt(band.low * Math.min(20000, band.high))) - left) / (right - left)} stopColor={graphColor(band.color, band.lightColor)}/>)}</linearGradient>
+          <linearGradient id={colors} gradientUnits="userSpaceOnUse" x1={left} x2={right} y1="0" y2="0">
+            {BANDS.map(band => <stop
+              key={band.name}
+              offset={(x(Math.sqrt(band.low * Math.min(20000, band.high))) - left) / (right - left)}
+              stopColor={graphColor(band.color, band.lightColor)}
+            />)}
+          </linearGradient>
           <clipPath id={clip}><rect x={left} y={top} width={right - left} height={Math.max(0, plotBottom - top)}/></clipPath>
         </defs>
         {BANDS.map((band, i) => { const from = x(band.low), to = x(Math.min(20000, band.high));
@@ -83,22 +124,82 @@ export default function EqCurvePreview({ curves, working, labels, className }: {
           const upperRow = stagger && (width < 235 ? i === 3 : i % 2 === 0);
           return <g key={band.name}>
           {band.low > 20 && <line x1={from} x2={from} y1={top} y2={bottom} className="eqp-grid"/>}
-          {showLabel && <text className="eqp-region" x={(from + to) / 2} y={top - (upperRow ? 24 : 10)} textAnchor="middle" style={{ fill: graphColor(band.color, band.lightColor) }}>{snug ? SHORT_REGION[band.name] ?? band.name : band.name}</text>}</g>; })}
-        {ticks.map(db => <g key={db}><line x1={left} x2={right} y1={y(db)} y2={y(db)} className="eqp-grid"/><text x={left - 7} y={y(db) + 4} textAnchor="end">{db}</text></g>)}
-        {frequencyTicks.map(([hz, label]) => <text key={hz} x={x(hz)} y={bottom + 18} textAnchor={hz === 20 ? "start" : hz === 20000 ? "end" : "middle"}>{label}{hz === 20000 ? " Hz" : ""}</text>)}
+          {showLabel
+            && <text
+              className="eqp-region"
+              x={(from + to) / 2}
+              y={top - (upperRow ? 24 : 10)}
+              textAnchor="middle"
+              style={{ fill: graphColor(band.color, band.lightColor) }}
+            >
+              {snug ? SHORT_REGION[band.name] ?? band.name : band.name}
+            </text>}
+          </g>;
+          })}
+        {ticks.map(db => <g key={db}>
+          <line x1={left} x2={right} y1={y(db)} y2={y(db)} className="eqp-grid"/>
+          <text x={left - 7} y={y(db) + 4} textAnchor="end">{db}</text>
+        </g>)}
+        {frequencyTicks.map(([hz, label]) => <text
+          key={hz}
+          x={x(hz)}
+          y={bottom + 18}
+          textAnchor={hz === 20 ? "start" : hz === 20000 ? "end" : "middle"}
+        >
+          {label}
+          {hz === 20000 ? " Hz" : ""}
+        </text>)}
         <text x={left + 6} y={top + 16}>dB</text>
-        <g clipPath={`url(#${clip})`}>{shown.map(key => <path key={key} className={`eqp-line eqp-line-${key}`} d={path(curves![key]!, y)} fill="none" stroke={key === "after" ? `url(#${colors})` : CURVES[key].color} strokeWidth={CURVES[key].width} strokeDasharray={CURVES[key].dash} strokeLinecap="round" strokeLinejoin="round"/>)}</g>
-        <text x={left} y={stripTop - 8} className="eqp-strip-title">{width < 200 ? "EQ change" : narrow ? text.changeShort : text.change}</text>
+        <g clipPath={`url(#${clip})`}>
+          {shown.map(key => <path
+            key={key}
+            className={`eqp-line eqp-line-${key}`}
+            d={path(curves![key]!, y)}
+            fill="none"
+            stroke={key === "after" ? `url(#${colors})` : CURVES[key].color}
+            strokeWidth={CURVES[key].width}
+            strokeDasharray={CURVES[key].dash}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />)}
+        </g>
+        <text x={left} y={stripTop - 8} className="eqp-strip-title">
+          {width < 200 ? "EQ change" : narrow ? text.changeShort : text.change}
+        </text>
         <line x1={left} x2={right} y1={zero} y2={zero} className="eqp-zero"/>
-        {[reach, 0, -reach].map(db => <text key={db} x={left - 7} y={change(db) + (db > 0 ? 8 : db < 0 ? 0 : 4)} textAnchor="end">{db > 0 ? "+" : db < 0 ? "−" : ""}{Math.abs(db)}</text>)}
-        {changeLine && <><path d={`${changeLine}L${right} ${zero}L${left} ${zero}Z`} fill={`url(#${colors})`} fillOpacity=".35"/><path d={changeLine} fill="none" stroke={`url(#${colors})`} strokeWidth="2"/></>}
+        {[reach, 0, -reach].map(db => <text key={db} x={left - 7} y={change(db) + (db > 0 ? 8 : db < 0 ? 0 : 4)} textAnchor="end">
+          {db > 0 ? "+" : db < 0 ? "−" : ""}
+          {Math.abs(db)}
+        </text>)}
+        {changeLine
+          && <>
+            <path d={`${changeLine}L${right} ${zero}L${left} ${zero}Z`} fill={`url(#${colors})`} fillOpacity=".35"/>
+            <path d={changeLine} fill="none" stroke={`url(#${colors})`} strokeWidth="2"/>
+          </>}
       </svg>
       {!shown.length && <p className="eqp-empty">{text.empty}</p>}
       {working}
     </div>
     <ul className="eqp-legend">{shown.map(key => <li key={key}><svg width="34" height="8" aria-hidden="true">
-      {key === "after" ? <><defs><linearGradient id={legendColors}>{BANDS.map((band, i) => <stop key={band.name} offset={i / 5} stopColor={graphColor(band.color, band.lightColor)}/>)}</linearGradient></defs><rect x="1" y="1" width="32" height="6" rx="3" fill={`url(#${legendColors})`}/></>
-        : <line x1="3" x2="31" y1="4" y2="4" stroke={CURVES[key].color} strokeWidth={CURVES[key].width} strokeDasharray={CURVES[key].dash} strokeLinecap="round"/>}
+      {key === "after"
+        ? <>
+          <defs>
+            <linearGradient id={legendColors}>
+              {BANDS.map((band, i) => <stop key={band.name} offset={i / 5} stopColor={graphColor(band.color, band.lightColor)}/>)}
+            </linearGradient>
+          </defs>
+          <rect x="1" y="1" width="32" height="6" rx="3" fill={`url(#${legendColors})`}/>
+        </>
+        : <line
+          x1="3"
+          x2="31"
+          y1="4"
+          y2="4"
+          stroke={CURVES[key].color}
+          strokeWidth={CURVES[key].width}
+          strokeDasharray={CURVES[key].dash}
+          strokeLinecap="round"
+        />}
     </svg>{text[key]}</li>)}</ul>
   </div>;
 }

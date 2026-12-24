@@ -26,7 +26,12 @@ import "./style.css";
 const SongSuggestions = lazy(() => import("@/components/song-suggestions"));
 
 const families = new Map<string, Track[]>();
-tracks.forEach(track => { const key = track.songFamily || track.url; const versions = families.get(key) ?? []; versions.push(track); families.set(key, versions); });
+tracks.forEach(track => {
+  const key = track.songFamily || track.url;
+  const versions = families.get(key) ?? [];
+  versions.push(track);
+  families.set(key, versions);
+});
 
 function QueryLibraryView({onChange}:{onChange:(value:"jukebox"|"suggestions")=>void}) {
   const params = useSearchParams();
@@ -66,7 +71,9 @@ export default function MusicLibraryPage() {
     try {
       for (const [url, choice] of Object.entries(source)) { await voting.save(url, choice, true); count++; }
       voting.setMessage(`Added ${count} of your ratings to the community ranking.`);
-    } catch (error) { voting.setMessage(`${count} ratings added. ${error instanceof Error ? error.message : "The rest could not be saved."}`); }
+    } catch (error) {
+      voting.setMessage(`${count} ratings added. ${error instanceof Error ? error.message : "The rest could not be saved."}`);
+    }
   }
   const showTrack=useCallback((track: Track) => {
     setLibraryView("jukebox");setFilter("all");
@@ -85,7 +92,12 @@ export default function MusicLibraryPage() {
   useEffect(() => {
     if(reveal)root.current?.querySelector(".jb-song")?.scrollIntoView({block:"center"});
   }, [reveal]);
-  const filterSong=useCallback((track:Track)=>filter==="review"?musicReview(voting.byTrack?.[track.url]).flagged:filter==="unrated"?!decisions[track.url]:decisions[track.url]===filter,[filter,voting.byTrack,decisions]);
+  const filterSong=useCallback(
+    (track:Track)=>filter==="review"
+      ?musicReview(voting.byTrack?.[track.url]).flagged
+      :filter==="unrated"?!decisions[track.url]:decisions[track.url]===filter,
+    [filter,voting.byTrack,decisions]
+  );
   const [sound,setSound]=useState<JukeboxSound>({changed:false});
   const graph=useRef<ReturnType<typeof createOutput>|null>(null);
   useEffect(()=>{
@@ -98,27 +110,109 @@ export default function MusicLibraryPage() {
   }
   return <main className="library-page" ref={root}><Suspense fallback={null}><QueryLibraryView onChange={changeView}/></Suspense>
 
-    {adminTestOnly&&<p className="admin-test-notice" role="status">Private Test Mode · song ratings are saved only in this browser and never affect community rankings.</p>}<section className="library-hero"><h1>Music Library</h1></section>
-    <nav className="library-view-tabs" aria-label="Music Library sections"><button type="button" aria-pressed={libraryView==="jukebox"} onClick={()=>changeView("jukebox")}><JukeboxIcon/>Jukebox</button><button type="button" aria-pressed={libraryView === "suggestions"} onClick={()=>changeView("suggestions")}><MessageSquarePlus size={16} aria-hidden="true"/>Song Suggestions</button></nav>
+    {adminTestOnly
+      &&<p className="admin-test-notice" role="status">
+        Private Test Mode · song ratings are saved only in this browser and never affect community rankings.
+      </p>}
+      <section className="library-hero"><h1>Music Library</h1></section>
+    <nav className="library-view-tabs" aria-label="Music Library sections">
+      <button type="button" aria-pressed={libraryView==="jukebox"} onClick={()=>changeView("jukebox")}><JukeboxIcon/>Jukebox</button>
+      <button type="button" aria-pressed={libraryView === "suggestions"} onClick={()=>changeView("suggestions")}><MessageSquarePlus size={16} aria-hidden="true"/>Song Suggestions</button>
+    </nav>
     {libraryView==="jukebox" && <>
     <Jukebox key={reveal?.turn} selectedUrl={reveal?.url} songVotes={voting}
-      playerPanel={<section id="listening-eq" className="library-listening-eq" aria-label="Listening EQ" hidden={!eqOpen}><LibraryEqPanel onChange={setEq}/><div className="library-loudness"><label><input type="checkbox" checked={matchLoudness} onChange={event => setMatchLoudness(event.target.checked)}/> Match recording loudness</label><small>Songs play at about the same level, as far as their peaks allow. Turn it off to play each one as loud as it can go. Downloads stay unchanged.</small></div></section>}
+      playerPanel={<section id="listening-eq" className="library-listening-eq" aria-label="Listening EQ" hidden={!eqOpen}>
+        <LibraryEqPanel onChange={setEq}/>
+        <div className="library-loudness">
+          <label>
+            <input
+              type="checkbox"
+              checked={matchLoudness}
+              onChange={event => setMatchLoudness(event.target.checked)}
+            /> Match recording loudness
+          </label>
+          <small>
+            Songs play at about the same level, as far as their peaks allow. Turn it off to play each one as loud as it
+            can go. Downloads stay unchanged.
+          </small>
+        </div>
+      </section>}
       playerTools={<button type="button" className="library-eq-button" aria-expanded={eqOpen} aria-controls="listening-eq" onClick={()=>setEqOpen(open=>!open)}><SlidersHorizontal/>Listening EQ <span>{eq?.filters.length ? "On" : eq?.channelMatch ? "Channel match on" : "Off"}</span></button>}
-      filterTools={<select className="jb-filter" aria-label="Filter recordings" value={filter} onChange={event => { setFilter(event.target.value as typeof filter); }}><option value="unrated">Unrated ({newCount})</option><option value="all">All recordings</option><option value="keep">Upvoted only</option><option value="pass">Downvoted only</option><option value="review">Flagged for review</option></select>} filterSong={filter==="all"?undefined:filterSong} output={output} onSound={setSound}
+      filterTools={<select
+        className="jb-filter"
+        aria-label="Filter recordings"
+        value={filter}
+        onChange={event => { setFilter(event.target.value as typeof filter); }}
+      >
+        <option value="unrated">Unrated ({newCount})</option>
+        <option value="all">All recordings</option>
+        <option value="keep">Upvoted only</option>
+        <option value="pass">Downvoted only</option>
+        <option value="review">Flagged for review</option>
+      </select>}
+        filterSong={filter==="all"?undefined:filterSong}
+        output={output}
+        onSound={setSound}
       recordingDetails={track=>{
         const group=families.get(track.songFamily || track.url)??[track];
         return <section className="library-current" key={`details:${track.url}`}>
-                <p className="library-music-rank">{groupRank(track) ? `Rank #${groupRank(track)} · ` : ""}{musicReview(byTrack[track.url]).total ? `${byTrack[track.url]?.keep ?? 0} upvotes · ${byTrack[track.url]?.pass ?? 0} downvotes` : "No ratings yet"} · <a href="/shootout?tab=rankings&view=music">Music leaderboard</a></p>{musicReview(byTrack[track.url]).flagged && <p className="library-review-flag">Marked for review · still in random playback</p>}
-          {group.length>1&&<div className="library-alternates">Versions {group.map(version=><button type="button" key={version.url} aria-pressed={version.url===track.url} onClick={()=>showTrack(version)}>{version.versionLabel||version.title}</button>)}</div>}
-                <div className="library-recording-footer"><details className="library-recording-details"><summary>Details &amp; credits</summary>{isAiMusic(track.url) && <p><strong>AI</strong> · {aiMusicNote}</p>}<div className="library-track-meta"><span>{track.lra === undefined ? "LRA not measured" : `${track.lra.toFixed(1)} LU LRA`}</span>{track.crest_db !== undefined && <span>Peak-to-mean {track.crest_db.toFixed(1)} dB</span>}{track.bitrate_kbps !== undefined && <span>{track.bitrate_kbps} kbps {track.filename?.split(".").pop()?.toUpperCase() || "audio"}</span>}{track.playerId && !track.fileUrl ? <span>Bandcamp stream · EQ unavailable</span> : <span>Stereo{track.localOnly ? ` · ${track.filename?.split(".").pop()?.toUpperCase()}` : ""}{track.playerId ? ` · ${track.filename?.endsWith(".flac") ? "FLAC" : track.filename?.endsWith(".m4a") ? "AAC" : "MP3"} · EQ ready` : ""}</span>}</div>{track.focus && !isAnalysisNote(track.focus) && <p className="library-focus"><strong>Listen for</strong> {track.focus}</p>}
-                <p className="beginner-note">LRA describes the variation in loudness across the recording. Peak-to-mean compares peaks with the average level.</p>
-                <RecordingCredit track={track}/><RecordingCoverDetails track={track}/></details><div className="library-source-links"><a href={track.sourceUrl || track.url} target="_blank" rel="noreferrer">Source</a>{track.permissionOnly ? <span>Used with permission · All rights reserved</span> : <a href={track.license} target="_blank" rel="noreferrer">{licenseName(track.license)}</a>}</div></div>
+                <p className="library-music-rank">
+                  {groupRank(track) ? `Rank #${groupRank(track)} · ` : ""}
+                  {musicReview(byTrack[track.url]).total
+                    ? `${byTrack[track.url]?.keep ?? 0} upvotes · ${byTrack[track.url]?.pass ?? 0} downvotes`
+                    : "No ratings yet"} · <a href="/shootout?tab=rankings&view=music">Music leaderboard</a>
+                </p>
+                  {musicReview(byTrack[track.url]).flagged
+                    && <p className="library-review-flag">Marked for review · still in random playback</p>}
+          {group.length>1
+            &&<div className="library-alternates">
+              Versions {group.map(version=><button type="button" key={version.url} aria-pressed={version.url===track.url} onClick={()=>showTrack(version)}>{version.versionLabel||version.title}</button>)}
+            </div>}
+                <div className="library-recording-footer">
+                  <details className="library-recording-details">
+                    <summary>Details &amp; credits</summary>
+                    {isAiMusic(track.url) && <p><strong>AI</strong> · {aiMusicNote}</p>}
+                    <div className="library-track-meta">
+                      <span>{track.lra === undefined ? "LRA not measured" : `${track.lra.toFixed(1)} LU LRA`}</span>
+                      {track.crest_db !== undefined && <span>Peak-to-mean {track.crest_db.toFixed(1)} dB</span>}
+                      {track.bitrate_kbps !== undefined
+                        && <span>{track.bitrate_kbps} kbps {track.filename?.split(".").pop()?.toUpperCase() || "audio"}</span>}
+                      {track.playerId && !track.fileUrl
+                        ? <span>Bandcamp stream · EQ unavailable</span>
+                        : <span>
+                          Stereo
+                          {track.localOnly ? ` · ${track.filename?.split(".").pop()?.toUpperCase()}` : ""}
+                          {track.playerId
+                            ? ` · ${track.filename?.endsWith(".flac") ? "FLAC" : track.filename?.endsWith(".m4a") ? "AAC" : "MP3"} · EQ ready`
+                            : ""}
+                        </span>}
+                    </div>
+                    {track.focus && !isAnalysisNote(track.focus)
+                      && <p className="library-focus"><strong>Listen for</strong> {track.focus}</p>}
+                <p className="beginner-note">
+                  LRA describes the variation in loudness across the recording. Peak-to-mean compares peaks with the average level.
+                </p>
+                <RecordingCredit track={track}/><RecordingCoverDetails track={track}/></details>
+                  <div className="library-source-links">
+                    <a href={track.sourceUrl || track.url} target="_blank" rel="noreferrer">Source</a>
+                    {track.permissionOnly ? <span>Used with permission · All rights reserved</span>
+                      : <a href={track.license} target="_blank" rel="noreferrer">{licenseName(track.license)}</a>}
+                  </div>
+                </div>
         </section>;
       }}/>
-    {Object.keys(legacy).length > 0 && <p role="status">This browser has {Object.keys(legacy).length} ratings that are not in the community ranking. <button type="button" disabled={saving !== null} onClick={() => void submitMany(legacy)}>Add them</button></p>}
+    {Object.keys(legacy).length > 0
+      && <p role="status">
+        This browser has {Object.keys(legacy).length} ratings that are not in the community ranking. <button type="button" disabled={saving !== null} onClick={() => void submitMany(legacy)}>Add them</button>
+      </p>}
 
   </>}
-  <div hidden={libraryView !== "suggestions"}>{suggestionsOpened && <Suspense fallback={<p role="status">Loading suggestions…</p>}><SongSuggestions testOnly={adminTestOnly} ready={ready && votesLoaded} /></Suspense>}</div>
+  <div hidden={libraryView !== "suggestions"}>
+    {suggestionsOpened
+      && <Suspense fallback={<p role="status">Loading suggestions…</p>}>
+        <SongSuggestions testOnly={adminTestOnly} ready={ready && votesLoaded} />
+      </Suspense>}
+  </div>
   {voting.dialog}
   </main>;
 }
@@ -146,7 +240,15 @@ function createOutput(context:AudioContext,track?:Track) {
     // Changed dynamics move the peaks, so then the level that fits any song is used.
     const recording=(row?:Track)=>({lufs:row?.integrated_lufs,peaks:sound.changed?undefined:row?curatedSongPeaks(row.fileUrl):sound.peaks});
     const processing=!!eq&&(eq.filters.length>0||!!eq.channelMatch), song=recording(track);
-    const level=10**((librarySongGainDb({song,versions:versions.map(recording),filters,rate,safeDb:eq?.preamp??0,eqChangeDb:eqLoudness([{preampDb:0,filters}],rate),match})-(processing?safety.addsDb:0))/20);
+    const level=10**((librarySongGainDb({
+      song,
+      versions:versions.map(recording),
+      filters,
+      rate,
+      safeDb:eq?.preamp??0,
+      eqChangeDb:eqLoudness([{preampDb:0,filters}],rate),
+      match
+    })-(processing?safety.addsDb:0))/20);
     // A listener's own file is measured while it plays, so it gets louder gently.
     if(stage)safeGain(input,level,context.currentTime,true,!track&&peaks!==song.peaks?.4:.03);else input.gain.value=level;
     peaks=song.peaks;

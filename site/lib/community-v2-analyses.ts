@@ -7,11 +7,29 @@ import { COMMUNITY_METHOD } from "@/lib/community-method";
 import { UNKNOWN_RIG } from "@/lib/reference-rig";
 
 export type V2Result = "a" | "b" | "tie" | "skip" | null;
-export type V2Trial = { id: string; pairIndex: number; probability: number; a: string; b: string; result: V2Result; ordinal?: number; answeredAt?: number | null; answeredAfterCutoff?: boolean };
+export type V2Trial = {
+  id: string;
+  pairIndex: number;
+  probability: number;
+  a: string;
+  b: string;
+  result: V2Result;
+  ordinal?: number;
+  answeredAt?: number | null;
+  answeredAfterCutoff?: boolean
+};
 export type V2Block = { id: string; subject: string; createdAt: number; trials: V2Trial[] };
 /** A curve's frozen labels. `type` null means no type label; `rig` is the rig-table name, UNKNOWN_RIG when unlabelled. */
 export type V2Curve = { id: string; type: "ie" | "oe" | null; rig: string };
-export type V2Catalog = { id: string; method: string; month: string; listenerType: "ie" | "oe"; listenerRig: string; curves: V2Curve[]; blocks: V2Block[] };
+export type V2Catalog = {
+  id: string;
+  method: string;
+  month: string;
+  listenerType: "ie" | "oe";
+  listenerRig: string;
+  curves: V2Curve[];
+  blocks: V2Block[]
+};
 export type CurveClass = "matching" | "unlabelled" | "other";
 export type PairClass = "matched" | "mixed" | "both-other";
 type Axis = "type" | "rig";
@@ -53,7 +71,14 @@ function requireOneBlockPerAccount(blocks: readonly V2Block[]) {
 export function primaryAnalysis(catalog: V2Catalog) {
   const estimate = communityEstimate(catalog.curves.map(c => c.id), catalog.blocks);
   const type = classes(catalog, "type"), rig = classes(catalog, "rig");
-  return { ...estimate, rows: estimate.rows.map(row => ({ ...row, typeClass: type.get(row.id)!, rigClass: catalog.listenerRig === UNKNOWN_RIG ? null : rig.get(row.id)! })) };
+  return {
+    ...estimate,
+    rows: estimate.rows.map(row => ({
+      ...row,
+      typeClass: type.get(row.id)!,
+      rigClass: catalog.listenerRig === UNKNOWN_RIG ? null : rig.get(row.id)!
+    }))
+  };
 }
 
 /**
@@ -86,7 +111,14 @@ export function matchedAnalysis(catalog: V2Catalog, axis: Axis) {
   const intervals = ids.map((_, i) => boundedInterval(n && k >= 2 ? vectors.reduce((sum, v) => sum + v[i], 0) / n : null, radius));
   const states = uncertaintyStates(intervals, radius);
   // Catalog-level state: the weakest row state, so an out-of-range row is never hidden behind a neutral summary.
-  const order = ["insufficient-evidence", "out-of-range-estimate", "inconclusive", "comparison-indeterminate", "overlapping-uncertainty", "no-overlap"];
+  const order = [
+    "insufficient-evidence",
+    "out-of-range-estimate",
+    "inconclusive",
+    "comparison-indeterminate",
+    "overlapping-uncertainty",
+    "no-overlap"
+  ];
   const state = k < 2 || n === 0 ? "insufficient-evidence" : order.find(s => states.includes(s as (typeof states)[number]))!;
   return {
     axis, matchedCurves: k, contributingAccounts: n, zeroMatchedBlocks, ties, state, radius: Number.isFinite(radius) ? radius : null,
@@ -118,12 +150,36 @@ export function mixedShare(catalogs: readonly V2Catalog[], listenerType: "ie" | 
   }
   const shares = [...perAccount.values()].map(v => v.reduce((a, b) => a + b, 0) / v.length);
   const n = shares.length, mean = n ? shares.reduce((a, b) => a + b, 0) / n : null;
-  return { axis, listenerType, catalogs: used.length, accounts: n, mixedPairs, ties, bothOtherPairs, otherShare: mean, upper95: mean === null ? null : mean + Math.sqrt(Math.log(20) / (2 * n)), state: n ? "estimated" : "insufficient-evidence" };
+  return {
+    axis,
+    listenerType,
+    catalogs: used.length,
+    accounts: n,
+    mixedPairs,
+    ties,
+    bothOtherPairs,
+    otherShare: mean,
+    upper95: mean === null ? null : mean + Math.sqrt(Math.log(20) / (2 * n)),
+    state: n ? "estimated" : "insufficient-evidence"
+  };
 }
 
 /** A pooled share that cannot be computed because in-scope catalogs were left out for operational reasons. */
 export function unavailableShare(listenerType: "ie" | "oe", axis: Axis, omittedCatalogs: number) {
-  return { axis, listenerType, catalogs: null, accounts: null, mixedPairs: null, ties: null, bothOtherPairs: null, otherShare: null, upper95: null, state: "analysis-limit" as const, omittedCatalogs, reason: "Some catalogs of this listener type exceeded the online analysis limits. A pooled share over the remaining catalogs could reverse the result, so none is given. Use a reviewed offline analysis." };
+  return {
+    axis,
+    listenerType,
+    catalogs: null,
+    accounts: null,
+    mixedPairs: null,
+    ties: null,
+    bothOtherPairs: null,
+    otherShare: null,
+    upper95: null,
+    state: "analysis-limit" as const,
+    omittedCatalogs,
+    reason: "Some catalogs of this listener type exceeded the online analysis limits. A pooled share over the remaining catalogs could reverse the result, so none is given. Use a reviewed offline analysis."
+  };
 }
 
 /**
@@ -132,12 +188,20 @@ export function unavailableShare(listenerType: "ie" | "oe", axis: Axis, omittedC
  * "unavailable", never "not met" or "met" from a partial set.
  */
 export function filterTrigger(completeBlocks: number | null, upper95: number | null, axis: Axis, coverageComplete = true) {
-  if (!coverageComplete || completeBlocks === null) return { axis, completeBlocks, upper95: null, met: null, decision: "unavailable" as const, note: "No decision: some catalogs of this listener type were not analysed (operational limit). Keep version 2 and use a reviewed offline analysis." };
+  if (!coverageComplete || completeBlocks === null) return {
+    axis,
+    completeBlocks,
+    upper95: null,
+    met: null,
+    decision: "unavailable" as const,
+    note: "No decision: some catalogs of this listener type were not analysed (operational limit). Keep version 2 and use a reviewed offline analysis."
+  };
   const met = completeBlocks >= TRIGGER_MIN_BLOCKS && upper95 !== null && upper95 < TRIGGER_UPPER;
   return {
     axis, completeBlocks, upper95, met, decision: met ? "met" as const : "not-met" as const,
     note: met
-      ? "Candidate for an owner decision only. Any filter needs a new method version with its own catalogs, starting at a month boundary, never pooled with v2." + (axis === "rig" ? " A rig filter also needs a review of how consistently the free-text rig labels are used." : "")
+      ? "Candidate for an owner decision only. Any filter needs a new method version with its own catalogs, starting at a month boundary, never pooled with v2."
+        + (axis === "rig" ? " A rig filter also needs a review of how consistently the free-text rig labels are used." : "")
       : "Trigger not met: keep version 2.",
   };
 }
@@ -156,7 +220,15 @@ export function undatedBlocks(catalogs: readonly V2Catalog[], cutoff: number) {
  * state at the cutoff is unknown. The SQL layer applies the same rule to every report (site/lib/community-pilot.ts).
  */
 export function atCutoff(catalogs: readonly V2Catalog[], cutoff: number): V2Catalog[] {
-  return catalogs.map(c => ({ ...c, blocks: c.blocks.filter(b => b.createdAt <= cutoff && !hasUndatedAnswer(b)).map(b => ({ ...b, trials: b.trials.map(t => (t.answeredAt != null && t.answeredAt > cutoff ? { ...t, result: null, answeredAt: null, answeredAfterCutoff: true } : t)) })) }));
+  return catalogs.map(c => ({
+    ...c,
+    blocks: c.blocks.filter(b => b.createdAt <= cutoff && !hasUndatedAnswer(b)).map(b => ({
+      ...b,
+      trials: b.trials.map(t => (t.answeredAt != null && t.answeredAt > cutoff
+        ? { ...t, result: null, answeredAt: null, answeredAfterCutoff: true }
+        : t))
+    }))
+  }));
 }
 
 const emptyByClass = () => ({ matched: 0, mixed: 0, "both-other": 0 } as Record<PairClass, number>);
@@ -181,8 +253,19 @@ function tally(blocks: readonly V2Block[]) {
   const assigned = blocks.length;
   return {
     ...counts,
-    rates: { finished: rate(counts.finishedBlocks, assigned), scoreable: rate(counts.scoreableBlocks, assigned), incomplete: rate(counts.incompleteBlocks, assigned) },
-    skips: { answers: skipAnswers, ofAnswers: answers, blocksWithSkip, ofAssignedBlocks: assigned, inFinishedBlocks: inFinished, inIncompleteBlocks: inIncomplete },
+    rates: {
+      finished: rate(counts.finishedBlocks, assigned),
+      scoreable: rate(counts.scoreableBlocks, assigned),
+      incomplete: rate(counts.incompleteBlocks, assigned)
+    },
+    skips: {
+      answers: skipAnswers,
+      ofAnswers: answers,
+      blocksWithSkip,
+      ofAssignedBlocks: assigned,
+      inFinishedBlocks: inFinished,
+      inIncompleteBlocks: inIncomplete
+    },
     reconciles: counts.scoreableBlocks + counts.finishedWithSkipBlocks + counts.incompleteBlocks + counts.malformedBlocks === assigned,
   };
 }
@@ -225,7 +308,10 @@ export function completion(catalogs: readonly V2Catalog[]) {
     unfinishedAtCutoffAnsweredSince: answeredSince,
     unchangedFirstOpenPositionSinceCutoff: unchangedAt,
     resumability: "openAtCutoffFirstPosition: where the first unanswered row was at the cutoff, for every unfinished block. unchangedFirstOpenPositionSinceCutoff: the same, for blocks with no answer recorded since the cutoff. Descriptive only: it does not say whether the scheduler would resume a block, because the scheduler reads only the current month's catalog for a listener's rig and type, and a block answered since the cutoff may still be open. Blocks with an undated answer are withheld and appear in neither.",
-    stopRate: { available: false, reason: "No defensible definition of a stop is approved. Unanswered rows were assigned in advance and do not show exposure or abandonment." },
+    stopRate: {
+      available: false,
+      reason: "No defensible definition of a stop is approved. Unanswered rows were assigned in advance and do not show exposure or abandonment."
+    },
   };
 }
 
@@ -235,10 +321,30 @@ export type RecruitmentChange = { key: string; label: string; liveAt: string | n
  * The four in-app changes shipped together, so their before/after splits are the same and cannot be told apart.
  */
 export const RECRUITMENT_CHANGES: readonly RecruitmentChange[] = [
-  { key: "picks", label: "Picks at the end of a block", liveAt: "2026-12-09T12:04:02Z", source: "update250 deployment verification (cfdfa16)" },
-  { key: "turn-on-button", label: "“Turn on Community sharing” button on the Community page", liveAt: "2026-12-09T12:04:02Z", source: "update250 deployment verification (cfdfa16)" },
-  { key: "result-invite", label: "Invite after Blind and Personal results", liveAt: "2026-12-09T12:04:02Z", source: "update250 deployment verification (cfdfa16)" },
-  { key: "page-copy", label: "Rewritten Community page copy", liveAt: "2026-12-09T12:04:02Z", source: "update250 deployment verification (cfdfa16)" },
+  {
+    key: "picks",
+    label: "Picks at the end of a block",
+    liveAt: "2026-12-09T12:04:02Z",
+    source: "update250 deployment verification (cfdfa16)"
+  },
+  {
+    key: "turn-on-button",
+    label: "“Turn on Community sharing” button on the Community page",
+    liveAt: "2026-12-09T12:04:02Z",
+    source: "update250 deployment verification (cfdfa16)"
+  },
+  {
+    key: "result-invite",
+    label: "Invite after Blind and Personal results",
+    liveAt: "2026-12-09T12:04:02Z",
+    source: "update250 deployment verification (cfdfa16)"
+  },
+  {
+    key: "page-copy",
+    label: "Rewritten Community page copy",
+    liveAt: "2026-12-09T12:04:02Z",
+    source: "update250 deployment verification (cfdfa16)"
+  },
 ];
 export const OUTSIDE_RECRUITMENT_POSTS: readonly RecruitmentChange[] = [];
 
@@ -248,8 +354,19 @@ export function recruitmentSplits(catalogs: readonly V2Catalog[], changes: reado
   const side = (list: V2Block[]) => {
     const t = tally(list);
     return {
-      assignedBlocks: t.assignedBlocks, finishedBlocks: t.finishedBlocks, finishedRate: t.rates.finished, scoreableBlocks: t.scoreableBlocks, scoreableRate: t.rates.scoreable, incompleteBlocks: t.incompleteBlocks, incompleteRate: t.rates.incomplete,
-      answers: t.skips.ofAnswers, skippedAnswers: t.skips.answers, skipRate: rate(t.skips.answers, t.skips.ofAnswers), blocksWithSkip: t.skips.blocksWithSkip, blockSkipRate: rate(t.skips.blocksWithSkip, t.assignedBlocks), stopRate: null,
+      assignedBlocks: t.assignedBlocks,
+        finishedBlocks: t.finishedBlocks,
+        finishedRate: t.rates.finished,
+        scoreableBlocks: t.scoreableBlocks,
+        scoreableRate: t.rates.scoreable,
+        incompleteBlocks: t.incompleteBlocks,
+        incompleteRate: t.rates.incomplete,
+      answers: t.skips.ofAnswers,
+        skippedAnswers: t.skips.answers,
+        skipRate: rate(t.skips.answers, t.skips.ofAnswers),
+        blocksWithSkip: t.skips.blocksWithSkip,
+        blockSkipRate: rate(t.skips.blocksWithSkip, t.assignedBlocks),
+        stopRate: null,
     };
   };
   return {
@@ -260,7 +377,12 @@ export function recruitmentSplits(catalogs: readonly V2Catalog[], changes: reado
     changes: changes.map(change => {
       const at = change.liveAt ? Date.parse(change.liveAt) : NaN;
       if (!Number.isFinite(at)) return { ...change, dateUnknown: true, before: null, after: null };
-      return { ...change, dateUnknown: false, before: side(blocks.filter(b => b.createdAt < at)), after: side(blocks.filter(b => b.createdAt >= at)) };
+      return {
+        ...change,
+        dateUnknown: false,
+        before: side(blocks.filter(b => b.createdAt < at)),
+        after: side(blocks.filter(b => b.createdAt >= at))
+      };
     }),
   };
 }
@@ -268,7 +390,11 @@ export function recruitmentSplits(catalogs: readonly V2Catalog[], changes: reado
 /** A catalog the report could not analyse online. Operational omissions block pooled decisions; protocol ones don't. */
 export type OmittedCatalog = { listenerType: "ie" | "oe"; kind: "operational" | "protocol" };
 
-const partialCoverage = (omitted: number) => ({ available: false as const, omittedCatalogs: omitted, reason: "Some catalogs exceeded the online analysis limits, so pooled totals would describe an unknown subset. Use a reviewed offline analysis." });
+const partialCoverage = (omitted: number) => ({
+  available: false as const,
+  omittedCatalogs: omitted,
+  reason: "Some catalogs exceeded the online analysis limits, so pooled totals would describe an unknown subset. Use a reviewed offline analysis."
+});
 
 /**
  * The full private v2 report at a stated cutoff. `omitted` lists catalogs the caller could not analyse. Operational
@@ -289,17 +415,38 @@ export function v2Report(all: readonly V2Catalog[], cutoff: number, omitted: rea
     const rigCompleteBlocks = ofType.filter(c => c.listenerRig !== UNKNOWN_RIG).reduce((n, c) => n + c.blocks.filter(scoreable).length, 0);
     const typeShare = covered ? mixedShare(v2, listenerType, "type") : unavailableShare(listenerType, "type", missing);
     const rigShare = covered ? mixedShare(v2, listenerType, "rig") : unavailableShare(listenerType, "rig", missing);
-    return { listenerType, catalogs: ofType.length, omittedCatalogs: missing, completeBlocks: covered ? completeBlocks : null, mixedByType: typeShare, mixedByRig: rigShare, typeTrigger: filterTrigger(covered ? completeBlocks : null, typeShare.upper95, "type", covered), rigTrigger: filterTrigger(covered ? rigCompleteBlocks : null, rigShare.upper95, "rig", covered) };
+    return {
+      listenerType,
+      catalogs: ofType.length,
+      omittedCatalogs: missing,
+      completeBlocks: covered ? completeBlocks : null,
+      mixedByType: typeShare,
+      mixedByRig: rigShare,
+      typeTrigger: filterTrigger(covered ? completeBlocks : null, typeShare.upper95, "type", covered),
+      rigTrigger: filterTrigger(covered ? rigCompleteBlocks : null, rigShare.upper95, "rig", covered)
+    };
   });
   return {
     publicReady: false, method: COMMUNITY_METHOD, cutoff: new Date(cutoff).toISOString(),
     cutoffScope: "Evidence assigned and answered by the cutoff (inclusive) that is still eligible today: later withdrawals, erasures, moderation and target or recording changes also apply to earlier cutoffs. A catalog is in scope only if it has such evidence. Answers recorded after the cutoff read as unanswered; an unfinished block is reported with where it stood at the cutoff and whether anything was answered since, never with whether the scheduler would resume it.",
     cutoffPolicy: "With or without a cutoff, a block with an answer that has no recorded time is withheld and counted (undatedBlocksWithheld). Without a cutoff (the default owner report) every recorded answer counts and nothing is reported as open at a past time.",
-    coverage: { complete: operational.length === 0, operationalOmissions: operational.length, protocolExclusions: omitted.length - operational.length },
+    coverage: {
+      complete: operational.length === 0,
+      operationalOmissions: operational.length,
+      protocolExclusions: omitted.length - operational.length
+    },
     excludedOtherMethodCatalogs: all.length - current.length,
     unknownListenerRigCatalogs: v2.length - rigKnown.length,
     undatedBlocksWithheld: undatedBlocks(current, cutoff),
-    catalogs: v2.map(c => ({ id: c.id, month: c.month, listenerType: c.listenerType, listenerRig: c.listenerRig, primary: primaryAnalysis(c), matchedByType: matchedAnalysis(c, "type"), matchedByRig: c.listenerRig === UNKNOWN_RIG ? null : matchedAnalysis(c, "rig") })),
+    catalogs: v2.map(c => ({
+      id: c.id,
+      month: c.month,
+      listenerType: c.listenerType,
+      listenerRig: c.listenerRig,
+      primary: primaryAnalysis(c),
+      matchedByType: matchedAnalysis(c, "type"),
+      matchedByRig: c.listenerRig === UNKNOWN_RIG ? null : matchedAnalysis(c, "rig")
+    })),
     types,
     completion: operational.length ? partialCoverage(operational.length) : completion(v2),
     recruitment: operational.length ? partialCoverage(operational.length) : recruitmentSplits(v2),

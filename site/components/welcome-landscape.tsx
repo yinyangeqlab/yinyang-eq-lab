@@ -215,7 +215,14 @@ export function WelcomeFlights({ running, artwork = defaultFlightArtwork }: { ru
   </div>;
 }
 
-export default function WelcomeLandscape({ running, showFlights, artwork = defaultArtwork, preserveStillSky = false, panorama = false, audio }: {
+export default function WelcomeLandscape({
+  running,
+  showFlights,
+  artwork = defaultArtwork,
+  preserveStillSky = false,
+  panorama = false,
+  audio
+}: {
   running: boolean; showFlights: boolean; artwork?: typeof defaultArtwork; preserveStillSky?: boolean; panorama?: boolean;
   /** Live levels from the homepage A/B preview; the ridge lines light up with the music. */
   audio?: LandscapeAudio;
@@ -267,7 +274,20 @@ export default function WelcomeLandscape({ running, showFlights, artwork = defau
         : artwork.texture;
     }
     load();
-    return () => { observer.disconnect(); visibility.disconnect(); syncMotion.current = () => {}; picture.removeEventListener("load", load); stillSky?.removeEventListener("load", load); surface.removeEventListener("webglcontextlost", lost); surface.removeEventListener("webglcontextrestored", restored); reduced.removeEventListener("change", preference); document.removeEventListener("visibilitychange", preference); engine?.dispose(); container.dataset.animating = "false"; setArtMoving(false); };
+    return () => {
+      observer.disconnect();
+      visibility.disconnect();
+      syncMotion.current = () => {};
+      picture.removeEventListener("load", load);
+      stillSky?.removeEventListener("load", load);
+      surface.removeEventListener("webglcontextlost", lost);
+      surface.removeEventListener("webglcontextrestored", restored);
+      reduced.removeEventListener("change", preference);
+      document.removeEventListener("visibilitychange", preference);
+      engine?.dispose();
+      container.dataset.animating = "false";
+      setArtMoving(false);
+    };
   }, [revision, artwork.texture, artwork.still, preserveStillSky, panorama, audio]);
   useEffect(() => { active.current = running; syncMotion.current(); }, [running]);
   return <div ref={host} className="welcome-art" data-animating="false" data-panorama={panorama || undefined} aria-hidden="true">

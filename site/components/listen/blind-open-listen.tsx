@@ -23,7 +23,105 @@ import { Ballot, CommunityInvite, ListenFrame, SoundTiles, StageNote } from "./l
 const choices = ["a", "b", "tie"] as const;
 
 export default function BlindOpenListen() {
-  const { canTest, keepLocal, acknowledgeSoundCheck, allTargets, applyOpenPair, browseMeasurements, browseRequest, busy, changePassageRequirement, changeSection, changeTestMode, checkRate, chooseHeadphoneType, chooseMeasurement, clearMeasurement, closeVoteData, continueButton, deleteMeasurement, describeOpen, dontShowSoundPrompt, exportTargetId, feedbackNonce, finishBlindTest, handleHeard, headphoneType, importCatalogMeasurement, lastActivity, levelMatchPassage, listenSide, listenToPassage, listenToSide, loudnessTarget, measurementId, measurements, message, musicPanelRef, musicPlaying, nextPair, onComparisonShortcut, onMusicPlayback, openFeedbackId, openTargets, pair, passageQualified, passageRequired, pendingSoundAction, pickA, pickB, playbackTargets, previewMode, randomizeAndCompare, requireMeasurement, researchComparisonId, researchSharing, revealed, reviewVoteData, selectedChoice, selectedMeasurement, sessionExpired, sessionFinished, sessionNow, sessionSummary, sessionTrials, setDescribeOpen, setDontShowSoundPrompt, setExportTargetId, setListenSide, setLoudnessTarget, setMeasurementEditId, setMessage, setMusicSourceReady, setPickA, setPickB, setPreviewMode, setReviewVoteData, setSoundPrompt, sharedAdmin, showCurves, showSavedMeasurements, soundPrompt, sourceCurves, startNewBlindTest, startTestMode, submissionsEnabled, suggestions, tab, targets, testMode, testPool, toggleCurves, trialId, updateMeasurement, visibleMode, vote, voteDataAccepted, voteHold, voteLocked } = useBlindOpenSession();
+  const {
+    canTest,
+    keepLocal,
+    acknowledgeSoundCheck,
+    allTargets,
+    applyOpenPair,
+    browseMeasurements,
+    browseRequest,
+    busy,
+    changePassageRequirement,
+    changeSection,
+    changeTestMode,
+    checkRate,
+    chooseHeadphoneType,
+    chooseMeasurement,
+    clearMeasurement,
+    closeVoteData,
+    continueButton,
+    deleteMeasurement,
+    describeOpen,
+    dontShowSoundPrompt,
+    exportTargetId,
+    feedbackNonce,
+    finishBlindTest,
+    handleHeard,
+    headphoneType,
+    importCatalogMeasurement,
+    lastActivity,
+    levelMatchPassage,
+    listenSide,
+    listenToPassage,
+    listenToSide,
+    loudnessTarget,
+    measurementId,
+    measurements,
+    message,
+    musicPanelRef,
+    musicPlaying,
+    nextPair,
+    onComparisonShortcut,
+    onMusicPlayback,
+    openFeedbackId,
+    openTargets,
+    pair,
+    passageQualified,
+    passageRequired,
+    pendingSoundAction,
+    pickA,
+    pickB,
+    playbackTargets,
+    previewMode,
+    randomizeAndCompare,
+    requireMeasurement,
+    researchComparisonId,
+    researchSharing,
+    revealed,
+    reviewVoteData,
+    selectedChoice,
+    selectedMeasurement,
+    sessionExpired,
+    sessionFinished,
+    sessionNow,
+    sessionSummary,
+    sessionTrials,
+    setDescribeOpen,
+    setDontShowSoundPrompt,
+    setExportTargetId,
+    setListenSide,
+    setLoudnessTarget,
+    setMeasurementEditId,
+    setMessage,
+    setMusicSourceReady,
+    setPickA,
+    setPickB,
+    setPreviewMode,
+    setReviewVoteData,
+    setSoundPrompt,
+    sharedAdmin,
+    showCurves,
+    showSavedMeasurements,
+    soundPrompt,
+    sourceCurves,
+    startNewBlindTest,
+    startTestMode,
+    submissionsEnabled,
+    suggestions,
+    tab,
+    targets,
+    testMode,
+    testPool,
+    toggleCurves,
+    trialId,
+    updateMeasurement,
+    visibleMode,
+    vote,
+    voteDataAccepted,
+    voteHold,
+    voteLocked
+  } = useBlindOpenSession();
   const root = useRef<HTMLElement>(null);
   const [headphonesOpen, setHeadphonesOpen] = useState(false);
   const [afterOpen, setAfterOpen] = useState(false);
@@ -32,14 +130,24 @@ export default function BlindOpenListen() {
   const allowed = canTest;
 
   // The session hook also runs the saved-items tabs of the old page. Those still live there.
-  useEffect(() => { if (tab !== "shootout") navigateFresh(`/shootout?tab=${tab}${tab === "measurements" ? window.location.hash : ""}`); }, [tab]);
+  useEffect(
+    () => { if (tab !== "shootout") navigateFresh(`/shootout?tab=${tab}${tab === "measurements" ? window.location.hash : ""}`); },
+    [tab]
+  );
   // Asking to find a model opens the picker, wherever the request came from.
   // eslint-disable-next-line react-hooks/set-state-in-effect -- Follows a request counter owned by the session hook.
   useEffect(() => { if (browseRequest) setHeadphonesOpen(true); }, [browseRequest]);
 
   const named = open || revealed;
   const target = (index: 0 | 1) => pair ? playbackTargets.find(row => row.id === pair[index]) : undefined;
-  const tile = (index: 0 | 1) => { const row = target(index); return { name: named && row ? row.name : index ? "B" : "A", caption: named && row ? row.creator : undefined, points: named && showCurves ? row?.points : undefined }; };
+  const tile = (index: 0 | 1) => {
+    const row = target(index);
+    return {
+      name: named && row ? row.name : index ? "B" : "A",
+      caption: named && row ? row.creator : undefined,
+      points: named && showCurves ? row?.points : undefined
+    };
+  };
   const ready = !!pair && sourceCurves.ready && !!selectedMeasurement && testPool.length >= 2;
   const starting = previewMode !== null && previewMode !== testMode;
   const active = allowed && !starting && !(!open && (sessionExpired || sessionFinished)) && ready;
@@ -49,7 +157,9 @@ export default function BlindOpenListen() {
   useRunningTestReport(listenComparisonScreen({ ready, allowed, previewOfOtherMode: starting, open, sessionExpired, sessionFinished, sharedAdmin, setupSheetOpen: headphonesOpen, afterPairSheetOpen: afterOpen && revealed, dataChoicesSheetOpen: !!reviewVoteData, soundCheckShown: !!soundCheckShown }), testMode);
   const exportId = pair?.includes(exportTargetId) ? exportTargetId : pair?.[0];
   const exportTarget = playbackTargets.find(row => row.id === exportId);
-  const idleMinutes = !open && pair && !sessionExpired && !sessionFinished && sessionNow - lastActivity >= 480000 ? Math.max(1, Math.ceil((600000 - (sessionNow - lastActivity)) / 60000)) : 0;
+  const idleMinutes = !open && pair && !sessionExpired && !sessionFinished && sessionNow - lastActivity >= 480000
+    ? Math.max(1, Math.ceil((600000 - (sessionNow - lastActivity)) / 60000))
+    : 0;
 
   function pick(sideIndex: 0 | 1, id: string) {
     const a = sideIndex === 0 ? id : pickA || pair?.[0] || "", b = sideIndex === 1 ? id : pickB || pair?.[1] || "";
@@ -60,45 +170,103 @@ export default function BlindOpenListen() {
 
   const summary = <>
     {sharedAdmin && <Chip>Private test</Chip>}
-    <Button weight="quiet" aria-haspopup="dialog" onClick={() => setHeadphonesOpen(true)}><Headphones size={16} aria-hidden="true"/><span>{selectedMeasurement?.name ?? "Choose headphones"}</span></Button>
+    <Button weight="quiet" aria-haspopup="dialog" onClick={() => setHeadphonesOpen(true)}>
+      <Headphones size={16} aria-hidden="true"/>
+      <span>{selectedMeasurement?.name ?? "Choose headphones"}</span>
+    </Button>
   </>;
 
   /** In Blind this ends the session being counted, so ask first once it holds votes. */
   function switchPassageRule(required: boolean) {
-    if (!open && sessionTrials.length && !sessionFinished && !window.confirm("This starts a new session. Your votes so far stay saved. Continue?")) return;
+    if (!open && sessionTrials.length && !sessionFinished
+      && !window.confirm("This starts a new session. Your votes so far stay saved. Continue?")) return;
     changePassageRequirement(required);
   }
 
   const settings = !allowed || starting ? null : <>
-    <Row label="Loudness" hint={open ? loudnessTargetHint(loudnessTarget) : levelMatchPassage ? "Fixed. Each side is matched after EQ" : "Fixed. A and B are equally loud on each song"}>
-      {open ? <Select aria-label="Track loudness target" value={loudnessTarget} onChange={event => setLoudnessTarget(event.target.value as typeof loudnessTarget)}>
+    <Row
+      label="Loudness"
+      hint={open
+        ? loudnessTargetHint(loudnessTarget)
+        : levelMatchPassage ? "Fixed. Each side is matched after EQ" : "Fixed. A and B are equally loud on each song"}
+    >
+      {open
+        ? <Select
+          aria-label="Track loudness target"
+          value={loudnessTarget}
+          onChange={event => setLoudnessTarget(event.target.value as typeof loudnessTarget)}
+        >
         {LOUDNESS_TARGETS.map(target => <option key={target} value={target}>{loudnessTargetText(target)}</option>)}
       </Select> : <span>{loudnessTargetText("max")}</span>}
     </Row>
     {open && selectedMeasurement && <Row label="Channel Balance" hint="Evens out your headphone’s two sides">
-      <Select aria-label="Open comparison channel balance" value={selectedMeasurement.channelMatchMode === "custom" ? "custom" : "auto"} onChange={event => updateMeasurement({ ...selectedMeasurement, channelMatchMode: event.target.value as "auto" | "custom" })}>
+      <Select
+        aria-label="Open comparison channel balance"
+        value={selectedMeasurement.channelMatchMode === "custom" ? "custom" : "auto"}
+        onChange={event => updateMeasurement({ ...selectedMeasurement, channelMatchMode: event.target.value as "auto" | "custom" })}
+      >
         <option value="auto">Auto</option><option value="custom" disabled={!selectedMeasurement.channelMatchPreset}>My preset</option>
       </Select>
     </Row>}
-    <Row label="Same Passage on Both" hint={<>{passageRequired ? "Hear five seconds of each before you choose." : open ? "Off: choose any time." : "Off: choose any time. Votes count as Free Listening."}{!open && " Changing this starts a new session."}</>}>
+    <Row
+      label="Same Passage on Both"
+      hint={<>
+        {passageRequired
+          ? "Hear five seconds of each before you choose."
+          : open ? "Off: choose any time." : "Off: choose any time. Votes count as Free Listening."}
+        {!open && " Changing this starts a new session."}
+      </>}
+    >
       <Switch label="Require the same passage on both sides" checked={passageRequired} disabled={busy} onChange={switchPassageRule}/>
     </Row>
-    {named && <Row label="Show Curves" hint="Draws each target on its sound"><Switch label="Show target curves" checked={showCurves} onChange={toggleCurves}/></Row>}
+    {named
+      && <Row label="Show Curves" hint="Draws each target on its sound">
+        <Switch label="Show target curves" checked={showCurves} onChange={toggleCurves}/>
+      </Row>}
     {open && <div className="yy-settings-slot" ref={setDynamicsSlot}/>}
-    <Row label="Data Choices" hint={keepLocal ? "Not shared" : testMode === "blind" ? "What your votes are used for" : researchSharing ? "Song details are shared" : "Song details are not shared"}><Button onClick={() => setReviewVoteData(true)}>Review</Button></Row>
+    <Row
+      label="Data Choices"
+      hint={keepLocal
+        ? "Not shared"
+        : testMode === "blind"
+          ? "What your votes are used for"
+          : researchSharing ? "Song details are shared" : "Song details are not shared"}
+    >
+      <Button onClick={() => setReviewVoteData(true)}>Review</Button>
+    </Row>
   </>;
 
-  const options = <Row label="Before You Listen" hint="Check your volume and turn off other EQ"><Button onClick={() => { musicPanelRef.current?.stop(); pendingSoundAction.current = null; setDontShowSoundPrompt(false); setSoundPrompt(true); }}>Show</Button></Row>;
+  const options = <Row label="Before You Listen" hint="Check your volume and turn off other EQ">
+    <Button
+      onClick={() => {
+        musicPanelRef.current?.stop();
+        pendingSoundAction.current = null;
+        setDontShowSoundPrompt(false);
+        setSoundPrompt(true);
+      }}
+    >
+      Show
+    </Button>
+  </Row>;
 
   const destination = sharedAdmin ? "Private test: choices stay in this browser."
     : keepLocal ? "Your choices stay in this browser. Nothing is shared."
-    : open ? pair?.some(id => allTargets.find(row => row.id === id)?.status !== "approved") ? "Private-target choices stay in this browser; they are not sent for research or public rankings." : "Open choices are saved for private owner research and never affect public rankings."
-    : !passageRequired ? "Eligible choices count toward Free Listening. Research collection follows your data choices." : "Eligible blind test choices contribute to exploratory rankings. Research collection follows your data choices.";
+    : open
+      ? pair?.some(id => allTargets.find(row => row.id === id)?.status !== "approved")
+        ? "Private-target choices stay in this browser; they are not sent for research or public rankings."
+        : "Open choices are saved for private owner research and never affect public rankings."
+    : !passageRequired
+      ? "Eligible choices count toward Free Listening. Research collection follows your data choices."
+      : "Eligible blind test choices contribute to exploratory rankings. Research collection follows your data choices.";
 
   const panel = !allowed || starting ? null : open ? <>
     <h2>Targets</h2>
     {(["A", "B"] as const).map((letter, index) => <label className="yy-field" key={letter}><span>{letter}</span>
-      <Select aria-label={`Target ${letter}`} value={(index ? pickB : pickA) || pair?.[index] || ""} onChange={event => pick(index as 0 | 1, event.target.value)}>
+      <Select
+        aria-label={`Target ${letter}`}
+        value={(index ? pickB : pickA) || pair?.[index] || ""}
+        onChange={event => pick(index as 0 | 1, event.target.value)}
+      >
         {openTargets.map(row => <option key={row.id} value={row.id}>{row.name}{row.status === "approved" ? "" : " · private"}</option>)}
       </Select>
     </label>)}
@@ -118,58 +286,190 @@ export default function BlindOpenListen() {
   </>;
 
   return <>
-    <ListenFrame mode={open ? "open" : "blind"} summary={summary} panel={panel} settings={settings} rootRef={root} inert={reviewVoteData || soundPrompt}>
+    <ListenFrame
+      mode={open ? "open" : "blind"}
+      summary={summary}
+      panel={panel}
+      settings={settings}
+      rootRef={root}
+      inert={reviewVoteData || soundPrompt}
+    >
       {voteDataAccepted === null ? <StageNote title="Loading…"/>
-        : !allowed ? <StageNote title={open ? "Open Comparison" : "Blind Test"} actions={<Button weight="primary" onClick={() => changeTestMode(testMode)}>Review and start</Button>}><p>We ask once whether to share your results. You can test either way.</p></StageNote>
-        : starting ? <StageNote title={previewMode === "open" ? "Start an Open Comparison?" : `Start a new blind test with ${previewMode === "bring" ? "your own music" : "library music"}?`} actions={<><Button weight="primary" onClick={() => startTestMode(previewMode)}>Start</Button><Button onClick={() => setPreviewMode(null)}>Keep current test</Button></>}><p>Listening progress on the current test resets. Finished results stay saved.</p></StageNote>
-        : !open && sessionExpired ? <StageNote title="Test Paused" actions={<Button weight="primary" onClick={startNewBlindTest}>Start a new test</Button>}><p>Ten minutes passed without activity.</p></StageNote>
-        : !open && sessionFinished ? <StageNote title="Your Results" actions={<Button weight="primary" onClick={startNewBlindTest}>Start a new test</Button>}>
+        : !allowed
+          ? <StageNote
+            title={open ? "Open Comparison" : "Blind Test"}
+            actions={<Button weight="primary" onClick={() => changeTestMode(testMode)}>Review and start</Button>}
+          >
+            <p>We ask once whether to share your results. You can test either way.</p>
+          </StageNote>
+        : starting
+          ? <StageNote
+            title={previewMode === "open"
+              ? "Start an Open Comparison?"
+              : `Start a new blind test with ${previewMode === "bring" ? "your own music" : "library music"}?`}
+            actions={<>
+              <Button weight="primary" onClick={() => startTestMode(previewMode)}>Start</Button>
+              <Button onClick={() => setPreviewMode(null)}>Keep current test</Button>
+            </>}
+          >
+            <p>Listening progress on the current test resets. Finished results stay saved.</p>
+          </StageNote>
+        : !open && sessionExpired
+          ? <StageNote title="Test Paused" actions={<Button weight="primary" onClick={startNewBlindTest}>Start a new test</Button>}>
+            <p>Ten minutes passed without activity.</p>
+          </StageNote>
+        : !open && sessionFinished
+          ? <StageNote title="Your Results" actions={<Button weight="primary" onClick={startNewBlindTest}>Start a new test</Button>}>
             <p>{sessionTrials.length} votes · {sessionSummary.length} targets{checkRate === null ? "" : ` · same-sound checks ${Math.round(checkRate * 100)}%`}</p>
             <ol className="yy-results">{sessionSummary.map(row => <li key={row.id}><strong>{row.name}</strong><span>{row.wins} of {row.n} preferred{row.ties ? ` · ${row.ties} tied` : ""}</span></li>)}</ol>
             <CommunityInvite/>
           </StageNote>
-        : !selectedMeasurement ? <StageNote title="Choose Your Headphones" actions={<Button weight="primary" onClick={browseMeasurements}>Find my model</Button>}><p>Each sound is fitted to your model.</p></StageNote>
-        : testPool.length < 2 ? <StageNote title="Two Targets Are Needed" actions={<a className="yy-button" data-weight="primary" href="/shootout?tab=upload">Add a target</a>}/>
-        : !ready && <StageNote title={sourceCurves.error ? "Curves Did Not Load" : "Getting the Next Pair…"}>{message && <p role="status">{message}</p>}<div className="yy-legacy"><AutoEqCurveStatus {...sourceCurves}/></div></StageNote>}
+        : !selectedMeasurement
+          ? <StageNote
+            title="Choose Your Headphones"
+            actions={<Button weight="primary" onClick={browseMeasurements}>Find my model</Button>}
+          >
+            <p>Each sound is fitted to your model.</p>
+          </StageNote>
+        : testPool.length < 2
+          ? <StageNote
+            title="Two Targets Are Needed"
+            actions={<a className="yy-button" data-weight="primary" href="/shootout?tab=upload">Add a target</a>}
+          />
+        : !ready
+          && <StageNote title={sourceCurves.error ? "Curves Did Not Load" : "Getting the Next Pair…"}>
+            {message && <p role="status">{message}</p>}
+            <div className="yy-legacy"><AutoEqCurveStatus {...sourceCurves}/></div>
+          </StageNote>}
 
       <div className="yy-play-area" hidden={!active}>
-        {pair && <SoundTiles active={listenSide} playing={musicPlaying} disabled={!sourceCurves.ready} onListen={side => void listenToSide(side)}
+        {pair
+          && <SoundTiles
+            active={listenSide}
+            playing={musicPlaying}
+            disabled={!sourceCurves.ready}
+            onListen={side => void listenToSide(side)}
           tiles={[tile(0), tile(1)]}/>}
-        <ListenDeck ref={musicPanelRef} surfaces={() => root.current} options={options} settingsSlot={dynamicsSlot} comparisonNotes={<p>{destination}</p>}
+        <ListenDeck
+          ref={musicPanelRef}
+          surfaces={() => root.current}
+          options={options}
+          settingsSlot={dynamicsSlot}
+          comparisonNotes={<p>{destination}</p>}
           songNote={testMode === "blind" ? "Your pick plays for this pair only." : undefined}
           musicSource={open ? undefined : close => <Row label="Music From" hint="Starts a new test">
-            <Segmented label="Music for blind tests" value={visibleMode === "bring" ? "bring" : "blind"} options={[{ value: "blind", label: "Library" }, { value: "bring", label: "My Music" }]} onChange={mode => { if (mode === visibleMode) return; close(); changeTestMode(mode); }}/>
+            <Segmented
+              label="Music for blind tests"
+              value={visibleMode === "bring" ? "bring" : "blind"}
+              options={[{ value: "blind", label: "Library" }, { value: "bring", label: "My Music" }]}
+              onChange={mode => { if (mode === visibleMode) return; close(); changeTestMode(mode); }}
+            />
           </Row>}
-          levelMatchPassage={levelMatchPassage} freeListening={!passageRequired} pair={sourceCurves.ready ? pair : null} testMode={testMode} loudnessTarget={open ? loudnessTarget : "max"} targets={playbackTargets} suggestions={suggestions} measurement={selectedMeasurement} consent={researchSharing}
-          onDataSettings={() => setReviewVoteData(true)} onPassagePlay={() => void listenToPassage()} comparisonComplete={revealed} onSideChange={setListenSide} onHeard={handleHeard} onPlaybackChange={onMusicPlayback} onSourceReadyChange={setMusicSourceReady} onListenShortcut={onComparisonShortcut}
-          ballot={<Ballot locked={voteLocked && !revealed} reason={voteHold ?? (passageQualified ? undefined : "Listen to both first")} disabled={busy || revealed} selected={revealed && selectedChoice !== null ? choices[selectedChoice] : null}
+          levelMatchPassage={levelMatchPassage}
+            freeListening={!passageRequired}
+            pair={sourceCurves.ready ? pair : null}
+            testMode={testMode}
+            loudnessTarget={open ? loudnessTarget : "max"}
+            targets={playbackTargets}
+            suggestions={suggestions}
+            measurement={selectedMeasurement}
+            consent={researchSharing}
+          onDataSettings={() => setReviewVoteData(true)}
+            onPassagePlay={() => void listenToPassage()}
+            comparisonComplete={revealed}
+            onSideChange={setListenSide}
+            onHeard={handleHeard}
+            onPlaybackChange={onMusicPlayback}
+            onSourceReadyChange={setMusicSourceReady}
+            onListenShortcut={onComparisonShortcut}
+          ballot={<Ballot
+            locked={voteLocked && !revealed}
+            reason={voteHold ?? (passageQualified ? undefined : "Listen to both first")}
+            disabled={busy || revealed}
+            selected={revealed && selectedChoice !== null ? choices[selectedChoice] : null}
           onVote={choice => void vote(choices.indexOf(choice))}
-          after={revealed && <Button weight="primary" ref={continueButton} disabled={busy} aria-busy={busy} onClick={nextPair}>{busy ? "Saving…" : "Next pair"}</Button>}/>}/>
+          after={revealed
+            && <Button weight="primary" ref={continueButton} disabled={busy} aria-busy={busy} onClick={nextPair}>
+              {busy ? "Saving…" : "Next pair"}
+            </Button>}
+          />}
+          />
         {message && <p className="yy-message" role="status">{message}</p>}
       </div>
     </ListenFrame>
 
-    <Sheet open={headphonesOpen} onClose={() => setHeadphonesOpen(false)} title="Headphones" actions={<Button weight="primary" onClick={() => setHeadphonesOpen(false)}>Done</Button>}>
-      <div className="yy-legacy shell"><HeadphonePicker browseRequest={browseRequest} rows={measurements} selectedId={measurementId} headphoneType={headphoneType} onType={chooseHeadphoneType} onSelect={id => { chooseMeasurement(id); setHeadphonesOpen(false); }} onClear={clearMeasurement} onImport={importCatalogMeasurement}
-        onUpload={() => { setMeasurementEditId(null); changeSection("measurements"); }} onEdit={id => { setMeasurementEditId(id); changeSection("measurements"); }} onDelete={deleteMeasurement}/></div>
+    <Sheet
+      open={headphonesOpen}
+      onClose={() => setHeadphonesOpen(false)}
+      title="Headphones"
+      actions={<Button weight="primary" onClick={() => setHeadphonesOpen(false)}>Done</Button>}
+    >
+      <div className="yy-legacy shell">
+        <HeadphonePicker
+          browseRequest={browseRequest}
+          rows={measurements}
+          selectedId={measurementId}
+          headphoneType={headphoneType}
+          onType={chooseHeadphoneType}
+          onSelect={id => { chooseMeasurement(id); setHeadphonesOpen(false); }}
+          onClear={clearMeasurement}
+          onImport={importCatalogMeasurement}
+        onUpload={() => { setMeasurementEditId(null); changeSection("measurements"); }}
+          onEdit={id => { setMeasurementEditId(id); changeSection("measurements"); }}
+          onDelete={deleteMeasurement}
+        />
+        </div>
     </Sheet>
 
-    <Sheet open={afterOpen && revealed} onClose={() => setAfterOpen(false)} title="After this pair" actions={<Button weight="primary" onClick={() => setAfterOpen(false)}>Done</Button>}>
+    <Sheet
+      open={afterOpen && revealed}
+      onClose={() => setAfterOpen(false)}
+      title="After this pair"
+      actions={<Button weight="primary" onClick={() => setAfterOpen(false)}>Done</Button>}
+    >
       {pair && selectedMeasurement && <Row label="Make EQ For">
         <Select aria-label="Make EQ settings for" value={exportId} onChange={event => setExportTargetId(event.target.value)}>
-          {pair.map((id, index) => <option key={`${id}-${index}`} value={id}>{allTargets.find(row => row.id === id)?.name || "Target"}</option>)}
+          {pair.map((id, index) => <option key={`${id}-${index}`} value={id}>
+            {allTargets.find(row => row.id === id)?.name || "Target"}
+          </option>)}
         </Select>
       </Row>}
       <div className="yy-legacy shell">
-        {selectedMeasurement && exportTarget?.points.length ? <EqRunExports onCompare={() => musicPanelRef.current?.stop()} measurement={selectedMeasurement} target={exportTarget}/> : null}
+        {selectedMeasurement && exportTarget?.points.length
+          ? <EqRunExports onCompare={() => musicPanelRef.current?.stop()} measurement={selectedMeasurement} target={exportTarget}/>
+          : null}
         {playbackTargets.map(row => <div key={row.id}><strong>{row.name}</strong><TargetCurveDownloads target={row}/></div>)}
-        {pair && !keepLocal && <><Button weight="quiet" aria-expanded={describeOpen} onClick={() => setDescribeOpen(value => !value)}>Describe what you heard</Button>
-          <FeedbackPanel freeListening={!passageRequired} researchComparisonId={researchComparisonId} adminTestOnly={sharedAdmin} submissionsEnabled={sharedAdmin || submissionsEnabled} key={`${testMode}:${trialId ?? pair.join(":")}:${feedbackNonce}`} open={describeOpen} pair={pair} trialId={trialId} testMode={testMode} headphoneType={headphoneType} approved={pair.every(id => targets.some(row => row.id === id))} music={musicPanelRef} getComparisonId={openFeedbackId}/></>}
+        {pair && !keepLocal
+          && <>
+            <Button weight="quiet" aria-expanded={describeOpen} onClick={() => setDescribeOpen(value => !value)}>
+              Describe what you heard
+            </Button>
+          <FeedbackPanel
+            freeListening={!passageRequired}
+            researchComparisonId={researchComparisonId}
+            adminTestOnly={sharedAdmin}
+            submissionsEnabled={sharedAdmin || submissionsEnabled}
+            key={`${testMode}:${trialId ?? pair.join(":")}:${feedbackNonce}`}
+            open={describeOpen}
+            pair={pair}
+            trialId={trialId}
+            testMode={testMode}
+            headphoneType={headphoneType}
+            approved={pair.every(id => targets.some(row => row.id === id))}
+            music={musicPanelRef}
+            getComparisonId={openFeedbackId}
+          />
+          </>}
       </div>
     </Sheet>
 
     {reviewVoteData ? <ConsentSheet onClose={closeVoteData} onDecline={closeVoteData} onSaved={() => window.location.reload()}/> : null}
     {soundCheckShown && <BeforeYouListen skip={dontShowSoundPrompt} onSkipChange={setDontShowSoundPrompt} onReady={acknowledgeSoundCheck}
-      onMeasurementChoice={kind => { setSoundPrompt(false); pendingSoundAction.current = null; if (kind === "database") browseMeasurements(); else if (kind === "saved") showSavedMeasurements(); else { setMeasurementEditId(null); changeSection("measurements"); } }}/>}
+      onMeasurementChoice={kind => {
+        setSoundPrompt(false);
+        pendingSoundAction.current = null;
+        if (kind === "database") browseMeasurements(); else if (kind === "saved") showSavedMeasurements(); else { setMeasurementEditId(null); changeSection("measurements"); }
+      }}
+      />}
   </>;
 }

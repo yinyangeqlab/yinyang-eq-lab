@@ -4,7 +4,18 @@
 // active, and event times". No new identifiers or event types. Dependency-free.
 
 /** Pages that record visits and heartbeats. /listen is where tests run since update250. */
-export const ACTIVITY_ROUTES = ["/", "/home", "/listen", "/shootout", "/preference-tuning", "/personal-tuning", "/music-library", "/my-data", "/privacy", "/curve-credits"] as const;
+export const ACTIVITY_ROUTES = [
+  "/",
+  "/home",
+  "/listen",
+  "/shootout",
+  "/preference-tuning",
+  "/personal-tuning",
+  "/music-library",
+  "/my-data",
+  "/privacy",
+  "/curve-credits"
+] as const;
 
 /** Pages deliberately not recorded, and why. Anything not in ACTIVITY_ROUTES is not recorded. */
 export const ACTIVITY_EXCLUSIONS: Readonly<Record<string, string>> = {
@@ -35,7 +46,8 @@ export type ActivityTestMode = (typeof ACTIVITY_TEST_MODES)[number];
 export type ActivityTab = (typeof ACTIVITY_TABS)[number];
 export type ActivityEventType = (typeof ACTIVITY_EVENT_TYPES)[number];
 export type Lifecycle = "test_started" | "test_ended";
-const isTestMode = (mode: unknown): mode is ActivityTestMode => typeof mode === "string" && (ACTIVITY_TEST_MODES as readonly string[]).includes(mode);
+const isTestMode = (mode: unknown): mode is ActivityTestMode => typeof mode === "string"
+  && (ACTIVITY_TEST_MODES as readonly string[]).includes(mode);
 const isTestRoute = (route: string) => (ACTIVITY_TEST_ROUTES as readonly string[]).includes(route);
 
 /** Whether a comparison is running, and in which mode. Active needs a supported mode; inactive has no mode. */
@@ -50,7 +62,15 @@ let shownTab: ActivityTab | null = null;
  * paused: the same comparison, but the tab is hidden or a sheet (setup, data choices, sound check) covers it.
  * none: anything else (not ready, loading, a preview of another mode, an ended session, a private test).
  */
-export type ComparisonScreen = { ready: boolean; allowed: boolean; startingOtherMode: boolean; sessionOver: boolean; privateTest: boolean; blockingSheet: boolean; visible: boolean };
+export type ComparisonScreen = {
+  ready: boolean;
+  allowed: boolean;
+  startingOtherMode: boolean;
+  sessionOver: boolean;
+  privateTest: boolean;
+  blockingSheet: boolean;
+  visible: boolean
+};
 export type ComparisonPhase = "none" | "paused" | "running";
 export function comparisonPhase(screen: ComparisonScreen): ComparisonPhase {
   if (!screen.ready || !screen.allowed || screen.startingOtherMode || screen.sessionOver || screen.privateTest) return "none";
@@ -62,9 +82,28 @@ export function comparisonPhase(screen: ComparisonScreen): ComparisonPhase {
  * derivation the screen uses (site/components/listen/blind-open-listen.tsx), kept here so checks run the same code.
  * Blocking sheets: the headphone setup sheet, the "After this pair" sheet, the data choices sheet and the sound check.
  */
-export type ListenScreenState = { ready: boolean; allowed: boolean; previewOfOtherMode: boolean; open: boolean; sessionExpired: boolean; sessionFinished: boolean; sharedAdmin: boolean; setupSheetOpen: boolean; afterPairSheetOpen: boolean; dataChoicesSheetOpen: boolean; soundCheckShown: boolean };
+export type ListenScreenState = {
+  ready: boolean;
+  allowed: boolean;
+  previewOfOtherMode: boolean;
+  open: boolean;
+  sessionExpired: boolean;
+  sessionFinished: boolean;
+  sharedAdmin: boolean;
+  setupSheetOpen: boolean;
+  afterPairSheetOpen: boolean;
+  dataChoicesSheetOpen: boolean;
+  soundCheckShown: boolean
+};
 export function listenComparisonScreen(s: ListenScreenState): Omit<ComparisonScreen, "visible"> {
-  return { ready: s.ready, allowed: s.allowed, startingOtherMode: s.previewOfOtherMode, sessionOver: !s.open && (s.sessionExpired || s.sessionFinished), privateTest: s.sharedAdmin, blockingSheet: s.setupSheetOpen || s.afterPairSheetOpen || s.dataChoicesSheetOpen || s.soundCheckShown };
+  return {
+    ready: s.ready,
+    allowed: s.allowed,
+    startingOtherMode: s.previewOfOtherMode,
+    sessionOver: !s.open && (s.sessionExpired || s.sessionFinished),
+    privateTest: s.sharedAdmin,
+    blockingSheet: s.setupSheetOpen || s.afterPairSheetOpen || s.dataChoicesSheetOpen || s.soundCheckShown
+  };
 }
 
 /** The tracked test: its mode, and whether a start was sent for it (only then is an end sent). */
@@ -89,7 +128,7 @@ export function phaseEvents(before: TrackedTest, phase: ComparisonPhase, mode: u
 
 /**
  * Who reports the comparison. The Listen screen registers while mounted, and each report is announced, so the
- * heartbeat sent when a tab becomes visible can wait for the screen to publish its resumed state (Codex R5 review).
+ * heartbeat sent when a tab becomes visible can wait for the screen to publish its resumed state.
  */
 let reporters = 0;
 const reportListeners = new Set<() => void>();
@@ -132,7 +171,9 @@ export function reportRunningTest(next: { active: unknown; mode: unknown }): Lif
 export function clearRunningTest(): Lifecycle[] { return reportComparison("none", null); }
 export function runningTest(): RunningTest { return running; }
 /** The Tournament tab shown by the old page's session, reported separately from whether a test is running. */
-export function reportShownTab(tab: unknown) { shownTab = typeof tab === "string" && (ACTIVITY_TABS as readonly string[]).includes(tab) ? tab as ActivityTab : null; }
+export function reportShownTab(tab: unknown) {
+  shownTab = typeof tab === "string" && (ACTIVITY_TABS as readonly string[]).includes(tab) ? tab as ActivityTab : null;
+}
 
 /**
  * The body for one event, from the page and the running test only, or null when the event must not be sent:
@@ -145,7 +186,14 @@ export function activityEvent(sessionId: string, eventType: ActivityEventType, r
   if (eventType === "shootout_tab" && (route !== TAB_ROUTE || !tab)) return null;
   if (eventType === "test_started" && !test.active) return null;
   const active = onTestRoute && test.active && eventType !== "test_ended";
-  return { sessionId, eventType, route, shootoutTab: route === TAB_ROUTE ? tab ?? undefined : undefined, testMode: active ? test.mode ?? undefined : undefined, testActive: active };
+  return {
+    sessionId,
+    eventType,
+    route,
+    shootoutTab: route === TAB_ROUTE ? tab ?? undefined : undefined,
+    testMode: active ? test.mode ?? undefined : undefined,
+    testActive: active
+  };
 }
 
 /**
@@ -170,7 +218,10 @@ export function storedTestState(body: { eventType: string; route: string; testAc
  * event must carry one (null means refuse); any other event elsewhere has its tab dropped.
  */
 export function storedTab(body: { eventType: string; route: string; shootoutTab?: unknown }): { tab: ActivityTab | null } | null {
-  const tab = body.route === TAB_ROUTE && typeof body.shootoutTab === "string" && (ACTIVITY_TABS as readonly string[]).includes(body.shootoutTab) ? body.shootoutTab as ActivityTab : null;
+  const tab = body.route === TAB_ROUTE && typeof body.shootoutTab === "string"
+    && (ACTIVITY_TABS as readonly string[]).includes(body.shootoutTab)
+    ? body.shootoutTab as ActivityTab
+    : null;
   if (body.eventType === "shootout_tab" && !tab) return null;
   return { tab };
 }

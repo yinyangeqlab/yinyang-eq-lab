@@ -55,7 +55,10 @@ function loss(target: number[], filters: PeqFilter[], rate: number) {
 
 function standardFit(target: number[], bands: number, qDivisor: number, rate: number) {
   const q = bands / qDivisor;
-  const filters: PeqFilter[] = Array.from({ length: bands }, (_, i) => ({ hz: Math.round(20 * 1000 ** ((i + .5) / bands)), gain: 0, q: +q.toFixed(2) }));
+  const filters: PeqFilter[] = Array.from(
+    { length: bands },
+    (_, i) => ({ hz: Math.round(20 * 1000 ** ((i + .5) / bands)), gain: 0, q: +q.toFixed(2) })
+  );
   const basis = filters.map(filter => fitGrid.map(hz => response(hz, { ...filter, gain: 1 }, rate)));
   const prediction = fitGrid.map(() => 0);
   for (let pass = 0; pass < 10; pass++) for (let band = 0; band < bands; band++) {
@@ -90,7 +93,11 @@ function preciseFit(target: number[], bands: number, priority: FitPriority, rate
       if (filters.some(filter => Math.abs(Math.log2(filter.hz / hz)) < .12)) continue;
       const basis = fitGrid.map(f => response(f, { hz, gain: 1, q }, rate));
       let top = 0, bottom = .02;
-      for (let i = 0; i < fitGrid.length; i++) { const w = weightAt(fitGrid[i]); top += w * basis[i] * residual[i]; bottom += w * basis[i] ** 2; }
+      for (let i = 0; i < fitGrid.length; i++) {
+        const w = weightAt(fitGrid[i]);
+        top += w * basis[i] * residual[i];
+        bottom += w * basis[i] ** 2;
+      }
       const gain = clamp(top / bottom, -18, 18);
       const filter = { hz: Math.round(hz), gain, q };
       const change = fitGrid.map(f => response(f, filter, rate));
@@ -175,7 +182,17 @@ export function finalizeVariant<Bands extends number>(raw: Point[], desired: Poi
   const peak = peakBoost(filters);
   const preamp = -Math.ceil((Math.max(0, peak) + .5) * 10) / 10;
   const rms = Math.sqrt(loss(correction, filters, rate) / fitGrid.reduce((sum, hz) => sum + weightAt(hz), 0));
-  return { bands, method, priority, filters, preamp, peakBoost: peak, rms, engine: 'legacy', engineVersion: `yinyang-${method}-${priority}@update124;metrics=export-rms-v1` };
+  return {
+    bands,
+    method,
+    priority,
+    filters,
+    preamp,
+    peakBoost: peak,
+    rms,
+    engine: 'legacy',
+    engineVersion: `yinyang-${method}-${priority}@update124;metrics=export-rms-v1`
+  };
 }
 
 /** Same weighted, 241-point error for every card in the export comparison. */
@@ -197,7 +214,8 @@ export function levelMatchedExportFit(raw: Point[], desired: Point[], filters: P
   return { rms, offset };
 }
 
-const versionFor = (variant: FinalizedVariant) => variant.engineVersion ?? `yinyang-${variant.method}-${variant.priority}@update124;metrics=export-rms-v1`;
+const versionFor = (variant: FinalizedVariant) => variant.engineVersion
+  ?? `yinyang-${variant.method}-${variant.priority}@update124;metrics=export-rms-v1`;
 
 export function exportPeq(variant: FinalizedVariant) {
   const heading = `# Engine: ${variant.engine ?? "legacy"} ${versionFor(variant)}\n# Preference Tuning Lab · ${variant.bands} bands · ${variant.method} · ${variant.priority}\n# Frequency-domain headroom checked at 44.1, 48 and 96 kHz, with 0.5 dB margin.`;

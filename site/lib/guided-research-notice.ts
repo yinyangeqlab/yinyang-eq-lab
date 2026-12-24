@@ -26,9 +26,13 @@ export function guidedAgreement(data: Agreement): "covered" | "yes" | "no" | "as
   if (coversGuidedRuns(data)) return "covered";
   try {
     const saved = JSON.parse(localStorage.getItem(ANSWER_KEY) ?? "null") as { agreedAt?: unknown; notice?: unknown; yes?: unknown } | null;
-    return saved?.agreedAt === (data.agreedAt ?? null) && saved.notice === GUIDED_RESEARCH_NOTICE_VERSION ? saved.yes === true ? "yes" : "no" : "ask";
+    return saved?.agreedAt === (data.agreedAt ?? null) && saved.notice === GUIDED_RESEARCH_NOTICE_VERSION
+      ? saved.yes === true ? "yes" : "no"
+      : "ask";
   } catch { return "none"; }
 }
 export function saveGuidedAnswer(agreedAt: number | null, yes: boolean) {
-  try { localStorage.setItem(ANSWER_KEY, JSON.stringify({ agreedAt, notice: GUIDED_RESEARCH_NOTICE_VERSION, yes })); } catch { /* Nothing is recorded without a saved answer. */ }
+  try {
+    localStorage.setItem(ANSWER_KEY, JSON.stringify({ agreedAt, notice: GUIDED_RESEARCH_NOTICE_VERSION, yes }));
+  } catch { /* Nothing is recorded without a saved answer. */ }
 }

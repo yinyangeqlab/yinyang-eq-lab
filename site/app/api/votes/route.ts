@@ -30,7 +30,11 @@ export async function POST(request: Request) {
     if (!winnerId || !loserId || winnerId === loserId || !/^[a-f0-9-]{36}$/.test(voterId ?? "") || !/^[a-f0-9-]{36}$/.test(trialId ?? "")) {
       return reject("invalid_vote", 400, "Invalid vote.");
     }
-    if (!(["blind", "bring"].includes(String(data.testMode))) || typeof data.heardA !== "number" || typeof data.heardB !== "number" || !Number.isFinite(data.heardA) || !Number.isFinite(data.heardB) || data.heardA < 5 || data.heardB < 5) {
+    if (!(["blind", "bring"].includes(String(data.testMode))) || typeof data.heardA !== "number" || typeof data.heardB !== "number"
+      || !Number.isFinite(data.heardA)
+      || !Number.isFinite(data.heardB)
+      || data.heardA < 5
+      || data.heardB < 5) {
       return reject("insufficient_playback", 400, "Blind votes require at least 5 seconds of playback on each side.");
     }
     if (data.headphoneType !== "ie" && data.headphoneType !== "oe") {
@@ -52,9 +56,26 @@ export async function POST(request: Request) {
     if (alreadyUsed.length) return reject("vote_already_saved", 409, "This trial has already been submitted.");
     stage = "listening_record";
     const completed = await db.select().from(listeningRuns).where(eq(listeningRuns.trialId,trialId)).get();
-    if (!completed || completed.voterId!==voterId || completed.testMode!==data.testMode || completed.headphoneType!==data.headphoneType || completed.targetAId!==trial.sideA || completed.targetBId!==trial.sideB || completed.result==="tie" || (completed.result==="a" ? trial.sideA : trial.sideB)!==winnerId || completed.protocolVersion!==trial.protocolVersion || !isRankedPassageProtocol(trial.protocolVersion)) return reject("listening_record_mismatch", 409, "A matching completed listening record is required before a ranked vote.");
-    const owner = await env.DB!.prepare("SELECT subject_id FROM submission_owners WHERE record_kind='run' AND record_id=?").bind(completed.id).first<{subject_id:string}>();
-    if(owner?.subject_id!==ownership.subjectId) return reject("listening_record_not_owned", 403, "The listening record is not owned by your sign-in.");
+    if (!completed || completed.voterId!==voterId || completed.testMode!==data.testMode || completed.headphoneType!==data.headphoneType
+      || completed.targetAId!==trial.sideA
+      || completed.targetBId!==trial.sideB
+      || completed.result==="tie"
+      || (completed.result==="a" ? trial.sideA : trial.sideB)!==winnerId
+      || completed.protocolVersion!==trial.protocolVersion
+      || !isRankedPassageProtocol(trial.protocolVersion)) return reject(
+        "listening_record_mismatch",
+        409,
+        "A matching completed listening record is required before a ranked vote."
+      );
+    const owner = await env.DB!.prepare("SELECT subject_id FROM submission_owners WHERE record_kind='run' AND record_id=?").bind(
+      completed.id
+    )
+      .first<{subject_id:string}>();
+    if(owner?.subject_id!==ownership.subjectId) return reject(
+      "listening_record_not_owned",
+      403,
+      "The listening record is not owned by your sign-in."
+    );
     const activeRun=await activeSubmissions();
     if(!activeRun("run",completed.id)) return reject("listening_record_excluded", 409, "This listening record was excluded from research.");
     stage = "feedback";
@@ -65,7 +86,8 @@ export async function POST(request: Request) {
     // Listening trials can continue without a per-browser vote quota. The shared
     // edge write limits and one-use trial validation still protect rankings.
     const feedback = cleanFeedback(data);
-    if (feedback.otherReason && recentVotes.filter(row => row.otherReason?.toLowerCase() === feedback.otherReason.toLowerCase()).length >= 2) {
+    if (feedback.otherReason
+      && recentVotes.filter(row => row.otherReason?.toLowerCase() === feedback.otherReason.toLowerCase()).length >= 2) {
       return reject("repeated_feedback", 429, "This feedback was already submitted. Add details specific to this comparison.");
     }
     async function status(id: string) {
@@ -75,13 +97,25 @@ export async function POST(request: Request) {
     stage = "targets";
     const [winnerStatus, loserStatus] = await Promise.all([status(winnerId), status(loserId)]);
     if (!winnerStatus || !loserStatus) return reject("target_unavailable", 404, "Target not found.");
-    if (winnerStatus !== "approved" || loserStatus !== "approved") return reject("target_unapproved", 403, "Both targets need owner approval before votes can be collected.");
+    if (winnerStatus !== "approved" || loserStatus !== "approved") return reject(
+      "target_unapproved",
+      403,
+      "Both targets need owner approval before votes can be collected."
+    );
     stage = "listening_evidence";
-    if (data.result !== undefined && data.result !== "preference") return reject("invalid_result_type", 400, "Submit a tie through its completed listening record; this endpoint accepts decisive votes.");
+    if (data.result !== undefined && data.result !== "preference") return reject(
+      "invalid_result_type",
+      400,
+      "Submit a tie through its completed listening record; this endpoint accepts decisive votes."
+    );
     const safeNumber = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
     const intervals = parseIntervals(JSON.parse(completed.intervals));
     const stats = intervalStats(intervals);
-    if(stats.heardA<5||stats.heardB<5||stats.overlapSeconds<5) return reject("insufficient_overlap", 400, "The completed run does not meet the same-passage listening requirement.");
+    if(stats.heardA<5||stats.heardB<5||stats.overlapSeconds<5) return reject(
+      "insufficient_overlap",
+      400,
+      "The completed run does not meet the same-passage listening requirement."
+    );
     const shareDetails=data.testMode==="blind" || ownership.shareMusic;
     const provenance = shareDetails ? JSON.parse(completed.researchContext || "{}") : {};
     const sha256 = String(provenance.sha256 ?? "");
@@ -109,10 +143,13 @@ export async function POST(request: Request) {
     ]);
     return Response.json({ ok: true });
   } catch (error) {
-    if(/erased or changed/.test(String(error)+String((error as {cause?:unknown})?.cause))) return reject("comparison_changed", 409, "This comparison was erased or changed while saving. Start a new comparison.");
+    if(/erased or changed/.test(
+      String(error)+String((error as {cause?:unknown})?.cause)
+    )) return reject("comparison_changed", 409, "This comparison was erased or changed while saving. Start a new comparison.");
     const inputError = requestInputResponse(error);
     if (inputError) return markShootoutSubmissionFailure(stage, "request_input", inputError);
-    if (String(error).includes("UNIQUE constraint failed") || String((error as { cause?: unknown })?.cause).includes("UNIQUE constraint failed")) {
+    if (String(error).includes("UNIQUE constraint failed")
+      || String((error as { cause?: unknown })?.cause).includes("UNIQUE constraint failed")) {
       return reject("vote_already_saved", 409, "This trial has already been submitted.");
     }
     return reject("internal_error", 500, "Vote could not be saved.");

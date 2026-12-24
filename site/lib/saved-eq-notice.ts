@@ -20,10 +20,15 @@ export function savedEqAgreement(data: Agreement): "covered" | "yes" | "no" | "a
   if (coversSavedEqs(data)) return "covered";
   try {
     const saved = JSON.parse(localStorage.getItem(ANSWER_KEY) ?? "null") as { agreedAt?: unknown; notice?: unknown; yes?: unknown } | null;
-    return saved?.agreedAt === (data.agreedAt ?? null) && saved.notice === SAVED_EQ_NOTICE_VERSION ? saved.yes === true ? "yes" : "no" : "ask";
+    return saved?.agreedAt === (data.agreedAt ?? null) && saved.notice === SAVED_EQ_NOTICE_VERSION
+      ? saved.yes === true ? "yes" : "no"
+      : "ask";
   } catch { return "none"; }
 }
 /** False when the browser could not keep the answer. */
 export function saveSavedEqAnswer(agreedAt: number | null, yes: boolean) {
-  try { localStorage.setItem(ANSWER_KEY, JSON.stringify({ agreedAt, notice: SAVED_EQ_NOTICE_VERSION, yes })); return true; } catch { return false; }
+  try {
+    localStorage.setItem(ANSWER_KEY, JSON.stringify({ agreedAt, notice: SAVED_EQ_NOTICE_VERSION, yes }));
+    return true;
+  } catch { return false; }
 }

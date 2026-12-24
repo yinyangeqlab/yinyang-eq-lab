@@ -50,7 +50,13 @@ const originalCandidates: MusicCandidate[] = [
     playerId: track.id,
     fileUrl: (shantaeAudio as Record<string, string>)[String(track.id)] || undefined,
     credits: "credits" in track ? track.credits : undefined,
-    previewNote: (shantaeAudio as Record<string, string>)[String(track.id)]?.endsWith(".m4a") ? "AAC copy from the album download; loudness range has not been measured." : (shantaeAudio as Record<string, string>)[String(track.id)]?.endsWith(".mp3") ? "320 kbps MP3 encoded from the official album FLAC for site delivery; loudness range has not been measured." : (shantaeAudio as Record<string, string>)[String(track.id)] ? "Official album FLAC copy; loudness range has not been measured." : "Bandcamp-hosted player; audio has not been imported or analyzed for loudness range.",
+    previewNote: (shantaeAudio as Record<string, string>)[String(track.id)]?.endsWith(".m4a")
+      ? "AAC copy from the album download; loudness range has not been measured."
+      : (shantaeAudio as Record<string, string>)[String(track.id)]?.endsWith(".mp3")
+        ? "320 kbps MP3 encoded from the official album FLAC for site delivery; loudness range has not been measured."
+        : (shantaeAudio as Record<string, string>)[String(track.id)]
+          ? "Official album FLAC copy; loudness range has not been measured."
+          : "Bandcamp-hosted player; audio has not been imported or analyzed for loudness range.",
   })),
 ];
 
@@ -62,7 +68,21 @@ function playbackUrl(url: string | undefined) {
 }
 export const musicCandidates: MusicCandidate[] = [
   ...(permissionTracks as MusicCandidate[]),
-  ...originalCandidates.map(track => ({ ...track, ...(measurements as Record<string, object>)[track.fileUrl ?? ""], filename: track.filename || track.fileUrl?.split("/").pop(), fileUrl: playbackUrl(track.fileUrl), previewNote: track.playerId ? "Official album audio; measured loudness and peaks. Peak-contrast classification pending." : track.previewNote })),
-  ...(localTracks as MusicCandidate[]).map(track => ({ ...track, fileUrl: playbackUrl(track.fileUrl), localOnly: false, previewNote: "Original source audio, unchanged. Dynamics classification is provisional." })),
+  ...originalCandidates.map(track => ({
+    ...track,
+    ...(measurements as Record<string, object>)[track.fileUrl ?? ""],
+    filename: track.filename || track.fileUrl?.split("/").pop(),
+    fileUrl: playbackUrl(track.fileUrl),
+    previewNote: track.playerId
+      ? "Official album audio; measured loudness and peaks. Peak-contrast classification pending."
+      : track.previewNote
+  })),
+  ...(localTracks as MusicCandidate[]).map(track => ({
+    ...track,
+    fileUrl: playbackUrl(track.fileUrl),
+    localOnly: false,
+    previewNote: "Original source audio, unchanged. Dynamics classification is provisional."
+  })),
 ];
-export const listeningPool = musicCandidates.filter((track): track is MusicCandidate & { fileUrl: string; filename: string; integrated_lufs: number } => Boolean(track.fileUrl) && Number.isFinite(track.integrated_lufs)).map(track => ({ ...track, filename: track.filename || track.fileUrl.split("/").pop() || "recording" }));
+export const listeningPool = musicCandidates.filter((track): track is MusicCandidate & { fileUrl: string; filename: string; integrated_lufs: number } => Boolean(track.fileUrl) && Number.isFinite(track.integrated_lufs))
+  .map(track => ({ ...track, filename: track.filename || track.fileUrl.split("/").pop() || "recording" }));

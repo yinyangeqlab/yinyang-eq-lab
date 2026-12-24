@@ -12,18 +12,29 @@ import { intervalStats, parseIntervals } from "@/lib/listening";
 import { isRankedPassageProtocol, LEVEL_MATCHED_LISTENING_PROTOCOL, FREE_LISTENING_PROTOCOL, MIN_SIDE_SECONDS, MIN_COMMON_SECONDS, cleanPassageLevelMatch, matchedPassageContains } from "@/lib/listening-protocol";
 export async function rankingEvidence() {
  const db=getDb();
- const [storedTargets,allVotes,runs,owners]=await Promise.all([db.select().from(targets),db.select().from(votes),db.select().from(listeningRuns),db.select().from(submissionOwners)]);
+ const [storedTargets,allVotes,runs,owners]=await Promise.all([
+   db.select().from(targets),
+   db.select().from(votes),
+   db.select().from(listeningRuns),
+   db.select().from(submissionOwners)
+ ]);
  const allTargets=[...storedTargets.map(row => ({ ...row, name: targetDisplayName(row.id, row.name) })), ...autoEqRankingTargets];
  const active=await activeSubmissions();
  const ownership=new Map(owners.map(o=>[`${o.recordKind}:${o.recordId}`,o.subjectId]));
  const credits = new Map<string,string>();
  if (owners.some(owner=>owner.recordKind==="target")) {
-   const people=await db.select({subject:earPracticeProfiles.subjectId,username:earPracticeProfiles.username}).from(earPracticeProfiles).where(eq(earPracticeProfiles.publicCredit,1));
+   const people=await db.select({subject:earPracticeProfiles.subjectId,username:earPracticeProfiles.username}).from(earPracticeProfiles)
+     .where(
+     eq(earPracticeProfiles.publicCredit,1)
+   );
    for(const person of people)if(person.username)credits.set(person.subject,person.username);
  }
  const official=(kind:string,id:string)=>!isTestSubject(ownership.get(`${kind}:${id}`)||"");
  const approved=new Set(allTargets.filter(t=>t.status==="approved"&&t.id!==replacedTargetId&&official("target",t.id)).map(t=>t.id));
- const participant=(kind:string,id:string,browser:string)=>{const owner=ownership.get(`${kind}:${id}`);return owner?`account:${owner}`:`browser:${browser}`;};
+ const participant=(kind:string,id:string,browser:string)=>{
+   const owner=ownership.get(`${kind}:${id}`);
+   return owner?`account:${owner}`:`browser:${browser}`;
+ };
  const validPair = (mode: string, a: string, b: string) =>
    (mode === "blind" || mode === "bring") && a !== b && approved.has(a) && approved.has(b);
  const valid=(mode:string,a:string,b:string,heardA:number|null,heardB:number|null,protocolVersion:string,intervals:string|null)=>{
@@ -61,10 +72,44 @@ export async function rankingEvidence() {
      });
    }
    const cohort = fitterCohort(run.researchContext), prior = runCohorts.get(run.trialId);
-   runCohorts.set(run.trialId, prior && prior.key !== cohort.key ? { key: "mixed", label: "Inconsistent fitter records · excluded" } : cohort);
+   runCohorts.set(
+     run.trialId,
+     prior && prior.key !== cohort.key ? { key: "mixed", label: "Inconsistent fitter records · excluded" } : cohort
+   );
  }
- const decisive=allVotes.filter(v=>official("vote",v.id)&&official("trial",v.id)&&(!isTestSubject(v.voterId)||ownership.has(`vote:${v.id}`))&&active("vote",v.id)&&!excludedTrials.has(v.id)&&v.eligible===1&&valid(v.testMode,v.winnerId,v.loserId,v.heardA,v.heardB,v.protocolVersion,v.intervals)).map(v=>({...v,voterId:participant("vote",v.id,v.voterId),result:"preference", fitterCohort:runCohorts.get(v.id) ?? fitterCohort(null)}));
- const ties=runs.filter(run=>run.result==="tie"&&official("run",run.id)&&(!run.trialId||official("trial",run.trialId)&&official("vote",run.trialId))&&(!isTestSubject(run.voterId)||ownership.has(`run:${run.id}`))&&active("run",run.id)&&(!run.trialId||active("vote",run.trialId))&&(run.protocolVersion!==LEVEL_MATCHED_LISTENING_PROTOCOL||verifiedLevelMatch(run))&&valid(run.testMode,run.targetAId,run.targetBId,run.heardA,run.heardB,run.protocolVersion,run.intervals)).map(run=>({...run,id:`tie:${run.id}`,voterId:participant("run",run.id,run.voterId),winnerId:run.targetAId,loserId:run.targetBId,sha256:runFileFingerprint(run.researchContext),audioFormat:null,sampleRate:null,bitrate:null,duration:null,reasonTags:"[]",result:"tie", fitterCohort:fitterCohort(run.researchContext)}));
+ const decisive=allVotes.filter(v=>official("vote",v.id)&&official("trial",v.id)&&(!isTestSubject(v.voterId)||ownership.has(`vote:${v.id}`))
+   &&active("vote",v.id)
+   &&!excludedTrials.has(v.id)
+   &&v.eligible===1
+   &&valid(v.testMode,v.winnerId,v.loserId,v.heardA,v.heardB,v.protocolVersion,v.intervals))
+   .map(v=>({
+     ...v,
+     voterId:participant("vote",v.id,v.voterId),
+     result:"preference",
+     fitterCohort:runCohorts.get(v.id) ?? fitterCohort(null)
+   }));
+ const ties=runs.filter(run=>run.result==="tie"&&official("run",run.id)
+   &&(!run.trialId||official("trial",run.trialId)&&official("vote",run.trialId))
+   &&(!isTestSubject(run.voterId)||ownership.has(`run:${run.id}`))
+   &&active("run",run.id)
+   &&(!run.trialId||active("vote",run.trialId))
+   &&(run.protocolVersion!==LEVEL_MATCHED_LISTENING_PROTOCOL||verifiedLevelMatch(run))
+   &&valid(run.testMode,run.targetAId,run.targetBId,run.heardA,run.heardB,run.protocolVersion,run.intervals))
+   .map(run=>({
+     ...run,
+     id:`tie:${run.id}`,
+     voterId:participant("run",run.id,run.voterId),
+     winnerId:run.targetAId,
+     loserId:run.targetBId,
+     sha256:runFileFingerprint(run.researchContext),
+     audioFormat:null,
+     sampleRate:null,
+     bitrate:null,
+     duration:null,
+     reasonTags:"[]",
+     result:"tie",
+     fitterCohort:fitterCohort(run.researchContext)
+   }));
  const freeListeningVotes: EvidenceVote[] = [];
  for (const run of runs) {
    if (run.protocolVersion !== FREE_LISTENING_PROTOCOL || run.trialId ||
@@ -105,4 +150,15 @@ export async function rankingEvidence() {
    freeListeningVotes,
  };
 }
-export type EvidenceVote=RankingVote & {fitterCohort?:{key:string;label:string};testMode:string;headphoneType:string|null;protocolVersion:string;songTitle:string|null;songArtist:string|null;songAlbum:string|null;recordingId:string|null;sha256:string|null;reasonTags:string|null};
+export type EvidenceVote=RankingVote & {
+  fitterCohort?:{key:string;label:string};
+  testMode:string;
+  headphoneType:string|null;
+  protocolVersion:string;
+  songTitle:string|null;
+  songArtist:string|null;
+  songAlbum:string|null;
+  recordingId:string|null;
+  sha256:string|null;
+  reasonTags:string|null
+};

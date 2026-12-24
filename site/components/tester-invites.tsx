@@ -2,7 +2,15 @@
 import { AdminTable, adminDate } from "@/components/admin-table";
 import { useCallback, useEffect, useState } from "react";
 
-type Invite = { id: string; label: string; created_at: number; code_expires_at: number; redeemed_at: number | null; session_expires_at: number | null; revoked_at: number | null };
+type Invite = {
+  id: string;
+  label: string;
+  created_at: number;
+  code_expires_at: number;
+  redeemed_at: number | null;
+  session_expires_at: number | null;
+  revoked_at: number | null
+};
 type Created = { label: string; code: string; codeExpiresAt: number };
 
 export function TesterInvites() {
@@ -27,12 +35,17 @@ export function TesterInvites() {
     if (!response.ok) throw new Error(data.error || "Could not load tester invitations.");
     setInvites(data.invites || []);
   }, []);
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- Bootstrap external browser/server state and expose loading or reset feedback before asynchronous completion.
-  useEffect(() => { void refresh().catch(cause => setError(cause instanceof Error ? cause.message : "Could not load invitations.")); }, [refresh]);
+  useEffect(
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Bootstrap external browser/server state and expose loading or reset feedback before asynchronous completion.
+    () => { void refresh().catch(cause => setError(cause instanceof Error ? cause.message : "Could not load invitations.")); },
+    [refresh]
+  );
   async function toggle() {
     setBusy(true); setError("");
     try {
-      const response = await fetch("/__private/admin/invite-system", {method: "PATCH", headers: {"Content-Type": "application/json"}, body: JSON.stringify({enabled: !enabled})});
+      const response = await fetch("/__private/admin/invite-system",
+        {method: "PATCH", headers: {"Content-Type": "application/json"}, body: JSON.stringify({enabled: !enabled})}
+      );
       if (!response.ok) throw new Error("Could not save invite system setting.");
       await refresh();
     } catch (cause) {setError(cause instanceof Error ? cause.message : "Could not save setting.");}
@@ -41,7 +54,9 @@ export function TesterInvites() {
   async function create(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setError(""); setCreated(null); setCopyStatus("");
     try {
-      const response = await fetch("/__private/admin/invites", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ label: label.trim() }) });
+      const response = await fetch("/__private/admin/invites",
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ label: label.trim() }) }
+      );
       const data = await response.json() as Created & { error?: string };
       if (!response.ok) throw new Error(data.error || "Could not create invitation.");
       setCreated(data); setLabel(""); await refresh();
@@ -83,12 +98,37 @@ export function TesterInvites() {
   return <section className="tester-invites">
     <h2>Invite System</h2>
     <button type="button" role="switch" aria-checked={enabled === true} disabled={busy || enabled === null} onClick={() => void toggle()}>Invite system: {enabled === null ? "Loading…" : enabled ? "On" : "Off"}</button>
-    <p>{enabled === null ? "Loading access setting…" : enabled ? "Invitation codes are required. Existing invitations and their expiry periods apply." : "Anyone can enter. Invitation links, references and code redemption are hidden. Enabling restores the existing invitation process; existing expiry dates are preserved."}</p>
+    <p>
+      {enabled === null
+        ? "Loading access setting…"
+        : enabled
+          ? "Invitation codes are required. Existing invitations and their expiry periods apply."
+          : "Anyone can enter. Invitation links, references and code redemption are hidden. Enabling restores the existing invitation process; existing expiry dates are preserved."}
+    </p>
     {error && <p role="alert">{error}</p>}
     {enabled && <>
-    <p>Create one invitation per tester. Each code expires after 48 hours and can be redeemed once in one browser. That browser stays signed in for 48 hours from redemption. Revoking an invitation also ends its active session. A code identifies the first browser that uses it; it does not verify a person’s identity.</p>
-    <form onSubmit={create}><label>Tester name or label<input value={label} onChange={event => setLabel(event.target.value)} maxLength={80} required placeholder="For example: Alex" /></label><button disabled={busy}>Create invitation</button></form>
-    {created && <div className="tester-created"><strong>Copy this code now for {created.label}. It will not be shown again.</strong><code>{created.code}</code><button type="button" onClick={() => void copyCode()}>Copy code</button>{copyStatus && <span role="status">{copyStatus}</span>}<p>Send them to <strong>https://yinyangeq.com/access</strong> and give them the code separately. Do not share the admin password.</p></div>}
+    <p>
+      Create one invitation per tester. Each code expires after 48 hours and can be redeemed once in one browser. That
+      browser stays signed in for 48 hours from redemption. Revoking an invitation also ends its active session. A code
+      identifies the first browser that uses it; it does not verify a person’s identity.
+    </p>
+    <form onSubmit={create}>
+      <label>
+        Tester name or label
+        <input value={label} onChange={event => setLabel(event.target.value)} maxLength={80} required placeholder="For example: Alex" />
+      </label>
+      <button disabled={busy}>Create invitation</button>
+    </form>
+    {created
+      && <div className="tester-created">
+        <strong>Copy this code now for {created.label}. It will not be shown again.</strong>
+        <code>{created.code}</code>
+        <button type="button" onClick={() => void copyCode()}>Copy code</button>
+        {copyStatus && <span role="status">{copyStatus}</span>}
+        <p>
+          Send them to <strong>https://yinyangeq.com/access</strong> and give them the code separately. Do not share the admin password.
+        </p>
+      </div>}
     <AdminTable label="Tester invitations" rows={invites} rowKey={row => row.id} columns={[
       { key: "tester", label: "Tester", value: row => row.label },
       { key: "status", label: "Status", value: status },

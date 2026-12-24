@@ -25,19 +25,126 @@ import { TesterInvites } from "@/components/tester-invites";
 import { listeningPool, musicCandidates as musicTracks } from "@/lib/music-catalog";
 import { contributedMeasurementIndex, runHeadphone } from "@/lib/run-headphone";
 
-type Target = SubmissionIdentity & { id: string; name: string; creator: string; status?: string; createdAt?: number | null; curveKind?: string; submissionKind?: string; headphoneType?: string | null };
-type Vote = SubmissionIdentity & { id: string; winnerId: string; loserId: string; voterId: string; createdAt: number; testMode: string; headphoneType: string | null; songTitle: string | null; songArtist: string | null; songAlbum: string | null; recordingId: string | null; reasonSide: string | null; reasonTags: string | null; otherReason: string | null };
-type Feedback = SubmissionIdentity & { id: string; participantId: string; comparisonId: string; testMode: string; headphoneType: string; side: string; targetAId: string; targetBId: string; reasonTags: string; otherReason: string | null; songTitle: string | null; songArtist: string | null; songAlbum: string | null; createdAt: number; reviewStatus: string };
-type OpenChoice = SubmissionIdentity & { id: string; participantId: string; targetAId: string; targetBId: string; result: string; testMode: string; headphoneType: string; songTitle: string | null; songArtist: string | null; songAlbum: string | null; createdAt: number };
-type ListeningRun = SubmissionIdentity & { id: string; voterId: string; testMode: string; headphoneType: string; measurementId: string | null; researchContext: string | null; targetAId: string; targetBId: string; targetAName: string; targetBName: string; result: string; intervals: string; heardA: number; heardB: number; overlapSeconds: number; songTitle: string | null; songArtist: string | null; songAlbum: string | null; createdAt: number };
-type ResearchMeasurement = SubmissionIdentity & { id: string; contributorId: string; localId: string; name: string; device: string; type: string; rig: string; fit: string; driverType: string | null; nozzleDiameterMm: number | null; files: string; createdAt: number };
-type PreferenceExport = SubmissionIdentity & { id: string; targetName: string; targetCreator: string; measurementName: string | null; exportKind: string; format: string; filename: string; contents: string; settings: string; curve: string; bands: number | null; method: string | null; priority: string | null; preamp: number | null; rms: number | null; filters: string | null; createdAt: number };
+type Target = SubmissionIdentity & {
+  id: string;
+  name: string;
+  creator: string;
+  status?: string;
+  createdAt?: number | null;
+  curveKind?: string;
+  submissionKind?: string;
+  headphoneType?: string | null
+};
+type Vote = SubmissionIdentity & {
+  id: string;
+  winnerId: string;
+  loserId: string;
+  voterId: string;
+  createdAt: number;
+  testMode: string;
+  headphoneType: string | null; songTitle: string | null; songArtist: string | null; songAlbum: string | null; recordingId: string | null; reasonSide: string | null; reasonTags: string | null; otherReason: string | null
+};
+type Feedback = SubmissionIdentity & {
+  id: string;
+  participantId: string;
+  comparisonId: string;
+  testMode: string;
+  headphoneType: string;
+  side: string;
+  targetAId: string;
+  targetBId: string;
+  reasonTags: string;
+  otherReason: string | null;
+  songTitle: string | null;
+  songArtist: string | null;
+  songAlbum: string | null;
+  createdAt: number;
+  reviewStatus: string
+};
+type OpenChoice = SubmissionIdentity & {
+  id: string;
+  participantId: string;
+  targetAId: string;
+  targetBId: string;
+  result: string;
+  testMode: string;
+  headphoneType: string;
+  songTitle: string | null;
+  songArtist: string | null;
+  songAlbum: string | null;
+  createdAt: number
+};
+type ListeningRun = SubmissionIdentity & {
+  id: string;
+  voterId: string;
+  testMode: string;
+  headphoneType: string;
+  measurementId: string | null;
+  researchContext: string | null;
+  targetAId: string;
+  targetBId: string;
+  targetAName: string;
+  targetBName: string;
+  result: string;
+  intervals: string;
+  heardA: number;
+  heardB: number;
+  overlapSeconds: number;
+  songTitle: string | null;
+  songArtist: string | null;
+  songAlbum: string | null;
+  createdAt: number
+};
+type ResearchMeasurement = SubmissionIdentity & {
+  id: string;
+  contributorId: string;
+  localId: string;
+  name: string;
+  device: string;
+  type: string;
+  rig: string;
+  fit: string;
+  driverType: string | null;
+  nozzleDiameterMm: number | null;
+  files: string;
+  createdAt: number
+};
+type PreferenceExport = SubmissionIdentity & {
+  id: string;
+  targetName: string;
+  targetCreator: string;
+  measurementName: string | null;
+  exportKind: string;
+  format: string;
+  filename: string;
+  contents: string;
+  settings: string;
+  curve: string;
+  bands: number | null; method: string | null; priority: string | null; preamp: number | null; rms: number | null; filters: string | null;
+  createdAt: number
+};
 type MusicVote = SubmissionIdentity & { userId: string; userName: string; trackUrl: string; choice: string; updatedAt: number };
 type SongSuggestion = SubmissionIdentity & { id: string; title: string; artist: string; album: string; note: string; createdAt: number };
 type ResearchChoice = SubmissionIdentity & {
   id: string; targetAId: string; targetBId: string; result: string | null; phase: string; recordingId: string; createdAt: number | null;
 };
-type Data = { shootoutFailuresQueryUrl: string | null; songSuggestions: SongSuggestion[]; personalChoices: ResearchChoice[]; communityChoices: ResearchChoice[]; referenceChoices: ResearchChoice[]; deletionTotals: { day: string; recordKind: string; deletedCount: number }[]; moderationEvents: ModerationEvent[]; votes: Vote[]; feedback: Feedback[]; targets: Target[]; openChoices: OpenChoice[]; listeningRuns: ListeningRun[]; researchMeasurements: ResearchMeasurement[]; preferenceExports: PreferenceExport[]; musicVotes: MusicVote[] };
+type Data = {
+  shootoutFailuresQueryUrl: string | null;
+  songSuggestions: SongSuggestion[];
+  personalChoices: ResearchChoice[];
+  communityChoices: ResearchChoice[];
+  referenceChoices: ResearchChoice[];
+  deletionTotals: { day: string; recordKind: string; deletedCount: number }[];
+  moderationEvents: ModerationEvent[];
+  votes: Vote[];
+  feedback: Feedback[];
+  targets: Target[];
+  openChoices: OpenChoice[];
+  listeningRuns: ListeningRun[];
+  researchMeasurements: ResearchMeasurement[];
+  preferenceExports: PreferenceExport[];
+  musicVotes: MusicVote[]
+};
 const newest = <T extends { createdAt?: number | null; id: string }>(a: T, b: T) => (b.createdAt ?? 0) - (a.createdAt ?? 0) || a.id.localeCompare(b.id);
 const latestFirst = { key: "date", descending: true };
 const byId = <T extends { id: string }>(row: T) => row.id;
@@ -46,7 +153,12 @@ const songColumns = [
   { key: "artist", label: "Artist", value: (row: { songArtist: string | null }) => row.songArtist },
   { key: "album", label: "Album", value: (row: { songAlbum: string | null }) => row.songAlbum },
 ];
-const recordColumn = { key: "record", label: "Record ID", value: byId, render: (row: { id: string }) => <code className="admin-id">{row.id}</code> };
+const recordColumn = {
+  key: "record",
+  label: "Record ID",
+  value: byId,
+  render: (row: { id: string }) => <code className="admin-id">{row.id}</code>
+};
 const descriptions = (row?: Feedback) => row ? [tags(row.reasonTags), row.otherReason].filter(Boolean).join(" · ") : "";
 function measurementFiles(value: string) {
   try {
@@ -54,17 +166,43 @@ function measurementFiles(value: string) {
     return Array.isArray(files) ? files : [];
   } catch { return []; }
 }
-function songKey(row: { songTitle?: string | null; songArtist?: string | null; songAlbum?: string | null }) { return [row.songTitle || "", row.songArtist || "", row.songAlbum || ""].map(x => x.trim().toLowerCase()).join("\u001f"); }
-function songLabel(row: { songTitle?: string | null; songArtist?: string | null; songAlbum?: string | null }) { return row.songTitle ? `${row.songTitle}${row.songArtist ? ` — ${row.songArtist}` : ""}${row.songAlbum ? ` · ${row.songAlbum}` : ""}` : "Track not shared"; }
-function tags(value: string | null) { try { const parsed = JSON.parse(value || "[]"); return Array.isArray(parsed) ? parsed.filter(x => typeof x === "string").join(", ") : ""; } catch { return ""; } }
+function songKey(row: { songTitle?: string | null; songArtist?: string | null; songAlbum?: string | null }) {
+  return [row.songTitle || "", row.songArtist || "", row.songAlbum || ""].map(x => x.trim().toLowerCase()).join("\u001f");
+}
+function songLabel(row: { songTitle?: string | null; songArtist?: string | null; songAlbum?: string | null }) {
+  return row.songTitle
+    ? `${row.songTitle}${row.songArtist ? ` — ${row.songArtist}` : ""}${row.songAlbum ? ` · ${row.songAlbum}` : ""}`
+    : "Track not shared";
+}
+function tags(value: string | null) {
+  try {
+    const parsed = JSON.parse(value || "[]");
+    return Array.isArray(parsed) ? parsed.filter(x => typeof x === "string").join(", ") : "";
+  } catch { return ""; }
+}
 function ExportCurvePreview({ curve }: { curve: string }) {
   let points: [number, number][] = [];
-  try { const parsed = JSON.parse(curve); if (Array.isArray(parsed)) points = parsed.filter(point => Array.isArray(point) && point.length === 2 && point.every((value: unknown) => typeof value === "number" && Number.isFinite(value))) as [number, number][]; } catch {}
+  try {
+    const parsed = JSON.parse(curve);
+    if (Array.isArray(parsed)) points = parsed.filter(point => Array.isArray(point) && point.length === 2
+      && point.every((value: unknown) => typeof value === "number" && Number.isFinite(value))) as [number, number][];
+  } catch {}
   if (points.length < 2) return <span>Curve unavailable</span>;
   const low = Math.min(...points.map(point => point[1])), high = Math.max(...points.map(point => point[1]));
   const height = Math.max(1, high - low);
-  const path = points.map(([hz, db]) => `${(Math.log(Math.max(20, hz) / 20) / Math.log(1000) * 150).toFixed(1)},${(46 - (db - low) / height * 40).toFixed(1)}`).join(" ");
-  return <svg className="owner-export-curve" viewBox="0 0 150 52" role="img" aria-label={`Exported curve from ${low.toFixed(1)} to ${high.toFixed(1)} dB`}><line x1="0" y1="26" x2="150" y2="26" stroke="#4a4a50"/><polyline points={path} fill="none" stroke="#cbd1dc" strokeWidth="2" vectorEffect="non-scaling-stroke"/></svg>;
+  const path = points.map(([hz, db]) => `${(Math.log(Math.max(20, hz) / 20) / Math.log(1000) * 150).toFixed(1)},${(46 - (db - low) / height * 40).toFixed(1)}`)
+    .join(
+    " "
+  );
+  return <svg
+    className="owner-export-curve"
+    viewBox="0 0 150 52"
+    role="img"
+    aria-label={`Exported curve from ${low.toFixed(1)} to ${high.toFixed(1)} dB`}
+  >
+    <line x1="0" y1="26" x2="150" y2="26" stroke="#4a4a50"/>
+    <polyline points={path} fill="none" stroke="#cbd1dc" strokeWidth="2" vectorEffect="non-scaling-stroke"/>
+  </svg>;
 }
 
 export default function OwnerResearch() {
@@ -73,7 +211,15 @@ export default function OwnerResearch() {
     if (!rawData) return null;
     const latest = moderationIndex(rawData.moderationEvents);
     const active = (kind: string, id: string) => latest.get(`${kind}:${id}`)?.action !== "remove";
-    return { ...rawData, votes: rawData.votes.filter(r => active("vote", r.id)), openChoices: rawData.openChoices.filter(r => active("open", r.id)), listeningRuns: rawData.listeningRuns.filter(r => active("run", r.id)), feedback: rawData.feedback.filter(r => active("feedback", r.id)), researchMeasurements: rawData.researchMeasurements.filter(r => active("measurement", r.id)), preferenceExports: rawData.preferenceExports.filter(r => active("export", r.id)) };
+    return {
+      ...rawData,
+      votes: rawData.votes.filter(r => active("vote", r.id)),
+      openChoices: rawData.openChoices.filter(r => active("open", r.id)),
+      listeningRuns: rawData.listeningRuns.filter(r => active("run", r.id)),
+      feedback: rawData.feedback.filter(r => active("feedback", r.id)),
+      researchMeasurements: rawData.researchMeasurements.filter(r => active("measurement", r.id)),
+      preferenceExports: rawData.preferenceExports.filter(r => active("export", r.id))
+    };
   }, [rawData]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -94,7 +240,9 @@ export default function OwnerResearch() {
   async function downloadFile(id: string, kind: string, name: string) {
     setError("");
     try {
-      const response = await fetch(`/api/owner-research-measurement?id=${encodeURIComponent(id)}&kind=${encodeURIComponent(kind)}`, { cache: "no-store" });
+      const response = await fetch(`/api/owner-research-measurement?id=${encodeURIComponent(id)}&kind=${encodeURIComponent(kind)}`,
+        { cache: "no-store" }
+      );
       if (!response.ok) throw new Error((await response.json() as { error?: string }).error || "Could not download measurement.");
       const objectUrl = URL.createObjectURL(await response.blob());
       const link = document.createElement("a"); link.href = objectUrl; link.download = name; link.click();
@@ -134,14 +282,22 @@ export default function OwnerResearch() {
     for (const choice of filteredOpen) {
       for (const id of [choice.targetAId, choice.targetBId]) if (!map.has(id)) map.set(id, { id, wins:0, losses:0, ties:0 });
       if (choice.result === "tie") {map.get(choice.targetAId)!.ties++;map.get(choice.targetBId)!.ties++;}
-      else {const winner=choice.result === "a" ? choice.targetAId : choice.targetBId, loser=choice.result === "a" ? choice.targetBId : choice.targetAId;map.get(winner)!.wins++;map.get(loser)!.losses++;}
+      else {
+        const winner=choice.result === "a" ? choice.targetAId : choice.targetBId, loser=choice.result === "a" ? choice.targetBId : choice.targetAId;
+        map.get(winner)!.wins++;
+        map.get(loser)!.losses++;
+      }
     }
     const rate=(row:{wins:number;losses:number}) => row.wins+row.losses ? row.wins/(row.wins+row.losses) : -1;
-    return [...map.values()].sort((a,b) => rate(b)-rate(a) || b.wins-a.wins || (targetName(a.id) || "").localeCompare(targetName(b.id) || ""));
+    return [...map.values()].sort((a,b) => rate(b)-rate(a) || b.wins-a.wins
+      || (targetName(a.id) || "").localeCompare(targetName(b.id) || ""));
   }, [filteredVotes, filteredOpen, targetName]);
   const choiceById = useMemo(() => new Map<string, string>([
     ...(data?.votes ?? []).map(row => [row.id, targetName(row.winnerId) || row.winnerId] as const),
-    ...(data?.openChoices ?? []).map(row => [row.id, row.result === "tie" ? "Tie" : targetName(row.result === "a" ? row.targetAId : row.targetBId) || "Unknown"] as const),
+    ...(data?.openChoices ?? []).map(row => [
+      row.id,
+      row.result === "tie" ? "Tie" : targetName(row.result === "a" ? row.targetAId : row.targetBId) || "Unknown"
+    ] as const),
   ]), [data, targetName]);
   const grouped = useMemo(() => {
     const map = new Map<string, { id: string; row: Feedback; a?: Feedback; b?: Feedback }>();
@@ -164,17 +320,25 @@ export default function OwnerResearch() {
     })),
     ...filteredOpen.map(row => ({
       ...row, key: `open:${row.id}`, winner: row.result === "tie" ? "Tie" : target(row.result === "a" ? row.targetAId : row.targetBId),
-      other: row.result === "tie" ? `${target(row.targetAId)} / ${target(row.targetBId)}` : target(row.result === "a" ? row.targetBId : row.targetAId),
+      other: row.result === "tie"
+        ? `${target(row.targetAId)} / ${target(row.targetBId)}`
+        : target(row.result === "a" ? row.targetBId : row.targetAId),
       description: "",
     })),
   ].sort((a, b) => newest(a, b) || a.key.localeCompare(b.key));
-  const reviewCount = data ? data.votes.length + data.openChoices.length + data.feedback.length + data.listeningRuns.length + data.researchMeasurements.length + data.preferenceExports.length : 0;
+  const reviewCount = data
+    ? data.votes.length + data.openChoices.length + data.feedback.length + data.listeningRuns.length + data.researchMeasurements.length
+      + data.preferenceExports.length
+    : 0;
 
   return <main className="owner-research">
     <AdminPageHeader />
     <header>
       <h1>Research Admin</h1>
-      <p>Review submissions, investigate activity and manage site controls. Username shows the current account nickname when available. Browser IDs help group records and do not verify ownership.</p>
+      <p>
+        Review submissions, investigate activity and manage site controls. Username shows the current account nickname
+        when available. Browser IDs help group records and do not verify ownership.
+      </p>
     </header>
     {error && <p role="alert">{error}</p>}
     {!data ? <div className="owner-login">
@@ -212,7 +376,11 @@ export default function OwnerResearch() {
           </select></label>
         </div>
         <h3>Raw Preference Results</h3>
-        <p>{filteredVotes.length} recorded blind votes · {filteredOpen.length} private open choices. Win percentage excludes ties. Every recorded choice counts equally here, including repeated choices. Official rankings use qualifying blind comparisons and account for opponents, repeat choices, vote weights and uncertainty.</p>
+        <p>
+          {filteredVotes.length} recorded blind votes · {filteredOpen.length} private open choices. Win percentage
+          excludes ties. Every recorded choice counts equally here, including repeated choices. Official rankings use
+          qualifying blind comparisons and account for opponents, repeat choices, vote weights and uncertainty.
+        </p>
         <AdminTable label="Raw preference results" rows={standings} rowKey={byId} columns={[
           { key: "target", label: "Target", value: row => target(row.id), search: byId },
           { key: "wins", label: "Wins", value: row => row.wins },
@@ -231,11 +399,18 @@ export default function OwnerResearch() {
             render: row => <><strong>{target(row.targetAId)}</strong><br />{descriptions(row.a) || "—"}</> },
           { key: "b", label: "Sample B", value: row => target(row.targetBId), search: row => descriptions(row.b),
             render: row => <><strong>{target(row.targetBId)}</strong><br />{descriptions(row.b) || "—"}</> },
-          { key: "comparison", label: "Comparison ID", value: row => row.comparisonId, render: row => <code className="admin-id">{row.comparisonId}</code> },
+          {
+            key: "comparison",
+            label: "Comparison ID",
+            value: row => row.comparisonId,
+            render: row => <code className="admin-id">{row.comparisonId}</code>
+          },
         ]} />
         <h3>Recorded Choices</h3>
         <AdminTable label="Recorded choices" rows={choices} rowKey={row => row.key} initialSort={latestFirst} columns={[
-          adminDate("Submitted", (row: { createdAt?: number | null }) => row.createdAt), ...identityColumns<Vote | OpenChoice>(), ...songColumns,
+          adminDate("Submitted", (row: { createdAt?: number | null }) => row.createdAt),
+            ...identityColumns<Vote | OpenChoice>(),
+            ...songColumns,
           { key: "mode", label: "Mode", value: row => row.testMode },
           { key: "winner", label: "Winner", value: row => row.winner },
           { key: "other", label: "Other target", value: row => row.other },
@@ -243,7 +418,11 @@ export default function OwnerResearch() {
           recordColumn,
         ]} />
         <h3>Completed Listening Runs</h3>
-        <p>Headphone used shows the name, device and rig saved with the trial. Trials from before names were saved show a name only when the listener also contributed that measurement; otherwise just the measurement’s browser ID and rig, or nothing if none was selected.</p>
+        <p>
+          Headphone used shows the name, device and rig saved with the trial. Trials from before names were saved show a
+          name only when the listener also contributed that measurement; otherwise just the measurement’s browser ID and
+          rig, or nothing if none was selected.
+        </p>
         <AdminTable label="Completed listening runs" rows={runs} rowKey={byId} initialSort={latestFirst} columns={[
           adminDate<ListeningRun>("Completed", row => row.createdAt), ...identityColumns<ListeningRun>(), ...songColumns,
           { key: "mode", label: "Mode", value: row => row.testMode },
@@ -256,13 +435,20 @@ export default function OwnerResearch() {
           { key: "heardB", label: "B seconds", value: row => row.heardB },
           { key: "overlap", label: "Overlap seconds", value: row => row.overlapSeconds },
           recordColumn,
-          { key: "segments", label: "Playback segments", render: row => <details className="admin-segment-data"><summary>View</summary><pre>{row.intervals}</pre></details> },
+          {
+            key: "segments",
+            label: "Playback segments",
+            render: row => <details className="admin-segment-data"><summary>View</summary><pre>{row.intervals}</pre></details>
+          },
         ]} />
       </section>
       <section id="music-records">
         <h2>Music</h2>
         <h3>Music Library Votes</h3>
-        <AdminTable label="Music Library votes" rows={[...data.musicVotes].sort((a,b) => b.updatedAt - a.updatedAt || a.userId.localeCompare(b.userId) || a.trackUrl.localeCompare(b.trackUrl))}
+        <AdminTable
+          label="Music Library votes"
+          rows={[...data.musicVotes].sort((a,b) => b.updatedAt - a.updatedAt || a.userId.localeCompare(b.userId)
+            || a.trackUrl.localeCompare(b.trackUrl))}
           rowKey={row => JSON.stringify([row.userId, row.trackUrl])} initialSort={latestFirst} columns={[
             adminDate<MusicVote>("Updated", row => row.updatedAt), ...identityColumns<MusicVote>(row => row.userName),
             { key: "song", label: "Song", value: row => musicByUrl.get(row.trackUrl)?.title ?? row.trackUrl, search: row => row.trackUrl },
@@ -270,7 +456,12 @@ export default function OwnerResearch() {
             { key: "choice", label: "Choice", value: row => row.choice === "keep" ? "Upvote" : "Downvote" },
           ]} />
         <h3>Song Suggestions</h3>
-        <AdminTable label="Song Suggestions" rows={[...data.songSuggestions].sort(newest)} rowKey={byId} initialSort={latestFirst} columns={[
+        <AdminTable
+          label="Song Suggestions"
+          rows={[...data.songSuggestions].sort(newest)}
+          rowKey={byId}
+          initialSort={latestFirst}
+          columns={[
           adminDate("Submitted", (row: { createdAt?: number | null }) => row.createdAt), ...identityColumns<SongSuggestion>(),
           { key: "title", label: "Song", value: row => row.title },
           { key: "artist", label: "Artist", value: row => row.artist },
@@ -281,12 +472,25 @@ export default function OwnerResearch() {
       <section id="target-submissions">
         <h2>Target Submissions</h2>
         <p>Targets shared through the upload page. Private uploads stay in the participant’s browser.</p>
-        <AdminTable label="Target submissions" rows={data.targets.filter(row => row.status).sort(newest)} rowKey={byId} initialSort={latestFirst} columns={[
+        <AdminTable
+          label="Target submissions"
+          rows={data.targets.filter(row => row.status).sort(newest)}
+          rowKey={byId}
+          initialSort={latestFirst}
+          columns={[
           adminDate("Submitted", (row: { createdAt?: number | null }) => row.createdAt), ...identityColumns<Target>(),
           { key: "target", label: "Target", value: row => row.name },
           { key: "creator", label: "Creator", value: row => row.creator },
-          { key: "type", label: "Headphone type", value: row => row.headphoneType === "ie" ? "In-Ear" : row.headphoneType === "oe" ? "Over-Ear" : "Any" },
-          { key: "kind", label: "Submission type", value: row => row.submissionKind === "device-eq" ? "Device EQ" : row.curveKind === "preference" ? "Preference" : "Original" },
+          {
+            key: "type",
+            label: "Headphone type",
+            value: row => row.headphoneType === "ie" ? "In-Ear" : row.headphoneType === "oe" ? "Over-Ear" : "Any"
+          },
+          {
+            key: "kind",
+            label: "Submission type",
+            value: row => row.submissionKind === "device-eq" ? "Device EQ" : row.curveKind === "preference" ? "Preference" : "Original"
+          },
           { key: "status", label: "Status", value: row => row.status }, recordColumn,
         ]} />
       </section>
@@ -294,7 +498,9 @@ export default function OwnerResearch() {
       <section>
         <h2>Measurements and Exports</h2>
         <h3>Contributed Raw Measurements</h3>
-        <AdminTable label="Contributed raw measurements" rows={data.researchMeasurements.map(row => ({ ...row, originals: measurementFiles(row.files) })).sort(newest)}
+        <AdminTable
+          label="Contributed raw measurements"
+          rows={data.researchMeasurements.map(row => ({ ...row, originals: measurementFiles(row.files) })).sort(newest)}
           rowKey={byId} initialSort={latestFirst} columns={[
             adminDate("Submitted", (row: { createdAt?: number | null }) => row.createdAt), ...identityColumns<ResearchMeasurement>(),
             { key: "name", label: "Measurement", value: row => row.name },
@@ -311,12 +517,25 @@ export default function OwnerResearch() {
               </div>) }, recordColumn,
           ]} />
         <h3>Exported Preference Curves and EQ Files</h3>
-        <AdminTable label="Exported preference curves and EQ files" rows={[...data.preferenceExports].sort(newest)} rowKey={byId} initialSort={latestFirst} columns={[
+        <AdminTable
+          label="Exported preference curves and EQ files"
+          rows={[...data.preferenceExports].sort(newest)}
+          rowKey={byId}
+          initialSort={latestFirst}
+          columns={[
           adminDate<PreferenceExport>("Downloaded or saved", row => row.createdAt), ...identityColumns<PreferenceExport>(),
           { key: "target", label: "Target", value: row => row.targetName },
           { key: "creator", label: "Creator", value: row => row.targetCreator },
           { key: "headphone", label: "Measurement", value: row => row.measurementName },
-          { key: "type", label: "Export type", value: row => row.exportKind === "eq" ? "EQ" : row.exportKind === "saved-eq" ? "EQ saved to My Collection" : row.exportKind === "original-target" ? "Original target" : "Preference target" },
+          {
+            key: "type",
+            label: "Export type",
+            value: row => row.exportKind === "eq"
+              ? "EQ"
+              : row.exportKind === "saved-eq"
+                ? "EQ saved to My Collection"
+                : row.exportKind === "original-target" ? "Original target" : "Preference target"
+          },
           { key: "format", label: "Format", value: row => row.format },
           { key: "method", label: "Method", value: row => row.method },
           { key: "priority", label: "Priority", value: row => row.priority },
@@ -337,8 +556,16 @@ export default function OwnerResearch() {
         ]} />
       </section>
       <details className="admin-tool-group">
-        <summary>Opted-in Personal and Community research <small>{data.personalChoices.length + data.communityChoices.length + data.referenceChoices.length} choices</small></summary>
-        {([["Personal research choices", data.personalChoices], ["Community research choices", data.communityChoices], ["Community reference answers", data.referenceChoices]] as const).map(([label, rows]) => <section key={label}>
+        <summary>
+          Opted-in Personal and Community research <small>
+            {data.personalChoices.length + data.communityChoices.length + data.referenceChoices.length} choices
+          </small>
+        </summary>
+        {([
+          ["Personal research choices", data.personalChoices],
+          ["Community research choices", data.communityChoices],
+          ["Community reference answers", data.referenceChoices]
+        ] as const).map(([label, rows]) => <section key={label}>
           <h3>{label}</h3>
           <AdminTable label={label} rows={[...rows].sort(newest)} rowKey={byId} initialSort={latestFirst} columns={[
             adminDate<ResearchChoice>("Submitted", row => row.createdAt), ...identityColumns<ResearchChoice>(),
@@ -355,24 +582,50 @@ export default function OwnerResearch() {
       <ActivityMonitoringPanel />
       {data.shootoutFailuresQueryUrl && <section aria-labelledby="shootout-diagnostics">
         <h2 id="shootout-diagnostics">Shootout Diagnostics</h2>
-        <p><a href={data.shootoutFailuresQueryUrl} target="_blank" rel="noreferrer">View submission failures in Cloudflare (opens in a new tab)</a></p>
+        <p>
+          <a href={data.shootoutFailuresQueryUrl} target="_blank" rel="noreferrer">
+            View submission failures in Cloudflare (opens in a new tab)
+          </a>
+        </p>
       </section>}
       <ServiceStatusPanel />
       <section id="admin-tools" aria-label="More admin tools">
         <h2>More Tools</h2>
         <AdminBrowserOwnershipProof />
         <AdminLegacyReview />
-        <details className="admin-tool-group"><summary>Ranked listening challenge participants</summary><EarPracticeLeaderboard owner /></details>
-        <details className="admin-tool-group" id="protected-archive"><summary>Statistics archive and planning</summary><StatisticsArchivePanel /></details>
-        <details className="admin-tool-group" id="tester-access"><summary>Tester access and local tests</summary><TesterInvites /><AdminTestPanel /><TestAccountControls /></details>
+        <details className="admin-tool-group">
+          <summary>Ranked listening challenge participants</summary>
+          <EarPracticeLeaderboard owner />
+        </details>
+        <details className="admin-tool-group" id="protected-archive">
+          <summary>Statistics archive and planning</summary>
+          <StatisticsArchivePanel />
+        </details>
+        <details className="admin-tool-group" id="tester-access">
+          <summary>Tester access and local tests</summary>
+          <TesterInvites />
+          <AdminTestPanel />
+          <TestAccountControls />
+        </details>
         <details className="admin-tool-group"><summary>Listening account recovery</summary><YinYangAccountPanel /></details>
-        <details className="admin-tool-group"><summary>Community pilot and ranking history</summary><CommunityPilotPanel /><RankingChangeLog /></details>
+        <details className="admin-tool-group">
+          <summary>Community pilot and ranking history</summary>
+          <CommunityPilotPanel />
+          <RankingChangeLog />
+        </details>
         <details className="admin-tool-group"><summary>Name filter lab</summary><NameFilterLab /></details>
         <details className="admin-tool-group" id="deletion-totals">
           <summary>Deletion statistics</summary>
-          <p>Private totals by UTC date and data category. Counts include linked records, file chunks and admin notes. These totals contain no identity or deleted content.</p>
-          <AdminTable label="Deletion statistics" rows={[...data.deletionTotals].sort((a,b) => b.day.localeCompare(a.day) || a.recordKind.localeCompare(b.recordKind))}
-            rowKey={row => JSON.stringify([row.day, row.recordKind])} empty="No recorded deletions yet. Earlier deletions are not backfilled." columns={[
+          <p>
+            Private totals by UTC date and data category. Counts include linked records, file chunks and admin notes.
+            These totals contain no identity or deleted content.
+          </p>
+          <AdminTable
+            label="Deletion statistics"
+            rows={[...data.deletionTotals].sort((a,b) => b.day.localeCompare(a.day) || a.recordKind.localeCompare(b.recordKind))}
+            rowKey={row => JSON.stringify([row.day, row.recordKind])}
+              empty="No recorded deletions yet. Earlier deletions are not backfilled."
+              columns={[
               { key: "day", label: "UTC date", value: row => row.day },
               { key: "kind", label: "Data category", value: row => row.recordKind },
               { key: "count", label: "Records deleted", value: row => row.deletedCount },

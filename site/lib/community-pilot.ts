@@ -18,7 +18,12 @@ type CatalogTargetRow = {
     referenceSystem?: string;
     submissionKind?: string;
 };
-export type EligibleBlock = { subject: string; id: string; createdAt: number; trials: (CommunityBlock['trials'][number] & { ordinal: number; answeredAt: number | null; answeredAfterCutoff: boolean })[] };
+export type EligibleBlock = {
+  subject: string;
+  id: string;
+  createdAt: number;
+  trials: (CommunityBlock['trials'][number] & { ordinal: number; answeredAt: number | null; answeredAfterCutoff: boolean })[]
+};
 export type WithheldCounts = Record<RecordingProblem, number>;
 /**
  * The Community reference evidence one frozen catalog can use. Shared by the primary analysis and the registered
@@ -39,7 +44,13 @@ const ELIGIBLE_BLOCK = "b.catalog_id=? AND b.notice_version=? AND p.enabled=1 AN
 const ELIGIBLE_JOIN = "FROM community_reference_blocks b JOIN community_personal_permissions p ON p.subject_id=b.subject_id JOIN privacy_accounts a ON a.subject_id=b.subject_id";
 const NOT_MODERATED = "NOT EXISTS(SELECT 1 FROM community_moderation m WHERE m.record_kind='community-reference' AND m.record_id=b.id AND m.excluded=1)";
 export async function eligibleCommunityBlocks(db: D1Database, catalogId: string, cutoff?: number) {
-    const catalog = await db.prepare('SELECT id,period,headphone_type,catalog_json,music_json,method_version FROM community_catalogs WHERE id=?').bind(catalogId).first<{
+    const catalog = await db.prepare(
+      'SELECT id,period,headphone_type,catalog_json,music_json,method_version FROM community_catalogs WHERE id=?'
+    )
+      .bind(
+      catalogId
+    )
+      .first<{
         id: string;
         period: string;
         headphone_type: string;
@@ -53,24 +64,59 @@ export async function eligibleCommunityBlocks(db: D1Database, catalogId: string,
         id: string;
         version: string;
     }[];
-    const current = await db.prepare("SELECT id,name,points,measurement,headphone_type AS headphoneType,reference_system AS referenceSystem,submission_kind AS submissionKind,status FROM targets WHERE id IN(SELECT value FROM json_each(?))").bind(JSON.stringify(targets.map(t => t.id))).all<CatalogTargetRow>();
+    const current = await db.prepare(
+      "SELECT id,name,points,measurement,headphone_type AS headphoneType,reference_system AS referenceSystem,submission_kind AS submissionKind,status FROM targets WHERE id IN(SELECT value FROM json_each(?))"
+    )
+      .bind(JSON.stringify(targets.map(t => t.id)))
+      .all<CatalogTargetRow>();
     for (const t of targets) {
         const now = current.results.find(r => r.id === t.id);
         if (!now || now.status !== 'approved' || await targetContextVersion(now) !== t.version)
-            return { ok: false as const, result: { publicReady: false, status: 'catalog-changed', message: 'This frozen catalog is no longer comparable. No score was calculated.', method: catalog.method_version } };
+            return {
+              ok: false as const,
+              result: {
+                publicReady: false,
+                status: 'catalog-changed',
+                message: 'This frozen catalog is no longer comparable. No score was calculated.',
+                method: catalog.method_version
+              }
+            };
     }
     const dated = cutoff === undefined ? "" : " AND b.created_at<=?";
     const scope = cutoff === undefined ? [catalogId, COMMUNITY_NOTICE_VERSION] : [catalogId, COMMUNITY_NOTICE_VERSION, cutoff];
-    const blocks = await db.prepare(`SELECT b.id,b.subject_id,b.created_at ${ELIGIBLE_JOIN} WHERE ${ELIGIBLE_BLOCK}${dated} AND ${NOT_MODERATED} LIMIT 501`).bind(...scope).all<{
+    const blocks = await db.prepare(
+      `SELECT b.id,b.subject_id,b.created_at ${ELIGIBLE_JOIN} WHERE ${ELIGIBLE_BLOCK}${dated} AND ${NOT_MODERATED} LIMIT 501`
+    )
+      .bind(
+      ...scope
+    )
+      .all<{
         id: string;
         subject_id: string;
         created_at: number;
     }>();
     if (blocks.results.length > 500)
-        return { ok: false as const, result: { publicReady: false, status: 'analysis-limit', message: 'Use an offline reviewed analysis for more than 500 blocks.', method: catalog.method_version } };
-    const answer = cutoff === undefined ? "result,answered_at AS answeredAt,0 AS answeredAfterCutoff" : "CASE WHEN answered_at>? THEN NULL ELSE result END AS result,CASE WHEN answered_at>? THEN NULL ELSE answered_at END AS answeredAt,CASE WHEN answered_at>? THEN 1 ELSE 0 END AS answeredAfterCutoff";
+        return {
+          ok: false as const,
+          result: {
+            publicReady: false,
+            status: 'analysis-limit',
+            message: 'Use an offline reviewed analysis for more than 500 blocks.',
+            method: catalog.method_version
+          }
+        };
+    const answer = cutoff === undefined
+      ? "result,answered_at AS answeredAt,0 AS answeredAfterCutoff"
+      : "CASE WHEN answered_at>? THEN NULL ELSE result END AS result,CASE WHEN answered_at>? THEN NULL ELSE answered_at END AS answeredAt,CASE WHEN answered_at>? THEN 1 ELSE 0 END AS answeredAfterCutoff";
     const answerArgs = cutoff === undefined ? [] : [cutoff, cutoff, cutoff];
-    const assignments = await db.prepare(`SELECT block_id,id,pair_index AS pairIndex,pair_probability AS probability,target_a_id AS a,target_b_id AS b,${answer},ordinal,recording_id AS recordingId,recording_version AS recordingVersion FROM community_reference_assignments WHERE block_id IN(SELECT value FROM json_each(?)) ORDER BY block_id,ordinal LIMIT 5001`).bind(...answerArgs, JSON.stringify(blocks.results.map(b => b.id))).all<CommunityBlock['trials'][number] & {
+    const assignments = await db.prepare(
+      `SELECT block_id,id,pair_index AS pairIndex,pair_probability AS probability,target_a_id AS a,target_b_id AS b,${answer},ordinal,recording_id AS recordingId,recording_version AS recordingVersion FROM community_reference_assignments WHERE block_id IN(SELECT value FROM json_each(?)) ORDER BY block_id,ordinal LIMIT 5001`
+    )
+      .bind(
+      ...answerArgs,
+      JSON.stringify(blocks.results.map(b => b.id))
+    )
+      .all<CommunityBlock['trials'][number] & {
         block_id: string;
         recordingId: string;
         recordingVersion: string | null;
@@ -86,7 +132,10 @@ export async function eligibleCommunityBlocks(db: D1Database, catalogId: string,
     let undatedBlocks = 0;
     // Group once: filtering every block's rows from all assignments costs blocks × assignments per catalog.
     const byBlock = new Map<string, typeof assignments.results>();
-    for (const a of assignments.results) { const list = byBlock.get(a.block_id); if (list) list.push(a); else byBlock.set(a.block_id, [a]); }
+    for (const a of assignments.results) {
+      const list = byBlock.get(a.block_id);
+      if (list) list.push(a); else byBlock.set(a.block_id, [a]);
+    }
     for (const block of blocks.results) {
         const rows = byBlock.get(block.id) ?? [];
         // Each withheld block is counted once: recording problems first, then answers with no recorded time.
@@ -99,13 +148,45 @@ export async function eligibleCommunityBlocks(db: D1Database, catalogId: string,
             undatedBlocks++;
             continue;
         }
-        eligible.push({ id: block.id, subject: block.subject_id, createdAt: block.created_at, trials: rows.map(({ id, pairIndex, probability, a, b, result, ordinal, answeredAt, answeredAfterCutoff }) => ({ id, pairIndex, probability, a, b, result, ordinal, answeredAt, answeredAfterCutoff: answeredAfterCutoff === 1 })) });
+        eligible.push({
+          id: block.id,
+          subject: block.subject_id,
+          createdAt: block.created_at,
+          trials: rows.map(({
+            id,
+            pairIndex,
+            probability,
+            a,
+            b,
+            result,
+            ordinal,
+            answeredAt,
+            answeredAfterCutoff
+          }) => ({ id, pairIndex, probability, a, b, result, ordinal, answeredAt, answeredAfterCutoff: answeredAfterCutoff === 1 }))
+        });
     }
-    return { ok: true as const, catalog, targets, current: current.results, blocks: eligible, retrievedBlocks: blocks.results.length, withheld, undatedBlocks };
+    return {
+      ok: true as const,
+      catalog,
+      targets,
+      current: current.results,
+      blocks: eligible,
+      retrievedBlocks: blocks.results.length,
+      withheld,
+      undatedBlocks
+    };
 }
 /** Blocks the owner excluded, among blocks that are otherwise eligible today and existed at the cutoff. */
 async function moderatedBlocks(db: D1Database, catalogId: string, cutoff: number) {
-    const row = await db.prepare(`SELECT COUNT(*) AS n ${ELIGIBLE_JOIN} WHERE ${ELIGIBLE_BLOCK} AND b.created_at<=? AND NOT ${NOT_MODERATED}`).bind(catalogId, COMMUNITY_NOTICE_VERSION, cutoff).first<{ n: number }>();
+    const row = await db.prepare(
+      `SELECT COUNT(*) AS n ${ELIGIBLE_JOIN} WHERE ${ELIGIBLE_BLOCK} AND b.created_at<=? AND NOT ${NOT_MODERATED}`
+    )
+      .bind(
+      catalogId,
+      COMMUNITY_NOTICE_VERSION,
+      cutoff
+    )
+      .first<{ n: number }>();
     return row?.n ?? 0;
 }
 export async function communityPilot(db: D1Database, catalogId: string) {
@@ -115,7 +196,19 @@ export async function communityPilot(db: D1Database, catalogId: string) {
     if (!evidence.ok)
         return evidence.result;
     const unverifiable = evidence.withheld['recording-unverifiable'];
-    return { ...communityEstimate(evidence.targets.map(t => t.id), evidence.blocks), method: evidence.catalog.method_version, recordingChecks: { retrievedBlocks: evidence.retrievedBlocks, eligibleBlocks: evidence.blocks.length, withheld: evidence.withheld, undatedAnswerBlocks: evidence.undatedBlocks, ownerReview: unverifiable > 0 ? 'Some blocks have no recorded song fingerprint. They are withheld until the owner reviews them; no fingerprint is inferred from current files.' : null } };
+    return {
+      ...communityEstimate(evidence.targets.map(t => t.id), evidence.blocks),
+      method: evidence.catalog.method_version,
+      recordingChecks: {
+        retrievedBlocks: evidence.retrievedBlocks,
+        eligibleBlocks: evidence.blocks.length,
+        withheld: evidence.withheld,
+        undatedAnswerBlocks: evidence.undatedBlocks,
+        ownerReview: unverifiable > 0
+          ? 'Some blocks have no recorded song fingerprint. They are withheld until the owner reviews them; no fingerprint is inferred from current files.'
+          : null
+      }
+    };
 }
 /** A curve's frozen rig label as a rig-table name; unusable labels keep their normalized text and count as Other. */
 function curveRig(value: unknown) {
@@ -145,7 +238,15 @@ function curveRig(value: unknown) {
 export async function communityV2Report(db: D1Database, cutoff: number) {
     const inCatalog = ELIGIBLE_BLOCK.replace('b.catalog_id=?', 'b.catalog_id=c.id');
     const eligibleAt = `EXISTS(SELECT 1 ${ELIGIBLE_JOIN} WHERE ${inCatalog} AND b.created_at<=?)`, eligibleEver = `EXISTS(SELECT 1 ${ELIGIBLE_JOIN} WHERE ${inCatalog})`;
-    const list = await db.prepare(`SELECT c.id,c.period,c.headphone_type,c.method_version FROM community_catalogs c WHERE c.method_version=? AND ${eligibleAt} ORDER BY c.period LIMIT 25`).bind(COMMUNITY_METHOD, COMMUNITY_NOTICE_VERSION, cutoff).all<{
+    const list = await db.prepare(
+      `SELECT c.id,c.period,c.headphone_type,c.method_version FROM community_catalogs c WHERE c.method_version=? AND ${eligibleAt} ORDER BY c.period LIMIT 25`
+    )
+      .bind(
+      COMMUNITY_METHOD,
+      COMMUNITY_NOTICE_VERSION,
+      cutoff
+    )
+      .all<{
         id: string;
         period: string;
         headphone_type: string;
@@ -155,9 +256,23 @@ export async function communityV2Report(db: D1Database, cutoff: number) {
         return { publicReady: false, status: 'analysis-limit', message: 'Use an offline reviewed analysis for more than 24 catalogs.' };
     // Other-method catalogs are only counted, never pooled. Catalogs have no creation time, so one with no eligible
     // block at all has an unknown first use: it is counted separately, never placed before or after the cutoff.
-    const other = await db.prepare(`SELECT SUM(CASE WHEN ${eligibleAt} THEN 1 ELSE 0 END) AS byCutoff, SUM(CASE WHEN NOT ${eligibleEver} THEN 1 ELSE 0 END) AS unknown FROM community_catalogs c WHERE c.method_version<>?`).bind(COMMUNITY_NOTICE_VERSION, cutoff, COMMUNITY_NOTICE_VERSION, COMMUNITY_METHOD).first<{ byCutoff: number | null; unknown: number | null }>();
+    const other = await db.prepare(
+      `SELECT SUM(CASE WHEN ${eligibleAt} THEN 1 ELSE 0 END) AS byCutoff, SUM(CASE WHEN NOT ${eligibleEver} THEN 1 ELSE 0 END) AS unknown FROM community_catalogs c WHERE c.method_version<>?`
+    )
+      .bind(
+      COMMUNITY_NOTICE_VERSION,
+      cutoff,
+      COMMUNITY_NOTICE_VERSION,
+      COMMUNITY_METHOD
+    )
+      .first<{ byCutoff: number | null; unknown: number | null }>();
     const otherByCutoff = other?.byCutoff ?? 0, otherUnknown = other?.unknown ?? 0;
-    const catalogs: V2Catalog[] = [], notScored: { id: string; listenerType: 'ie' | 'oe'; status: string; kind: OmittedCatalog['kind'] }[] = [];
+    const catalogs: V2Catalog[] = [], notScored: {
+      id: string;
+      listenerType: 'ie' | 'oe';
+      status: string;
+      kind: OmittedCatalog['kind']
+    }[] = [];
     const withheld = Object.fromEntries(RECORDING_PROBLEMS.map(p => [p, 0])) as WithheldCounts;
     // Moderation is kept per population so no figure mixes analysed and protocol-excluded catalogs under one label.
     let moderatedAnalysed = 0, moderatedProtocol = 0, undated = 0;
@@ -177,14 +292,38 @@ export async function communityV2Report(db: D1Database, cutoff: number) {
         undated += evidence.undatedBlocks;
         moderatedAnalysed += await moderatedBlocks(db, row.id, cutoff);
         const { month, rig } = parsePeriod(row.period);
-        catalogs.push({ id: row.id, method: row.method_version, month, listenerType, listenerRig: rig, curves: evidence.targets.map(t => { const c = evidence.current.find(r => r.id === t.id)!; return { id: t.id, type: targetHeadphoneType(c), rig: c.referenceSystem ? curveRig(c.referenceSystem) : UNKNOWN_RIG }; }), blocks: evidence.blocks });
+        catalogs.push({
+          id: row.id,
+          method: row.method_version,
+          month,
+          listenerType,
+          listenerRig: rig,
+          curves: evidence.targets.map(t => {
+            const c = evidence.current.find(r => r.id === t.id)!;
+            return { id: t.id, type: targetHeadphoneType(c), rig: c.referenceSystem ? curveRig(c.referenceSystem) : UNKNOWN_RIG };
+          }),
+          blocks: evidence.blocks
+        });
     }
     const operational = notScored.filter(o => o.kind === 'operational').length, protocol = notScored.length - operational;
     const scope = { analysedCatalogs: catalogs.length, protocolExclusions: protocol, operationalOmissions: operational };
     // Recording and undated-answer figures need a catalog's blocks to be read, which happens only in analysed
     // catalogs, so they are exact totals only when no catalog was skipped for either reason.
-    const blockSkipped = [operational ? `${operational} catalog(s) not examined (operational limit)` : '', protocol ? `${protocol} catalog(s) excluded by protocol (targets changed), whose blocks were not read for this figure` : ''].filter(Boolean).join('; ');
-    const analysedOnly = <T,>(value: T) => notScored.length ? { available: false as const, analysedCatalogsOnly: value, scope, reason: `${blockSkipped}. This figure covers only the ${catalogs.length} analysed catalog(s).` } : value;
+    const blockSkipped = [
+      operational ? `${operational} catalog(s) not examined (operational limit)` : '',
+      protocol ? `${protocol} catalog(s) excluded by protocol (targets changed), whose blocks were not read for this figure` : ''
+    ].filter(
+      Boolean
+    )
+      .join('; ');
+    const analysedOnly = <T,>(value: T) => notScored.length
+      ? {
+        available: false as const,
+        analysedCatalogsOnly: value,
+        scope,
+        reason: `${blockSkipped}. This figure covers only the ${catalogs.length} analysed catalog(s).`
+      }
+      : value;
     // Moderation is counted in analysed and protocol-excluded catalogs alike; only an operational omission leaves it unknown.
     const moderatedKnown = moderatedAnalysed + moderatedProtocol;
     const moderatedBlocksTotal = operational ? {
@@ -199,7 +338,11 @@ export async function communityV2Report(db: D1Database, cutoff: number) {
     return {
         ...report,
         excludedOtherMethodCatalogs: otherByCutoff + otherUnknown,
-        otherMethodCatalogs: { firstUsedByCutoff: otherByCutoff, firstUseUnknown: otherUnknown, note: 'Never pooled. A catalog with no eligible block has no known first use; it is counted here whatever the cutoff, separately from catalogs known to be in use by the cutoff.' },
+        otherMethodCatalogs: {
+          firstUsedByCutoff: otherByCutoff,
+          firstUseUnknown: otherUnknown,
+          note: 'Never pooled. A catalog with no eligible block has no known first use; it is counted here whatever the cutoff, separately from catalogs known to be in use by the cutoff.'
+        },
         catalogsNotScored: notScored,
         recordingWithheld: analysedOnly(withheld),
         undatedBlocksWithheld: analysedOnly(undated),
@@ -210,14 +353,21 @@ export async function communityV2Report(db: D1Database, cutoff: number) {
             moderatedBlocks: moderatedBlocksTotal,
             moderatedByCatalogKind: { analysedCatalogs: moderatedAnalysed, protocolExcludedCatalogs: moderatedProtocol },
             moderatedScope: 'Counted in every catalog that was examined, analysed and protocol-excluded alike; moderatedByCatalogKind splits the count between them. A number is the complete total; when a catalog was not examined (operational omission) the total is unavailable and only the known subtotals are given.',
-            consentWithdrawn: { available: false, reason: 'Blocks whose Community permission was withdrawn are not read, even to count them.' },
+            consentWithdrawn: {
+              available: false,
+              reason: 'Blocks whose Community permission was withdrawn are not read, even to count them.'
+            },
             erased: { available: false, reason: 'Erased blocks are deleted and are never reconstructed.' },
             testAccounts: { available: false, reason: 'Owner and layout test accounts are not participants and are not counted.' },
             catalogsNotScored: 'See catalogsNotScored.',
         },
     };
 }
-export async function adaptiveCommunitySummary(db: D1Database) { const rows = await db.prepare("SELECT c.subject_id,c.target_a_id,c.target_b_id,c.result,c.headphone_type,c.protocol_version,c.scheduler_version,c.setup_fingerprint,c.selection_json,c.created_at FROM community_personal_choices c JOIN community_personal_permissions p ON p.subject_id=c.subject_id JOIN privacy_accounts a ON a.subject_id=c.subject_id WHERE p.enabled=1 AND p.consent_token=c.consent_token AND p.notice_version=c.notice_version AND a.submissions_enabled=1 AND c.subject_id NOT IN ('owner','invite:layout-test-only') AND NOT EXISTS(SELECT 1 FROM community_moderation m WHERE m.record_kind='community' AND m.record_id=c.id AND m.excluded=1) AND EXISTS(SELECT 1 FROM targets t WHERE t.id=c.target_a_id AND t.status='approved') AND EXISTS(SELECT 1 FROM targets t WHERE t.id=c.target_b_id AND t.status='approved') LIMIT 201").all<{
+export async function adaptiveCommunitySummary(db: D1Database) {
+  const rows = await db.prepare(
+    "SELECT c.subject_id,c.target_a_id,c.target_b_id,c.result,c.headphone_type,c.protocol_version,c.scheduler_version,c.setup_fingerprint,c.selection_json,c.created_at FROM community_personal_choices c JOIN community_personal_permissions p ON p.subject_id=c.subject_id JOIN privacy_accounts a ON a.subject_id=c.subject_id WHERE p.enabled=1 AND p.consent_token=c.consent_token AND p.notice_version=c.notice_version AND a.submissions_enabled=1 AND c.subject_id NOT IN ('owner','invite:layout-test-only') AND NOT EXISTS(SELECT 1 FROM community_moderation m WHERE m.record_kind='community' AND m.record_id=c.id AND m.excluded=1) AND EXISTS(SELECT 1 FROM targets t WHERE t.id=c.target_a_id AND t.status='approved') AND EXISTS(SELECT 1 FROM targets t WHERE t.id=c.target_b_id AND t.status='approved') LIMIT 201"
+  )
+    .all<{
     subject_id: string;
     target_a_id: string;
     target_b_id: string;
@@ -229,19 +379,42 @@ export async function adaptiveCommunitySummary(db: D1Database) { const rows = aw
     selection_json: string;
     created_at: number;
 }>(); if (rows.results.length > 200)
-    return { status: 'analysis-limit', publicReady: false, message:'Adaptive diagnostics are bounded to 200 rows to protect Worker cost. Use a reviewed offline analysis for larger datasets.' }; const current = await db.prepare("SELECT id,name,points,measurement,headphone_type AS headphoneType,reference_system AS referenceSystem,submission_kind AS submissionKind FROM targets WHERE status='approved' AND id IN(SELECT value FROM json_each(?))").bind(JSON.stringify([...new Set(rows.results.flatMap(r => [r.target_a_id, r.target_b_id]))])).all<{
+    return {
+      status: 'analysis-limit',
+      publicReady: false,
+      message:'Adaptive diagnostics are bounded to 200 rows to protect Worker cost. Use a reviewed offline analysis for larger datasets.'
+    };
+      const current = await db.prepare(
+        "SELECT id,name,points,measurement,headphone_type AS headphoneType,reference_system AS referenceSystem,submission_kind AS submissionKind FROM targets WHERE status='approved' AND id IN(SELECT value FROM json_each(?))"
+      )
+        .bind(JSON.stringify([...new Set(rows.results.flatMap(r => [r.target_a_id, r.target_b_id]))]))
+        .all<{
     id: string;
     points: string;
     headphoneType?: string;
     measurement?: string;
     referenceSystem?: string;
     submissionKind?: string;
-}>(); const versions = new Map(await Promise.all(current.results.map(async (t) => [t.id, await targetContextVersion(t)] as const))); const cells = new Map<string, Map<string, number[]>>(); let ties = 0; for (const r of rows.results) {
+}>();
+  const versions = new Map(await Promise.all(current.results.map(async (t) => [t.id, await targetContextVersion(t)] as const)));
+  const cells = new Map<string, Map<string, number[]>>();
+  let ties = 0;
+  for (const r of rows.results) {
     const saved = JSON.parse(r.selection_json);
     if (saved.targetVersions?.[0] !== versions.get(r.target_a_id) || saved.targetVersions?.[1] !== versions.get(r.target_b_id))
         continue;
     const pair = [r.target_a_id, r.target_b_id].sort(), context = JSON.parse(r.selection_json);
-    const key = JSON.stringify({ fitter: fitterCohort(r.selection_json).key, pair, headphones: r.headphone_type, protocol: r.protocol_version, scheduler: r.scheduler_version, period: new Date(r.created_at).toISOString().slice(0, 7), loudness: context.loudnessTarget, channel: context.channelMode, music: context.musicMode });
+    const key = JSON.stringify({
+      fitter: fitterCohort(r.selection_json).key,
+      pair,
+      headphones: r.headphone_type,
+      protocol: r.protocol_version,
+      scheduler: r.scheduler_version,
+      period: new Date(r.created_at).toISOString().slice(0, 7),
+      loudness: context.loudnessTarget,
+      channel: context.channelMode,
+      music: context.musicMode
+    });
     const cell = cells.get(key) || new Map<string, number[]>(), scores = cell.get(r.subject_id) || [];
     const score = r.result === 'tie' ? .5 : r.result === 'a' ? 1 : 0;
     scores.push(r.target_a_id === pair[0] ? score : 1 - score);
@@ -249,4 +422,15 @@ export async function adaptiveCommunitySummary(db: D1Database) { const rows = aw
         ties++;
     cell.set(r.subject_id, scores);
     cells.set(key, cell);
-} return { publicReady: false, kind: 'adaptive supporting evidence only', selectionCorrection: 'Unknown selection probabilities; no population or global ranking estimate.', ties, pairs: [...cells].map(([context, accounts]) => { const means = [...accounts.values()].map(v => v.reduce((a, b) => a + b, 0) / v.length); return { context: JSON.parse(context), accounts: means.length, accountMean: means.reduce((a, b) => a + b, 0) / means.length }; }) }; }
+}
+  return {
+    publicReady: false,
+    kind: 'adaptive supporting evidence only',
+    selectionCorrection: 'Unknown selection probabilities; no population or global ranking estimate.',
+    ties,
+    pairs: [...cells].map(([context, accounts]) => {
+      const means = [...accounts.values()].map(v => v.reduce((a, b) => a + b, 0) / v.length);
+      return { context: JSON.parse(context), accounts: means.length, accountMean: means.reduce((a, b) => a + b, 0) / means.length };
+    })
+  };
+}

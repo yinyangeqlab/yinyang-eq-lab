@@ -44,11 +44,27 @@ const sortKey="yy-jukebox-sort";
 const sorts=["Title","Artist","My votes","Unrated first","Community ranking"] as const;
 const audioFiles="audio/*,.mp3,.wav,.flac,.m4a,.aac,.acc,.ogg,.oga,.opus,.webm,.aif,.aiff,.alac,.wma,.caf,.mka,.mp4";
 // Some systems give a dropped file no type, so its name counts too.
-const isAudioFile=(file:File)=>file.type.startsWith("audio/")||/\.(mp3|wav|flac|m4a|aac|acc|ogg|oga|opus|aif|aiff|alac|wma|caf|mka)$/i.test(file.name);
+const isAudioFile=(file:File)=>file.type.startsWith("audio/")
+  ||/\.(mp3|wav|flac|m4a|aac|acc|ogg|oga|opus|aif|aiff|alac|wma|caf|mka)$/i.test(file.name);
 // "#" holds names that start with a number or a symbol. It comes last, as those names do in the list.
 const letters=[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ","#"];
 const letterOf=(text:string)=>{const first=clean(text.trim()).charAt(0).toUpperCase();return first>="A"&&first<="Z"?first:"#";};
-type Song = {title:string; artist:string; id:string; genre:string; groups:string[]; album?:string; filename?:string; duration?:number; fileUrl?:string; url?:string; file?:File; own?:boolean; art?:Blob; index:number};
+type Song = {
+  title:string;
+  artist:string;
+  id:string;
+  genre:string;
+  groups:string[];
+  album?:string;
+  filename?:string;
+  duration?:number;
+  fileUrl?:string;
+  url?:string;
+  file?:File;
+  own?:boolean;
+  art?:Blob;
+  index:number
+};
 /** What a page needs to know to set the level of the song that plays. */
 export type JukeboxSound={changed:boolean;peaks?:SongPeaks};
 export type JukeboxProps={
@@ -106,7 +122,13 @@ function genresFor(genre:string, track?: MusicCandidate) {
   }
   return groups;
 }
-const library:Song[]=listeningPool.map((track,index)=>({...track,index,id:track.url,groups:genresFor(track.genre??"",track),title:musicDisplayTitle(track.title)+(track.versionLabel?" · "+track.versionLabel:"")}));
+const library:Song[]=listeningPool.map((track,index)=>({
+  ...track,
+  index,
+  id:track.url,
+  groups:genresFor(track.genre??"",track),
+  title:musicDisplayTitle(track.title)+(track.versionLabel?" · "+track.versionLabel:"")
+}));
 const songTitle = (song: Song) => isAiMusic(song.url) ? "[AI] "+song.title : song.title;
 const titleOrder = (a:Song,b:Song) => byTitle(a.title,b.title) || byTitle(a.artist,b.artist);
 const firstTitle = [...library].sort(titleOrder)[0];
@@ -152,7 +174,9 @@ function Artwork({song, wave, local}: {song: Song; wave: boolean; local?: Wave})
   const id = useId();
   const data = song.fileUrl ? curatedWaveform(song.fileUrl)?.waveform : local;
   const path = useMemo(() => spokes(data), [data]);
-  const hue = song.own && song.genre === "Your Music" ? 168 : genres.find(g => g[1] === (song.own ? genresFor(song.genre)[0] : song.groups[0]))?.[2] ?? 168;
+  const hue = song.own && song.genre === "Your Music"
+    ? 168
+    : genres.find(g => g[1] === (song.own ? genresFor(song.genre)[0] : song.groups[0]))?.[2] ?? 168;
   let hash = 2166136261;
   const key = song.title + song.artist;
   for (let i = 0; i < key.length; i++) hash = Math.imul(hash ^ key.charCodeAt(i), 16777619) >>> 0;
@@ -177,7 +201,27 @@ function Artwork({song, wave, local}: {song: Song; wave: boolean; local?: Wave})
 const fileId=(file:File)=>`own:${file.name}:${file.size}:${file.lastModified}`;
 type Order="sequential"|"shuffle"|"random";
 function randomSong(songs:Song[]){return songs[Math.floor(Math.random()*songs.length)];}
-export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,allowFiles=true,addFiles,onPick,action="Use song",heading="Choose Music",picks,compact=false,songVotes,filterSong,filterTools,output,onSound,recordingDetails,playerTools,playerPanel}:JukeboxProps){
+export default function Jukebox({
+  selectedUrl,
+  selectedFile,
+  files,
+  filesOnly=false,
+  allowFiles=true,
+  addFiles,
+  onPick,
+  action="Use song",
+  heading="Choose Music",
+  picks,
+  compact=false,
+  songVotes,
+  filterSong,
+  filterTools,
+  output,
+  onSound,
+  recordingDetails,
+  playerTools,
+  playerPanel
+}:JukeboxProps){
   const {own,add}=useOwnMusic();
   // A local genre choice lasts for this visit and never modifies the source file.
   const [localGenres,setLocalGenres]=useState<Map<string,string>>(()=>new Map());
@@ -235,21 +279,50 @@ export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,
     const map=new Map<string,Song>();
     if(selectedFile&&allowFiles){
       const id=fileId(selectedFile);
-      map.set(id,{id,file:selectedFile,title:selectedFile.name.replace(/\.[^.]+$/,""),artist:"Your music",own:true,genre:localGenres.get(id)||"Your Music",groups:["Your Music", ...genresFor(localGenres.get(id) ?? "")],index:-1});
+      map.set(
+        id,
+        {
+          id,
+          file:selectedFile,
+          title:selectedFile.name.replace(/\.[^.]+$/,""),
+          artist:"Your music",
+          own:true,
+          genre:localGenres.get(id)||"Your Music",
+          groups:["Your Music", ...genresFor(localGenres.get(id) ?? "")],
+          index:-1
+        }
+      );
     }
     for(const row of [...(allowFiles ? own : []),...(files??[])]){
       if(!row.file)continue;
       const id=fileId(row.file);
-      map.set(id,{...row,id,own:true,genre:localGenres.get(id)||row.genre||"Your Music",groups:["Your Music", ...genresFor(localGenres.get(id) ?? row.genre ?? "")],index:-1});
+      map.set(
+        id,
+        {
+          ...row,
+          id,
+          own:true,
+          genre:localGenres.get(id)||row.genre||"Your Music",
+          groups:["Your Music", ...genresFor(localGenres.get(id) ?? row.genre ?? "")],
+          index:-1
+        }
+      );
     }
     return [...(filesOnly?[]:library),...map.values()];
   },[own,files,filesOnly,allowFiles,selectedFile,localGenres]);
-  const categories=[["all","All",200],...(allowFiles&&!filesOnly?[["own","Your Music",168] as const]:[]),...(picks?[["fav","Playlist",168] as const]:[]),["fav","Favorites",345],...genres] as const;
+  const categories=[
+    ["all","All",200],
+    ...(allowFiles&&!filesOnly?[["own","Your Music",168] as const]:[]),
+    ...(picks?[["fav","Playlist",168] as const]:[]),
+    ["fav","Favorites",345],
+    ...genres
+  ] as const;
   const ranking=useMemo(()=>{
     const by=votes??{};
     return new Map(rankMusic(listeningPool.filter(t=>by[t.url]?.keep+by[t.url]?.pass>0),by).map((x,i)=>[x.url,i+1]));
   },[votes]);
-  const inTab=(song:Song,name:string)=>name==="All"||(name==="Favorites"?stars.includes(song.id):name==="Playlist"?!!picks?.includes(song.id):song.groups.includes(name));
+  const inTab=(song:Song,name:string)=>name==="All"
+    ||(name==="Favorites"?stars.includes(song.id):name==="Playlist"?!!picks?.includes(song.id):song.groups.includes(name));
   const matches=useMemo(()=>{
     const terms=clean(query).trim().split(/\s+/).filter(Boolean);
     if(!terms.length&&!filterSong)return rows;
@@ -261,7 +334,8 @@ export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,
     });
   },[rows,query,filterSong]);
   const shown=useMemo(()=>{
-    const found=matches.filter(s=>tab==="All"||(tab==="Favorites"?stars.includes(s.id):tab==="Playlist"?!!picks?.includes(s.id):s.groups.includes(tab)));
+    const found=matches.filter(s=>tab==="All"
+      ||(tab==="Favorites"?stars.includes(s.id):tab==="Playlist"?!!picks?.includes(s.id):s.groups.includes(tab)));
     if(sort==="Community ranking")found.sort((a,b)=>(ranking.get(a.id)??Infinity)-(ranking.get(b.id)??Infinity)||titleOrder(a,b));
     if(sort==="My votes")found.sort((a,b)=>musicVoteOrder(ratings[a.id])-musicVoteOrder(ratings[b.id])||titleOrder(a,b));
     if(sort==="Unrated first")found.sort((a,b)=>Number(!!ratings[a.id]||!!a.own)-Number(!!ratings[b.id]||!!b.own)||titleOrder(a,b));
@@ -421,7 +495,14 @@ export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,
     }:undefined;
     const art = <Artwork song={song} wave={wave} local={song.file?localWaves.get(song.file):undefined}/>;
     const on=picks?picks.includes(song.id):song===current;
-    return <button type="button" key={song.id} data-jb-song={song.id} data-letter={filed(song)} data-loaded={song===current||undefined} data-center={distance===0} aria-pressed={on}
+    return <button
+      type="button"
+      key={song.id}
+      data-jb-song={song.id}
+      data-letter={filed(song)}
+      data-loaded={song===current||undefined}
+      data-center={distance===0}
+      aria-pressed={on}
       tabIndex={view==="Flow"&&distance!==0?-1:0} style={style}
       onFocus={e=>{if(e.currentTarget.matches(":focus-visible"))info(song.id,400);}}
       onBlur={()=>{clearTimeout(timer.current);show(null);}}
@@ -429,18 +510,34 @@ export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,
       onMouseEnter={()=>info(song.id,500)} onMouseLeave={()=>{clearTimeout(timer.current);if(!held.current)show(null);}}
       onPointerDown={e=>{held.current=false;if(e.pointerType!=="mouse")info(song.id,520,true);}}
       onPointerCancel={()=>clearTimeout(timer.current)} onPointerUp={()=>clearTimeout(timer.current)}
-      onContextMenu={e=>e.preventDefault()} onClick={()=>{if(held.current){held.current=false;return;}if(view==="Flow"&&distance)browse(i);else choose(song);}}>
+      onContextMenu={e=>e.preventDefault()}
+        onClick={()=>{if(held.current){held.current=false;return;}if(view==="Flow"&&distance)browse(i);else choose(song);}}
+      >
       {view!=="Text only"&&art}
       {view==="Flow"&&<span className="jb-mirror" aria-hidden="true">{art}</span>}
-      <span className="jb-caption"><strong>{songTitle(song)}</strong><small>{votePrefix(song)}{song.artist}{song.album&&" · "+song.album}</small></span>
-      {view!=="Flow"&&view!=="Large covers"&&<small className="jb-genre"><span>{song.genre}</span><span>{song.file?.name ?? song.filename}</span></small>}
+      <span className="jb-caption">
+        <strong>{songTitle(song)}</strong>
+        <small>{votePrefix(song)}{song.artist}{song.album&&" · "+song.album}</small>
+      </span>
+      {view!=="Flow"&&view!=="Large covers"
+        &&<small className="jb-genre"><span>{song.genre}</span><span>{song.file?.name ?? song.filename}</span></small>}
       {view!=="Flow"&&view!=="Large covers"&&song.duration?<small>{clock(song.duration)}</small>:null}
       {stars.includes(song.id)&&<Star size={15} fill="currentColor" aria-label="Favorite"/>}
       {picks&&<span className="jb-tick" data-on={on||undefined} aria-hidden="true">{on&&<Check/>}</span>}
     </button>
   }
-  const addMusic=allowFiles&&<><input type="file" hidden multiple ref={input} accept={audioFiles} onChange={e=>{void importFiles(Array.from(e.target.files??[]));e.target.value=""}}/>
-    <button type="button" className="jb-word" title="Your files stay on this device" onClick={()=>input.current?.click()}><Plus/>Add your music</button></>;
+  const addMusic=allowFiles
+    &&<>
+      <input
+        type="file"
+        hidden
+        multiple
+        ref={input}
+        accept={audioFiles}
+        onChange={e=>{void importFiles(Array.from(e.target.files??[]));e.target.value=""}}
+      />
+    <button type="button" className="jb-word" title="Your files stay on this device" onClick={()=>input.current?.click()}><Plus/>Add your music</button>
+    </>;
   // Random loads a library song into the page that opened the picker. A playlist and the listener's own files have none.
   const canRandom=!!onPick&&!picks&&!filesOnly;
   function pickRandom(){
@@ -457,7 +554,8 @@ export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,
     <div className="jb-picker">
       <div className="jb-tabs" role="group" aria-label="Music categories" onKeyDown={stepChoice}>{categories.map(([icon,name,hue])=>{
         const count=name==="All"?matches.length:matches.filter(s=>inTab(s,name)).length;
-        return count||rows.some(s=>s.groups.includes(name))||["All","Favorites","Playlist","Your Music"].includes(name)?<button type="button" key={name} aria-pressed={tab===name} onClick={e=>{setTab(name);show(null);e.currentTarget.scrollIntoView({block:"nearest",inline:"nearest"});}}>
+        return count||rows.some(s=>s.groups.includes(name))||["All","Favorites","Playlist","Your Music"].includes(name)
+          ?<button type="button" key={name} aria-pressed={tab===name} onClick={e=>{setTab(name);show(null);e.currentTarget.scrollIntoView({block:"nearest",inline:"nearest"});}}>
           <span className="jb-icon" style={{"--h":hue,"--s":icon==="all"?"8%":undefined} as CSSProperties}>
             <svg width="36" height="36" viewBox="0 0 48 48" aria-hidden="true">{shelfIcons[icon]}</svg>
           </span>{name} <small>{count}</small></button>:null;
@@ -465,10 +563,27 @@ export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,
       <div className="jb-panel">
         <div className="jb-tools">
           <div className="jb-find">
-          <label><input type="search" value={query} aria-label="Search Jukebox" placeholder="Search songs or artists" onChange={e=>{search(e.target.value);show(null);}}/></label>
+          <label>
+            <input
+              type="search"
+              value={query}
+              aria-label="Search Jukebox"
+              placeholder="Search songs or artists"
+              onChange={e=>{search(e.target.value);show(null);}}
+            />
+          </label>
           <label className="jb-sort" title={sort} data-active={sort!=="Title"}>
-            <svg viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>Sort
-            <select aria-label="Sort Jukebox" value={sort} onChange={e=>{changeSort(e.target.value as typeof sorts[number]);setCursor("");setJump(null);show(null);}}>{sorts.filter((_,i)=>!filesOnly||i<2).map(x=><option key={x}>{x}</option>)}</select>
+            <svg viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M4 7h16M7 12h10M10 17h4"/>
+            </svg>
+              Sort
+            <select
+              aria-label="Sort Jukebox"
+              value={sort}
+              onChange={e=>{changeSort(e.target.value as typeof sorts[number]);setCursor("");setJump(null);show(null);}}
+            >
+              {sorts.filter((_,i)=>!filesOnly||i<2).map(x=><option key={x}>{x}</option>)}
+            </select>
           </label>
           {filterTools??(canRandom&&<RandomSongButton onClick={pickRandom}/>)}
           {addMusic}
@@ -497,18 +612,41 @@ export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,
           </div> : null}
           </div>
         </div>
-        {allowFiles&&(filesOnly||tab==="Your Music")&&<div className="jb-options"><small className="jb-note">Your files stay on this device.{shown.length>0&&" You can also drop them here."}</small></div>}
+        {allowFiles&&(filesOnly||tab==="Your Music")
+          &&<div className="jb-options">
+            <small className="jb-note">Your files stay on this device.{shown.length>0&&" You can also drop them here."}</small>
+          </div>}
         {!alphabetical&&votesFailed&&<small role="status">Votes unavailable. Sorted by title.</small>}
-        {sort==="Community ranking"&&!votesFailed&&!ranking.size&&<small role="status">No community ratings available. Sorted by title.</small>}
-        {sort==="My votes"&&!votesFailed&&!Object.keys(ratings).length&&<small role="status">No votes yet. Your upvotes will appear first.</small>}
+        {sort==="Community ranking"&&!votesFailed&&!ranking.size
+          &&<small role="status">No community ratings available. Sorted by title.</small>}
+        {sort==="My votes"&&!votesFailed&&!Object.keys(ratings).length
+          &&<small role="status">No votes yet. Your upvotes will appear first.</small>}
         {wave && <div className="jb-wheel-key" aria-label="Tuning wheel colors">
           <span>Bass</span><span>Mids</span><span>Presence</span><span>Treble</span>
           <small>Tuning wheel colors · Longer spokes show louder peaks.</small>
         </div>}
         <div className="jb-browser">
-        <div key={view+tab+query+sort} ref={stage} className="jb-stage" data-view={view} data-size={gridSize} onScroll={e=>{if(view!=="Flow"&&e.target===e.currentTarget)followScroll(e.currentTarget);}}>
-          {!shown.length?<p role="status">{query?"No matching songs.":tab==="Favorites"?"Star a recording to add it here.":tab==="Playlist"?"Press a cover to add it to your playlist.":"Drop songs here, or press Add your music."}</p>:view==="Flow"?<>
-            <div className="jb-title"><strong>{songTitle(front)}</strong><small>{votePrefix(front)}{front.artist}{front.album&&" · "+front.album}</small></div>
+        <div
+          key={view+tab+query+sort}
+          ref={stage}
+          className="jb-stage"
+          data-view={view}
+          data-size={gridSize}
+          onScroll={e=>{if(view!=="Flow"&&e.target===e.currentTarget)followScroll(e.currentTarget);}}
+        >
+          {!shown.length
+            ?<p role="status">
+              {query
+                ?"No matching songs."
+                :tab==="Favorites"
+                  ?"Star a recording to add it here."
+                  :tab==="Playlist"?"Press a cover to add it to your playlist.":"Drop songs here, or press Add your music."}
+            </p>
+            :view==="Flow"?<>
+            <div className="jb-title">
+              <strong>{songTitle(front)}</strong>
+              <small>{votePrefix(front)}{front.artist}{front.album&&" · "+front.album}</small>
+            </div>
             <div className="jb-deck" tabIndex={0} role="group" aria-label="Browse covers with arrow keys"
               onKeyDown={e=>{
                 if((e.key==="Enter"||e.key===" ")&&e.target===e.currentTarget){e.preventDefault();choose(front);}
@@ -532,7 +670,9 @@ export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,
                 e.currentTarget.setPointerCapture(e.pointerId);held.current=true;clearTimeout(timer.current);show(null);
                 browse(Math.max(0,Math.min(shown.length-1,from.at+Math.round(dx/72))));
               }}
-              onPointerUp={()=>{drag.current=null;clearTimeout(timer.current);}} onPointerCancel={()=>{drag.current=null;clearTimeout(timer.current);}}>
+              onPointerUp={()=>{drag.current=null;clearTimeout(timer.current);}}
+                onPointerCancel={()=>{drag.current=null;clearTimeout(timer.current);}}
+              >
               {deck}
             </div>
             <div className="jb-browse">
@@ -542,13 +682,22 @@ export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,
             </div>
           </>:shown.map((song,i)=>tile(song,i))}
         </div>
-        {(rows.length>0||!filesOnly)&&<div className="jb-letters" role="group" aria-label={sort==="Artist"?"Jump to an artist by letter":"Jump to a song by letter"} onKeyDown={stepChoice}
+        {(rows.length>0||!filesOnly)
+          &&<div
+            className="jb-letters"
+            role="group"
+            aria-label={sort==="Artist"?"Jump to an artist by letter":"Jump to a song by letter"}
+            onKeyDown={stepChoice}
           onPointerMove={e=>{
             // Sliding a finger or a held mouse along the strip jumps as it passes each letter.
             if(!e.buttons&&e.pointerType==="mouse")return;
             const next=(document.elementFromPoint(e.clientX,e.clientY) as HTMLElement|null)?.dataset.jump;
             if(next&&next!==letter&&present.has(next))goTo(next);
-          }} onPointerDown={e=>{if((e.target as Element).hasPointerCapture?.(e.pointerId))(e.target as Element).releasePointerCapture(e.pointerId);}}>
+          }}
+            onPointerDown={e=>{
+              if((e.target as Element).hasPointerCapture?.(e.pointerId))(e.target as Element).releasePointerCapture(e.pointerId);
+            }}
+          >
           {letters.filter(name=>name!=="#"||numbered).map(name=><button key={name} type="button" data-jump={name} disabled={!present.has(name)}
             tabIndex={name===(letter&&present.has(letter)?letter:letters.find(row=>present.has(row)))?0:-1}
             aria-label={name==="#"?"Numbers and symbols":name} aria-current={name===letter||undefined} onClick={()=>goTo(name)}><span>{name}</span></button>)}
@@ -584,21 +733,43 @@ export default function Jukebox({selectedUrl,selectedFile,files,filesOnly=false,
               return updated;
             });
           }}>
-          <option value="">{(own.find(row=>row.file===current.file)??files?.find(row=>row.file===current.file))?.genre||"Choose genre"}</option>
+          <option value="">
+            {(own.find(row=>row.file===current.file)??files?.find(row=>row.file===current.file))?.genre||"Choose genre"}
+          </option>
           {genres.map(([,name])=><option value={name} key={name}>{name}</option>)}
         </select>
       </div>:<small>{current.artist} · {current.genre}</small>}</div>
       <button type="button" aria-label="Song details" onClick={()=>show(details?null:current)}><Info/></button>
       <button type="button" aria-label="Favorite" title="Favorite" aria-pressed={stars.includes(current.id)} onClick={()=>star(current)}><Star fill={stars.includes(current.id)?"currentColor":"none"}/></button>
-      {current.index>=0&&<div className="jb-switch jb-rate" role="group" aria-label="Rate this song"><span className="jb-vote-label" aria-hidden="true">Rate</span>{([["keep","Upvote",ThumbsUp],["pass","Downvote",ThumbsDown]] as const).map(([choice,label,Icon])=>
-        <button type="button" key={choice} aria-label={label} title={choice==="keep"?"I like this song":"Skip this song in my Random"} disabled={!voting.ready||!!voting.saving} aria-pressed={ratings[current.id]===choice} onClick={()=>void voting.rate(current.id,choice)}><Icon/></button>)}</div>}
-      {onPick&&<button type="button" className="jb-use" disabled={!usable||inUse} title={usable?undefined:"This recording cannot be used here"} onClick={()=>onPick(current)}>{picks?picks.includes(current.id)?"Remove from playlist":"Add to playlist":inUse?"In use":action}</button>}
+      {current.index>=0
+        &&<div className="jb-switch jb-rate" role="group" aria-label="Rate this song">
+          <span className="jb-vote-label" aria-hidden="true">Rate</span>
+          {([["keep","Upvote",ThumbsUp],["pass","Downvote",ThumbsDown]] as const).map(([choice,label,Icon])=>
+        <button type="button" key={choice} aria-label={label} title={choice==="keep"?"I like this song":"Skip this song in my Random"} disabled={!voting.ready||!!voting.saving} aria-pressed={ratings[current.id]===choice} onClick={()=>void voting.rate(current.id,choice)}><Icon/></button>)}
+        </div>}
+      {onPick
+        &&<button type="button" className="jb-use" disabled={!usable||inUse} title={usable?undefined:"This recording cannot be used here"} onClick={()=>onPick(current)}>{picks?picks.includes(current.id)?"Remove from playlist":"Add to playlist":inUse?"In use":action}</button>}
     </div>
     {voting.message&&<p className="jb-rated" role="status">{voting.message}</p>}
     <Transport tools={playerTools} output={output} onSound={onSound} cancelBrowse={()=>{
       clearTimeout(settle.current);
       if(!queue.current.length && shown.includes(current))queue.current=shown.map(song=>song.id);
-    }} onWave={setLocalWaves} volume={volume} setVolume={setVolume} key={current.id} song={current} request={request.id===current.id?request:undefined} mode={mode} setMode={setMode} order={order} changeOrder={changeOrder} next={step} expanded={expanded} expand={expand}/></div>
+    }}
+      onWave={setLocalWaves}
+      volume={volume}
+      setVolume={setVolume}
+      key={current.id}
+      song={current}
+      request={request.id===current.id?request:undefined}
+      mode={mode}
+      setMode={setMode}
+      order={order}
+      changeOrder={changeOrder}
+      next={step}
+      expanded={expanded}
+      expand={expand}
+    />
+    </div>
     {playerPanel}
     {current.index>=0 && recordingDetails?.(listeningPool[current.index])}</>}
     {!songVotes&&loadedVotes.dialog}
@@ -628,7 +799,24 @@ function DynamicsStep({up,disabled,step}:{up:boolean;disabled:boolean;step:()=>v
   </button>;
 }
 
-function Transport({tools,output,onSound,cancelBrowse,onWave,song,request,mode,setMode,order,changeOrder,next,expanded,expand,volume,setVolume}:{
+function Transport({
+  tools,
+  output,
+  onSound,
+  cancelBrowse,
+  onWave,
+  song,
+  request,
+  mode,
+  setMode,
+  order,
+  changeOrder,
+  next,
+  expanded,
+  expand,
+  volume,
+  setVolume
+}:{
   tools?:ReactNode;
   cancelBrowse:()=>void;
   output?:JukeboxProps["output"];
@@ -681,7 +869,10 @@ function Transport({tools,output,onSound,cancelBrowse,onWave,song,request,mode,s
     document.addEventListener("visibilitychange",hidden);
     return ()=>{
       window.removeEventListener(TUNING_PLAYBACK_EVENT,yieldTo);
-      live=false;el.removeEventListener("loadedmetadata",analyze);document.removeEventListener("play",yieldTo,true);document.removeEventListener("visibilitychange",hidden);
+      live=false;
+        el.removeEventListener("loadedmetadata",analyze);
+        document.removeEventListener("play",yieldTo,true);
+        document.removeEventListener("visibilitychange",hidden);
       el.pause();el.removeAttribute("src");el.load();if(blob)URL.revokeObjectURL(blob);
       void ctx.current?.close();ctx.current=null;fx.current=null;
     }
@@ -712,7 +903,9 @@ function Transport({tools,output,onSound,cancelBrowse,onWave,song,request,mode,s
         }).catch(()=>{if(ctx.current===context)report("Dynamics unavailable in this browser.");});
       }
       await Promise.all([ctx.current?.resume(),el.play()]);
-    }catch(e){if(audio.current===el && !(e instanceof DOMException&&e.name==="AbortError"))report("Couldn’t start audio. Press Play or choose another recording.");}
+    }catch(e){
+      if(audio.current===el && !(e instanceof DOMException&&e.name==="AbortError"))report("Couldn’t start audio. Press Play or choose another recording.");
+    }
   }
   const startSelection=useEffectEvent((el:HTMLAudioElement)=>{void start(el);});
   const previewWave=song.fileUrl?curatedWaveform(song.fileUrl)?.waveform:analysis?.waveform;
@@ -774,14 +967,39 @@ function Transport({tools,output,onSound,cancelBrowse,onWave,song,request,mode,s
         }
       }}
       onDurationChange={e=>{if(Number.isFinite(e.currentTarget.duration))length(e.currentTarget.duration);}}
-      onError={()=>{setPlaying(false);report(song.fileUrl?"Playback interrupted. Wait a minute, then press Play to resume.":"This recording could not load. Choose another track.");}}
-      onEnded={e=>{if(loop){e.currentTarget.currentTime=range?.start??0;void start(e.currentTarget);}else if(mode==="Autoplay")next(1,true);}}/>
+      onError={()=>{
+        setPlaying(false);
+        report(
+          song.fileUrl
+            ?"Playback interrupted. Wait a minute, then press Play to resume."
+            :"This recording could not load. Choose another track."
+        );
+      }}
+      onEnded={e=>{
+        if(loop){e.currentTarget.currentTime=range?.start??0;void start(e.currentTarget);}else if(mode==="Autoplay")next(1,true);
+      }}
+      />
     <div className="jb-before-wave">
-      <div className="jb-behavior"><div className="jb-switch" aria-label="When selecting a recording" role="group" onKeyDown={stepChoice}>{["Off","Preview","Autoplay"].map(m=><button type="button" key={m} title={m==="Preview"?"Play 15 seconds":m==="Off"?"Load without playing":"Play this song and continue"} aria-pressed={mode===m} onClick={()=>{setMode(m);previewEnd.current=0;}}>{m}</button>)}</div>
+      <div className="jb-behavior">
+        <div className="jb-switch" aria-label="When selecting a recording" role="group" onKeyDown={stepChoice}>
+          {["Off","Preview","Autoplay"].map(m=><button type="button" key={m} title={m==="Preview"?"Play 15 seconds":m==="Off"?"Load without playing":"Play this song and continue"} aria-pressed={mode===m} onClick={()=>{setMode(m);previewEnd.current=0;}}>{m}</button>)}
+        </div>
       </div>
-      <LoopToggle className="jb-passage" loop={loop?range:null} disabled={duration<=0} onToggle={()=>chooseLoop(loop?null:range??loopAt(audio.current?.currentTime??position,duration))}/>
+      <LoopToggle
+        className="jb-passage"
+        loop={loop?range:null}
+        disabled={duration<=0}
+        onToggle={()=>chooseLoop(loop?null:range??loopAt(audio.current?.currentTime??position,duration))}
+      />
     </div>
-    <TrackWaveform deferDetail showLevelKey compact hideHeading hideZoom playing={playing} getPlaybackPosition={()=>audio.current?.currentTime??position}
+    <TrackWaveform
+      deferDetail
+      showLevelKey
+      compact
+      hideHeading
+      hideZoom
+      playing={playing}
+      getPlaybackPosition={()=>audio.current?.currentTime??position}
       sourceUrl={song.fileUrl} analysis={song.fileUrl?curatedWaveform(song.fileUrl):analysis}
       duration={duration} position={position} onSeek={seek} dynamicRange={amount} onDynamicRangeChange={adjust}
       zoom={zoom} onZoom={magnify} maxZoom={max} passage={loop?range:null} onLoopChange={chooseLoop}/>
@@ -793,7 +1011,18 @@ function Transport({tools,output,onSound,cancelBrowse,onWave,song,request,mode,s
         }}>{playing?<Pause fill="currentColor"/>:<Play fill="currentColor"/>}</button>
         <button type="button" aria-label="Next song" onClick={()=>next(1)}><SkipForward/></button>
         <span className="jb-time">{clock(position)} / {clock(duration)}</span>
-        <label><Volume2/><input aria-label="Jukebox volume" type="range" min={0} max={1} step={.01} value={volume} onChange={e=>setVolume(+e.target.value)}/></label>
+        <label>
+          <Volume2/>
+          <input
+            aria-label="Jukebox volume"
+            type="range"
+            min={0}
+            max={1}
+            step={.01}
+            value={volume}
+            onChange={e=>setVolume(+e.target.value)}
+          />
+        </label>
         <button type="button" className="jb-options" aria-label="Player options" aria-expanded={expanded} onClick={()=>expand(!expanded)}><SlidersHorizontal/></button>
       </div>
       <div className="jb-switch jb-order">
@@ -805,14 +1034,20 @@ function Transport({tools,output,onSound,cancelBrowse,onWave,song,request,mode,s
         <span>Zoom {zoom}×</span>
         <button type="button" aria-label="Zoom in" disabled={zoom>=max} onClick={()=>magnify(zoom*2)}><Plus/></button>
       </div>
-      <div className="jb-switch" role="group" aria-label="Playback dynamics" title={ready?"Jukebox playback only":"Play to enable dynamics"}>
+      <div
+        className="jb-switch"
+        role="group"
+        aria-label="Playback dynamics"
+        title={ready?"Jukebox playback only":"Play to enable dynamics"}
+      >
         <DynamicsStep up={false} disabled={!ready||amount<=-1} step={()=>adjust(amount-.1)}/>
         <button type="button" disabled={!amount} aria-label={`Dynamics ${Math.round(amount*100)}%, reset to zero`} title="Reset playback dynamics" onClick={()=>adjust(0)}>Dynamics {Math.round(amount*100)}%</button>
         <DynamicsStep up disabled={!ready||amount>=1} step={()=>adjust(amount+.1)}/>
       </div>
       {tools}
     </div>
-    {order!=="sequential"&&<small>{order==="shuffle"?"Shuffle plays the queue without repeats.":"Random picks from the entire library."}</small>}
+    {order!=="sequential"
+      &&<small>{order==="shuffle"?"Shuffle plays the queue without repeats.":"Random picks from the entire library."}</small>}
     {error&&<p role="status">{error}</p>}
   </div>
 }

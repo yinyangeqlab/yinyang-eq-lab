@@ -15,7 +15,13 @@ async function assetRange(assets:Fetcher,url:URL,start:number,end:number){
      if(done)throw new Error("Incomplete waveform asset");
      const low=Math.max(0,start-position),high=Math.min(value.length,end-position+1);
      position+=value.length;
-     if(high>low){const slice=value.subarray(low,high);remaining-=slice.length;controller.enqueue(slice);if(!remaining){controller.close();await reader.cancel();}return;}
+     if(high>low){
+       const slice=value.subarray(low,high);
+       remaining-=slice.length;
+       controller.enqueue(slice);
+       if(!remaining){controller.close();await reader.cancel();}
+       return;
+     }
     }
    }catch(error){controller.error(error);await reader.cancel();}
   },
@@ -34,7 +40,11 @@ export async function serveWaveformPeaks(request:Request,sha256:string,assets:Fe
  // Version 1 holds four floats per bin (peaks). Version 2 adds RMS per channel and clipping flags: seven floats.
  try{metadata=JSON.parse(await header.text());}catch{return new Response(null,{status:503});}
  const binBytes=metadata.version===2?28:16;
- if((metadata.version!==1&&metadata.version!==2)||metadata.sourceSha256!==sha256||!Array.isArray(metadata.levels)||!metadata.levels.length||metadata.levels.some(level=>!Number.isSafeInteger(level.offset)||level.offset<1024||!Number.isSafeInteger(level.count)||level.count<1||level.count*binBytes!==level.bytes||level.bytes>16_777_216||level.offset+level.bytes>16_777_216))return new Response(null,{status:503});
+ if((metadata.version!==1&&metadata.version!==2)||metadata.sourceSha256!==sha256||!Array.isArray(metadata.levels)||!metadata.levels.length
+   ||metadata.levels.some(level=>!Number.isSafeInteger(level.offset)||level.offset<1024||!Number.isSafeInteger(level.count)||level.count<1
+     ||level.count*binBytes!==level.bytes
+     ||level.bytes>16_777_216
+     ||level.offset+level.bytes>16_777_216))return new Response(null,{status:503});
  const levels=metadata.levels;
  if(levels.some((item,i)=>i>0 && item.count<=levels[i-1].count))return new Response(null,{status:503});
  const requested=levels.find(value=>value.count>=bins)??levels.at(-1)!;
@@ -43,7 +53,14 @@ export async function serveWaveformPeaks(request:Request,sha256:string,assets:Fe
  const level=reduced?overview:requested;
  const response=await assetRange(assets,url,level.offset,level.offset+level.bytes-1);
  if(!response)return new Response(null,{status:503});
- const headers:Record<string,string>={"Content-Type":"application/octet-stream","Content-Length":String(level.bytes),"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","X-Waveform-Bins":String(level.count),"X-Waveform-Bin-Bytes":String(binBytes)};
+ const headers:Record<string,string>={
+   "Content-Type":"application/octet-stream",
+   "Content-Length":String(level.bytes),
+   "Cache-Control":"private, no-store",
+   "X-Content-Type-Options":"nosniff",
+   "X-Waveform-Bins":String(level.count),
+   "X-Waveform-Bin-Bytes":String(binBytes)
+ };
  if(reduced){headers["X-Waveform-Overview"]="1";headers["Retry-After"]="60";}
  if(request.method==="HEAD")await response.body?.cancel();
  return new Response(request.method==="HEAD"?null:response.body,{headers});

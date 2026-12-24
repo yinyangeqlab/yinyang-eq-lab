@@ -181,14 +181,24 @@ export async function GET(request: Request) {
     const page = Number(rawPage);
     if (!/^\d+$/.test(rawPage) || !Number.isSafeInteger(page) || page > 1_000_000) throw new RequestInputError("Choose a valid results page.", 400);
     const [rows, population] = await db.batch([
-      db.prepare("SELECT p.username,s.furthest,s.correct,s.attempts,s.accuracy_sum/s.attempts AS accuracy,RANK() OVER(ORDER BY s.correct DESC,(s.attempts-s.correct) ASC,ROUND(s.accuracy_sum/s.attempts,1) DESC,s.furthest DESC) AS rank FROM ear_practice_scores s JOIN ear_practice_profiles p USING(subject_id) WHERE s.protocol=? AND p.username IS NOT NULL AND s.subject_id NOT IN ('owner','invite:layout-test-only') ORDER BY rank,lower(p.username) LIMIT 100 OFFSET ?")
+      db.prepare(
+        "SELECT p.username,s.furthest,s.correct,s.attempts,s.accuracy_sum/s.attempts AS accuracy,RANK() OVER(ORDER BY s.correct DESC,(s.attempts-s.correct) ASC,ROUND(s.accuracy_sum/s.attempts,1) DESC,s.furthest DESC) AS rank FROM ear_practice_scores s JOIN ear_practice_profiles p USING(subject_id) WHERE s.protocol=? AND p.username IS NOT NULL AND s.subject_id NOT IN ('owner','invite:layout-test-only') ORDER BY rank,lower(p.username) LIMIT 100 OFFSET ?"
+      )
         .bind(EAR_PRACTICE_PROTOCOL, page * 100),
-      db.prepare("SELECT s.furthest AS level,count(*) AS count FROM ear_practice_scores s JOIN ear_practice_profiles p USING(subject_id) WHERE s.protocol=? AND p.username IS NOT NULL AND s.subject_id NOT IN ('owner','invite:layout-test-only') GROUP BY s.furthest")
+      db.prepare(
+        "SELECT s.furthest AS level,count(*) AS count FROM ear_practice_scores s JOIN ear_practice_profiles p USING(subject_id) WHERE s.protocol=? AND p.username IS NOT NULL AND s.subject_id NOT IN ('owner','invite:layout-test-only') GROUP BY s.furthest"
+      )
         .bind(EAR_PRACTICE_PROTOCOL),
     ]);
     const counts = new Map((population.results as EarPracticeDistribution[]).map(row => [row.level, row.count]));
     const distribution = Array.from({ length: EAR_PRACTICE_MAX_STAGE + 1 }, (_, level) => ({ level, count: counts.get(level) ?? 0 }));
-    return json({ rows: rows.results, distribution, participants: distribution.reduce((total, bin) => total + bin.count, 0), page, pageSize: 100 });
+    return json({
+      rows: rows.results,
+      distribution,
+      participants: distribution.reduce((total, bin) => total + bin.count, 0),
+      page,
+      pageSize: 100
+    });
   } catch (error) {
     return failure(error);
   }
@@ -214,7 +224,10 @@ export async function POST(request: Request) {
       }
       const profile = await db.prepare("SELECT username,cleared_at FROM ear_practice_profiles WHERE subject_id=?")
         .bind(subject).first<{ username: string | null; cleared_at: number }>();
-      if ((profile?.cleared_at ?? 0) !== data.revision) throw new RequestInputError("Your leaderboard settings changed. Reopen the ranked challenge.", 409);
+      if ((profile?.cleared_at ?? 0) !== data.revision) throw new RequestInputError(
+        "Your leaderboard settings changed. Reopen the ranked challenge.",
+        409
+      );
       const existing = await loadSet(db, subject);
       if (existing && (!existing.answer || existing.id === data.id)) {
         return json({ set: formatSet(existing), username: profile?.username ?? null });
@@ -223,7 +236,8 @@ export async function POST(request: Request) {
         .bind(subject, protocol).first<{ furthest: number }>();
       const stage = (score?.furthest ?? 0) + 1;
       if (stage > EAR_PRACTICE_MAX_STAGE) throw new RequestInputError("You’ve cleared all 100 stages.", 409);
-      const anonymous = data.username === undefined || data.username === null || (typeof data.username === "string" && !data.username.trim());
+      const anonymous = data.username === undefined || data.username === null
+        || (typeof data.username === "string" && !data.username.trim());
       let username = profile?.username ?? (anonymous ? anonymousUsername() : cleanUsername(data.username));
       const stageGuard = " AND COALESCE((SELECT furthest FROM ear_practice_scores WHERE subject_id=? AND protocol=?),0)+1=?";
       const stageArgs = [subject, protocol, stage];
@@ -231,11 +245,21 @@ export async function POST(request: Request) {
       for (let retry = 0; ; retry++) {
         try {
           await db.batch([
-            db.prepare("INSERT INTO ear_practice_profiles(subject_id,username) SELECT ?,? WHERE " + activeSession + " AND COALESCE((SELECT cleared_at FROM ear_practice_profiles WHERE subject_id=?),0)=? ON CONFLICT(subject_id) DO UPDATE SET username=excluded.username WHERE ear_practice_profiles.username IS NULL")
+            db.prepare(
+              "INSERT INTO ear_practice_profiles(subject_id,username) SELECT ?,? WHERE " + activeSession
+                + " AND COALESCE((SELECT cleared_at FROM ear_practice_profiles WHERE subject_id=?),0)=? ON CONFLICT(subject_id) DO UPDATE SET username=excluded.username WHERE ear_practice_profiles.username IS NULL"
+            )
               .bind(subject, username, ...session, subject, data.revision),
-            db.prepare("INSERT INTO ear_practice_sets(subject_id,id,protocol,stage,bands,created_at) SELECT ?,?,?,?,?,? WHERE " + activeSession + " AND EXISTS(SELECT 1 FROM ear_practice_profiles WHERE subject_id=? AND cleared_at=? AND username IS NOT NULL)" + stageGuard + " ON CONFLICT(subject_id) DO UPDATE SET id=excluded.id,protocol=excluded.protocol,stage=excluded.stage,bands=excluded.bands,created_at=excluded.created_at,answer=NULL WHERE ear_practice_sets.id!=excluded.id AND ear_practice_sets.answer IS NOT NULL")
+            db.prepare(
+              "INSERT INTO ear_practice_sets(subject_id,id,protocol,stage,bands,created_at) SELECT ?,?,?,?,?,? WHERE " + activeSession
+                + " AND EXISTS(SELECT 1 FROM ear_practice_profiles WHERE subject_id=? AND cleared_at=? AND username IS NOT NULL)"
+                + stageGuard
+                + " ON CONFLICT(subject_id) DO UPDATE SET id=excluded.id,protocol=excluded.protocol,stage=excluded.stage,bands=excluded.bands,created_at=excluded.created_at,answer=NULL WHERE ear_practice_sets.id!=excluded.id AND ear_practice_sets.answer IS NOT NULL"
+            )
               .bind(subject, data.id, protocol, stage, JSON.stringify(bands), now, ...session, subject, data.revision, ...stageArgs),
-            db.prepare("INSERT INTO ear_practice_scores(subject_id,protocol,correct,attempts,consent_version,created_at) SELECT ?,?,0,1,?,? WHERE changes()=1 ON CONFLICT(subject_id,protocol) DO UPDATE SET attempts=ear_practice_scores.attempts+1,consent_version=excluded.consent_version")
+            db.prepare(
+              "INSERT INTO ear_practice_scores(subject_id,protocol,correct,attempts,consent_version,created_at) SELECT ?,?,0,1,?,? WHERE changes()=1 ON CONFLICT(subject_id,protocol) DO UPDATE SET attempts=ear_practice_scores.attempts+1,consent_version=excluded.consent_version"
+            )
               .bind(subject, protocol, EAR_PRACTICE_CONSENT, now),
           ]);
           break;
@@ -251,7 +275,10 @@ export async function POST(request: Request) {
       if (!result) throw new RequestInputError("Your leaderboard settings changed. Reopen the ranked challenge.", 409);
       const savedProfile = await db.prepare("SELECT username,cleared_at FROM ear_practice_profiles WHERE subject_id=?")
         .bind(subject).first<{ username: string | null; cleared_at: number }>();
-      if (savedProfile?.cleared_at !== data.revision) throw new RequestInputError("Your leaderboard settings changed. Reopen the ranked challenge.", 409);
+      if (savedProfile?.cleared_at !== data.revision) throw new RequestInputError(
+        "Your leaderboard settings changed. Reopen the ranked challenge.",
+        409
+      );
       return json({ set: formatSet(result), username: savedProfile?.username ?? null });
     }
 
@@ -269,13 +296,23 @@ export async function POST(request: Request) {
     const result: EarPracticeAnswer = {
       ...(difficulty === undefined ? {} : { difficulty }),
       accuracy: earPracticeLocationAccuracy(guesses, bands),
-      guesses, bands, correct: guesses.length === bands.length && bands.every((band, index) => earPracticeGuessMatches(guesses[index], band)),
+      guesses,
+        bands,
+        correct: guesses.length === bands.length && bands.every((band, index) => earPracticeGuessMatches(guesses[index], band)),
     };
     await db.batch([
       db.prepare("UPDATE ear_practice_sets SET answer=? WHERE subject_id=? AND id=? AND answer IS NULL AND " + activeSession)
         .bind(JSON.stringify(result), subject, set.id, ...session),
-      db.prepare("UPDATE ear_practice_scores SET correct=correct+?,furthest=max(furthest,?),accuracy_sum=accuracy_sum+? WHERE subject_id=? AND protocol=? AND changes()=1")
-        .bind(Number(result.correct), result.correct ? set.stage : 0, set.protocol === EAR_PRACTICE_PROTOCOL ? result.accuracy! : 0, subject, set.protocol),
+      db.prepare(
+        "UPDATE ear_practice_scores SET correct=correct+?,furthest=max(furthest,?),accuracy_sum=accuracy_sum+? WHERE subject_id=? AND protocol=? AND changes()=1"
+      )
+        .bind(
+          Number(result.correct),
+          result.correct ? set.stage : 0,
+          set.protocol === EAR_PRACTICE_PROTOCOL ? result.accuracy! : 0,
+          subject,
+          set.protocol
+        ),
     ]);
     const current = await loadSet(db, subject);
     if (!current || current.id !== set.id || !current.answer) throw new RequestInputError("This challenge changed on another device.", 409);
@@ -294,7 +331,9 @@ export async function PATCH(request: Request) {
     if (limited) return limited;
     const data = await readJsonObject(request, 1024);
     const username = cleanUsername(data.username);
-    const result = await env.DB!.prepare("UPDATE ear_practice_profiles SET username=? WHERE subject_id=? AND username IS NOT NULL AND " + activeSession)
+    const result = await env.DB!.prepare(
+      "UPDATE ear_practice_profiles SET username=? WHERE subject_id=? AND username IS NOT NULL AND " + activeSession
+    )
       .bind(username, identity.subjectId, identity.subjectId, identity.sessionHash, Date.now()).run();
     if (!result.meta.changes) throw new RequestInputError("Start a ranked set to choose a public username.", 409);
     return json({ username });
@@ -315,7 +354,11 @@ export async function DELETE(request: Request) {
     const [, , updated] = await db.batch<{ username: string | null }>([
       db.prepare("DELETE FROM ear_practice_scores WHERE subject_id=? AND " + activeSession).bind(subject, ...session),
       db.prepare("DELETE FROM ear_practice_sets WHERE subject_id=? AND " + activeSession).bind(subject, ...session),
-      db.prepare("UPDATE ear_practice_profiles SET username=CASE WHEN public_credit=1 THEN username ELSE NULL END,cleared_at=max(cleared_at+1,?) WHERE subject_id=? AND " + activeSession + " RETURNING username")
+      db.prepare(
+        "UPDATE ear_practice_profiles SET username=CASE WHEN public_credit=1 THEN username ELSE NULL END,cleared_at=max(cleared_at+1,?) WHERE subject_id=? AND "
+          + activeSession
+          + " RETURNING username"
+      )
         .bind(now, subject, ...session),
     ]);
     if (!updated.results.length) throw new RequestInputError("Reload your profile and try again.", 409);

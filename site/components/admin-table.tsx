@@ -50,7 +50,9 @@ export function AdminTable<T>({
     function content(entry: typeof entries[number], col: AdminColumn<T>) {
       if (col.key === "index") return String(entry.number);
       const value = col.value?.(entry.row);
-      const date = col.date && typeof value === "number" && Number.isFinite(new Date(value).getTime()) ? `${dateText(value)} ${new Date(value).toISOString()}` : "";
+      const date = col.date && typeof value === "number" && Number.isFinite(new Date(value).getTime())
+        ? `${dateText(value)} ${new Date(value).toISOString()}`
+        : "";
       return normalize([value, col.search?.(entry.row), date].filter(part => part != null).join(" "));
     }
     return entries.filter(entry =>
@@ -73,16 +75,48 @@ export function AdminTable<T>({
 
   return <div className="admin-grid">
     <div className="admin-grid-tools">
-      <label>Search table<input type="search" aria-label={`Search ${label}`} value={query} onChange={event => { setQuery(event.target.value); setPage(0); }} placeholder="Type keywords…" /></label>
+      <label>
+        Search table
+        <input
+          type="search"
+          aria-label={`Search ${label}`}
+          value={query}
+          onChange={event => { setQuery(event.target.value); setPage(0); }}
+          placeholder="Type keywords…"
+        />
+      </label>
       <button type="button" disabled={!hasFilters} onClick={() => { setQuery(""); setFilters({}); setPage(0); }}>Clear filters</button>
-      <p id={id} role="status">{matching.length.toLocaleString()} of {rows.length.toLocaleString()} rows{matching.length > pageSize ? ` · ${start + 1}–${start + visible.length}` : ""}</p>
+      <p id={id} role="status">
+        {matching.length.toLocaleString()} of {rows.length.toLocaleString()} rows
+        {matching.length > pageSize ? ` · ${start + 1}–${start + visible.length}` : ""}
+      </p>
     </div>
     <div className="owner-table-wrap admin-grid-scroll" tabIndex={0} role="region" aria-label={label} aria-describedby={id}>
       <table aria-label={label}>
         <thead>
-          <tr>{headerColumns.map(col => <th scope="col" key={col.key} className={col.className} aria-sort={col.value && sort.key === col.key ? sort.descending ? "descending" : "ascending" : undefined}>
-            {col.value ? <button type="button" className="admin-grid-sort" aria-label={`Sort by ${col.key === "index" ? "row number" : col.label}`} onClick={() => { setSort({ key: col.key, descending: sort.key === col.key ? !sort.descending : Boolean(col.date) }); setPage(0); }}>{col.label}<span aria-hidden="true">{sort.key === col.key ? sort.descending ? "▼" : "▲" : "↕"}</span></button> : col.label}
-            {col.value && <input type="search" className={col.date ? "admin-column-filter admin-date-filter" : "admin-column-filter"} aria-label={`Filter ${col.key === "index" ? "row number" : col.label}`} placeholder={col.key === "index" ? "#" : col.date ? "YYYY-MM-DD" : "Filter…"} value={filters[col.key] ?? ""} onChange={event => { const value = event.target.value; setFilters(previous => ({ ...previous, [col.key]: value })); setPage(0); }} />}
+          <tr>
+            {headerColumns.map(col => <th
+              scope="col"
+              key={col.key}
+              className={col.className}
+              aria-sort={col.value && sort.key === col.key ? sort.descending ? "descending" : "ascending" : undefined}
+            >
+            {col.value
+              ? <button type="button" className="admin-grid-sort" aria-label={`Sort by ${col.key === "index" ? "row number" : col.label}`} onClick={() => { setSort({ key: col.key, descending: sort.key === col.key ? !sort.descending : Boolean(col.date) }); setPage(0); }}>{col.label}<span aria-hidden="true">{sort.key === col.key ? sort.descending ? "▼" : "▲" : "↕"}</span></button>
+              : col.label}
+            {col.value
+              && <input
+                type="search"
+                className={col.date ? "admin-column-filter admin-date-filter" : "admin-column-filter"}
+                aria-label={`Filter ${col.key === "index" ? "row number" : col.label}`}
+                placeholder={col.key === "index" ? "#" : col.date ? "YYYY-MM-DD" : "Filter…"}
+                value={filters[col.key] ?? ""}
+                onChange={event => {
+                  const value = event.target.value;
+                  setFilters(previous => ({ ...previous, [col.key]: value }));
+                  setPage(0);
+                }}
+              />}
           </th>)}</tr>
         </thead>
         <tbody>
@@ -90,7 +124,13 @@ export function AdminTable<T>({
             <td className="admin-index">{number}</td>
             {columns.map(col => {
               const value = col.value?.(row);
-              return <td key={col.key} className={col.className}>{col.render ? col.render(row) : col.date && typeof value === "number" && Number.isFinite(new Date(value).getTime()) ? <time dateTime={new Date(value).toISOString()} title={new Date(value).toISOString()}>{dateText(value)}</time> : value ?? "—"}</td>;
+              return <td key={col.key} className={col.className}>
+                {col.render
+                  ? col.render(row)
+                  : col.date && typeof value === "number" && Number.isFinite(new Date(value).getTime())
+                    ? <time dateTime={new Date(value).toISOString()} title={new Date(value).toISOString()}>{dateText(value)}</time>
+                    : value ?? "—"}
+              </td>;
             })}
           </tr>)}
           {!visible.length && <tr><td colSpan={headerColumns.length}>{hasFilters ? "No rows match these filters." : empty}</td></tr>}
@@ -119,11 +159,20 @@ export function identityColumns<T extends SubmissionIdentity>(displayName?: (row
   const username = (row: T) => row.listenerNickname || displayName?.(row) || row.matchedNickname || (row.accountId || row.matchedAccountId ? "No nickname" : "No account link");
   const matched = (row: T) => !row.accountId && row.matchedAccountId ? row.matchedAccountId : null;
   return [
-    { key: "username", label: "Username", value: username, search: row => [row.accountId, matched(row), matched(row) && "matched by browser ID"].filter(Boolean).join(" "),
+    {
+      key: "username",
+      label: "Username",
+      value: username,
+      search: row => [row.accountId, matched(row), matched(row) && "matched by browser ID"].filter(Boolean).join(" "),
       render: row => <>{username(row)}{row.accountId && <small className="admin-id"><code>{row.accountId}</code></small>}
         {matched(row) && <small className="admin-id">Matched by browser ID · <code>{matched(row)}</code></small>}</> },
     { key: "browser", label: "Browser ID", value: row => row.browserId || row.linkedDeviceId || "Not recorded",
       search: row => row.browserId ? "" : row.linkedDeviceId ? "linked device" : "not recorded",
-      render: row => row.browserId ? <code className="admin-id">{row.browserId}</code> : row.linkedDeviceId ? <><code className="admin-id">{row.linkedDeviceId}</code><small>Linked account device</small></> : "Not recorded" },
+      render: row => row.browserId
+        ? <code className="admin-id">{row.browserId}</code>
+        : row.linkedDeviceId
+          ? <><code className="admin-id">{row.linkedDeviceId}</code><small>Linked account device</small></>
+          : "Not recorded"
+      },
   ];
 }

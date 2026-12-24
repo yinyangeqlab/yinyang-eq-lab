@@ -1,5 +1,5 @@
 /**
- * Owner activity panel: loaded history and the active-session count (Codex R4 review, low finding).
+ * Owner activity panel: loaded history and the active-session count.
  *
  * The count comes from the server's active-window summary, so it never depends on how much history is loaded.
  * Loaded history is kept contiguous from the newest event: a refresh fetches pages until they reach REREAD_MS
@@ -7,13 +7,13 @@
  * older part is dropped (and the panel says so) rather than shown with a gap. Older pages continue from the oldest
  * loaded event.
  *
- * Codex R5 review: rows below the refreshed range are not re-read, so an opt-out or erasure could leave them on
+ * Rows below the refreshed range are not re-read, so an opt-out or erasure could leave them on
  * screen indefinitely. Each loaded row remembers when the server last returned it (when the page holding it
  * arrived); rows not returned again within CONFIRM_MS are cleared from the bottom (keeping the history contiguous)
  * and can be loaded again from the server. Times compared with event times use the server's clock (the summary's
  * asOf plus elapsed time on this device).
  *
- * Codex R6 review: the lifetime holds whether or not requests succeed. The panel applies clearUnconfirmed on a
+ * The lifetime holds whether or not requests succeed. The panel applies clearUnconfirmed on a
  * one-second tick as well as after each response, and a refresh or older-page load that finishes after rows expired
  * merges with the history as it is then (`current`), never with the snapshot it started from, so it cannot bring
  * back a row the server has not returned again.
@@ -142,7 +142,7 @@ export async function refreshActivity(previous: ActivityHistory, fetchPage: Fetc
  * the history as it is now is returned with `accepted` false (rows and cursor unchanged apart from expiry), and
  * loading older again continues from it. Rows above the cursor can also have expired with no display tick since,
  * so the cursor still matches; expiry at `clock` then removes the page with them. `accepted` is true only when the
- * page is still in the returned history, and `cleared` says whether expiry removed rows (Codex R8 review).
+ * page is still in the returned history, and `cleared` says whether expiry removed rows.
  */
 export async function loadOlderPage(previous: ActivityHistory, fetchPage: FetchActivityPage, clock: () => number, current: () => ActivityHistory = () => previous): Promise<{ history: ActivityHistory; accepted: boolean; cleared: boolean }> {
   if (!previous.older) return { history: current(), accepted: false, cleared: false };

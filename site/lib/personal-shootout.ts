@@ -19,12 +19,35 @@ export type Candidate = { id: string; name: string; family: string };
 export type PersonalChoice = {
   eqFits?: FitProvenance[]; pair: [string, string]; result: "a" | "b" | "tie" | "skip";
   heardSeconds?: [number, number];
-  matchedPassageRequired?:boolean;matchedPassage?:boolean;recording: string; start: number; end: number; at: number; phase: "explore" | "confirm";
+  matchedPassageRequired?:boolean;
+    matchedPassage?:boolean;
+    recording: string;
+    start: number;
+    end: number;
+    at: number;
+    phase: "explore" | "confirm";
 };
 export type PersonalMusic = { mode: "pool" | "song" | "playlist" | "upload"; ids: string[] };
-export type PersonalCheckpoint = { at: number; choices: number; comparisons: number; explored: number; phase: "explore" | "confirm"; favorite: string | null; leaders: { id: string; name: string; wins: number; losses: number; ties: number; appearance?: PersonalAppearance }[] };
+export type PersonalCheckpoint = {
+  at: number;
+  choices: number;
+  comparisons: number;
+  explored: number;
+  phase: "explore" | "confirm";
+  favorite: string | null;
+  leaders: { id: string; name: string; wins: number; losses: number; ties: number; appearance?: PersonalAppearance }[]
+};
 export type PersonalRun = {
-  version: 1; schedulerVersion?: "personal-v2" | typeof PERSONAL_TOURNAMENT_SCHEDULER; adminTestOnly?:boolean; requireMatchedPassage?:boolean;context: string; label: string; candidates: Candidate[]; music?: PersonalMusic; playback?: PersonalPlayback; fitter?: FitterSettings;
+  version: 1;
+    schedulerVersion?: "personal-v2" | typeof PERSONAL_TOURNAMENT_SCHEDULER;
+    adminTestOnly?:boolean;
+    requireMatchedPassage?:boolean;
+    context: string;
+    label: string;
+    candidates: Candidate[];
+    music?: PersonalMusic;
+    playback?: PersonalPlayback;
+    fitter?: FitterSettings;
   measurement?: { id: string; name: string; device: string; rig: string };
   choices: PersonalChoice[]; excluded: string[]; restored: string[];
   pending: [string, string] | null; phase: "explore" | "confirm";
@@ -41,15 +64,43 @@ export function usesJointFit(run: PersonalRun) {
 }
 
 export function createPersonalRun(context: string, label: string, candidates: Candidate[], budget = 20, schedulerVersion: PersonalRun["schedulerVersion"] = "personal-v2"): PersonalRun {
-  if (candidates.length < 2 || candidates.length > MAX_PERSONAL_CANDIDATES) throw Error(`Choose 2–${MAX_PERSONAL_CANDIDATES} targets before starting. Your saved runs are unchanged.`);
-  return { version: 1, schedulerVersion, context, label, candidates, choices: [], excluded: [], restored: [], pending: null, phase: "explore", finalists: [], budget, checkpoint: budget, updatedAt: Date.now() };
+  if (candidates.length < 2 || candidates.length > MAX_PERSONAL_CANDIDATES) throw Error(
+    `Choose 2–${MAX_PERSONAL_CANDIDATES} targets before starting. Your saved runs are unchanged.`
+  );
+  return {
+    version: 1,
+    schedulerVersion,
+    context,
+    label,
+    candidates,
+    choices: [],
+    excluded: [],
+    restored: [],
+    pending: null,
+    phase: "explore",
+    finalists: [],
+    budget,
+    checkpoint: budget,
+    updatedAt: Date.now()
+  };
 }
 const pairKey = (pair: string[]) => [...pair].sort().join("|");
 function shouldBench(row: { heard: number; wins: number; losses: number; ties: number; lostTo: Set<string> }, minimumOpponents = 3) {
-  return row.heard >= 5 && row.losses - row.wins >= 4 && row.lostTo.size >= minimumOpponents && (row.wins + .5 * row.ties) / row.heard < .35;
+  return row.heard >= 5 && row.losses - row.wins >= 4 && row.lostTo.size >= minimumOpponents
+    && (row.wins + .5 * row.ties) / row.heard < .35;
 }
 export function personalStandings(run: PersonalRun) {
-  const rows = run.candidates.map(candidate => ({ ...candidate, heard: 0, wins: 0, losses: 0, ties: 0, opponents: new Set<string>(), lostTo: new Set<string>(), score: 0, benched: false }));
+  const rows = run.candidates.map(candidate => ({
+    ...candidate,
+    heard: 0,
+    wins: 0,
+    losses: 0,
+    ties: 0,
+    opponents: new Set<string>(),
+    lostTo: new Set<string>(),
+    score: 0,
+    benched: false
+  }));
   const index = new Map(rows.map((row, i) => [row.id, i]));
   const observations = run.choices.filter(c => c.result !== "skip");
   for (const c of observations) {
@@ -57,7 +108,12 @@ export function personalStandings(run: PersonalRun) {
     if (!a || !b) continue;
     a.heard++; b.heard++; a.opponents.add(b.id); b.opponents.add(a.id);
     if (c.result === "tie") { a.ties++; b.ties++; }
-    else { const winner = c.result === "a" ? a : b, loser = c.result === "a" ? b : a; winner.wins++; loser.losses++; loser.lostTo.add(winner.id); }
+    else {
+      const winner = c.result === "a" ? a : b, loser = c.result === "a" ? b : a;
+      winner.wins++;
+      loser.losses++;
+      loser.lostTo.add(winner.id);
+    }
   }
   // Ridge-regularized Bradley–Terry fit adjusts for opponent strength. A tie is
   // fractional evidence, not proof of equivalence. No confidence % is reported.
@@ -114,11 +170,21 @@ export function personalRotation(run: PersonalRun, rows = personalStandings(run)
   return rows.filter(row => !run.excluded.includes(row.id) && appearance.get(row.id)?.status !== "retired");
 }
 export function confirmationEvidence(run: PersonalRun, pair: string[]) {
-  return new Set(run.choices.filter(c => c.phase === "confirm" && c.result !== "skip" && (c.matchedPassage !== false || run.requireMatchedPassage !== true && c.matchedPassageRequired === false && c.heardSeconds?.every(seconds => seconds > 0)) && !!c.recording && pairKey(c.pair) === pairKey(pair)).map(c => c.recording));
+  return new Set(run.choices.filter(c => c.phase === "confirm" && c.result !== "skip"
+    && (c.matchedPassage !== false
+      || run.requireMatchedPassage !== true && c.matchedPassageRequired === false && c.heardSeconds?.every(seconds => seconds > 0))
+    && !!c.recording
+    && pairKey(c.pair) === pairKey(pair))
+    .map(c => c.recording));
 }
 export function personalFavorite(run: PersonalRun) {
   if (run.schedulerVersion && !confirmationComplete(run)) return null;
-  const shortlist = personalStandings(run).filter(row => row.heard > 0 && !run.excluded.includes(row.id) && (!run.schedulerVersion || run.finalists.includes(row.id))).slice(0,3);
+  const shortlist = personalStandings(run).filter(row => row.heard > 0 && !run.excluded.includes(row.id)
+    && (!run.schedulerVersion || run.finalists.includes(row.id)))
+    .slice(
+    0,
+    3
+  );
   if (shortlist.length < 2) return null;
   const leader = shortlist[0];
   // Do not turn a model's arbitrary tie-break or a preference cycle into a winner.
@@ -138,12 +204,20 @@ export function checkpointPersonalRun(run: PersonalRun): PersonalRun {
   const leaders = run.phase === "confirm" && run.schedulerVersion === PERSONAL_TOURNAMENT_SCHEDULER
     ? rows.filter(row => run.finalists.includes(row.id) && !run.excluded.includes(row.id))
     : personalRotation(run, rows);
-  const snapshot: PersonalCheckpoint = { at: Date.now(), choices: run.choices.length, comparisons: run.choices.filter(c => c.result !== "skip").length, explored: rows.filter(row => row.heard > 0).length, phase: run.phase, favorite: personalFavorite(run), leaders: leaders.filter(row => row.heard > 0).slice(0,3).map(({id,name,wins,losses,ties}) => {
+  const snapshot: PersonalCheckpoint = {
+    at: Date.now(),
+    choices: run.choices.length,
+    comparisons: run.choices.filter(c => c.result !== "skip").length,
+    explored: rows.filter(row => row.heard > 0).length,
+    phase: run.phase,
+    favorite: personalFavorite(run),
+    leaders: leaders.filter(row => row.heard > 0).slice(0,3).map(({id,name,wins,losses,ties}) => {
     const rotation = appearance.get(id);
     return { id, name, wins, losses, ties, ...(rotation && { appearance: rotation }) };
   }) };
   const history = run.history ?? [], last = history.at(-1);
-  if (last && last.choices === snapshot.choices && last.phase === snapshot.phase && JSON.stringify(last.leaders) === JSON.stringify(snapshot.leaders)) return run;
+  if (last && last.choices === snapshot.choices && last.phase === snapshot.phase
+    && JSON.stringify(last.leaders) === JSON.stringify(snapshot.leaders)) return run;
   if (history.length >= 1000) throw Error("Checkpoint history is full. Export this run before starting a new one.");
   return { ...run, history: [...history,snapshot] };
 }
@@ -260,7 +334,8 @@ function progressivePair(run: PersonalRun, rows: ReturnType<typeof personalStand
   if(rescue.length||random()<.25){
     const pool=rescue.length?rescue:available,least=Math.min(...pool.map(row=>row.heard));const a=pick(pool.filter(row=>row.heard===least));
     let others=available.filter(row=>row.id!==a.id);if(!others.length)others=rows.filter(row=>row.id!==a.id);
-    const counts=Math.min(...others.map(row=>meetings(a.id,row.id)));return orient(a.id,pick(others.filter(row=>meetings(a.id,row.id)===counts)).id);
+    const counts=Math.min(...others.map(row=>meetings(a.id,row.id)));
+      return orient(a.id,pick(others.filter(row=>meetings(a.id,row.id)===counts)).id);
   }
   return contenders();
 }
@@ -277,47 +352,105 @@ export function personalFinalistReadiness(run:PersonalRun) {
   const result=(ready:boolean,reason:string)=>({ready,reason,ids:shortlist.map(row=>row.id)});
   if(unseen)return result(false,`${unseen} targets in this pool are still unheard. Your ranking may change as you try more settings.`);
   const minimumOpponents=Math.min(2,rows.length-1);
-  if(shortlist.length<2||shortlist.some(row=>row.heard<3||row.opponents.size<minimumOpponents))return result(false,"Leading targets need at least three comparisons and more than one opponent before finalist checks.");
+  if(shortlist.length<2
+    ||shortlist.some(row=>row.heard<3||row.opponents.size<minimumOpponents))return result(
+      false,
+      "Leading targets need at least three comparisons and more than one opponent before finalist checks."
+    );
   const fourth=ranked[3];
-  if(fourth&&Math.abs(fourth.score-shortlist[2].score)<1e-8)return result(false,"More than three contenders remain tied. Continue listening rather than choosing finalists by name or ID.");
+  if(fourth&&Math.abs(fourth.score-shortlist[2].score)<1e-8)return result(
+    false,
+    "More than three contenders remain tied. Continue listening rather than choosing finalists by name or ID."
+  );
   return result(true,"Ready to compare the leading targets on different songs.");
 }
 
 function validPersonalAppearance(value: PersonalAppearance | undefined) {
-  return value === undefined || !!value && Number.isInteger(value.progress) && value.progress >= 0 && value.progress <= 100 && appearanceStatuses.includes(value.status);
+  return value === undefined
+    || !!value && Number.isInteger(value.progress) && value.progress >= 0 && value.progress <= 100
+      && appearanceStatuses.includes(value.status);
 }
 
 export function recordPersonalChoice(run: PersonalRun, choice: PersonalChoice): PersonalRun {
-  if (!run.pending || pairKey(run.pending) !== pairKey(choice.pair) || run.pending[0] !== choice.pair[0]) throw Error("This matchup has changed. Please listen again.");
+  if (!run.pending || pairKey(run.pending) !== pairKey(choice.pair)
+    || run.pending[0] !== choice.pair[0]) throw Error("This matchup has changed. Please listen again.");
   if (run.choices.length >= 500) throw Error("This run has reached 500 comparisons. Export it, then start a new run.");
   return { ...run, choices: [...run.choices, choice], pending: null, updatedAt: Date.now() };
 }
 export function parsePersonalRuns(raw: string | null): PersonalRun[] {
   if (!raw) return [];
   const runs: unknown = JSON.parse(raw);
-  if (!Array.isArray(runs) || runs.length > 2 * MAX_PERSONAL_SETUPS) throw Error("Personal progress could not be read. Export or clear the saved data before starting again.");
+  if (!Array.isArray(runs) || runs.length > 2 * MAX_PERSONAL_SETUPS) throw Error(
+    "Personal progress could not be read. Export or clear the saved data before starting again."
+  );
   for (const value of runs) {
     const r = value as PersonalRun;
-    if (!r || r.version !== 1 || typeof r.context !== "string" || typeof r.label !== "string" || !Number.isFinite(r.updatedAt) || !Array.isArray(r.candidates) || r.candidates.length < 2 || r.candidates.length > MAX_PERSONAL_CANDIDATES || !Array.isArray(r.choices) || r.choices.length > 500 || !Array.isArray(r.excluded) || !Array.isArray(r.restored) || !Array.isArray(r.finalists) || ![10,20,40].includes(r.budget) || !Number.isInteger(r.checkpoint) || r.checkpoint < 0 || !["explore", "confirm"].includes(r.phase)) throw Error("Invalid saved personal run.");
+    if (!r || r.version !== 1 || typeof r.context !== "string" || typeof r.label !== "string" || !Number.isFinite(r.updatedAt)
+      || !Array.isArray(r.candidates)
+      || r.candidates.length < 2
+      || r.candidates.length > MAX_PERSONAL_CANDIDATES
+      || !Array.isArray(r.choices)
+      || r.choices.length > 500
+      || !Array.isArray(r.excluded)
+      || !Array.isArray(r.restored)
+      || !Array.isArray(r.finalists)
+      || ![10,20,40].includes(r.budget)
+      || !Number.isInteger(r.checkpoint)
+      || r.checkpoint < 0
+      || !["explore", "confirm"].includes(r.phase)) throw Error("Invalid saved personal run.");
     if (r.measurement !== undefined && (!r.measurement ||
       [r.measurement.id, r.measurement.name, r.measurement.device, r.measurement.rig].some(value => typeof value !== "string"))) throw Error("Invalid saved headphone measurement.");
     if(r.adminTestOnly!==undefined&&typeof r.adminTestOnly!=="boolean")throw Error("Invalid saved test mode.");
     if(r.requireMatchedPassage!==undefined&&typeof r.requireMatchedPassage!=="boolean")throw Error("Invalid saved passage requirement.");
-    if (r.schedulerVersion !== undefined && r.schedulerVersion !== "personal-v2" && r.schedulerVersion !== PERSONAL_TOURNAMENT_SCHEDULER) throw Error("Unsupported saved scheduler version.");
+    if (r.schedulerVersion !== undefined && r.schedulerVersion !== "personal-v2"
+      && r.schedulerVersion !== PERSONAL_TOURNAMENT_SCHEDULER) throw Error("Unsupported saved scheduler version.");
     if (r.fitter && !usesJointFit(r) &&
-      (!["standard", "precise", "peqdb", "peqdb-smoothed"].includes(r.fitter.method) || ![5, 10, 15, 20, 30].includes(r.fitter.bands))) throw Error("Invalid saved fitter settings.");
-    if (r.playback && (!["max","-14","-16","-18","off"].includes(r.playback.loudnessTarget)||!["auto","uploaded","off"].includes(r.playback.channelMode))) throw Error("Invalid saved playback settings.");
-    if (r.music && (!["pool","song","playlist","upload"].includes(r.music.mode) || !Array.isArray(r.music.ids) || r.music.ids.length > 200 || r.music.ids.some(id => typeof id !== "string") || r.music.mode === "song" && r.music.ids.length !== 1)) throw Error("Invalid saved music choices.");
+      (!["standard", "precise", "peqdb", "peqdb-smoothed"].includes(r.fitter.method)
+        || ![5, 10, 15, 20, 30].includes(r.fitter.bands))) throw Error("Invalid saved fitter settings.");
+    if (r.playback
+      && (!["max","-14","-16","-18","off"].includes(r.playback.loudnessTarget)
+        ||!["auto","uploaded","off"].includes(r.playback.channelMode))) throw Error("Invalid saved playback settings.");
+    if (r.music
+      && (!["pool","song","playlist","upload"].includes(r.music.mode) || !Array.isArray(r.music.ids) || r.music.ids.length > 200
+        || r.music.ids.some(id => typeof id !== "string")
+        || r.music.mode === "song" && r.music.ids.length !== 1)) throw Error("Invalid saved music choices.");
     const ids = new Set(r.candidates.map(c => c?.id));
-    if (ids.size !== r.candidates.length || r.candidates.some(c => !c || typeof c.id !== "string" || typeof c.name !== "string" || typeof c.family !== "string")) throw Error("Invalid saved target list.");
+    if (ids.size !== r.candidates.length
+      || r.candidates.some(c => !c || typeof c.id !== "string" || typeof c.name !== "string"
+        || typeof c.family !== "string")) throw Error("Invalid saved target list.");
     if (r.paused !== undefined && typeof r.paused !== "boolean") throw Error("Invalid saved pause state.");
     if (r.history !== undefined) {
       if (!Array.isArray(r.history) || r.history.length > 1000) throw Error("Invalid checkpoint history.");
-      for (const h of r.history) if (!h || !Number.isFinite(h.at) || !Number.isInteger(h.choices) || h.choices < 0 || h.choices > r.choices.length || !Number.isInteger(h.comparisons) || h.comparisons < 0 || h.comparisons > h.choices || !Number.isInteger(h.explored) || h.explored < 0 || h.explored > ids.size || !["explore","confirm"].includes(h.phase) || h.favorite !== null && !ids.has(h.favorite) || !Array.isArray(h.leaders) || h.leaders.length > 3 || h.leaders.some(t => !t || !ids.has(t.id) || typeof t.name !== "string" || !validPersonalAppearance(t.appearance) || ![t.wins,t.losses,t.ties].every(n => Number.isInteger(n) && n >= 0))) throw Error("Invalid saved checkpoint.");
+      for (const h of r.history) if (!h || !Number.isFinite(h.at) || !Number.isInteger(h.choices) || h.choices < 0
+        || h.choices > r.choices.length
+        || !Number.isInteger(h.comparisons)
+        || h.comparisons < 0
+        || h.comparisons > h.choices
+        || !Number.isInteger(h.explored)
+        || h.explored < 0
+        || h.explored > ids.size
+        || !["explore","confirm"].includes(h.phase)
+        || h.favorite !== null && !ids.has(h.favorite)
+        || !Array.isArray(h.leaders)
+        || h.leaders.length > 3
+        || h.leaders.some(t => !t || !ids.has(t.id) || typeof t.name !== "string" || !validPersonalAppearance(t.appearance)
+          || ![t.wins,t.losses,t.ties].every(n => Number.isInteger(n) && n >= 0))) throw Error("Invalid saved checkpoint.");
     }
-    const validPair = (pair: unknown): pair is [string,string] => Array.isArray(pair) && pair.length === 2 && pair[0] !== pair[1] && pair.every(id => typeof id === "string" && ids.has(id));
-    if (r.pending !== null && !validPair(r.pending) || [...r.excluded,...r.restored,...r.finalists].some(id => !ids.has(id)) || r.finalists.length > 3) throw Error("Invalid saved pairing.");
-    for (const c of r.choices) if (!c || c.heardSeconds !== undefined && (!Array.isArray(c.heardSeconds) || c.heardSeconds.length !== 2 || c.heardSeconds.some(n => !Number.isFinite(n) || n < 0)) || c.matchedPassageRequired!==undefined&&typeof c.matchedPassageRequired!=="boolean" || c.matchedPassage!==undefined&&typeof c.matchedPassage!=="boolean" || !validPair(c.pair) || !["a","b","tie","skip"].includes(c.result) || !["explore","confirm"].includes(c.phase) || typeof c.recording !== "string" || ![c.start,c.end,c.at].every(Number.isFinite) || c.end < c.start) throw Error("Invalid saved personal choice.");
+    const validPair = (pair: unknown): pair is [string,string] => Array.isArray(pair) && pair.length === 2 && pair[0] !== pair[1]
+      && pair.every(id => typeof id === "string" && ids.has(id));
+    if (r.pending !== null && !validPair(r.pending) || [...r.excluded,...r.restored,...r.finalists].some(id => !ids.has(id))
+      || r.finalists.length > 3) throw Error("Invalid saved pairing.");
+    for (const c of r.choices) if (!c
+      || c.heardSeconds !== undefined
+        && (!Array.isArray(c.heardSeconds) || c.heardSeconds.length !== 2 || c.heardSeconds.some(n => !Number.isFinite(n) || n < 0))
+      || c.matchedPassageRequired!==undefined&&typeof c.matchedPassageRequired!=="boolean"
+      || c.matchedPassage!==undefined&&typeof c.matchedPassage!=="boolean"
+      || !validPair(c.pair)
+      || !["a","b","tie","skip"].includes(c.result)
+      || !["explore","confirm"].includes(c.phase)
+      || typeof c.recording !== "string"
+      || ![c.start,c.end,c.at].every(Number.isFinite)
+      || c.end < c.start) throw Error("Invalid saved personal choice.");
   }
   return runs as PersonalRun[];
 }
@@ -334,12 +467,23 @@ export type PersonalRunsExport =
  */
 export function exportPersonalRuns(read: () => string | null): PersonalRunsExport {
   let raw: string | null;
-  try { raw = read(); } catch { return { kind: "unreadable", message: "This browser would not let the page read its saved runs, so nothing was exported. Check that site data is allowed, then try again." }; }
+  try { raw = read(); } catch {
+    return {
+      kind: "unreadable",
+      message: "This browser would not let the page read its saved runs, so nothing was exported. Check that site data is allowed, then try again."
+    };
+  }
   try {
     const runs = parsePersonalRuns(raw);
     return { kind: "runs", text: JSON.stringify(runs, null, 2), runs };
   } catch (cause) {
-    const reason = cause instanceof SyntaxError ? "it is not valid JSON" : cause instanceof Error ? cause.message.replace(/\.$/, "").toLowerCase() : "it could not be read";
-    return { kind: "damaged", text: raw ?? "", message: `Saved runs could not be exported because ${reason}. You can download the saved text unchanged as recovery data.` };
+    const reason = cause instanceof SyntaxError
+      ? "it is not valid JSON"
+      : cause instanceof Error ? cause.message.replace(/\.$/, "").toLowerCase() : "it could not be read";
+    return {
+      kind: "damaged",
+      text: raw ?? "",
+      message: `Saved runs could not be exported because ${reason}. You can download the saved text unchanged as recovery data.`
+    };
   }
 }

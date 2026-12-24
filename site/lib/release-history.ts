@@ -311,7 +311,9 @@ const update179Changes = [
   "Organized the repository into 16 top-level entries and updated the restore tools for the new layout.",
 ] as const;
 
-const update180Changes = ["Compare EQs adds side-by-side EQ selectors with one shared waveform player, a shared headphone choice and optional blind switching. Match loudness defaults to −14 LUFS and the listening reminder resets for new sessions."] as const;
+const update180Changes = [
+  "Compare EQs adds side-by-side EQ selectors with one shared waveform player, a shared headphone choice and optional blind switching. Match loudness defaults to −14 LUFS and the listening reminder resets for new sessions."
+] as const;
 
 const update181Changes = [
   "Hear the same instrumental with two EQ settings on the animated homepage. Sound A and Sound B play immediately.",
@@ -319,9 +321,13 @@ const update181Changes = [
   "Open Glossary & Guides in the navigation to find the IEM Measurement Guide, Audio Fact Checks and EQ Fitter Benchmark. Guide text and jump links reflow on narrow screens.",
 ] as const;
 
-const update185Changes = ["The Discord trailer preview and video now share the same portrait dimensions. The public player supports byte-range seeking."] as const;
+const update185Changes = [
+  "The Discord trailer preview and video now share the same portrait dimensions. The public player supports byte-range seeking."
+] as const;
 
-const update184Changes = ["Watch and share the 58-second Companion trailer on the Android page, with native playback controls and English captions."] as const;
+const update184Changes = [
+  "Watch and share the 58-second Companion trailer on the Android page, with native playback controls and English captions."
+] as const;
 
 const update183Changes = [
   "Explore ten Companion screens in Blue, AMOLED black, Light, and YinYang green. Choose a theme or move between screens with the arrows, dots, or a swipe.",
@@ -333,34 +339,48 @@ const update182Changes = [
   "The IEM Measurement Guide identifies the KINGTOP headset splitter used on the bench and explains the electrical checks for compatible alternatives.",
 ] as const;
 
-const update186Changes = ["The homepage fits the entire landscape to the screen. Pause motion or opt into the flying carpets using the controls beneath the art."] as const;
+const update186Changes = [
+  "The homepage fits the entire landscape to the screen. Pause motion or opt into the flying carpets using the controls beneath the art."
+] as const;
 
-const update187Changes = ["The landscape fills the homepage width. The first listening section starts by the middle of the screen, including on short and ultrawide windows."] as const;
+const update187Changes = [
+  "The landscape fills the homepage width. The first listening section starts by the middle of the screen, including on short and ultrawide windows."
+] as const;
 
 const update188Changes = [
   "Search engines can discover the public headphone EQ guides and Android Companion pages through a site-wide sitemap.",
   "The homepage, listening modes, and glossary provide clearer titles and descriptions for search results.",
 ] as const;
 
-const update190Changes = ["Ultrawide displays show the whole yin-yang and more of the ocean. The headphone comparison still starts by mid-screen."] as const;
+const update190Changes = [
+  "Ultrawide displays show the whole yin-yang and more of the ocean. The headphone comparison still starts by mid-screen."
+] as const;
 
 const update191Changes = [
   "The IEM measurement guide explains the resonance near 8 kHz and how insertion depth moves it.",
   "Download Revision 02 of the technical guide for research citations and advice on measuring your own IEMs and comparing 711 clone couplers.",
 ] as const;
 
-const update192Changes = ["Choose Original landscape or Ultrawide panorama, with or without the yin-yang, in every wallpaper layout. Both scenes offer PNG, JPEG, MP4, WebM and offline HTML downloads."] as const;
+const update192Changes = [
+  "Choose Original landscape or Ultrawide panorama, with or without the yin-yang, in every wallpaper layout. Both scenes offer PNG, JPEG, MP4, WebM and offline HTML downloads."
+] as const;
 
-const update193Changes = ["The Android page previews the redesigned Companion in ten screens and four themes, with updated Companion and App Manager icons and distinct download buttons."] as const;
+const update193Changes = [
+  "The Android page previews the redesigned Companion in ten screens and four themes, with updated Companion and App Manager icons and distinct download buttons."
+] as const;
 
 const update195Changes = [
   "Aurora curtains fold independently behind the mountain peaks in the wallpaper gallery.",
   "Choose original or panoramic art, with or without the yin-yang. The flying-gear scenes animate headphones and IEMs on flying carpets across all five layouts.",
 ] as const;
 
-const update194Changes = ["The IEM guide and its PDFs identify the measured coupler and explain how its level-aligned AKG sweeps compare with the PEQdB Studio reference."] as const;
+const update194Changes = [
+  "The IEM guide and its PDFs identify the measured coupler and explain how its level-aligned AKG sweeps compare with the PEQdB Studio reference."
+] as const;
 
-const update197Changes = ["Approve read-only Android companion access to your saved EQs, headphone measurements and channel matches in Sync & Devices."] as const;
+const update197Changes = [
+  "Approve read-only Android companion access to your saved EQs, headphone measurements and channel matches in Sync & Devices."
+] as const;
 
 const update196Changes = [
   "Restore the GitHub release and tagged source links for update194 in Version history.",
@@ -379,15 +399,26 @@ const update200Changes = [
   "Approve a lasting companion link to save EQs, measurements and preset history to My Collection.",
 ] as const;
 
-const update201Changes = ["Explore the Android Companion screen by screen and see how the 5K Plus divides its filters between Main EQ and Channel Match."] as const;
+const update201Changes = [
+  "Explore the Android Companion screen by screen and see how the 5K Plus divides its filters between Main EQ and Channel Match."
+] as const;
 
-const update202Changes = ["Switch the entire Android screenshot tour between all five themes.", "Compare the original Qudelix 5K and 5K Plus, and share a Discord preview that shows both devices."] as const;
+const update202Changes = [
+  "Switch the entire Android screenshot tour between all five themes.",
+  "Compare the original Qudelix 5K and 5K Plus, and share a Discord preview that shows both devices."
+] as const;
 
-const update203Changes = ["See how to measure headphones using your usual Bluetooth codec in the Android Companion’s Auto EQ tour."] as const;
+const update203Changes = [
+  "See how to measure headphones using your usual Bluetooth codec in the Android Companion’s Auto EQ tour."
+] as const;
 
-const update204Changes = ["Watch the new Android Companion trailer for Qudelix 5K and 5K Plus. It shows offline Auto EQ, preset import and export, My Collection sync, and all five themes."] as const;
+const update204Changes = [
+  "Watch the new Android Companion trailer for Qudelix 5K and 5K Plus. It shows offline Auto EQ, preset import and export, My Collection sync, and all five themes."
+] as const;
 
-const update205Changes = ["The Android Companion trailer has a slower opening, a continuous minute of BTFO, and app demos timed to the beat."] as const;
+const update205Changes = [
+  "The Android Companion trailer has a slower opening, a continuous minute of BTFO, and app demos timed to the beat."
+] as const;
 
 const update206Changes = ["The Android download page shows Companion v0.16.2 and App Manager v1.6.2."] as const;
 
@@ -908,114 +939,678 @@ const update278Changes = [
 
 export const releaseHistory: readonly ReleaseNotes[] = [
   { update: 285, date: "2026-12-23", title: "Graph Viewer, song covers and labeled downloads", changes: candidateChanges },
-  { update: 284, date: "2026-12-23", title: "Drag to loop, more headroom and shorter EQ results", changes: update284Changes, github: { commit: "7a1919af9cb9f1d2397c69240f76ff6032456f37", releaseTag: "update284" } },
-  { update: 283, date: "2026-12-22", title: "New mountains, PEQdB fits and a rebuilt Guided Personal EQ", changes: update283Changes, github: { commit: "a26cc3d7776cd98825528c7f1f505f232e3f1fa9", releaseTag: "update283" } },
-  { update: 282, date: "2026-12-22", title: "Faster research rankings", changes: update282Changes, github: { commit: "9525eee40255706e3a74204c8a0428837c0eb9e8", releaseTag: "update282" } },
-  { update: 281, date: "2026-12-22", title: "Direct Studio measurements and music artwork", changes: update281Changes, github: { commit: "ed36fc44135d3201d0666a9f808e1ab8036d74f2", releaseTag: "update281" } },
-  { update: 280, date: "2026-12-20", title: "Blind voting and faster EQ comparisons", changes: update280Changes, github: { commit: "7e872f39d560379c4ccd0e98c474e511a3541e30", releaseTag: "update280" } },
-  { update: 279, date: "2026-12-20", title: "Compare EQs playback and 30-band tuning", changes: update279Changes, github: { commit: "13a6c29759e8d4460e685472f172b62dac6c52ae", releaseTag: "update279" } },
-  { update: 278, date: "2026-12-20", title: "Jukebox and a clearer Quick AutoEQ", changes: update278Changes, github: { commit: "fafc5e4a8b293b38fc8498dc7135bc47e217e648", releaseTag: "update278" } },
-  { update: 277, date: "2026-12-19", title: "Clearer EQ results and a new Guided tuning", changes: update277Changes, github: { commit: "c7a92cfe9c71b8fa63ec85c229cbf89844334d12", releaseTag: "update277" } },
-  { update: 276, date: "2026-12-17", title: "New link previews and legacy wallpapers", changes: update276Changes, github: { commit: "e8bb93f88ef629329c2b413e7691d54cacb42cb3", releaseTag: "update276" } },
-  { update: 275, date: "2026-12-17", title: "Update272 links and Qudelix release history", changes: update275Changes, github: { commit: "a3c3bef0c51bc36eaa78890ee832d6bce13f29d4", releaseTag: "update275" } },
-  { update: 274, date: "2026-12-16", title: "Compact tuning controls and channel matching", changes: update274Changes, github: { commit: "f719c75a7207fd4956d7d6088ac908d7c8a5d83c", releaseTag: "update274" } },
-  { update: 273, date: "2026-12-16", title: "Quick AutoEQ exports and more room for tuning", changes: update273Changes, github: { commit: "e250e0489fd19539e93eb4083c8fa0ee362a249a", releaseTag: "update273" } },
-  { update: 272, date: "2026-12-16", title: "Quick AutoEQ channel matching", changes: update272Changes, github: { commit: "c4cef5b89c2997f01a9109cb3fdf33e09c00c142", releaseTag: "update272" } },
-  { update: 271, date: "2026-12-16", title: "See and disconnect your linked phones", changes: update271Changes, github: { commit: "d4823b726bd3f4ba283e42015e2459ac20de64fc", releaseTag: "update271" } },
-  { update: 270, date: "2026-12-16", title: "Clearer EQ recommendations", changes: update270Changes, github: { commit: "fdbf36ec7c6b9b640ef0efef99d1254e44138719", releaseTag: "update270" } },
-  { update: 269, date: "2026-12-15", title: "A lighter homepage with water the music moves", changes: update269Changes, github: { commit: "bafc55bfdb8a265c6193a206de8a3b0bcae9d481", releaseTag: "update269" } },
-  { update: 268, date: "2026-12-15", title: "Clearer first load in the private activity panel", changes: update268Changes, github: { commit: "9e26726572d05b0a463f5e74d64f40e0589d5da5", releaseTag: "update268" } },
-  { update: 267, date: "2026-12-15", title: "New homepage artwork that follows the music", changes: update267Changes, github: { commit: "4023aef419dea6f6f40ffaf717954cc98a06c515", releaseTag: "update267" } },
-  { update: 266, date: "2026-12-15", title: "Quick AutoEQ, and tuning on one screen", changes: update266Changes, github: { commit: "4ac7cb559fd0a06e6c1db613796bea05def09234", releaseTag: "update266" } },
-  { update: 265, date: "2026-12-15", title: "Clearer message in the private activity panel", changes: update265Changes, github: { commit: "c7a4889c9cb4ee66c11715ad4c78950f8631a59b", releaseTag: "update265" } },
-  { update: 264, date: "2026-12-14", title: "Leaderboard places within compared groups", changes: update264Changes, github: { commit: "46d1090714a7c1ae832f5f400d8f6664210ed3e9", releaseTag: "update264" } },
-  { update: 263, date: "2026-12-14", title: "Account and Tune pages in the site's look", changes: update263Changes, github: { commit: "6e575455852da2d786b1acaffd878ee86790bb62", releaseTag: "update263" } },
-  { update: 262, date: "2026-12-13", title: "IEM Measurement Guide Revision 04", changes: update262Changes, github: { commit: "9d89911e3316c83c5b3ed56bbcacc3a2f9cb1da6", releaseTag: "update262" } },
-  { update: 261, date: "2026-12-13", title: "A homepage that explains what you can do here", changes: update261Changes, github: { commit: "bf6d9e92589f71613e01ddef9b0a89a0199a2c54", releaseTag: "update261" } },
-  { update: 260, date: "2026-12-11", title: "Guided tuning: Resume, research sharing and blind counts", changes: update260Changes, github: { commit: "d2a7a57afa26a2eab49ccf5f52d21d5096bf5210", releaseTag: "update260" } },
-  { update: 259, date: "2026-12-11", title: "Tidier headphone search results", changes: update259Changes, github: { commit: "3147e124c29e9b83183ed2c23c7c076625ba275d", releaseTag: "update259" } },
-  { update: 258, date: "2026-12-11", title: "Updated Android app screenshots", changes: update258Changes, github: { commit: "3d7b7cd171f649bea76d1b089d66eb97e46e1bbc", releaseTag: "update258" } },
-  { update: 257, date: "2026-12-11", title: "A homepage built around the three listening tests", changes: update257Changes, github: { commit: "db3a3627275a8830c0a82f75ccfb71a59932f40f", releaseTag: "update257" } },
-  { update: 256, date: "2026-12-10", title: "Clearer sharing, one export file and steadier Listen loading", changes: update256Changes, github: { commit: "de07fd1a5b3cb36180c5d0a5310f5390d24b393a", releaseTag: "update256" } },
-  { update: 255, date: "2026-12-10", title: "Simpler leaderboards and headphone names with comparisons", changes: update255Changes, github: { commit: "e725a32cf697755c8dada2b8ff3540130b6ec975", releaseTag: "update255" } },
-  { update: 254, date: "2026-12-09", title: "Guide links, one Sync link and a bigger glossary", changes: update254Changes, github: { commit: "ef2613f49ca66c92e665a5f4cbb191fdeee13cdf", releaseTag: "update254" } },
-  { update: 253, date: "2026-12-09", title: "One Play button on Compare EQs and Community", changes: update253Changes, github: { commit: "ed470d4d8d51c603656cd2177328c0053fc5d94d", releaseTag: "update253" } },
-  { update: 252, date: "2026-12-09", title: "Waveform zoom in Personal tests and one Play button", changes: update252Changes, github: { commit: "9beb737dcc4164ca16cd490c159fbf0da8bdbeef", releaseTag: "update252" } },
-  { update: 251, date: "2026-12-09", title: "Song votes on the player and guided tuning in the menu", changes: update251Changes, github: { commit: "3bbf6c118c63d11eb29fb3a3f55ba4695867ca97", releaseTag: "update251" } },
-  { update: 250, date: "2026-12-09", title: "One Listen page and a short data agreement", changes: update250Changes, github: { commit: "91dee803a1a97fd0fa9158a8b4ab0852c7806959", releaseTag: "update250" } },
-  { update: 249, date: "2026-12-07", title: "Quieter Sync check for signed-out visitors", changes: update249Changes, github: { commit: "aea374583cfd4ee8218cc0d3cd779e781af9a853", releaseTag: "update249" } },
-  { update: 248, date: "2026-12-04", title: "Shootout Play starts on the first press", changes: update248Changes, github: { commit: "2e620b0e40b4d94a9859e6c8e8acf4c8be3f7cdc", releaseTag: "update248" } },
-  { update: 247, date: "2026-12-03", title: "Homepage player stays in view and engine source downloads", changes: update247Changes, github: { commit: "ec12654038df6b0c1a306c5f85e7712634e0a0b5", releaseTag: "update247" } },
-  { update: 246, date: "2026-12-03", title: "Browser records only for real visits", changes: update246Changes, github: { commit: "ad0e7772c1d9a64f29958abf6eb251e3fe2217c8", releaseTag: "update246" } },
-  { update: 245, date: "2026-12-03", title: "Homepage tool guide, grouped menus and themes", changes: update245Changes, github: { commit: "38df6ddbf1a056e4bd65cfb1c0b34b3d682e6d00", releaseTag: "update245" } },
-  { update: 244, date: "2026-12-02", title: "Level-aligned Auto EQ fit scores", changes: update244Changes, github: { commit: "ccc2b110554bf39c304fc331cf9d6e866b24350e", releaseTag: "update244" } },
-  { update: 243, date: "2026-11-30", title: "Sidebar, top bar option and homepage aurora", changes: update243Changes, github: { commit: "14679f22552e1a1ec933238aa04ab26376e70f02", releaseTag: "update243" } },
-  { update: 242, date: "2026-11-29", title: "Homepage and navigation", changes: update242Changes, github: { commit: "0741911d46f495be98537f7cafec74b5a944a8ce", releaseTag: "update242" } },
-  { update: 241, date: "2026-11-29", title: "Personal EQ Tuning layout", changes: update241Changes, archivedSourceCommit: "ebf6029b4e2bf723bd41884ada47a847b3f1968c" },
-  { update: 240, date: "2026-11-29", title: "Faster All-Band Fit", changes: update240Changes, github: { commit: "902e514be71f8fe6a31bc5865ce271a809693076", releaseTag: "update240" } },
-  { update: 239, date: "2026-11-28", title: "EQ export gain and Tuning controls", changes: update239Changes, github: { commit: "1e8cae219b298bcf15723f996da694793f0d746d", releaseTag: "update239" } },
+  {
+    update: 284,
+    date: "2026-12-23",
+    title: "Drag to loop, more headroom and shorter EQ results",
+    changes: update284Changes,
+    github: { commit: "7a1919af9cb9f1d2397c69240f76ff6032456f37", releaseTag: "update284" }
+  },
+  {
+    update: 283,
+    date: "2026-12-22",
+    title: "New mountains, PEQdB fits and a rebuilt Guided Personal EQ",
+    changes: update283Changes,
+    github: { commit: "a26cc3d7776cd98825528c7f1f505f232e3f1fa9", releaseTag: "update283" }
+  },
+  {
+    update: 282,
+    date: "2026-12-22",
+    title: "Faster research rankings",
+    changes: update282Changes,
+    github: { commit: "9525eee40255706e3a74204c8a0428837c0eb9e8", releaseTag: "update282" }
+  },
+  {
+    update: 281,
+    date: "2026-12-22",
+    title: "Direct Studio measurements and music artwork",
+    changes: update281Changes,
+    github: { commit: "ed36fc44135d3201d0666a9f808e1ab8036d74f2", releaseTag: "update281" }
+  },
+  {
+    update: 280,
+    date: "2026-12-20",
+    title: "Blind voting and faster EQ comparisons",
+    changes: update280Changes,
+    github: { commit: "7e872f39d560379c4ccd0e98c474e511a3541e30", releaseTag: "update280" }
+  },
+  {
+    update: 279,
+    date: "2026-12-20",
+    title: "Compare EQs playback and 30-band tuning",
+    changes: update279Changes,
+    github: { commit: "13a6c29759e8d4460e685472f172b62dac6c52ae", releaseTag: "update279" }
+  },
+  {
+    update: 278,
+    date: "2026-12-20",
+    title: "Jukebox and a clearer Quick AutoEQ",
+    changes: update278Changes,
+    github: { commit: "fafc5e4a8b293b38fc8498dc7135bc47e217e648", releaseTag: "update278" }
+  },
+  {
+    update: 277,
+    date: "2026-12-19",
+    title: "Clearer EQ results and a new Guided tuning",
+    changes: update277Changes,
+    github: { commit: "c7a92cfe9c71b8fa63ec85c229cbf89844334d12", releaseTag: "update277" }
+  },
+  {
+    update: 276,
+    date: "2026-12-17",
+    title: "New link previews and legacy wallpapers",
+    changes: update276Changes,
+    github: { commit: "e8bb93f88ef629329c2b413e7691d54cacb42cb3", releaseTag: "update276" }
+  },
+  {
+    update: 275,
+    date: "2026-12-17",
+    title: "Update272 links and Qudelix release history",
+    changes: update275Changes,
+    github: { commit: "a3c3bef0c51bc36eaa78890ee832d6bce13f29d4", releaseTag: "update275" }
+  },
+  {
+    update: 274,
+    date: "2026-12-16",
+    title: "Compact tuning controls and channel matching",
+    changes: update274Changes,
+    github: { commit: "f719c75a7207fd4956d7d6088ac908d7c8a5d83c", releaseTag: "update274" }
+  },
+  {
+    update: 273,
+    date: "2026-12-16",
+    title: "Quick AutoEQ exports and more room for tuning",
+    changes: update273Changes,
+    github: { commit: "e250e0489fd19539e93eb4083c8fa0ee362a249a", releaseTag: "update273" }
+  },
+  {
+    update: 272,
+    date: "2026-12-16",
+    title: "Quick AutoEQ channel matching",
+    changes: update272Changes,
+    github: { commit: "c4cef5b89c2997f01a9109cb3fdf33e09c00c142", releaseTag: "update272" }
+  },
+  {
+    update: 271,
+    date: "2026-12-16",
+    title: "See and disconnect your linked phones",
+    changes: update271Changes,
+    github: { commit: "d4823b726bd3f4ba283e42015e2459ac20de64fc", releaseTag: "update271" }
+  },
+  {
+    update: 270,
+    date: "2026-12-16",
+    title: "Clearer EQ recommendations",
+    changes: update270Changes,
+    github: { commit: "fdbf36ec7c6b9b640ef0efef99d1254e44138719", releaseTag: "update270" }
+  },
+  {
+    update: 269,
+    date: "2026-12-15",
+    title: "A lighter homepage with water the music moves",
+    changes: update269Changes,
+    github: { commit: "bafc55bfdb8a265c6193a206de8a3b0bcae9d481", releaseTag: "update269" }
+  },
+  {
+    update: 268,
+    date: "2026-12-15",
+    title: "Clearer first load in the private activity panel",
+    changes: update268Changes,
+    github: { commit: "9e26726572d05b0a463f5e74d64f40e0589d5da5", releaseTag: "update268" }
+  },
+  {
+    update: 267,
+    date: "2026-12-15",
+    title: "New homepage artwork that follows the music",
+    changes: update267Changes,
+    github: { commit: "4023aef419dea6f6f40ffaf717954cc98a06c515", releaseTag: "update267" }
+  },
+  {
+    update: 266,
+    date: "2026-12-15",
+    title: "Quick AutoEQ, and tuning on one screen",
+    changes: update266Changes,
+    github: { commit: "4ac7cb559fd0a06e6c1db613796bea05def09234", releaseTag: "update266" }
+  },
+  {
+    update: 265,
+    date: "2026-12-15",
+    title: "Clearer message in the private activity panel",
+    changes: update265Changes,
+    github: { commit: "c7a4889c9cb4ee66c11715ad4c78950f8631a59b", releaseTag: "update265" }
+  },
+  {
+    update: 264,
+    date: "2026-12-14",
+    title: "Leaderboard places within compared groups",
+    changes: update264Changes,
+    github: { commit: "46d1090714a7c1ae832f5f400d8f6664210ed3e9", releaseTag: "update264" }
+  },
+  {
+    update: 263,
+    date: "2026-12-14",
+    title: "Account and Tune pages in the site's look",
+    changes: update263Changes,
+    github: { commit: "6e575455852da2d786b1acaffd878ee86790bb62", releaseTag: "update263" }
+  },
+  {
+    update: 262,
+    date: "2026-12-13",
+    title: "IEM Measurement Guide Revision 04",
+    changes: update262Changes,
+    github: { commit: "9d89911e3316c83c5b3ed56bbcacc3a2f9cb1da6", releaseTag: "update262" }
+  },
+  {
+    update: 261,
+    date: "2026-12-13",
+    title: "A homepage that explains what you can do here",
+    changes: update261Changes,
+    github: { commit: "bf6d9e92589f71613e01ddef9b0a89a0199a2c54", releaseTag: "update261" }
+  },
+  {
+    update: 260,
+    date: "2026-12-11",
+    title: "Guided tuning: Resume, research sharing and blind counts",
+    changes: update260Changes,
+    github: { commit: "d2a7a57afa26a2eab49ccf5f52d21d5096bf5210", releaseTag: "update260" }
+  },
+  {
+    update: 259,
+    date: "2026-12-11",
+    title: "Tidier headphone search results",
+    changes: update259Changes,
+    github: { commit: "3147e124c29e9b83183ed2c23c7c076625ba275d", releaseTag: "update259" }
+  },
+  {
+    update: 258,
+    date: "2026-12-11",
+    title: "Updated Android app screenshots",
+    changes: update258Changes,
+    github: { commit: "3d7b7cd171f649bea76d1b089d66eb97e46e1bbc", releaseTag: "update258" }
+  },
+  {
+    update: 257,
+    date: "2026-12-11",
+    title: "A homepage built around the three listening tests",
+    changes: update257Changes,
+    github: { commit: "db3a3627275a8830c0a82f75ccfb71a59932f40f", releaseTag: "update257" }
+  },
+  {
+    update: 256,
+    date: "2026-12-10",
+    title: "Clearer sharing, one export file and steadier Listen loading",
+    changes: update256Changes,
+    github: { commit: "de07fd1a5b3cb36180c5d0a5310f5390d24b393a", releaseTag: "update256" }
+  },
+  {
+    update: 255,
+    date: "2026-12-10",
+    title: "Simpler leaderboards and headphone names with comparisons",
+    changes: update255Changes,
+    github: { commit: "e725a32cf697755c8dada2b8ff3540130b6ec975", releaseTag: "update255" }
+  },
+  {
+    update: 254,
+    date: "2026-12-09",
+    title: "Guide links, one Sync link and a bigger glossary",
+    changes: update254Changes,
+    github: { commit: "ef2613f49ca66c92e665a5f4cbb191fdeee13cdf", releaseTag: "update254" }
+  },
+  {
+    update: 253,
+    date: "2026-12-09",
+    title: "One Play button on Compare EQs and Community",
+    changes: update253Changes,
+    github: { commit: "ed470d4d8d51c603656cd2177328c0053fc5d94d", releaseTag: "update253" }
+  },
+  {
+    update: 252,
+    date: "2026-12-09",
+    title: "Waveform zoom in Personal tests and one Play button",
+    changes: update252Changes,
+    github: { commit: "9beb737dcc4164ca16cd490c159fbf0da8bdbeef", releaseTag: "update252" }
+  },
+  {
+    update: 251,
+    date: "2026-12-09",
+    title: "Song votes on the player and guided tuning in the menu",
+    changes: update251Changes,
+    github: { commit: "3bbf6c118c63d11eb29fb3a3f55ba4695867ca97", releaseTag: "update251" }
+  },
+  {
+    update: 250,
+    date: "2026-12-09",
+    title: "One Listen page and a short data agreement",
+    changes: update250Changes,
+    github: { commit: "91dee803a1a97fd0fa9158a8b4ab0852c7806959", releaseTag: "update250" }
+  },
+  {
+    update: 249,
+    date: "2026-12-07",
+    title: "Quieter Sync check for signed-out visitors",
+    changes: update249Changes,
+    github: { commit: "aea374583cfd4ee8218cc0d3cd779e781af9a853", releaseTag: "update249" }
+  },
+  {
+    update: 248,
+    date: "2026-12-04",
+    title: "Shootout Play starts on the first press",
+    changes: update248Changes,
+    github: { commit: "2e620b0e40b4d94a9859e6c8e8acf4c8be3f7cdc", releaseTag: "update248" }
+  },
+  {
+    update: 247,
+    date: "2026-12-03",
+    title: "Homepage player stays in view and engine source downloads",
+    changes: update247Changes,
+    github: { commit: "ec12654038df6b0c1a306c5f85e7712634e0a0b5", releaseTag: "update247" }
+  },
+  {
+    update: 246,
+    date: "2026-12-03",
+    title: "Browser records only for real visits",
+    changes: update246Changes,
+    github: { commit: "ad0e7772c1d9a64f29958abf6eb251e3fe2217c8", releaseTag: "update246" }
+  },
+  {
+    update: 245,
+    date: "2026-12-03",
+    title: "Homepage tool guide, grouped menus and themes",
+    changes: update245Changes,
+    github: { commit: "38df6ddbf1a056e4bd65cfb1c0b34b3d682e6d00", releaseTag: "update245" }
+  },
+  {
+    update: 244,
+    date: "2026-12-02",
+    title: "Level-aligned Auto EQ fit scores",
+    changes: update244Changes,
+    github: { commit: "ccc2b110554bf39c304fc331cf9d6e866b24350e", releaseTag: "update244" }
+  },
+  {
+    update: 243,
+    date: "2026-11-30",
+    title: "Sidebar, top bar option and homepage aurora",
+    changes: update243Changes,
+    github: { commit: "14679f22552e1a1ec933238aa04ab26376e70f02", releaseTag: "update243" }
+  },
+  {
+    update: 242,
+    date: "2026-11-29",
+    title: "Homepage and navigation",
+    changes: update242Changes,
+    github: { commit: "0741911d46f495be98537f7cafec74b5a944a8ce", releaseTag: "update242" }
+  },
+  {
+    update: 241,
+    date: "2026-11-29",
+    title: "Personal EQ Tuning layout",
+    changes: update241Changes,
+    archivedSourceCommit: "ebf6029b4e2bf723bd41884ada47a847b3f1968c"
+  },
+  {
+    update: 240,
+    date: "2026-11-29",
+    title: "Faster All-Band Fit",
+    changes: update240Changes,
+    github: { commit: "902e514be71f8fe6a31bc5865ce271a809693076", releaseTag: "update240" }
+  },
+  {
+    update: 239,
+    date: "2026-11-28",
+    title: "EQ export gain and Tuning controls",
+    changes: update239Changes,
+    github: { commit: "1e8cae219b298bcf15723f996da694793f0d746d", releaseTag: "update239" }
+  },
   { update: 238, date: "2026-11-28", title: "Update235 links on the Version page", changes: update238Changes },
-  { update: 237, date: "2026-11-28", title: "Clearer Sync and device controls", changes: update237Changes, archivedSourceCommit: "1d2cca510516ab236466e6da9ddecb65d7aa15d0" },
-  { update: 236, date: "2026-11-28", title: "Headphone benchmark and Tuning fit scores", changes: update236Changes, github: { commit: "f938081782d519e9fd079e4ab4aaa34dbdacaef8", releaseTag: "update236" } },
-  { update: 235, date: "2026-11-27", title: "Android report privacy and shared EQ fitters", changes: update235Changes, github: { commit: "4ee0bbab9313eb62da66296524173cb57649e7ea", releaseTag: "update235" } },
-  { update: 234, date: "2026-11-27", title: "Faster privacy session cleanup", changes: update234Changes, github: { commit: "f7134a83b7b691c0f6fba0f5af0f62a53fd18291", releaseTag: "update234" } },
-  { update: 233, date: "2026-11-27", title: "EQ fit guide and Android in-range scores", changes: update233Changes, github: { commit: "aef236702b24b9c60e57c6cb1a6539c42acf41b4", releaseTag: "update233" } },
-  { update: 232, date: "2026-11-27", title: "All-Band Fit at every benchmark limit", changes: update232Changes, github: { commit: "557cb626914178e97050ada3f0512e5a43e2e5c7", releaseTag: "update232" } },
-  { update: 231, date: "2026-11-27", title: "EQ exports by platform and a clearer Tuning layout", changes: update231Changes, github: { commit: "71fc2e4733bea9b451ff972e6ba344b538edc380", releaseTag: "update231" } },
-  { update: 230, date: "2026-11-27", title: "Joint Fit 20 by default", changes: update230Changes, github: { commit: "7d0ddca480b1577769d99fd6cdffa678f520dadc", releaseTag: "update230" } },
-  { update: 229, date: "2026-11-27", title: "Joint Fit 20 and the RootlessJamesDSP benchmark reference", changes: update229Changes, github: { commit: "f449ea8299cf7938c51c5232a0c6839c868c3363", releaseTag: "update229" } },
-  { update: 228, date: "2026-11-26", title: "IEM Measurement Guide Revision 03", changes: update228Changes, github: { commit: "42dcdb6327e4cc8885d205f14d4fcc8b801c9f02", releaseTag: "update228" } },
+  {
+    update: 237,
+    date: "2026-11-28",
+    title: "Clearer Sync and device controls",
+    changes: update237Changes,
+    archivedSourceCommit: "1d2cca510516ab236466e6da9ddecb65d7aa15d0"
+  },
+  {
+    update: 236,
+    date: "2026-11-28",
+    title: "Headphone benchmark and Tuning fit scores",
+    changes: update236Changes,
+    github: { commit: "f938081782d519e9fd079e4ab4aaa34dbdacaef8", releaseTag: "update236" }
+  },
+  {
+    update: 235,
+    date: "2026-11-27",
+    title: "Android report privacy and shared EQ fitters",
+    changes: update235Changes,
+    github: { commit: "4ee0bbab9313eb62da66296524173cb57649e7ea", releaseTag: "update235" }
+  },
+  {
+    update: 234,
+    date: "2026-11-27",
+    title: "Faster privacy session cleanup",
+    changes: update234Changes,
+    github: { commit: "f7134a83b7b691c0f6fba0f5af0f62a53fd18291", releaseTag: "update234" }
+  },
+  {
+    update: 233,
+    date: "2026-11-27",
+    title: "EQ fit guide and Android in-range scores",
+    changes: update233Changes,
+    github: { commit: "aef236702b24b9c60e57c6cb1a6539c42acf41b4", releaseTag: "update233" }
+  },
+  {
+    update: 232,
+    date: "2026-11-27",
+    title: "All-Band Fit at every benchmark limit",
+    changes: update232Changes,
+    github: { commit: "557cb626914178e97050ada3f0512e5a43e2e5c7", releaseTag: "update232" }
+  },
+  {
+    update: 231,
+    date: "2026-11-27",
+    title: "EQ exports by platform and a clearer Tuning layout",
+    changes: update231Changes,
+    github: { commit: "71fc2e4733bea9b451ff972e6ba344b538edc380", releaseTag: "update231" }
+  },
+  {
+    update: 230,
+    date: "2026-11-27",
+    title: "Joint Fit 20 by default",
+    changes: update230Changes,
+    github: { commit: "7d0ddca480b1577769d99fd6cdffa678f520dadc", releaseTag: "update230" }
+  },
+  {
+    update: 229,
+    date: "2026-11-27",
+    title: "Joint Fit 20 and the RootlessJamesDSP benchmark reference",
+    changes: update229Changes,
+    github: { commit: "f449ea8299cf7938c51c5232a0c6839c868c3363", releaseTag: "update229" }
+  },
+  {
+    update: 228,
+    date: "2026-11-26",
+    title: "IEM Measurement Guide Revision 03",
+    changes: update228Changes,
+    github: { commit: "42dcdb6327e4cc8885d205f14d4fcc8b801c9f02", releaseTag: "update228" }
+  },
   { update: 227, date: "2026-11-26", title: "AutoEq target names in Research Admin", changes: update227Changes },
-  { update: 226, date: "2026-11-26", title: "Device limits and recommended EQ fits", changes: update226Changes, github: { commit: "be62f31d3e4b7802b26750b160e82b39bd259665", releaseTag: "update226" } },
-  { update: 225, date: "2026-11-26", title: "Nickname first in consent and cleaner shootout waves", changes: update225Changes, github: { commit: "2d75b331bbcaa4857ccdf4edb0ba7ec713273e40", releaseTag: "update225" } },
-  { update: 224, date: "2026-11-26", title: "Ultrawide homepage aurora", changes: update224Changes, github: { commit: "b449874bea2c78db4ef963dcb87762f6916fe340", releaseTag: "update224" } },
-  { update: 223, date: "2026-11-26", title: "Threaded shootout padlock chains", changes: update223Changes, github: { commit: "64b5d297d2ddd8dcee303c39fe27d958d7967cf9", releaseTag: "update223" } },
-  { update: 222, date: "2026-11-26", title: "Clearer shootout voting and listening controls", changes: update222Changes, github: { commit: "27beeb4c05450ee29e42c0eef1ea9e45fb51b4bb", releaseTag: "update222" } },
-  { update: 221, date: "2026-11-25", title: "Android app versions and EQ fitter rankings", changes: update221Changes, github: { commit: "f23766f25fb868422f14a44caf7be16c63bfa3e5", releaseTag: "update221" } },
+  {
+    update: 226,
+    date: "2026-11-26",
+    title: "Device limits and recommended EQ fits",
+    changes: update226Changes,
+    github: { commit: "be62f31d3e4b7802b26750b160e82b39bd259665", releaseTag: "update226" }
+  },
+  {
+    update: 225,
+    date: "2026-11-26",
+    title: "Nickname first in consent and cleaner shootout waves",
+    changes: update225Changes,
+    github: { commit: "2d75b331bbcaa4857ccdf4edb0ba7ec713273e40", releaseTag: "update225" }
+  },
+  {
+    update: 224,
+    date: "2026-11-26",
+    title: "Ultrawide homepage aurora",
+    changes: update224Changes,
+    github: { commit: "b449874bea2c78db4ef963dcb87762f6916fe340", releaseTag: "update224" }
+  },
+  {
+    update: 223,
+    date: "2026-11-26",
+    title: "Threaded shootout padlock chains",
+    changes: update223Changes,
+    github: { commit: "64b5d297d2ddd8dcee303c39fe27d958d7967cf9", releaseTag: "update223" }
+  },
+  {
+    update: 222,
+    date: "2026-11-26",
+    title: "Clearer shootout voting and listening controls",
+    changes: update222Changes,
+    github: { commit: "27beeb4c05450ee29e42c0eef1ea9e45fb51b4bb", releaseTag: "update222" }
+  },
+  {
+    update: 221,
+    date: "2026-11-25",
+    title: "Android app versions and EQ fitter rankings",
+    changes: update221Changes,
+    github: { commit: "f23766f25fb868422f14a44caf7be16c63bfa3e5", releaseTag: "update221" }
+  },
   { update: 220, date: "2026-11-25", title: "All target rankings", changes: update220Changes },
   { update: 219, date: "2026-11-25", title: "Listening and EQ methodology", changes: update219Changes },
   { update: 218, date: "2026-11-23", title: "Android app icons", changes: update218Changes, publicationTag: "update218" },
-  { update: 217, date: "2026-11-23", title: "Exact update-number search", changes: update217Changes, github: { commit: "8dd52f8d2c7515ed5128a8b2e8c038ec428f6580", releaseTag: "update217", linkTaggedSource: true } },
-  { update: 216, date: "2026-11-23", title: "Release history back to update1", changes: update216Changes, github: { commit: "a713724769b33151c25b6f28b0e9c690a849e0d2", releaseTag: "update216", linkTaggedSource: true } },
-  { update: 215, date: "2026-11-22", title: "Sync ID and account recovery", changes: update215Changes, github: { commit: update215PublicationRevision, releaseTag: "update215", linkTaggedSource: true } },
-  { update: 214, date: "2026-11-22", title: "Four consent actions in view", changes: update214Changes, github: { commit: "fea57f03dfd076ced6863b30508b9aa1e6a9560e", releaseTag: "update214", linkTaggedSource: true } },
-  { update: 213, date: "2026-11-22", title: "Phone EQ and the Android apps page", changes: update213Changes, github: { commit: "3733d6428b50731d58dba45f94f52c296952c64c", releaseTag: "update213", linkTaggedSource: true } },
-  { update: 212, date: "2026-11-22", title: "Android Auto EQ and Personal rank sync", changes: update212Changes, github: { commit: "d5082a94b379de52fa861b06d80d29bd67a4e35f", releaseTag: "update212", linkTaggedSource: true } },
-  { update: 211, date: "2026-11-21", title: "Website accessibility and navigation fixes", changes: update211Changes, github: { commit: "b78e6f9fa501b4ab515bf235e632c6a87cea76f6", releaseTag: "update211", linkTaggedSource: true } },
-  { update: 210, date: "2026-11-21", title: "Homepage aurora, guide icons and trailer sharing", changes: update210Changes, github: { commit: "4c907fd33ff8994565408526ae84754a33bdcda6", releaseTag: "update210", linkTaggedSource: true } },
-  { update: 209, date: "2026-11-21", title: "Wallpaper, listening controls and My Collection", changes: update209Changes, github: { commit: "b5c0d90f9d25906299ed2cd309f1b147b4b44803", releaseTag: "update209", linkTaggedSource: true } },
-  { update: 208, date: "2026-11-21", title: "Android trailer sharing and app branding", changes: update208Changes, github: { commit: "33b0c8006874bdeea2bda141c401f67709f0b044", releaseTag: "update208", linkTaggedSource: true } },
-  { update: 207, date: "2026-11-21", title: "Sidebar alignment and guide icons", changes: update207Changes, github: { commit: "cd3fd76bbac2781e0a3c746607fe80b19bec080e", releaseTag: "update207", linkTaggedSource: true } },
+  {
+    update: 217,
+    date: "2026-11-23",
+    title: "Exact update-number search",
+    changes: update217Changes,
+    github: { commit: "8dd52f8d2c7515ed5128a8b2e8c038ec428f6580", releaseTag: "update217", linkTaggedSource: true }
+  },
+  {
+    update: 216,
+    date: "2026-11-23",
+    title: "Release history back to update1",
+    changes: update216Changes,
+    github: { commit: "a713724769b33151c25b6f28b0e9c690a849e0d2", releaseTag: "update216", linkTaggedSource: true }
+  },
+  {
+    update: 215,
+    date: "2026-11-22",
+    title: "Sync ID and account recovery",
+    changes: update215Changes,
+    github: { commit: update215PublicationRevision, releaseTag: "update215", linkTaggedSource: true }
+  },
+  {
+    update: 214,
+    date: "2026-11-22",
+    title: "Four consent actions in view",
+    changes: update214Changes,
+    github: { commit: "fea57f03dfd076ced6863b30508b9aa1e6a9560e", releaseTag: "update214", linkTaggedSource: true }
+  },
+  {
+    update: 213,
+    date: "2026-11-22",
+    title: "Phone EQ and the Android apps page",
+    changes: update213Changes,
+    github: { commit: "3733d6428b50731d58dba45f94f52c296952c64c", releaseTag: "update213", linkTaggedSource: true }
+  },
+  {
+    update: 212,
+    date: "2026-11-22",
+    title: "Android Auto EQ and Personal rank sync",
+    changes: update212Changes,
+    github: { commit: "d5082a94b379de52fa861b06d80d29bd67a4e35f", releaseTag: "update212", linkTaggedSource: true }
+  },
+  {
+    update: 211,
+    date: "2026-11-21",
+    title: "Website accessibility and navigation fixes",
+    changes: update211Changes,
+    github: { commit: "b78e6f9fa501b4ab515bf235e632c6a87cea76f6", releaseTag: "update211", linkTaggedSource: true }
+  },
+  {
+    update: 210,
+    date: "2026-11-21",
+    title: "Homepage aurora, guide icons and trailer sharing",
+    changes: update210Changes,
+    github: { commit: "4c907fd33ff8994565408526ae84754a33bdcda6", releaseTag: "update210", linkTaggedSource: true }
+  },
+  {
+    update: 209,
+    date: "2026-11-21",
+    title: "Wallpaper, listening controls and My Collection",
+    changes: update209Changes,
+    github: { commit: "b5c0d90f9d25906299ed2cd309f1b147b4b44803", releaseTag: "update209", linkTaggedSource: true }
+  },
+  {
+    update: 208,
+    date: "2026-11-21",
+    title: "Android trailer sharing and app branding",
+    changes: update208Changes,
+    github: { commit: "33b0c8006874bdeea2bda141c401f67709f0b044", releaseTag: "update208", linkTaggedSource: true }
+  },
+  {
+    update: 207,
+    date: "2026-11-21",
+    title: "Sidebar alignment and guide icons",
+    changes: update207Changes,
+    github: { commit: "cd3fd76bbac2781e0a3c746607fe80b19bec080e", releaseTag: "update207", linkTaggedSource: true }
+  },
   { update: 206, date: "2026-11-21", title: "Android download versions", changes: update206Changes },
-  { update: 205, date: "2026-11-21", title: "Android trailer timing", changes: update205Changes, github: { commit: "bec3f393703ad2985d663d671bd18282f79d9206", releaseTag: "update205", linkTaggedSource: true } },
+  {
+    update: 205,
+    date: "2026-11-21",
+    title: "Android trailer timing",
+    changes: update205Changes,
+    github: { commit: "bec3f393703ad2985d663d671bd18282f79d9206", releaseTag: "update205", linkTaggedSource: true }
+  },
   { update: 204, date: "2026-11-20", title: "Android Companion trailer", changes: update204Changes },
   { update: 203, date: "2026-11-20", title: "Bluetooth measurement tip", changes: update203Changes },
   { update: 202, date: "2026-11-20", title: "Android device photos and theme tour", changes: update202Changes },
   { update: 201, date: "2026-11-20", title: "Android Companion feature tour", changes: update201Changes },
-  { update: 200, date: "2026-11-20", title: "Qudelix Companion and collection sync", changes: update200Changes, github: { commit: "7ddc8fe2d8a79b7f6e61b8b2505386ce206f7d12", releaseTag: "update200", linkTaggedSource: true } },
-  { update: 199, date: "2026-11-19", title: "Help in the site header", changes: update199Changes, github: { commit: "dbb7e53bf806fbe26793f449750f21c6dfa0ced9", releaseTag: "update199", linkTaggedSource: true } },
+  {
+    update: 200,
+    date: "2026-11-20",
+    title: "Qudelix Companion and collection sync",
+    changes: update200Changes,
+    github: { commit: "7ddc8fe2d8a79b7f6e61b8b2505386ce206f7d12", releaseTag: "update200", linkTaggedSource: true }
+  },
+  {
+    update: 199,
+    date: "2026-11-19",
+    title: "Help in the site header",
+    changes: update199Changes,
+    github: { commit: "dbb7e53bf806fbe26793f449750f21c6dfa0ced9", releaseTag: "update199", linkTaggedSource: true }
+  },
   { update: 198, date: "2026-11-19", title: "Update196 Version history links", changes: update198Changes },
   { update: 197, date: "2026-11-19", title: "Android companion account sync", changes: update197Changes },
-  { update: 196, date: "2026-11-19", title: "Version history links", changes: update196Changes, github: { commit: "80debbf2b94b30d4ee4df0cd0e4064bccabbb247", releaseTag: "update196", linkTaggedSource: true } },
-  { update: 195, date: "2026-11-19", title: "Independent aurora wallpaper motion", changes: update195Changes, github: { commit: "9d20326f35fee1e4fb25ba25c9b9c91fae6d65a2", releaseTag: "update195", linkTaggedSource: true } },
-  { update: 194, date: "2026-11-19", title: "IEM guide coupler wording", changes: update194Changes, github: { commit: "60d91d0fd1b3a56200e053c8202145319a7add7e", releaseTag: "update194", linkTaggedSource: true } },
+  {
+    update: 196,
+    date: "2026-11-19",
+    title: "Version history links",
+    changes: update196Changes,
+    github: { commit: "80debbf2b94b30d4ee4df0cd0e4064bccabbb247", releaseTag: "update196", linkTaggedSource: true }
+  },
+  {
+    update: 195,
+    date: "2026-11-19",
+    title: "Independent aurora wallpaper motion",
+    changes: update195Changes,
+    github: { commit: "9d20326f35fee1e4fb25ba25c9b9c91fae6d65a2", releaseTag: "update195", linkTaggedSource: true }
+  },
+  {
+    update: 194,
+    date: "2026-11-19",
+    title: "IEM guide coupler wording",
+    changes: update194Changes,
+    github: { commit: "60d91d0fd1b3a56200e053c8202145319a7add7e", releaseTag: "update194", linkTaggedSource: true }
+  },
   { update: 193, date: "2026-11-19", title: "Android Companion UI gallery", changes: update193Changes },
-  { update: 192, date: "2026-11-19", title: "Panorama and symbol-free wallpapers", changes: update192Changes, github: { commit: "8641b1c1bfd2489a50de71988c03148c1b1301da", releaseTag: "update192" } },
+  {
+    update: 192,
+    date: "2026-11-19",
+    title: "Panorama and symbol-free wallpapers",
+    changes: update192Changes,
+    github: { commit: "8641b1c1bfd2489a50de71988c03148c1b1301da", releaseTag: "update192" }
+  },
   { update: 191, date: "2026-11-19", title: "IEM measurement guide Revision 02", changes: update191Changes },
-  { update: 190, date: "2026-11-19", title: "Ultrawide homepage panorama", changes: update190Changes, github: { commit: "8952dc90f3e0f7fc880fedfae6333a2f7b91cacb", releaseTag: "update190" } },
-  { update: 189, date: "2026-11-19", title: "Standalone Android Companion download", changes: ["Download the signed standalone Companion APK directly from the Android page, alongside App Manager."], github: { commit: "3010dcc2cd2f78b69864903150b13404be0b9587", releaseTag: "update189" } },
-  { update: 188, date: "2026-11-18", title: "Search discovery for public EQ guides and tools", changes: update188Changes, github: { commit: "7c1e46eca27b1067bd8f194e198d7ad815d622b2", releaseTag: "update188" } },
-  { update: 187, date: "2026-11-18", title: "Edge-to-edge landscape and first-screen comparison", changes: update187Changes, github: { commit: "7547d00252da68822557e987ebbe84f8727b1b62", releaseTag: "update187" } },
-  { update: 186, date: "2026-11-18", title: "Full homepage landscape and optional carpets", changes: update186Changes, github: { commit: "54ce48fdd2bbc9984d599df74c75b826014dcbb0", releaseTag: "update186" } },
-  { update: 185, date: "2026-11-18", title: "Portrait trailer sharing on Android", changes: update185Changes, github: { commit: "484e70f97c1f2bb0b7c76ef8e804d3c70da5c45a", releaseTag: "update185" } },
-  { update: 184, date: "2026-11-18", title: "Android Companion trailer", changes: update184Changes, github: { commit: "f1aa683d7c35c5cbea30939f0cd10eb6f5036bbc", releaseTag: "update184" } },
-  { update: 183, date: "2026-11-18", title: "Qudelix 5K Companion gallery and sharing", changes: update183Changes, github: { commit: "35f76af011e397e08fe9c2757cf0678271dc8a45", releaseTag: "update183" } },
-  { update: 182, date: "2026-11-18", title: "YinYang Android Companion and listening tools", changes: update182Changes, github: { commit: "4365a51a5fa0513e1266afe965dc19fabe7132c6", releaseTag: "update182" } },
-  { update: 181, date: "2026-11-18", title: "Homepage listening preview and personal rankings", changes: update181Changes, github: { commit: "533a77d3953d379207de83b83cc4a87a1466ba51", releaseTag: "update181" } },
-  { update: 180, date: "2026-11-18", title: "Compare saved EQs", changes: update180Changes, github: { commit: "421ed4c9e15ac7330f979938555ee5c7c3caa349", releaseTag: "update180" } },
-  { update: 179, date: "2026-11-17", title: "Repository layout and restore", changes: update179Changes, github: { commit: "e10e4116f46ba6bf7cc7ec63566401ef63731dd3" } },
-  { update: 178, date: "2026-11-17", title: "Blind comparison from Saved EQs", changes: update178Changes, github: { commit: "364dd980d5550a11218b3696d913ca5a64b8ddb6", releaseTag: "update178" } },
-  { update: 177, date: "2026-11-17", title: "Saved EQ uploads", changes: update177Changes, github: { commit: "8a793603a57cf020fe8c799cca66f70ed4fbd485", releaseTag: "update177" } },
+  {
+    update: 190,
+    date: "2026-11-19",
+    title: "Ultrawide homepage panorama",
+    changes: update190Changes,
+    github: { commit: "8952dc90f3e0f7fc880fedfae6333a2f7b91cacb", releaseTag: "update190" }
+  },
+  {
+    update: 189,
+    date: "2026-11-19",
+    title: "Standalone Android Companion download",
+    changes: ["Download the signed standalone Companion APK directly from the Android page, alongside App Manager."],
+    github: { commit: "3010dcc2cd2f78b69864903150b13404be0b9587", releaseTag: "update189" }
+  },
+  {
+    update: 188,
+    date: "2026-11-18",
+    title: "Search discovery for public EQ guides and tools",
+    changes: update188Changes,
+    github: { commit: "7c1e46eca27b1067bd8f194e198d7ad815d622b2", releaseTag: "update188" }
+  },
+  {
+    update: 187,
+    date: "2026-11-18",
+    title: "Edge-to-edge landscape and first-screen comparison",
+    changes: update187Changes,
+    github: { commit: "7547d00252da68822557e987ebbe84f8727b1b62", releaseTag: "update187" }
+  },
+  {
+    update: 186,
+    date: "2026-11-18",
+    title: "Full homepage landscape and optional carpets",
+    changes: update186Changes,
+    github: { commit: "54ce48fdd2bbc9984d599df74c75b826014dcbb0", releaseTag: "update186" }
+  },
+  {
+    update: 185,
+    date: "2026-11-18",
+    title: "Portrait trailer sharing on Android",
+    changes: update185Changes,
+    github: { commit: "484e70f97c1f2bb0b7c76ef8e804d3c70da5c45a", releaseTag: "update185" }
+  },
+  {
+    update: 184,
+    date: "2026-11-18",
+    title: "Android Companion trailer",
+    changes: update184Changes,
+    github: { commit: "f1aa683d7c35c5cbea30939f0cd10eb6f5036bbc", releaseTag: "update184" }
+  },
+  {
+    update: 183,
+    date: "2026-11-18",
+    title: "Qudelix 5K Companion gallery and sharing",
+    changes: update183Changes,
+    github: { commit: "35f76af011e397e08fe9c2757cf0678271dc8a45", releaseTag: "update183" }
+  },
+  {
+    update: 182,
+    date: "2026-11-18",
+    title: "YinYang Android Companion and listening tools",
+    changes: update182Changes,
+    github: { commit: "4365a51a5fa0513e1266afe965dc19fabe7132c6", releaseTag: "update182" }
+  },
+  {
+    update: 181,
+    date: "2026-11-18",
+    title: "Homepage listening preview and personal rankings",
+    changes: update181Changes,
+    github: { commit: "533a77d3953d379207de83b83cc4a87a1466ba51", releaseTag: "update181" }
+  },
+  {
+    update: 180,
+    date: "2026-11-18",
+    title: "Compare saved EQs",
+    changes: update180Changes,
+    github: { commit: "421ed4c9e15ac7330f979938555ee5c7c3caa349", releaseTag: "update180" }
+  },
+  {
+    update: 179,
+    date: "2026-11-17",
+    title: "Repository layout and restore",
+    changes: update179Changes,
+    github: { commit: "e10e4116f46ba6bf7cc7ec63566401ef63731dd3" }
+  },
+  {
+    update: 178,
+    date: "2026-11-17",
+    title: "Blind comparison from Saved EQs",
+    changes: update178Changes,
+    github: { commit: "364dd980d5550a11218b3696d913ca5a64b8ddb6", releaseTag: "update178" }
+  },
+  {
+    update: 177,
+    date: "2026-11-17",
+    title: "Saved EQ uploads",
+    changes: update177Changes,
+    github: { commit: "8a793603a57cf020fe8c799cca66f70ed4fbd485", releaseTag: "update177" }
+  },
   { update: 176, date: "2026-11-17", title: "IEM measurement guide Revision 01", changes: update176Changes },
   {
     update: 175, date: "2026-11-16", title: "Arya Stealth preset", changes: update175Changes,
@@ -1066,29 +1661,119 @@ export const releaseHistory: readonly ReleaseNotes[] = [
     },
     refreshReleases: [{ tag: "update168-direct-release-link", label: "GitHub refresh release" }],
   },
-  { update: 167, date: "2026-11-14", title: "Sidebar controls", changes: update167Changes, github: { commit: "677fd44ef9893134a5fa5e1553c28d6c49b54924", releaseTag: "update167" } },
-  { update: 166, date: "2026-11-14", title: "Peak & Dip Finder saved EQ and live adjustments", changes: update166Changes, github: { commit: "42a3ddadbb2dcd9b7930f91bbade5439c09bc8ef", releaseTag: "update166" } },
-  { update: 165, date: "2026-11-14", title: "Preference Tuning target match", changes: update165Changes, github: { commit: "da4977a00ba46537521b18340dd32e433110b662", releaseTag: "update165" } },
+  {
+    update: 167,
+    date: "2026-11-14",
+    title: "Sidebar controls",
+    changes: update167Changes,
+    github: { commit: "677fd44ef9893134a5fa5e1553c28d6c49b54924", releaseTag: "update167" }
+  },
+  {
+    update: 166,
+    date: "2026-11-14",
+    title: "Peak & Dip Finder saved EQ and live adjustments",
+    changes: update166Changes,
+    github: { commit: "42a3ddadbb2dcd9b7930f91bbade5439c09bc8ef", releaseTag: "update166" }
+  },
+  {
+    update: 165,
+    date: "2026-11-14",
+    title: "Preference Tuning target match",
+    changes: update165Changes,
+    github: { commit: "da4977a00ba46537521b18340dd32e433110b662", releaseTag: "update165" }
+  },
   {
     update: 164, date: "2026-11-14", title: "Site Help and guided walkthroughs", changes: update164Changes,
     github: { commit: "ad71f9a649f581cc246507ceb1add6108fec7a85", releaseTag: "update164" },
     refreshReleases: [{ tag: "update164-version-link-refresh", label: "Version page refresh on GitHub" }],
   },
-  { update: 163, date: "2026-11-14", title: "Blind Shootout submission diagnostics", changes: update163Changes, github: { commit: "77a20497340c0cb90262d6e395470be37aca34c7", releaseTag: "update163" } },
-  { update: 162, date: "2026-11-13", title: "Personal Tournament rotation and progress", changes: update162Changes, github: { commit: "e2ab7a147004882b60636ec57914ef6966ae4d62", releaseTag: "update162" } },
-  { update: 161, date: "2026-11-13", title: "Blind Shootout playback and Free Listening rankings", changes: update161Changes, github: { commit: "5e0abc5d4e8e442fed3fa30e754d6b077efa5065", releaseTag: "update161" } },
-  { update: 160, date: "2026-11-13", title: "Sidebar glass and chevron", changes: update160Changes, github: { commit: "118e051dc5e32a096c10a7e365091450bd4edb67", releaseTag: "update160" } },
-  { update: 159, date: "2026-11-13", title: "Layout, accessibility and site review fixes", changes: update159Changes, github: { commit: "7fd72eeaca962c567c44c37477d173eae1ae2f87", releaseTag: "update159" } },
-  { update: 158, date: "2026-11-13", title: "Preference Tuning target picker and downloads", changes: update158Changes, github: { commit: "679693ee9ae543669295ca9e4f601ccad5a148be", releaseTag: "update158" } },
-  { update: 157, date: "2026-11-13", title: "Shootout submission diagnostics", changes: update157Changes, github: { commit: "890be93afa4e0b77459c4ad46b3efe13356636e8", releaseTag: "update157" } },
-  { update: 156, date: "2026-11-13", title: "Shootout votes, target downloads and trial history", changes: update156Changes, github: { commit: "f465c1d2ed3ce5361387aeafdcb8ecec4d178443", releaseTag: "update156" } },
-  { update: 155, date: "2026-11-11", title: "Glossary and shareable EQ guides", changes: update155Changes, github: { commit: "ce8704e878a782e68b90469f377a0475fabc5cbc", releaseTag: "update155" } },
+  {
+    update: 163,
+    date: "2026-11-14",
+    title: "Blind Shootout submission diagnostics",
+    changes: update163Changes,
+    github: { commit: "77a20497340c0cb90262d6e395470be37aca34c7", releaseTag: "update163" }
+  },
+  {
+    update: 162,
+    date: "2026-11-13",
+    title: "Personal Tournament rotation and progress",
+    changes: update162Changes,
+    github: { commit: "e2ab7a147004882b60636ec57914ef6966ae4d62", releaseTag: "update162" }
+  },
+  {
+    update: 161,
+    date: "2026-11-13",
+    title: "Blind Shootout playback and Free Listening rankings",
+    changes: update161Changes,
+    github: { commit: "5e0abc5d4e8e442fed3fa30e754d6b077efa5065", releaseTag: "update161" }
+  },
+  {
+    update: 160,
+    date: "2026-11-13",
+    title: "Sidebar glass and chevron",
+    changes: update160Changes,
+    github: { commit: "118e051dc5e32a096c10a7e365091450bd4edb67", releaseTag: "update160" }
+  },
+  {
+    update: 159,
+    date: "2026-11-13",
+    title: "Layout, accessibility and site review fixes",
+    changes: update159Changes,
+    github: { commit: "7fd72eeaca962c567c44c37477d173eae1ae2f87", releaseTag: "update159" }
+  },
+  {
+    update: 158,
+    date: "2026-11-13",
+    title: "Preference Tuning target picker and downloads",
+    changes: update158Changes,
+    github: { commit: "679693ee9ae543669295ca9e4f601ccad5a148be", releaseTag: "update158" }
+  },
+  {
+    update: 157,
+    date: "2026-11-13",
+    title: "Shootout submission diagnostics",
+    changes: update157Changes,
+    github: { commit: "890be93afa4e0b77459c4ad46b3efe13356636e8", releaseTag: "update157" }
+  },
+  {
+    update: 156,
+    date: "2026-11-13",
+    title: "Shootout votes, target downloads and trial history",
+    changes: update156Changes,
+    github: { commit: "f465c1d2ed3ce5361387aeafdcb8ecec4d178443", releaseTag: "update156" }
+  },
+  {
+    update: 155,
+    date: "2026-11-11",
+    title: "Glossary and shareable EQ guides",
+    changes: update155Changes,
+    github: { commit: "ce8704e878a782e68b90469f377a0475fabc5cbc", releaseTag: "update155" }
+  },
   { update: 154, date: "2026-11-11", title: "Reading the EQ fitter benchmark", changes: update154Changes },
-  { update: 153, date: "2026-11-11", title: "Browser ID verification", changes: update153Changes, github: { commit: "0ea0092ba4ef4b19eb1a347e2715f0de4b3e4279", releaseTag: "update153" } },
-  { update: 152, date: "2026-11-11", title: "Home rocket and My Collection", changes: update152Changes, github: { commit: "2cb5c66a7c8582e2818cce4b1f2fc69b72444ff8", releaseTag: "update152" } },
+  {
+    update: 153,
+    date: "2026-11-11",
+    title: "Browser ID verification",
+    changes: update153Changes,
+    github: { commit: "0ea0092ba4ef4b19eb1a347e2715f0de4b3e4279", releaseTag: "update153" }
+  },
+  {
+    update: 152,
+    date: "2026-11-11",
+    title: "Home rocket and My Collection",
+    changes: update152Changes,
+    github: { commit: "2cb5c66a7c8582e2818cce4b1f2fc69b72444ff8", releaseTag: "update152" }
+  },
   { update: 151, date: "2026-11-11", title: "Private admin table improvements", changes: update151Changes },
   { update: 150, date: "2026-11-11", title: "Terms of Use and target sharing", changes: update150Changes },
-  { update: 149, date: "2026-11-11", title: "AutoEq targets in Shootout and Tuning", changes: update149Changes, github: { commit: "ec0269bfbb9c0f587747a1cd6265d76965d5aab0", releaseTag: "update149" } },
+  {
+    update: 149,
+    date: "2026-11-11",
+    title: "AutoEq targets in Shootout and Tuning",
+    changes: update149Changes,
+    github: { commit: "ec0269bfbb9c0f587747a1cd6265d76965d5aab0", releaseTag: "update149" }
+  },
   { update: 148, date: "2026-11-11", title: "Sidebar controls and icon animations", changes: update148Changes },
   { update: 147, date: "2026-11-11", title: "AutoEq target source library", changes: update147Changes },
   { update: 146, date: "2026-11-11", title: "Homepage wallpapers and Sound A/B design", changes: update146Changes },
@@ -1222,74 +1907,358 @@ export const releaseHistory: readonly ReleaseNotes[] = [
   ], github: { commit: "e5399cb869d1b7626f2abf779083d3b1f8c9a50a" } },
 
   // The early numbers include the failed operations and infrastructure imports preserved in the deployment log.
-  { update: 102, date: "2026-10-20", title: "Consent exits and license terms", changes: ["Returned first-time opt-outs and cancellations to Welcome and clarified site reuse terms."], github: { commit: "2d1f9ad54b4ba9a4cc522d9d27980d98396e8667" } },
-  { update: 101, date: "2026-10-19", title: "Sync for larger histories", changes: ["Transferred larger saved histories and measurements in verified pieces."], github: { commit: "e87995a5b0105002996c9de4327ba49f6fef674d" } },
-  { update: 100, date: "2026-10-19", title: "Participant Sync", changes: ["Added opt-in browser Sync and approved device controls."], github: { commit: "37cd251306c8d3504686dacb460a661478e6fe19" } },
-  { update: 99, date: "2026-10-19", title: "Profile sharing and consent", changes: ["Unified data choices and clarified category sharing and Sync review."], github: { commit: "0933762ac4e6eac3bc2056acee5af5160960469c" } },
-  { update: 98, date: "2026-10-19", title: "History review compatibility", changes: ["Kept larger history reviews within the database query limits."], github: { commit: "77949a167ceed2d9d9e06442d5799facc4e59523" } },
-  { update: 97, date: "2026-10-19", title: "Reserved account sync", changes: ["Added automatic sync and protected retention for the reserved account."], github: { commit: "faa258d9d8f9af94feb97af9bf55e0f8bd09636e" } },
-  { update: 96, date: "2026-10-19", title: "Three consent actions", changes: ["Added three clear participation choices and presets for draft sharing settings."], github: { commit: "1d2e9a5e79d6f99efe4bf1b10aa31c8b06f9eab2" } },
-  { update: 95, date: "2026-10-19", title: "Community and tournament refinements", changes: ["Simplified tournament review and addressed dependency findings."], github: { commit: "db43bcefbeb730582e043f381a62d6a4cb4a5918" } },
-  { update: 94, date: "2026-10-19", title: "Personal Tournament", changes: ["Released the reviewed Personal Tournament and listening flow."], github: { commit: "dc84b5e4735a75bedd1f4399901070f391cef519" } },
-  { update: 93, date: "2026-10-18", title: "Maintenance controls", changes: ["Refined notice durations and how paused tools are shown."], github: { commit: "7b1fb8813ef865a42d49a3ec725968ffc7dccdf6" } },
-  { update: 92, date: "2026-10-18", title: "Independent maintenance and consent", changes: ["Added controls for individual tools and kept consent review accessible during a Shootout pause."], github: { commit: "0e16d82cdeda8dc50493f70f85788dd8f311a374" } },
-  { update: 91, date: "2026-10-18", title: "Shootout-only maintenance", changes: ["Scoped a timed maintenance pause to Shootouts so other listening tools stayed available."], github: { commit: "0cca4cab881a82a5bbd348cc99d83392b549aa24" } },
-  { update: 90, date: "2026-10-18", title: "Ranking file hashes", changes: ["Improved SHA-256 file matching and preserved ties."], github: { commit: "e008fe0bdcfcba09d3cc4719c7a2ea1f2bdd9c1d" } },
-  { update: 89, date: "2026-10-18", title: "Rankings counts and file matching", changes: ["Corrected ranking subset counts and explained how the original song matching worked."], github: { commit: "b2e7dc2600a363b661a37bc950ebf49876f1dbd0" } },
-  { update: 88, date: "2026-10-18", title: "Compact participation dialog", changes: ["Kept nickname and monitoring choices usable on shorter screens."], github: { commit: "308b411cb067b78043dcd5ddd1a1735a34b04148" } },
-  { update: 87, date: "2026-10-18", title: "Nickname and monitoring choices", changes: ["Made both choices available in the participation dialog."], github: { commit: "b37e9f21ed52603603f7ca61aa26f9a390e04c2e" } },
-  { update: 86, date: "2026-10-18", title: "Optional nickname and site fixes", changes: ["Added an optional nickname and addressed findings from the site review."], github: { commit: "c80102f680bd75778ceb5c6b32540fcdb1948e98" } },
-  { update: 85, date: "2026-10-18", title: "Matched A/B rankings", changes: ["Recommended matched A/B rankings and clarified how to interpret them."], github: { commit: "764137a83c09a3ceb0036e668fcea47e9b0d8639" } },
-  { update: 84, date: "2026-10-18", title: "Notice duration controls", changes: ["Added exact service-notice durations and refined the controls."], github: { commit: "0f5ed34b0d21a78b9c0a304e7cd4c4b71c7304b3" } },
-  { update: 83, date: "2026-10-18", title: "Ultrawide and TV layouts", changes: ["Adjusted spacing and layout for ultrawide and television displays."], github: { commit: "e48cd00ea75a0b372f984f0ed279644effab5f38" } },
-  { update: 82, date: "2026-10-18", title: "Invitation controls", changes: ["Added an invitation mode with open access as the default."], github: { commit: "4780286c2c7b1fe9d5f9d3572cbe5b2f7f490dcb" } },
-  { update: 81, date: "2026-10-18", title: "Welcome tagline", changes: ["Updated the Welcome tagline and its readability over the artwork."], github: { commit: "7c191b8caf9f26ef411ac24f8ad8daddf65df717" } },
-  { update: 80, date: "2026-10-18", title: "Continue button", changes: ["Restyled Continue and verified that it starts a new blinded pair."], github: { commit: "51c315c12090e61c3a306605de19ab6ee50d5ec0" } },
-  { update: 79, date: "2026-10-18", title: "Matched listening passages", changes: ["Added movable five-second passages and improved the upload, listening and voting flow."] },
-  { update: 78, date: "2026-10-18", title: "Matched-passage rollout", changes: ["An intermediate rollout exposed a stale application preload that was corrected in update79."] },
-  { update: 77, date: "2026-10-18", title: "Alphabetical curve credits", changes: ["Sorted the curve credits alphabetically by curve name."], github: { commit: "afb97bfaf2ecf9094cb7a88399a01ba7f3bf7d2a" } },
-  { update: 76, date: "2026-10-18", title: "Full curve attribution", changes: ["Added source, creator and use information for every built-in curve."] },
-  { update: 75, date: "2026-10-18", title: "Responsive Welcome header", changes: ["Added an animated header with listening links and responsive controls."], github: { commit: "2890dc2aff7ae25bd445e230966ee873b04f3993" } },
-  { update: 74, date: "2026-10-18", title: "Welcome Sync and data controls", changes: ["Made Browser Sync more prominent and renamed the Welcome disclosure Your data control."], github: { commit: "a923cc1d068a065149602375c000cc51b1ff201d" } },
-  { update: 73, date: "2026-10-18", title: "Browser Sync", changes: ["Added the browser pairing flow and a Welcome Settings menu."], github: { commit: "19147e9bdbf9e5caeec2cc746d95d47a057afe4a" } },
+  {
+    update: 102,
+    date: "2026-10-20",
+    title: "Consent exits and license terms",
+    changes: ["Returned first-time opt-outs and cancellations to Welcome and clarified site reuse terms."],
+    github: { commit: "2d1f9ad54b4ba9a4cc522d9d27980d98396e8667" }
+  },
+  {
+    update: 101,
+    date: "2026-10-19",
+    title: "Sync for larger histories",
+    changes: ["Transferred larger saved histories and measurements in verified pieces."],
+    github: { commit: "e87995a5b0105002996c9de4327ba49f6fef674d" }
+  },
+  {
+    update: 100,
+    date: "2026-10-19",
+    title: "Participant Sync",
+    changes: ["Added opt-in browser Sync and approved device controls."],
+    github: { commit: "37cd251306c8d3504686dacb460a661478e6fe19" }
+  },
+  {
+    update: 99,
+    date: "2026-10-19",
+    title: "Profile sharing and consent",
+    changes: ["Unified data choices and clarified category sharing and Sync review."],
+    github: { commit: "0933762ac4e6eac3bc2056acee5af5160960469c" }
+  },
+  {
+    update: 98,
+    date: "2026-10-19",
+    title: "History review compatibility",
+    changes: ["Kept larger history reviews within the database query limits."],
+    github: { commit: "77949a167ceed2d9d9e06442d5799facc4e59523" }
+  },
+  {
+    update: 97,
+    date: "2026-10-19",
+    title: "Reserved account sync",
+    changes: ["Added automatic sync and protected retention for the reserved account."],
+    github: { commit: "faa258d9d8f9af94feb97af9bf55e0f8bd09636e" }
+  },
+  {
+    update: 96,
+    date: "2026-10-19",
+    title: "Three consent actions",
+    changes: ["Added three clear participation choices and presets for draft sharing settings."],
+    github: { commit: "1d2e9a5e79d6f99efe4bf1b10aa31c8b06f9eab2" }
+  },
+  {
+    update: 95,
+    date: "2026-10-19",
+    title: "Community and tournament refinements",
+    changes: ["Simplified tournament review and addressed dependency findings."],
+    github: { commit: "db43bcefbeb730582e043f381a62d6a4cb4a5918" }
+  },
+  {
+    update: 94,
+    date: "2026-10-19",
+    title: "Personal Tournament",
+    changes: ["Released the reviewed Personal Tournament and listening flow."],
+    github: { commit: "dc84b5e4735a75bedd1f4399901070f391cef519" }
+  },
+  {
+    update: 93,
+    date: "2026-10-18",
+    title: "Maintenance controls",
+    changes: ["Refined notice durations and how paused tools are shown."],
+    github: { commit: "7b1fb8813ef865a42d49a3ec725968ffc7dccdf6" }
+  },
+  {
+    update: 92,
+    date: "2026-10-18",
+    title: "Independent maintenance and consent",
+    changes: ["Added controls for individual tools and kept consent review accessible during a Shootout pause."],
+    github: { commit: "0e16d82cdeda8dc50493f70f85788dd8f311a374" }
+  },
+  {
+    update: 91,
+    date: "2026-10-18",
+    title: "Shootout-only maintenance",
+    changes: ["Scoped a timed maintenance pause to Shootouts so other listening tools stayed available."],
+    github: { commit: "0cca4cab881a82a5bbd348cc99d83392b549aa24" }
+  },
+  {
+    update: 90,
+    date: "2026-10-18",
+    title: "Ranking file hashes",
+    changes: ["Improved SHA-256 file matching and preserved ties."],
+    github: { commit: "e008fe0bdcfcba09d3cc4719c7a2ea1f2bdd9c1d" }
+  },
+  {
+    update: 89,
+    date: "2026-10-18",
+    title: "Rankings counts and file matching",
+    changes: ["Corrected ranking subset counts and explained how the original song matching worked."],
+    github: { commit: "b2e7dc2600a363b661a37bc950ebf49876f1dbd0" }
+  },
+  {
+    update: 88,
+    date: "2026-10-18",
+    title: "Compact participation dialog",
+    changes: ["Kept nickname and monitoring choices usable on shorter screens."],
+    github: { commit: "308b411cb067b78043dcd5ddd1a1735a34b04148" }
+  },
+  {
+    update: 87,
+    date: "2026-10-18",
+    title: "Nickname and monitoring choices",
+    changes: ["Made both choices available in the participation dialog."],
+    github: { commit: "b37e9f21ed52603603f7ca61aa26f9a390e04c2e" }
+  },
+  {
+    update: 86,
+    date: "2026-10-18",
+    title: "Optional nickname and site fixes",
+    changes: ["Added an optional nickname and addressed findings from the site review."],
+    github: { commit: "c80102f680bd75778ceb5c6b32540fcdb1948e98" }
+  },
+  {
+    update: 85,
+    date: "2026-10-18",
+    title: "Matched A/B rankings",
+    changes: ["Recommended matched A/B rankings and clarified how to interpret them."],
+    github: { commit: "764137a83c09a3ceb0036e668fcea47e9b0d8639" }
+  },
+  {
+    update: 84,
+    date: "2026-10-18",
+    title: "Notice duration controls",
+    changes: ["Added exact service-notice durations and refined the controls."],
+    github: { commit: "0f5ed34b0d21a78b9c0a304e7cd4c4b71c7304b3" }
+  },
+  {
+    update: 83,
+    date: "2026-10-18",
+    title: "Ultrawide and TV layouts",
+    changes: ["Adjusted spacing and layout for ultrawide and television displays."],
+    github: { commit: "e48cd00ea75a0b372f984f0ed279644effab5f38" }
+  },
+  {
+    update: 82,
+    date: "2026-10-18",
+    title: "Invitation controls",
+    changes: ["Added an invitation mode with open access as the default."],
+    github: { commit: "4780286c2c7b1fe9d5f9d3572cbe5b2f7f490dcb" }
+  },
+  {
+    update: 81,
+    date: "2026-10-18",
+    title: "Welcome tagline",
+    changes: ["Updated the Welcome tagline and its readability over the artwork."],
+    github: { commit: "7c191b8caf9f26ef411ac24f8ad8daddf65df717" }
+  },
+  {
+    update: 80,
+    date: "2026-10-18",
+    title: "Continue button",
+    changes: ["Restyled Continue and verified that it starts a new blinded pair."],
+    github: { commit: "51c315c12090e61c3a306605de19ab6ee50d5ec0" }
+  },
+  {
+    update: 79,
+    date: "2026-10-18",
+    title: "Matched listening passages",
+    changes: ["Added movable five-second passages and improved the upload, listening and voting flow."]
+  },
+  {
+    update: 78,
+    date: "2026-10-18",
+    title: "Matched-passage rollout",
+    changes: ["An intermediate rollout exposed a stale application preload that was corrected in update79."]
+  },
+  {
+    update: 77,
+    date: "2026-10-18",
+    title: "Alphabetical curve credits",
+    changes: ["Sorted the curve credits alphabetically by curve name."],
+    github: { commit: "afb97bfaf2ecf9094cb7a88399a01ba7f3bf7d2a" }
+  },
+  {
+    update: 76,
+    date: "2026-10-18",
+    title: "Full curve attribution",
+    changes: ["Added source, creator and use information for every built-in curve."]
+  },
+  {
+    update: 75,
+    date: "2026-10-18",
+    title: "Responsive Welcome header",
+    changes: ["Added an animated header with listening links and responsive controls."],
+    github: { commit: "2890dc2aff7ae25bd445e230966ee873b04f3993" }
+  },
+  {
+    update: 74,
+    date: "2026-10-18",
+    title: "Welcome Sync and data controls",
+    changes: ["Made Browser Sync more prominent and renamed the Welcome disclosure Your data control."],
+    github: { commit: "a923cc1d068a065149602375c000cc51b1ff201d" }
+  },
+  {
+    update: 73,
+    date: "2026-10-18",
+    title: "Browser Sync",
+    changes: ["Added the browser pairing flow and a Welcome Settings menu."],
+    github: { commit: "19147e9bdbf9e5caeec2cc746d95d47a057afe4a" }
+  },
   { update: 72, date: "2026-10-18", title: "Service notices", changes: ["Deployed timed service notices."] },
   { update: 71, date: "2026-10-18", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
-  { update: 70, date: "2026-10-18", title: "Sodium credits", changes: ["Added Sodium attribution and explained the target reconstruction."], github: { commit: "24183cce8ae99e07b7b004ed1b9a85c577d309bb" } },
-  { update: 69, date: "2026-10-18", title: "Agreement controls and navigation", changes: ["Updated data agreement controls and navigation on Welcome."], github: { commit: "4ec1271ac26d7956dca2b09c4bf0f8a5f1bfda2f" } },
+  {
+    update: 70,
+    date: "2026-10-18",
+    title: "Sodium credits",
+    changes: ["Added Sodium attribution and explained the target reconstruction."],
+    github: { commit: "24183cce8ae99e07b7b004ed1b9a85c577d309bb" }
+  },
+  {
+    update: 69,
+    date: "2026-10-18",
+    title: "Agreement controls and navigation",
+    changes: ["Updated data agreement controls and navigation on Welcome."],
+    github: { commit: "4ec1271ac26d7956dca2b09c4bf0f8a5f1bfda2f" }
+  },
   { update: 68, date: "2026-10-18", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
   { update: 67, date: "2026-10-18", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
-  { update: 66, date: "2026-10-18", title: "Rankings and navigation fixes", changes: ["Updated the ranking controls, saved-agreement Close button and Welcome Shootout link."] },
+  {
+    update: 66,
+    date: "2026-10-18",
+    title: "Rankings and navigation fixes",
+    changes: ["Updated the ranking controls, saved-agreement Close button and Welcome Shootout link."]
+  },
   { update: 65, date: "2026-10-18", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
   { update: 64, date: "2026-10-18", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
-  { update: 63, date: "2026-10-18", title: "YinYang target names", changes: ["Updated the names and creator attribution for the project’s three preference targets."], github: { commit: "de77fca3220259d5c39c0fc2577fa02587076019" } },
-  { update: 62, date: "2026-10-18", title: "Listening and rankings integrity", changes: ["Updated linked deletion, listening and ranking records."] },
+  {
+    update: 63,
+    date: "2026-10-18",
+    title: "YinYang target names",
+    changes: ["Updated the names and creator attribution for the project’s three preference targets."],
+    github: { commit: "de77fca3220259d5c39c0fc2577fa02587076019" }
+  },
+  {
+    update: 62,
+    date: "2026-10-18",
+    title: "Listening and rankings integrity",
+    changes: ["Updated linked deletion, listening and ranking records."]
+  },
   { update: 61, date: "2026-10-18", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
   { update: 60, date: "2026-10-18", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
   { update: 59, date: "2026-10-18", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
-  { update: 58, date: "2026-10-18", title: "FLAC seeking", changes: ["Fixed FLAC byte ranges and restored assets that had been omitted from the build."] },
+  {
+    update: 58,
+    date: "2026-10-18",
+    title: "FLAC seeking",
+    changes: ["Fixed FLAC byte ranges and restored assets that had been omitted from the build."]
+  },
   { update: 57, date: "2026-10-18", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
   { update: 56, date: "2026-10-18", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
   { update: 55, date: "2026-10-18", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
   { update: 54, date: "2026-10-18", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
-  { update: 53, date: "2026-10-18", title: "Listening Pool", changes: ["Deployed the expanded Listening Pool and verified playback and seeking."] },
+  {
+    update: 53,
+    date: "2026-10-18",
+    title: "Listening Pool",
+    changes: ["Deployed the expanded Listening Pool and verified playback and seeking."]
+  },
   { update: 52, date: "2026-10-18", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
-  { update: 51, date: "2026-10-18", title: "Listening Pool rollout and history error", changes: ["The Worker upload succeeded. The infrastructure operation failed while recording its update history."] },
-  { update: 50, date: "2026-10-18", title: "Privacy and linked deletion", changes: ["Updated the listening data privacy, deletion and archive workflows."] },
-  { update: 49, date: "2026-10-17", title: "Diamond target names and export", changes: ["Renamed PEQdB Diamond entries and preserved exports through the name change."] },
-  { update: 48, date: "2026-10-17", title: "Music voting and playback controls", changes: ["Added music voting, centered playback and moved volume into the player controls."], github: { commit: "320da2e532dbfbf69bdf3ce04915ebe02d0d4dde" } },
-  { update: 47, date: "2026-10-17", title: "Public asset routing", changes: ["Enabled selective public routing for approved static assets."] },
+  {
+    update: 51,
+    date: "2026-10-18",
+    title: "Listening Pool rollout and history error",
+    changes: ["The Worker upload succeeded. The infrastructure operation failed while recording its update history."]
+  },
+  {
+    update: 50,
+    date: "2026-10-18",
+    title: "Privacy and linked deletion",
+    changes: ["Updated the listening data privacy, deletion and archive workflows."]
+  },
+  {
+    update: 49,
+    date: "2026-10-17",
+    title: "Diamond target names and export",
+    changes: ["Renamed PEQdB Diamond entries and preserved exports through the name change."]
+  },
+  {
+    update: 48,
+    date: "2026-10-17",
+    title: "Music voting and playback controls",
+    changes: ["Added music voting, centered playback and moved volume into the player controls."],
+    github: { commit: "320da2e532dbfbf69bdf3ce04915ebe02d0d4dde" }
+  },
+  {
+    update: 47,
+    date: "2026-10-17",
+    title: "Public asset routing",
+    changes: ["Enabled selective public routing for approved static assets."]
+  },
   { update: 46, date: "2026-10-17", title: "Infrastructure import", changes: ["The deployment history records an infrastructure import."] },
   { update: 45, date: "2026-10-17", title: "Infrastructure import", changes: ["The deployment history records an infrastructure import."] },
-  { update: 44, date: "2026-10-17", title: "Full-width Welcome art", changes: ["Extended the Welcome background artwork to the edges of the page."], github: { commit: "3f39750edf44fcf21f82812de1aacc2e70fb3ba8" } },
-  { update: 43, date: "2026-10-17", title: "Hosting safeguards", changes: ["Added sampled logging, short-lived caching and deployment limits for static files."] },
-  { update: 42, date: "2026-10-17", title: "Verified curve credits", changes: ["Published nine curve credits with verified source and license information."] },
-  { update: 41, date: "2026-10-17", title: "Unsuccessful deployment attempt", changes: ["The deployment history records an unsuccessful rollout."] },
-  { update: 40, date: "2026-10-17", title: "Raw preference results", changes: ["Updated research results to make the raw preference results easier to identify."] },
+  {
+    update: 44,
+    date: "2026-10-17",
+    title: "Full-width Welcome art",
+    changes: ["Extended the Welcome background artwork to the edges of the page."],
+    github: { commit: "3f39750edf44fcf21f82812de1aacc2e70fb3ba8" }
+  },
+  {
+    update: 43,
+    date: "2026-10-17",
+    title: "Hosting safeguards",
+    changes: ["Added sampled logging, short-lived caching and deployment limits for static files."]
+  },
+  {
+    update: 42,
+    date: "2026-10-17",
+    title: "Verified curve credits",
+    changes: ["Published nine curve credits with verified source and license information."]
+  },
+  {
+    update: 41,
+    date: "2026-10-17",
+    title: "Unsuccessful deployment attempt",
+    changes: ["The deployment history records an unsuccessful rollout."]
+  },
+  {
+    update: 40,
+    date: "2026-10-17",
+    title: "Raw preference results",
+    changes: ["Updated research results to make the raw preference results easier to identify."]
+  },
   { update: 39, date: "2026-10-17", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
-  { update: 38, date: "2026-10-17", title: "Navigation icons and sound", changes: ["Added icons and hover sounds to major navigation links."], github: { commit: "d79bf54957e81663682562c99e83bfd67203a84d" } },
-  { update: 37, date: "2026-10-17", title: "Responsive spacing", changes: ["Improved header spacing, the Music Library introduction and widths on pages with results."], github: { commit: "957cf9a48bb3a86471137542ad46a39bc1f5321b" } },
+  {
+    update: 38,
+    date: "2026-10-17",
+    title: "Navigation icons and sound",
+    changes: ["Added icons and hover sounds to major navigation links."],
+    github: { commit: "d79bf54957e81663682562c99e83bfd67203a84d" }
+  },
+  {
+    update: 37,
+    date: "2026-10-17",
+    title: "Responsive spacing",
+    changes: ["Improved header spacing, the Music Library introduction and widths on pages with results."],
+    github: { commit: "957cf9a48bb3a86471137542ad46a39bc1f5321b" }
+  },
   { update: 36, date: "2026-10-17", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
-  { update: 35, date: "2026-10-17", title: "Listening cooldown policy", changes: ["Removed the shared daily test cap and adjusted how cooldowns escalate and reset."] },
+  {
+    update: 35,
+    date: "2026-10-17",
+    title: "Listening cooldown policy",
+    changes: ["Removed the shared daily test cap and adjusted how cooldowns escalate and reset."]
+  },
   { update: 34, date: "2026-10-17", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
   { update: 33, date: "2026-10-17", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
   { update: 32, date: "2026-10-17", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
@@ -1302,26 +2271,76 @@ export const releaseHistory: readonly ReleaseNotes[] = [
   { update: 25, date: "2026-10-17", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
   { update: 24, date: "2026-10-17", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
   { update: 23, date: "2026-10-17", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
-  { update: 22, date: "2026-10-17", title: "Music Library waveforms and EQ", changes: ["Added optional Music Library EQ, hosted tracks and precomputed waveforms."] },
+  {
+    update: 22,
+    date: "2026-10-17",
+    title: "Music Library waveforms and EQ",
+    changes: ["Added optional Music Library EQ, hosted tracks and precomputed waveforms."]
+  },
   { update: 21, date: "2026-10-17", title: "Undecided track label", changes: ["Renamed New listening to Undecided in Music Library."] },
   { update: 20, date: "2026-10-16", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
   { update: 19, date: "2026-10-16", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
-  { update: 18, date: "2026-10-16", title: "Unsuccessful deployment attempt", changes: ["The deployment history records an unsuccessful rollout."] },
+  {
+    update: 18,
+    date: "2026-10-16",
+    title: "Unsuccessful deployment attempt",
+    changes: ["The deployment history records an unsuccessful rollout."]
+  },
   { update: 17, date: "2026-10-16", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
   { update: 16, date: "2026-10-16", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
   { update: 15, date: "2026-10-16", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
   { update: 14, date: "2026-10-16", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
   { update: 13, date: "2026-10-16", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
   { update: 12, date: "2026-10-16", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
-  { update: 11, date: "2026-10-16", title: "Unsuccessful deployment attempt", changes: ["The deployment history records an unsuccessful rollout."] },
+  {
+    update: 11,
+    date: "2026-10-16",
+    title: "Unsuccessful deployment attempt",
+    changes: ["The deployment history records an unsuccessful rollout."]
+  },
   { update: 10, date: "2026-10-16", title: "Early deployment", changes: ["The deployment is recorded. Release notes are unavailable."] },
-  { update: 9, date: "2026-10-16", title: "Voting data acknowledgement", changes: ["Restored the homepage voting data notice for newly invited browsers."] },
-  { update: 8, date: "2026-10-16", title: "Private browsing invitation fix", changes: ["Fixed invitation redemption in private browsing."] },
-  { update: 7, date: "2026-10-16", title: "Private tester invitations", changes: ["Added one-time invitations and browser sessions for private testing."] },
-  { update: 6, date: "2026-10-16", title: "Built-in tracks for Open comparison", changes: ["Added the 20 built-in tracks to the Open comparison selector."] },
-  { update: 5, date: "2026-10-16", title: "Private access session", changes: ["Kept private site access active after sign-in while the research dashboard used a separate authorization."] },
+  {
+    update: 9,
+    date: "2026-10-16",
+    title: "Voting data acknowledgement",
+    changes: ["Restored the homepage voting data notice for newly invited browsers."]
+  },
+  {
+    update: 8,
+    date: "2026-10-16",
+    title: "Private browsing invitation fix",
+    changes: ["Fixed invitation redemption in private browsing."]
+  },
+  {
+    update: 7,
+    date: "2026-10-16",
+    title: "Private tester invitations",
+    changes: ["Added one-time invitations and browser sessions for private testing."]
+  },
+  {
+    update: 6,
+    date: "2026-10-16",
+    title: "Built-in tracks for Open comparison",
+    changes: ["Added the 20 built-in tracks to the Open comparison selector."]
+  },
+  {
+    update: 5,
+    date: "2026-10-16",
+    title: "Private access session",
+    changes: ["Kept private site access active after sign-in while the research dashboard used a separate authorization."]
+  },
   { update: 4, date: "2026-10-16", title: "Staging maintenance ended", changes: ["Reopened the staging app behind private access."] },
-  { update: 3, date: "2026-10-16", title: "Staging JavaScript and CSS", changes: ["Fixed routing for the application’s JavaScript and stylesheet files."] },
+  {
+    update: 3,
+    date: "2026-10-16",
+    title: "Staging JavaScript and CSS",
+    changes: ["Fixed routing for the application’s JavaScript and stylesheet files."]
+  },
   { update: 2, date: "2026-10-16", title: "Private staging access", changes: ["Added password protection for the site and its assets."] },
-  { update: 1, date: "2026-10-16", title: "First Cloudflare deployment", changes: ["Created the staging Worker and database for the first hosted version."] },
+  {
+    update: 1,
+    date: "2026-10-16",
+    title: "First Cloudflare deployment",
+    changes: ["Created the staging Worker and database for the first hosted version."]
+  },
 ];

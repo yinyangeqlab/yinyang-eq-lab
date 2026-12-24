@@ -21,7 +21,7 @@ async function fetchPage(cursor: ActivityCursor, signal?: AbortSignal): Promise<
  * so a refresh and an older-page load never overlap and a late response can't replace newer state. A refresh
  * already waiting is not queued twice. Each page has PAGE_TIMEOUT_MS to arrive; unmounting cancels the one in
  * flight. Every second, rows the server has not returned within CONFIRM_MS are cleared, even while a request is
- * failing or still in flight (Codex R6 review). `now` is this device's clock (injectable for checks).
+ * failing or still in flight. `now` is this device's clock (injectable for checks).
  */
 export function useActivityHistory(load: FetchActivityPage = fetchPage, { now = deviceClock, pageTimeoutMs = PAGE_TIMEOUT_MS }: { now?: () => number; pageTimeoutMs?: number } = {}) {
   const [clock, setClock] = useState(now);
@@ -84,7 +84,7 @@ export function useActivityHistory(load: FetchActivityPage = fetchPage, { now = 
         setWindowSeconds(result.page.activeWindowSeconds);
         setHistoryReset(result.reset);
         // Cleared rows stay off screen until older activity is loaded again; with nothing older, nothing is hidden. A
-        // refresh slow enough to clear its own rows leaves no cursor, but the server still has them (Codex, update265).
+        // refresh slow enough to clear its own rows leaves no cursor, but the server still has them.
         setHistoryCleared(cleared => result.cleared || (cleared && result.history.hasMore));
         setRefreshFailed(false);
         setAnswered(true);
@@ -97,9 +97,9 @@ export function useActivityHistory(load: FetchActivityPage = fetchPage, { now = 
     if (!mounted.current) return;
     commit(next);
     // The notices explain how to see cleared rows again, so they stay until an older page is actually added. A page
-    // discarded because its cursor expired meanwhile changes nothing the notice says (Codex R7 review). Expiry found
+    // discarded because its cursor expired meanwhile changes nothing the notice says. Expiry found
     // when the page arrives, before the next display tick, is reported as the tick would and takes priority: the page
-    // went with the rows above it, so it was not added (Codex R8 review).
+    // went with the rows above it, so it was not added.
     if (cleared) setHistoryCleared(true);
     else if (accepted) { setHistoryReset(false); setHistoryCleared(false); }
   }), [commit, current, now, run, timedLoad]);
