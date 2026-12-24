@@ -73,7 +73,7 @@ await opt(false);assert.equal(count(),1,'Protected history survives monitoring o
   for(const route of Object.keys(contract.ACTIVITY_EXCLUSIONS))assert.ok(!contract.ACTIVITY_ROUTES.includes(route),route);
   assert.ok(panelSource.includes('ACTIVITY_COVERAGE')&&/Limited coverage/.test(panelSource),'The panel labels its limited coverage');
   assert.match(readFileSync(new URL('../../../site/lib/activity-history.ts',import.meta.url),'utf8'),/currently reporting a Blind or Open comparison on screen and ready: the session’s latest event, sent in the last \$\{windowSeconds\} seconds, said so/,'The panel describes its actual rule: the latest event within the window');
-  assert.match(readFileSync(new URL('../../../site/lib/activity-history.ts',import.meta.url),'utf8'),/Counted by the server across all opted-in activity, not only the events loaded below/,'r5 (Codex R4): the count comes from the server summary, not the loaded events (behavior in check_activity_history.mjs)');
+  assert.match(readFileSync(new URL('../../../site/lib/activity-history.ts',import.meta.url),'utf8'),/Counted by the server across all opted-in activity, not only the events loaded below/,'The count comes from the server summary, not the loaded events (behavior in check_activity_history.mjs)');
   // Lifecycle tracker: normalized before comparing; events only for real changes.
   const plain=v=>JSON.parse(JSON.stringify(v));
   contract.clearRunningTest();
@@ -95,13 +95,13 @@ await opt(false);assert.equal(count(),1,'Protected history survives monitoring o
   assert.equal(ev('/shootout','test_started'),null,'Lifecycle events are never sent off Listen');
   assert.equal(ev('/shootout').testActive,false,'Even a running store never claims a test on another page');
   contract.clearRunningTest();contract.reportShownTab(null);
-  // r3 client tab scope (Codex R2): no shootout_tab event or tab field off the Shootout page.
+  // Client tab scope: no shootout_tab event or tab field off the Shootout page.
   contract.reportShownTab('music');
   assert.equal(ev('/listen','shootout_tab'),null,'R2 sent shootout_tab from Listen');assert.equal(ev('/privacy','shootout_tab'),null);
   assert.equal(ev('/privacy').shootoutTab,undefined,'No tab field on other pages');
   assert.deepEqual(ev('/shootout','shootout_tab'),{sessionId:session,eventType:'shootout_tab',route:'/shootout',shootoutTab:'music',testActive:false});
   contract.reportShownTab(null);assert.equal(ev('/shootout','shootout_tab'),null,'No tab event without a known tab');
-  // r3 phases from the actual screen state (Codex R2): sheets and hidden tabs pause, leaving ends.
+  // Phases from the actual screen state: sheets and hidden tabs pause, leaving ends.
   {
     const base={ready:true,allowed:true,previewOfOtherMode:false,open:false,sessionExpired:false,sessionFinished:false,sharedAdmin:false,setupSheetOpen:false,afterPairSheetOpen:false,dataChoicesSheetOpen:false,soundCheckShown:false};
     const phase=(over,visible=true)=>contract.comparisonPhase({...contract.listenComparisonScreen({...base,...over}),visible});
@@ -167,7 +167,7 @@ await opt(false);assert.equal(count(),1,'Protected history survives monitoring o
   assert.equal((await post({route:'/listen',testMode:'blind',testActive:true})).status,200);assert.deepEqual({...latest()},{route:'/listen',test_active:1,test_mode:'blind',shootout_tab:null});
   assert.equal((await post({route:'/listen',testMode:'blind',testActive:false})).status,200);assert.equal(latest().test_mode,null,'No mode without an active test');
   assert.equal((await post({route:'/ear-tuning'})).status,400,'Excluded routes are refused');
-  // r3 server tab scope (Codex R2: tab stored on /privacy and on an active /listen event).
+  // Server tab scope (tab stored on /privacy and on an active /listen event).
   assert.equal((await post({route:'/privacy',shootoutTab:'rankings'})).status,200);assert.equal(latest().shootout_tab,null,'A tab off Shootout is dropped');
   assert.equal((await post({route:'/listen',testMode:'blind',testActive:true,shootoutTab:'rankings'})).status,200);assert.deepEqual({...latest()},{route:'/listen',test_active:1,test_mode:'blind',shootout_tab:null},'An active Listen event stores no tab');
   assert.equal((await post({route:'/listen',eventType:'shootout_tab',shootoutTab:'music'})).status,400,'A shootout_tab event off Shootout is refused');

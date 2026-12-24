@@ -2,9 +2,8 @@
 
 ## Confirmed scope — October 19, 2026
 
-- Save the discussion and proposed research-notes structure in the active Target workspace.
 - Documentation only. No code, scoring, schema, data or deployment changes are authorized by this documentation task.
-- Preserve source provenance and distinguish original discussion from proposed analysis.
+- Keep proposed analysis separate from approved methods.
 - Keep listener discrimination, preference consistency and preference agreement distinct.
 - Keep any listener performance score separate from target preference rankings.
 

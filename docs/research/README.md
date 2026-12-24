@@ -1,10 +1,9 @@
 # Research notes
 
-Research proposals and discussion records, separate from approved implementation and deployed behavior.
+Research protocols, proposals and open questions, separate from approved implementation and deployed behavior. [Participant protections](PARTICIPANT_PROTECTIONS.md) explains how people who take part are treated.
 
 ## Listener consistency
 
-- [Source discussion](listener-consistency/discussion-2026-10-19.md)
 - [Research questions](listener-consistency/research-questions.md)
 - [Proposed analysis plan](listener-consistency/analysis-plan.md)
 - [Decisions and open issues](listener-consistency/decisions.md)

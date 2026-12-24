@@ -16,7 +16,7 @@ Source: live update248, `92e6ef2`. `site/lib/community-reference.ts`, `site/lib/
 
 - **Version 1:** "Reference-system labels must match the selected measurement; Unknown targets are excluded from this reference stream."
 - **Version 2** does neither. Every approved curve not owned by the owner or the test account enters every catalog, whatever its headphone-type label, its rig label, or Unknown. `site/lib/target-type.ts` keeps those labels as provenance only.
-- The change was decided on October 29, 2026 (`docs/reviews/2026-10-29-walkthrough-fixes.md`): "Target eligibility no longer depends on target headphone category or source rig." It is in every published source since update132 (November 7, 2026).
+- The change was decided on October 29, 2026 ([decision record](https://github.com/yinyangeqlab/yinyang-eq-lab/blob/a599f7fb9062fdfb62a611127998ecc605565b61/docs/reviews/2026-10-29-walkthrough-fixes.md)): "Target eligibility no longer depends on target headphone category or source rig." It is in every published source since update132 (November 7, 2026).
 - Catalogs are still frozen per month, per listener headphone type and per declared listener rig.
 
 ## Definitions

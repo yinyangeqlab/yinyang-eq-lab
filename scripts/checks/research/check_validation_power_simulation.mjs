@@ -1,5 +1,5 @@
-// The offline validation-study simulation (scripts/research/simulate_validation_power.mjs), revision 3 after Codex's
-// R2 review: one survival model with analytic cross-checks, calibrated marginal completion, arm R scored exactly as the
+// The offline validation-study simulation (scripts/research/simulate_validation_power.mjs), revision 3:
+// one survival model with analytic cross-checks, calibrated marginal completion, arm R scored exactly as the
 // registered pilot estimator, both arms aimed at the same estimand, random repeats without replacement, hashed seeds,
 // missingness bounds checked by hand, size at the boundary in both directions, saved results reproducible from their
 // seeds, and the study draft's tables equal to the ones generated from the saved results. Synthetic listeners only.
@@ -113,7 +113,7 @@ console.log('PASS repeats: four of the 24 presentations per listener, without re
 console.log('PASS missingness bounds match a hand calculation: observed answers kept, missing outcomes bounded with R weight 0.2 and V weight 1/12, zero-answer listeners included.');
 
 // Analytic anchors used in the study draft.
-close(sim.hoeffding(550), 0.1358, 5e-4, 'Hoeffding radius at 550 complete reference blocks (Codex: about 0.136)');
+close(sim.hoeffding(550), 0.1358, 5e-4, 'Hoeffding radius at 550 complete reference blocks (expected about 0.136)');
 { const [lo, hi] = sim.wilson(358, 400); close(lo, 0.861, 1e-3, 'Wilson lower for 358/400'); close(hi, 0.921, 1e-3, 'Wilson upper'); }
 console.log('PASS analytic anchors: Hoeffding radius 0.136 at n = 550; Wilson interval 86.1–92.1% for 358/400.');
 

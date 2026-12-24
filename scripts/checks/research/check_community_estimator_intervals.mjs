@@ -1,4 +1,4 @@
-// Uncertainty intervals for the primary and matched Community estimators (Codex review 2026-12-11, finding 5).
+// Uncertainty intervals for the primary and matched Community estimators.
 // Raw estimates and the registered radii are unchanged; intervals never have reversed endpoints, and the state
 // labels describe computed overlap rather than assuming it. Pure synthetic fixtures.
 import assert from 'node:assert/strict';
@@ -41,7 +41,7 @@ const states = estimator.uncertaintyStates;
 assert.deepEqual(states([{ score: 0.9, lower: 0.8, upper: 1 }, { score: 0.1, lower: 0, upper: 0.2 }], 0.1), ['no-overlap', 'no-overlap']);
 assert.deepEqual(states([{ score: 0.6, lower: 0.5, upper: 0.7 }, { score: 0.4, lower: 0.3, upper: 0.5 }], 0.1), ['overlapping-uncertainty', 'overlapping-uncertainty'], 'Touching endpoints overlap');
 assert.deepEqual(states([{ score: 0.5, lower: 0, upper: 1 }, { score: 0.5, lower: 0, upper: 1 }], 0.5), ['inconclusive', 'inconclusive']);
-// An empty interval never establishes overlap (r3, Codex R2): it is not comparable.
+// An empty interval never establishes overlap: it is not comparable.
 assert.deepEqual(states([{ score: 1.3, lower: null, upper: null, emptyIntersection: true }, { score: 0.9, lower: 0.8, upper: 1, emptyIntersection: false }, { score: 0.1, lower: 0, upper: 0.2, emptyIntersection: false }], 0.1), ['out-of-range-estimate', 'comparison-indeterminate', 'comparison-indeterminate']);
 assert.deepEqual(states([{ score: 1.3, lower: null, upper: null, emptyIntersection: true }, { score: 0.6, lower: 0.5, upper: 0.7, emptyIntersection: false }, { score: 0.4, lower: 0.3, upper: 0.5, emptyIntersection: false }], 0.1), ['out-of-range-estimate', 'overlapping-uncertainty', 'overlapping-uncertainty'], 'Real overlap among comparable rows is still overlap');
 // Two curves, 200 accounts all preferring a: a = 1 and b = 0 with radius sqrt(ln 80 / 400) ~ 0.105.
@@ -49,7 +49,7 @@ const two = Array.from({ length: 200 }, (_, i) => ({ id: 'x' + i, subject: 'x' +
 assert.deepEqual(estimator.communityEstimate(['a', 'b'], two).rows.map(r => r.state), ['no-overlap', 'no-overlap'], 'Separated intervals are labelled as such, without an ordering claim');
 console.log('PASS shared helper: partial and empty intersections, no evidence, computed overlap, touching endpoints, inconclusive radius.');
 
-// Codex R2 reproduction: six curves, 500 blocks. A scores 1.32 (empty), B-E reach about 0.402, F starts at 0.738.
+// Reproduction: six curves, 500 blocks. A scores 1.32 (empty), B-E reach about 0.402, F starts at 0.738.
 {
   const six = ['A', 'B', 'C', 'D', 'E', 'F'], pairs6 = []; for (let a = 0; a < 6; a++) for (let b = a + 1; b < 6; b++) pairs6.push([six[a], six[b]]);
   const out = []; let n = 0;
@@ -66,7 +66,7 @@ console.log('PASS shared helper: partial and empty intersections, no evidence, c
   }
   assert.equal(v2.matchedAnalysis(cat6, 'type').state, 'out-of-range-estimate');
 }
-console.log('PASS Codex six-curve case: A 1.32 empty; F (lower 0.738) is comparison-indeterminate in both estimators, not overlapping via a [0, 1] fallback; B-E overlap each other.');
+console.log('PASS six-curve case: A 1.32 empty; F (lower 0.738) is comparison-indeterminate in both estimators, not overlapping via a [0, 1] fallback; B-E overlap each other.');
 
 // Property: seeded random synthetic data never yields reversed endpoints in either estimator.
 function rng(seed) { let x = seed >>> 0; return () => { x = (x + 0x6D2B79F5) >>> 0; let t = Math.imul(x ^ (x >>> 15), 1 | x); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

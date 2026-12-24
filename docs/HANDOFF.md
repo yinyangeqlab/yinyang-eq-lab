@@ -5,7 +5,7 @@ Recorded deployment: **update284**, source `7a1919af9cb9f1d2397c69240f76ff603245
 Current maintenance, publication and recovery status: [LIVE_STATE.md](deployment/LIVE_STATE.md).
 <!-- release-state:end -->
 
-Earlier releases are listed on the [version page](https://yinyangeq.com/version) and in the [release records](releases/).
+Earlier releases are listed on the [version page](https://yinyangeq.com/version). Receipts for recent ones are in the [release records](releases/).
 
 Use the [release versioning skill](skills/yinyangeq-release-versioning/SKILL.md) when preparing the next preview, commit, deployment or handoff. Verify GitHub source links separately from the live deployment record.
 

@@ -1,5 +1,4 @@
-// Codex R3 review (2026-12-11) findings 9 and 10, reproduced as permanent regressions (r4), and Codex R4 review
-// (2026-12-12) finding 9 and its test notes (r5): each moderation figure names the catalogs it covers, the scheduler
+// Moderation and catalog scope, kept as permanent regressions: each moderation figure names the catalogs it covers, the scheduler
 // test checks the returned block, and the old resumability name is gone.
 // Real scheduler tables, eligibility, scheduler and report on disposable SQLite with every migration. Synthetic only.
 // Study time is the fixed Clock below; test sessions expire in 2100, so the result does not depend on the real date.
@@ -82,7 +81,7 @@ const t0 = Date.UTC(2026, 11, 2);
 // --- Finding 9: moderation is counted in changed catalogs; every figure names the catalogs it covers ---------
 const reasonFor = total => total.reason;
 {
-  // Codex R3 case: one catalog, one moderated block, then a target changes. No operational omission: complete totals.
+  // One catalog, one moderated block, then a target changes. No operational omission: complete totals.
   fresh(); joined.clear();
   const a = target('Curve A'), b = target('Curve B');
   const c = await catalog('2026-12', [a, b]);
@@ -259,5 +258,5 @@ const reasonFor = total => total.reason;
 }
 
 if (PROBE) console.log(JSON.stringify(measured, null, 1));
-else console.log('PASS Codex R3 findings 9 and 10 and R4 finding 9: moderation is counted in changed catalogs and split by catalog kind, and with an operational omission each subtotal names the catalogs it covers; recording and undated totals stay scoped to analysed catalogs; decisions stay for remaining evidence and are withheld for operational omissions; the report describes first open positions unchanged since the cutoff, the scheduler returns only the current month\'s block, the deprecated name is gone, and an expired session cannot start a block.');
+else console.log('PASS moderation and catalog scope: moderation is counted in changed catalogs and split by catalog kind, and with an operational omission each subtotal names the catalogs it covers; recording and undated totals stay scoped to analysed catalogs; decisions stay for remaining evidence and are withheld for operational omissions; the report describes first open positions unchanged since the cutoff, the scheduler returns only the current month\'s block, the deprecated name is gone, and an expired session cannot start a block.');
 sql.close();

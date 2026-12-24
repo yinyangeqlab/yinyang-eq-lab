@@ -1,6 +1,6 @@
 # Community Preferences validation study: draft for independent review
 
-**Status: draft revision 3, not registered.** Written December 11, 2026 and revised twice the same day for Codex's independent review: revision 2 answered `docs/reviews/2026-12-11-codex-research-methodology-review.md`, revision 3 answers `docs/reviews/2026-12-11-codex-research-methodology-r2-review.md` (what changed: section 13). It authorizes no recruitment, collection, analysis of participant data or publication. Public Community numerical results stay disabled. Nothing here changes the live method (`uniform-reference-fixed10-v2`) or the [v1 protocol](COMMUNITY_VALIDATION_PROTOCOL_2026-10-19.md) and [v2 plan with Amendment 1](COMMUNITY_VALIDATION_PROTOCOL_V2_2026-12-04.md). It proposes how the v1 protocol's five release requirements could be met. **Synthetic tests can't meet any of these gates.** The checks in this change only show that code computes the registered estimators correctly on synthetic data.
+**Status: draft revision 3, not registered.** Written December 11, 2026 and revised twice the same day after independent AI reviews of the method (what changed: section 13). It authorizes no recruitment, collection, analysis of participant data or publication. Public Community numerical results stay disabled. Nothing here changes the live method (`uniform-reference-fixed10-v2`) or the [v1 protocol](COMMUNITY_VALIDATION_PROTOCOL_2026-10-19.md) and [v2 plan with Amendment 1](COMMUNITY_VALIDATION_PROTOCOL_V2_2026-12-04.md). It proposes how the v1 protocol's five release requirements could be met. **Synthetic tests can't meet any of these gates.** The checks in this change only show that code computes the registered estimators correctly on synthetic data.
 
 **Two separate decisions.** Whether the website code in this change is ready to ship (it changes only private reports, the private activity panel and checks; public results stay off) is one decision. Whether the science supports publishing Community numbers is a different one, and the answer today is no: every gate in section 10 is open. Shipping the code does not move any gate.
 
@@ -241,7 +241,7 @@ Seed 20261211, confirmation seed 4041. Percentages are Monte Carlo estimates wit
 
 Cells are named by scenario and enrolled listeners per arm. "Scoreable truth" differences are the complete-case R − V on curve 1 that selection creates even with no protocol difference.
 
-1. **The draft's revision 2 plan (550 per arm) does not meet 90% under strong shared selection.** With the corrected survival model and calibrated completion (65% R, 45% V scoreable), H1 passes in 68.8% of studies at 550 (confirmation seed 65.4%), 81.8% at 700, **89.2% at 850 after 3,200 studies (95% interval 88.1–90.2%; confirmation 90.1%, 88.6–91.5%), which cannot be called above or below 90%**, and 95.0% at 1,000 (confirmation 94.6%). This reproduces the direction of Codex's calibrated example (71.25% at 550, 90% at 850 on 400 studies). 850 is therefore not adopted: it sits on the threshold.
+1. **The draft's revision 2 plan (550 per arm) does not meet 90% under strong shared selection.** With the corrected survival model and calibrated completion (65% R, 45% V scoreable), H1 passes in 68.8% of studies at 550 (confirmation seed 65.4%), 81.8% at 700, **89.2% at 850 after 3,200 studies (95% interval 88.1–90.2%; confirmation 90.1%, 88.6–91.5%), which cannot be called above or below 90%**, and 95.0% at 1,000 (confirmation 94.6%). This reproduces the direction of the reviewer's calibrated example (71.25% at 550, 90% at 850 on 400 studies). 850 is therefore not adopted: it sits on the threshold.
 2. **Without strong selection, 550 per arm is enough for δ = 0.10**: reference 98.0% (confirmation 97.5%), moderate shared selection 93.3% (93.6%). 400 per arm is below 90% in every scenario.
 3. **True differences inside the margin need more.** With a real R − V difference of ±0.03 on curve 1, power is 84.5–87.8% at 550 and 94.3–94.5% at 700, symmetric in sign. At ±0.05 it is 57.5–60.3% at 550 and 80.8–83.0% at 850: below 90% everywhere on the grid. Equivalence studies lose power quickly as the true difference approaches δ; how large a protocol difference the study must still call equivalent is part of choosing δ.
 4. **False equivalence is controlled in both directions.** At a true difference exactly at the margin (±0.10 for δ = 0.10, ±0.075 for δ = 0.075), equivalence was declared in at most 1.8% of studies (confirmation at most 1.6%); beyond the margin (±0.12, ±0.15) at most 0.3%. The simultaneous test is conservative (nominal 5%).
@@ -269,7 +269,7 @@ All analysis code runs offline on an export reviewed under section 9. The pilot'
 
 ## 7. Calibration: development, rule freezing and held-out confirmation
 
-Codex's R2 review: a model fitted to arm V and used to choose release rules cannot also confirm them. Revision 3 separates three steps and keeps the registered and exploratory intervals apart everywhere.
+The second review: a model fitted to arm V and used to choose release rules cannot also confirm them. Revision 3 separates three steps and keeps the registered and exploratory intervals apart everywhere.
 
 ### Which interval is which
 
@@ -405,9 +405,9 @@ Nothing in this table is decided by this draft.
 
 ## 13. Revision 3: changes and remaining risks
 
-### Changes from revision 2 (Codex R2 study findings)
+### Changes from revision 2 (second review)
 
-| Codex R2 finding | Revision 2 | Revision 3 |
+| Finding | Revision 2 | Revision 3 |
 |---|---|---|
 | High, #7: 550 per arm fails the draft's own rule | 550 per arm "smallest with power ≥ 0.90"; 0.90 shown rounded from 358/400 | Simulator rebuilt: one survival model, calibrated marginal completion with achieved rates reported, Wilson intervals, adaptive replication to 3,200 near the threshold, independent confirmation seed, hashed seeds. 550 fails under strong shared selection (68.8%); 850 is not settled (89.2%, 88.1–90.2%); 1,000 reaches 95.0%. No size adopted automatically; options in section 11 |
 | High, #7: survival model and nominal rates | Truth used 1 − q − s, sampler (1 − q)(1 − s); "35% / 55% non-completion" achieved about 30% / 46% | One model, analytic formulas checked against the sampler; scenarios state intended rates after selection; achieved within 0.4 points |

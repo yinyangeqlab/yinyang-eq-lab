@@ -2,7 +2,7 @@
 
 ## Current local review status — October 19, 2026
 
-The prospective Community Preferences pilot is now implemented locally: separate purpose consent, future adaptive observations, immutable randomized ten-assignment reference blocks, private account-balanced diagnostics, owned erasure/moderation and a status-only public endpoint. The name Community Preferences supersedes the earlier Community Discovery proposal below. Public numerical release remains deliberately unimplemented until independent human validation and output-privacy review establish a release design. See LOCAL_IMPLEMENTATION_CHECKLIST_2026-10-19.md and COMMUNITY_VALIDATION_PROTOCOL_2026-10-19.md. Earlier sections preserve the update94 boundary and estimator rationale; they are not a claim that the new local pilot is deployed.
+The prospective Community Preferences pilot is now implemented locally: separate purpose consent, future adaptive observations, immutable randomized ten-assignment reference blocks, private account-balanced diagnostics, owned erasure/moderation and a status-only public endpoint. The name Community Preferences supersedes the earlier Community Discovery proposal below. Public numerical release remains deliberately unimplemented until independent human validation and output-privacy review establish a release design. See COMMUNITY_VALIDATION_PROTOCOL_2026-10-19.md. Earlier sections preserve the update94 boundary and estimator rationale; they are not a claim that the new local pilot is deployed.
 
 
 Reviewed October 19, 2026. This is the resolved design boundary for this candidate, not an implemented new public leaderboard.

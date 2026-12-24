@@ -1,5 +1,4 @@
-// Fixes for what the local real-session test of Listen found (docs/reviews/2026-12-08-listen-real-session-test.md):
-// the Blind ballot stayed locked after A and B were each played through with their own buttons, the one-time
+// Regressions from a real-session test of Listen: the Blind ballot stayed locked after A and B were each played through with their own buttons, the one-time
 // Personal question was asked right after the full data choices form had been saved, the headphone type switch
 // showed a stray shape inside Listen sheets, and page text showed through the top bar.
 // Source and synthetic values only; no network, account or production data.

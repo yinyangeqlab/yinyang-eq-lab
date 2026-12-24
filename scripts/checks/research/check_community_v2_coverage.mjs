@@ -1,7 +1,7 @@
-// Codex R2 review (2026-12-11) report-coverage and completion probes, reproduced as permanent regressions (r3).
+// Report-coverage and completion probes, kept as permanent regressions.
 // Real scheduler tables, eligibility and report on disposable SQLite with every migration. Synthetic only.
 // PROBE=1 prints the measured values without asserting; ROOT=<tree>/ runs them against another source tree
-// (used once to reproduce the failures on the R2 patch; see the r3 implementation report).
+// (used once to reproduce the original failures).
 const ROOT = process.env.ROOT ?? '', PROBE = process.env.PROBE === '1';
 const fitters = await import(new URL((ROOT ? 'file://' + ROOT : new URL('../../../', import.meta.url).href) + 'site/lib/fitter-settings.ts', ROOT ? undefined : import.meta.url).href);
 
@@ -156,5 +156,5 @@ const check = (name, fn) => { if (!PROBE) fn(); };
 }
 
 if (PROBE) console.log(JSON.stringify(measured, null, 1));
-else console.log('PASS Codex R2 probes: withdrawn-only catalogs no longer trip the catalog limit; an omitted catalog gives unknown (not zero) recording, moderation and undated totals; block-less other-method catalogs have unknown first use; one fixture gives identical finished, scoreable, finished-with-skip and incomplete counts on the owner report, per-catalog result, pooled completion and recruitment; undated blocks withheld on every path.');
+else console.log('PASS coverage probes: withdrawn-only catalogs no longer trip the catalog limit; an omitted catalog gives unknown (not zero) recording, moderation and undated totals; block-less other-method catalogs have unknown first use; one fixture gives identical finished, scoreable, finished-with-skip and incomplete counts on the owner report, per-catalog result, pooled completion and recruitment; undated blocks withheld on every path.');
 sql.close();

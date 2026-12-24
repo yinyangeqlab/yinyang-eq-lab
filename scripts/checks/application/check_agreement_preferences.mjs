@@ -125,7 +125,7 @@ console.log('Private sync consent verified: default-off, separate explicit/versi
  assert.equal((await patch(share)).status,200);assert.equal(permissions().personal.consent_token,personalToken,'Private research already on is left as saved');assert.equal(permissions().community.enabled,1);
  sql.prepare('UPDATE personal_research_permissions SET enabled=0 WHERE subject_id=?').run(subject);const communityToken=permissions().community.consent_token;
  assert.equal((await patch(share)).status,200);assert.equal(permissions().community.consent_token,communityToken,'Community use already on is left as saved');assert.equal(permissions().personal.enabled,1);
- // Concurrent Shares (Codex consent-wording review, Finding 2 follow-up): two requests read the same starting state,
+ // Concurrent Shares: two requests read the same starting state,
  // both are held at their write, then their batches commit in order. The second commit must keep every token and
  // time the first commit wrote, and a permission that was already on keeps its own.
  const tables={personal:'personal_research_permissions',community:'community_personal_permissions'},notices={personal:personalNotice.PERSONAL_RESEARCH_NOTICE_VERSION,community:communityNotice.COMMUNITY_NOTICE_VERSION};
@@ -218,7 +218,7 @@ console.log('Private sync consent verified: default-off, separate explicit/versi
  }finally{stepClock=false;}
  console.log('PASS full-editor Personal token: saves that leave Personal research on keep its token and time (same choices, other choices changed, Community off, nickname), so an open Personal test keeps uploading; off, on, withdrawal and a new notice issue new tokens; racing editor and Share saves keep the first commit\'s token. Synthetic SQLite only.');
 }
-// Stale editor saves (Codex consent-wording re-review, P2): an editor that loaded while participating sends the
+// Stale editor saves: an editor that loaded while participating sends the
 // comparison acknowledgement with every save, so it also sends the agreement time it loaded. A save from an editor
 // loaded before a withdrawal, or before the account agreed again elsewhere, is refused as a whole with 409, whether
 // the change landed before the request read the account or while the request was held at its write.
@@ -245,7 +245,7 @@ console.log('Private sync consent verified: default-off, separate explicit/versi
    loaded=await participant();assert.equal((await patch(withdraw)).status,200);
    await refused('A save from a tab loaded before a withdrawal '+JSON.stringify(optional),editorSave(loaded,optional),snapshot());
   }
-  // The same save held at its write while the withdrawal commits (Codex's case): only the check inside the transaction can stop it.
+  // The same save held at its write while the withdrawal commits: only the check inside the transaction can stop it.
   for(const optional of [{},{personalResearch:false,community:false}]){
    loaded=await participant();let afterWithdrawal;
    const response=await holding(editorSave(loaded,optional),async()=>{assert.equal((await patch(withdraw)).status,200);afterWithdrawal=snapshot();});

@@ -44,7 +44,7 @@ The [privacy notice](https://yinyangeq.com/privacy) covers what is stored, for h
 
 Blind tests hide the target names and randomize which one is A or B. In standard tests, voting unlocks after you've heard at least five seconds of the same passage on both sides. Each listener's repeat votes are averaged so that frequent voters don't dominate.
 
-The [rankings](https://yinyangeq.com/shootout?tab=rankings) are exploratory. They describe the preferences of people who chose to take part, on different headphones and in different conditions. EQ can also change how loud a track seems, even with matched playback gain. [Research protocol](docs/research/RESEARCH_PROTOCOL.md) · [Research questions and analysis plans](docs/research/README.md)
+The [rankings](https://yinyangeq.com/shootout?tab=rankings) are exploratory. They describe the preferences of people who chose to take part, on different headphones and in different conditions. EQ can also change how loud a track seems, even with matched playback gain. [Research protocol](docs/research/RESEARCH_PROTOCOL.md) · [Research questions and analysis plans](docs/research/README.md) · [Participant protections](docs/research/PARTICIPANT_PROTECTIONS.md)
 
 ## How it's built
 
@@ -89,7 +89,7 @@ The project maintainer sets the direction and feature requirements, and oversees
 
 Copyright © 2026 Yin Yang EQ Lab. The original software is licensed under [Apache 2.0](LICENSE). Branding, site copy, screenshots, visual design, music, target curves, measurements and datasets are not covered by that license. Third-party components keep their own licenses, including PEQdB AutoEQ under LGPL-3.0-or-later. [License scope](LICENSE_SCOPE.md) · [Notices](docs/legal/NOTICE) · [Third-party credits](THIRD_PARTY.md)
 
-The music library includes Creative Commons recordings and recordings used with the artist's permission. [Target credits](docs/research/TARGET_INVENTORY.md) · [Permission for Jason J. Chevallier recordings](docs/media/JASON_MUSIC_IMPORT_2026-10-23.md) · [Media credits](docs/media/VIDEOS.md)
+The music library includes Creative Commons recordings and recordings used with the artist's permission. [Target credits](docs/research/TARGET_INVENTORY.md) · [Media credits](docs/media/README.md)
 
 ## Feedback
 

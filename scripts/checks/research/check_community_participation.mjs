@@ -1,4 +1,4 @@
-// Community participation (plan docs/reviews/2026-12-07-community-participation-plan.md): rig names, the
+// Community participation: rig names, the
 // sharing switch, saved progress, picks at the end of a block and the invite after Listen results.
 // The server side (picks, rig catalogs, consent token) is exercised in check_community_reference.mjs.
 import assert from 'node:assert/strict';

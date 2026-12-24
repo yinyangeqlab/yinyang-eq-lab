@@ -1,6 +1,6 @@
 # Per-page link previews and shareable shootouts
 
-Status: **deployed as update116 on October 23, 2026** (additive migration 0041, schema 216 to 220; branch `shareable-shootout`, PR #4). See docs/HANDOFF.md for the verification record and the pending Codex backup baseline.
+Status: **deployed as update116 on October 23, 2026** (additive migration 0041, schema 216 to 220; branch `shareable-shootout`, PR #4).
 
 ## 1. Per-page link previews
 

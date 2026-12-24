@@ -47,7 +47,7 @@ const pending=await fixture(base,'?return_to=/music-library',{holdSave:true});pe
 await new Promise(resolve=>setTimeout(resolve,0));assert.equal(pending.dialog().closeDisabled,true);pending.dialog().onClose();assert.equal(pending.destinations.length,0,'Wait for an in-flight consent write');
 let embeddedClosed=0;
 const embedded=await fixture(saved,'?review=1',{editorProps:{forceReview:true,onClose:()=>{embeddedClosed++;}}});embedded.dialog().onClose();assert.equal(embeddedClosed,1);assert.equal(embedded.destinations.length,0,'Embedded measurement review closes in place');
-// A stale editor (Codex consent-wording re-review, P2): an editor that loaded while participating sends the agreement
+// A stale editor: an editor that loaded while participating sends the agreement
 // time it loaded. When the server refuses the save because the choices changed elsewhere, the editor loads the current
 // choices again and says why, without leaving the page. A first agreement and a withdrawal send no loaded time.
 {

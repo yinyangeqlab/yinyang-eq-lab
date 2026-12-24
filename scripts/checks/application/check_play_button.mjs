@@ -50,7 +50,7 @@ console.log("Play button passed: shared neutral circle (lg/md/sm, focus, reduced
 assert.match(read("site/components/listen/player-frame.tsx"), /className="yy-deck-lead">\{lead\}\{votes\}</, "The shared frame keeps Play and the song in markup order");
 assert.match(read("site/app/eq-compare/page.tsx"), /<PlayButton size="lg" className="yy-play"[^\n]*\n\s*<button type="button" className="yy-song quick-song"/, "Compare EQs: Play comes first in the markup");
 assert.match(read("site/app/preference-tuning/editor.tsx"), /<PlayButton className="pt-transport-play" id="saved-eq-listening" playing=\{playing\} aria-label=\{playing \? "Pause music" : "Play music"\}/, "Personal EQ tuning uses the shared Play button");
-assert.match(read("site/app/eq-compare/page.tsx"), /Load an EQ on either side to play\./, "disabled Play explains why (Codex R2)");
+assert.match(read("site/app/eq-compare/page.tsx"), /Load an EQ on either side to play\./, "disabled Play explains why");
 assert.doesNotMatch(read("site/components/music-panel.tsx"), /className="deck-play"/, "the old player no longer draws its own Play button");
 assert.match(read("site/app/globals.css"), /\n\.music-panel-host \.playback-transport > button:not\(\.yy-playbtn\),/, "the old player's button rules leave the shared Play circle alone");
 assert.doesNotMatch(read("site/app/globals.css"), /\.music-panel-host \.playback-transport > button,/, "no old-player rule (including the 420 px one) resizes the shared Play circle");

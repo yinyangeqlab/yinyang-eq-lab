@@ -1,6 +1,6 @@
 /**
  * Offline, seeded simulation of the draft Community validation study and its full decision process
- * (docs/research/COMMUNITY_VALIDATION_STUDY_DRAFT_2026-12-11.md, sections 4 to 6). Revision 3, after Codex's R2 review.
+ * (docs/research/COMMUNITY_VALIDATION_STUDY_DRAFT_2026-12-11.md, sections 4 to 6). Revision 3.
  *
  * Synthetic listeners only. It reads no participant record and calls no service. Every number it prints comes from
  * the stated model, so it can show whether the planned design can answer its question under these assumptions, not

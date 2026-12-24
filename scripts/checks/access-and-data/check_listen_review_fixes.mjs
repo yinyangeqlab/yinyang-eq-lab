@@ -1,7 +1,5 @@
-// Fixes for Codex's review of the unified Listen rebuild (docs/reviews/2026-12-05-codex-unified-listen-review.md):
-// Finding 3 (Listen asks for a listening session, and a failed check offers Try again) and Finding 5 (the
-// sheet stays open while its parent refuses to close it). Finding 2 is fixed and checked on the consent
-// wording branch. Synthetic requests only; no network or production data.
+// Listen session and sheet behavior: Listen asks for a listening session, a failed check offers Try again, and
+// a sheet stays open while its parent refuses to close it. Synthetic requests only; no network or production data.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';

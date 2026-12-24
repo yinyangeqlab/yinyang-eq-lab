@@ -1,5 +1,5 @@
 // Private v2 Community report through SQLite: coverage, retrospective cutoffs and block status
-// (Codex review 2026-12-11, findings 1-3). Real scheduler, eligibility and report on disposable SQLite with every
+// Real scheduler, eligibility and report on disposable SQLite with every
 // migration. Synthetic fixtures only; no production data.
 import * as fitters from "../../../site/lib/fitter-settings.ts";
 import assert from 'node:assert/strict';
@@ -130,7 +130,7 @@ const blocksInsideOneTransaction = async fn => { sql.exec('BEGIN'); try { await 
   assert.equal((await report(d5 + 9)).completion.scoreableBlocks, 1, 'An answer recorded exactly at the cutoff counts');
   const early = await report(d5 + 8);
   assert.deepEqual([early.completion.scoreableBlocks, early.completion.incompleteBlocks], [0, 1]);
-  // r3: open at the cutoff is not the same as unchanged since (Codex R2): the tenth answer was recorded since.
+  // Open at the cutoff is not the same as unchanged since: the tenth answer was recorded since.
   assert.deepEqual([early.completion.openAtCutoffFirstPosition, early.completion.unchangedFirstOpenPositionSinceCutoff, early.completion.unfinishedAtCutoffAnsweredSince], [{ 9: 1 }, {}, 1]);
   assert.equal((await report(d5 - 1)).completion.assignedBlocks, 0, 'A block created after the cutoff is not assigned yet');
   // An undated answer is quarantined, never counted as answered.
@@ -140,7 +140,7 @@ const blocksInsideOneTransaction = async fn => { sql.exec('BEGIN'); try { await 
   const quarantine = await report(now);
   assert.equal(quarantine.undatedBlocksWithheld, 1, 'The block with an undated answer is withheld and counted (r3: a block, not an answer)');
   assert.equal(quarantine.catalogs[0].primary.completeBlocks, 0, 'A block with an undated answer is not scored (was scored as complete)');
-  // r3: its state at the cutoff is unknown, so it is neither unfinished nor unchanged (Codex R2: was reported at index 2).
+  // Its state at the cutoff is unknown, so it is neither unfinished nor unchanged.
   assert.deepEqual([quarantine.completion.assignedBlocks, quarantine.completion.incompleteBlocks, quarantine.completion.unchangedFirstOpenPositionSinceCutoff], [0, 0, {}]);
   assert.equal((await pilot.communityPilot(db, december)).completeBlocks, 0, 'The default per-catalog analysis applies the same rule (r3: was scored)');
   // Later growth past both query limits does not break an earlier report.
