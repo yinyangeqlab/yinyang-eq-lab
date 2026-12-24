@@ -394,7 +394,7 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
     let live = true; const controller = new AbortController(); const timeout = window.setTimeout(()=>controller.abort(),10000);
     const initial = !choicesLoaded.current;
 
-    void fetch("/api/my-data", { cache:"no-store", signal:controller.signal }).then(async response => {
+    void fetch("/api/my-data?view=choices", { cache:"no-store", signal:controller.signal }).then(async response => {
       if (!response.ok) throw new Error("Open My Data to verify your sharing settings.");
       const privacy = await response.json() as {
         historicalStudies?:ConsentStudy[];

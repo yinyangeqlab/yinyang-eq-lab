@@ -1,14 +1,14 @@
 import {RETROSPECTIVE_NOTICE_VERSION} from '@/lib/legacy-notice';
 import {RequestInputError} from '@/lib/request-json';
 export type ConsentStudy={id:string;title:string;mode:string;headphone_type:string;seal_after:number;opted_in:number;sealed:number};
-export async function consentStudies(db:D1Database,subject:string){
-  return (await db.prepare(
+// The query is separate so a route can send it in one batch with its other queries.
+export function consentStudiesQuery(db:D1Database,subject:string){
+  return db.prepare(
     "SELECT s.id,COALESCE(a.name,'Target A') || ' / ' || COALESCE(b.name,'Target B') AS title,s.mode,s.headphone_type,s.seal_after,COALESCE(p.enabled,0) opted_in,EXISTS(SELECT 1 FROM archive_releases r WHERE r.study_id=s.id) sealed FROM archive_studies s LEFT JOIN targets a ON a.id=s.target_a LEFT JOIN targets b ON b.id=s.target_b LEFT JOIN retrospective_permissions p ON p.study_id=s.id AND p.subject_id=? WHERE s.source_mode='retrospective' ORDER BY s.end_at,s.id"
-  )
-    .bind(
-    subject
-  )
-    .all<ConsentStudy>()).results;
+  ).bind(subject);
+}
+export async function consentStudies(db:D1Database,subject:string){
+  return (await consentStudiesQuery(db,subject).all<ConsentStudy>()).results;
 }
 export async function consentStudyStatements(db:D1Database,subject:string,raw:unknown,acknowledged:unknown,notice:unknown,participating:boolean){
  if(raw===undefined)return [];

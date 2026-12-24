@@ -11,7 +11,7 @@ export default function ListenerNicknamePanel({initialNickname,sharedAdmin=false
      let alive=true;
      const refresh=async()=>{
        try{
-         const r=await fetch("/api/my-data",{cache:"no-store"});
+         const r=await fetch("/api/my-data?view=name",{cache:"no-store"});
          if(!r.ok)return;
          const d=await r.json() as {nickname?:string};
          if(alive){setSaved(d.nickname||"");setValue(current=>current===saved ? d.nickname||"" : current);}

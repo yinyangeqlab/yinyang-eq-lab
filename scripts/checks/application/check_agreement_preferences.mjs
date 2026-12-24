@@ -21,13 +21,13 @@ class Statement{
  bind(...args){return new Statement(this.query,args);}
  async all(){return {results:sql.prepare(this.query).all(...this.args),success:true};}
  async first(){return sql.prepare(this.query).get(...this.args)||null;}
- async run(){sql.prepare(this.query).run(...this.args);return{success:true};}
+ async run(){if(/^\s*SELECT/i.test(this.query))return this.all();sql.prepare(this.query).run(...this.args);return{success:true};}
 }
 // holdBatch, when set, receives each batch before it begins, so a test can hold concurrent requests at their write.
 let holdBatch=null;
 const DB={prepare:query=>new Statement(query),batch:async statements=>{if(holdBatch)await holdBatch(statements);sql.exec('BEGIN');try{const out=[];for(const [i,statement] of statements.entries()){out.push(await statement.run());if(failBatch&&i===0)throw Error('Synthetic transaction failure');}sql.exec('COMMIT');return out;}catch(e){sql.exec('ROLLBACK');throw e;}}};
 const deps={'@/lib/target-name-policy':screening,'@/lib/admin-contributions':contributionPolicy,'@/lib/listener-nickname':nicknames,
- 'cloudflare:workers':{env:{DB}},'@/lib/activity-monitoring':{ACTIVITY_MONITORING_NOTICE_VERSION},'@/lib/vote-data-notice':{VOTE_DATA_NOTICE_VERSION},'@/lib/target-labels':labels,'@/lib/request-json':requestJson,
+ 'cloudflare:workers':{env:{DB}},'@/lib/activity-monitoring':{ACTIVITY_MONITORING_NOTICE_VERSION,ACTIVITY_LOG_RETENTION_MS:30*86400000},'@/lib/vote-data-notice':{VOTE_DATA_NOTICE_VERSION},'@/lib/target-labels':labels,'@/lib/request-json':requestJson,
  '@/lib/submission-ownership':{dataIdentity:async()=>{const a=account();return{subjectId:subject,submissionsEnabled:a.submissions_enabled===1&&a.agreement_version===VOTE_DATA_NOTICE_VERSION,shareMusic:a.share_music===1,activityMonitoringEnabled:a.activity_monitoring_enabled===1,activityMonitoringVersion:a.activity_monitoring_version,agreementVersion:a.agreement_version,agreedAt:a.agreed_at};}},
  '@/lib/privacy-erasure':{dataTables:{},eraseData:()=>{throw Error('This preference test must never erase source data');}}
 };
@@ -63,6 +63,20 @@ failBatch=true;assert.equal((await patch({...combined,nickname:"Changed Owl",act
 saved=await(await context.exports.GET()).json();assert.equal(saved.nickname,"Consent Owl");assert.equal(saved.activityMonitoringEnabled,true,"Consent and nickname save atomically");
 assert.equal((await patch({...combined,nickname:"",activityMonitoringEnabled:false})).status,200);
 saved=await(await context.exports.GET()).json();assert.equal(saved.nickname,"");assert.equal(saved.activityMonitoringEnabled,false);
+// Every query after the session check travels in one batch. A chain of separate queries is what made My Data slow far from the database.
+{
+  const {prepare,batch}=DB;let batches=0,alone=0;
+  const counted=statement=>new Proxy(statement,{get:(target,key)=>key==='bind'?(...args)=>counted(target.bind(...args)):['first','all'].includes(key)?(...args)=>{alone++;return target[key](...args);}:typeof target[key]==='function'?target[key].bind(target):target[key]});
+  DB.prepare=query=>counted(prepare(query));DB.batch=async statements=>{batches++;const before=alone,out=await batch(statements);alone=before;return out;};
+  try{
+    const read=async query=>{batches=0;alone=0;const response=await context.exports.GET(new Request('https://fixture.test/api/my-data'+query));assert.equal(response.status,200);assert.equal(response.headers.get('Cache-Control'),'private, no-store');return response.json();};
+    const full=await read('');assert.deepEqual([batches,alone],[1,0],'The full view makes one database trip after the session check');
+    const choices=await read('?view=choices');assert.deepEqual([batches,alone],[1,0],'The choices view makes one database trip after the session check');
+    const {records,activityLogs,activityLogLimit,...rest}=full;assert.ok(Array.isArray(records)&&Array.isArray(activityLogs)&&activityLogLimit===500);
+    assert.deepEqual(choices,rest,'The choices view is the full view without the record list and activity log');
+    assert.deepEqual(Object.keys(await read('?view=name')).sort(),['nickname','publicUsername']);
+  }finally{DB.prepare=prepare;DB.batch=batch;}
+}
 console.log("Combined popup nickname and consent verified: save/read, email rejection without partial writes, transaction rollback, explicit monitoring on/off and nickname removal.");
 // The initial all-current-sharing request includes both optional research permissions.
 const all={submissionsEnabled:true,shareMusic:true,activityMonitoringEnabled:true,personalResearchEnabled:true,communityEnabled:true,acknowledged:true,noticeVersion:VOTE_DATA_NOTICE_VERSION,activityMonitoringAcknowledged:true,activityMonitoringNoticeVersion:ACTIVITY_MONITORING_NOTICE_VERSION,personalResearchAcknowledged:true,personalResearchNoticeVersion:personalNotice.PERSONAL_RESEARCH_NOTICE_VERSION,communityAcknowledged:true,communityNoticeVersion:communityNotice.COMMUNITY_NOTICE_VERSION};

@@ -10,17 +10,18 @@ export function communityPermissionStatement(db: D1Database, subject: string, en
     )
         .bind(subject, enabled ? 1 : 0, COMMUNITY_NOTICE_VERSION, crypto.randomUUID(), Date.now());
 }
+type CommunityPermissionRow = { enabled: number; notice_version: string; consent_token: string };
+// The query and its reading are separate so a route can send it in one batch with its other queries.
+export function communityPermissionQuery(db: D1Database, subject: string) {
+    return db.prepare("SELECT enabled,notice_version,consent_token FROM community_personal_permissions WHERE subject_id=?").bind(subject);
+}
 export async function communityPermission(db: D1Database, subject: string, participating: boolean) {
+    const row = isTestSubject(subject) ? null : await communityPermissionQuery(db, subject).first<CommunityPermissionRow>();
+    return readCommunityPermission(row, subject, participating);
+}
+export function readCommunityPermission(row: CommunityPermissionRow | null, subject: string, participating: boolean) {
     if (isTestSubject(subject))
         return { enabled: false, token: null, testOnly: true };
-    const row = await db.prepare("SELECT enabled,notice_version,consent_token FROM community_personal_permissions WHERE subject_id=?").bind(
-      subject
-    )
-      .first<{
-        enabled: number;
-        notice_version: string;
-        consent_token: string;
-    }>();
     const enabled = participating && row?.enabled === 1 && row.notice_version === COMMUNITY_NOTICE_VERSION;
     return { enabled, token: enabled ? row.consent_token : null, testOnly: false };
 }

@@ -67,7 +67,7 @@ public_infra = {
 reviewed_synthetic_target_fixtures = {
     "scripts/checks/access-and-data/check_audit_privacy.mjs": "7f9a887dce3f2ec50e6982a58f65aa2d9203be9f7835f8626aac7e1f770805e5",
     "scripts/check_ranked_runs.mjs": "fef9178529a39359e2206a96b50870cfaf1e3bb0cec601d25dc01fa8fa39410d",
-    "scripts/checks/research/check_personal_research.mjs": "0912f5452eb92893e0ad8b320ef0b7fbfa16bae4889c8a7c61f332be2272f705",
+    "scripts/checks/research/check_personal_research.mjs": "24603525c6a18a7fd473b66dc88cb576177ad2742da7b444820bd92ce3aeb0e7",
     "scripts/checks/research/check_community_reference.mjs": "c273ac50fa9d636a0ef67d18bc41d89961e19814ac24ee4ec06a1d04d0de16e9",
     "scripts/checks/research/check_community_eligibility.mjs": "b54d0ee8cd7b65728eb02c27e00f9d8b452f51f81dace395b30c581db417cc6a",
     "scripts/checks/research/check_community_v2_report.mjs": "98c37c2690e96d6adcbc99cb265167a1d22b25aa0abc814ef25b1b934222038a",
@@ -75,7 +75,7 @@ reviewed_synthetic_target_fixtures = {
     "scripts/checks/research/check_community_v2_scope.mjs": "7f1ccca211a653fba283391bbe0ac56c1fa3c7a1308ed4d1b85865e97d2187ae",
     "scripts/checks/application/check_target_context_and_changes.mjs": "8a461b0ec764ef1c31d3d0e2d4bec0f1b96f9a59f8723a55b065e86b90cde2ae",
     "scripts/checks/application/check_yinyangeq_history.mjs": "f2483f1b9642069fce1d9a88ebaf3d8d3df02e86dd985c25d1be433d61e0c37a",
-    "scripts/checks/research/check_guided_research.mjs": "2525bfbc1b11ead815d38d1ebd5e58fbf896c6ca9043c1de7f19dbd4ddb4add5",
+    "scripts/checks/research/check_guided_research.mjs": "0addd1cb63fb785b0b210f8d1b24f3e37881ff98227aff3297a40f97d6fc8e4b",
 }
 
 issues = []

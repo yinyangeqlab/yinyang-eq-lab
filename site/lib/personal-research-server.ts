@@ -12,12 +12,17 @@ export function personalPermissionStatement(db: D1Database, subject: string, ena
   )
     .bind(subject,enabled?1:0,PERSONAL_RESEARCH_NOTICE_VERSION,crypto.randomUUID(),Date.now());
 }
+type PersonalPermissionRow = {enabled:number;notice_version:string;consent_token:string};
+// The query and its reading are separate so a route can send it in one batch with its other queries.
+export function personalPermissionQuery(db: D1Database, subject: string) {
+  return db.prepare("SELECT enabled,notice_version,consent_token FROM personal_research_permissions WHERE subject_id=?").bind(subject);
+}
 export async function personalPermission(db: D1Database, subject: string, participating: boolean) {
+  const row=isTestSubject(subject)?null:await personalPermissionQuery(db,subject).first<PersonalPermissionRow>();
+  return readPersonalPermission(row,subject,participating);
+}
+export function readPersonalPermission(row: PersonalPermissionRow | null, subject: string, participating: boolean) {
   if (isTestSubject(subject)) return {enabled:false,token:null,testOnly:true};
-  const row=await db.prepare("SELECT enabled,notice_version,consent_token FROM personal_research_permissions WHERE subject_id=?").bind(
-    subject
-  )
-    .first<{enabled:number;notice_version:string;consent_token:string}>();
   const enabled=participating&&row?.enabled===1&&row.notice_version===PERSONAL_RESEARCH_NOTICE_VERSION;
   return {enabled,token:enabled?row.consent_token:null,testOnly:false};
 }

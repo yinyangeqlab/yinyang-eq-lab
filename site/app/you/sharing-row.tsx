@@ -8,7 +8,7 @@ import { Button, Row } from "@/components/kit";
 export default function SharingRow() {
   const [saved, setSaved] = useState<SavedChoices | null>(null);
   const [open, setOpen] = useState(false);
-  const load = useCallback(() => { void fetch("/api/my-data", { cache: "no-store" }).then(response => response.ok ? response.json() as Promise<SavedChoices> : null).then(setSaved).catch(() => setSaved(null)); }, []);
+  const load = useCallback(() => { void fetch("/api/my-data?view=choices", { cache: "no-store" }).then(response => response.ok ? response.json() as Promise<SavedChoices> : null).then(setSaved).catch(() => setSaved(null)); }, []);
   useEffect(load, [load]);
   const on = !!saved && hasAgreed(saved);
   // Personal has two uses with separate saved permissions, so the summary reads both.

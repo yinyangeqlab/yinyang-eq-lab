@@ -66,7 +66,7 @@ export default function DataChoicesEditor({forceReview=false,onClose,onDecline,o
        ?requested!
        :'/music-library';
      setNext(destination);
- void fetch('/api/my-data',{cache:'no-store'}).then(async response=>{
+ void fetch('/api/my-data?view=choices',{cache:'no-store'}).then(async response=>{
    const data=await response.json() as Saved;
    if(!response.ok)throw Error(data.error||'Could not load your saved choices.');
    if(stopped||leaving.current)return;

@@ -10,7 +10,7 @@ export { consentAccepted };
 /** The listener's saved choices, or null when they cannot be read (signed out, offline, an error). */
 export async function savedChoices(signal?: AbortSignal): Promise<Privacy | null> {
   try {
-    const response = await fetch("/api/my-data", { cache: "no-store", signal });
+    const response = await fetch("/api/my-data?view=choices", { cache: "no-store", signal });
     return response.ok ? await response.json() as Privacy : null;
   } catch { return null; }
 }

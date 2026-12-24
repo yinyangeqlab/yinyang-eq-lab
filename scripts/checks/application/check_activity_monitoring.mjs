@@ -12,7 +12,7 @@ import {VOTE_DATA_NOTICE_VERSION} from '../../../site/lib/vote-data-notice.ts';
 import {ACTIVITY_MONITORING_NOTICE_VERSION,ACTIVITY_LOG_RETENTION_MS} from '../../../site/lib/activity-monitoring.ts';
 const sql=new DatabaseSync(':memory:');
 for(const f of readdirSync(new URL('../../../site/drizzle/',import.meta.url)).filter(f=>f.endsWith('.sql')).sort())sql.exec(readFileSync(new URL('../../../site/drizzle/'+f,import.meta.url),'utf8'));
-class Statement{constructor(query,args=[]){this.query=query;this.args=args;}bind(...args){return new Statement(this.query,args);}async first(){return sql.prepare(this.query).get(...this.args)||null;}async all(){return{results:sql.prepare(this.query).all(...this.args)};}async run(){return{meta:{changes:Number(sql.prepare(this.query).run(...this.args).changes)}};}}
+class Statement{constructor(query,args=[]){this.query=query;this.args=args;}bind(...args){return new Statement(this.query,args);}async first(){return sql.prepare(this.query).get(...this.args)||null;}async all(){return{results:sql.prepare(this.query).all(...this.args)};}async run(){if(/^\s*SELECT/i.test(this.query))return this.all();return{meta:{changes:Number(sql.prepare(this.query).run(...this.args).changes)}};}}
 const DB={prepare:q=>new Statement(q),batch:async statements=>{sql.exec('BEGIN');try{const out=[];for(const s of statements)out.push(await s.run());sql.exec('COMMIT');return out;}catch(e){sql.exec('ROLLBACK');throw e;}}};
 const env={DB,OWNER_ANALYTICS_TOKEN:crypto.randomUUID()+crypto.randomUUID()};
 const subject='invite:monitor-fixture',origin='https://fixture.test',session=crypto.randomUUID();let afterIdentity;
@@ -46,6 +46,13 @@ await authorized();assert.equal(count(),1,'Old records purged');
 for(let i=0;i<125;i++)await event();assert.ok(count()<=120,'Per-account event flood is bounded');
 assert.equal((await opt(false)).status,200);assert.equal(count(),0,'Opt-out erases logs');assert.equal((await event()).status,403);assert.equal((await mine.GET()).status,200);
 assert.equal((await opt(true,acknowledgement)).status,200);
+// Reading My Data still removes entries past the 30-day limit, in the full view and in the choices view.
+for(const view of ['','?view=choices']){
+  const add=age=>sql.prepare('INSERT INTO activity_events VALUES(?,?,?,?,?,?,?,?,?)').run(crypto.randomUUID(),subject,session,'page_view','/privacy',null,null,0,Date.now()-age);
+  add(ACTIVITY_LOG_RETENTION_MS+60000);add(60000);assert.equal(count(),2);
+  const read=await mine.GET(req('/api/my-data'+view));assert.equal(read.status,200);assert.equal(count(),1,'Expired activity is removed when saved data is read');
+  const body=await read.json();assert.equal(body.activityLogs?.length,view?undefined:1);sql.exec('DELETE FROM activity_events');
+}
 afterIdentity=()=>{sql.prepare('UPDATE privacy_accounts SET activity_monitoring_enabled=0 WHERE subject_id=?').run(subject);sql.prepare('DELETE FROM activity_events WHERE subject_id=?').run(subject);};
 await event();assert.equal(count(),0,'In-flight event cannot recreate logs after consent withdrawal');
 await opt(true,acknowledgement);await event();assert.equal(count(),1);

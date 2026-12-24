@@ -1,17 +1,17 @@
-import {accountSyncPermission,accountSyncPermissionStatement} from '@/lib/account-sync-permission';
+import {accountSyncPermissionQuery,accountSyncPermissionStatement,readAccountSyncPermission} from '@/lib/account-sync-permission';
 import {ACCOUNT_SYNC_NOTICE_VERSION} from '@/lib/account-sync-notice.mjs';
 import {requireParticipantSubject} from '@/lib/admin-contributions';
-import {consentStudies,consentStudyStatements} from '@/lib/consent-studies';
+import {consentStudiesQuery,consentStudyStatements,type ConsentStudy} from '@/lib/consent-studies';
 import { COMMUNITY_NOTICE_VERSION } from "@/lib/community-notice";
-import { communityPermission, communityPermissionStatement } from "@/lib/community-server";
+import { communityPermissionQuery, communityPermissionStatement, readCommunityPermission } from "@/lib/community-server";
 import { isTestSubject, LAYOUT_TEST_SUBJECT } from "@/lib/admin-contributions";
 import { PERSONAL_RESEARCH_NOTICE_VERSION } from "@/lib/personal-research-notice";
-import { personalPermission, personalPermissionStatement } from "@/lib/personal-research-server";
+import { personalPermissionQuery, personalPermissionStatement, readPersonalPermission } from "@/lib/personal-research-server";
 import { normalizeListenerNickname, listenerNicknameError } from "@/lib/listener-nickname";
 import { screenTargetName } from "@/lib/target-name-policy";
 import { targetLabelText } from "@/lib/target-labels";
 import { VOTE_DATA_NOTICE_VERSION } from "@/lib/vote-data-notice";
-import { ACTIVITY_MONITORING_NOTICE_VERSION } from "@/lib/activity-monitoring";
+import { ACTIVITY_LOG_RETENTION_MS, ACTIVITY_MONITORING_NOTICE_VERSION } from "@/lib/activity-monitoring";
 import { env } from "cloudflare:workers";
 import { dataIdentity } from "@/lib/submission-ownership";
 import { dataTables, eraseData } from "@/lib/privacy-erasure";
@@ -77,118 +77,117 @@ function failed(error: unknown) {
       { status: 503, headers }
     );
   }
+
+const RECORD_TITLES: Record<string,string> = {
+  community:"'Community Personal: ' || COALESCE((SELECT name FROM targets WHERE id=t.target_a_id),t.target_a_id) || ' / ' || COALESCE((SELECT name FROM targets WHERE id=t.target_b_id),t.target_b_id) || ' · ' || t.result",
+  "community-reference":"'Community reference block · ' || COALESCE((SELECT period FROM community_catalogs WHERE id=t.catalog_id),'reference checks')",
+  vote:"'Preferred: ' || COALESCE((SELECT name FROM targets WHERE id=t.winner_id),t.winner_id) || ' / ' || COALESCE((SELECT name FROM targets WHERE id=t.loser_id),t.loser_id)",
+  open:"'Open: ' || COALESCE((SELECT name FROM targets WHERE id=t.target_a_id),t.target_a_id) || ' / ' || COALESCE((SELECT name FROM targets WHERE id=t.target_b_id),t.target_b_id)",
+  run:"t.target_a_name || ' / ' || t.target_b_name",
+  feedback:"t.test_mode || ' description'",
+  measurement:"t.name",
+  export:"t.target_name || ' · ' || t.export_kind",
+  target:"t.name",
+  suggestion:"t.title",
+  guided:"'Guided tuning session · ' || t.start_label",
+  personal:"'Personal: ' || COALESCE((SELECT name FROM targets WHERE id=t.target_a_id),t.target_a_id) || ' / ' || COALESCE((SELECT name FROM targets WHERE id=t.target_b_id),t.target_b_id)"
+};
+
+// Everything after the session check goes to the database as one batch. Each separate query is a full trip to the
+// database's location, so a chain of them adds that travel time once per query.
+//   ?view=name     the two names only.
+//   ?view=choices  the saved choices without the record list or activity log, for screens that only need the choices.
 export async function GET(request?:Request) {
   try {
     const identity = await dataIdentity();
-    const profile = await env.DB!.prepare(`SELECT n.nickname, CASE WHEN p.public_credit=1 THEN p.username END AS publicUsername
+    const db = env.DB!, subject = identity.subjectId;
+    const view = request ? new URL(request.url).searchParams.get("view") : null;
+    const profileQuery = db.prepare(`SELECT n.nickname, CASE WHEN p.public_credit=1 THEN p.username END AS publicUsername
       FROM privacy_accounts a LEFT JOIN listener_nicknames n USING(subject_id) LEFT JOIN ear_practice_profiles p USING(subject_id)
-      WHERE a.subject_id=?`).bind(identity.subjectId).first<{nickname:string|null;publicUsername:string|null}>();
-    if(request && new URL(request.url).searchParams.get("view")==="name")
+      WHERE a.subject_id=?`).bind(subject);
+    type Profile = {nickname:string|null;publicUsername:string|null};
+    if(view==="name") {
+      const profile = await profileQuery.first<Profile>();
       return Response.json({nickname:profile?.nickname??"",publicUsername:profile?.publicUsername??""},{headers});
-    await env.DB!.prepare("DELETE FROM activity_events WHERE subject_id NOT IN(SELECT subject_id FROM owner_public_profiles) AND (created_at<? OR subject_id IN (SELECT subject_id FROM privacy_accounts WHERE activity_monitoring_enabled!=1 OR activity_monitoring_version!=?))")
-      .bind(
-      Date.now()-30*86400000,
-      ACTIVITY_MONITORING_NOTICE_VERSION
-    )
-      .run();
+    }
+    const activitySince = Date.now()-ACTIVITY_LOG_RETENTION_MS;
+    // Runs first in the batch: with no scheduled job, these requests are part of how the 30-day limit is kept.
+    const expireActivity = db.prepare("DELETE FROM activity_events WHERE subject_id NOT IN(SELECT subject_id FROM owner_public_profiles) AND (created_at<? OR subject_id IN (SELECT subject_id FROM privacy_accounts WHERE activity_monitoring_enabled!=1 OR activity_monitoring_version!=?))")
+      .bind(activitySince, ACTIVITY_MONITORING_NOTICE_VERSION);
+    const choiceQueries = [
+      expireActivity,
+      profileQuery,
+      db.prepare("SELECT 1 FROM owner_public_profiles WHERE subject_id=?").bind(subject),
+      accountSyncPermissionQuery(db,subject),
+      consentStudiesQuery(db,subject),
+      communityPermissionQuery(db,subject),
+      personalPermissionQuery(db,subject),
+    ];
+    const recordKinds = Object.entries(dataTables).filter(([kind]) => kind !== "trial");
+    const historyQueries = view==="choices" ? [] : [
+      db.prepare("SELECT track_url,choice,updated_at FROM music_votes WHERE user_id=?").bind(subject),
+      db.prepare("SELECT id, model_id, preset_id, choice, created_at FROM eq_preset_reactions WHERE subject_id=?").bind(subject),
+      // A protected account sees its whole history. Anyone else sees the last 30 days, and only while monitoring is on.
+      db.prepare(
+        "SELECT id,event_type,route,shootout_tab,test_mode,test_active,created_at FROM activity_events WHERE subject_id=? AND (?=1 AND created_at>=? OR subject_id IN(SELECT subject_id FROM owner_public_profiles)) ORDER BY created_at DESC LIMIT 500"
+      ).bind(subject, identity.activityMonitoringEnabled ? 1 : 0, activitySince),
+      ...recordKinds.map(([kind,table]) => db.prepare(
+        `SELECT t.id,t.created_at,${RECORD_TITLES[kind]} AS display_title${kind === "run" ? ",t.trial_id" : ""} FROM ${table} t JOIN submission_owners o ON o.record_id=t.id AND o.record_kind=? WHERE o.subject_id=? ORDER BY t.created_at DESC`
+      ).bind(kind, subject)),
+    ];
+    const results = await db.batch([...choiceQueries, ...historyQueries]);
+    const rowsOf = <T,>(index: number) => (results[index]?.results ?? []) as T[];
+    const firstOf = <T,>(index: number) => rowsOf<T>(index)[0] ?? null;
 
-    const titles: Record<string,string> = {
-      community:"'Community Personal: ' || COALESCE((SELECT name FROM targets WHERE id=t.target_a_id),t.target_a_id) || ' / ' || COALESCE((SELECT name FROM targets WHERE id=t.target_b_id),t.target_b_id) || ' · ' || t.result",
-      "community-reference":"'Community reference block · ' || COALESCE((SELECT period FROM community_catalogs WHERE id=t.catalog_id),'reference checks')",
-      vote:"'Preferred: ' || COALESCE((SELECT name FROM targets WHERE id=t.winner_id),t.winner_id) || ' / ' || COALESCE((SELECT name FROM targets WHERE id=t.loser_id),t.loser_id)",
-      open:"'Open: ' || COALESCE((SELECT name FROM targets WHERE id=t.target_a_id),t.target_a_id) || ' / ' || COALESCE((SELECT name FROM targets WHERE id=t.target_b_id),t.target_b_id)",
-      run:"t.target_a_name || ' / ' || t.target_b_name",
-      feedback:"t.test_mode || ' description'",
-      measurement:"t.name",
-      export:"t.target_name || ' · ' || t.export_kind",
-      target:"t.name",
-      suggestion:"t.title",
-      guided:"'Guided tuning session · ' || t.start_label",
-      personal:"'Personal: ' || COALESCE((SELECT name FROM targets WHERE id=t.target_a_id),t.target_a_id) || ' / ' || COALESCE((SELECT name FROM targets WHERE id=t.target_b_id),t.target_b_id)"
+    const profile = firstOf<Profile>(1);
+    const choices = {
+      syncEnabled: readAccountSyncPermission(firstOf(3)).enabled,
+      historicalStudies: rowsOf<ConsentStudy>(4),
+      communityEnabled: readCommunityPermission(firstOf(5),subject,identity.submissionsEnabled).enabled,
+      protectedAccount: firstOf(2) !== null,
+      personalResearchEnabled: readPersonalPermission(firstOf(6),subject,identity.submissionsEnabled).enabled,
+      nickname: profile?.nickname ?? "",
+      publicUsername: profile?.publicUsername ?? "",
+      submissionsEnabled: identity.submissionsEnabled,
+      shareMusic: identity.shareMusic,
+      agreementVersion: identity.agreementVersion,
+      agreedAt: identity.agreedAt,
+      activityMonitoringEnabled: identity.activityMonitoringEnabled,
+      activityMonitoringVersion: identity.activityMonitoringVersion,
     };
-    const specs = Object.entries(dataTables).filter(([kind]) => kind !== "trial");
-    const rows = await Promise.all(specs.map(async ([kind,table]) => {
-      const result = await env.DB!.prepare(
-        `SELECT t.id,t.created_at,${titles[kind]} AS display_title${kind === "run" ? ",t.trial_id" : ""} FROM ${table} t JOIN submission_owners o ON o.record_id=t.id AND o.record_kind=? WHERE o.subject_id=? ORDER BY t.created_at DESC`
-      )
-        .bind(
-        kind,
-        identity.subjectId
-      )
-        .all<Record<string,unknown>>();
-      return (result.results || []).map(row => ({
-        kind,
-        id: String(row.id),
-        createdAt: Number(row.created_at),
-        title: ["vote","open","run","export","target"].includes(kind)
-          ? targetLabelText(String(row.display_title || kind))
-          : String(row.display_title || kind),
-        localId: kind === "run" ? String(row.id) : undefined,
-        trialId: row.trial_id || (kind === "vote" ? row.id : undefined)
-      }));
+    const account = {
+      sharedAdmin: subject === "owner",
+      testOnly: isTestSubject(subject),
+      consentTestOnly: subject === LAYOUT_TEST_SUBJECT,
+    };
+    if(view==="choices") return Response.json({ ...choices, ...account }, { headers });
+
+    const history = choiceQueries.length;
+    const music = rowsOf<{track_url:string;choice:string;updated_at:number}>(history).map(row => ({
+      kind: "music", id: row.track_url, createdAt: row.updated_at,
+      title: `${row.choice === "keep" ? "Upvote" : "Downvote"}: ${row.track_url}`,
     }));
-    const music = await env.DB!.prepare("SELECT track_url,choice,updated_at FROM music_votes WHERE user_id=?").bind(identity.subjectId)
-      .all<{track_url:string;choice:string;updated_at:number}>();
-    const reactions = await env.DB!.prepare(
-      "SELECT id, model_id, preset_id, choice, created_at FROM eq_preset_reactions WHERE subject_id=?"
-    )
-      .bind(
-      identity.subjectId
-    )
-      .all<{ id: string; model_id: string; preset_id: string; choice: "up" | "down"; created_at: number }>();
-    const reactionRecords = (reactions.results || []).map(row => ({
+    const reactions = rowsOf<{ id: string; model_id: string; preset_id: string; choice: "up" | "down"; created_at: number }>(history+1).map(row => ({
       kind: "eq-reaction", id: row.id, createdAt: row.created_at,
       title: `EQ preset · ${row.model_id} / ${row.preset_id} · ${row.choice === "up" ? "Thumbs up" : "Thumbs down"}`,
     }));
-    const protectedAccount=!!await env.DB!.prepare("SELECT 1 FROM owner_public_profiles WHERE subject_id=?").bind(identity.subjectId)
-      .first();
-    const activity = identity.activityMonitoringEnabled||protectedAccount
-      ? await env.DB!.prepare(
-        "SELECT id,event_type,route,shootout_tab,test_mode,test_active,created_at FROM activity_events WHERE subject_id=? AND (created_at>=? OR subject_id IN(SELECT subject_id FROM owner_public_profiles)) ORDER BY created_at DESC LIMIT 500"
-      )
-        .bind(
-        identity.subjectId,
-        Date.now()-30*86400000
-      )
-        .all()
-      : { results: [] };
-    const syncPermission=await accountSyncPermission(env.DB!,identity.subjectId);
-    const historicalStudies = await consentStudies(env.DB!,identity.subjectId);
-    const community = await communityPermission(env.DB!,identity.subjectId,identity.submissionsEnabled);
-    const personal = await personalPermission(env.DB!,identity.subjectId,identity.submissionsEnabled);
-    return Response.json(
-      {
-        syncEnabled:syncPermission.enabled,
-        historicalStudies,
-        communityEnabled:community.enabled,
-        protectedAccount,
-        personalResearchEnabled:personal.enabled,
-        nickname: profile?.nickname ?? "",
-        publicUsername:profile?.publicUsername??"",
-        submissionsEnabled: identity.submissionsEnabled,
-        shareMusic: identity.shareMusic,
-        agreementVersion:identity.agreementVersion,
-        agreedAt:identity.agreedAt,
-        activityMonitoringEnabled:identity.activityMonitoringEnabled,
-        activityMonitoringVersion:identity.activityMonitoringVersion,
-        activityLogs:activity.results || [],
-        activityLogLimit:500,
-        sharedAdmin: identity.subjectId === "owner",
-        testOnly:isTestSubject(identity.subjectId),
-        consentTestOnly:identity.subjectId===LAYOUT_TEST_SUBJECT,
-        records: [
-          ...rows.flat(),
-          ...reactionRecords,
-          ...(music.results || []).map(row => ({
-            kind:"music",
-            id:row.track_url,
-            createdAt:row.updated_at,
-            title:`${row.choice === "keep" ? "Upvote" : "Downvote"}: ${row.track_url}`
-          }))
-        ]
-      },
-      { headers }
-    );
+    const records = recordKinds.flatMap(([kind], index) => rowsOf<Record<string,unknown>>(history+3+index).map(row => ({
+      kind,
+      id: String(row.id),
+      createdAt: Number(row.created_at),
+      title: ["vote","open","run","export","target"].includes(kind)
+        ? targetLabelText(String(row.display_title || kind))
+        : String(row.display_title || kind),
+      localId: kind === "run" ? String(row.id) : undefined,
+      trialId: row.trial_id || (kind === "vote" ? row.id : undefined)
+    })));
+    return Response.json({
+      ...choices,
+      activityLogs: rowsOf(history+2),
+      activityLogLimit: 500,
+      ...account,
+      records: [...records, ...reactions, ...music],
+    }, { headers });
   } catch (error) { return failed(error); }
 }
 export async function PATCH(request: Request) {

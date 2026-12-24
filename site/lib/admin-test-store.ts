@@ -39,7 +39,7 @@ export function saveAdminMusicChoice(url:string,choice:"keep"|"pass"|null){
   return choices;
 }
 export async function recordAdminTestIfNeeded(kind:string,data:unknown){
-  const response=await fetch("/api/my-data",{cache:"no-store"});
+  const response=await fetch("/api/my-data?view=choices",{cache:"no-store"});
   if(!response.ok)throw Error("Could not verify this account. Nothing was submitted; try again.");
   const identity=await response.json() as {sharedAdmin?:boolean;testOnly?:boolean};
   if(identity.sharedAdmin!==true&&identity.testOnly!==true)return false;
