@@ -86,13 +86,11 @@
 /* Between the phone layout and a full-width bar, the sections sit closer together. */
 @media (45em <= width < 56em) { .yy-tabs a { padding-inline: var(--yy-space-2); } }
 
-/* Account sync at a glance, beside Settings: a tick, turning arrows while it works, amber when it needs a look.
-   The strip under the bar appears only for that last one (account-auto-sync.tsx). */
-.yy-sync-slot { display: contents; }
-.yy-sync { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; color: var(--yy-text-dim); }
-.yy-sync svg { width: 20px; height: 20px; }
-.yy-sync:hover { color: var(--yy-accent); background: color-mix(in srgb, var(--yy-accent) 13%, transparent); }
-.yy-sync:focus-visible { outline: none; box-shadow: var(--yy-focus); }
+/* Account sync at a glance, in the Sync & Devices row of Settings: a tick, turning arrows while it works, amber when it
+   needs a look. The strip under the bar appears only for that last one (account-auto-sync.tsx). */
+.yy-sync-slot { margin-left: auto; }
+.yy-sync { display: flex; align-items: center; gap: 5px; color: var(--yy-text-dim); font-size: 13px; font-weight: 500; }
+.yy-sync svg { flex: none; width: 15px; height: 15px; }
 .yy-sync[data-state="attention"] { color: #ffc46b; }
 [data-site-theme="light"] .yy-sync[data-state="attention"] { color: #8a5a00; }
 @media (prefers-reduced-motion: no-preference) {

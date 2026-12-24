@@ -2,12 +2,16 @@
 import { Check, CircleAlert, RefreshCw } from "lucide-react";
 import { createPortal } from "react-dom";
 
-const icons = { working: RefreshCw, matched: Check, attention: CircleAlert };
-export type SyncIconState = keyof typeof icons;
+const states = {
+  working: { Icon: RefreshCw, label: "Syncing" },
+  matched: { Icon: Check, label: "Up to date" },
+  attention: { Icon: CircleAlert, label: "Needs a look" },
+};
+export type SyncIconState = keyof typeof states;
 
-/** Account sync at a glance, placed beside Settings in the top bar. It opens Sync & Devices. */
+/** Account sync at a glance, inside the Sync & Devices link of the Settings menu. */
 export default function SyncStatusIcon({ slot, state, message }: { slot: HTMLElement | null; state: SyncIconState; message: string }) {
   if (!slot) return null;
-  const Icon = icons[state];
-  return createPortal(<a className="yy-sync" data-state={state} href="/account-sync" aria-label={`Sync: ${message}`} title={`Sync: ${message}`}><Icon aria-hidden="true"/></a>, slot);
+  const { Icon, label } = states[state];
+  return createPortal(<span className="yy-sync" data-state={state} title={message}><Icon aria-hidden="true"/>{label}</span>, slot);
 }

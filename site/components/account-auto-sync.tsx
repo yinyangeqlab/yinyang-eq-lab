@@ -101,8 +101,8 @@ if(stopped||localStorage.getItem('yinyang-account-sync-paused')==='true')return;
    <button type="button" disabled={active} onClick={()=>window.dispatchEvent(new Event('yinyang-sync-check-now'))}>Sync now</button>
   </div>
  </div>;
- // The icon beside Settings carries the everyday state. The strip is only for something to read or do:
- // a conflict, a pause, an error, or a page that needs a refresh. Progress messages stay with the icon.
+ // The Sync & Devices row in Settings carries the everyday state. The strip is only for something to read or do:
+ // a conflict, a pause, an error, or a page that needs a refresh. Progress messages stay in that row.
  const attention=conflicts.length>0||refresh||(!!status&&!matched&&!status.startsWith('Sign in with')&&!status.startsWith('✓')&&status!==activity.message);
  if(!active&&!matched&&!attention)return null;
  return <><SyncStatusIcon slot={slot} state={active?'working':attention?'attention':'matched'} message={active?activity.message:attention?status:'This browser matches your account'}/>

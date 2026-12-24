@@ -111,7 +111,7 @@ export default function AppShell({ children, helpControl, helpPanel, privateComp
             <img src={`/brand-mark.svg?v=${buildLabel}`} alt="" width="28" height="28"/><span>YinYang EQ</span>
           </a>
           {withSearch(search => tabs("yy-tabs", "Sections", search))}
-          <div className="yy-bar-end"><span className="yy-sync-slot" ref={setSyncSlot}/><SiteDataMenu pathname={pathname}/>{helpControl}</div>
+          <div className="yy-bar-end"><SiteDataMenu pathname={pathname} syncSlot={setSyncSlot}/>{helpControl}</div>
         </div>
         {withSearch(subnav)}
       </header>

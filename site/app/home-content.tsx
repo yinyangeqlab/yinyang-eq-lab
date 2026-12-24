@@ -146,7 +146,7 @@ export default function FirstListenHome() {
         </div>
         <p className="sr-only" id="sample-status" role="status" />
         {/* A button names its EQ only once it has been pressed (audio.js sets data-named), so the name can't sway the
-            first choice. The red one is the bass tilt and the blue one the treble tilt, as rendered by
+            first choice. After that it shows both. The red one is the bass tilt and the blue one the treble tilt, as rendered by
             scripts/build/first-listen-excerpt.py; keep the words and the audio in step. */}
         <div className="channels" role="group" aria-label="Listen with either EQ setting">
           <button type="button" data-side="A" aria-pressed="false" disabled><span className="side-pick">Prefer A</span><span className="side-eq"><span>More Bass /</span> <span>Less Treble</span></span></button>
@@ -155,15 +155,16 @@ export default function FirstListenHome() {
         <div className="now-playing">
           <button id="transport" className="yy-playbtn" data-size="lg" aria-label="Play sample" title="Play sample"><span className="play-icon" aria-hidden="true"></span></button>
           <div className="track">
-            <p className="song">{sampleCredit ? <a href={sampleCredit.sourceUrl}>{sampleCredit.title}</a> : 'Sample'}</p>
+            {/* The position bar comes first, in the markup too, so Play, the bar and the sound buttons sit together. */}
+            {/* Hold and drag across the bar to loop a part, and click it to play the whole clip again; audio.js draws it here. */}
+            <div className="rail"><span className="rail-bar" aria-hidden="true"><i /></span><span className="rail-loop" aria-hidden="true" hidden><i data-edge="start" /><i data-edge="end" /></span><input id="seek" type="range" aria-label="Sample position" aria-valuetext="0 seconds" min="0" max={(sampleWaveform.duration - .01).toFixed(2)} step="0.01" defaultValue="0" disabled /></div>
             <span className="time"><span id="clock">0:00</span> / {sampleLength}</span>
+            <p className="song">{sampleCredit ? <a href={sampleCredit.sourceUrl}>{sampleCredit.title}</a> : 'Sample'}</p>
             {/* Library excerpts carry their licence credit; the synthetic sample has none. */}
             {sampleCredit ? <>
               <p className="artist">{sampleCredit.artist}</p>
               <p className="license"><a href={sampleCredit.licenseUrl} rel="license">{sampleCredit.license}</a> · Excerpt, EQ applied</p>
             </> : null}
-            {/* Hold and drag across the bar to loop a part, and click it to play the whole clip again; audio.js draws it here. */}
-            <div className="rail"><span className="rail-bar" aria-hidden="true"><i /></span><span className="rail-loop" aria-hidden="true" hidden><i data-edge="start" /><i data-edge="end" /></span><input id="seek" type="range" aria-label="Sample position" aria-valuetext="0 seconds" min="0" max={(sampleWaveform.duration - .01).toFixed(2)} step="0.01" defaultValue="0" disabled /></div>
           </div>
         </div>
       </section>
@@ -194,16 +195,15 @@ export default function FirstListenHome() {
                   <path className="fit-goal" stroke="currentColor" strokeWidth="2.2" strokeDasharray=".2 6" d="M4 15.25C6.67 15.40 9.33 15.79 12 16.42C14.67 17.05 17.33 17.90 20 19.00C22.67 20.11 25.33 21.50 28 23.00C30.67 24.50 33.33 26.11 36 27.59C38.67 29.06 41.33 30.39 44 31.41C46.67 32.42 49.33 33.12 52 33.60C54.67 34.07 57.33 34.29 60 34.39C62.67 34.50 65.33 34.51 68 34.48C70.67 34.45 73.33 34.47 76 34.44C78.67 34.41 81.33 34.04 84 33.74C86.67 33.44 89.33 33.29 92 33.39C94.67 33.49 97.33 34.15 100 34.68C101.33 34.95 102.67 35.10 104 34.91C105.33 34.71 106.67 34.16 108 33.20C109.33 32.25 110.67 30.92 112 29.33C113.33 27.73 114.67 25.86 116 23.90C117.33 21.94 118.67 19.87 120 17.85C121.33 15.82 122.67 13.80 124 12.23C125.33 10.65 126.67 9.56 128 8.96C129.33 8.36 130.67 8.21 132 8.26C133.33 8.31 134.67 8.57 136 8.83C137.33 9.10 138.67 9.38 140 9.57C141.33 9.75 142.67 9.83 144 9.83C145.33 9.83 146.67 9.74 148 9.63C149.33 9.52 150.67 9.38 152 9.48C153.33 9.57 154.67 9.94 156 10.52C157.33 11.10 158.67 11.85 160 12.72C161.33 13.59 162.67 14.60 164 15.69C165.33 16.78 166.67 17.93 168 19.09C169.33 20.25 170.67 21.46 172 22.49C173.33 23.53 174.67 24.32 176 24.80"/>
                 </svg>
               </div>
-              <div><h4 id="offer-quick">Quick AutoEQ</h4><p id="offer-quick-text">{text}</p>
+              <div className="eq-copy"><h4 id="offer-quick">Quick AutoEQ</h4><p id="offer-quick-text">{text}</p>
                 <small id="fit-example" title="EPZ G10 · Hi End Portable 711 via AutoEq · YinYang EQ II · 30 bands · weighted RMS error before device rounding">
-                  EPZ G10 · 30-band example <strong>0.006 dB from target</strong>
-                  Thanks to the spectacular YinYang All-Band Fit.
+                  <span>EPZ G10 · 30-band example</span> <strong>0.006 dB from target</strong>. Thanks to the spectacular YinYang All-Band Fit.
                 </small>
               </div>
             </a>
             <a href="/preference-tuning/guided" aria-labelledby="offer-guided" aria-describedby="offer-guided-text">
               <div className="eq-art" aria-hidden="true"><span className="eq-wheel"/></div>
-              <div><h4 id="offer-guided">Guided EQ</h4><p id="offer-guided-text">Tune by ear, step by step, to create your own personal EQ.</p></div>
+              <div className="eq-copy"><h4 id="offer-guided">Guided EQ</h4><p id="offer-guided-text">Tune by ear, step by step, to create your own personal EQ.</p></div>
             </a>
           </div>
         </li>

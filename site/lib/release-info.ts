@@ -13,8 +13,6 @@ export const releaseInfo = {
 export const updateLabel = `update${releaseInfo.build.update}`;
 export const buildLabel = releaseInfo.build.preview ? `${updateLabel}-preview.${releaseInfo.build.preview}` : updateLabel;
 
-export const versionLabel = `v${releaseInfo.build.update}${releaseInfo.build.preview ? `p${releaseInfo.build.preview}` : ""}`;
-
 export const currentPublishedSourceCommit: string | undefined = "7a1919af9cb9f1d2397c69240f76ff6032456f37";
 
 export const repositoryUrl = "https://github.com/yinyangeqlab/yinyang-eq-lab";

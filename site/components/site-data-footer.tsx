@@ -1,5 +1,5 @@
 import SiteBetaNotice from "@/components/site-beta-notice";
-import { bugReportUrl, buildLabel, repositoryUrl } from "@/lib/release-info";
+import { bugReportUrl, repositoryUrl } from "@/lib/release-info";
 
 const repository = `${repositoryUrl}/blob/main`;
 
@@ -8,8 +8,8 @@ const repository = `${repositoryUrl}/blob/main`;
 // /shootout also covers Leaderboards, which shares its path.
 const TOOL_PAGE = /^\/(?:listen|shootout|preference-tuning|personal-tuning|graph-viewer|ear-tuning|music-library|test-history|you|my-data|my-profile|profile-access|account-sync|sync-recovery|companion-link)(?:\/|$)/;
 
-/** The short footer keeps the beta notice, the legal links and both licence attributions. Bug reporting,
- * contact and the full list stay one step away on Version & Release Notes and About Us. */
+/** The short footer keeps the development notice, the legal links and both licence attributions. The notice links to
+ * bug reports, ideas and email; the full list stays one step away on Version & Release Notes and About Us. */
 function CompactFooter() {
   return <footer className="site-data-footer" data-compact="" aria-label="Site footer">
     <div className="site-footer-inner">
@@ -19,7 +19,7 @@ function CompactFooter() {
         <a href="/terms">Terms of Use</a>
         <a href="/software-licenses">Software Licenses · PEQdB</a>
         <a href="/about">About Us</a>
-        <a href="/version">Version &amp; Release Notes <small>{buildLabel}</small></a>
+        <a href="/version">Version &amp; Release Notes</a>
       </nav>
       <p className="site-footer-license">© 2026 Yin Yang EQ Lab. Original software code is reusable under <a href={`${repository}/LICENSE`}>Apache 2.0</a>, subject to its terms and notices. The code license does not cover branding, artwork, music, target curves, measurements or third-party materials: <a href={`${repository}/LICENSE_SCOPE.md`}>Reuse &amp; licensing</a>. AutoEQ engine: © 2026 PEQdB Inc. · LGPL-3.0-or-later.</p>
     </div>
@@ -37,7 +37,7 @@ export default function SiteDataFooter({ pathname }: { pathname?: string | null 
           <strong>Project</strong>
           <a href="/about">About Us</a>
           <a href="/android">Android Apps</a>
-          <a href="/version">What&rsquo;s New <small>{buildLabel}</small></a>
+          <a href="/version">What&rsquo;s New</a>
           <a href={repositoryUrl} target="_blank" rel="noopener noreferrer">Source Code on GitHub</a>
         </div>
         <div>

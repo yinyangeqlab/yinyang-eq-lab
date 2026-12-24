@@ -22,11 +22,9 @@
  color:#e7fff8;font-size:16px;font-weight:600;line-height:1.25;text-decoration:none;
 }
 .site-settings-panel a:is(:hover,:focus-visible,[aria-current=page]) { background:#122d36; }
-/* After a release: a dot on the button, and the update number marked in the menu. */
+/* After a release: a dot on the button, and "New" beside What's New. The update number is on that page. */
 .site-settings-dot { position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--yy-accent);box-shadow:0 0 0 2px var(--yy-bg); }
-.site-settings-update { margin-left:auto;color:#abc5cc;font-size:13px;font-weight:500; }
-.site-settings-update[data-new] { color:var(--yy-accent);font-weight:700; }
-[data-site-theme="light"] .site-settings-update:not([data-new]) { color:var(--site-light-muted); }
+.site-settings-update { margin-left:auto;color:var(--yy-accent);font-size:13px;font-weight:700; }
 .welcome-settings-link-icon {
  flex:none;width:30px;height:30px;padding:6px;border-radius:8px;background:#142d34;color:#d0d5df;stroke-width:1.65;
 }

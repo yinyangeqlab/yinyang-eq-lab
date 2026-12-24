@@ -98,14 +98,13 @@
   color: var(--site-light-ink);
 }
 
-[data-site-theme="light"] :is(.site-topbar-title, .site-topbar-version, .alpha-brand small) {
+[data-site-theme="light"] :is(.site-topbar-title, .alpha-brand small) {
   color: var(--site-light-muted);
   border-color: var(--site-light-line);
 }
 
-[data-site-theme="light"] :is(.site-topbar-brand em, .site-topbar-version-badge) {
+[data-site-theme="light"] .site-topbar-brand em {
   color: var(--site-light-accent);
-  border-color: var(--site-light-line);
 }
 
 [data-site-theme="light"] :is(.alpha-destination, .alpha-secondary-navigation a) {
@@ -156,12 +155,6 @@
 }
 [data-site-theme="light"] .site-footer-meta {
   border-color: var(--site-light-line);
-}
-[data-site-theme="light"] .site-beta-notice {
-  color: #5f4a2e;
-}
-[data-site-theme="light"] .site-beta-notice > strong {
-  color: #65481c;
 }
 
 /* Keep the landscape art and use light surfaces for the copy and controls. */
@@ -418,7 +411,7 @@
   background-color:var(--site-light-surface);
 }
 
-/* Settings button, version pill and navigation switch in the light theme. */
+/* Settings button in the light theme. */
 [data-site-theme="light"] .site-settings-panel {
   color: var(--site-light-ink);
   background: var(--site-light-surface);
@@ -444,8 +437,6 @@
 [data-site-theme="light"] .site-theme-options label:has(:checked) { background: var(--site-light-hover); color: var(--site-light-accent); box-shadow: inset 0 0 0 1px var(--site-light-accent); }
 [data-site-theme="light"] .site-theme-options label:has(:focus-visible) { outline-color: #8a5a00; }
 [data-site-theme="light"] .site-settings-group { color: var(--site-light-muted); }
-[data-site-theme="light"] .site-version-pill { color: var(--site-light-muted); border-color: var(--site-light-line); }
-[data-site-theme="light"] .site-topbar-version:is(:hover, [aria-current]) .site-version-pill { color: var(--site-light-accent); border-color: var(--site-light-accent); }
 
 /* update245: light versions of areas that kept dark-theme text colors (found by a route-by-route
    contrast audit). Values reuse the light palette above. */

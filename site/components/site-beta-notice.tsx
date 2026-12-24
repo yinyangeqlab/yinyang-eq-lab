@@ -1,8 +1,4 @@
+/** The one line about the state of the site, at the top of every footer. "Let us know" opens the bug, idea and email options. */
 export default function SiteBetaNotice() {
-  return (
-    <div className="site-beta-notice">
-      <strong>Beta testing</strong>
-      <p>We’re still refining the experience. Bugs and unfinished features may appear.</p>
-    </div>
-  );
+  return <p className="site-beta-notice"><strong>Active Development</strong> — New features and target curves are added regularly. Have feedback or spot an issue? <a href="/shortcuts#report-or-request">Let us know</a>.</p>;
 }

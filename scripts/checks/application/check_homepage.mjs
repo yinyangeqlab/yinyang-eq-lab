@@ -69,5 +69,26 @@ assert.match(engine, /moving && lit && audio.kickAt/);
 
 // The sections sit in the middle of the page: equal space either side of them.
 assert.match(shell, /grid-template-columns: minmax\(max-content, 1fr\) auto minmax\(max-content, 1fr\);/);
-assert.ok(shellSource.includes("<AccountAutoSync slot={syncSlot}/>"), "account sync shows its state beside Settings");
-console.log("Homepage passed: pinned artwork sizes, scene measurements, mountain pictures and music bands, play-first choice, EQ names, direct links for both EQ paths, next-section strip and centred sections.");
+assert.ok(shellSource.includes("<AccountAutoSync slot={syncSlot}/>"), "account sync shows its state inside Settings");
+
+// One place for the utility controls (owner, 2026-12-23): the bar holds the brand, the tabs and Settings. Sync's state sits in
+// the Sync & Devices row, and only the What's New page names a build.
+const menu = read("components/welcome-data-menu.tsx"), topbar = read("components/site-topbar.tsx"), footer = read("components/site-data-footer.tsx");
+assert.match(shellSource, /<div className="yy-bar-end"><SiteDataMenu pathname=\{pathname\} syncSlot=\{setSyncSlot\}\/>\{helpControl\}<\/div>/);
+assert.match(menu, /className="yy-sync-slot" ref=\{syncSlot\}/);
+for (const kept of ["Pause Motion", "Sync & Devices", "My Data", "Privacy Notice", "Help & Hotkeys"]) assert.ok(menu.includes(kept), `Settings keeps ${kept}`);
+for (const theme of ["light", "dark", "system", "mono"]) assert.ok(menu.includes(`"${theme}"`), `Settings keeps the ${theme} theme`);
+for (const [name, source] of Object.entries({ menu, topbar, footer })) assert.ok(!/\{[^{}]*(?:buildLabel|updateLabel|releaseInfo)[^{}]*\}<\//.test(source), `the ${name} shows no build label`);
+const notice = read("components/site-beta-notice.tsx");
+assert.match(notice, /<strong>Active Development<\/strong> — New features and target curves are added regularly\. Have feedback or spot an issue\? <a href="\/shortcuts#report-or-request">Let us know<\/a>\./);
+assert.ok(read("app/shortcuts/page.tsx").includes('id="report-or-request"'), "the notice links to a section that exists");
+
+// The A/B buttons lead. The note and the tournament are plain text links, the scrubber comes straight after them, and an EQ is
+// named on its button only once it has been chosen, so the first choice is by ear.
+assert.match(css, /#first-listen-home \.sample-reveal-toggle \{[^}]*border: 0;\s*background: none;/);
+assert.match(css, /#first-listen-home :is\(\.sample-reveal-toggle, \.sample-next\) \{ text-decoration: underline;/);
+assert.ok(!/\.sample-next[^{]*\{[^}]*(?:background|border):/.test(css), "the tournament link has no button box");
+assert.ok(home.indexOf('className="channels') < home.indexOf('className="rail"') && home.indexOf('className="rail"') < home.indexOf('className="song'), "choices, then scrubber, then credits");
+// The fit example reads as sentences wherever the lines break, and to a screen reader.
+assert.match(home, /<strong>0\.006 dB from target<\/strong>\. Thanks to/);
+console.log("Homepage passed: pinned artwork sizes, scene measurements, mountain pictures and music bands, play-first choice, EQ names, direct links for both EQ paths, next-section strip, centred sections, one Settings menu and no build labels.");

@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore, type Ref } from "react";
 import { Contrast, Database, Keyboard, Laptop, Megaphone, Monitor, Moon, Settings, ShieldCheck, Sun } from "lucide-react";
 import { displayPreferencesSnapshot, parseDisplayPreferences, subscribeDisplayPreferences, writeDisplayPreferences } from "@/lib/display-preferences";
-import { buildLabel } from "@/lib/release-info";
 import { markUpdateSeen, startUpdateNotice, subscribeUpdateNotice, updateIsNew } from "@/lib/update-notice";
 import "./welcome-data-menu.css";
 
 // The update242 settings button, grouped, with the coloured icon tiles of the earlier data menu.
 // One Sync entry: linking another browser (/sync) is a step inside Sync & Devices.
+// The top bar shows only the logo, the sections and this button, so every other site-wide control belongs here.
 const groups = [
   { heading: "Sync", links: [
     { href: "/account-sync", label: "Sync & Devices", Icon: Laptop, color: "mint" },
@@ -30,7 +30,11 @@ const themes = [
   { value: "mono", label: "Mono", Icon: Contrast },
 ] as const;
 
-export default function SiteDataMenu({ pathname }: { pathname: string }) {
+export default function SiteDataMenu({ pathname, syncSlot }: {
+  pathname: string;
+  /** Where the shell shows the account sync state (sync-status-icon.tsx). */
+  syncSlot?: Ref<HTMLSpanElement>;
+}) {
   const menu = useRef<HTMLDetailsElement>(null);
   const preferences = parseDisplayPreferences(useSyncExternalStore(subscribeDisplayPreferences, displayPreferencesSnapshot, () => "{}"));
   const theme = preferences.siteTheme;
@@ -87,7 +91,8 @@ export default function SiteDataMenu({ pathname }: { pathname: string }) {
             {/* Full document navigation keeps the listening pages' unsaved-work prompts. */}
             <a className="site-settings-link" href={href} aria-current={pathname === href ? "page" : undefined}>
               <Icon className="welcome-settings-link-icon" data-color={color} aria-hidden="true" />{label}
-              {href === "/version" && <small className="site-settings-update" data-new={fresh || undefined}>{fresh ? "New: " : ""}{buildLabel}</small>}
+              {href === "/version" && fresh && <small className="site-settings-update">New</small>}
+              {href === "/account-sync" && syncSlot && <span className="yy-sync-slot" ref={syncSlot} />}
             </a>
           </li>)}
         </ul>

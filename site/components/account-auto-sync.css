@@ -1,4 +1,4 @@
-/* The strip under the bar: shown only when sync needs a look. Its everyday state is the icon beside Settings. */
+/* The strip under the bar: shown only when sync needs a look. Its everyday state is in the Settings menu. */
 .account-sync-status.account-sync-status{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;max-width:none;margin:0;padding:8px 28px;border:0;border-bottom:1px solid var(--yy-line);border-radius:0;background:var(--yy-glass);color:var(--yy-text-dim);font:15px/1.45 var(--yy-font);overflow-wrap:anywhere}
 .account-sync-status.account-sync-status p{flex:1 1 260px;min-width:0;margin:0}
 .account-sync-status.account-sync-status a,.account-sync-status.account-sync-status button{display:inline-flex;align-items:center;margin:0;font:inherit}

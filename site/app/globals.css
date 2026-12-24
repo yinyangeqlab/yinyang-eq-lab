@@ -2191,14 +2191,15 @@ button:disabled { opacity:.46; cursor:not-allowed; box-shadow:none; }
 }
 
 /* The full footer: four equal columns, or two by two when four would be cramped. Every row is the same height, and
-   the beta line, the columns and the licence text share one left edge. */
+   the development line, the columns and the licence text share one left edge. */
 footer.site-data-footer {
  display:block;padding:clamp(24px,3vw,44px) clamp(16px,3vw,48px);border-top:1px solid var(--yy-line,#253747);background:var(--yy-bg,#050c10);
  color:var(--yy-text-dim,#9dbcc5);font-size:16px;
 }
 .site-footer-inner { max-width:1240px;margin-inline:auto;container:site-footer / inline-size; }
-.site-data-footer .site-beta-notice { margin:0 0 22px; }
-.site-data-footer .site-beta-notice>:is(strong,p) { font-size:15px; }
+.site-data-footer .site-beta-notice { margin:0 0 22px;color:var(--yy-text-dim,#9dbcc5);font-size:15px;line-height:1.5; }
+.site-beta-notice strong { color:var(--yy-text,#e1eff2);font-weight:650; }
+.site-beta-notice a { text-decoration:underline; }
 .site-footer-links { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px clamp(16px,4cqw,48px);margin-bottom:24px; }
 @container site-footer (width >= 820px) { .site-footer-links { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 @container site-footer (width < 280px) { .site-footer-links { grid-template-columns:minmax(0,1fr); } }
@@ -2220,7 +2221,6 @@ footer.site-data-footer[data-compact] { padding-block:18px; }
 .site-data-footer[data-compact] .site-beta-notice { margin:0 0 6px; }
 .site-footer-compact { display:flex;flex-wrap:wrap;gap:0 22px;margin:0 0 8px; }
 .site-footer-compact a { display:inline-flex;align-items:baseline;gap:6px;min-height:34px;padding-block:7px;text-decoration:none; }
-.site-footer-compact small { font-size:14px; }
 @media(pointer:coarse) {
  .site-footer-compact a { min-height:44px;padding-block:12px; }
  .site-footer-links a { min-height:44px; }

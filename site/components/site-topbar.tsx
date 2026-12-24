@@ -1,6 +1,6 @@
 "use client";
 
-import { buildLabel, releaseInfo, versionLabel } from "@/lib/release-info";
+import { buildLabel } from "@/lib/release-info";
 import SiteDataMenu from "@/components/welcome-data-menu";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -25,10 +25,6 @@ export default function SiteTopbar({ title, inert, navigationControl, helpContro
         <span className="site-topbar-title" title={title}>{title}</span>
       </div>
       <div className="site-topbar-actions">
-        <a className="site-topbar-version" href="/version" title="About This Version, changes and licensing"
-          aria-label={`Version and release notes (${versionLabel})`} aria-current={pathname === "/version" ? "page" : undefined}>
-          <span className="site-version-pill">{versionLabel} {releaseInfo.build.preview ? "Preview" : releaseInfo.channel}</span>
-        </a>
         <SiteDataMenu pathname={pathname} />
         {helpControl}
       </div>
