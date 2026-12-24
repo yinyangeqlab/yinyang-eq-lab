@@ -25,7 +25,14 @@ function loadFile(file: string) {
   if (cached) return cached;
   const request = (async () => {
     const url = `https://raw.githubusercontent.com/jaakkopasanen/AutoEq/${autoEqRevision}/targets/${encodeURIComponent(file)}`;
-    const response = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", redirect: "error", signal: AbortSignal.timeout(10_000) });
+    const get = () => fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", redirect: "error", signal: AbortSignal.timeout(10_000) });
+    let response = await get();
+    // GitHub sometimes answers 5xx for a moment. Two quiet retries keep that from stopping a comparison.
+    for (const wait of [700, 2000]) {
+      if (response.status < 500) break;
+      await new Promise(resolve => setTimeout(resolve, wait));
+      response = await get();
+    }
     if (!response.ok || Number(response.headers.get("Content-Length")) > 200_000) throw Error("Target source is unavailable.");
     const bytes = await response.arrayBuffer();
     return (await parseLocalAutoEqFile({ name: file, size: bytes.byteLength, arrayBuffer: async () => bytes })).map(row => row.points);

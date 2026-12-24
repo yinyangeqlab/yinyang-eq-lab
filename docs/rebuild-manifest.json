@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "kind": "candidate-source",
   "baseRevision": "680a5b3648d5088da7ee7dc117f2e898f891cf50",
-  "recordedLiveUpdate": 284,
+  "recordedLiveUpdate": 285,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
     "node": "26.12.0",
@@ -82,7 +82,7 @@
     },
     {
       "path": "docs/HANDOFF.md",
-      "sha256": "83ca07879947d8559d74e7c99fc054cc244f227b0cf59bcfab60032cb4f28944",
+      "sha256": "8e85f0bca529400b50f38db64436e8e0b270b8475b15074d650a6e50887fdcb6",
       "executable": false
     },
     {
@@ -107,27 +107,27 @@
     },
     {
       "path": "docs/REBUILD.md",
-      "sha256": "7952a85840196a9e0f699a6b41d7408e729b4e3f2a7f308f040558339d81864a",
+      "sha256": "c1792e422c11fcea3d7dbfe710fd62eae1c5d48f7e71498f88329ca975c971ea",
       "executable": false
     },
     {
       "path": "docs/RECOVERY.md",
-      "sha256": "affdd138e0ba953af508207708667481b3b650a95158e0cd430bf61cf397569b",
+      "sha256": "d5271faba9ec7ef4de692561be1579be5343496b32abed3e415e106ad0ac9542",
       "executable": false
     },
     {
       "path": "docs/deployment/HOSTING_HANDOFF.md",
-      "sha256": "a4e9eefeecef5a4b028bd23ac7f4606619b6de6275c291a9246240f8b5b2cfb8",
+      "sha256": "2637da82042b919304408d75505e736107d7792dce390d18cb176aacb93019ff",
       "executable": false
     },
     {
       "path": "docs/deployment/LIVE_RELEASE.json",
-      "sha256": "b80d58ec5365f1787596b416d2850bb648f5268c44af921fd42f26228cd64e64",
+      "sha256": "97393940dd69ef517d30863fbcedb33f9357d62963ee03085b230867664dee64",
       "executable": false
     },
     {
       "path": "docs/deployment/LIVE_STATE.md",
-      "sha256": "85a25d6fb14dfd162f13e918392a2cddea8b9f6d582260bffd0182273fc1bca8",
+      "sha256": "96d9de02e147981553b0817364d882dffe9c7e122bafd8cfbb5205f6b41c2278",
       "executable": false
     },
     {
@@ -333,6 +333,21 @@
     {
       "path": "docs/releases/update284-verification.json",
       "sha256": "fbb4a4a030eab5ebff11f999161df2305cd7bf37801e38b1e3cfff7ec537a93f",
+      "executable": false
+    },
+    {
+      "path": "docs/releases/update285-publication.json",
+      "sha256": "cfbcb84c45dba1f77dac203dcd00e4d78e5cc87f4026632ead82c7bfeba82feb",
+      "executable": false
+    },
+    {
+      "path": "docs/releases/update285-recovery-verification.json",
+      "sha256": "6c616821b6de4133acf24f36e07a36025904e7ad51ce4d6581b96a2d25afa857",
+      "executable": false
+    },
+    {
+      "path": "docs/releases/update285-verification.json",
+      "sha256": "ba6dcabe2a32bb8976fef245b22ac078af54a16446ece3d773b5431ac1ed35f2",
       "executable": false
     },
     {
@@ -4442,7 +4457,7 @@
     },
     {
       "path": "scripts/check-release.py",
-      "sha256": "81970ad1199a88488f10fac33bfef0095163e0decf80f08534ab3686fe903907",
+      "sha256": "ff4addfe73d69c71b19257bb56b2a418c80361bef5abd40472cda33f6498a1a1",
       "executable": false
     },
     {
@@ -4672,12 +4687,12 @@
     },
     {
       "path": "scripts/checks/application/check_activity_monitoring.mjs",
-      "sha256": "b3243f23a949c88adfb2ca332d94672b247fc2d94f96bce2d9caf10f35278f2f",
+      "sha256": "87958528a3c1a20bad93068705004d0c022477218556babfe909801a6bb6ee7a",
       "executable": false
     },
     {
       "path": "scripts/checks/application/check_agreement_preferences.mjs",
-      "sha256": "42e07b8a938d7325a430f63ac9af8a9a82d8296d08b714e609a98f88569e99c9",
+      "sha256": "3567e77dbd3ce2dd27973320344bb0b013e96538997cd316ff4d64385f34e58f",
       "executable": false
     },
     {
@@ -4762,7 +4777,7 @@
     },
     {
       "path": "scripts/checks/application/check_main_workflows.mjs",
-      "sha256": "bd400da1a63ae5a954d733671d02b4f442466c8cb37463cf8103a1104ac5768c",
+      "sha256": "439fe49ba9a67ed32d1a33ffe5b10e752ea2baed507fcceaf24352ae6ecef701",
       "executable": false
     },
     {
@@ -4872,7 +4887,7 @@
     },
     {
       "path": "scripts/checks/application/check_quick_autoeq.mjs",
-      "sha256": "c314aa57864d1058843421b0ae275a16be7072f41cab01cda629181010844d24",
+      "sha256": "d14bec53e516e5079d72f76e7f52b1095424ea842e508249a05fdc2741d0c8f7",
       "executable": false
     },
     {
@@ -5011,6 +5026,11 @@
       "executable": false
     },
     {
+      "path": "scripts/checks/audio/check_joint_fit_exact.mjs",
+      "sha256": "76dc15882fc1d3fab5f3ddb2c642bd89b7e1cb9f7f8d364df59edda192217e81",
+      "executable": false
+    },
+    {
       "path": "scripts/checks/audio/check_listening_audio.cjs",
       "sha256": "538d7343a5813d2b93729fdd98d8c7f05e6563b448dd08b6004a79159c87812d",
       "executable": false
@@ -5032,7 +5052,7 @@
     },
     {
       "path": "scripts/checks/audio/check_louder_fit.mjs",
-      "sha256": "8aae71389ce423d07e0cc7dad9d42db8f2ef835e6591719cccd60af1b88f9c66",
+      "sha256": "85f76c337887dc3f327bec61f9bbbc022919b24642e751e6de8e83bbc33d6ff7",
       "executable": false
     },
     {
@@ -5237,7 +5257,7 @@
     },
     {
       "path": "scripts/checks/research/check_guided_research.mjs",
-      "sha256": "2525bfbc1b11ead815d38d1ebd5e58fbf896c6ca9043c1de7f19dbd4ddb4add5",
+      "sha256": "0addd1cb63fb785b0b210f8d1b24f3e37881ff98227aff3297a40f97d6fc8e4b",
       "executable": false
     },
     {
@@ -5257,7 +5277,7 @@
     },
     {
       "path": "scripts/checks/research/check_personal_research.mjs",
-      "sha256": "0912f5452eb92893e0ad8b320ef0b7fbfa16bae4889c8a7c61f332be2272f705",
+      "sha256": "24603525c6a18a7fd473b66dc88cb576177ad2742da7b444820bd92ce3aeb0e7",
       "executable": false
     },
     {
@@ -5492,7 +5512,7 @@
     },
     {
       "path": "scripts/peqdb-source-allowlist.json",
-      "sha256": "b5e89d9e1b66c851dfa8ed735cf03d8542214f285b787758c19ad998c8c305ff",
+      "sha256": "66c40fce61be8034761c211456da3a23766f64d3442bb717b8afa047be36be2e",
       "executable": false
     },
     {
@@ -5707,7 +5727,7 @@
     },
     {
       "path": "scripts/verification-registry.json",
-      "sha256": "e4c3a8fb4dd5c06a272276c5a294d29275ecaebe488ddbe5d507ee5456ce1832",
+      "sha256": "3672a0e4ff307814325c5ae1134ae05c826ac816cca4e0b741b3e142b9a0134f",
       "executable": false
     },
     {
@@ -6022,7 +6042,7 @@
     },
     {
       "path": "site/app/api/my-data/route.ts",
-      "sha256": "23cdb65f4a2b115b0b37054655264bcf4987eafee720c85b6560a5d48fa822db",
+      "sha256": "0edd51685edbeba763cfb19fda1a2900af5031c45e84657490c65480aced78dd",
       "executable": false
     },
     {
@@ -6502,7 +6522,7 @@
     },
     {
       "path": "site/app/graph-viewer/graph-viewer.css",
-      "sha256": "79bd68a3790ccf87067317bdd326811a011feb4930ca0bd04a5538dc81980e37",
+      "sha256": "2b5b6e5c98e3da6d88fb005cc6e7d00c15f42d88a67650ab3520fcbb3ec61b18",
       "executable": false
     },
     {
@@ -6637,7 +6657,7 @@
     },
     {
       "path": "site/app/preference-tuning/editor.tsx",
-      "sha256": "e64fae9b0a97ad46fb9a09a645618d37acbcbbe0095e2e375d0e88a62b61a092",
+      "sha256": "53cebb08db05dae6dc36f2d6c43475b0eb1625b9f8c1b7cf493cf28b5cfa6940",
       "executable": false
     },
     {
@@ -6712,12 +6732,12 @@
     },
     {
       "path": "site/app/preference-tuning/quick-autoeq.css",
-      "sha256": "70a61830bfa28d6ef4b5f88de4a3a10519bab338ebd3a472bfbb295edddd684b",
+      "sha256": "731704b267e124a786fb755f73e0683bcd871b8fe7458b788bf579dfac236ec3",
       "executable": false
     },
     {
       "path": "site/app/preference-tuning/quick-autoeq.tsx",
-      "sha256": "a08cc4f09bc83d2f290c9b1dbcdabea15320eeadf3668ee756af287ce8c68836",
+      "sha256": "871ab7cca8b1b4272dc3b00dd51b470a08479b9e31fbcaa827045bc723c14648",
       "executable": false
     },
     {
@@ -6967,7 +6987,7 @@
     },
     {
       "path": "site/app/you/sharing-row.tsx",
-      "sha256": "83b4fc019625a227fc6596523439c8ae4de933e005340b91a2021138a25a1cd6",
+      "sha256": "3da88eae7c1f2a392c987389783066dc6869929524002d3b10972f8dd4fd9e32",
       "executable": false
     },
     {
@@ -7207,7 +7227,7 @@
     },
     {
       "path": "site/components/data-choices-editor.tsx",
-      "sha256": "1b8f2f5fdc719870c0e7f025a0aa2d2b0da824922c13f37fc14cf7bac8d3a0a7",
+      "sha256": "645d6d548ca969b3f32709b2d4d1b2c4c2695f6482088b6410cffa1502f2de1d",
       "executable": false
     },
     {
@@ -7567,7 +7587,7 @@
     },
     {
       "path": "site/components/listener-nickname-panel.tsx",
-      "sha256": "7e39b13af9d246195fd9f8bc6ce7a423ab41ffdfb78d1eb3c411201acd8ee652",
+      "sha256": "3466fb38dd7c7df6879fa361d21bc032a0a2f9294e0fe34e8c6f98fe6cd640cd",
       "executable": false
     },
     {
@@ -8452,12 +8472,12 @@
     },
     {
       "path": "site/components/use-blind-open-session.tsx",
-      "sha256": "4cc03059bcdf3237527260cb30de61a07b7bef1a435afc4e3e8e8e9442068fbe",
+      "sha256": "a2b9e535cf849eb2058b7859db1989c6fa6b7083ccf83420cc547235b0260955",
       "executable": false
     },
     {
       "path": "site/components/use-consent-prompt.tsx",
-      "sha256": "8891bcae2da89244594ff831264d8a67fbf297c0a200c4a70d95e7b6160a0f2e",
+      "sha256": "3a2bf2ead6f302505720331ec2c7437cb7326188a7f31ad244bbd9c992ba940e",
       "executable": false
     },
     {
@@ -8747,7 +8767,7 @@
     },
     {
       "path": "site/db/schema.ts",
-      "sha256": "fe8ade1c8d90b7395b18766e4eaed2dad644b2fac77641bba8757b577ab8fa99",
+      "sha256": "4afb92a826f51650440d70f122fcb3bb7810b1749abc014f48e108aff62baa8d",
       "executable": false
     },
     {
@@ -9192,7 +9212,7 @@
     },
     {
       "path": "site/lib/account-sync-permission.ts",
-      "sha256": "399c42e7496f7129d044cd7a0aee790a31746e681d73778bb90a47f6104ba60e",
+      "sha256": "a97301673fc0a943d0d01c1d3ae1e903149d73ee116e8536ff9e47045b4f67eb",
       "executable": false
     },
     {
@@ -9257,7 +9277,7 @@
     },
     {
       "path": "site/lib/admin-test-store.ts",
-      "sha256": "c05e882b71d9da271eb44f49541e966d8d9be2eeb813ffcf7feac279eaa1fac3",
+      "sha256": "80d03f868e678a67e48494201eeca3828d5d27d0e0849dedd510ca2ec3909e85",
       "executable": false
     },
     {
@@ -9422,7 +9442,7 @@
     },
     {
       "path": "site/lib/community-server.ts",
-      "sha256": "5b11e487b1fa169ad90fd58d019d57e8e4cc62eda46346a7757423ce95220b3d",
+      "sha256": "3ef53af1066d3db95e93f885f474d5b08415c31b2aed12617205774a2f7ef79d",
       "executable": false
     },
     {
@@ -9497,7 +9517,7 @@
     },
     {
       "path": "site/lib/consent-studies.ts",
-      "sha256": "9b4ac6633afef061013d37a25021c242d27352ecdadcd64804dc05f648f22d92",
+      "sha256": "f5926e3d63ce97e00568f4373833d590011c8fe16699c7e94a383a3f3649cd7b",
       "executable": false
     },
     {
@@ -9582,12 +9602,12 @@
     },
     {
       "path": "site/lib/eq-candidate-core.ts",
-      "sha256": "d80a0a9e78d80164275830db48e24c4e15f84895e9c410dbb8f32baeb1584e58",
+      "sha256": "0802a3fa973f3a15f7691af68f5c086105818e59a7285ed805782f82a4755dbb",
       "executable": false
     },
     {
       "path": "site/lib/eq-candidates.ts",
-      "sha256": "40a57f2c8986c9476f15b3cd7072c359d7d02857f8399a97133b625fc1876441",
+      "sha256": "f1cc3b4d410ab1054358bef395d3a7eba9e292cfbb011a7704a0e35e22050acd",
       "executable": false
     },
     {
@@ -9817,7 +9837,7 @@
     },
     {
       "path": "site/lib/joint-fit.ts",
-      "sha256": "08d65c4895f8a0168cb0aa5c61ad8e9cca309fc6cb2ec20a8c92f18b80eb9866",
+      "sha256": "99aabe73dcd8fe3bbd37d882f0cee4f8b109e503203d97583ad1e0e31016fa89",
       "executable": false
     },
     {
@@ -10042,7 +10062,7 @@
     },
     {
       "path": "site/lib/personal-research-server.ts",
-      "sha256": "6938276f03dbf3ff1c3d50969e8744ae9c6305949c6ca79a28567c9490ce59ca",
+      "sha256": "834361ddabff1a11a49f332dfd7bab6a05a3019481adc4e63ab4ac28c4422372",
       "executable": false
     },
     {
@@ -10162,12 +10182,12 @@
     },
     {
       "path": "site/lib/release-history.ts",
-      "sha256": "c424fbb0b7a0ad9e610980753e844b569e424d3a2b034e1bd1827527b933496c",
+      "sha256": "dd6b9dd47426a143c992cd499ab2aa90975b7e34468eb319ca753d1e86017816",
       "executable": false
     },
     {
       "path": "site/lib/release-info.ts",
-      "sha256": "118000cbfc8f9db0bd4cc512f8b519c5a278ecae6d42dc83f1d6ebba446508e0",
+      "sha256": "1c0f3deed9486a3aab6d4eeea2012ce9d027db912c68edb3825323737032aa12",
       "executable": false
     },
     {
@@ -10412,7 +10432,7 @@
     },
     {
       "path": "site/lib/use-autoeq-source-curves.ts",
-      "sha256": "38465c799e9b34ae35dfe71773a4372e3f36c1a73a9153962612528d5d6a37a8",
+      "sha256": "bb2f045aade7877522a4647ba603f1ae787829b872b054ef137f1805bff53080",
       "executable": false
     },
     {

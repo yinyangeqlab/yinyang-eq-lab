@@ -850,6 +850,21 @@ const update277Changes = [
 ] as const;
 
 export const candidateChanges = [
+  "Songs now play as loud as they can through your EQ without clipping, and the volume starts at half. In comparisons, A and B are matched to the loudness of each song, and louder playback raises both by the same amount.",
+  "The loudness meter follows the broadcast standard (ITU-R BS.1770) in deep bass. Before, the side with more bass could play slightly too quietly. Earlier votes stay in the same rankings.",
+  "Quick AutoEQ shows its suggested EQ as soon as it is ready, then adds the others. Making all of them is also faster, and the filters are the same.",
+  "Every EQ shows an estimate of how much louder or quieter it makes typical music.",
+  "All-Band Fit no longer spends preamp on boost you can’t hear below 20 Hz, so some EQs are several dB louder.",
+  "Louder is a new All-Band Fit option. It is about 3 dB louder for a typical headphone and follows the target less closely.",
+  "In the Graph Viewer, choose which curves are in front, fade or hide them, and see left and right separately.",
+  "Select curves in the Graph Viewer to average or download them, or save the graph as a picture with a legend.",
+  "Your graph stays while you visit other pages in the same tab. Clear, Undo and Start over reset it.",
+  "Your headphones and target follow you between the EQ tools in the same tab.",
+  "Theme, data choices, Sync and the other site controls are together in one Settings menu, and the homepage sample has clearer A and B buttons.",
+  "When you are signed in, pages load your saved data with fewer database requests.",
+] as const;
+
+const update285Changes = [
   "Graphs is a new tab. Open headphone measurements, targets and parametric EQs together, line them up at 1000 Hz or any frequency you type, and fit the view to your curves. Large curves always stay inside the graph.",
   "In the Graph Viewer, targets are dotted and headphones are solid, in colors you pick. Drag the list to choose which curve sits in front, switch an EQ on and off on its headphone, and make a new EQ with Fit EQ. Files you open stay in your browser.",
   "Song covers are back in the music lists, with new covers for Jason J. Chevallier’s songs, used with his permission.",
@@ -938,7 +953,19 @@ const update278Changes = [
 ] as const;
 
 export const releaseHistory: readonly ReleaseNotes[] = [
-  { update: 285, date: "2026-12-23", title: "Graph Viewer, song covers and labeled downloads", changes: candidateChanges },
+  {
+    update: 286,
+    date: "2026-12-24",
+    title: "Louder playback, a clearer Graph Viewer and faster Quick AutoEQ",
+    changes: candidateChanges
+  },
+  {
+    update: 285,
+    date: "2026-12-23",
+    title: "Graph Viewer, song covers and labeled downloads",
+    changes: update285Changes,
+    github: { commit: "a599f7fb9062fdfb62a611127998ecc605565b61", releaseTag: "update285" }
+  },
   {
     update: 284,
     date: "2026-12-23",

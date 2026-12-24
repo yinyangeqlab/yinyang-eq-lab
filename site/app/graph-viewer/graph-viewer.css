@@ -68,7 +68,9 @@
 .graph-color-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--yy-space-2); font-size: var(--yy-text-sm); }
 .graph-page .graph-tools .graph-number-field input { width: 4.25rem; min-height: 30px; }
 .graph-page .graph-tools .yy-select { min-height: 30px; }
-.graph-page .graph-text-button { min-height: 32px; padding: 0 var(--yy-space-1); border: 0; border-radius: 6px; background: transparent; color: var(--yy-text); font: 600 var(--yy-text-sm) / 1.3 var(--yy-font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* Quiet outlined buttons: a thin line, no fill and no underline. */
+.graph-page .graph-text-button { min-height: 32px; padding: 0 var(--yy-space-2); border: 1px solid var(--yy-line-strong); border-radius: 6px; background: transparent; color: var(--yy-text); font: 600 var(--yy-text-sm) / 1.3 var(--yy-font); text-decoration: none; cursor: pointer; }
+.graph-page .graph-text-button:hover { border-color: var(--yy-text-dim); }
 .graph-body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(18rem, 24vw, 22rem); gap: var(--yy-space-8); align-items: start; }
 .graph-main, .graph-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--yy-space-2); min-width: 0; }
 .graph-side { gap: var(--yy-space-6); }
@@ -104,7 +106,7 @@
 /* Checkboxes for averaging and downloading several curves. The whole label can be pressed. */
 .graph-check { flex: none; display: grid; place-items: center; width: 28px; height: 30px; cursor: pointer; }
 .graph-page .graph-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--yy-accent); cursor: inherit; }
-.graph-bulk { display: inline-flex; flex-wrap: wrap; align-items: center; min-height: var(--yy-control); gap: 0 var(--yy-space-2); margin-inline-start: auto; }
+.graph-bulk { display: inline-flex; flex-wrap: wrap; align-items: center; min-height: var(--yy-control); gap: var(--yy-space-1) var(--yy-space-2); margin-inline-start: auto; }
 .graph-page .graph-bulk button { white-space: nowrap; }
 /* A row is one line when everything fits; otherwise the buttons go under the name, at the right edge. */
 .graph-row { display: flex; flex-wrap: wrap; align-items: center; min-height: 32px; font-size: var(--yy-text-sm); }
@@ -156,7 +158,7 @@
 @media (max-width: 90rem) {
   .graph-body { column-gap: var(--yy-space-6); }
   .graph-bulk { column-gap: var(--yy-space-1); }
-  .graph-page .graph-bulk button { padding-inline: 2px; }
+  .graph-page .graph-bulk button { padding-inline: var(--yy-space-1); }
   .graph-controls { column-gap: var(--yy-space-2); }
   .graph-page .graph-number-field input { width: 4rem; }
   .graph-page [data-axis] .graph-number-field:first-child input, .graph-page [data-axis=db] .graph-number-field input { width: 3.375rem; }
@@ -197,6 +199,8 @@
   .graph-key { display: flex; }
   .graph-bulk { flex: 1 0 100%; justify-content: space-between; }
 }
+/* The four graph actions stay on one line on the narrowest phones. */
+@media (max-width: 22rem) { .graph-page .graph-bulk button { padding-inline: 1px; } }
 /* Fingers need more room than the thin rows give a mouse. */
 @media (pointer: coarse), (max-width: 40rem) {
   .graph-row { min-height: 44px; padding-block: 2px; }
