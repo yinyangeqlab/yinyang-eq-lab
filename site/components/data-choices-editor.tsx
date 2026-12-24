@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from 'react';
-import ComparisonDataSettings, {type ConsentPreset, type FileConsent} from '@/components/comparison-data-settings';
+import ComparisonDataSettings, {type FileConsent} from '@/components/comparison-data-settings';
 import type {ConsentStudy} from '@/lib/consent-studies';
 import {VOTE_DATA_NOTICE_VERSION} from '@/lib/vote-data-notice';
 import {ACTIVITY_MONITORING_NOTICE_VERSION} from '@/lib/activity-monitoring';
@@ -30,7 +30,7 @@ export default function DataChoicesEditor({forceReview=false,onClose,onDecline,o
   forceReview?:boolean;
   onClose?:()=>void;
   onDecline?:()=>void;
-  onSaved?:(participating:boolean,preset?:ConsentPreset)=>void;
+  onSaved?:(participating:boolean)=>void;
   fileConsent?:FileConsent;
   context?:string
 }){
@@ -73,22 +73,20 @@ export default function DataChoicesEditor({forceReview=false,onClose,onDecline,o
    const accepted=data.submissionsEnabled&&data.agreementVersion===VOTE_DATA_NOTICE_VERSION;
    if((accepted||data.testOnly&&!data.consentTestOnly)&&!forceReview
      &&params.get('review')!=='1'){window.location.replace(destination);return;}
-   // Only the first prompt proposes the full set. Review, conflicts and withdrawn
-   // permissions always start from the saved values. No choice is sent on load.
-   const first = !accepted && !data.agreedAt && !data.agreementVersion && !retry && !reviewingFiles;
-   const propose = first && !data.testOnly && !data.consentTestOnly;
+   // The form always starts from the saved values, so for a new listener every choice starts off. No choice is sent
+   // on load, and none is proposed.
    setSaved(data);setPublicUsername(data.publicUsername??"");
-   setSyncEnabled(propose || data.syncEnabled === true);
+   setSyncEnabled(data.syncEnabled === true);
    setHistorical(Object.fromEntries((data.historicalStudies||[]).map(study=>[
-    study.id, study.opted_in===1 || (propose && !study.sealed && !data.protectedAccount)
+    study.id, study.opted_in===1
    ])));
-   setSubmit(first || accepted);
-   setMusic(first || (accepted && data.shareMusic));
+   setSubmit(accepted);
+   setMusic(accepted && data.shareMusic);
    setMonitor(
-     propose || (accepted && data.activityMonitoringEnabled && data.activityMonitoringVersion===ACTIVITY_MONITORING_NOTICE_VERSION)
+     accepted && data.activityMonitoringEnabled && data.activityMonitoringVersion===ACTIVITY_MONITORING_NOTICE_VERSION
    );
-   setPersonal(propose || (accepted && data.personalResearchEnabled));
-   setCommunity(propose || (accepted && data.communityEnabled));
+   setPersonal(accepted && data.personalResearchEnabled);
+   setCommunity(accepted && data.communityEnabled);
    setNickname(data.nickname||'');
    setLoading(false);})
      .catch(cause=>{
@@ -100,27 +98,15 @@ export default function DataChoicesEditor({forceReview=false,onClose,onDecline,o
      });
      return()=>{stopped=true;};
    },
-     [forceReview,retry,reviewingFiles]
+     [forceReview,retry]
    );
- async function save(preset?:ConsentPreset){
-  if(loading||failed||saving.current||leaving.current||!saved||saved.testOnly&&!saved.consentTestOnly
-    ||preset==='all'&&saved.consentTestOnly)return;
-  if(preset!=='required'&&fileConsent?.contribute&&!fileConsent.rights)return;
-  const all=preset==='all';
-  const participating=!!preset||submit;
-  const monitoring=preset?all:monitor;
-  const studyChoices={...historical};
-  if(preset){
-   for(const study of saved.historicalStudies||[]){
-    if(!all||(!study.sealed&&!saved.protectedAccount))studyChoices[study.id]=all;
-   }
-  }
+ async function save(){
+  if(loading||failed||saving.current||leaving.current||!saved||saved.testOnly&&!saved.consentTestOnly)return;
+  if(submit&&fileConsent?.contribute&&!fileConsent.rights)return;
   const body={...participationChoiceBody({
-   syncEnabled:preset?all:syncEnabled,submit:participating,shareMusic:preset?all:music,
-   activityMonitoring:monitoring,
-     personalResearch:!saved.consentTestOnly&&(preset?all:personal),
-     community:!saved.consentTestOnly&&(preset?all:community),
-   historical:studyChoices,...(!saved.sharedAdmin?{nickname}:{}),
+   syncEnabled,submit,shareMusic:music,activityMonitoring:monitor,
+   personalResearch:!saved.consentTestOnly&&personal,community:!saved.consentTestOnly&&community,
+   historical,...(!saved.sharedAdmin?{nickname}:{}),
    // An editor that loaded while participating saves only if the account is still in that state.
    ...(returning?{expectedAgreedAt:saved.agreedAt??null}:{})
   }),...(!saved.testOnly&&!saved.sharedAdmin&&publicUsername.trim()!==(saved.publicUsername??"")
@@ -137,19 +123,19 @@ export default function DataChoicesEditor({forceReview=false,onClose,onDecline,o
     saving.current=false;setBusy(false);setRetry(value=>value+1);return;
    }
    if(!response.ok)throw Error(result.error||'Your choices were not saved.');
-   if(!saved.consentTestOnly)rememberSharingAnswer(participating);
+   if(!submit||!saved.consentTestOnly)rememberSharingAnswer(submit);
    // This form showed the Personal sharing choices and the listener just saved them, so the one-time Personal
    // question on Listen would only ask again what they answered here.
-   if(participating){try{localStorage.setItem(PERSONAL_SHARE_ASKED,'1');}catch{/* Asked once more on Listen. */}}
+   if(submit){try{localStorage.setItem(PERSONAL_SHARE_ASKED,'1');}catch{/* Asked once more on Listen. */}}
    try{
-    localStorage.setItem('yinyang-activity-monitoring',String(participating&&monitoring));
+    localStorage.setItem('yinyang-activity-monitoring',String(submit&&monitor));
     window.dispatchEvent(new Event('yinyang-monitoring-choice'));
     notifySharingChoicesChanged();
    }catch{}
-   if(!participating){
-    if(onClose&&!returning){onClose();}
-    else window.location.assign(returning?'/my-data?participation=off':'/');
-   }else if(onSaved){onSaved(true,preset);}
+   if(!submit){
+    if(returning)window.location.assign('/my-data?participation=off');
+    else leaveDeclined();
+   }else if(onSaved){onSaved(true);}
    else window.location.assign(next);
   }catch(cause){
    setError(cause instanceof Error?cause.message:'Your choices were not saved.');
@@ -158,12 +144,18 @@ export default function DataChoicesEditor({forceReview=false,onClose,onDecline,o
  }
  const returning=!!saved?.submissionsEnabled&&saved.agreementVersion===VOTE_DATA_NOTICE_VERSION;
  function close(){if(saving.current)return;leaving.current=true;if(onClose){onClose();return;}window.location.assign(returning?next:'/');}
- // "Don't share" needs no server: nothing is sent, and it works while the saved choices cannot be loaded.
+ function leaveDeclined(){if(onDecline)onDecline();else if(onClose)onClose();else window.location.assign(next);}
+ // Saying no needs no server: nothing is sent, and it works while the saved choices cannot be loaded.
  function decline(){
    if(saving.current)return;
    leaving.current=true;
    rememberSharingAnswer(false);
-   if(onDecline)onDecline();else if(onClose)onClose();else window.location.assign(next);
+   leaveDeclined();
+ }
+ // Confirming with everything off, and nothing saved to turn off, is a no.
+ function confirm(){
+   if(saved&&!submit&&!changed&&!Object.values(historical).some(Boolean)&&!syncEnabled)return decline();
+   return save();
  }
  const changed=!saved||publicUsername.trim()!==(saved.publicUsername??"")||syncEnabled!==!!saved.syncEnabled||submit!==returning
    ||music!==saved.shareMusic
@@ -189,7 +181,6 @@ export default function DataChoicesEditor({forceReview=false,onClose,onDecline,o
    <ComparisonDataSettings
      publicUsername={publicUsername}
      onPublicUsernameChange={setPublicUsername}
-     showParticipation={!!saved?.agreedAt||!!saved?.agreementVersion||retry>0}
      onRetry={()=>setRetry(value=>value+1)}
      context={context}
      consentTestOnly={saved?.consentTestOnly}
@@ -223,7 +214,7 @@ export default function DataChoicesEditor({forceReview=false,onClose,onDecline,o
      onSubmitChange={setSubmit}
      onMusicChange={setMusic}
      onActivityMonitoringChange={setMonitor}
-     onSave={save}
+     onSave={confirm}
    />
  </Region>;
 }

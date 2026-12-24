@@ -861,6 +861,7 @@ export const candidateChanges = [
   "Your graph stays while you visit other pages in the same tab. Clear, Undo and Start over reset it.",
   "Your headphones and target follow you between the EQ tools in the same tab.",
   "Theme, data choices, Sync and the other site controls are together in one Settings menu, and the homepage sample has clearer A and B buttons.",
+  "The sharing question starts with every choice off. Enable all and Disable all flip the switches, and nothing is saved until you press Confirm.",
   "When you are signed in, pages load your saved data with fewer database requests.",
 ] as const;
 

@@ -1,6 +1,6 @@
 import { VOTE_DATA_NOTICE_VERSION } from "@/lib/vote-data-notice";
 
-/** The listener's own "Don't share", kept in this browser with the notice it answered. A changed notice asks again. */
+/** The listener's own no, kept in this browser with the notice it answered. A changed notice asks again. */
 const DECLINED = "yinyang-sharing-declined";
 export const SHARING_ANSWERED = "yinyang-sharing-answered";
 // Used when the browser blocks storage, so an answer still holds until the page closes.

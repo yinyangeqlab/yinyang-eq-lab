@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "680a5b3648d5088da7ee7dc117f2e898f891cf50",
+  "baseRevision": "3bad501c22da05f05860e55b476593777d72f772",
   "recordedLiveUpdate": 285,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
@@ -4597,7 +4597,7 @@
     },
     {
       "path": "scripts/checks/access-and-data/check_consent_choices.mjs",
-      "sha256": "45855ccb07a8ed6df3b5c429be0ef8d664c62a7cd4ec1fe19eb40ef11d8b67dc",
+      "sha256": "1bc27e7e0e8f40bc54f12a1ed22e40110e0b095c809025285de23824bcffc1f6",
       "executable": false
     },
     {
@@ -4627,7 +4627,7 @@
     },
     {
       "path": "scripts/checks/access-and-data/check_listen_test_fixes.mjs",
-      "sha256": "5c6ac674d5f6066897b6825b8c4eed4489d796d510da4e08f5fadb2076c6634e",
+      "sha256": "1a55cfd0c523355774ee310a2e83e604fa1125dbb1a84af8961f9a81229fab11",
       "executable": false
     },
     {
@@ -4667,7 +4667,7 @@
     },
     {
       "path": "scripts/checks/access-and-data/check_unified_consent_flow.mjs",
-      "sha256": "bd81ead68f9a11c2aea9e3fd008591953a7e38f4c8a7b8067b9da5fefdda8155",
+      "sha256": "7c74317bfcd01bce49d172313c97a0259bc6c4559e7c1e2a6028f4e9cd90f84b",
       "executable": false
     },
     {
@@ -6797,7 +6797,7 @@
     },
     {
       "path": "site/app/privacy/page.tsx",
-      "sha256": "713aa4db120c1a327bbfb076768203e2c741af042567db075311d4b9ed550b43",
+      "sha256": "7d1315305b8d654b1efff66f7107ddfc6b4295c125a93ade855f41dc29ae5abd",
       "executable": false
     },
     {
@@ -7207,12 +7207,12 @@
     },
     {
       "path": "site/components/comparison-data-settings.css",
-      "sha256": "f79f185eade96da07abf7fd1fdaf0a0816d2a5d4c9637e3102a6b70d68a959f9",
+      "sha256": "7ecf091f96327c4f16ec61052bfcf8078d47d94021db9ade635529a3fc01e62e",
       "executable": false
     },
     {
       "path": "site/components/comparison-data-settings.tsx",
-      "sha256": "1029e946d65f1bfcfecfb602ac8486152c0e2e22c2230ad0c5236ba7d8ba3816",
+      "sha256": "dcb27f0756b6f96e860798c05f64afa4883d5489079e2984fdc8b085fa3859a8",
       "executable": false
     },
     {
@@ -7222,12 +7222,12 @@
     },
     {
       "path": "site/components/consent-sheet.tsx",
-      "sha256": "a990eef4b76a19661e983c618bbf7dd948295167411e15a44c461478c5190cb7",
+      "sha256": "455539de0d7dd17e84420c47e5217a3ca9a38ea9928d144a3f8c3f8e753a1488",
       "executable": false
     },
     {
       "path": "site/components/data-choices-editor.tsx",
-      "sha256": "645d6d548ca969b3f32709b2d4d1b2c4c2695f6482088b6410cffa1502f2de1d",
+      "sha256": "15908a5c83a7164c90038de351524fd62e47fcf516cf00aa533dbca17aa0fa71",
       "executable": false
     },
     {
@@ -7622,7 +7622,7 @@
     },
     {
       "path": "site/components/measurement-manager.tsx",
-      "sha256": "ca6c4f97d4a62c8a23360d3f084553119deb96664791a89f13acca15f85e6f07",
+      "sha256": "bfbbb26dce8613754ae7c1ae9c59369638f13656209aec66b2b4ba8d0b04f318",
       "executable": false
     },
     {
@@ -10182,7 +10182,7 @@
     },
     {
       "path": "site/lib/release-history.ts",
-      "sha256": "dd6b9dd47426a143c992cd499ab2aa90975b7e34468eb319ca753d1e86017816",
+      "sha256": "a5f44a4a9f7b63c822a8e5dc04bb22eb201bf2a24f60fa08f91acdc25da9f2ff",
       "executable": false
     },
     {
@@ -10282,7 +10282,7 @@
     },
     {
       "path": "site/lib/sharing-choice.ts",
-      "sha256": "0f101b43bd4af359a22af38b5d0fe05b7e42745c70dc8061f92b54835eefb38c",
+      "sha256": "cadff036ecfdc4bf0c933d028f173fe81575f536a94b42998187d69b49a77ec5",
       "executable": false
     },
     {

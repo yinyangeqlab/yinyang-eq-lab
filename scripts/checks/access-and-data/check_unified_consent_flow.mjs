@@ -9,7 +9,7 @@ async function fixture(saved,search,{editorProps={},holdLoad=false,holdSave=fals
  const render=()=>{index=0;effectIndex=0;const root=exports.default(editorProps);react.started=true;return root;};const walk=node=>!node||typeof node!=='object'?[]:Array.isArray(node)?node.flatMap(walk):[node,...walk(node.props?.children)];render();for(const effect of effects)effect();await new Promise(resolve=>setTimeout(resolve,0));const dialog=()=>walk(render()).find(node=>node.type===Dialog)?.props;
  return{dialog,requests,destinations,releaseLoad:()=>releaseLoad?.()};}
 const base={historicalStudies:[{id:'00000000-0000-4000-8000-000000000001',opted_in:0,sealed:0}],submissionsEnabled:false,shareMusic:false,activityMonitoringEnabled:false,personalResearchEnabled:false,communityEnabled:false,nickname:'',sharedAdmin:false,testOnly:false};
-const first=await fixture(base,'?return_to=/my-profile');let p=first.dialog();assert.ok(p);assert.equal(p.personalResearch,true);assert.equal(p.community,true);assert.equal(first.requests.length,1,'Loading never saves permissions');p.onSubmitChange(true);p.onMusicChange(true);p.onActivityMonitoringChange(true);p.onPersonalResearchChange(true);p.onCommunityChange(true);p.onSyncChange(true);p.onHistoricalChange(base.historicalStudies[0].id,true);p=first.dialog();p.onSave();await new Promise(resolve=>setTimeout(resolve,0));const body=JSON.parse(first.requests[1].options.body);for(const key of ['submissionsEnabled','shareMusic','activityMonitoringEnabled','personalResearchEnabled','communityEnabled','personalResearchAcknowledged','communityAcknowledged'])assert.equal(body[key],true,key);assert.equal(body.syncEnabled,true);assert.equal(body.syncAcknowledged,true);assert.equal(body.syncNoticeVersion,'account-sync-2026-10-19-v1');assert.equal(body.retrospectiveChoices[0].enabled,true);assert.equal(body.retrospectiveAcknowledged,true);assert.equal(body.personalResearchNoticeVersion,PERSONAL_RESEARCH_NOTICE_VERSION);assert.equal(body.communityNoticeVersion,COMMUNITY_NOTICE_VERSION);assert.equal(first.destinations.at(-1),'/my-profile');
+const first=await fixture(base,'?return_to=/my-profile');let p=first.dialog();assert.ok(p);for(const key of ['submit','shareMusic','activityMonitoring','personalResearch','community','syncEnabled'])assert.equal(p[key],false,'Starts off: '+key);assert.ok(Object.values(p.historical).every(value=>!value));assert.equal(first.requests.length,1,'Loading never saves permissions');p.onSubmitChange(true);p.onMusicChange(true);p.onActivityMonitoringChange(true);p.onPersonalResearchChange(true);p.onCommunityChange(true);p.onSyncChange(true);p.onHistoricalChange(base.historicalStudies[0].id,true);p=first.dialog();p.onSave();await new Promise(resolve=>setTimeout(resolve,0));const body=JSON.parse(first.requests[1].options.body);for(const key of ['submissionsEnabled','shareMusic','activityMonitoringEnabled','personalResearchEnabled','communityEnabled','personalResearchAcknowledged','communityAcknowledged'])assert.equal(body[key],true,key);assert.equal(body.syncEnabled,true);assert.equal(body.syncAcknowledged,true);assert.equal(body.syncNoticeVersion,'account-sync-2026-10-19-v1');assert.equal(body.retrospectiveChoices[0].enabled,true);assert.equal(body.retrospectiveAcknowledged,true);assert.equal(body.personalResearchNoticeVersion,PERSONAL_RESEARCH_NOTICE_VERSION);assert.equal(body.communityNoticeVersion,COMMUNITY_NOTICE_VERSION);assert.equal(first.destinations.at(-1),'/my-profile');
 const saved={...base,submissionsEnabled:true,agreementVersion:VOTE_DATA_NOTICE_VERSION,shareMusic:true,activityMonitoringEnabled:true,activityMonitoringVersion:ACTIVITY_MONITORING_NOTICE_VERSION,personalResearchEnabled:true,communityEnabled:true};
 const existing=await fixture(saved,'?review=1&return_to=/my-data');p=existing.dialog();assert.ok(p.returning);assert.equal(p.personalResearch,true);assert.equal(p.community,true);assert.equal(p.changed,false);p.onPersonalResearchChange(false);p.onCommunityChange(false);p=existing.dialog();assert.equal(p.changed,true);p.onClose();assert.equal(existing.requests.length,1,'Closing review never accepts or withdraws consent');assert.equal(existing.destinations.at(-1),'/my-data');
 const unchanged=await fixture({...saved,personalResearchEnabled:false,communityEnabled:false},'?review=1');assert.equal(unchanged.dialog().personalResearch,false);assert.equal(unchanged.dialog().community,false,'Old research consent must not expand automatically');assert.equal(unchanged.dialog().syncEnabled,false,'Research consent alone must not enable account sync');
@@ -34,7 +34,7 @@ for(const options of [{holdLoad:true},{loadError:true}]){
 }
 const late=await fixture(saved,'?return_to=/preference-tuning',{holdLoad:true});late.dialog().onClose();late.releaseLoad();await new Promise(resolve=>setTimeout(resolve,0));assert.deepEqual(late.destinations,['/'],'A late saved-settings response must not reopen a tool after cancellation');
 const declined=await fixture(base,'?return_to=/music-library');declined.dialog().onSubmitChange(false);declined.dialog().onSave();
-await new Promise(resolve=>setTimeout(resolve,0));assert.equal(declined.destinations.at(-1),'/','A saved initial opt-out returns to Welcome');
+await new Promise(resolve=>setTimeout(resolve,0));assert.equal(declined.destinations.at(-1),'/music-library','Confirming with everything off continues to the page');assert.equal(declined.requests.length,1,'and sends nothing');assert.equal(remembered.at(-1),false,'and is remembered as a no');
 let callbacks=0;
 const withdrawal=await fixture(saved,'?review=1&return_to=/preference-tuning',{editorProps:{onSaved:()=>{callbacks++;}}});
 withdrawal.dialog().onSubmitChange(false);withdrawal.dialog().onSave();
@@ -70,52 +70,62 @@ const embedded=await fixture(saved,'?review=1',{editorProps:{forceReview:true,on
 const off=choices.participationChoiceBody({submit:false,shareMusic:true,activityMonitoring:true,personalResearch:true,community:true});for(const key of ['shareMusic','activityMonitoringEnabled','personalResearchEnabled','communityEnabled'])assert.equal(off[key],false);assert.equal(off.acknowledged,undefined);
 console.log('PASS actual initial/review consent page: five-choice request, both research notice receipts, authoritative saved values, no silent upgrade of old choices, safe initial cancellation/opt-out, returning review/withdrawal, loading and error exits, in-flight save protection, embedded close and safe return paths. Synthetic only.');
 
-const testConsent=await fixture({...base,testOnly:true,consentTestOnly:true},'?return_to=/preference-tuning');assert.ok(testConsent.dialog());assert.equal(testConsent.dialog().consentTestOnly,true);testConsent.dialog().onSubmitChange(false);testConsent.dialog().onSave();await new Promise(resolve=>setTimeout(resolve,0));assert.equal(testConsent.requests[1].options.method,'PATCH');assert.equal(testConsent.destinations.at(-1),'/');
+const testConsent=await fixture({...base,testOnly:true,consentTestOnly:true},'?return_to=/preference-tuning');assert.ok(testConsent.dialog());assert.equal(testConsent.dialog().consentTestOnly,true);testConsent.dialog().onSubmitChange(false);testConsent.dialog().onSave();await new Promise(resolve=>setTimeout(resolve,0));assert.equal(testConsent.requests.length,1,'A no from the test account sends nothing');assert.equal(testConsent.destinations.at(-1),'/preference-tuning');
 console.log('PASS isolated consent fixture uses the real editor/save/initial-opt-out navigation; legacy test-only bypass retained for admin.');
 
 const sealed={id:'00000000-0000-4000-8000-000000000002',opted_in:0,sealed:1};
 const studies=[...base.historicalStudies,sealed];
-const presetAll=await fixture({...base,historicalStudies:studies},'?return_to=/account-sync');
-await presetAll.dialog().onSave('all');
-const allBody=JSON.parse(presetAll.requests[1].options.body);
-for(const key of ['submissionsEnabled','shareMusic','activityMonitoringEnabled','personalResearchEnabled','communityEnabled','syncEnabled'])assert.equal(allBody[key],true,key);
+const optional=['shareMusic','activityMonitoringEnabled','personalResearchEnabled','communityEnabled','syncEnabled'];
+// The same changes the Enable all button makes on the form.
+const enableAll=dialog=>{dialog.onSubmitChange(true);dialog.onMusicChange(true);dialog.onActivityMonitoringChange(true);dialog.onPersonalResearchChange(true);dialog.onCommunityChange(true);dialog.onSyncChange(true);for(const study of dialog.studies||[])if(!study.sealed&&!dialog.protectedAccount)dialog.onHistoricalChange(study.id,true);};
+const everything=await fixture({...base,historicalStudies:studies},'?return_to=/account-sync');
+enableAll(everything.dialog());assert.equal(everything.requests.length,1,'Switching everything on saves nothing');
+await everything.dialog().onSave();
+const allBody=JSON.parse(everything.requests[1].options.body);
+for(const key of ['submissionsEnabled',...optional])assert.equal(allBody[key],true,key);
 assert.deepEqual(allBody.retrospectiveChoices.map(choice=>choice.enabled),[true,false]);
-assert.equal(presetAll.destinations.at(-1),'/account-sync');
+assert.equal(everything.destinations.at(-1),'/account-sync');
 
 const fileReview=await fixture({...saved,submissionsEnabled:false,agreedAt:1790000000000},'?review=1',{
  editorProps:{forceReview:true,fileConsent:{contribute:false,rights:false}}
 });
 assert.equal(fileReview.dialog().submit,false,'Reviewing files keeps a prior withdrawal in effect');
 
-const fileDecisions=[];
-const presetRequired=await fixture({...saved,syncEnabled:true,historicalStudies:studies.map(study=>({...study,opted_in:1}))},'?review=1',{
- editorProps:{forceReview:true,fileConsent:{contribute:true,rights:false},onSaved:(active,preset)=>fileDecisions.push({active,preset})}
-});
-await presetRequired.dialog().onSave('all');
-assert.equal(presetRequired.requests.length,1,'Accept all cannot certify rights for selected measurement files');
-await presetRequired.dialog().onSave('required');
-const requiredBody=JSON.parse(presetRequired.requests[1].options.body);
-assert.equal(requiredBody.submissionsEnabled,true);
-for(const key of ['shareMusic','activityMonitoringEnabled','personalResearchEnabled','communityEnabled','syncEnabled'])assert.equal(requiredBody[key],false,key);
-assert.ok(requiredBody.retrospectiveChoices.every(choice=>!choice.enabled));
-assert.deepEqual(fileDecisions,[{active:true,preset:'required'}]);
+const fileDecisions=[],files={contribute:true,rights:false};
+const filing=await fixture(saved,'?review=1',{editorProps:{forceReview:true,fileConsent:files,onSaved:active=>fileDecisions.push(active)}});
+await filing.dialog().onSave();
+assert.equal(filing.requests.length,1,'Agreeing cannot certify rights for selected measurement files');
+files.rights=true;await filing.dialog().onSave();
+assert.equal(filing.requests.length,2);assert.deepEqual(fileDecisions,[true]);
 
-const protectedAccount=await fixture({...base,protectedAccount:true,historicalStudies:studies},'');
-await protectedAccount.dialog().onSave('all');
-assert.ok(JSON.parse(protectedAccount.requests[1].options.body).retrospectiveChoices.every(choice=>!choice.enabled));
+// Participation on its own saves every other choice as off.
+const only=await fixture({...base,historicalStudies:studies},'');only.dialog().onSubmitChange(true);await only.dialog().onSave();
+const onlyBody=JSON.parse(only.requests[1].options.body);assert.equal(onlyBody.submissionsEnabled,true);
+for(const key of optional)assert.equal(onlyBody[key],false,key);assert.ok(onlyBody.retrospectiveChoices.every(choice=>!choice.enabled));
+
+// Everything off for someone taking part: one save turns it all off, private Sync included.
+const leaving=await fixture({...saved,syncEnabled:true,agreedAt:1790000000000},'?review=1');remembered.length=0;
+{const d=leaving.dialog();d.onSubmitChange(false);d.onMusicChange(false);d.onActivityMonitoringChange(false);d.onPersonalResearchChange(false);d.onCommunityChange(false);d.onSyncChange(false);}
+await leaving.dialog().onSave();const offBody=JSON.parse(leaving.requests[1].options.body);
+for(const key of ['submissionsEnabled',...optional])assert.equal(offBody[key],false,key);
+assert.deepEqual(remembered,[false]);assert.equal(leaving.destinations.at(-1),'/my-data?participation=off');
+
+// Private Sync without sharing: saved, remembered as a no to sharing, and the page continues.
+const syncOnly=await fixture(base,'?return_to=/account-sync');remembered.length=0;syncOnly.dialog().onSyncChange(true);await syncOnly.dialog().onSave();
+const syncBody=JSON.parse(syncOnly.requests[1].options.body);assert.equal(syncBody.syncEnabled,true);assert.equal(syncBody.submissionsEnabled,false);
+assert.deepEqual(remembered,[false]);assert.equal(syncOnly.destinations.at(-1),'/account-sync');
 
 const isolated=await fixture({...base,testOnly:true,consentTestOnly:true},'');
-await isolated.dialog().onSave('all');
-assert.equal(isolated.requests.length,1,'Hidden tester cannot bypass optional consent restrictions through the editor');
-await isolated.dialog().onSave('required');
-assert.equal(JSON.parse(isolated.requests[1].options.body).submissionsEnabled,true);
+{const d=isolated.dialog();d.onSubmitChange(true);d.onMusicChange(true);d.onPersonalResearchChange(true);d.onCommunityChange(true);}
+await isolated.dialog().onSave();const isolatedBody=JSON.parse(isolated.requests[1].options.body);
+assert.equal(isolatedBody.submissionsEnabled,true);assert.equal(isolatedBody.personalResearchEnabled,false,'The hidden tester never sends Personal results');assert.equal(isolatedBody.communityEnabled,false);
 
-const doubleClick=await fixture(base,'',{holdSave:true});
+const doubleClick=await fixture(base,'',{holdSave:true});doubleClick.dialog().onSubmitChange(true);
 const firstClick=doubleClick.dialog();
-void firstClick.onSave('required');
-void firstClick.onSave('all');
+void firstClick.onSave();
+void firstClick.onSave();
 firstClick.onClose();
-assert.equal(doubleClick.requests.length,2,'Concurrent preset clicks issue one write');
+assert.equal(doubleClick.requests.length,2,'Two presses issue one write');
 assert.equal(doubleClick.destinations.length,0,'Cancel waits for the first write');
 const sheet=readFileSync('site/components/consent-sheet.tsx','utf8'),prompt=readFileSync('site/components/use-consent-prompt.tsx','utf8');
 assert.match(sheet,/return <DataChoicesEditor forceReview/,'Every prompt goes through the full consent editor');
@@ -127,6 +137,7 @@ assert.match(prompt,/open === "agree" \? <ConsentSheet/);assert.doesNotMatch(pro
 for (const omit of ['none','activityMonitoringEnabled','shareMusic','personalResearchEnabled','syncEnabled','study']){
  const draft=await fixture({...base,historicalStudies:studies},'?review=1');
  const options=draft.dialog();
+ options.onSubmitChange(true);options.onMusicChange(true);options.onActivityMonitoringChange(true);options.onPersonalResearchChange(true);options.onCommunityChange(true);options.onSyncChange(true);options.onHistoricalChange(studies[0].id,true);
  if(omit==='activityMonitoringEnabled')options.onActivityMonitoringChange(false);
  if(omit==='shareMusic')options.onMusicChange(false);
  if(omit==='personalResearchEnabled'){options.onPersonalResearchChange(false);options.onCommunityChange(false);}

@@ -46,7 +46,7 @@ export function PersonalShareAsk({ onDone }: { onDone: () => void }) {
   }
   return <Sheet open onClose={() => { if (!busy) finish(); }} title="Also share your Personal results?" actions={<>
     <Button weight="quiet" disabled={busy} onClick={finish}>Not now</Button>
-    <Button weight="primary" disabled={busy} onClick={() => void share()}>{busy ? "Saving…" : "Agree to all"}</Button>
+    <Button weight="primary" disabled={busy} onClick={() => void share()}>{busy ? "Saving…" : "Agree to both"}</Button>
   </>}>
     <p>Share future Personal test choices for both uses?</p>
     <ul className="yy-consent-uses">

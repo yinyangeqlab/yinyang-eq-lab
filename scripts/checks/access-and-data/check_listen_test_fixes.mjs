@@ -30,7 +30,7 @@ assert.ok(startInterval.indexOf('fitReady === false')<startInterval.indexOf('fro
 const choices=load('site/lib/participation-choices.ts');
 assert.equal(choices.PERSONAL_SHARE_ASKED,'yinyang-personal-share-asked');
 const editor=readFileSync('site/components/data-choices-editor.tsx','utf8');
-const saved=editor.indexOf("if(!response.ok)throw Error(result.error||'Your choices were not saved.');"),marked=editor.indexOf("if(participating){try{localStorage.setItem(PERSONAL_SHARE_ASKED,'1');}catch{");
+const saved=editor.indexOf("if(!response.ok)throw Error(result.error||'Your choices were not saved.');"),marked=editor.indexOf("if(submit){try{localStorage.setItem(PERSONAL_SHARE_ASKED,'1');}catch{");
 assert.ok(saved>0&&marked>saved,'marked only after the save succeeded, and only for a listener who agreed');
 assert.ok(editor.indexOf('if(response.status===409)')<saved,'a refused stale save marks nothing');
 const sheet=readFileSync('site/components/consent-sheet.tsx','utf8');

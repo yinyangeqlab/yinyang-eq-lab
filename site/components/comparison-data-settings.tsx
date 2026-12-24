@@ -1,6 +1,6 @@
 "use client";
 import "./comparison-data-settings.css";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { listenerNicknameError, NICKNAME_BRAND_RULE } from "@/lib/listener-nickname";
 import {ACCOUNT_SYNC_NOTICE} from '@/lib/account-sync-notice.mjs';
@@ -15,11 +15,9 @@ export type FileConsent={
   onContribute:(value:boolean)=>void;
   onRights:(value:boolean)=>void
 };
-export type ConsentPreset = 'all' | 'required';
 type Props = {
   publicUsername?:string;
   onPublicUsernameChange?:(value:string)=>void;
-  showParticipation?:boolean;
   onRetry?:()=>void;
   context?:string;
   consentTestOnly?:boolean;
@@ -53,28 +51,34 @@ type Props = {
   onSubmitChange: (value:boolean)=>void;
   onMusicChange:(value:boolean)=>void;
   onActivityMonitoringChange:(value:boolean)=>void;
-  onSave:(preset?:ConsentPreset)=>void
+  onSave:()=>void
 };
 export default function ComparisonDataSettings(props: Props) {
  const personalBox=useRef<HTMLInputElement>(null);
+ // Enable all is the highlighted button until a choice is made. Then it is Confirm, whichever way the choices went.
+ const [chosen,setChosen]=useState(false);
    const partial=props.personalResearch!==props.community;
    useEffect(()=>{if(personalBox.current)personalBox.current.indeterminate=partial;},[partial]);
  const nicknameIssue=listenerNicknameError(props.nickname);
  const closeDisabled = props.closeDisabled ?? props.busy;
  const saveUnavailable = props.busy || props.loadFailed;
- const needsFileRights = !!props.fileConsent?.contribute && !props.fileConsent.rights;
+ const needsFileRights = props.submit && !!props.fileConsent?.contribute && !props.fileConsent.rights;
  const dialog = useRef<HTMLElement>(null);
+ const copy = useRef<HTMLDivElement>(null), choices = useRef<HTMLUListElement>(null);
  const restricted = !!props.consentTestOnly;
  const off = props.busy || !props.submit;
  const studyList = (props.studies || []).filter(study => study.opted_in || (!study.sealed && !props.protectedAccount));
- const allSelected = props.submit && props.shareMusic && props.activityMonitoring && props.personalResearch && props.community
-   && (!props.onSyncChange || props.syncEnabled) && (props.studies || []).every(study =>
-     study.sealed || props.protectedAccount || (props.historical?.[study.id] ?? study.opted_in === 1));
+ // Every choice that is on, named beside Confirm, so a switch scrolled out of view is never saved unseen.
+ const switchedOn = [
+   props.submit && "Participation",
+   props.activityMonitoring && "Live Activity Monitoring (the admin sees your account, pages, tests and times)",
+   props.shareMusic && "Song Details",
+   (props.personalResearch || props.community) && "Personal Test Results",
+   props.syncEnabled && "Private Sync",
+   studyList.some(study => !study.sealed && (props.historical?.[study.id] ?? study.opted_in === 1)) && "Earlier Comparisons"
+ ].filter(name => typeof name === "string");
  const withdrawing = props.returning && !props.submit;
- const action = withdrawing
-   ? "Stop participating"
-   : allSelected || restricted && props.shareMusic ? "Agree to all" : "Agree to selected only";
- const blocked = saveUnavailable || needsFileRights || !!nicknameIssue || (props.returning ? !props.changed : !props.submit);
+ const blocked = saveUnavailable || needsFileRights || !!nicknameIssue || (props.returning && !props.changed);
  function participate(value: boolean) {
    props.onSubmitChange(value);
    if (value) return;
@@ -85,6 +89,25 @@ export default function ComparisonDataSettings(props: Props) {
    for (const study of props.studies || []) props.onHistoricalChange?.(study.id, false);
    props.fileConsent?.onContribute(false);
  }
+ /** Flips every switch this account can change. Nothing is saved until Confirm. */
+ function setAll(value: boolean) {
+   setChosen(true);
+   participate(value);
+   if (!restricted) props.onSyncChange?.(value);
+   if (value) {
+     props.onMusicChange(true);
+     if (!restricted) {
+       props.onActivityMonitoringChange(true);
+       props.onPersonalResearchChange(true);
+       props.onCommunityChange(true);
+       for (const study of studyList) if (!study.sealed && !props.protectedAccount) props.onHistoricalChange?.(study.id, true);
+     }
+   }
+   // Bring the switches into view, so the change is seen on a small screen too.
+   if (!copy.current || !choices.current) return;
+   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduced";
+   copy.current.scrollTo({top: choices.current.offsetTop - copy.current.offsetTop, behavior: calm ? "auto" : "smooth"});
+ }
  function option(label:string,hint:string,checked:boolean,change:(value:boolean)=>void,disabled=off,key=label) {
    return <li key={key}><label className="agreement-option">
      <span><strong>{label}</strong><small>{hint}</small></span>
@@ -94,7 +117,7 @@ export default function ComparisonDataSettings(props: Props) {
        aria-label={label}
        checked={checked}
        disabled={disabled}
-       onChange={event=>change(event.target.checked)}
+       onChange={event=>{setChosen(true);change(event.target.checked);}}
      />
    </label></li>;
  }
@@ -118,7 +141,7 @@ export default function ComparisonDataSettings(props: Props) {
    <div><h2 id="vote-data-title">{props.returning ? "Data Agreement & Sharing" : "Please Take a Moment to Read Before We Begin"}</h2></div>
    <button type="button" className="agreement-close" aria-label={props.returning ? "Close data agreement without saving" : "Leave without saving"} disabled={closeDisabled} onClick={props.onClose}><X size={20} strokeWidth={1.8} aria-hidden="true" /></button>
  </div>
- <div className="agreement-copy">
+ <div className="agreement-copy" ref={copy}>
   {props.loading ? <p role="status">Loading your choices…</p> : props.loadFailed ?
     <button type="button" onClick={props.onRetry}>Try loading again</button> : <>
   {!props.sharedAdmin && <div className="agreement-nickname">
@@ -135,8 +158,9 @@ export default function ComparisonDataSettings(props: Props) {
   </div>}
   {!props.returning
     && <p>
-      Sharing is optional. Every listening and EQ tool works either way. If you choose Don’t share, your results and
-      ratings are kept only for you. You can change this later in You.
+      Sharing is optional. Every listening and EQ tool works either way. Every choice starts off, and nothing is saved
+      until you press Confirm. With everything off, your results and ratings are kept only for you. You can change this
+      later in You.
     </p>}
   {props.context && <p>{props.context}</p>}
   <h3>Shared When You Agree</h3>
@@ -147,10 +171,11 @@ export default function ComparisonDataSettings(props: Props) {
       EQ exports, EQs you save to My Collection, and Guided tuning results, with the settings at each step, are saved for private research.
     </li>
   </ul>
-  {(props.returning || !props.submit || props.fileConsent || props.showParticipation) && <ul className="agreement-list">
+  <ul className="agreement-list" ref={choices}>
     {option("Participation", "Share test results and ratings.", props.submit, participate, props.busy)}
-  </ul>}
+  </ul>
   <h3>Optional</h3>
+  {!props.submit && <p>These need Participation{props.onSyncChange && !restricted ? ", except Private Sync" : ""}.</p>}
   <ul className="agreement-list">
     {option(
       "Live Activity Monitoring",
@@ -170,7 +195,7 @@ export default function ComparisonDataSettings(props: Props) {
         aria-label="Personal Test Results"
         aria-checked={partial?'mixed':props.personalResearch&&props.community}
         checked={props.personalResearch&&props.community} disabled={off||restricted}
-        onChange={event=>{props.onPersonalResearchChange(event.target.checked);props.onCommunityChange(event.target.checked);}}/>
+        onChange={event=>{setChosen(true);props.onPersonalResearchChange(event.target.checked);props.onCommunityChange(event.target.checked);}}/>
     </label>{partial&&<p role="status">Partly enabled. Leave unchanged to keep your choices, or toggle both uses together.</p>}</li>
     {props.onSyncChange
       && option(
@@ -334,11 +359,27 @@ export default function ComparisonDataSettings(props: Props) {
   {needsFileRights && <p id="agreement-file-help">Confirm your file rights or turn off contribution.</p>}
   {withdrawing
     && <p id="agreement-withdraw-help">Every tool keeps working. New results stay in this browser. Existing records stay until deleted.</p>}
-  <div className="vote-data-actions">
-   <button type="button" className="vote-data-secondary" disabled={closeDisabled} onClick={props.onDecline ?? props.onClose}>{props.returning ? "Cancel" : props.onDecline ? "Don’t share" : "Not now"}</button>
-   <button type="button" className="vote-data-continue" aria-describedby={withdrawing ? 'agreement-withdraw-help' : needsFileRights ? 'agreement-file-help' : undefined}
-     disabled={blocked} onClick={()=>props.onSave()}>{props.busy && !props.loading ? "Saving…" : action}</button>
-  </div>
+  {!props.loading && !props.loadFailed && <p id="agreement-confirm-help" role="status">
+    {switchedOn.length
+      ? "When you confirm, these are on: " + new Intl.ListFormat("en").format(switchedOn) + "."
+      : withdrawing ? "" : "Everything is off. Confirm keeps your results and ratings only for you."}
+    {restricted && " This test account can’t turn on the other choices."}
+  </p>}
+  {props.loadFailed
+    ? props.onDecline && <div className="vote-data-actions">
+      <button type="button" onClick={props.onDecline}>Continue without sharing</button>
+    </div>
+    : <div className="vote-data-actions">
+      {props.fileConsent
+        ? <button type="button" disabled={closeDisabled} onClick={props.onClose}>{props.returning ? "Cancel" : "Not now"}</button>
+        : <>
+          <button type="button" className={chosen ? undefined : "vote-data-continue"} disabled={props.busy} onClick={()=>setAll(true)}>Enable all</button>
+          <button type="button" disabled={props.busy} onClick={()=>setAll(false)}>Disable all</button>
+        </>}
+      <button type="button" className={chosen || props.fileConsent ? "vote-data-continue" : undefined}
+        aria-describedby={withdrawing ? 'agreement-withdraw-help' : needsFileRights ? 'agreement-file-help' : 'agreement-confirm-help'}
+        disabled={blocked} onClick={()=>props.onSave()}>{props.busy && !props.loading ? "Saving…" : "Confirm"}</button>
+    </div>}
  </footer>
  </section></div>;
 }

@@ -45,8 +45,8 @@ export default async function PrivacyPage() {
       <p>
         Sharing your listening results is optional. We ask once in each browser, and every listening and EQ tool works
         either way. Other choices—including activity monitoring, extra song details, Personal research and private
-        account sync—have separate controls. “Agree to all” includes the options shown in the agreement. Turn off any
-        you want to exclude before agreeing. Individual research submissions are available to the site administrator;
+        account sync—have separate controls. Every choice starts off. “Enable all” switches on every
+        option in the agreement, “Disable all” switches them off, and nothing is saved until you press “Confirm”. Individual research submissions are available to the site administrator;
         eligible comparisons can affect public rankings.
       </p>
       <p>
@@ -97,7 +97,7 @@ export default async function PrivacyPage() {
         without disabling comparison-data collection. We retain actual playback intervals and whether matching was
         required and completed. Eligible new Rapid Blind comparisons count toward the separate Free Listening ranking,
         even if five matched seconds were heard. Earlier free-listening records retain the use disclosed when they were
-        collected. Personal Tournament choices are shared under the Personal sharing permission. “Agree to all” includes
+        collected. Personal Tournament choices are shared under the Personal sharing permission. “Enable all” includes
         it. You can leave it out or turn it off later. Existing comparisons retain their earlier-protocol
         classification. Music files and original headphone-response files are not uploaded through ordinary listening
         comparisons.
@@ -126,8 +126,8 @@ export default async function PrivacyPage() {
     <section id="privacy-optional-activity-monitoring">
       <h2>Optional activity monitoring</h2>
       <p>
-        Activity monitoring is optional. It stays off until you choose “Agree to all” or include monitoring in your
-        saved choices. If you enable it, the project admin can link an account label or optional nickname to first-party
+        Activity monitoring is optional. It stays off until you switch it on, by itself or with “Enable all”, and press
+        “Confirm”. If you enable it, the project admin can link an account label or optional nickname to first-party
         page visits, the Tournament tab, test mode, whether a test is active, and event times. The site records a
         page-visit event and sends an active-page heartbeat about every 30 seconds. Entries are kept for 30 days, then
         removed the next time the monitoring service runs; opting out deletes them immediately. This does not record
@@ -270,7 +270,7 @@ export default async function PrivacyPage() {
       <h2>Personal tournament</h2>
       <p>
         The personal tournament saves target choices, recording references and progress in this browser. Choices stay in
-        this browser until you agree to share your listening results. “Agree to all” includes Personal sharing, which
+        this browser until you agree to share your listening results. “Enable all” includes Personal sharing, which
         covers private admin research and reviewed Community group summaries. You can turn it off in your data choices
         and keep using the listening tools. If you agreed before Personal sharing was part of the agreement, your saved
         choice stays as it is and you are asked once. Validation checks still govern Community results. Shared records

@@ -516,9 +516,9 @@ export default function MeasurementManager({
       &&<DataChoicesEditor
         forceReview
         onClose={()=>setReview(null)}
-        onSaved={(participating,preset)=>{
+        onSaved={participating=>{
           if(review.revision===revision.current){
-            const contribute=participating&&preset!=='required'&&review.contribute;
+            const contribute=participating&&review.contribute;
             setContribute(contribute);
             setRights(contribute&&review.rights);
           }else{invalidateApproval();setError('The measurement changed during review. Review its files again before contributing.');}
