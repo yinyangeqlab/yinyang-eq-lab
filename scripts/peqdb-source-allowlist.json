@@ -122,6 +122,7 @@
   "site/lib/headroom-mode.ts",
   "scripts/checks/audio/check_eq_loudness.mjs",
   "scripts/checks/audio/check_louder_fit.mjs",
+  "scripts/checks/audio/check_joint_fit_exact.mjs",
   "scripts/checks/audio/check_play_level.mjs",
   "scripts/prepare-music-spectrum.mjs",
   "scripts/prepare-song-peaks.mjs",

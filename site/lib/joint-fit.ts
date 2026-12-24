@@ -34,50 +34,86 @@ type Kind = 0 | 1 | -1;
 type Section = { center: number; gain: number; logQ: number; kind: Kind };
 type Candidate = { sections: Section[]; cost: number };
 
+// The search is sensitive to the last digit: a rounding change can lead it to another EQ that is just as close. Speed work here
+// keeps every operation and its order, and only avoids doing one twice. check_joint_fit_exact.mjs compares the results.
 function dot(a: Float64Array, b: Float64Array, length = a.length) {
   let total = 0;
   for (let k = 0; k < length; k++) total += a[k] * b[k];
   return total;
 }
-function mean(values: Float64Array) {
-  return values.reduce((total, value) => total + value, 0) / values.length;
+/** dot() of one column with four others in one pass. Each sum adds up in dot()'s order, so it gives the same results. */
+function dotFour(a: Float64Array, b: Float64Array, c: Float64Array, d: Float64Array, e: Float64Array, length: number, output: Float64Array, at: number) {
+  let first = 0, second = 0, third = 0, fourth = 0;
+  for (let k = 0; k < length; k++) {
+    const value = a[k];
+    first += value * b[k];
+    second += value * c[k];
+    third += value * d[k];
+    fourth += value * e[k];
+  }
+  output[at] = first;
+  output[at + 1] = second;
+  output[at + 2] = third;
+  output[at + 3] = fourth;
+}
+function mean(values: Float64Array, length = values.length) {
+  let total = 0;
+  for (let i = 0; i < length; i++) total += values[i];
+  return total / length;
 }
 
-/** RBJ biquads in bilinear-warped frequencies, equivalent to playback's coefficients. */
-function section(section: Section, grid: Float64Array, output: Float64Array, columns?: Float64Array[]) {
-  const { center, gain, logQ, kind } = section;
+/**
+ * RBJ biquads in bilinear-warped frequencies, equivalent to playback's coefficients. Adds the response in dB to `output`.
+ * `shape` keeps the part that slopes() needs again.
+ */
+function section({ center, gain, logQ, kind }: Section, grid: Float64Array, output: Float64Array, shape?: Float64Array) {
   const a = Math.exp(LOG_GAIN * gain), invQ2 = Math.exp(-2 * logQ);
   const a2 = a * a, inverseA2 = 1 / a2;
-  for (let i = 0; i < grid.length; i++) {
-    const delta = grid[i] - center;
-    if (kind === 0) {
-      const r = 4 * Math.sinh(delta) ** 2 / invQ2;
-      const n = r + a2, d = r + inverseA2;
-      output[i] += DB * Math.log(n / d);
-      if (columns) {
-        const slope = DB * (1 / n - 1 / d);
-        columns[0][i] = -slope * (4 / invQ2) * Math.sinh(2 * delta);
-        columns[1][i] = .5 * (a2 / n + inverseA2 / d);
-        columns[2][i] = 2 * r * slope;
-      }
-    } else {
-      const r = Math.exp(2 * kind * delta);
-      const p = a - r, u = 1 - a * r, shared = a * r * invQ2;
-      const n = p * p + shared, d = u * u + shared;
-      output[i] += gain / 2 + DB * Math.log(n / d);
-      if (columns) {
-        columns[0][i] = -2 * kind * r * DB * ((-2 * p + a * invQ2) / n - (-2 * a * u + a * invQ2) / d);
-        columns[1][i] = .5 + DB * LOG_GAIN * a * ((2 * p + r * invQ2) / n - (-2 * r * u + r * invQ2) / d);
-        columns[2][i] = -2 * shared * DB * (1 / n - 1 / d);
-      }
-    }
+  if (kind === 0) for (let i = 0; i < grid.length; i++) {
+    const sine = Math.sinh(grid[i] - center);
+    const r = 4 * (sine * sine) / invQ2;
+    if (shape) shape[i] = r;
+    output[i] += DB * Math.log((r + a2) / (r + inverseA2));
+  } else for (let i = 0; i < grid.length; i++) {
+    const r = Math.exp(2 * kind * (grid[i] - center));
+    if (shape) shape[i] = r;
+    const p = a - r, u = 1 - a * r, shared = a * r * invQ2;
+    output[i] += gain / 2 + DB * Math.log((p * p + shared) / (u * u + shared));
   }
 }
 
-function evaluate(sections: Section[], grid: Float64Array, desired: Float64Array, weights: number[], columns?: Float64Array[], outside?: Outside) {
+/** How the response of one filter changes with its center, gain and log Q. `shape` comes from section(). */
+function slopes({ center, gain, logQ, kind }: Section, grid: Float64Array, shape: Float64Array, toCenter: Float64Array, toGain: Float64Array, toWidth: Float64Array) {
+  const a = Math.exp(LOG_GAIN * gain), invQ2 = Math.exp(-2 * logQ);
+  const a2 = a * a, inverseA2 = 1 / a2, steepness = 4 / invQ2, ripple = a * invQ2;
+  if (kind === 0) for (let i = 0; i < grid.length; i++) {
+    const r = shape[i], n = r + a2, d = r + inverseA2;
+    const slope = DB * (1 / n - 1 / d);
+    toCenter[i] = -slope * steepness * Math.sinh(2 * (grid[i] - center));
+    toGain[i] = .5 * (a2 / n + inverseA2 / d);
+    toWidth[i] = 2 * r * slope;
+  } else for (let i = 0; i < grid.length; i++) {
+    const r = shape[i];
+    const p = a - r, u = 1 - a * r, shared = a * r * invQ2;
+    const n = p * p + shared, d = u * u + shared;
+    toCenter[i] = -2 * kind * r * DB * ((-2 * p + ripple) / n - (-2 * a * u + ripple) / d);
+    toGain[i] = .5 + DB * LOG_GAIN * a * ((2 * p + r * invQ2) / n - (-2 * r * u + r * invQ2) / d);
+    toWidth[i] = -2 * shared * DB * (1 / n - 1 / d);
+  }
+}
+
+/** Room for one fit's shapes, used again for every step of refine(). */
+type Shapes = { inside: Float64Array[]; outside: Float64Array[] };
+
+function evaluate(sections: Section[], grid: Float64Array, desired: Float64Array, weights: number[], outside?: Outside, shapes?: Shapes) {
   const response = new Float64Array(grid.length);
-  sections.forEach((value, i) => section(value, grid, response, columns?.slice(i * 3, i * 3 + 3)));
-  const residual = response.map((value, i) => value - desired[i]);
+  sections.forEach((value, i) => section(value, grid, response, shapes?.inside[i]));
+  return score(response, sections, grid, desired, weights, outside, shapes);
+}
+
+function score(response: Float64Array, sections: Section[], grid: Float64Array, desired: Float64Array, weights: number[], outside?: Outside, shapes?: Shapes) {
+  const residual = new Float64Array(grid.length);
+  for (let i = 0; i < grid.length; i++) residual[i] = response[i] - desired[i];
   const offset = mean(residual);
   const error = new Float64Array(grid.length * 2 + (outside?.grid.length ?? 0));
   const activePeaks: number[] = [];
@@ -89,27 +125,34 @@ function evaluate(sections: Section[], grid: Float64Array, desired: Float64Array
     }
   }
   // Inactive peak penalties are zero. Keeping the active rows in frequency order preserves the sums.
-  let rows = grid.length + activePeaks.length;
+  const firstRow = grid.length + activePeaks.length;
+  let active: number[] = [];
   if (outside) {
-    const firstRow = rows;
     const beyond = new Float64Array(outside.grid.length);
-    const slopes = columns?.map(() => new Float64Array(outside.grid.length));
-    sections.forEach((value, i) => section(value, outside.grid, beyond, slopes?.slice(i * 3, i * 3 + 3)));
+    sections.forEach((value, i) => section(value, outside.grid, beyond, shapes?.outside[i]));
     // The fitted curve peaks near its highest in-band goal. Only boost above that costs extra headroom.
-    const active = Array.from(beyond.keys()).filter(i => beyond[i] - offset > outside.ceiling);
+    active = Array.from(beyond.keys()).filter(i => beyond[i] - offset > outside.ceiling);
     active.forEach((point, i) => { error[firstRow + i] = OUTSIDE_WEIGHT * (beyond[point] - offset - outside.ceiling); });
-    columns?.forEach((column, k) => {
-      const shift = mean(column.subarray(0, grid.length));
-      active.forEach((point, i) => { column[firstRow + i] = OUTSIDE_WEIGHT * (slopes![k][point] - shift); });
+  }
+  const rows = firstRow + active.length;
+  return { error, rows, activePeaks, active, cost: dot(error, error, rows) };
+}
+
+/** The slopes of every error row, three columns per filter, for the sections that evaluate() just scored with these shapes. */
+function slopeColumns(sections: Section[], { rows, activePeaks, active }: ReturnType<typeof score>, grid: Float64Array, weights: number[], columns: Float64Array[], shapes: Shapes, outside?: Outside) {
+  const firstRow = rows - active.length;
+  const beyond = outside && active.length ? Array.from({ length: 3 }, () => new Float64Array(outside.grid.length)) : undefined;
+  sections.forEach((value, i) => {
+    const own = columns.slice(i * 3, i * 3 + 3);
+    slopes(value, grid, shapes.inside[i], own[0], own[1], own[2]);
+    if (beyond) slopes(value, outside!.grid, shapes.outside[i], beyond[0], beyond[1], beyond[2]);
+    own.forEach((column, k) => {
+      const offset = mean(column, grid.length);
+      if (beyond) for (let row = 0; row < active.length; row++) column[firstRow + row] = OUTSIDE_WEIGHT * (beyond[k][active[row]] - offset);
+      for (let row = 0; row < activePeaks.length; row++) column[grid.length + row] = 2 * column[activePeaks[row]];
+      for (let row = 0; row < grid.length; row++) column[row] = weights[row] * (column[row] - offset);
     });
-    rows += active.length;
-  }
-  if (columns) for (const column of columns) {
-    const offset = mean(column.subarray(0, grid.length));
-    for (let i = 0; i < activePeaks.length; i++) column[grid.length + i] = 2 * column[activePeaks[i]];
-    for (let i = 0; i < grid.length; i++) column[i] = weights[i] * (column[i] - offset);
-  }
-  return { error, rows, cost: dot(error, error, rows) };
+  });
 }
 
 function dictionary(grid: Float64Array, weights: number[]) {
@@ -127,22 +170,34 @@ function dictionary(grid: Float64Array, weights: number[]) {
     })).flat());
 }
 
+/** Each shape's dot product with the error. */
+function projectAll(shapes: ReturnType<typeof dictionary>, error: Float64Array, length: number, output: Float64Array) {
+  let i = 0;
+  for (; i + 3 < shapes.length; i += 4) dotFour(error, shapes[i].basis, shapes[i + 1].basis, shapes[i + 2].basis, shapes[i + 3].basis, length, output, i);
+  for (; i < shapes.length; i++) output[i] = dot(shapes[i].basis, error, length);
+}
+
 function seed(initial: Section[], bands: number, grid: Float64Array, desired: Float64Array,
   shapes: ReturnType<typeof dictionary>, weights: number[], allowShelves: boolean) {
   const result = initial.slice();
   const used = new Set<number>();
+  const response = new Float64Array(grid.length), projections = new Float64Array(shapes.length);
+  for (const value of result) section(value, grid, response);
   while (result.length < bands) {
-    const { error } = evaluate(result, grid, desired, weights);
+    const { error } = score(response, result, grid, desired, weights);
+    projectAll(shapes, error, grid.length, projections);
     let bestIndex = -1, bestGain = 0, best = -Infinity;
     const kinds = new Set(result.map(value => value.kind));
-    for (const [i, { definition, basis, power }] of shapes.entries()) {
+    for (const [i, { definition, power }] of shapes.entries()) {
       if (used.has(i) || definition.kind && (!allowShelves || kinds.has(definition.kind))) continue;
-      const projection = -dot(basis, error);
+      const projection = -projections[i];
       const gain = clamp(projection / power, -16, 16);
       const improvement = 2 * projection * gain - power * gain * gain;
       if (improvement > best) { best = improvement; bestIndex = i; bestGain = gain; }
     }
-    result.push({ ...shapes[bestIndex].definition, gain: bestGain });
+    const next = { ...shapes[bestIndex].definition, gain: bestGain };
+    result.push(next);
+    section(next, grid, response);
     used.add(bestIndex);
   }
   return result;
@@ -180,11 +235,20 @@ function refine(initial: Section[], grid: Float64Array, desired: Float64Array, w
   const columns = Array.from({ length: size }, () => new Float64Array(grid.length * 2 + (outside?.grid.length ?? 0)));
   const normal = new Float64Array(size * size);
   const penalized = (cost: number, values: Section[]) => cost + gainPenalty * values.reduce((total, { gain }) => total + gain * gain, 0);
-  let current = evaluate(sections, grid, desired, weights, columns, outside);
+  const shapes: Shapes = {
+    inside: sections.map(() => new Float64Array(grid.length)),
+    outside: sections.map(() => new Float64Array(outside?.grid.length ?? 0)),
+  };
+  let current = evaluate(sections, grid, desired, weights, outside, shapes);
+  slopeColumns(sections, current, grid, weights, columns, shapes, outside);
   let currentCost = penalized(current.cost, sections);
   for (let iteration = 0; iteration < iterations; iteration++) {
     const gradient = Float64Array.from(columns, column => dot(column, current.error, current.rows));
-    for (let i = 0; i < size; i++) for (let j = 0; j <= i; j++) normal[i * size + j] = dot(columns[i], columns[j], current.rows);
+    for (let i = 0; i < size; i++) {
+      let j = 0;
+      for (; j + 3 <= i; j += 4) dotFour(columns[i], columns[j], columns[j + 1], columns[j + 2], columns[j + 3], current.rows, normal, i * size + j);
+      for (; j <= i; j++) normal[i * size + j] = dot(columns[i], columns[j], current.rows);
+    }
     if (gainPenalty) sections.forEach(({ gain }, i) => {
       gradient[i * 3 + 1] += gainPenalty * gain;
       normal[(i * 3 + 1) * size + i * 3 + 1] += gainPenalty;
@@ -197,13 +261,15 @@ function refine(initial: Section[], grid: Float64Array, desired: Float64Array, w
       const movement = Math.max(1, ...delta.map((value, i) => Math.abs(value) / (i % 3 === 1 ? 5 : .7)));
       const next = values.map((value, i) => clamp(value + delta[i] / movement, low[i], high[i]));
       const trial = sections.map((value, i) => ({ ...value, center: next[i * 3], gain: next[i * 3 + 1], logQ: next[i * 3 + 2] }));
-      const trialCost = penalized(evaluate(trial, grid, desired, weights, undefined, outside).cost, trial);
+      const scored = evaluate(trial, grid, desired, weights, outside, shapes);
+      const trialCost = penalized(scored.cost, trial);
       if (trialCost < currentCost) {
         const improvement = currentCost - trialCost;
         sections = trial;
-        current = evaluate(sections, grid, desired, weights, columns, outside);
-        currentCost = penalized(current.cost, sections);
+        current = scored;
+        currentCost = trialCost;
         if (improvement < 1e-8 * Math.max(1, currentCost)) return { sections, cost: currentCost };
+        slopeColumns(sections, current, grid, weights, columns, shapes, outside);
         damping = Math.max(1e-7, damping / 2.5);
         accepted = true;
         break;
@@ -280,10 +346,12 @@ const lowestCost = (candidates: Candidate[]) => candidates.reduce((a, b) => a.co
 function nextFilters(sections: Section[], count: number, { prepared, grid, desired, weights, shapes }: SolverContext) {
   const { error } = evaluate(sections, grid, desired, weights);
   const middle = Math.log(Math.tan(Math.PI * 1000 / prepared.rate));
-  const ranked = shapes.flatMap(({ definition, basis, power }) => {
+  const projections = new Float64Array(shapes.length);
+  projectAll(shapes, error, grid.length, projections);
+  const ranked = shapes.flatMap(({ definition, power }, i) => {
     if (definition.kind && (definition.kind * (definition.center - middle) > 0 ||
       sections.filter(value => value.kind === definition.kind).length > 1)) return [];
-    const projection = -dot(basis, error);
+    const projection = -projections[i];
     const gain = clamp(projection / power, -16, 16);
     return [{ improvement: 2 * projection * gain - power * gain * gain, section: { ...definition, gain } }];
   }).sort((a, b) => b.improvement - a.improvement);

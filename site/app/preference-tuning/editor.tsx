@@ -1323,21 +1323,31 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   const { result: previousResults, current: finalized, heading: resultsHeading, save: saveResults, clear: clearResults } = useGeneratedEqResults("tuning", finalizeKey, olderFinalizeKey);
   /** The set on screen while Quick AutoEQ fits the same headphones and target again for another sample rate. */
   const [refit, setRefit] = useState<{ key: string; variants: FinalizedVariant[] } | null>(null);
-  const refitting = !finalized && refit?.key === fitSetupKey;
-  const quickVariants = finalized?.variants ?? (refitting ? refit.variants : undefined);
+  /** The suggested EQ, then also its louder version, which Quick AutoEQ shows while the others are made. */
+  const [earlyFits, setEarlyFits] = useState<{ key: string; variants: FinalizedVariant[] } | null>(null);
+  // An EQ picked from the set before comes back only once it is made again.
+  const early = !finalized && earlyFits?.key === finalizeKey && (!quickRun?.pick || earlyFits.variants.some(fit => candidateKey(fit) === quickRun.pick)) ? earlyFits.variants : undefined;
+  const refitting = !finalized && !early && refit?.key === fitSetupKey;
+  const quickVariants = finalized?.variants ?? early ?? (refitting ? refit.variants : undefined);
   /** Tuning, the finished EQ and its downloads need no agreement. Viewing the EQ saves nothing. */
   async function finalizeCurve() { if (!sourceCurves.ready || missingTarget) return; await runFinalize(); }
   async function runFinalize() {
     if (!measurement?.points?.length || finalizing) return;
     finalizeAbort.current?.abort(); const request = new AbortController(); finalizeAbort.current = request;
-    setFinalizing(true); setFinalProgress(0);
+    setFinalizing(true); setFinalProgress(0); setEarlyFits(null);
     const curve = preferenceCurve;
     const variants: FinalizedVariant[] = [];
+    let shown = false;
+    const early = {
+      bands: FIT_BANDS.findLast(bands => bands <= deviceLimits.mainBands) ?? JOINT_FITTER.bands,
+      show: (fits: FinalizedVariant[]) => { if (!request.signal.aborted) { shown = true; setEarlyFits({ key: finalizeKey, variants: fits }); } },
+    };
     try {
-      variants.push(...await generateEqCandidates(measurement.points,curve,request.signal,setFinalProgress,measurement.type,sampleRate));
-      if (!request.signal.aborted) { saveResults(variants); if (quick) playBestFit(variants); }
+      variants.push(...await generateEqCandidates(measurement.points,curve,request.signal,setFinalProgress,measurement.type,sampleRate,early));
+      // Quick AutoEQ already plays the early one, and moves on by itself if another is closer.
+      if (!request.signal.aborted) { saveResults(variants); setEarlyFits(null); if (quick && !shown) playBestFit(variants); }
     } catch (error) { if (!request.signal.aborted) setMessage(error instanceof Error ? error.message : "Could not generate EQ filters."); }
-    finally { if (finalizeAbort.current === request) { setFinalizing(false); setRefit(null); } }
+    finally { if (finalizeAbort.current === request) { setFinalizing(false); setRefit(null); if (request.signal.aborted) setEarlyFits(null); } }
   }
   function playBestFit(variants: FinalizedVariant[]) {
     const best = variants.find(variant => candidateKey(variant) === quickRun?.pick) ?? rankQuickFits(variants, measurement!.points, preferenceCurve, deviceLimits.mainBands).best;
@@ -1355,7 +1365,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   function changeQuickRate(rate: EqSampleRate) {
     if (quickVariants) setRefit({ key: fitSetupKey, variants: quickVariants });
     // A rate change replaces a fit still in progress.
-    finalizeAbort.current?.abort(); finalizeAbort.current = null; setFinalizing(false);
+    finalizeAbort.current?.abort(); finalizeAbort.current = null; setFinalizing(false); setEarlyFits(null);
     changeSampleRate(rate); setMessage(""); quickWaiting.current = true; setQuickRun(run => run && { ...run });
   }
   useEffect(() => {
@@ -2492,9 +2502,9 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     <audio ref={media} crossOrigin="anonymous" preload="metadata" onLoadedMetadata={() => { const total = media.current?.duration || 0; setDuration(total); setLoop(current => current && total > 0 ? boundedLoop(current, total) : current); if (media.current) media.current.volume = 1; }} onTimeUpdate={() => { const now = media.current?.currentTime || 0; setPosition(visible ? now : Math.floor(now)); }} onPlay={handleMediaPlay} onPause={() => setPlaying(false)} onEnded={handleMediaEnded} onError={() => { setTrackError("This track could not be played here."); }}/>
     {savedEqSharing.dialog}
     {storageNotice && <p role="status" className="pt-message">{storageNotice}</p>}
-    {quick && <QuickAutoEq ranking={targetRanking} ready={axisLoaded} headphones={targetHeadphones} targetId={selected} ownTarget={quickOwnTarget} busy={finalizing || refitting} progress={finalProgress} message={finalizing || refitting ? "" : message}
+    {quick && <QuickAutoEq ranking={targetRanking} ready={axisLoaded} headphones={targetHeadphones} targetId={selected} ownTarget={quickOwnTarget} busy={(finalizing || refitting) && !early} making={finalizing && !!early} progress={finalProgress} message={finalizing || refitting ? "" : message}
       result={quickActive && quickVariants && measurement ? { variants: quickVariants, raw: measurement.points, target: preferenceCurve, headphones: setupHeadphones ?? "Your headphones", targetName: target.name, about: { ...exportAbout, tool: "Quick AutoEQ" }, match: activeMatch, fitter, limits: deviceLimits, isSaved: variant => savedKey === variantKey(variant) ? savedName : "" } : null}
-      replacesEdits={soundMode === "target" && tweaksChanged} onGenerate={generateAutoEq} onChange={() => { stop(); finalizeAbort.current?.abort(); setRefit(null); setQuickRun(null); }} pick={quickRun?.pick} onManualPick={pick => setQuickRun(run => run && { ...run, pick })} onPick={variant => setFitter({ method: variant.method, bands: variant.bands })}
+      replacesEdits={soundMode === "target" && tweaksChanged} onGenerate={generateAutoEq} onChange={() => { stop(); finalizeAbort.current?.abort(); setRefit(null); setEarlyFits(null); setQuickRun(null); }} pick={quickRun?.pick} onManualPick={pick => setQuickRun(run => run && { ...run, pick })} onPick={variant => setFitter({ method: variant.method, bands: variant.bands })}
       onSave={saveVariant} onCompare={stop} sampleRate={sampleRate} onSampleRate={changeQuickRate} onDownload={(file, variant) => void downloadText(file.filename, file.text, file.mime, variant, file.saveAs)} disclosure={exportDisclosure} advancedHref={TUNING_ROUTE} compare={compareSwitch} player={playerBar}/>}
     {advancedOpened && <div className="pt-content" hidden={!advancedVisible}>
       <header className="pt-top">

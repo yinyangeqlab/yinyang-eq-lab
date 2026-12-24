@@ -20,6 +20,8 @@ assert.match(files, /leftPoints, rightPoints, leftLevelDb, rightLevelDb/, "Paire
 assert.match(files, /points: averageChannels\(leftPoints, rightPoints\)/, "The EQ is fitted to the average of the two sides");
 assert.match(quick, /disabled=\{busy \|\| pairPending/, "An unfinished pair blocks Generate AutoEQ");
 assert.match(quick, /buildQuickQudelixExport/, "The Qudelix downloads share one fit and channel allocation");
+assert.match(quick, /\(ranked\.louder \|\| making\) && <div className="qa-aim">/, "Louder keeps its place while it is being made, so the buttons below stay still");
+assert.match(quick, /device && !making && ranked/, "Qudelix files wait for every fit, because they hold whichever fits the device best");
 const editor = read("site/app/preference-tuning/editor.tsx");
 const options = read("site/components/channel-match-options.tsx");
 const exportControls = read("site/components/eq-export-controls.tsx");

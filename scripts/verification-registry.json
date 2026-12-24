@@ -1112,6 +1112,19 @@
       "scope": "All-Band Fit headroom mode on synthetic curves: mode choice, shared pair limit, export level, unchanged full mode and companion fits, vote cohorts"
     },
     {
+      "id": "joint-fit-exact",
+      "path": "scripts/checks/audio/check_joint_fit_exact.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 120000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "audio",
+      "scope": "All-Band Fit and Louder: exactly the same filters as before the speed work, in every mode, so version names keep their meaning"
+    },
+    {
       "id": "louder-fit",
       "path": "scripts/checks/audio/check_louder_fit.mjs",
       "runtime": "node",

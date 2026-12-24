@@ -112,11 +112,39 @@ for (const [preferred, method] of [[ranked[0], 'joint'], [ranked[2], 'louder']])
 }
 
 // The full website set, with Louder's longest search beside the one it starts from.
-const lanes = { page: [], helper: [] };
+const lanes = { page: [], helper: [], second: [] };
 const lane = name => async item => { lanes[name].push(`${item.method}:${item.bands}`); if (item.method === 'louder' && item.bands === 15) throw Error('Not this one.'); return [{ ...pair.close.fit, method: item.method, bands: item.bands }]; };
-const set = await collectEqCandidates(lane('page'), raw, target, new AbortController().signal, undefined, 'oe', true, lane('helper'), settings.WEB_FIT_METHODS, rate);
+const set = await collectEqCandidates(lane('page'), raw, target, new AbortController().signal, undefined, 'oe', true, [lane('helper'), lane('second')], settings.WEB_FIT_METHODS, rate);
 assert.deepEqual(lanes.helper, ['joint:30', 'louder:30']);
+assert.deepEqual(lanes.second, ['joint:5', 'joint:10', 'louder:5', 'louder:10'], 'The searches that share nothing with the larger ones run on their own');
+assert.equal(lanes.page[0], 'joint:20', 'The fit Quick AutoEQ usually suggests comes first');
 assert.equal(set.length, settings.WEB_FIT_CANDIDATE_COUNT - 1, 'One failed Louder fit leaves the others');
+
+// Quick AutoEQ shows the suggested fit and its louder version while the rest are made. The finished set stays the same.
+async function handedOver({ bands, workers = 1, failing = [] }) {
+  const made = [], shown = [];
+  const run = async item => {
+    const name = `${item.method}:${item.bands}`;
+    made.push(name);
+    if (failing.includes(name)) throw Error('Not this one.');
+    return [{ ...pair.close.fit, method: item.method, bands: item.bands }];
+  };
+  const names = fits => fits.map(fit => `${fit.method}:${fit.bands}`);
+  const show = fits => shown.push({ made: made.length, fits: names(fits) });
+  const all = await collectEqCandidates(run, raw, target, new AbortController().signal, undefined, 'oe', true, Array(workers - 1).fill(run), settings.WEB_FIT_METHODS, rate, settings.FIT_BANDS, { bands, show });
+  return { made, shown, set: names(all) };
+}
+const usual = names => names.map(fit => `${fit.method}:${fit.bands}`);
+const complete = usual(await collectEqCandidates(async item => [{ ...pair.close.fit, method: item.method, bands: item.bands }], raw, target, new AbortController().signal, undefined, 'oe', true, [], settings.WEB_FIT_METHODS, rate));
+for (const bands of settings.FIT_BANDS) for (const workers of [1, 2, 3]) {
+  const { made, shown, set } = await handedOver({ bands, workers });
+  assert.deepEqual(set, complete, 'The finished set keeps its order');
+  assert.equal(made.length, new Set(made).size, 'No fit is made twice');
+  assert.deepEqual(shown.map(item => item.fits), [[`joint:${bands}`], [`joint:${bands}`, `louder:${bands}`]], 'The suggested fit comes first, then its louder version, and nothing else');
+  if (workers === 1) assert.deepEqual(shown.map(item => item.made), [1, 2], 'Nothing else is made before them');
+}
+assert.deepEqual((await handedOver({ bands: 20, failing: ['louder:20'] })).shown, [{ made: 1, fits: ['joint:20'] }], 'Without a louder version the suggested fit still comes early');
+assert.deepEqual((await handedOver({ bands: 20, failing: ['joint:20'] })).shown, [], 'Louder is never shown without the fit it starts from');
 
 // The page accepts a worker's answer only when it is the fit that was asked for.
 const service = answer => createAutoEqService(() => { const worker = { postMessage: ({ id, request }) => queueMicrotask(() => worker.onmessage({ data: { id, results: [answer(request)] } })), terminate() {} }; return worker; });

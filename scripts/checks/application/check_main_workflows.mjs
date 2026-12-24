@@ -112,6 +112,51 @@ function tuning({blocked=false,queueFunctional=false}={}){
  check(all(h.tree,n=>n.type==='@/components/eq-candidate-results').length===0,'Cancelled finalization cannot restore stale downloads');h.unmount();
 }
 {
+ // Quick AutoEQ shows the suggested EQ while the others are still being made.
+ const measurement={id:'quick',name:'Synthetic',type:'oe',points:[[20,0],[20000,0]]},goal={id:'flat',name:'Flat',points:[[20,0],[20000,0]]};
+ const jobs=[],variant=(method,bands,sampleRate=48000)=>({bands,method,priority:'close',engine:'joint',engineVersion:method,sampleRate,filters:[{hz:1000,gain:0,q:1}],preamp:-1,rms:0,peakBoost:0});
+ const open=async()=>{
+  const store=new Map([['target-lab-measurements',JSON.stringify([measurement])],['target-lab-active-measurement',measurement.id]]);
+  const h=mount('site/app/preference-tuning/editor.tsx',{props:{quick:true,visible:true},imports:{'@/lib/music-catalog':{listeningPool:[]},'@/lib/eq-candidates':{generateEqCandidates(_raw,_curve,signal,_progress,_type,rate,early){const job=deferred();jobs.push({...job,signal,rate,early});return job.promise;}}},globals:{localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},fetch:async()=>({ok:true,json:async()=>[]})}});
+  const page=()=>h.find(n=>n.props?.onGenerate).props,settle=async()=>{for(let i=0;i<4;i++){await flush();h.render();}};
+  await settle();page().onGenerate(measurement,goal);await settle();
+  return{h,page,settle,job:jobs.at(-1),saved:()=>[...store.keys()].some(k=>k.startsWith('yinyang-generated-eq-results-v1'))};
+ };
+ const close=variant('joint',20),louder=variant('louder',20),others=[close,variant('joint',10),louder,variant('peqdb-precise',20)];
+ const louderKey='louder:20:joint:louder';
+ {
+  const {h,page,settle,job,saved}=await open();
+  check(page().busy&&!page().making&&!page().result&&job.early.bands===20,'Quick AutoEQ asks for the fit at the filter limit first');
+  job.early.show([close]);await settle();
+  check(page().result.variants.length===1&&!page().busy&&page().making,'The suggested EQ can be used while the others are made');
+  job.early.show([close,louder]);await settle();
+  check(page().result.variants.length===2&&!page().busy&&page().making,'Its louder version joins it');
+  check(!saved(),'An unfinished set is never kept');
+  page().onManualPick(louderKey);page().onPick(louder);await settle();
+  job.resolve(others);await settle();
+  check(page().result.variants.length===4&&!page().busy&&!page().making&&saved(),'The full set replaces the early EQ and is kept');
+  check(page().pick===louderKey&&page().result.fitter.method==='louder','A pick made while the others were made stays, and playback stays on it');h.unmount();
+ }
+ {
+  const {h,page,settle,job}=await open();
+  job.early.show([close,louder]);await settle();page().onManualPick(louderKey);await settle();
+  page().onSampleRate(44100);await settle();const next=jobs.at(-1);
+  check(job.signal.aborted&&next.rate===44100&&page().busy&&!page().making&&page().result.variants.length===2,'Another rate starts over and keeps the EQ on screen');
+  job.early.show([close]);await settle();check(page().busy,'A cancelled run cannot show its EQ');
+  next.early.show([variant('joint',20,44100)]);await settle();
+  check(page().busy&&page().result.variants.length===2,'The picked EQ stays on screen until it is made for the new rate');
+  next.early.show([variant('joint',20,44100),variant('louder',20,44100)]);await settle();
+  check(!page().busy&&page().making&&page().result.variants.every(fit=>fit.sampleRate===44100),'The new rate shows as soon as the pick is ready');
+  page().onChange();await settle();
+  check(next.signal.aborted&&!page().result&&!page().making,'Change stops the run and returns to the choices');h.unmount();
+ }
+ {
+  const {h,page,settle,job,saved}=await open();
+  job.early.show([close,louder]);await settle();job.reject(Error('Synthetic failure.'));await settle();
+  check(page().result.variants.length===2&&!page().busy&&!page().making&&!saved(),'The suggested EQ stays usable when a later one fails');h.unmount();
+ }
+}
+{
  const rows = [
   {id:'first', name:'YinYang Zeta', creator:'Fixture Lab', rank:1},
   {id:'second', name:'YinYang Alpha', creator:'Fixture Lab', rank:2},
