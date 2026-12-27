@@ -31,7 +31,7 @@ export default function FitEq({ headphones, goals, chosen, onChoose, goalId, onG
   const source = headphone && goal ? `fit:${headphone.key}:${goal.key}:${bands}${louder ? ":louder" : ""}` : "", done = headphone && source ? fitted(headphone.id, source) : undefined;
 
   async function fit() {
-    if (!headphone || !goal || busy) return;
+    if (!headphone || !goal) return;
     const controller = new AbortController();
     request.current = controller; setBusy(true); setProblem(null);
     // Reordering the list must not change what was fitted.
@@ -54,7 +54,8 @@ export default function FitEq({ headphones, goals, chosen, onChoose, goalId, onG
       <label className="graph-field"><span>Aim for</span><Select value={louder ? "louder" : "close"} disabled={busy} onChange={event => setLouder(event.target.value === "louder")}><option value="close">Closest match</option><option value="louder">Louder</option></Select></label>
       {louder && <p className="graph-note">Louder {LOUDER_MEANING}</p>}
       <div className="graph-add"><Select aria-label="EQ size" value={bands} disabled={busy} onChange={event => setBands(Number(event.target.value) as FitBands)}>{FIT_BANDS.map(count => <option key={count} value={count}>{count} bands</option>)}</Select>
-        <Button disabled={busy || done?.on} onClick={() => { if (done) done.use(); else void fit(); }}>{busy ? "Fitting…" : done?.on ? "Fitted" : done ? "Use this EQ" : "Fit EQ"}</Button></div>
+        {/* Not disabled, which would take the keyboard focus away from it. */}
+        <Button aria-disabled={busy || done?.on || undefined} onClick={() => { if (busy || done?.on) return; if (done) done.use(); else void fit(); }}>{busy ? "Fitting…" : done?.on ? "Fitted" : done ? "Use this EQ" : "Fit EQ"}</Button></div>
       <div role="status" className="graph-fit-result">{done && <>
         <p className="graph-note">On {headphone.name}{headphone.side && ` (${headphone.side})`}. Typical distance from {goal.target ? "the target" : goal.name}: {distance(done.fit.before)} dB before, <b>{distance(done.fit.after)} dB with the EQ</b>. Loudness change <b>{loudnessText(graphFitLevels(done.fit).loudness)}</b>{done.fit.louderBy !== undefined && done.fit.louderBy >= LOUDER_GAIN_DB && `, ${done.fit.louderBy.toFixed(1)} dB louder than the closest match`}.
           {done.fit.louderBy !== undefined && done.fit.louderBy < LOUDER_GAIN_DB && " This EQ can’t play louder, so it’s the closest match."}

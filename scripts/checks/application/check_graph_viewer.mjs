@@ -53,6 +53,23 @@ near(g.levelAt(g.placeCurve(curves.flat, at1k, 3).points, 5000), 78, 'an offset 
 assert.ok(g.placeCurve(curves.steep, at1k, 0, curves.steep).points.every(([, db]) => Math.abs(db) < 1e-9));
 const partial = g.placeCurve(curves.flat, at1k, 0, curves.partial).points;
 assert.ok(partial[0][0] > 200 && partial.at(-1)[0] < 8000, 'nothing is invented outside a measured range');
+// Curves keep their drawn distance when one that was moved becomes the baseline: each is moved by its own offset without the baseline's.
+const reads = (offset, baseOffset) => g.levelText(g.placeCurve(curves.small, at1k, offset - baseOffset, curves.small).points, 1000, true);
+assert.deepEqual([reads(10, 10), reads(0, 10), reads(60, -60)], ['0.0', '−10.0', '+120.0'], 'a moved baseline still reads 0');
+
+// Levels and differences are rounded the same way, and nothing reads "-0.0".
+const said = (db, relative) => g.levelText(curve(() => db), 1000, relative);
+assert.deepEqual([-.01, .04, -3, 3].flatMap(db => [said(db, false), said(db, true)]), ['0.0', '0.0', '0.0', '0.0', '−3.0', '−3.0', '3.0', '+3.0']);
+
+// What is read out: the levels of the first curves, and steps of a twelfth of an octave that reach both ends.
+const phones = Array.from({ length: 6 }, (_, i) => ({ name: `Phone ${i + 1}`, points: curve(() => 70 + i) }));
+assert.equal(g.readOut(phones.slice(0, 2), 2000, false), 'Phone 1 70.0 dB; Phone 2 71.0 dB'); assert.match(g.readOut(phones, 2000, false), /; Phone 4 73\.0 dB; 2 more$/);
+assert.equal(g.readOut([{ name: 'Part', points: curves.partial }], 100, false), 'Part no data');
+for (const span of [[20, 20000], [30, 45], [1000, 2000], [950.5, 7777]]) {
+  const [first, last] = g.readerSpan(span), stops = Array.from({ length: last - first + 1 }, (_, i) => g.readerHz(first + i, span));
+  assert.deepEqual([stops[0], stops.at(-1)], span, 'the first and last steps are the ends'); assert.ok(stops.every((hz, i) => !i || hz >= stops[i - 1] && hz / stops[i - 1] < 1.0595), 'no step is longer than a twelfth of an octave');
+  assert.deepEqual([g.readerStep(span[0], span), g.readerStep(span[1], span)], [first, last]); stops.slice(1, -1).forEach((hz, i) => { if (hz > span[0] && hz < span[1]) assert.equal(g.readerStep(hz, span), first + 1 + i); });
+}
 
 // 4. Broken data: infinities and gaps are dropped; a held curve is reported.
 const broken = [[20, -Infinity], [100, 1], [100, 9], [50, NaN], [NaN, 3], [1000, 0], [5000, Infinity], [10000, 2], [96000, 4]];
@@ -128,6 +145,7 @@ assert.equal(order(list), 'T1 T2 H1 H2 H1'); assert.equal(order(list, 'headphone
 const [h1, h2, h3] = list.filter(row => row.kind === 'headphone');
 assert.equal(order(l.moveCurve(list, h2.id, 0)), 'T1 T2 H2 H1 H1'); assert.equal(order(l.moveCurve(list, h1.id, 99)), 'T1 T2 H2 H1 H1'); assert.equal(order(l.moveCurve(list, h1.id, 1)), 'T1 T2 H2 H1 H1');
 for (const id of [h1.id, h2.id, h3.id]) for (let to = -1; to < 5; to++) { const moved = l.moveCurve(list, id, to); assert.equal(moved.length, 5); assert.equal(moved.filter(row => row.kind === 'headphone').findIndex(row => row.id === id), Math.min(2, Math.max(0, to))); }
+assert.equal(l.moveCurve(list, h2.id, 1), list, 'a curve that stays where it is changes nothing'); assert.notEqual(l.moveCurve(list, h2.id, 0), list);
 assert.equal(l.curveNames(list).get(h3.id), 'H1 (2)'); assert.equal(l.curveNames(l.moveCurve(list, h3.id, 0)).get(h3.id), 'H1 (2)', 'reordering does not rename a curve');
 assert.equal(order(l.moveCurve(list, h2.id, 0), 'headphone'), 'H2 H1 H1 T1 T2', 'moving a curve changes its own column and never which column is in front');
 assert.equal(new Set(list.map(row => row.color)).size, 5);
@@ -219,6 +237,39 @@ const dense = Array.from({ length: 30_000 }, (_, i) => [20 * 1000 ** (i / 29_999
 assert.ok(f.fitCurves(dense, aim).raw.length <= 20_000, 'very long files are thinned for the fitter');
 
 {
+// Headphones from an EQ tool or a search. The average is drawn from both sides, and Fit EQ still gets what Quick AutoEQ fits.
+const { forFit, headphoneCurve, placedHeadphone, placeSetup } = await import('../../../site/lib/graph-setup.ts');
+const { averageChannels } = await import('../../../site/lib/channel-balance.ts');
+const narrowPeak = (by, from = 20, to = 20000) => curve(hz => by + bump(hz, 6100, 8, .06)).filter(([hz]) => hz >= from && hz <= to * 1.0001);
+const measurement = (id, left, right = left, extra = {}) => ({ id, name: 'Pair', device: 'Pair', type: 'ie', rig: '', fit: '', notes: '', source: 'Pair.txt', origin: 'upload', createdAt: 0, points: averageChannels(left, right), leftPoints: left, rightPoints: right, ...extra });
+const [whole, short] = [[20, 20000], [100, 10000]].map(([from, to]) => measurement(`m${from}`, narrowPeak(1, from, to), narrowPeak(-1, from, to))), [wide, limited] = [whole, short].map(row => l.addCurves([], [headphoneCurve(row)])[0]);
+for (const entry of [wide, limited]) for (const [hz, db] of entry.channels.average) near(db, (g.levelAt(entry.channels.left, hz) + g.levelAt(entry.channels.right, hz)) / 2, 'the average lies between its sides', 1e-9);
+assert.deepEqual([limited.channels.average[0][0], limited.channels.average.at(-1)[0]], [short.leftPoints[0][0], short.leftPoints.at(-1)[0]]); assert.equal(g.levelText(l.drawnPoints(limited), 15000, false), null, 'no level where nothing was measured');
+const equal = l.presetEq(parseEqPresetText('Preamp: -4 dB\nFilter 1: ON PK Fc 100 Hz Gain 4 dB Q 1', 'E'), 'e'), [wideEq] = l.attachEq([wide], wide.id, equal);
+assert.equal(l.ownPoints(forFit(wide)), whole.points, 'a full pair is fitted from the very points Quick AutoEQ takes'); assert.deepEqual(l.drawnPoints(forFit(wideEq)), g.withEq(whole.points, equal.points.average), 'also as the goal');
+assert.deepEqual(f.fitCurves(l.ownPoints(forFit(wide)), aim), { raw: g.cleanCurve(whole.points), target: f.fitCurves(whole.points, aim).target, covers: null });
+assert.equal(l.ownPoints(forFit(wide), 'left'), wide.channels.left); assert.deepEqual(f.fitCurves(l.ownPoints(forFit(limited)), aim).covers, [short.leftPoints[0][0], short.leftPoints.at(-1)[0]], 'a shorter pair is fitted only where both sides were measured, and Fit EQ says so');
+assert.equal(headphoneCurve(measurement('apart', narrowPeak(0, 20, 300), narrowPeak(0, 3000, 20000))).channels, undefined, 'sides without a common range stay one line');
+// One name can stand for two measurements. The same file, or one catalog headphone, is there once.
+const single = (id, by, extra = {}) => ({ ...measurement(id, curves.flat), name: 'left ear', source: 'left ear.txt', points: curve(hz => bump(hz, 3000, by, 1)), leftPoints: undefined, rightPoints: undefined, ...extra });
+let ears = placeSetup([], { headphone: single('a', 6), from: 'Quick AutoEQ' }).entries; const put = row => { const placed = placeSetup(ears, { headphone: row, from: 'Quick AutoEQ' }); ears = placed.entries; return [placed.added.length, placed.left.length, ears.length]; };
+assert.deepEqual(put(single('b', -9)), [1, 0, 2], 'measured again under the same name'); assert.deepEqual(put(single('c', -9)), [0, 0, 2], 'the same file opened twice'); assert.deepEqual(put(single('b', 3)), [1, 0, 3], 'a saved headphone that got a new file');
+assert.equal(placedHeadphone(ears, single('b', -9, { name: 'Renamed' })), ears[1]); assert.deepEqual([...l.curveNames(ears).values()], ['left ear', 'left ear (2)', 'left ear (3)']);
+const catalog = (id, by) => single(id, by, { origin: 'imported', source: 'https://example.com/a.csv' }); assert.deepEqual([put(catalog('d', 1)), put(catalog('e', 1))], [[1, 0, 4], [0, 0, 4]]);
+// Saving, the page's own list and the graph kept in the tab all round a headphone. It is still the same one, whichever way it comes back.
+const { parseMeasurement } = await import('../../../site/lib/measurement.ts'), session = await import('../../../site/lib/graph-session.ts');
+const uneven = [curve(hz => bump(hz, 950, 9, .05) + bump(hz, 6100, 8, .06)), curve(hz => 1.23456 * Math.sin(Math.log(hz) * 3))], own = measurement('own', ...uneven, { rig: 'Rig unknown', leftLevelDb: 71.23456, rightLevelDb: 70 });
+const keptEntries = entries => session.unpackGraph(session.packGraph({ entries, align: at1k, level: 75, levels: 'auto', frequencies: 'full', baselineId: '', held: 1000, type: null, eqOn: '', front: 'target', checked: [] })).entries;
+for (const row of [own, single('own', 7.77777, { rig: 'Rig unknown' })]) {
+  const stored = parseMeasurement(JSON.parse(JSON.stringify(row))), shown = placeSetup([], { headphone: row, from: 'Quick AutoEQ' }).entries, later = keptEntries(shown), handed = later[0].measured;
+  for (const entries of [shown, later, keptEntries(later), placeSetup([], { headphone: stored, from: 'Quick AutoEQ' }).entries]) for (const again of [row, stored, handed, parseMeasurement(handed), { ...stored, id: 'opened twice' }]) assert.equal(placedHeadphone(entries, again), entries[0], 'a rounded copy is the same headphone');
+}
+const [shownOwn] = placeSetup([], { headphone: own, from: 'Quick AutoEQ' }).entries, sidesChanged = [{ leftPoints: own.rightPoints, rightPoints: own.leftPoints, leftLevelDb: 70, rightLevelDb: 71.23456 }, { leftLevelDb: 70, rightLevelDb: 71.23456 }, { leftPoints: undefined, rightPoints: undefined }];
+for (const change of sidesChanged) { const placed = placeSetup([shownOwn], { headphone: { ...own, ...change }, from: 'Quick AutoEQ' }); assert.deepEqual([placed.added.length, placed.entries.length, placed.headphoneId], [1, 2, placed.entries[1]?.id], 'sides that were mixed up and saved again are drawn as they are now'); }
+// An EQ that waited on its own leaves the list when its headphone arrives, which is not a full graph.
+const waited = placeSetup(l.addCurves([], [], [equal]), { headphone: whole, from: 'Quick AutoEQ' }); assert.deepEqual([waited.added, waited.left, waited.entries.map(entry => [entry.kind, entry.eqs.length])], [['Pair'], [], [['headphone', 1]]]);
+}
+{
 // Averages: the mean shape in dB, whatever level each curve was recorded at, over the range they all cover.
 const one = curve(hz => 90 + bump(hz, 100, 6, 1)), two = curve(hz => 40 - bump(hz, 100, 2, 1) + bump(hz, 5000, 4, .5)), mean = g.averageCurves([one, two], at1k);
 for (const hz of [20, 100, 1000, 5000, 20000]) near(g.levelAt(mean, hz) - g.levelAt(mean, 1000), (g.levelAt(one, hz) - g.levelAt(one, 1000) + g.levelAt(two, hz) - g.levelAt(two, 1000)) / 2, `the average at ${hz} Hz`);
@@ -267,21 +318,35 @@ const { uniqueNames } = await import('../../../site/lib/zip.ts'); assert.deepEqu
 const pic = await import('../../../site/lib/graph-image.ts');
 function pen() {
   const log = [], state = { font: '', textAlign: 'left' }, size = () => Number(/(\d+)px/.exec(state.font)[1]);
-  return Object.assign(state, { log, measureText: text => ({ width: [...text].length * size() * .6 }), fillText(text, x, y) { log.push({ text, x: state.textAlign === 'right' ? x - [...text].length * size() * .6 : state.textAlign === 'center' ? x - [...text].length * size() * .3 : x, y, width: [...text].length * size() * .6 }); } },
-    Object.fromEntries(['beginPath', 'moveTo', 'lineTo', 'stroke', 'fillRect', 'strokeRect', 'rect', 'clip', 'save', 'restore', 'setLineDash', 'scale'].map(name => [name, (...args) => { log.push({ name, args }); }])));
+  return Object.assign(state, { log, measureText: text => ({ width: [...text].length * size() * .6 }), fillText(text, x, y) { log.push({ text, x: state.textAlign === 'right' ? x - [...text].length * size() * .6 : state.textAlign === 'center' ? x - [...text].length * size() * .3 : x, y, width: [...text].length * size() * .6, size: size() }); } },
+    Object.fromEntries(['beginPath', 'moveTo', 'lineTo', 'closePath', 'stroke', 'fill', 'fillRect', 'strokeRect', 'rect', 'clip', 'save', 'restore', 'setLineDash', 'scale'].map(name => [name, (...args) => { log.push({ name, args }); }])));
 }
-const colors = { background: '#000', text: '#fff', dim: '#aaa', grid: '#333' }, stroke = { color: '#5ed3bd', weight: 2, dash: '12 5', sample: '11.5 5' };
+const colors = { background: '#000', text: '#fff', dim: '#aaa', grid: '#333' }, stroke = { color: '#5ed3bd', weight: 2, dash: '12 5', sample: '11.5 5', mark: 7 };
 const legend = (count, name) => Array.from({ length: count }, (_, i) => ({ rank: i + 1, name: `${name} ${i}`, details: ['Measured by someone with quite a long name', 'x'.repeat(90)], samples: i % 2 ? [{ line: stroke, label: 'L' }, { line: stroke, label: 'R' }] : [{ line: stroke }] }));
 for (const groups of [[], [{ label: 'Headphones', rows: legend(1, 'One') }], [{ label: 'Headphones', rows: [] }, { label: 'Targets', rows: legend(5, 'A target with a name that needs more than one line to fit') }], [{ label: 'Headphones', rows: legend(9, 'W'.repeat(100)) }, { label: 'Targets', rows: legend(3, 'Aim') }]]) {
-  const placed = g.placeCurve(one, at1k), picture = { curves: [{ points: placed.points, line: stroke }], view: g.graphView([placed], 'auto', 75), range: g.FULL_RANGE, unit: 'dB', groups, caption: 'Aligned at 1.00 kHz to 75 dB. '.repeat(6), site: 'yinyangeq.com', colors, font: 'sans-serif' };
+  const placed = g.placeCurve(one, at1k), picture = { curves: [{ points: placed.points, line: stroke, rank: 1 }], view: g.graphView([placed], 'auto', 75), range: g.FULL_RANGE, unit: 'dB', groups, caption: 'Aligned at 1.00 kHz to 75 dB. '.repeat(6), site: 'yinyangeq.com', colors, font: 'sans-serif' };
   const tool = pen(), layout = pic.pictureLayout(tool, picture); pic.drawPicture(tool, picture, layout);
   const words = tool.log.filter(row => row.text !== undefined), rows = groups.flatMap(group => group.rows);
   assert.ok(words.every(({ x, y, width }) => x >= 0 && x + width <= pic.PICTURE_WIDTH + 1e-6 && y > 0 && y < layout.height), 'all text is inside the picture');
+  assert.ok(words.every(({ size }) => size * 375 / pic.PICTURE_WIDTH >= 7.5) && layout.blocks.every(({ row, name }) => name.every(part => words.some(({ text, size }) => text === part && size * 375 / pic.PICTURE_WIDTH >= 9)) && row.name), 'the text can still be read at the width of a phone');
   assert.equal(layout.blocks.length, rows.length); for (const row of rows) assert.ok(words.some(({ text }) => text === String(row.rank)));
   assert.equal(layout.blocks.map(({ name }) => name.join('')).join('').replace(/\s/g, ''), rows.map(row => row.name).join('').replace(/\s/g, ''), 'names are never cut short');
-  for (const [i, block] of layout.blocks.entries()) { const next = layout.blocks[i + 1]; if (next?.x === block.x) assert.ok(next.y >= block.y + block.name.length * 24 + block.details.length * 21, 'rows do not overlap'); }
+  for (const [i, block] of layout.blocks.entries()) { const next = layout.blocks[i + 1]; if (next?.x === block.x) assert.ok(next.y >= block.y + block.name.length * 30 + block.details.length * 25, 'rows do not overlap'); }
 }
-assert.equal(pic.grey('#ffffff'), '#ffffff'); assert.equal(pic.grey('#ff0000'), '#363636');
+// Each row has its number at the end of its line, one for left and right together. The numbers never cover each other or leave the graph.
+const area = { x: hz => 800 * g.graphX(hz), y: db => 300 - 3 * db, top: 20, bottom: 300 }, size = { width: 20, height: 16, gap: 6 };
+const flat = (rank, db, to = 20000) => ({ rank, points: curve(() => db).filter(([hz]) => hz <= to * 1.0001) }), tag = curves => pic.lineTags(curves, g.FULL_RANGE, area, size);
+assert.deepEqual(tag([flat(1, 60), flat(2, 20)]).map(({ rank, y }) => [rank, Math.round(y)]).sort(), [[1, 120], [2, 240]], 'a number with room stays at its line');
+assert.deepEqual(tag([flat(1, 50), flat(1, 60)]).map(({ rank, y }) => [rank, Math.round(y)]), [[1, 135]]); assert.deepEqual(tag([{ rank: undefined, points: curves.flat }, { rank: 1, points: [] }]), []);
+for (const many of [Array.from({ length: 12 }, (_, i) => flat(i + 1, 40)), Array.from({ length: 12 }, (_, i) => flat(i + 1, i % 2 ? 1e4 : -1e4)), Array.from({ length: 12 }, (_, i) => flat(i + 1, 40 + i, i < 6 ? 5000 : 20000))]) {
+  const tags = tag(many); assert.deepEqual(tags.map(({ rank }) => rank).sort((a, b) => a - b), many.map(({ rank }) => rank), 'one number for each row');
+  assert.ok(tags.every(({ y }) => y >= 28 - 1e-6 && y <= 292 + 1e-6), 'inside the graph'); assert.ok(tags.every((a, i) => tags.every((b, j) => i === j || Math.abs(a.x - b.x) >= size.width || Math.abs(a.y - b.y) >= size.height - 1e-6)), 'apart from each other');
+}
+assert.ok(tag(Array.from({ length: 30 }, (_, i) => flat(i + 1, 40))).every(({ y }) => y >= 20 && y <= 300), 'too many for the height still stay inside');
+// In Mono, lines of one kind carry twelve different shapes, and every line that is in view shows its own.
+const outlines = Array.from({ length: l.MAX_CURVES }, (_, i) => `${pic.isHollow(i)} ${pic.markShape(i, 0, 0, 10).map(spot => spot.map(Math.round))}`); assert.equal(new Set(outlines).size, l.MAX_CURVES);
+for (let mark = 0; mark < l.MAX_CURVES; mark++) for (const width of [260, 900]) { assert.ok(pic.markPlaces(one, mark, width, g.FULL_RANGE).length >= Math.floor(width / 120)); assert.equal(pic.markPlaces(one, mark, width, [1000, 2000]).every(([hz]) => hz >= 1000 && hz <= 2000), true); }
+assert.equal(pic.markPlaces(curves.flat.filter(([hz]) => hz > 900 && hz < 1000), 3, 260, g.FULL_RANGE).length, 1, 'a short line too'); assert.deepEqual(pic.markPlaces(curves.partial, 0, 260, [20, 100]), []);
 }
 
 {
@@ -290,6 +355,7 @@ const file = (name, points, extra = {}) => ({ kind: 'headphone', name, points, o
 function goalRow() { return { kind: 'target', name: 'Goal', points: curves.flat, source: 'target:goal' }; }
 const colored = first.map(entry => entry.name === 'IEM L' ? { ...entry, color: '#123456', offset: 3 } : entry), joined = l.addCurves(colored, [file('IEM R', curves.small)]), pair = joined[1];
 assert.deepEqual([joined.length, pair.id, pair.name, pair.channel, pair.color, pair.offset], [2, colored[1].id, 'IEM', 'both', '#123456', 3]);
+assert.notEqual(l.lineKey(pair), l.lineKey(colored[1]), 'an EQ or average made from one side is not taken for one of both'); assert.equal(l.lineKey(colored[1]), l.lineKey({ ...colored[1], offset: 9, color: 2, visibility: 'faded' }));
 near(g.levelAt(pair.channels.left, 1000) - g.levelAt(pair.channels.right, 1000), 2, 'with left as left, whichever came first', 1e-9);
 near(g.levelAt(l.addCurves(l.addCurves([], [file('IEM R', curves.small)]), [file('IEM L', curves.small.map(([hz, db]) => [hz, db + 2]))])[0].channels.left, 1000), g.levelAt(pair.channels.left, 1000), 'and the other way round', 1e-9);
 for (const row of [file('IEM L', curves.small), file('Other R', curves.small), file('IEM R', curves.small, { kind: 'target' }), file('IEM R', curves.small, { opened: undefined })]) assert.equal(l.joinSide(first, row), null, 'anything else stays apart');
@@ -299,6 +365,9 @@ const twelve = l.addCurves(first, Array.from({ length: l.MAX_CURVES - 2 }, (_, i
 // Undo: removed curves return to their places, and curves that stayed keep later changes.
 const later = joined.filter(entry => entry.id !== pair.id).map(entry => ({ ...entry, visibility: 'faded' })), back = l.putBack(later, joined);
 assert.deepEqual([back.map(entry => entry.id), back[0].visibility, back[1] === pair], [joined.map(entry => entry.id), 'faded', true]);
+const four = l.addCurves([], [...['A', 'B', 'C', 'D'].map(name => ({ kind: 'headphone', name, points: curves.flat })), goalRow()]), [, b, , last] = four;
+assert.equal(l.putBack([last, b, four[4]], four).map(entry => entry.name).join(' '), 'A D C B Goal', 'an order changed since stays, around the ones that are back');
+assert.deepEqual([l.canCompare(four, b.id), l.canCompare([b], b.id), l.canCompare(four, 'gone')], [true, false, false]);
 
 // The graph kept while other pages are open: what comes back draws the same lines, with the same choices.
 const k = await import('../../../site/lib/graph-session.ts'), { GRAPH_SESSION_KEY, forgetTab } = await import('../../../site/lib/tab-memory.ts');
@@ -331,5 +400,59 @@ room = Infinity; k.keepGraph(graph); forgetTab(); assert.deepEqual(store, {}); k
 Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: real });
 }
 
+{
+// Which curves found no room. A second side joins the first one, also on a full graph.
+const row = (name, extra = {}) => ({ kind: 'headphone', name, points: curves.small, opened: true, ...extra }), many = Array.from({ length: l.MAX_CURVES - 1 }, (_, i) => row(`Model ${i + 1}`)), more = [row('Pair L'), row('Pair R'), row('Late'), row('Later')];
+const { entries: placed, left } = l.placeCurves([], [...many, ...more]);
+assert.deepEqual([placed.length, placed.at(-1).name, left.map(({ name }) => name)], [l.MAX_CURVES, 'Pair', ['Late', 'Later']]); assert.deepEqual(l.placeCurves(placed, []).left, []);
+
+// The page itself: what it says after files are opened, and when the color picker closes.
+const { all, mount, text } = await import('./workflow-harness.mjs');
+const upload = (name, body = curves.small.map(([hz, db]) => `${hz.toFixed(3)},${db}`).join('\n')) => ({ name, size: body.length, arrayBuffer: async () => bytes(body).buffer });
+const kit = Object.fromEntries(['Button', 'Segmented', 'Select', 'Switch'].map(name => [name, name]));
+async function open() {
+  const session = new Map(), page = mount('site/app/graph-viewer/page.tsx', {
+    imports: { '@/components/kit': kit, '@/lib/tuning-target-options': { loadTuningTargets: async () => [], recommendedTuningTargets: () => [], tuningTargetOptions: () => [] } },
+    globals: { crypto, structuredClone, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, sessionStorage: { getItem: key => session.get(key) ?? null, setItem: (key, value) => session.set(key, value), removeItem: key => session.delete(key) },
+      document: { documentElement: { dataset: {} }, getElementById: () => null, querySelector: () => null, addEventListener() {}, removeEventListener() {} } },
+  });
+  const settle = async () => { for (let i = 0; i < 80; i++) await new Promise(setImmediate); page.render(); page.render(); };
+  await settle();
+  const rows = () => all(page.tree, node => node.type === 'li' && node.props['data-curve']), said = name => all(page.tree, node => node.props?.className === name).map(text);
+  return { page, rows, message: () => all(page.tree, node => node.props?.className === 'graph-error').map(node => text(node.props.children[0])).join(), notes: () => said('graph-note').join('\n'),
+    add: async files => { page.find(node => node.type === 'input' && node.props.type === 'file').props.onChange({ target: { files, value: '' } }); await settle(); } };
+}
+const models = count => Array.from({ length: count }, (_, i) => [upload(`Model ${i + 1} L.csv`), upload(`Model ${i + 1} R.csv`)]).flat(), singles = (count, from = 1) => Array.from({ length: count }, (_, i) => upload(`Phone ${from + i}.csv`));
+for (const [first, then, count, message] of [
+  [[], models(8), 8, ''], [[], models(13), 12, 'Added 24 of 26 files. Up to 24 can be opened at once.'], [singles(4), singles(20, 5), 12, 'Added 8 of 20 files. The graph holds 12 curves.'],
+  [singles(12), singles(1, 13), 12, 'Added 0 of 1 file. The graph holds 12 curves.'], [singles(1), Array.from({ length: 25 }, (_, i) => upload(`EQ ${i}.txt`, eq)), 1, 'Added 24 of 25 files. Up to 24 can be opened at once.'],
+  [[], [...models(12), upload('EQ.txt', eq)], 12, 'Added 24 of 25 files. Up to 24 can be opened at once.'], [singles(12), Array.from({ length: 25 }, (_, i) => upload(`EQ ${i}.txt`, eq)), 12, 'Added 24 of 25 files. Up to 24 can be opened at once.'],
+  [[], singles(25), 12, 'Added 12 of 25 files. Up to 24 can be opened at once. The graph holds 12 curves.'], [[], [...singles(2), upload('odd.csv', 'words')], 2, 'odd: Add at least 10 frequency/gain rows between 20 Hz and 20 kHz. A row looks like this: 1000 72.5'],
+]) { const view = await open(); if (first.length) await view.add(first); await view.add(then); assert.deepEqual([view.rows().length, view.message()], [count, message]); view.page.unmount(); }
+{
+  const view = await open(); await view.add([upload('Both.csv', `frequency,left,right\n${curves.small.map(([hz, db]) => `${hz.toFixed(3)},${db},${db + 3}`).join('\n')}`), ...singles(1)]);
+  assert.deepEqual([view.rows().length, view.message()], [2, ''], 'a file with both sides is not refused'); assert.match(view.notes(), /^Both: This file has left and right columns, and only the left one is used\.$/m);
+  const picker = () => all(view.page.tree, node => typeof node.type === 'function' && node.type.name === 'ColorPicker'), button = () => all(view.rows()[0], node => node.props?.['data-color-button'] !== undefined)[0];
+  button().props.onClick(); view.page.render(); assert.equal(picker().length, 1);
+  view.rows()[0].props.onKeyDown({ key: 'Escape' }); view.page.render(); assert.equal(picker().length, 0, 'Escape on the row closes the picker'); view.page.unmount();
+}
+// Both searches keep the focus in their field while a result is pressed, because Safari gives a pressed button none and the list would close.
+{
+  const pressed = on => { let held = false; mount('site/components/headphone-picker.tsx', { name: 'keepSearchFocus', imports: { '@/components/kit': kit }, props: { target: { closest: list => list.split(', ').includes(on) ? {} : null }, preventDefault() { held = true; } } }); return held; };
+  assert.deepEqual(['button', 'summary', 'a', 'p'].map(pressed), [true, true, true, false]);
+  const keepSearchFocus = () => {}, search = mount('site/app/graph-viewer/curve-search.tsx', { imports: { '@/components/headphone-picker': { keepSearchFocus } }, props: { label: 'Search', groups: [{ title: 'T', rows: [{ id: 'a', name: 'A', detail: '', added: false }] }], onPick() {} } });
+  search.find(node => node.type === 'input').props.onFocus(); search.render(); assert.equal(search.find(node => node.props?.role === 'region').props.onMouseDown, keepSearchFocus); search.unmount();
+  // Without a connection both say what to do, not what the browser calls it.
+  const offline = async () => { throw new TypeError('Failed to fetch'); }, picker = mount('site/components/headphone-picker.tsx', { globals: { fetch: offline }, props: { rows: [], selectedId: '', headphoneType: null, onType() {}, onSelect() {}, onClear() {}, onImport: async () => {} } });
+  picker.find(node => node.type === 'input').props.onFocus({ currentTarget: {} }); for (let i = 0; i < 10; i++) await new Promise(setImmediate); picker.render();
+  const region = picker.find(node => node.props?.role === 'region'); assert.equal(region.props.onMouseDown.name, 'keepSearchFocus'); assert.match(text(region), /We couldn’t load the headphone list\. Try again/); assert.doesNotMatch(text(region), /Failed to fetch/); picker.unmount();
+  const { importCatalogEntry } = await import('../../../site/lib/public-measurements.ts'), fetched = globalThis.fetch; globalThis.fetch = offline;
+  try { await assert.rejects(importCatalogEntry({ path: 'x', name: 'S', source: 'S', type: 'ie', sha: '1', studio: { version: '1', row: 1, link: 'https://peqdb.com/studio/1' } }), /^Error: Couldn’t load this Studio measurement\. Check your connection and try again\.$/); } finally { globalThis.fetch = fetched; }
+}
+const closed = [], colorBox = mount('site/app/graph-viewer/color-picker.tsx', { globals: { document: { documentElement: { dataset: {} }, addEventListener() {}, removeEventListener() {} } }, imports: { '@/components/kit': kit }, props: { name: 'Phone', color: 0, onChange() {}, onClose: refocus => closed.push(refocus) } }).find(node => node.props?.role === 'dialog');
+const inner = {}, blur = relatedTarget => { closed.length = 0; colorBox.props.onBlur({ currentTarget: { contains: node => node === inner }, relatedTarget }); return [...closed]; };
+assert.deepEqual([blur(inner), blur(null), blur({ closest: () => ({}) }), blur({ closest: () => null })], [[], [], [], [false]], 'the picker closes when focus leaves it, and leaves the focus where it went');
+}
+
 near(g.graphX(g.graphHzAt(.37)), .37, 'the frequency axis reverses');
-console.log(`PASS graph viewer: ${cases} placements stay finite and in view; alignment, limits, fits, gaps, stacked EQs, list order, headphone EQs, Fit EQ, averages, downloads, the saved picture, sides opened apart, undo, the graph kept between pages and ${Object.keys(refused).length} refused files`);
+console.log(`PASS graph viewer: ${cases} placements stay finite and in view; alignment, limits, fits, gaps, stacked EQs, list order, headphone EQs, Fit EQ, averages, downloads, the saved picture, sides opened apart, what is said about opened files, the color picker, undo, the graph kept between pages and ${Object.keys(refused).length} refused files`);

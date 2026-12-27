@@ -101,11 +101,12 @@ function sharedFrequencies(a: readonly Point[], b: readonly Point[]) {
  * One curve as drawn: aligned, moved by its own offset, and shown as the difference from `baseline` when there is one.
  * Without a baseline curves meet at `meet`; with one they meet at 0 dB and the baseline is a flat line.
  * `together` is the level to align by when two lines move as one, so the difference between them stays visible.
+ * With a baseline, `offset` is the curve's own move without the baseline's, so it can be twice as far.
  */
 export function placeCurve(input: readonly Point[], align: FixedAlign, offset = 0, baseline?: readonly Point[], meet = GRAPH_LEVEL_DB, together?: number): PlacedCurve {
   const points = cleanCurve(input), base = baseline && cleanCurve(baseline);
   if (!points.length) return { points: [], limited: false };
-  const level = together ?? alignmentLevel(points, align), move = Number.isFinite(offset) ? clamp(offset, -GRAPH_OFFSET_DB, GRAPH_OFFSET_DB) : 0;
+  const level = together ?? alignmentLevel(points, align), furthest = GRAPH_OFFSET_DB * (base?.length ? 2 : 1), move = Number.isFinite(offset) ? clamp(offset, -furthest, furthest) : 0;
   const baseLevel = base?.length ? alignmentLevel(base, align) : 0;
   const centre = base?.length ? 0 : Number.isFinite(meet) ? clamp(meet, GRAPH_LEVEL_MIN_DB, GRAPH_LEVEL_MAX_DB) : GRAPH_LEVEL_DB;
   let limited = false;
@@ -119,6 +120,24 @@ export function placeCurve(input: readonly Point[], align: FixedAlign, offset = 
     : points.map(([hz, db]) => place(hz, db - level));
   return { points: placed, limited };
 }
+
+/** The level of a drawn curve as text, or null where it has no data. A difference from a baseline has a sign. */
+export function levelText(points: readonly Point[], hz: number, relative: boolean): string | null {
+  if (!points.length || !covers(points, hz)) return null;
+  const tenths = Math.round(levelAt(points, hz) * 10) / 10;
+  return `${tenths < 0 ? "−" : relative && tenths > 0 ? "+" : ""}${Math.abs(tenths).toFixed(1)}`;
+}
+const READ_OUT = 4;
+/** What a screen reader hears at a frequency: the first curves with their levels, and how many more there are. */
+export function readOut(curves: readonly { name: string; points: readonly Point[] }[], hz: number, relative: boolean): string {
+  const rows = curves.slice(0, READ_OUT).map(({ name, points }) => { const level = levelText(points, hz, relative); return `${name} ${level === null ? "no data" : `${level} dB`}`; });
+  return [...rows, ...(curves.length > READ_OUT ? [`${curves.length - READ_OUT} more`] : [])].join("; ");
+}
+/** The arrow keys read every twelfth of an octave, counted from 1 kHz, and both ends of the range. */
+const readerSteps = (hz: number) => 12 * Math.log2(hz / 1000);
+export const readerSpan = ([low, high]: Span): Span => [Math.floor(readerSteps(low)), Math.ceil(readerSteps(high))];
+export const readerStep = (hz: number, range: Span) => hz <= range[0] ? readerSpan(range)[0] : hz >= range[1] ? readerSpan(range)[1] : Math.round(readerSteps(hz));
+export const readerHz = (step: number, [low, high]: Span) => clamp(1000 * 2 ** (step / 12), low, high);
 
 /** An EQ's own response. The preamp is left out: it moves the whole line, which alignment undoes. */
 export function eqResponsePoints(filters: readonly PresetFilter[]): Point[] {

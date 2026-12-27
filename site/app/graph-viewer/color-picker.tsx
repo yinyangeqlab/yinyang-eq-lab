@@ -1,15 +1,15 @@
 "use client";
-// A small popup for one curve's color: presets to step through, a wheel with brightness, and a hex value.
+// A small popup for one curve's color: presets to step through, a wheel with brightness, and a hex value. Mono has no colors to choose, so the page leaves it out there.
 import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
 import { Button } from "@/components/kit";
 import { colorName, contrast, drawnColor, GRAPH_COLORS, hexFor, hexToHsv, hsvToHex, parseHex, type CurveColor, type Hsv } from "@/lib/graph-color";
 import { useSiteTheme } from "@/lib/graph-theme";
 
-const PAPER = { dark: "#090b10", light: "#f3f5f8", mono: "#000000" };
+const PAPER = { dark: "#090b10", light: "#f3f5f8" };
 const hold = (value: number) => Math.min(1, Math.max(0, value));
 
 export default function ColorPicker({ name, color, onChange, onClose }: { name: string; color: CurveColor; onChange: (color: CurveColor) => void; /** `refocus` when the popup was closed from inside it. */ onClose: (refocus: boolean) => void }) {
-  const theme = useSiteTheme(), hex = hexFor(color, theme === "light");
+  const theme = useSiteTheme() === "light" ? "light" : "dark", hex = hexFor(color, theme === "light");
   const box = useRef<HTMLDivElement>(null), close = useRef(onClose), note = useId();
   // The wheel keeps its own position: black and grey have no hue, so it cannot be read back from the hex value.
   const [spot, setSpot] = useState<Hsv & { hex: string }>(() => ({ ...hexToHsv(hex), hex }));
@@ -44,7 +44,8 @@ export default function ColorPicker({ name, color, onChange, onClose }: { name: 
     if (next) choose(next); else if (draft.trim() === "") choose(color); else setFinished(true);
   }
   const angle = wheel.hue * Math.PI / 180;
-  return <div className="graph-colors" ref={box} role="dialog" aria-label={`Color of ${name}`} tabIndex={-1} onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); onClose(true); } }}>
+  return <div className="graph-colors" ref={box} role="dialog" aria-label={`Color of ${name}`} tabIndex={-1} onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); onClose(true); } }}
+    onBlur={({ currentTarget, relatedTarget: next }) => { if (next && !currentTarget.contains(next) && !next.closest("[data-color-button][aria-expanded=true]")) onClose(false); }}>
     <div className="graph-presets" role="group" aria-label="Preset colors">{GRAPH_COLORS.map((row, index) => <button key={row.name} type="button" aria-label={row.name} title={row.name} aria-pressed={color === index} style={{ background: drawnColor(index) }} onClick={() => choose(index)}/>)}</div>
     <div className="graph-wheel-row">
       <div className="graph-wheel" role="slider" tabIndex={0} aria-label="Color wheel" aria-valuemin={0} aria-valuemax={359} aria-valuenow={Math.round(wheel.hue) % 360} aria-valuetext={`Hue ${Math.round(wheel.hue)} degrees, strength ${Math.round(wheel.saturation * 100)} percent`}
@@ -62,7 +63,6 @@ export default function ColorPicker({ name, color, onChange, onClose }: { name: 
     </div>
     {wrong && <p id={note} className="graph-error" role="alert">Use 3 or 6 digits, 0 to 9 and A to F, such as #5ED3BD. Still {hex.toUpperCase()}.</p>}
     {!wrong && contrast(hex, PAPER[theme]) < 2 && <p className="graph-note" role="status">This color is hard to see on the current background.</p>}
-    {theme === "mono" && <p className="graph-note">The Mono theme shows every color as grey.</p>}
     <div className="graph-color-actions"><Button onClick={() => choose(typeof color === "number" ? (color + 1) % GRAPH_COLORS.length : 0)}>Next color</Button><span>{typeof color === "number" ? colorName(color) : "Custom"}</span><Button weight="quiet" onClick={() => onClose(true)}>Done</Button></div>
   </div>;
 }

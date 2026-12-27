@@ -13,11 +13,12 @@ import { exportName, targetCreator } from "@/lib/export-label";
 import { GRAPH_FILE_BYTES, GRAPH_FILE_TYPES, graphFileName, namesTarget, pairSides, readGraphFile } from "@/lib/graph-files";
 import { colorName, drawnColor, hexFor } from "@/lib/graph-color";
 import { graphDownload } from "@/lib/graph-download";
-import { FADED, grey, pictureFile } from "@/lib/graph-image";
+import { FADED, isHollow, markShape, pictureFile } from "@/lib/graph-image";
 import type { GraphFit } from "@/lib/graph-fit";
-import { addAverages, addCurves, attachEq, columnOf, curveNames, drawnPoints, eqHeadphone, eqInUse, fitEq, hasSides, joinSide, mainSide, MAX_CURVES, moveCurve, NEXT_VISIBILITY, ownPoints, presetEq, putBack, removeEq, savedEq, shownChannel, shownSides, SIDE_NAME, sideCurves, stacked, type Side, type Channel, type CurveColumn, type CurveKind, type GraphEntry, type GraphEq, type NewCurve, type Visibility } from "@/lib/graph-list";
+import { addAverages, addCurves, attachEq, canCompare, columnOf, curveNames, drawnPoints, eqHeadphone, eqInUse, fitEq, hasSides, joinSide, lineKey, mainSide, MAX_CURVES, MAX_FILES, moveCurve, NEXT_VISIBILITY, ownPoints, placeCurves, presetEq, putBack, removeEq, savedEq, shownChannel, shownSides, SIDE_NAME, sideCurves, stacked, type Side, type Channel, type CurveColumn, type CurveKind, type GraphEntry, type GraphEq, type NewCurve, type Visibility } from "@/lib/graph-list";
 import { keepGraph, loadGraph } from "@/lib/graph-session";
-import { alignmentLevel, cleanCurve, GRAPH_CLOSE_SPAN_DB, GRAPH_HIGH_HZ, GRAPH_LEVEL_DB, GRAPH_LEVEL_MAX_DB, GRAPH_LEVEL_MIN_DB, GRAPH_LIMIT_DB, GRAPH_LOW_HZ, GRAPH_MIN_RATIO, GRAPH_OFFSET_DB, GRAPH_VIEW_HIGH_DB, GRAPH_VIEW_LOW_DB, graphRange, graphView, levelAt, outsideView, placeCurve, resolveAlign, type GraphAlign, type GraphFrequencies, type GraphLevels } from "@/lib/graph-view";
+import { useSiteTheme } from "@/lib/graph-theme";
+import { alignmentLevel, cleanCurve, GRAPH_CLOSE_SPAN_DB, GRAPH_HIGH_HZ, GRAPH_LEVEL_DB, GRAPH_LEVEL_MAX_DB, GRAPH_LEVEL_MIN_DB, GRAPH_LIMIT_DB, GRAPH_LOW_HZ, GRAPH_MIN_RATIO, GRAPH_OFFSET_DB, GRAPH_VIEW_HIGH_DB, GRAPH_VIEW_LOW_DB, graphRange, graphView, levelAt, levelText, outsideView, placeCurve, resolveAlign, type GraphAlign, type GraphFrequencies, type GraphLevels } from "@/lib/graph-view";
 import { parseMeasurement, type HeadphoneMeasurement } from "@/lib/measurement";
 import { loadLibraryEqs, type LibraryEq } from "@/lib/music-library-eq";
 import { importCatalogEntry } from "@/lib/public-measurements";
@@ -27,15 +28,15 @@ import { loadTuningTargets, recommendedTuningTargets, tuningTargetOptions, type 
 import { useAutoEqSourceCurves } from "@/lib/use-autoeq-source-curves";
 import ColorPicker from "./color-picker";
 import CurveSearch from "./curve-search";
-import { curveMeasurement, curveTarget, headphoneCurve, placeSetup } from "@/lib/graph-setup";
+import { curveMeasurement, curveTarget, forFit, headphoneCurve, placedHeadphone, placeSetup } from "@/lib/graph-setup";
 import { newSetup, setupSeen, shareSetup } from "@/lib/shared-setup";
 import FitEq, { downloadFit, type FitCurve } from "./fit-eq";
-import GraphPlot, { hzLabel, type PlotCurve } from "./graph-plot";
+import GraphPlot, { createPointed, hzLabel, ReadHz, readNow, useReading, type PlotCurve, type Reading } from "./graph-plot";
 import "./graph-viewer.css";
 
 // Line style says what a curve is, so curves can be told apart without color: headphones solid, targets long dashes, EQs dash-dot.
 // When left and right are shown together, the right one has short dashes. Broken lines are a little heavier, to read as well as solid ones.
-type Line = { dash?: string; /** The same pattern cut to fit a short sample. */ sample?: string; weight: number };
+type Line = { dash?: string; /** The same pattern cut to fit a short sample. */ sample?: string; weight: number; /** The curve's shape in the Mono theme. */ mark?: number };
 const LINES: Record<CurveKind | "right", Line> = {
   headphone: { weight: 2.25 }, target: { dash: "12 5", sample: "11.5 5", weight: 2.6 }, eq: { dash: "14 4 3 4", sample: "8.5 4 3 4", weight: 2.4 }, right: { dash: "4 4", sample: "4 4", weight: 2.4 },
 };
@@ -45,15 +46,34 @@ const COLUMNS: { value: CurveColumn; label: string; empty: string }[] = [
 ];
 const SEEN: Record<Visibility, { name: string; Icon: typeof Eye }> = { full: { name: "shown", Icon: Eye }, faded: { name: "faded", Icon: EyeDashed }, hidden: { name: "hidden", Icon: EyeOff } };
 const CHANNELS: { value: Channel; label: string }[] = [{ value: "both", label: "Left & right" }, { value: "average", label: "Average" }, { value: "left", label: "Left" }, { value: "right", label: "Right" }];
-const signed = (value: number) => { const db = Math.round(value * 10) / 10; return `${db > 0 ? "+" : db < 0 ? "−" : ""}${Math.abs(db).toFixed(1)}`; };
+/** The frequencies in the table of levels. */
+const TABLE_HZ = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000];
+/** A curve as listed: its color on the page, and in Mono its shape. */
+type ListedCurve = GraphEntry & { ink: string; mark?: number };
 /** The saved level of each side. Without both, nothing is known about the difference between them. */
 /** An average is drawn heavier, so it stands out from the curves it was made from. */
-const lineStyle = ({ kind, averageOf }: Pick<GraphEntry, "kind" | "averageOf">, side: Side, apart: boolean): Line => { const line = LINES[apart && side === "right" ? "right" : kind]; return averageOf ? { ...line, weight: line.weight + 1.25 } : line; };
+const lineStyle = ({ kind, averageOf, mark }: ListedCurve, side: Side, apart: boolean): Line => { const line = LINES[apart && side === "right" ? "right" : kind]; return { ...line, weight: line.weight + (averageOf ? 1.25 : 0), mark }; };
 
 /** A piece of a curve's line, which makes its row the graph's legend. */
-function Sample({ entry, side = "average", apart = false, short = false }: { entry: GraphEntry; side?: Side; /** Left and right are drawn as two lines. */ apart?: boolean; /** Beside a level, where there is less room. */ short?: boolean }) {
+function Sample({ entry, side = "average", apart = false, short = false }: { entry: ListedCurve; side?: Side; /** Left and right are drawn as two lines. */ apart?: boolean; /** Beside a level, where there is less room. */ short?: boolean }) {
   const line = lineStyle(entry, side, apart), width = short ? 20 : 28;
-  return <svg width={width} height="10" aria-hidden="true" opacity={entry.visibility === "faded" ? FADED : undefined}><line x2={width} y1="5" y2="5" stroke={drawnColor(entry.color)} strokeWidth={line.weight} strokeDasharray={line.sample}/></svg>;
+  return <svg width={width} height="14" aria-hidden="true" opacity={entry.visibility === "faded" ? FADED : undefined}><line x1={line.mark === undefined ? 0 : 6} x2={width} y1="7" y2="7" stroke={entry.ink} strokeWidth={line.weight} strokeDasharray={line.sample}/>
+    {/* At the start, so the pattern of the line still shows beside it. */}
+    {line.mark !== undefined && <polygon className="graph-mark" data-hollow={isHollow(line.mark) || undefined} points={markShape(line.mark, 6, 7, 5).join(" ")}/>}</svg>;
+}
+/** A row's level where the graph is being read. Left and right each show their own line. */
+function RowLevel({ entry, lines, reading, relative }: { entry: ListedCurve; lines: PlotCurve[]; reading: Reading; relative: boolean }) {
+  const hz = useReading(reading), levels = lines.map(({ points }) => levelText(points, hz, relative)), text = (level: string | null) => level ?? "no data";
+  if (levels.every(level => level === null)) return "no data";
+  if (levels.length < 2) return `${text(levels[0])} dB`;
+  return lines.map(({ side }, i) => <span key={side} className="graph-side-level"><Sample entry={entry} side={side} apart short/>{side === "left" ? "L" : "R"} {text(levels[i])}{i === levels.length - 1 && " dB"}</span>);
+}
+/** The curves as numbers, for anyone who can't read their shape from the drawing. */
+function Values({ curves, baseline }: { curves: PlotCurve[]; baseline?: string }) {
+  return <details className="graph-values"><summary>Values</summary>
+    <div role="region" aria-label="Values" tabIndex={0}><table><caption>{baseline ? `Difference from ${baseline} in dB` : "Level in dB"}</caption>
+      <thead><tr><th scope="col">Frequency</th>{curves.map(({ id, rank, name }) => <th key={id} scope="col">{rank && <b>{rank}</b>} {name}</th>)}</tr></thead>
+      <tbody>{TABLE_HZ.map(hz => <tr key={hz}><th scope="row">{hz < 1000 ? `${hz} Hz` : `${hz / 1000} kHz`}</th>{curves.map(({ id, points }) => <td key={id}>{levelText(points, hz, !!baseline) ?? "no data"}</td>)}</tr>)}</tbody></table></div></details>;
 }
 
 const eqLevel = (ears: EarLoudness, channel: Channel) => channel === "left" ? signedDb(ears[0]) : channel === "right" ? signedDb(ears[1]) : loudnessText(ears);
@@ -85,8 +105,8 @@ function savedMeasurements(): HeadphoneMeasurement[] {
 
 /** How the graph is set up before anything is changed. */
 const START = { align: { kind: "hz", hz: 1000 }, levels: "auto", frequencies: "full" } as const;
-/** Curves that were just removed, and what went with them, for Undo. */
-type Removed = { text: string; entries: GraphEntry[]; checked: string[]; baselineId: string; levels: GraphLevels; frequencies: GraphFrequencies };
+/** Curves that were just removed, for Undo: the list before, which of them were checked, and the settings that went with them. */
+type Removed = { text: string; entries: GraphEntry[]; checked: string[]; baselineId?: string; levels?: GraphLevels; frequencies?: GraphFrequencies };
 
 const plain = (value: number) => `${value < 0 ? "−" : ""}${Math.abs(value)}`;
 
@@ -121,7 +141,7 @@ export default function GraphViewer() {
   const [levels, setLevels] = useState<GraphLevels>(START.levels), [frequencies, setFrequencies] = useState<GraphFrequencies>(START.frequencies);
   const [baselineId, setBaselineId] = useState("");
   // The frequency being read: where the pointer is, or the one that was clicked.
-  const [held, setHeld] = useState(1000), [pointed, setPointed] = useState<number | null>(null), [active, setActive] = useState<string | null>(null);
+  const [held, setHeld] = useState(1000), [pointed] = useState(createPointed), [active, setActive] = useState<string | null>(null);
   const [saved, setSaved] = useState<HeadphoneMeasurement[]>([]), [eqs, setEqs] = useState<LibraryEq[]>([]);
   const [type, setType] = useState<"ie" | "oe" | null>(null);
   // `waiting` is a target whose curve is still loading.
@@ -140,6 +160,7 @@ export default function GraphViewer() {
   // `ready` once a graph kept from earlier in this tab is back, or there was none. `kept` is false when the browser can't hold it.
   const [ready, setReady] = useState(false), [kept, setKept] = useState(true), [cleared, setCleared] = useState(false), [removed, setRemoved] = useState<Removed | null>(null);
   const fileInput = useRef<HTMLInputElement>(null), started = useRef(false), undo = useRef<HTMLButtonElement>(null);
+  const theme = useSiteTheme(), mono = theme === "mono";
   const downloads = useAutoEqSourceCurves([waiting]);
 
   function add(rows: NewCurve[], eqs: GraphEq[] = []) {
@@ -153,6 +174,8 @@ export default function GraphViewer() {
     if (!id !== !baselineId) setLevels("auto");
     setBaselineId(id);
   }
+  // Curves can leave in several ways. Without two to compare, the graph goes back to levels.
+  if (baselineId && !canCompare(entries, baselineId)) chooseBaseline("");
   const place = (id: string, index: number) => setEntries(current => moveCurve(current, id, index));
   /** The keyboard and button way to reorder. The browser drops focus from a row that moves, so it is put back. */
   function step(entry: GraphEntry, index: number, count: number) {
@@ -167,7 +190,6 @@ export default function GraphViewer() {
   function drag(event: ReactPointerEvent<HTMLElement>, id: string) {
     const control = (event.target as Element).closest("button, input, select, label, [role=dialog]"), grip = control?.classList.contains("graph-grip"), list = event.currentTarget.parentElement;
     if (!list || event.button !== 0 || control && !grip || !grip && event.pointerType === "touch" || list.children.length < 2) return;
-    if (!grip) event.preventDefault();
     const pointer = event.pointerId;
     setDragged(id); setActive(null);
     const move = (next: PointerEvent) => {
@@ -186,17 +208,25 @@ export default function GraphViewer() {
   useEffect(() => { if (removed) undo.current?.focus({ preventScroll: true }); }, [removed]);
   /** Undo is offered until something else is added. */
   function remove(ids: string[], text: string) {
-    setRemoved({ text, entries, checked, baselineId, levels, frequencies });
+    const rest = entries.filter(entry => !ids.includes(entry.id)), alone = !!baselineId && !canCompare(rest, baselineId);
+    setRemoved({ text, entries, checked: checked.filter(id => ids.includes(id)), ...(alone && { baselineId }), ...((alone || !rest.length) && { levels }), ...(!rest.length && { frequencies }) });
     setEntries(current => current.filter(entry => !ids.includes(entry.id))); setChecked(current => current.filter(id => !ids.includes(id)));
-    if (ids.includes(baselineId)) chooseBaseline("");
     // A graph cleared before the starting targets arrive stays clear.
-    if (ids.length === entries.length) { started.current = true; setCleared(true); setLevels(START.levels); setFrequencies(START.frequencies); }
-    setActive(null); setMessage(""); setNote("");
+    if (!rest.length) { started.current = true; setCleared(true); setLevels(START.levels); setFrequencies(START.frequencies); }
+    // Emptied, so that taking the same curve back twice is read out twice.
+    setActive(null); setMessage(""); setNote(""); setSpoken("");
   }
   function undoRemove() {
     if (!removed) return;
-    setEntries(current => putBack(current, removed.entries)); setChecked(removed.checked); setBaselineId(removed.baselineId); setLevels(removed.levels); setFrequencies(removed.frequencies);
-    setRemoved(null);
+    const back = removed.entries.filter(entry => !entries.some(row => row.id === entry.id)), compare = !!removed.baselineId && !baselineId;
+    setEntries(current => putBack(current, removed.entries)); setChecked(current => [...current, ...removed.checked]);
+    // Settings chosen since then stay. Levels belong to the comparison they were set for.
+    if (compare) setBaselineId(removed.baselineId!);
+    if (removed.levels && (compare || !removed.baselineId && levels === START.levels)) setLevels(removed.levels);
+    if (removed.frequencies && frequencies === START.frequencies) setFrequencies(removed.frequencies);
+    setRemoved(null); setSpoken(back.length === 1 ? `${back[0].name} is back` : `${back.length} curves are back`);
+    // Undo leaves the page with its message, so the first curve that is back takes the focus.
+    requestAnimationFrame(() => (document.getElementById(`color-${back[0]?.id}`) ?? document.getElementById(`adjust-${back[0]?.id}`))?.focus());
   }
   /** The graph as it was on the first visit: the two starting targets and the original settings. */
   function startOver() {
@@ -277,12 +307,17 @@ export default function GraphViewer() {
     return full;
   }
   function addHeadphone(row: HeadphoneMeasurement) {
+    const there = placedHeadphone(entries, row);
+    if (there) { setEqOn(there.id); setMessage(""); setNote(`${curveNames(entries).get(there.id)} is already on the graph.`); return; }
     if (noRoom(row.name)) return;
     setNote("");
     add([headphoneCurve(row)]);
     setMessage("");
   }
-  async function importHeadphone(entry: CatalogMeasurement) { addHeadphone(await importCatalogEntry(entry)); }
+  // The graph can change while a catalog headphone loads.
+  const addLatest = useRef(addHeadphone);
+  useEffect(() => { addLatest.current = addHeadphone; });
+  async function importHeadphone(entry: CatalogMeasurement) { const row = await importCatalogEntry(entry); addLatest.current(row); }
   function addSavedEq(id: string) {
     const eq = eqs.find(row => row.id === id);
     if (!eq || !eqTarget && noRoom(eq.name)) return;
@@ -292,8 +327,8 @@ export default function GraphViewer() {
     } catch (cause) { setMessage(problem(cause, "Couldn’t open that EQ.")); }
   }
   async function openFiles(files: File[]) {
-    const curves: { name: string; points: Point[] }[] = [], opened: GraphEq[] = [], problems: string[] = [];
-    for (const file of files.slice(0, MAX_CURVES)) {
+    const curves: { name: string; points: Point[]; note?: string }[] = [], opened: GraphEq[] = [], problems: string[] = [];
+    for (const file of files.slice(0, MAX_FILES)) {
       try {
         // Checked here too, so a very large file is never read into memory.
         if (file.size > GRAPH_FILE_BYTES) throw Error("The file is over 4 MB.");
@@ -302,21 +337,24 @@ export default function GraphViewer() {
         else curves.push(read);
       } catch (cause) { problems.push(`${graphFileName(file.name)}: ${problem(cause, "Couldn’t read this file.")}`); }
     }
-    const single = ({ name, points }: typeof curves[number]): NewCurve => ({ id: crypto.randomUUID(), kind: namesTarget(name) ? "target" : "headphone", name, points, opened: true });
+    const single = ({ name, points }: { name: string; points: Point[] }): NewCurve => ({ id: crypto.randomUUID(), kind: namesTarget(name) ? "target" : "headphone", name, points, opened: true });
     const rows = pairSides(curves).flatMap((row): NewCurve[] => {
       if ("file" in row) return [single(row.file)];
       const channels = sideCurves(row.left.points, row.right.points);
       // Two sides with no range in common can't be one headphone.
       return channels.average.length < 2 ? [single(row.left), single(row.right)] : [{ ...single({ name: row.name, points: channels.average }), channels, channel: "both" }];
     });
-    if (files.length > MAX_CURVES) problems.push(`Only the first ${MAX_CURVES} files were opened.`);
     // Left and right can be opened one after the other: the second joins the first and takes no room of its own.
     const sides = rows.flatMap(row => joinSide(entries, row)?.joined.name ?? []);
-    if (entries.length + rows.length - sides.length > MAX_CURVES) problems.push(`The graph holds ${MAX_CURVES} curves. Remove some to add the rest.`);
-    const host = opened.length > 0 && addCurves(entries, rows, opened, eqOn).find(entry => entry.kind === "headphone" && entry.eqs.includes(opened[0]))?.name;
-    setNote(!host ? sides.map(name => `${name} now has its left and right sides.`).join(" ") : opened.length === 1 ? `${opened[0].name} is on ${host}.` : `${opened.length} EQs are on ${host}. Choose one in its row.`);
+    const after = addCurves(entries, rows, opened, eqOn), { left } = placeCurves(entries, rows), read = curves.length + opened.length;
+    const added = read - left.reduce((sum, row) => sum + (row.channels ? 2 : 1), 0) - opened.filter(eq => !after.some(entry => entry.eqs.includes(eq))).length;
+    const reasons = [files.length > MAX_FILES && `Up to ${MAX_FILES} can be opened at once.`, added < read && `The graph holds ${MAX_CURVES} curves.`].filter(Boolean);
+    if (reasons.length) problems.push(`Added ${added} of ${files.length} ${files.length === 1 ? "file" : "files"}. ${reasons.join(" ")}`);
+    const host = opened.length > 0 && after.find(entry => entry.kind === "headphone" && entry.eqs.includes(opened[0]))?.name;
+    const news = !host ? sides.map(name => `${name} now has its left and right sides.`) : [opened.length === 1 ? `${opened[0].name} is on ${host}.` : `${opened.length} EQs are on ${host}. Choose one in its row.`];
+    setNote([...news, ...curves.flatMap(({ name, note }) => note ? `${name}: ${note}` : [])].join(" "));
     add(rows, opened); setMessage(problems.join("\n"));
-    const target = rows.findLast(row => row.kind === "target");
+    const target = rows.findLast(row => row.kind === "target" && !left.includes(row));
     if (target?.id && entries.length < MAX_CURVES) chooseGoal({ ...target, id: target.id });
   }
 
@@ -366,39 +404,32 @@ export default function GraphViewer() {
 
   // Front to back, with the names used everywhere and what each one draws.
   const shown = useMemo(() => {
-    const names = curveNames(entries);
-    return stacked(entries, front).map(entry => {
+    const names = curveNames(entries), rows = stacked(entries, front);
+    return rows.map(entry => {
       const title = names.get(entry.id)!, name = (side: Side) => `${title}${SIDE_NAME[side] && ` (${SIDE_NAME[side]})`}${entry.kind === "headphone" && eqInUse(entry) ? " with EQ" : ""}`;
-      return { ...entry, title, label: name(mainSide(entry)), response: drawnPoints(entry), lines: shownSides(entry).map(side => ({ side, name: name(side), points: drawnPoints(entry, side) })) };
+      return { ...entry, ink: mono ? "var(--yy-text)" : drawnColor(entry.color), mark: mono ? entry.slot : undefined, title, label: name(mainSide(entry)), response: drawnPoints(entry), goal: drawnPoints(forFit(entry)), lines: shownSides(entry).map(side => ({ side, name: name(side), points: drawnPoints(entry, side) })) };
     });
-  }, [entries, front]);
+  }, [entries, front, mono]);
   const baseline = shown.find(entry => entry.id === baselineId);
   // Auto lines up what is on the graph, so hiding a curve takes it out of the match.
   const fixed = useMemo(() => resolveAlign(align, shown.filter(entry => entry.visibility !== "hidden" || entry.id === baselineId).map(entry => entry.response)), [align, shown, baselineId]);
-  const curves = useMemo(() => shown.filter(entry => entry.visibility !== "hidden").flatMap(entry => {
+  const drawn = useMemo(() => shown.filter(entry => entry.visibility !== "hidden"), [shown]);
+  const curves = useMemo(() => drawn.flatMap((entry, index) => {
     // Left and right move as one, so the difference between them stays as measured.
     const together = entry.lines.length > 1 ? entry.lines.reduce((sum, line) => sum + alignmentLevel(cleanCurve(line.points), fixed), 0) / entry.lines.length : undefined;
     return entry.lines.map((line): PlotCurve => ({
-      ...placeCurve(line.points, fixed, entry.offset, baseline?.response, level, together), id: `${entry.id}:${line.side}`, row: entry.id, side: line.side, name: line.name, faded: entry.visibility === "faded",
-      color: drawnColor(entry.color), line: lineStyle(entry, line.side, together !== undefined),
+      ...placeCurve(line.points, fixed, entry.offset - (baseline?.offset ?? 0), baseline?.response, level, together), id: `${entry.id}:${line.side}`, row: entry.id, rank: drawn.length > 1 ? index + 1 : undefined, side: line.side, name: line.name, faded: entry.visibility === "faded",
+      color: entry.ink, line: lineStyle(entry, line.side, together !== undefined),
     }));
-  }), [shown, fixed, baseline, level]);
+  }), [drawn, fixed, baseline, level]);
   const centre = baseline ? 0 : level;
   const range = useMemo(() => graphRange(curves, frequencies), [curves, frequencies]);
   const view = useMemo(() => graphView(curves, levels, centre, range), [curves, levels, centre, range]);
-  const inspect = Math.min(range[1], Math.max(range[0], pointed ?? held));
+  const reading: Reading = { pointed, held, range };
   const outside = curves.filter(curve => outsideView(curve, view, range)), limited = curves.filter(curve => curve.limited);
   const alignX: [number, number] = fixed.kind === "hz" ? [fixed.hz, fixed.hz] : [Math.min(fixed.from, fixed.to), Math.max(fixed.from, fixed.to)];
   const alignText = fixed.kind === "hz" ? `at ${hzLabel(fixed.hz)}` : `by average level from ${hzLabel(alignX[0])} to ${hzLabel(alignX[1])}`;
   const meet = baseline ? `${centre} dB, relative to ${baseline.label}` : `${centre} dB`;
-  /** A row's level where the graph is being read. Left and right each show their own line. */
-  const reading = (entry: typeof shown[number]) => {
-    const lines = curves.filter(curve => curve.row === entry.id), levels = lines.map(({ points }) => !points.length || inspect < points[0][0] || inspect > points[points.length - 1][0] ? null : levelAt(points, inspect));
-    const text = (db: number | null) => db === null ? "no data" : baseline ? signed(db) : db.toFixed(1);
-    if (levels.every(db => db === null)) return "no data";
-    if (levels.length < 2) return `${text(levels[0])} dB`;
-    return entry.lines.map((line, i) => <span key={line.side} className="graph-side-level"><Sample entry={entry} side={line.side} apart short/>{line.side === "left" ? "L" : "R"} {text(levels[i])}{i === levels.length - 1 && " dB"}</span>);
-  };
   const short = entries.length > 0 && shown.some(entry => entry.visibility !== "hidden" && entry.response.length > 1 && (alignX[0] < entry.response[0][0] || alignX[1] > entry.response[entry.response.length - 1][0]));
   // Every EQ on any headphone, so one can be used on another too.
   const knownEqs = shown.flatMap(entry => entry.kind === "headphone" ? entry.eqs : []).filter((eq, index, all) => all.findIndex(other => other.source === eq.source) === index);
@@ -406,10 +437,10 @@ export default function GraphViewer() {
   // Fit EQ works from the headphone as measured, and matches it to a target or to another headphone as drawn.
   const fitHeadphones = shown.filter(entry => entry.kind === "headphone").map((entry): FitCurve => {
     const side = entry.channels ? mainSide(entry) : "average";
-    return { id: entry.id, key: `${entry.id}/${side}`, name: entry.title, target: false, side: SIDE_NAME[side] || undefined, points: ownPoints(entry, side) };
+    return { id: entry.id, key: lineKey(entry, side), name: entry.title, target: false, side: SIDE_NAME[side] || undefined, points: ownPoints(forFit(entry), side) };
   });
   // In the order they were added, so moving a curve in the list doesn’t change what an EQ is fitted to.
-  const fitGoals = shown.filter(entry => entry.kind !== "eq").sort((a, b) => a.order - b.order).map((entry): FitCurve => ({ id: entry.id, key: `${entry.id}/${mainSide(entry)}/${eqInUse(entry)?.id ?? ""}`, name: entry.label, target: entry.kind === "target", points: entry.response }));
+  const fitGoals = shown.filter(entry => entry.kind !== "eq").sort((a, b) => a.order - b.order).map((entry): FitCurve => ({ id: entry.id, key: `${lineKey(entry)}/${eqInUse(entry)?.id ?? ""}`, name: entry.label, target: entry.kind === "target", points: entry.goal }));
   const putEq = (headphoneId: string, eq: GraphEq) => setEntries(current => attachEq(current, headphoneId, eq));
   function fittedEq(headphoneId: string, source: string) {
     const headphone = entries.find(entry => entry.id === headphoneId), eq = headphone?.eqs.find(row => row.source === source);
@@ -420,8 +451,8 @@ export default function GraphViewer() {
   function matchHere(id: string) {
     const entry = shown.find(row => row.id === id);
     if (!entry) return;
-    const rise = (points: Point[]) => levelAt(points, inspect) - alignmentLevel(points, fixed);
-    const goal = baseline ? rise(cleanCurve(baseline.response)) : 0;
+    const hz = readNow(reading), rise = (points: Point[]) => levelAt(points, hz) - alignmentLevel(points, fixed);
+    const goal = baseline ? rise(cleanCurve(baseline.response)) + baseline.offset : 0;
     const offset = Math.min(GRAPH_OFFSET_DB, Math.max(-GRAPH_OFFSET_DB, goal - rise(cleanCurve(entry.response))));
     change(id, { offset: Math.round(offset * 10) / 10 });
   }
@@ -430,7 +461,7 @@ export default function GraphViewer() {
   const moved = levels !== "auto" || frequencies !== "full";
   const whole = (value: number) => Math.round(value * 10) / 10;
 
-  const drawn = shown.filter(entry => entry.visibility !== "hidden"), ranks = new Map(drawn.map((entry, index) => [entry.id, index + 1])), bothColumns = COLUMNS.every(({ value }) => entries.some(entry => columnOf(entry.kind) === value));
+  const ranks = new Map(drawn.map((entry, index) => [entry.id, index + 1])), bothColumns = COLUMNS.every(({ value }) => entries.some(entry => columnOf(entry.kind) === value));
   // An EQ added before any headphone is drawn on its own, in the headphones' place.
   const columns = COLUMNS.map(column => column.value === "headphone" && entries.some(entry => entry.kind === "eq") ? { ...column, label: "EQs" } : column);
   function saveTarget(target: TargetCurve) {
@@ -455,13 +486,13 @@ export default function GraphViewer() {
   }
   /** The graph as it is now, without the reading line, in the colors of the current theme. */
   async function saveImage() {
-    const page = document.querySelector(".graph-page")!, style = getComputedStyle(page), theme = document.documentElement.dataset.siteTheme, own = (name: string) => style.getPropertyValue(name).trim();
-    const line = (entry: typeof shown[number], side: Side, apart: boolean) => { const hex = hexFor(entry.color, theme === "light"); return { ...lineStyle(entry, side, apart), color: theme === "mono" ? grey(hex) : hex, faded: entry.visibility === "faded" }; };
+    const page = document.querySelector(".graph-page")!, style = getComputedStyle(page), own = (name: string) => style.getPropertyValue(name).trim();
+    const line = (entry: typeof shown[number], side: Side, apart: boolean) => ({ ...lineStyle(entry, side, apart), color: mono ? own("--yy-text") : hexFor(entry.color, theme === "light"), faded: entry.visibility === "faded" });
     try {
       const image = await pictureFile({
-        curves: curves.map(curve => { const entry = shown.find(row => row.id === curve.row)!, apart = entry.lines.length > 1; return { points: curve.points, line: line(entry, curve.side, apart) }; }),
+        curves: curves.map(curve => { const entry = shown.find(row => row.id === curve.row)!, apart = entry.lines.length > 1; return { points: curve.points, line: line(entry, curve.side, apart), rank: ranks.get(curve.row)! }; }),
         view, range, unit: baseline ? "dB difference" : "dB", site: "yinyangeq.com", caption: `Aligned ${alignText} to ${meet}.`, font: style.fontFamily,
-        colors: { background: own("--yy-bg"), text: own("--yy-text"), dim: own("--yy-text-dim"), grid: own("--yy-line") },
+        colors: { background: own("--yy-bg"), text: own("--yy-text"), dim: own("--yy-text-dim"), grid: own("--yy-grid") || own("--yy-line") },
         groups: columns.map(({ value, label }) => ({ label, rows: drawn.filter(entry => columnOf(entry.kind) === value).map(entry => ({
           rank: ranks.get(entry.id)!, name: entry.lines.length > 1 ? entry.title : entry.label, details: pictureDetails(entry),
           samples: entry.lines.map(({ side }) => ({ line: line(entry, side, entry.lines.length > 1), label: side === "left" ? "L" : "R" })) })) })),
@@ -471,25 +502,30 @@ export default function GraphViewer() {
     } catch { setMessage("Couldn’t make the image. Try again."); }
   }
 
+  function closeColors(id: string, refocus: boolean) {
+    setColoring("");
+    if (refocus) document.getElementById(`color-${id}`)?.focus();
+  }
+
   const several = (rows: PlotCurve[], one: string, many: string) => rows.length === 1 ? `${rows[0].name} ${one}` : `${rows.length} curves ${many}`;
 
   function row(entry: typeof shown[number], index: number, column: typeof shown) {
-    const open = adjusting === entry.id, chosenEq = entry.eqs.find(row => row.id === entry.eqId), eq = entry.kind === "headphone" ? chosenEq : undefined, channel = shownChannel(entry), sight = NEXT_VISIBILITY[entry.visibility], Seen = SEEN[entry.visibility].Icon;
+    const open = adjusting === entry.id, chosenEq = entry.kind === "target" ? undefined : entry.eqs.find(row => row.id === entry.eqId), eq = entry.kind === "headphone" ? chosenEq : undefined, channel = shownChannel(entry), sight = NEXT_VISIBILITY[entry.visibility], Seen = SEEN[entry.visibility].Icon;
     const otherEqs = entry.kind === "headphone" ? knownEqs.filter(other => !entry.eqs.some(row => row.source === other.source)) : [];
-    return <li key={entry.id} data-curve={entry.id} data-hidden={entry.visibility === "hidden" || undefined} data-dragged={dragged === entry.id || undefined} data-movable={column.length > 1 || undefined} onPointerDown={event => drag(event, entry.id)} onPointerEnter={() => { if (!dragged) setActive(entry.id); }} onPointerLeave={() => { if (!dragged) setActive(null); }} onFocus={() => setActive(entry.id)} onBlur={() => setActive(null)}>
+    return <li key={entry.id} data-curve={entry.id} data-hidden={entry.visibility === "hidden" || undefined} data-dragged={dragged === entry.id || undefined} data-movable={column.length > 1 || undefined} onPointerDown={event => drag(event, entry.id)} onPointerEnter={() => { if (!dragged) setActive(entry.id); }} onPointerLeave={() => { if (!dragged) setActive(null); }} onFocus={() => setActive(entry.id)} onBlur={() => setActive(null)} onKeyDown={event => { if (event.key === "Escape" && coloring === entry.id) closeColors(entry.id, true); }}>
       <div className="graph-row">
         <label className="graph-check" title="Select"><input type="checkbox" checked={checked.includes(entry.id)} onChange={event => check([entry.id], event.target.checked)}/><span className="sr-only">Select {entry.title}</span></label>
         {column.length > 1 && <button type="button" id={`order-${entry.id}`} className="graph-icon graph-grip" title="Drag up to bring this curve forward" aria-label={`Reorder ${entry.title}, ${index + 1} of ${column.length}. Use the up and down arrow keys.`}
           onKeyDown={event => { const by = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0; if (by) { event.preventDefault(); step(entry, index + by, column.length); } }}><GripVertical size={16}/></button>}
         {drawn.length > 1 && <span className="graph-rank" aria-hidden="true">{ranks.get(entry.id)}</span>}
-        <button type="button" id={`color-${entry.id}`} data-color-button="" className="graph-icon" title="Change color" aria-label={`Color of ${entry.label}: ${colorName(entry.color)}`} aria-haspopup="dialog" aria-expanded={coloring === entry.id} onClick={() => setColoring(coloring === entry.id ? "" : entry.id)}>
-          <Sample entry={entry}/></button>
+        {mono ? <span className="graph-sample"><Sample entry={entry}/></span> : <button type="button" id={`color-${entry.id}`} data-color-button="" className="graph-icon" title="Change color" aria-label={`Color of ${entry.label}: ${colorName(entry.color)}`} aria-haspopup="dialog" aria-expanded={coloring === entry.id} onClick={() => setColoring(coloring === entry.id ? "" : entry.id)}>
+          <Sample entry={entry}/></button>}
         <span className="graph-label"><span className="graph-name">{entry.title}{ranks.has(entry.id) && drawn.length > 1 && <span className="sr-only">, number {ranks.get(entry.id)} from the front</span>}</span>
-          {entry.visibility !== "hidden" && <span className="graph-level">{reading(entry)}</span>}</span>
+          {entry.visibility !== "hidden" && <span className="graph-level"><RowLevel entry={entry} lines={curves.filter(curve => curve.row === entry.id)} reading={reading} relative={!!baseline}/></span>}</span>
         <span className="graph-actions">
           {hasSides(entry) && <Select aria-label={`Sides shown for ${entry.title}`} value={channel} onChange={event => change(entry.id, { channel: event.target.value as Channel })}>{CHANNELS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</Select>}
           {entry.kind === "target" && entry.target && <button type="button" className="graph-text-button" aria-label={`Download ${entry.title}`} title="Downloads the target curve as a TXT file" onClick={() => saveTarget(entry.target!)}>Download</button>}
-          <button type="button" className="graph-icon" aria-label={`Adjust ${entry.label}`} title="Adjust" aria-expanded={open} onClick={() => setAdjusting(open ? "" : entry.id)}><SlidersHorizontal size={16}/></button>
+          <button type="button" id={`adjust-${entry.id}`} className="graph-icon" aria-label={`Adjust ${entry.label}`} title="Adjust" aria-expanded={open} onClick={() => setAdjusting(open ? "" : entry.id)}><SlidersHorizontal size={16}/></button>
           <button type="button" className="graph-icon" aria-label={`${sight.action} ${entry.label}`} title={sight.action} onClick={() => { change(entry.id, { visibility: sight.to }); setSpoken(`${entry.label}: ${SEEN[sight.to].name}`); }}><Seen size={16}/></button>
           <button type="button" className="graph-icon" aria-label={`Remove ${entry.label}`} title="Remove" onClick={() => remove([entry.id], `Removed ${entry.title}.`)}><X size={16}/></button></span>
       </div>
@@ -500,11 +536,11 @@ export default function GraphViewer() {
           {eq && <span className="graph-actions">{eq.fit && <button type="button" className="graph-text-button" aria-label={`Download EQ for ${entry.title}`} onClick={() => downloadFit(eq.fit!)}>Download</button>}
             <button type="button" className="graph-icon" aria-label={`Remove EQ ${eq.name} from ${entry.title}`} title="Remove EQ" onClick={() => setEntries(current => current.map(row => row.id === entry.id ? removeEq(row, eq.id) : row))}><X size={16}/></button></span>}</div>
       </div>}
-      {coloring === entry.id && <ColorPicker name={entry.label} color={entry.color} onChange={next => change(entry.id, { color: next })} onClose={refocus => { setColoring(""); if (refocus) document.getElementById(`color-${entry.id}`)?.focus(); }}/>}
+      {coloring === entry.id && !mono && <ColorPicker name={entry.label} color={entry.color} onChange={next => change(entry.id, { color: next })} onClose={refocus => closeColors(entry.id, refocus)}/>}
       {open && <div className="graph-tools">
         <label>Move <NumberField label={`Move ${entry.label} up or down`} value={entry.offset} min={-GRAPH_OFFSET_DB} max={GRAPH_OFFSET_DB} step={0.5} unit="dB" onChange={offset => change(entry.id, { offset })}/></label>
         {entry.offset !== 0 ? <button type="button" className="graph-text-button" onClick={() => change(entry.id, { offset: 0 })}>Reset</button>
-          : <button type="button" className="graph-text-button" title="Moves this curve to the alignment level at the frequency you are reading" onClick={() => matchHere(entry.id)}>Match at {hzLabel(inspect)}</button>}
+          : <button type="button" className="graph-text-button" title="Moves this curve to the alignment level at the frequency you are reading" onClick={() => matchHere(entry.id)}>Match at <ReadHz reading={reading}/></button>}
         {entry.opened && <Select aria-label={`What ${entry.title} is`} value={entry.kind} onChange={event => change(entry.id, { kind: event.target.value as CurveKind, eqOn: false })}><option value="headphone">Headphone</option><option value="target">Target</option></Select>}
         {otherEqs.length > 0 && <Select aria-label={`Use an EQ from another headphone on ${entry.title}`} value="" onChange={event => { const other = otherEqs.find(row => row.id === event.target.value); if (other) putEq(entry.id, other); }}><option value="">Use an EQ</option>{otherEqs.map(other => <option key={other.id} value={other.id}>{other.name}</option>)}</Select>}
         {index > 0 && <button type="button" id={`forward-${entry.id}`} className="graph-text-button" onClick={() => step(entry, index - 1, column.length)}>Bring forward</button>}
@@ -530,7 +566,7 @@ export default function GraphViewer() {
           onDragOver={event => { if (event.dataTransfer.types.includes("Files")) { event.preventDefault(); setDragging(true); } }}
           onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }}
           onDrop={event => { event.preventDefault(); setDragging(false); if (event.dataTransfer.files.length) void openFiles([...event.dataTransfer.files]); }}>
-          <GraphPlot curves={curves} view={view} range={range} active={active} inspect={inspect} onPoint={setPointed} onHold={hz => { setPointed(null); setHeld(hz); }} alignX={alignX} unit={baseline ? "dB difference" : "dB"}
+          <GraphPlot curves={curves} view={view} range={range} active={active} reading={reading} onHold={hz => { pointed.set(null); setHeld(hz); }} alignX={alignX} relative={!!baseline}
             label={`${curves.length ? curves.map(curve => curve.name).join("; ") : "Empty graph"}. Level in decibels from ${hzLabel(range[0])} to ${hzLabel(range[1])}, showing ${view.low} to ${view.high} dB. Curves are aligned ${alignText} to ${meet}.`}/>
           {dragging && <p>Drop TXT or CSV files</p>}
         </div>
@@ -547,7 +583,7 @@ export default function GraphViewer() {
             <Button onClick={fitFrequencies} title="Fits the frequencies to the curves (X axis)">Fit Hz</Button></span>
           <span className="graph-pair graph-fit">
             <Button onClick={() => { fitLevels(); fitFrequencies(); }} title="Fits both axes to the curves">Fit both</Button>
-            <Button weight="quiet" disabled={!moved} title="Shows 20 Hz to 20 kHz with every curve in view. The curves stay." onClick={() => { setLevels(START.levels); setFrequencies(START.frequencies); }}>Reset view</Button>
+            <Button weight="quiet" aria-disabled={!moved || undefined} title="Shows 20 Hz to 20 kHz with every curve in view. The curves stay." onClick={() => { setLevels(START.levels); setFrequencies(START.frequencies); }}>Reset view</Button>
           </span>
           {entries.length > 0 && <span className="graph-bulk" role="group" aria-label="Curves on the graph">
             {chosen.length > 0 && <><button type="button" className="graph-text-button" title={picked.length ? "Averages the selected curves" : "Averages the headphones, and the targets, that aren’t hidden"} onClick={averageChosen}>Average {count}</button>
@@ -572,9 +608,12 @@ export default function GraphViewer() {
               <div className="graph-column-head">{rows.length > 0 && <CheckAll label={`Select all ${label === "EQs" ? label : label.toLowerCase()}`} rows={rows.map(entry => entry.id)} checked={checked} onCheck={check}/>}<h2>{label}</h2>
                 {bothColumns && <label className="graph-front" title={`Draws the ${label === "EQs" ? label : label.toLowerCase()} over the other column`}><input type="radio" name="graph-front" checked={front === value} onChange={() => { setFront(value); setSpoken(`${label} in front`); }}/><span className="sr-only">{label} </span>In front</label>}</div>
               {rows.length ? <ul className="graph-list">{rows.map(row)}</ul> : <p className="graph-note graph-column-empty">{empty}</p>}</section>; })}</div>
-          <p className="graph-note">Levels at <b>{hzLabel(inspect)}</b>. Point at or tap the graph to read another frequency.{entries.length > 1 && " Curves are numbered from the front. Drag one higher in its list to bring it forward."}{align.kind === "auto" && ` Curves are aligned ${alignText}.`}</p>
-          {shown.some(entry => entry.eqs.some(eq => eq.loudness)) && <p className="graph-note">{LOUDNESS_NOTE}</p>}
-          <p className="graph-spoken" aria-live="polite">{spoken}</p></>}
+          <p className="graph-note">Levels at <b><ReadHz reading={reading}/></b>. Point at or tap the graph to read another frequency.{entries.length > 1 && " Curves are numbered from the front. Drag one higher in its list to bring it forward."}{align.kind === "auto" && ` Curves are aligned ${alignText}.`}</p>
+          {curves.length > 0 && <Values curves={curves} baseline={baseline?.label}/>}
+          {shown.some(entry => entry.kind !== "target" && entry.eqs.some(eq => eq.loudness)) && <p className="graph-note">{LOUDNESS_NOTE}</p>}
+        </>}
+        {/* It stays on an empty graph too: words that arrive together with their live region are often not read. */}
+        <p className="graph-spoken" aria-live="polite">{spoken}</p>
       </section>
       <div className="graph-side">
         <section id="graph-add" aria-labelledby="graph-add-title">

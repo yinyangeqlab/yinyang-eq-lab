@@ -44,6 +44,8 @@ export type GraphEntry = NewCurve & {
   /** Headphones: the EQs to choose from, the chosen one, and whether it is on. */ eqs: GraphEq[]; eqId?: string; eqOn: boolean;
 };
 export const MAX_CURVES = 12;
+/** How many files are read at once. The left and the right file of a headphone take one place. */
+export const MAX_FILES = 2 * MAX_CURVES;
 
 /** Faded keeps a curve in view as a reference, behind the ones being compared. */
 export type Visibility = "full" | "faded" | "hidden";
@@ -54,10 +56,10 @@ export const NEXT_VISIBILITY: Record<Visibility, { to: Visibility; action: strin
 
 const oneLine = (points: Point[]): Sides => ({ average: points, left: points, right: points });
 /** Left and right with their real difference in level, which one shared move keeps. */
-export function sideCurves(left: readonly Point[], right: readonly Point[], leftDb = 0, rightDb = 0, average?: Point[]): Sides {
+export function sideCurves(left: readonly Point[], right: readonly Point[], leftDb = 0, rightDb = 0): Sides {
   const by = (leftDb - rightDb) / 2, shift = (points: readonly Point[], db: number) => db ? points.map(([hz, level]): Point => [hz, level + db]) : [...points];
   const sides = { left: shift(left, by), right: shift(right, -by) };
-  return { ...sides, average: average ?? averageCurve(cleanCurve(sides.left), cleanCurve(sides.right)) };
+  return { ...sides, average: averageCurve(cleanCurve(sides.left), cleanCurve(sides.right)) };
 }
 export function presetEq(preset: EqPreset, source: string): GraphEq {
   const [left, right] = preset.channels, base = { id: crypto.randomUUID(), name: preset.name, source, preamp: [left.preampDb, right.preampDb] as const };
@@ -89,6 +91,8 @@ export const mainSide = (entry: GraphEntry): Side => { const channel = shownChan
 export const shownSides = (entry: GraphEntry): Side[] => shownChannel(entry) === "both" ? ["left", "right"] : [mainSide(entry)];
 /** A headphone as measured. */
 export const ownPoints = (entry: GraphEntry, side = mainSide(entry)) => entry.channels?.[side] ?? entry.points;
+/** Which of a curve's lines something was made from. It changes when the other side is opened, because the average is then another line. */
+export const lineKey = (entry: GraphEntry, side = mainSide(entry)) => `${entry.id}/${entry.channels ? "sides" : "one"}/${side}`;
 /** What is drawn: the headphone with its EQ while that is on. */
 export function drawnPoints(entry: GraphEntry, side = mainSide(entry)) {
   const eq = entry.kind === "headphone" ? eqInUse(entry) : undefined;
@@ -134,13 +138,28 @@ export function joinSide(entries: readonly GraphEntry[], row: NewCurve): { mate:
   return null;
 }
 
-/** Puts removed curves back where they were. Curves that stayed keep any change made since. */
-export const putBack = (current: readonly GraphEntry[], before: readonly GraphEntry[]) => before.map(entry => current.find(row => row.id === entry.id) ?? entry);
+/** Puts removed curves back at their old places in their columns. Curves that stayed keep any change made since, and their order. */
+export const putBack = (current: readonly GraphEntry[], before: readonly GraphEntry[]) => before.reduce((rows, entry) => rows.some(row => row.id === entry.id) ? rows
+  : moveCurve([...rows, entry], entry.id, before.filter(row => columnOf(row.kind) === columnOf(entry.kind)).indexOf(entry)), [...current]);
+
+/** Whether the others can be shown relative to this curve: it is on the graph, and not alone. */
+export const canCompare = (entries: readonly GraphEntry[], id: string) => entries.length > 1 && entries.some(entry => entry.id === id);
+
+/** Adds curves, and tells which ones found no room. The second side of a curve that is already open joins it and takes none. */
+export function placeCurves(current: readonly GraphEntry[], rows: readonly NewCurve[]): { entries: GraphEntry[]; left: NewCurve[] } {
+  let entries = [...current];
+  const left: NewCurve[] = [];
+  for (const row of rows) {
+    const side = joinSide(entries, row), next = side ? entries.map(entry => entry === side.mate ? side.joined : entry) : addCurve(entries, row);
+    if (next === entries) left.push(row);
+    entries = next;
+  }
+  return { entries, left };
+}
 
 /** Every way of adding curves and EQs, in one step, so files opened together work in any order. */
 export function addCurves(current: readonly GraphEntry[], rows: readonly NewCurve[], eqs: readonly GraphEq[] = [], chosen = ""): GraphEntry[] {
-  let entries = [...current];
-  for (const row of rows) { const side = joinSide(entries, row); entries = side ? entries.map(entry => entry === side.mate ? side.joined : entry) : addCurve(entries, row); }
+  let { entries } = placeCurves(current, rows);
   const added = eqHeadphone(entries.filter(entry => !current.some(row => row.id === entry.id))), headphone = added ?? eqHeadphone(entries, chosen);
   if (headphone) {
     // EQs that were drawn on their own move to the first headphone that arrives.
@@ -156,13 +175,13 @@ export function addCurves(current: readonly GraphEntry[], rows: readonly NewCurv
   return entries;
 }
 
-/** Moves a curve to a place in its own column. 0 is the top, drawn in front of the others. */
-export function moveCurve(entries: readonly GraphEntry[], id: string, index: number): GraphEntry[] {
+/** Moves a curve to a place in its own column. 0 is the top, drawn in front of the others. A curve that is already there changes nothing. */
+export function moveCurve(entries: GraphEntry[], id: string, index: number): GraphEntry[] {
   const moved = entries.find(entry => entry.id === id);
-  if (!moved) return [...entries];
+  if (!moved) return entries;
   const rest = entries.filter(entry => entry.id !== id), peers = rest.filter(entry => columnOf(entry.kind) === columnOf(moved.kind)), next = peers[Math.max(0, index)];
   const at = next ? rest.indexOf(next) : peers.length ? rest.indexOf(peers[peers.length - 1]) + 1 : rest.length;
-  return [...rest.slice(0, at), moved, ...rest.slice(at)];
+  return entries[at] === moved ? entries : [...rest.slice(0, at), moved, ...rest.slice(at)];
 }
 
 /** Front to back: the column in front, then the other, each in its own order. */
@@ -181,7 +200,7 @@ export function addAverages(current: readonly GraphEntry[], ids: readonly string
     const kind = rows[0].kind, what = `${rows.length} ${kind}s`, points = averageCurves(rows.map(row => drawnPoints(row)), align);
     if (points.length < 2 || points[points.length - 1][0] / points[0][0] < GRAPH_MIN_RATIO) { problem = `These ${what} don’t share enough of the frequency range to average.`; continue; }
     const withEqs = rows.filter(row => row.kind === "headphone" && eqInUse(row)).length, name = `Average of ${what}${!withEqs ? "" : withEqs === rows.length ? " with EQ" : ", some with EQ"}`;
-    const source = `average:${rows.map(row => [row.id, mainSide(row), row.kind === "headphone" && eqInUse(row)?.id || ""].join("/")).sort().join("|")}`;
+    const source = `average:${rows.map(row => [lineKey(row), row.kind === "headphone" && eqInUse(row)?.id || ""].join("/")).sort().join("|")}`;
     if (entries.some(entry => entry.source === source)) { problem = `The average of these ${what} is already on the graph.`; continue; }
     if (entries.length >= MAX_CURVES) { problem = `The graph holds ${MAX_CURVES} curves. Remove one to add an average.`; break; }
     entries = addCurve(entries, { kind, name, points, source, averageOf: rows.map(row => names.get(row.id)!) });
