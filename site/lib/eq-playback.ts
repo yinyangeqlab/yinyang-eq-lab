@@ -12,6 +12,8 @@ export function replaceEqStage(context: AudioContext, upstream: AudioNode, outpu
   const balance = channelBalance(match, context.sampleRate);
   const matchNodes: AudioNode[] = [];
   if (balance) {
+    // A splitter gives a mono sound to the left ear only.
+    input.channelCount = 2; input.channelCountMode = 'explicit';
     const splitter = context.createChannelSplitter(2), merger = context.createChannelMerger(2);
     end.connect(splitter); matchNodes.push(splitter, merger);
     balance.impulses.forEach((impulse, channel) => {

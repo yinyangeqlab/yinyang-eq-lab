@@ -38,7 +38,7 @@ export default function SoundSetup({
   return <section className="sound-setup" aria-label="Headphones & EQ">
     <div className="sound-setup-grid">
       <div className="sound-headphones">
-        <h3>Headphones</h3>
+        <h2>Headphones</h2>
         {mode !== "saved"
           ? headphones
           : <div className="sound-linked-headphone">

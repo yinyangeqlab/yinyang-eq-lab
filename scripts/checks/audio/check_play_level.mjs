@@ -9,7 +9,7 @@ registerHooks({
   load(url, context, next) { return url.endsWith('.json') ? { format: 'json', source: readFileSync(new URL(url)), shortCircuit: true } : next(url, context); },
 });
 const text = path => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
-const { HEARD_BANDS, PEAK_RANGES, PLAY_CEILING_DB, START_VOLUME, packSongPeaks, peakLimitDb, songLoudnessChange, songPeakMeter, unpackSongPeaks } = await import('../../../site/lib/song-peaks.ts');
+const { FINE_BANDS, HEARD_BANDS, PEAK_RANGES, PLAY_CEILING_DB, START_VOLUME, packSongPeaks, peakLimitDb, songLoudnessChange, songPeakMeter, unpackSongPeaks } = await import('../../../site/lib/song-peaks.ts');
 const { MATCHED_SONG_LUFS, ceilingGuard, librarySongGainDb, loudestGainDb, loudestSharedGainDb, matchedTrimsDb } = await import('../../../site/lib/play-level.ts');
 const { filterResponse } = await import('../../../site/lib/eq-response.ts');
 const { midrangeEqTrim, peqCoefficients } = await import('../../../site/lib/autoeq.ts');
@@ -30,8 +30,8 @@ function song(seconds, loud) {
   for (const side of [left, right]) for (let i = 0; i < side.length; i++) side[i] *= loud / top;
   return [left, right];
 }
-function measure([left, right], at = rate) {
-  const meter = songPeakMeter(at), block = side => (_, i) => side[i];
+function measure([left, right], at = rate, fine = 1) {
+  const meter = songPeakMeter(at, fine), block = side => (_, i) => side[i];
   for (let start = -meter.before; start < left.length; start += meter.step) meter.add(...[left, right].map(side => Float32Array.from({ length: meter.size }, (_, i) => block(side)(0, start + i) ?? 0)));
   return meter.result();
 }
@@ -91,6 +91,14 @@ near(songLoudnessChange(peaks[0], () => -4), -4, 'one gain for everything change
   const pair = [eqs.headphone, eqs.dark], matched = matchedTrimsDb(peaks[0], pair, rate), shared = loudestSharedGainDb(peaks[0], pair.map((filters, i) => ({ filters, trimDb: matched[i] })), rate, -30);
   near(loudness(songs[0], pair[0]) + matched[0] + shared, loudness(songs[0], pair[1]) + matched[1] + shared, 'full volume keeps A and B equally loud', .1);
 }
+{
+  // A song measured on the device keeps finer bands: the 31 narrow filters of a shared shootout change a lot around one bass note.
+  const bands = [20, 25, 31.5, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000, 12500, 16000, 20000];
+  const steep = [hz => 12 / (1 + (hz / 130) ** 4), hz => 12 * Math.exp(-((Math.log2(hz / 3000) / .6) ** 2))].map(shape => bands.map(hz => pk(hz, shape(hz), 4.318)).filter(({ hz }) => hz < rate * .49));
+  const real = steep.map(filters => loudness(songs[0], filters)), left = song => { const [a, b] = matchedTrimsDb(song, steep, rate); return Math.abs(real[0] + a - real[1] - b); }, own = left(measure(songs[0], rate, FINE_BANDS));
+  assert.ok(own < .1, `an own song is matched within ${own.toFixed(2)} dB through steep filters, ${left(peaks[0]).toFixed(2)} dB with the bands of a packaged song`);
+  assert.match(text('site/lib/song-peaks.worker.ts'), /songPeakMeter\(data\.rate, FINE_BANDS\)/, 'songs measured on the device use the finer bands');
+}
 const engine = text('site/components/use-music-engine.tsx');
 assert.match(engine, /const trims = requestedLoudness === "max" \? matchedTrimsDb\(songPeaks, fits\.map\(fit => fit\.filters\), current\.context\.sampleRate\)/, 'Compare matches A and B on the song');
 assert.match(engine, /testMode === "open" \|\| personalOnly \? loudnessTarget : fixedReferenceProtocol \? "-16" : "max"/, 'a blind vote always uses it');
@@ -125,6 +133,10 @@ near(loudestGainDb(peaks[1], [], rate, 0), PLAY_CEILING_DB - db(.3), 'a quiet so
   const guard = ceilingGuard({ createDynamicsCompressor: () => Object.fromEntries(['threshold', 'knee', 'ratio', 'attack', 'release'].map(name => [name, { value: 0 }])) });
   const { threshold, knee, ratio } = guard.node; assert.deepEqual([threshold.value, knee.value], [PLAY_CEILING_DB, 0]);
   near(guard.addsDb, .6 * -(threshold.value + (0 - threshold.value) / ratio.value), 'its own gain is left out of the level');
+  // A narrow boost on a note of the song passes the expected peak, so Advanced Tuning plays through the guard as well.
+  const tuning = text('site/app/preference-tuning/editor.tsx');
+  assert.match(tuning, /volumeGain\.connect\(guard\.node\)\.connect\(guardLevel\)\.connect\(context\.destination\)/, 'nothing in Advanced Tuning reaches the speakers past the guard');
+  assert.match(tuning, /guardLevel\.gain\.value = 10 \*\* \(-guard\.addsDb \/ 20\)/, 'a sound that fits keeps its level');
 }
 
 {

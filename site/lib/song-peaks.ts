@@ -16,12 +16,14 @@ export const START_VOLUME = .5;
 const LOWEST_HZ = 31.5;
 export const PEAK_RANGES = 10;
 /** Peaks as gains, 1 for full scale: the song, everything up to each range (all but the last), and each range alone.
- * `heard` is the song's power as the ear counts it, in sixths of an octave from 20 Hz to 16 kHz, with 1 for the strongest. */
+ * `heard` is the song's power as the ear counts it, in sixths of an octave or finer from 20 Hz to 16 kHz, with 1 for the strongest. */
 export type SongPeaks = { peak: number; below: readonly number[]; range: readonly number[]; heard: readonly number[] };
 /** Sixths of an octave from 20 Hz to 16 kHz. Few adults hear above that, and headphone measurements are unreliable there, so an
  * EQ's boost near 20 kHz must not turn a side down. */
 export const HEARD_BANDS = 58;
-const heardBand = (hz: number) => Math.floor(6 * Math.log2(hz / 20));
+/** A song measured on the listener's device keeps this many times more bands. A bass note then counts with the EQ's gain at
+ * that note, so A and B stay equally loud through steep EQs too. The packaged songs keep the smaller number. */
+export const FINE_BANDS = 16;
 
 /** How much of a frequency belongs to the ranges up to and including this one, from 0 to 1. */
 function upTo(range: number, hz: number) {
@@ -53,8 +55,9 @@ function transform(size: number) {
   };
 }
 
-/** Measures a song block by block. Left and right go through together, as the two halves of one complex signal. */
-export function songPeakMeter(rate: number) {
+/** Measures a song block by block. Left and right go through together, as the two halves of one complex signal. `fine` splits
+ * each loudness band into that many. */
+export function songPeakMeter(rate: number, fine = 1) {
   // `edge` samples on both sides of a block keep its edges out of the result, so blocks overlap by twice as much.
   const size = rate > 64000 ? 65536 : 32768, edge = size / 8, fft = new Map<number, ReturnType<typeof transform>>();
   const of = (n: number) => fft.get(n) ?? fft.set(n, transform(n)).get(n)!;
@@ -69,8 +72,8 @@ export function songPeakMeter(rate: number) {
     return [...range < PEAK_RANGES - 1 ? [{ range, points, mask: low, alone: false }] : [], ...range ? [{ range, points, mask: alone, alone: true }] : []];
   });
   const re = new Float64Array(size), im = new Float64Array(size), outRe = new Float64Array(size), outIm = new Float64Array(size);
-  const peaks = { peak: 0, below: Array<number>(PEAK_RANGES - 1).fill(0), range: Array<number>(PEAK_RANGES).fill(0) }, power = Array<number>(HEARD_BANDS).fill(0);
-  const bins = [...Array(size / 2).keys()].slice(2).map(bin => ({ bin, band: heardBand(bin * rate / size), weight: earWeight(bin * rate / size, rate) })).filter(({ band }) => band >= 0 && band < HEARD_BANDS);
+  const peaks = { peak: 0, below: Array<number>(PEAK_RANGES - 1).fill(0), range: Array<number>(PEAK_RANGES).fill(0) }, power = Array<number>(HEARD_BANDS * fine).fill(0);
+  const bins = [...Array(size / 2).keys()].slice(2).map(bin => ({ bin, band: Math.floor(6 * fine * Math.log2(bin * rate / size / 20)), weight: earWeight(bin * rate / size, rate) })).filter(({ band }) => band >= 0 && band < power.length);
   // For loudness a block fades in and out where it overlaps its neighbours, so together they count every moment once.
   const fade = Float64Array.from({ length: size }, (_, i) => Math.sin(Math.PI / 2 * Math.min(1, (Math.min(i, size - 1 - i) + .5) / (2 * edge))));
   return {
@@ -118,9 +121,11 @@ export function unpackSongPeaks(row: readonly number[]): SongPeaks {
 /** How much louder a song gets through an EQ, in dB, counted the way the loudness standard does. `gainAt` gives the EQ's gain in dB. */
 export function songLoudnessChange({ heard }: Pick<SongPeaks, "heard">, gainAt: (hz: number) => number) {
   let before = 0, after = 0;
+  const perOctave = 6 * heard.length / HEARD_BANDS;
+  // Two points in each wide band, so a steep filter counts for the part of the band it covers. A fine band needs one.
+  const points = heard.length > HEARD_BANDS ? [.5] : [.25, .75];
   heard.forEach((power, band) => {
-    // Two points in each band, so a steep filter counts for the part of the band it covers.
-    for (const at of [.25, .75]) { before += power; after += power * 10 ** (gainAt(20 * 2 ** ((band + at) / 6)) / 10); }
+    if (power) for (const at of points) { before += power; after += power * 10 ** (gainAt(20 * 2 ** ((band + at) / perOctave)) / 10); }
   });
   return before > 0 && after > 0 ? 10 * Math.log10(after / before) : 0;
 }

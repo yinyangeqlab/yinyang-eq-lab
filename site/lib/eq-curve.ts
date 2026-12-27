@@ -31,12 +31,28 @@ export function eqCurveChannelsDiffer(preset: CurvePreset) {
   return left.length !== right.length || left.some(([hz, db], index) => hz !== right[index][0] || Math.abs(db - right[index][1]) > .05);
 }
 
+const at = (hz: number) => hz < 1000 ? `${Math.round(hz)} Hz` : `${Number((hz / 1000).toPrecision(3))} kHz`;
+
+/** The strongest boost and cut in words, for a listener who cannot see the curve. */
+export function eqCurveText(preset: CurvePreset) {
+  const words = (channel: 0 | 1) => {
+    const points = eqCurvePoints(preset, channel);
+    const [topHz, top] = points.reduce((best, point) => point[1] > best[1] ? point : best);
+    const [lowHz, low] = points.reduce((best, point) => point[1] < best[1] ? point : best);
+    return [top >= .05 && `up to +${top.toFixed(1)} dB at ${at(topHz)}`, low <= -.05 && `down to −${(-low).toFixed(1)} dB at ${at(lowHz)}`].filter(Boolean).join(", ") || "no boost or cut";
+  };
+  return eqCurveChannelsDiffer(preset) ? `left ${words(0)}; right ${words(1)}` : words(0);
+}
+
+/** The largest boost or cut on either channel, in dB. */
+export function eqCurvePeak(preset: CurvePreset) {
+  let peak = 0;
+  for (const channel of [0, 1] as const) for (const [, db] of eqCurvePoints(preset, channel)) peak = Math.max(peak, Math.abs(db));
+  return peak;
+}
+
 /** One vertical scale for both sides, so A and B can be compared by eye: ±12 dB, growing in 6 dB steps to ±30 dB. */
 export function eqCurveSpan(presets: readonly (CurvePreset | null | undefined)[]) {
-  let peak = 0;
-  for (const preset of presets) {
-    if (!preset) continue;
-    for (const channel of [0, 1] as const) for (const [, db] of eqCurvePoints(preset, channel)) peak = Math.max(peak, Math.abs(db));
-  }
+  const peak = Math.max(0, ...presets.map(preset => preset ? eqCurvePeak(preset) : 0));
   return Math.min(30, Math.max(12, Math.ceil(peak / 6) * 6));
 }

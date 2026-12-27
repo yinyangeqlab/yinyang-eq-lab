@@ -1,8 +1,7 @@
 /* The one Play button: a filled circle with a play or pause icon, used by every music player on the site.
    The fill is the text colour (near-white on dark, near-black on light) and the icon is the page colour, so the
-   button is the strongest shape in a player without adding another green control (owner, 2026-12-12: the mint
-   circle of choice A, 2026-12-09, "seems ugly"). Gold (app/accent.css) stays for focus, selection and primary actions. Sizes: lg 64 px (52 px on phones), md 44 px,
-   sm 32 px. The class is doubled so page-wide button rules (for example `.ear-tool button`) cannot restyle it. Colours fall back to the kit's values where a page does not load the kit theme. */
+   button is the strongest shape in a player. The accent (app/accent.css) is for focus, selection and primary actions.
+   Sizes: lg 64 px (52 px on phones), md 44 px, sm 32 px. The class is doubled so page-wide button rules (for example `.ear-tool button`) cannot restyle it. Colours fall back to the kit's values where a page does not load the kit theme. */
 .yy-playbtn.yy-playbtn {
   --play-size: 44px;
   flex: none; display: inline-grid; place-items: center; box-sizing: border-box;
@@ -15,9 +14,12 @@
 .yy-playbtn.yy-playbtn[data-size="sm"] { --play-size: 32px; }
 .yy-playbtn.yy-playbtn:hover:not(:disabled) { transform: scale(1.04); }
 .yy-playbtn.yy-playbtn:active:not(:disabled) { transform: scale(0.96); }
-.yy-playbtn.yy-playbtn.yy-playbtn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--yy-bg, #090b10), 0 0 0 4px var(--yy-accent, #cdd2dd); }
-.yy-playbtn.yy-playbtn:disabled { opacity: 0.35; cursor: not-allowed; }
+/* High contrast mode drops the ring and shows the outline instead. */
+.yy-playbtn.yy-playbtn.yy-playbtn:focus-visible { outline: 2px solid transparent; outline-offset: 2px; box-shadow: 0 0 0 2px var(--yy-bg, #090b10), 0 0 0 4px var(--yy-accent, #cdd2dd); }
+/* Not usable yet: a dashed edge, never faded. Tripled so the light fill below does not win. */
+.yy-playbtn.yy-playbtn.yy-playbtn:disabled { opacity: 1; border: 1px dashed var(--yy-line-strong); background: var(--yy-glass); color: var(--yy-text-dim); cursor: not-allowed; }
 .yy-playbtn.yy-playbtn[aria-busy="true"] { opacity: 0.6; }
+html[data-site-theme="mono"] .yy-playbtn.yy-playbtn[aria-busy="true"] { opacity: 1; outline: 1px dashed var(--yy-text); outline-offset: 2px; }
 .yy-playbtn.yy-playbtn svg { display: block; flex: none; width: calc(var(--play-size) * 0.4); height: calc(var(--play-size) * 0.4); min-width: 0; max-width: none; }
 /* Optical centre: a play triangle looks left-heavy, so nudge it right. */
 .yy-playbtn.yy-playbtn:not([data-playing]) svg { transform: translateX(6%); }

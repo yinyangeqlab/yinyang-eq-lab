@@ -18,11 +18,19 @@ deps['@/lib/admin-contributions']=load('site/lib/admin-contributions.ts');
 deps['@/lib/autoeq-target-sources']={autoEqRankingTargets:[]};
 deps['@/lib/target-labels']=load('site/lib/target-labels.ts');
 deps['@/lib/ranking-evidence']=load('site/lib/ranking-evidence.ts');
+deps['@/lib/research-view']=load('site/lib/research-view.ts');
 const route=load('site/app/api/research/route.ts');
+// The answer has no list per fitter, because no page reads one. The same builder gives it here.
+async function fitterView(matches){
+ const {targets:listed,allFitterVotes}=await deps['@/lib/ranking-evidence'].rankingEvidence();
+ const chosen=allFitterVotes.filter(vote=>matches(vote.fitterCohort));
+ return chosen.length?JSON.parse(JSON.stringify(deps['@/lib/research-view'].researchViews(listed).view(chosen))):null;
+}
+const historical=cohort=>cohort.key==="historical";
 const interval=(side,start,end)=>({side,start,end,rate:1});
 const pair=(start,end)=>[interval(0,start,end),interval(1,start,end)];
 const row=(id,intervals,extra={})=>({id,voterId:'listener-'+id,winnerId:'a',loserId:'b',testMode:'bring',headphoneType:'ie',protocolVersion:LISTENING_PROTOCOL,eligible:1,heardA:8,heardB:8,overlapSeconds:8,intervals:JSON.stringify(intervals),songTitle:'Track',songArtist:'Artist',songAlbum:'Album',recordingId:'recording',sha256:'a'.repeat(64),reasonTags:'[]',...extra});
-const get=async()=> {const data=await (await route.GET()).json();return data.fitterCohorts.find(c=>c.key==="historical")?.view ?? data;};let checks=0;
+const get=async()=> {const data=await (await route.GET()).json();return await fitterView(historical) ?? data;};let checks=0;
 async function expectCount(label,expected,current=expected){const data=await get();assert.equal(data.all.voteCount,expected,label);assert.equal(data.protocols.current.all.voteCount,current,label+' (current cohort)');checks++;console.log('PASS '+label);return data;}
 votes=[row('moved',pair(35,43))];await expectCount('Moved same excerpt qualifies',1);
 votes=[row('trimmed',pair(35,41))];await expectCount('Six-second trimmed excerpt qualifies',1);
@@ -65,7 +73,7 @@ runs = originalRuns;
 checks++;
 
 assert.deepEqual(await tuningRanking(), {
-  rows: tuningRows(latest.fitterCohorts.find(cohort => cohort.key === "historical").view.protocols.current.all.rows),
+  rows: tuningRows((await fitterView(historical)).protocols.current.all.rows),
   earlier: true,
 });
 checks++;
@@ -77,7 +85,7 @@ for (const row of latest.freeListening.all.rows) assert.deepEqual([row.wins,row.
 assert.equal(latest.protocols.current.all.voteCount,0);
 assert.equal(latest.allFitters.protocols.current.all.voteCount,2);
 assert.equal(latest.protocols.legacy.all.voteCount,0);
-assert.equal(latest.fitterCohorts.find(cohort=>cohort.key==='historical').view.protocols.current.all.voteCount,2);
+assert.equal((await fitterView(historical)).protocols.current.all.voteCount,2);
 checks++;
 console.log('PASS newly disclosed rapid A/B choices and ties rank on their own without a playback minimum; legacy, open, unowned, isolated, inactive and invalid choices stay excluded');
 runs=[];owners=[];inactive.clear();
@@ -127,7 +135,7 @@ runs.push(
 );
 const withHeadroom = await (await route.GET()).json();
 assert.equal(withHeadroom.all.voteCount, previous.all.voteCount + 3);
-assert.equal(withHeadroom.fitterCohorts.find(({ label }) => label === "All-Band Fit (headroom mode) · 20 bands").view.all.voteCount, 1);
+assert.equal((await fitterView(({ label }) => label === "All-Band Fit (headroom mode) · 20 bands")).all.voteCount, 1);
 checks++;
 console.log("PASS old and new preferences and ties share the same leaderboard; invalid level-match evidence is excluded.");
 runs=[];owners=[];inactive.clear();

@@ -46,6 +46,11 @@ let assertions=0;const check=(value,message)=>{assert.ok(value,message);assertio
 for(const method of ['standard','precise'])for(const bands of [5,10,15,20,30]){
  const fits=core.legacyBatch({...request,method,bands},'');
  check(fits.every(f=>f.method===method&&f.bands===bands&&f.filters.length===bands&&f.preamp<=0&&!f.fallbackReason),'Actual configured fitter returns requested bands and explicit provenance without a false fallback label');
+ if(bands===10){
+  const targets=[[[20,6],[250,6],[251,0],[20000,0]],[[20,0],[20000,0]]],two=core.legacyBatch({...request,method,bands,targets},'');
+  check(JSON.stringify(two[0].filters)!==JSON.stringify(two[1].filters)&&targets.every((target,i)=>JSON.stringify(core.legacyBatch({...request,method,bands,targets:[target]},'')[0].filters)===JSON.stringify(two[i].filters)),'A and B of a pair each belong to their own target');
+  for(const[kind,room]of[['shootout',1],['export',.5]])check(core.legacyBatch({...request,method,bands,kind,targets},'').every(f=>f.preamp===-Math.ceil((Math.max(0,f.peakBoost)+room)*10)/10),`${kind} keeps ${room} dB free above the highest boost`);
+ }
  const provenance=fits.map(f=>({...f,filterCount:f.filters.length}));
  const clean=settings.cleanFitMetadata(provenance);
  check(clean.every(f=>f.method===method&&f.bands===bands),'Both-side provenance survives server allowlisting');

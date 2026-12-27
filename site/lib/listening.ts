@@ -44,6 +44,38 @@ export function intervalStats(rows: Interval[]) {
   return { heardA: +heard[0].toFixed(2), heardB: +heard[1].toFixed(2), overlapSeconds: +overlap.toFixed(2) };
 }
 
+/** The server refuses a longer list. A shorter one holds only rows that were really heard: first those with what both sides
+ * heard in common, then the rest of what a side heard, then repeats, the longest first. */
+export function shortenIntervals(rows: Interval[], limit: number): Interval[] {
+  if (rows.length <= limit) return rows;
+  const seconds = (row: Interval) => row.end - row.start, longest = (a: Interval, b: Interval) => seconds(b) - seconds(a);
+  const sides = ([0, 1] as const).map(side => rows.filter(row => row.side === side).sort((a, b) => a.start - b.start));
+  // The fewest rows of a side that cover everything it heard.
+  const covering = sides.map(own => {
+    const kept: Interval[] = [];
+    for (let at = 0, reached = -Infinity; at < own.length;) {
+      let best = own[at];
+      if (best.start > reached) reached = best.start;
+      for (; at < own.length && own[at].start <= reached; at++) if (own[at].end > best.end) best = own[at];
+      if (best.end > reached) { kept.push(best); reached = best.end; }
+    }
+    return kept;
+  });
+  const [a, b] = covering, common: { rows: Interval[]; seconds: number }[] = [];
+  for (let i = 0, j = 0; i < a.length && j < b.length;) {
+    const shared = Math.min(a[i].end, b[j].end) - Math.max(a[i].start, b[j].start);
+    if (shared > 0) common.push({ rows: [a[i], b[j]], seconds: shared });
+    if (a[i].end < b[j].end) i++; else j++;
+  }
+  common.sort((x, y) => y.seconds - x.seconds);
+  const kept = sides.map((own, side) => {
+    const room = Math.max(Math.floor(limit / 2), limit - sides[1 - side].length);
+    const wanted = new Set([...common.map(pair => pair.rows[side]), ...covering[side].sort(longest), ...own.sort(longest)]);
+    return new Set([...wanted].slice(0, room));
+  });
+  return rows.filter(row => kept[row.side].has(row));
+}
+
 /** Evidence for the currently selected green passage, excluding all other audio. */
 export function selectedPassageIntervals(rows: Interval[], passage: { start: number; end: number } | null): Interval[] {
   if (!passage || !Number.isFinite(passage.start) || !Number.isFinite(passage.end) || passage.end <= passage.start) return [];

@@ -4,7 +4,8 @@ import { peqCoefficients, autoEqReferenceOffset, type PeqFilter } from "./autoeq
 import { at, channelBalance, type ChannelMatch } from "./channel-balance";
 
 type ResponseOptions = { referenceRaw?: Point[]; channelMatch?: ChannelMatch };
-type TuningResponseOptions = ResponseOptions & { alignPrediction?: boolean; preampDb?: number };
+/** `draft` is for each step of a drag: the added filters are drawn on the frequencies of everything else, which stay the same. */
+type TuningResponseOptions = ResponseOptions & { alignPrediction?: boolean; preampDb?: number; draft?: boolean };
 
 // Keep every saved measurement knot. The legacy paired `points` average has only
 // 121 samples; the retained channel attachments carry the original detail.
@@ -33,26 +34,33 @@ export function filterResponse(filters: PeqFilter[], rate: number) {
   const coefficients = filters.map(filter => peqCoefficients(filter, rate));
   return (hz: number) => {
     const w = 2 * Math.PI * hz / rate, c = Math.cos(w), s = Math.sin(w), c2 = Math.cos(2 * w), s2 = Math.sin(2 * w);
-    return coefficients.reduce((sum, { b: [b0, b1, b2], a: [a0, a1, a2] }) => {
+    // One logarithm for all filters. Each is divided by itself first: the products of many low filters are too small for a number.
+    let power = 1;
+    for (const { b: [b0, b1, b2], a: [a0, a1, a2] } of coefficients) {
       const nr = b0 + b1 * c + b2 * c2, ni = b1 * s + b2 * s2, dr = a0 + a1 * c + a2 * c2, di = a1 * s + a2 * s2;
-      return sum + 10 * Math.log10((nr * nr + ni * ni) / (dr * dr + di * di));
-    }, 0);
+      power *= (nr * nr + ni * ni) / (dr * dr + di * di);
+    }
+    return 10 * Math.log10(power);
   };
 }
 
-function responseFrequencies(raw: Point[], target: Point[] | undefined, filters: PeqFilter[], rate: number, match?: ChannelMatch) {
-  const frequencies = new Set<number>([20, 1000, 20000]);
-  for (let i = 0; i <= 2048; i++) frequencies.add(20 * 1000 ** (i / 2048));
-  for (const points of [raw, target, match?.leftPoints, match?.rightPoints]) for (const [hz] of points ?? []) frequencies.add(hz);
-  // Include exact filter centers and densely sample their digital bandwidth,
-  // including the compressed bandwidth near Nyquist at 44.1 kHz.
-  for (const filter of [...filters, ...(match?.channelMatchPreset?.channels.flatMap(row => row.filters) ?? [])]) {
+const displayed = (frequencies: Iterable<number>, rate: number) => [...frequencies].filter(hz => Number.isFinite(hz) && hz >= 20 && hz <= Math.min(20000, rate / 2)).sort((a, b) => a - b);
+// Include exact filter centers and densely sample their digital bandwidth,
+// including the compressed bandwidth near Nyquist at 44.1 kHz.
+function addFilterFrequencies(frequencies: Set<number>, filters: PeqFilter[], rate: number) {
+  for (const filter of filters) {
     frequencies.add(filter.hz);
     const omega = 2 * Math.PI * filter.hz / rate;
     const width = Math.sin(omega) / omega / filter.q;
     for (let i = -128; i <= 128; i++) frequencies.add(filter.hz * Math.exp(i * width / 64));
   }
-  return [...frequencies].filter(hz => Number.isFinite(hz) && hz >= 20 && hz <= Math.min(20000, rate / 2)).sort((a, b) => a - b);
+}
+function responseFrequencies(raw: Point[], target: Point[] | undefined, filters: PeqFilter[], rate: number, match?: ChannelMatch) {
+  const frequencies = new Set<number>([20, 1000, 20000]);
+  for (let i = 0; i <= 2048; i++) frequencies.add(20 * 1000 ** (i / 2048));
+  for (const points of [raw, target, match?.leftPoints, match?.rightPoints]) for (const [hz] of points ?? []) frequencies.add(hz);
+  addFilterFrequencies(frequencies, [...filters, ...(match?.channelMatchPreset?.channels.flatMap(row => row.filters) ?? [])], rate);
+  return displayed(frequencies, rate);
 }
 
 // Display the actual windowed FIR used by playback, including custom matching.
@@ -104,36 +112,71 @@ function matchingResponse(match: ChannelMatch | undefined, rate: number) {
   return response;
 }
 
-export function eqResponse(raw: Point[], target: Point[] | undefined, base: PeqFilter[], added: PeqFilter[], sampleRate = 48000, reference: "shootout" | "1khz" = "shootout", enabled = true, options: ResponseOptions = {}) {
-  if (raw.length < 2) return null;
+type ResponseRow = { hz: number; raw: number; target?: number; gain: number; match: number };
+type ResponseStart = { key: unknown[]; base: PeqFilter[]; rows: ResponseRow[]; at: (frequencies: number[]) => ResponseRow[] };
+const responseStarts = new WeakMap<Point[], ResponseStart>();
+/** Everything but the added filters. Only those change while somebody drags, so the last answer for a measurement is kept. */
+function responseStart(raw: Point[], target: Point[] | undefined, base: PeqFilter[], rate: number, reference: "shootout" | "1khz", options: ResponseOptions) {
+  const key = [target, rate, reference, options.referenceRaw, options.channelMatch], kept = responseStarts.get(raw);
+  if (kept && key.every((value, i) => value === kept.key[i]) && base.length === kept.base.length && base.every((filter, i) => filter === kept.base[i])) return kept;
   const rawAt = interpolate(raw), targetAt = target?.length ? interpolate(target) : undefined, rawReference = rawAt(1000);
   const referenceRaw = options.referenceRaw ?? raw;
   const offset = targetAt ? reference === "shootout" ? autoEqReferenceOffset(referenceRaw, target!) : targetAt(1000) - at(referenceRaw, 1000) : 0;
-  const gain = filterResponse([...base, ...added], sampleRate), match = matchingResponse(options.channelMatch, sampleRate);
-  return responseFrequencies(raw, target, [...base, ...added], sampleRate, options.channelMatch).map(hz => {
-    const before = rawAt(hz) - rawReference;
-    return { hz, raw: before, target: targetAt ? targetAt(hz) - offset - rawReference : undefined, after: before + (enabled ? gain(hz) : 0) + match(hz) };
-  });
+  const gain = filterResponse(base, rate), match = matchingResponse(options.channelMatch, rate);
+  const rowsAt = (frequencies: number[]) => frequencies.map((hz): ResponseRow => ({ hz, raw: rawAt(hz) - rawReference, target: targetAt ? targetAt(hz) - offset - rawReference : undefined, gain: gain(hz), match: match(hz) }));
+  const start = { key, base: [...base], rows: rowsAt(responseFrequencies(raw, target, base, rate, options.channelMatch)), at: rowsAt };
+  responseStarts.set(raw, start);
+  return start;
+}
+function responseRows(raw: Point[], target: Point[] | undefined, base: PeqFilter[], added: PeqFilter[], rate: number, reference: "shootout" | "1khz", options: TuningResponseOptions) {
+  const start = responseStart(raw, target, base, rate, reference, options);
+  if (options.draft || !added.length) return start.rows;
+  const known = new Set(start.rows.map(row => row.hz)), extra = new Set<number>();
+  addFilterFrequencies(extra, added, rate);
+  return [...start.rows, ...start.at(displayed(extra, rate).filter(hz => !known.has(hz)))].sort((a, b) => a.hz - b.hz);
+}
+
+export function eqResponse(raw: Point[], target: Point[] | undefined, base: PeqFilter[], added: PeqFilter[], sampleRate = 48000, reference: "shootout" | "1khz" = "shootout", enabled = true, options: ResponseOptions = {}) {
+  if (raw.length < 2) return null;
+  const edits = filterResponse(added, sampleRate);
+  return responseRows(raw, target, base, added, sampleRate, reference, options)
+    .map(({ hz, raw: before, target: goal, gain, match }) => ({ hz, raw: before, target: goal, after: before + (enabled ? gain + edits(hz) : 0) + match }));
+}
+
+/** The curves without the added filters. The same rows give the same arrays, so a graph need not draw them again. */
+const startCurves = new WeakMap<ResponseRow[], { anchor: number; offset: number; raw: Point[]; target?: Point[]; base: Point[] }>();
+function curvesWithoutEdits(rows: ResponseRow[], anchor: number) {
+  const kept = startCurves.get(rows);
+  if (kept?.anchor === anchor) return kept;
+  const targetRows = rows[0]?.target === undefined ? undefined : rows.map((row): Point => [row.hz, row.target!]);
+  const offset = anchor - (targetRows ? at(targetRows, 1000) : 0);
+  const curves = {
+    anchor, offset,
+    raw: rows.map((row): Point => [row.hz, row.raw + offset]),
+    target: targetRows?.map(([hz, db]): Point => [hz, db + offset]),
+    base: rows.map((row): Point => [row.hz, row.raw + offset + row.gain]),
+  };
+  startCurves.set(rows, curves);
+  return curves;
 }
 
 // Put comparison curves on Tuning's common target reference. Optional level
 // alignment moves the prediction as a whole, preserving the draft's EQ edits.
 export function tuningResponsePlot(raw: Point[] | undefined, target: Point[] | undefined, base: PeqFilter[], added: PeqFilter[], sampleRate = 48000, reference: "shootout" | "1khz" = "shootout", enabled = true, anchor = 75, options: TuningResponseOptions = {}) {
-  const rows = raw ? eqResponse(raw, target, base, added, sampleRate, reference, enabled, options) : null;
-  const gain = filterResponse(base, sampleRate);
-  if (!rows) return { raw: undefined, after: undefined, target: target?.map(([hz, db]): Point => [hz, db - at(target, 1000) + anchor]), base: responseFrequencies([], target, base, sampleRate).map((hz): Point => [hz, anchor + gain(hz)]) };
-  const targetRows = target?.length ? rows.map((row): Point => [row.hz, row.target!]) : undefined;
-  const offset = anchor - (targetRows ? at(targetRows, 1000) : 0);
+  if (!raw || raw.length < 2) {
+    const gain = filterResponse(base, sampleRate);
+    return { raw: undefined, after: undefined, target: target?.map(([hz, db]): Point => [hz, db - at(target, 1000) + anchor]), base: responseFrequencies([], target, base, sampleRate).map((hz): Point => [hz, anchor + gain(hz)]) };
+  }
+  const rows = responseRows(raw, target, base, added, sampleRate, reference, options), curves = curvesWithoutEdits(rows, anchor), edits = filterResponse(added, sampleRate);
   let predictionGain = enabled ? options.preampDb ?? 0 : 0;
-  if (enabled && options.alignPrediction && targetRows) {
-    const edits = filterResponse(added, sampleRate);
-    const predictedStart = rows.map((row): Point => [row.hz, row.after - edits(row.hz)]);
-    predictionGain = autoEqReferenceOffset(predictedStart, targetRows);
+  if (enabled && options.alignPrediction && curves.target) {
+    const predictedStart = rows.map((row): Point => [row.hz, row.raw + curves.offset + row.gain + row.match]);
+    predictionGain = autoEqReferenceOffset(predictedStart, curves.target);
   }
   return {
-    raw: rows.map((row): Point => [row.hz, row.raw + offset]),
-    after: rows.map((row): Point => [row.hz, row.after + offset + predictionGain]),
-    target: targetRows?.map(([hz, db]): Point => [hz, db + offset]),
-    base: rows.map((row): Point => [row.hz, row.raw + offset + gain(row.hz)]),
+    raw: curves.raw,
+    after: rows.map((row): Point => [row.hz, row.raw + (enabled ? row.gain + edits(row.hz) : 0) + row.match + curves.offset + predictionGain]),
+    target: curves.target,
+    base: curves.base,
   };
 }

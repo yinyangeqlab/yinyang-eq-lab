@@ -6,6 +6,8 @@ export type LoopRange = { start: number; end: number };
 /** Pressing Loop repeats this much from the playhead. */
 export const LOOP_DEFAULT_SECONDS = 5;
 export const LOOP_MIN_SECONDS = .5;
+/** Two level-matched sides are measured on this much of a loop at most. */
+export const LONGEST_MATCH_SECONDS = 60;
 /** What the waveform needs to know about a loop: its shortest length, and that it may reach the end of the song. */
 export const LOOP_BOUNDS = { minimum: LOOP_MIN_SECONDS, endPadding: 0 };
 const knownDuration = (duration: number) => Number.isFinite(duration) && duration > 0;

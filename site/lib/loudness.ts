@@ -129,19 +129,28 @@ export function connectLoudnessWeighting(context: BaseAudioContext, source: Audi
   return highpass;
 }
 
+/** Weights a long song in parts, because a whole second copy of it can fill the memory of a phone. Each part starts a
+ * second early, so that the filters have settled where it counts. */
 export async function estimateLufs(decoded: AudioBuffer): Promise<number> {
-  const offline = new OfflineAudioContext(2, decoded.length, decoded.sampleRate);
-  const source = offline.createBufferSource(); source.buffer = decoded;
-  connectLoudnessWeighting(offline, source).connect(offline.destination); source.start();
-  const weighted = await offline.startRendering();
-  const left = weighted.getChannelData(0), right = weighted.getChannelData(1);
-  const block = Math.round(weighted.sampleRate * .4), hop = Math.round(weighted.sampleRate * .1);
+  const rate = decoded.sampleRate, block = Math.round(rate * .4), hop = Math.round(rate * .1), part = hop * 300, lead = Math.round(rate);
   const energies: number[] = [];
-  for (let start = 0; start + block <= weighted.length; start += hop) {
-    let energy = 0;
-    for (let i = start; i < start + block; i++) energy += left[i] ** 2 + right[i] ** 2;
-    energy /= block;
-    if (energy > 0 && -.691 + 10 * Math.log10(energy) >= -70) energies.push(energy);
+  for (let at = 0; at + block <= decoded.length; at += part) {
+    const from = Math.max(0, at - lead), to = Math.min(decoded.length, at + part - hop + block);
+    const offline = new OfflineAudioContext(2, to - from, rate), source = offline.createBufferSource();
+    if (to - from === decoded.length) source.buffer = decoded;
+    else {
+      const piece = offline.createBuffer(decoded.numberOfChannels, to - from, rate);
+      for (let channel = 0; channel < decoded.numberOfChannels; channel++) piece.copyToChannel(decoded.getChannelData(channel).subarray(from, to), channel);
+      source.buffer = piece;
+    }
+    connectLoudnessWeighting(offline, source).connect(offline.destination); source.start();
+    const weighted = await offline.startRendering(), left = weighted.getChannelData(0), right = weighted.getChannelData(1);
+    for (let start = at - from; start + block <= weighted.length; start += hop) {
+      let energy = 0;
+      for (let i = start; i < start + block; i++) energy += left[i] ** 2 + right[i] ** 2;
+      energy /= block;
+      if (energy > 0 && -.691 + 10 * Math.log10(energy) >= -70) energies.push(energy);
+    }
   }
   return integratedLoudness(energies);
 }

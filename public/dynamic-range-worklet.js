@@ -11,12 +11,21 @@ class TargetDynamicRangeProcessor extends AudioWorkletProcessor {
     this.meterCount = 0;
     this.meterReduction = 0;
     this.meterNetGain = 0;
+    this.stopping = false;
+    this.stopped = false;
     this.port.onmessage = event => {
-      if (Number.isFinite(event.data?.amount)) this.target = Math.max(-1, Math.min(1, event.data.amount));
+      if (event.data?.stop) this.stopping = true;
+      else if (Number.isFinite(event.data?.amount)) this.target = Math.max(-1, Math.min(1, event.data.amount));
     };
   }
 
   process(inputs, outputs) {
+    // Only returning false ends a processor. The answer comes from here, so the page closes its context after the end, not before.
+    if (this.stopping) {
+      if (!this.stopped) this.port.postMessage({ type: 'stopped' });
+      this.stopped = true;
+      return false;
+    }
     const input = inputs[0] || [];
     const output = outputs[0] || [];
     const frames = output[0]?.length || 0;
@@ -55,16 +64,18 @@ class TargetDynamicRangeProcessor extends AudioWorkletProcessor {
         if (expanderLevelDb < threshold) gainDb = Math.max(-18, (expanderLevelDb - threshold) * (ratio - 1));
         reductionDb = -gainDb;
       }
-      this.gain += (10 ** (gainDb / 20) - this.gain) * (this.amount > 0 ? expanderMovement : movement);
-      if (Math.abs(this.amount) < .0001) {
+      const off = Math.abs(this.amount) < .0001;
+      this.gain += ((off ? 1 : 10 ** (gainDb / 20)) - this.gain) * (this.amount > 0 && !off ? expanderMovement : movement);
+      const required = !off && peak * this.gain > .98 ? .98 / (peak * this.gain) : 1;
+      // The ceiling catches overs only; it is not the dynamic-range control.
+      this.ceilingGain = Math.min(required, 1 - (1 - this.ceilingGain) * ceilingRelease);
+      // Back at zero, the gain glides to 1 without a click. From there on the sound passes unchanged.
+      if (off && Math.abs(this.gain - 1) < .0001 && this.ceilingGain > .9999) {
         this.gain = 1;
         this.ceilingGain = 1;
-      } else {
-        const required = peak * this.gain > .98 ? .98 / (peak * this.gain) : 1;
-        // The ceiling catches overs only; it is not the dynamic-range control.
-        this.ceilingGain = Math.min(required, 1 - (1 - this.ceilingGain) * ceilingRelease);
       }
-      for (let channel = 0; channel < output.length; channel++) output[channel][i] = (input[channel]?.[i] || 0) * this.gain * this.ceilingGain;
+      // A mono song has one channel, which belongs in both ears.
+      for (let channel = 0; channel < output.length; channel++) output[channel][i] = ((input[channel] ?? input[0])?.[i] || 0) * this.gain * this.ceilingGain;
       if (peak > 1e-4) { this.meterReduction += reductionDb; this.meterNetGain += 20 * Math.log10(Math.max(this.gain * this.ceilingGain, 1e-5)); this.meterCount++; }
       if (++this.meterFrames >= sampleRate / 6) {
         this.port.postMessage({ type: 'dynamics', reductionDb: this.meterCount ? this.meterReduction / this.meterCount : 0, netGainDb: this.meterCount ? this.meterNetGain / this.meterCount : 0 });

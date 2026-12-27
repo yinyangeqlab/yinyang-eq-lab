@@ -182,6 +182,7 @@ export class BlindEqPlayer {
     this.running = true;
     input.onended = () => {
       if (this.sources[0] !== input) return;
+      this.running = false;
       this.pause();
       this.offset = this.length;
     };
@@ -201,8 +202,12 @@ export class BlindEqPlayer {
   }
   pause() {
     if (this.running) this.offset = Math.max(0, this.time);
-    for (const source of this.sources) { source.onended = null; source.stop(); source.disconnect(); }
-    for (const gain of this.branches) gain.disconnect();
+    const now = this.context.currentTime, sources = this.sources, branches = this.branches, heard = this.playing && now >= this.began;
+    const disconnect = () => { for (const node of [...sources, ...branches]) node.disconnect(); };
+    // Cutting a sound off in mid-wave clicks, so it fades within 10 ms. The volume stays as it is: the next sound uses it at once.
+    if (heard) for (const { gain } of branches) { gain.cancelScheduledValues(now); gain.setTargetAtTime(0, now, .002); }
+    sources.forEach((source, index) => { source.onended = heard && !index ? disconnect : null; source.stop(heard ? now + .01 : 0); });
+    if (!heard) disconnect();
     this.sources = []; this.branches = []; this.running = false;
   }
   restart() { this.pause(); this.offset = 0; }
