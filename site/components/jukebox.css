@@ -5,18 +5,20 @@ button.jb-launch{padding:4px 10px;gap:5px;min-height:34px;border-radius:99px;col
 .jb {container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;color:var(--yy-text);font:400 .95rem/1.4 var(--yy-font);min-width:0;text-align:left}
 .jb :is(h2,p){margin:0}.jb small{font-size:.8rem;color:var(--yy-text-dim)}
 .jb :is(button,select,label,h2)>svg,.jb .jb-main label svg{width:17px;height:17px;flex:none}
-.jb button:disabled{opacity:.58;cursor:default}
-.jb :is(button,select):hover:not(:disabled),button.jb-launch:hover{border-color:var(--yy-text-dim);background:var(--yy-glass-strong)}
+.jb :is(button,select):hover:not(:disabled,[aria-disabled=true]),button.jb-launch:hover{border-color:var(--yy-text-dim);background:var(--yy-glass-strong)}
 .jb :is(button,input,select):focus-visible,button.jb-launch:focus-visible{outline:2px solid var(--yy-accent);outline-offset:-3px}
 .jb :is(.jb-head,.jb-tools,.jb-tabs,.jb-song,.jb-controls,.jb-switch,.jb-main,label,h2){display:flex;align-items:center;gap:8px;min-width:0}
 .jb-head h2{font-size:1.33rem;margin-right:auto}.jb-head h2 svg{color:var(--yy-accent);width:24px;height:24px}
 /* The picker uses the illustrated folder tabs and record sleeves from the original design. */
 .jb .jb-panel>.jb-options{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px}
 .jb .jb-options .jb-note{flex:1 1 92px;margin:0}
-.jb-picker{min-width:0;--folder:light-dark(#fff,#151b20);--surface:light-dark(#f3f5f8,#0d1215)}
+.jb-picker{min-width:0;--folder:var(--yy-mono-ground, light-dark(#fff,#151b20));--surface:var(--yy-mono-ground, light-dark(#f3f5f8,#0d1215))}
 .jb .jb-tabs{overflow-x:auto;scrollbar-width:none;gap:3px;padding:3px 4px 0;overscroll-behavior-x:contain}
 .jb .jb-tabs button{background:none;border:0;border-radius:16px 16px 0 0;padding:7px 14px 9px 7px;gap:9px;font-size:.95rem;color:var(--yy-text-dim)}
 .jb .jb-tabs button[aria-pressed=true]{background:var(--folder);color:var(--yy-text)}
+[data-site-theme=mono] .jb-picker{--folder:var(--yy-bg);--surface:var(--yy-bg)}
+[data-site-theme=mono] .jb .jb-tabs button[aria-pressed=true]{background:var(--yy-accent);color:var(--yy-accent-ink);outline-color:currentColor}
+[data-site-theme=mono] .jb .jb-tabs button[aria-pressed=true] small{color:inherit}
 .jb .jb-icon{display:grid;width:44px;height:44px;place-items:center;border-radius:12px;background:linear-gradient(160deg,hsl(var(--h) var(--s,42%) 26%),hsl(var(--h) var(--s,46%) 13%))}
 .jb [aria-pressed=true] .jb-icon{background:linear-gradient(160deg,hsl(var(--h) var(--s,58%) 40%),hsl(var(--h) var(--s,56%) 20%))}
 .jb .jb-icon svg{width:36px;height:36px}
@@ -49,12 +51,17 @@ button.jb-launch{padding:4px 10px;gap:5px;min-height:34px;border-radius:99px;col
 .jb .jb-note{display:block;margin:9px 0 12px;font-size:.84rem}
 .jb .jb-switch{background:var(--yy-glass);border-radius:13px;gap:2px;padding:2px;font-size:.84rem;font-variant-numeric:tabular-nums}
 .jb .jb-switch button{padding:5px 9px;min-width:34px;min-height:34px;background:none;border:0}
-.jb .jb-switch button:hover{background:var(--yy-glass-strong)}
-.jb .jb-switch button[aria-pressed=true],.jb button.jb-play,.jb button.jb-use,.jb button.jb-use:hover,.jb button.jb-play:hover{background:var(--yy-text);color:var(--yy-bg)}
+.jb .jb-switch button:hover:not(:where(:disabled,[aria-disabled=true])){background:var(--yy-glass-strong)}
+.jb .jb-switch button[aria-pressed=true],.jb button.jb-play,.jb button.jb-use,.jb button.jb-use:hover:not(:where(:disabled,[aria-disabled=true])),.jb button.jb-play:hover{background:var(--yy-text);color:var(--yy-bg)}
 .jb button.jb-play{width:44px;height:44px;border-radius:50%}
+/* Pressed before the player runs (public/theme-init.js), Play holds a turning ring until the song starts. */
+[data-early-play] .jb button.jb-play[data-early]{position:relative}
+[data-early-play] .jb button.jb-play[data-early]::after{content:"";position:absolute;inset:3px;border:2px solid;border-top-color:transparent;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){html[data-early-play]:not([data-motion=reduced]) .jb button.jb-play[data-early]::after{animation:jb-early 1s linear infinite}}
+@keyframes jb-early{to{transform:rotate(1turn)}}
 /* Angled sleeves share one perspective. Leave enough room for the player below. */
 .jb .jb-stage{display:grid;position:relative;gap:5px;overflow:auto;height:clamp(252px,36dvh,460px);align-content:start;border-radius:12px;padding:8px;overscroll-behavior:contain}
-.jb .jb-stage[data-view="Flow"]{--cf:min(50cqw,clamp(132px,19dvh,232px));height:auto;display:block;text-align:center;overflow:hidden;user-select:none;background:light-dark(#e8edf1,#000)}
+.jb .jb-stage[data-view="Flow"]{--cf:min(50cqw,clamp(132px,19dvh,232px));height:auto;display:block;text-align:center;overflow:hidden;user-select:none;background:var(--yy-mono-ground, light-dark(#e8edf1,#000))}
 .jb-stage>p{grid-column:1/-1;text-align:center;padding-block:50px}
 .jb-title{display:grid;padding:6px 8px 0;line-height:1.2}
 .jb-title strong{font-size:clamp(1.2rem,2cqw,1.75rem);font-weight:600}
@@ -64,7 +71,7 @@ button.jb-launch{padding:4px 10px;gap:5px;min-height:34px;border-radius:99px;col
 .jb .jb-deck:focus-visible{outline:2px solid var(--yy-accent);outline-offset:-2px}
 .jb .jb-deck button[data-jb-song]{position:absolute;left:50%;top:calc(var(--cf)*.14);margin-left:calc(var(--cf)/-2);width:var(--cf);height:var(--cf);padding:0;border:0;background:none;border-radius:6px;transition:transform .34s cubic-bezier(.2,.7,.2,1),opacity .34s}
 .jb-deck .jb-mirror{position:absolute;inset:100% 0 auto;height:55%;margin-top:6px;overflow:hidden;transform:scaleY(-1);opacity:.28;mask-image:linear-gradient(to top,#000,transparent 70%);pointer-events:none}
-.jb .jb-deck button>.jb-art{box-shadow:0 18px 50px #000c}
+.jb .jb-deck button>.jb-art{box-shadow:var(--yy-mono-none, 0 18px 50px #000c)}
 .jb .jb-deck button[data-center=true]>.jb-art{box-shadow:0 0 0 2px var(--yy-text),0 0 20px var(--yy-glass)}
 .jb .jb-browse{display:flex;justify-content:center;align-items:center;gap:14px}
 .jb .jb-browse button{width:42px;height:42px;padding:0;border:1px solid var(--yy-line-strong);border-radius:50%;background:var(--surface)}
@@ -72,7 +79,7 @@ button.jb-launch{padding:4px 10px;gap:5px;min-height:34px;border-radius:99px;col
 .jb .jb-caption{display:grid;min-width:0;text-align:left}
 .jb .jb-caption>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .jb .jb-deck .jb-caption{position:absolute;clip-path:inset(50%);width:1px}
-.jb .jb-deck button>svg{position:absolute;top:7px;right:7px;color:white;filter:drop-shadow(0 1px 3px #000)}
+.jb .jb-deck button>svg{position:absolute;top:7px;right:7px;color:var(--yy-mono-ink, white);filter:var(--yy-mono-none, drop-shadow(0 1px 3px #000))}
 .jb .jb-art{position:relative;display:block;overflow:hidden;aspect-ratio:1;border-radius:6px;flex:none;background:var(--surface)}
 .jb-art>*{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .jb-art img{z-index:1;background:var(--surface);border-radius:inherit}
@@ -87,7 +94,7 @@ button.jb-launch{padding:4px 10px;gap:5px;min-height:34px;border-radius:99px;col
   position: relative; justify-content: flex-start; min-width: 0; min-height: max-content;
   padding: 5px 8px; gap: 12px; background: none; border: 0; border-bottom: 1px solid var(--yy-line); border-radius: 0;
 }
-.jb .jb-stage:not([data-view="Flow"]) button:is([aria-pressed=true],:hover) { background: var(--yy-glass-strong); }
+.jb .jb-stage:not([data-view="Flow"]) button:is([aria-pressed=true],:hover) { background: var(--yy-mono-wash, light-dark(color-mix(in srgb, var(--yy-text) 9%, transparent), var(--yy-glass-strong))); }
 .jb .jb-stage:not([data-view="Flow"]) button[aria-pressed=true] strong { color: var(--yy-accent); }
 .jb-stage[data-view="Small covers"] .jb-art { width: 48px; }
 .jb-genre { display: grid; text-align: left; }
@@ -106,7 +113,7 @@ button.jb-launch{padding:4px 10px;gap:5px;min-height:34px;border-radius:99px;col
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow-wrap: anywhere;
 }
 .jb-stage[data-view="Large covers"] button>svg {
-  position:absolute; top:6px; right:6px; width:26px; height:26px; color:white; padding:5px; border-radius:50%; background:#000a;
+  position:absolute; top:6px; right:6px; width:26px; height:26px; color:var(--yy-mono-ink, white); padding:5px; border-radius:50%; background:var(--yy-mono-ground, #000a);
 }
 .jb .jb-stage[data-size="Small"] { --cover-width:100px; --columns:3; }
 .jb .jb-stage[data-size="Large"] { --cover-width:205px; --columns:1; }
@@ -114,7 +121,7 @@ button.jb-launch{padding:4px 10px;gap:5px;min-height:34px;border-radius:99px;col
   .jb .jb-stage[data-view="Large covers"] { grid-template-columns: repeat(var(--columns,2),minmax(0,1fr)); gap: 14px 10px; }
   .jb .jb-stage:not([data-view="Flow"]) button[data-jb-song] { gap: 7px; }
 }
-.jb .jb-info{position:absolute;z-index:14;inset:auto auto 12px 50%;translate:-50%;display:grid;gap:4px;background:var(--yy-bg);width:min(390px,94%);padding:14px 50px 14px 14px;border:1px solid var(--yy-line-strong);border-radius:14px;box-shadow:0 6px 32px #0005;overflow-wrap:anywhere;pointer-events:none}
+.jb .jb-info{position:absolute;z-index:14;inset:auto auto 12px 50%;translate:-50%;display:grid;gap:4px;background:var(--yy-bg);width:min(390px,94%);padding:14px 50px 14px 14px;border:1px solid var(--yy-line-strong);border-radius:14px;box-shadow:var(--yy-mono-none, 0 6px 32px #0005);overflow-wrap:anywhere;pointer-events:none}
 .jb-info button{position:absolute;right:5px;top:5px;pointer-events:auto}
 .jb-song>div:first-child{display:grid;min-width:0;margin-right:auto}.jb-song>div:first-child>*{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .jb-song button[aria-pressed=true]{color:var(--yy-accent);border-color:currentColor}
@@ -124,7 +131,8 @@ button.jb-launch{padding:4px 10px;gap:5px;min-height:34px;border-radius:99px;col
 .jb .jb-controls{flex-wrap:wrap;gap:8px 12px}
 .jb .jb-main{gap:5px;margin-right:auto}
 .jb .jb-time{font-variant-numeric:tabular-nums;font-weight:600;font-size:1rem;white-space:nowrap;padding-inline:5px}
-.jb .jb-main input{width:88px}
+.jb .jb-main input{width:88px;height:24px;margin:0}
+@media(pointer:coarse){.jb .jb-main input{height:44px}}
 .jb-player audio{display:none}.jb-player p{padding-top:8px}
 @container(max-width:620px){
  .jb .jb-stage{height:288px}
@@ -145,7 +153,16 @@ html[data-motion="reduced"] .jb .jb-deck button[data-jb-song]{transition:none}
 .jb-dock{display:flex;align-items:center;gap:5px}
 @media(max-width:1184px){.jb-launch[data-compact] span{display:none}.jb-launch[data-compact]{width:40px;padding:0}}
 
-[data-site-theme=mono] .jb :is(.jb-icon,.jb-art){filter:grayscale(1)}
+[data-site-theme=mono] .jb :is(.jb-icon,.jb-art>svg),[data-site-theme=mono] .jb-machine{filter:grayscale(1) contrast(1.15)}
+/* In black and white, everything chosen is filled. Its words, icons and focus ring take the page color. */
+[data-site-theme=mono] .jb :is(.jb-letters button[aria-current],.jb-song>button[aria-pressed=true],.jb-tools .jb-sort[data-active=true],.jb-passage[aria-pressed=true],.jb-stage:not([data-view="Flow"]) button[data-jb-song][aria-pressed=true]){background:var(--yy-accent);color:var(--yy-accent-ink);border-color:var(--yy-accent)}
+[data-site-theme=mono] .jb .jb-stage:not([data-view="Flow"]) button[data-jb-song][aria-pressed=true] :is(strong,small){color:inherit}
+[data-site-theme=mono] .jb button:is([aria-pressed=true],[aria-current],.jb-play,.jb-use):not(.jb-deck *,.waveform-clip-toggle,:where([aria-disabled=true]:not([aria-pressed=true]))):focus-visible{outline-color:var(--yy-accent-ink);outline-offset:-3px}
+[data-site-theme=mono] .jb .jb-tools .jb-sort[data-active=true]:focus-within{outline-offset:2px}
+[data-site-theme=mono] .jb .jb-stage[data-view="Large covers"] button[data-jb-song][aria-pressed=true]{box-shadow:0 0 0 4px var(--yy-accent)}
+[data-site-theme=mono] .jb .jb-stage[data-view="Large covers"] button[data-jb-song][aria-pressed=true]:focus-visible{outline-color:var(--yy-accent);outline-offset:6px}
+[data-site-theme=mono] .jb .jb-deck button[data-center=true]>.jb-art{box-shadow:0 0 0 2px var(--yy-text)}
+[data-site-theme=mono] .jb .jb-deck button>svg{box-sizing:content-box;padding:4px;border-radius:50%;background:var(--yy-bg)}
 
 .jb .jb-vote-label { padding-inline: 8px 4px; font-weight: 600; }
 .jb .jb-passage { font-variant-numeric: tabular-nums; }
@@ -186,13 +203,17 @@ html[data-motion="reduced"] .jb .jb-deck button[data-jb-song]{transition:none}
    reference for Guided tuning, never an estimate of a recording's spectrum. */
 .jb .jb-art[data-wheel=true]{background:var(--yy-tone-wheel)}
 .jb .jb-wheel-key{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 12px;margin:3px 0 10px;font:550 .9rem/1.35 var(--yy-font);color:var(--yy-text)}
-.jb .jb-wheel-key span{display:inline-flex;align-items:center;gap:5px}
-.jb .jb-wheel-key span::before{content:"";width:.74em;height:.74em;border-radius:50%;background:oklch(.66 .16 255);border:1px solid var(--yy-line-strong)}
+.jb .jb-wheel-key>span{display:inline-flex;align-items:center;gap:5px}
+.jb .jb-wheel-key>span::before{content:"";width:.74em;height:.74em;border-radius:50%;background:oklch(.66 .16 255);border:1px solid var(--yy-line-strong)}
 .jb .jb-wheel-key span:nth-child(2)::before{background:oklch(.66 .19 345)}
 .jb .jb-wheel-key span:nth-child(3)::before{background:oklch(.78 .14 65)}
 .jb .jb-wheel-key span:nth-child(4)::before{background:oklch(.82 .14 160)}
 .jb .jb-wheel-key small{flex-basis:100%;text-align:center;color:var(--yy-text-dim);font-size:.86rem}
-[data-site-theme=mono] .jb .jb-wheel-key span::before{filter:grayscale(1)}
+/* In black and white the wheel is a plain disc with thin spokes and a dot, and has no color key. */
+[data-site-theme=mono] .jb .jb-art[data-wheel=true]{background:var(--yy-bg)}
+[data-site-theme=mono] .jb .jb-art[data-wheel=true]>svg>rect{rx:50px;fill:var(--yy-text)}
+[data-site-theme=mono] .jb .jb-art[data-wheel=true]>svg>circle{fill:var(--yy-bg)}
+[data-site-theme=mono] .jb .jb-wheel-key span{display:none}
 @container(max-width:360px){.jb .jb-wheel-key{gap:4px 7px;font-size:.8rem}}
 
 @media(pointer:fine) {
@@ -212,16 +233,15 @@ html[data-motion="reduced"] .jb .jb-deck button[data-jb-song]{transition:none}
 
 .jb .jb-behavior{display:flex;align-items:center;gap:6px;min-width:0}
 .jb .jb-behavior .jb-switch{border:1px solid var(--yy-line-strong);gap:2px}
-.jb .jb-behavior .jb-switch button{font-weight:600;color:var(--yy-text);background:color-mix(in srgb,var(--yy-text) 7%,var(--yy-menu));min-height:34px;padding:5px 10px}
+.jb .jb-behavior .jb-switch button{font-weight:600;color:var(--yy-text);background:var(--yy-mono-ground, color-mix(in srgb,var(--yy-text) 7%,var(--yy-menu)));min-height:34px;padding:5px 10px}
 .jb .jb-behavior button[aria-pressed=true],.jb .jb-order button[aria-pressed=true],.jb .jb-passage[aria-pressed=true]{
- background:light-dark(#111,#fff);color:light-dark(#fff,#111);border-color:transparent
+ background:var(--yy-mono-ink, light-dark(#111,#fff));color:var(--yy-mono-ground, light-dark(#fff,#111));border-color:transparent
 }
-.jb .jb-main input{accent-color:light-dark(#111,#fff)}
+.jb .jb-main input{accent-color:var(--yy-mono-ink, light-dark(#111,#fff))}
 .jb .jb-tools button .jb-machine,.library-page .library-view-tabs button .jb-machine,button.jb-launch .jb-machine{
- width:22px;height:22px;flex:none;color:light-dark(#293143,#f2f4fa)
+ width:22px;height:22px;flex:none;color:var(--yy-mono-ink, light-dark(#293143,#f2f4fa))
 }
 .jb .jb-tools button[aria-pressed=true] .jb-machine{color:var(--yy-bg)}
-[data-site-theme=mono] .jb-machine{filter:grayscale(1)}
 @container(min-width:660px){
  .jb .jb-before-wave{display:grid;grid-template-columns:1fr auto 1fr}
  .jb .jb-behavior{grid-column:2}
@@ -231,7 +251,8 @@ html[data-motion="reduced"] .jb .jb-deck button[data-jb-song]{transition:none}
 @container(max-width:440px) {
  .jb .jb-before-wave{flex-wrap:nowrap;gap:6px}
  .jb .jb-behavior{flex:1 1 0;flex-wrap:wrap;gap:4px}
- .jb .jb-behavior .jb-switch{flex:1 1 auto}
+ .jb .jb-behavior .jb-switch{flex:1 1 auto;flex-wrap:wrap}
+ .jb .jb-behavior .jb-switch button{flex:1 1 auto}
  .jb .jb-behavior .jb-switch button,.jb .jb-behavior>button{padding-inline:6px;min-height:38px}
 }
 @container(max-width:305px) {
@@ -249,8 +270,11 @@ html[data-motion="reduced"] .jb .jb-deck button[data-jb-song]{transition:none}
 .jb .jb-letters button > span { pointer-events: none; }
 .jb .jb-letters button:hover:not(:disabled) { background: var(--yy-glass-strong); }
 .jb .jb-letters button[aria-current] { background: color-mix(in srgb, var(--yy-accent) 28%, transparent); }
-.jb .jb-letters button:disabled { opacity: .35; }
-@media (pointer: coarse) { .jb .jb-letters { width: 40px; } }
+/* A finger needs 24px each way, and one column has no room for that. Three letters to a row, and a slide down goes from A to Z. */
+@media (pointer: coarse) {
+  .jb .jb-letters { grid-template-columns: repeat(3,1fr); width: 78px; }
+  .jb .jb-letters button { font-size: .875rem; }
+}
 
 /* A playlist tick on every cover: an empty box until the song is in. */
 .jb .jb-tick { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--yy-line-strong); border-radius: 5px; background: var(--folder); color: var(--yy-accent); }
@@ -258,6 +282,11 @@ html[data-motion="reduced"] .jb .jb-deck button[data-jb-song]{transition:none}
 .jb .jb-deck .jb-tick { position: absolute; top: 8px; left: 8px; width: 28px; height: 28px; }
 .jb .jb-deck button:not([data-center=true]) .jb-tick:not([data-on]) { display: none; }
 .jb .jb-stage[data-view="Large covers"] .jb-tick { position: absolute; top: 6px; left: 6px; }
+
+/* An unavailable button keeps its words readable and has a dashed edge. An outline, so that nothing moves when it can be used again.
+   With html it also wins over the Mono fade in theme.css, whichever file loads last. */
+html .jb button:is(:disabled,[aria-disabled=true]) { opacity: 1; border-color: transparent; outline: 1px dashed var(--yy-line); outline-offset: -1px; background: var(--yy-glass); color: var(--yy-text-dim); cursor: default; filter: none; box-shadow: none; transform: none; }
+html .jb button[aria-disabled=true]:focus-visible { outline: 2px solid var(--yy-accent); outline-offset: -3px; }
 
 .jb[data-over] .jb-panel { outline: 2px dashed var(--yy-accent); outline-offset: -4px; }
 .jb-opening { min-height: 12rem; color: var(--yy-text-dim); }
@@ -300,3 +329,11 @@ button.jb-launch[data-song]{width:100%;max-width:26rem;min-height:56px;justify-c
 .jb-launch-copy>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .jb-launch-copy small{font-size:.8rem;font-weight:400;color:var(--yy-text-dim)}
 .yy-sheet p.jb-sheet-note{margin:0 0 8px;font-size:.88rem}
+
+/* High contrast takes the fills away, so what is chosen gets the system's own colors. The repeated class wins over the Mono rules. */
+@media (forced-colors: active) {
+  .jb .jb-art { forced-color-adjust: none; }
+  .jb.jb.jb.jb button:is([aria-pressed=true],[aria-current]):not(.jb-deck *,.waveform-clip-toggle),.jb.jb.jb.jb .jb-sort[data-active=true] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .jb.jb.jb.jb button:is([aria-pressed=true],[aria-current]):not(.jb-deck *,.waveform-clip-toggle) * { color: inherit; }
+  .jb.jb.jb.jb button:is([aria-pressed=true],[aria-current]):not(.jb-deck *,.waveform-clip-toggle):focus-visible { outline: 2px solid HighlightText; outline-offset: -4px; }
+}

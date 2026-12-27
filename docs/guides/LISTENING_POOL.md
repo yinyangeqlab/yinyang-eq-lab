@@ -1,15 +1,29 @@
 # Listening pool
 
-The Listening pool contains 200 recording versions grouped into 193 songs: the original 94 recordings plus 106 openly licensed source recordings. Alternate mastering versions of Dreams are the same performance; Josh Woodward vocal/instrumental pairs change arrangement and are labeled accordingly. Each card links the recording source and its license, credits its creator, and identifies the version. NC and SA conditions remain applicable. No new processed mastering variants were generated.
+The music library has 208 recordings. Most are under open licenses, and 18 are used with the artist's permission, all rights reserved. The [Credits page](https://yinyangeq.com/curve-credits?view=music) names every artist, source and license. Different versions of a song are labeled: another mastering, or a vocal and an instrumental version.
 
-Random playback shuffles songs once per cycle and chooses one version uniformly within each song. Votes, preference ranks and review marks never affect this scheduling. Bring your music plays the chosen file; music voting requires an explicit match to the same recording version. Account choices replace or undo one current rating per version. Top 10 scores use (upvotes + 1)/(all ratings + 2), then upvotes. Review marks require at least 50 distinct accounts and a 95% Wilson upper approval bound below 40%; they never remove or reduce playback.
+## Which song plays
 
-Loudness matching targets -16 LUFS integrated with fixed gain. A song family's common target can be lower to preserve 1 dB true-peak headroom. Pool normalization uses native-source R128 measurements; browser estimates are descriptive. Long pool recordings stream with measured loudness, hashes and precomputed waveforms, avoiding full-file PCM decoding in the browser. The library bypasses protective compression when EQ is off. Dynamics classifications are provisional peak-contrast screens, not sound-quality certifications or claims of verified zero limiting.
+Random playback goes through every song once before one repeats, and picks one of its versions at random. Other listeners' votes and ranks never affect this. Songs you downvoted yourself are left out for you, unless nothing else would remain. Listeners can also choose songs, or play a file from their device.
 
-## Media delivery
+Each account has one current vote per recording. The Top 10 is ordered by the lower end of the 95% Wilson interval for the share of upvotes, then by upvotes. A recording is marked for review when at least 50 accounts have voted and the upper end of the 95% Wilson interval is below 40%. A mark never removes a recording.
 
-Private source media is excluded from Git. The deployment manifest lists byte sizes, hashes and 8 MiB pieces for new media, reusing the existing protected soundtrack assets. The protected /api/listening-audio/[id] route supports HEAD, ETag and single byte ranges, including suffix and cross-piece requests, and streams unchanged bytes with bounded memory. Pieces are private assets covered by the existing access and participation gate; no new public asset bypass is allowed. Existing Shantae asset URLs remain protected; new playback uses the same range-aware route for all 200 versions. No codec conversion or dynamic processing is used for packaging.
+## Loudness
 
-The source inventory and license evidence are recorded in data/listening-pool-license-evidence.json; audio hashes and piece layout are in data/listening-pool-audio-manifest.json. scripts/package-listening-pool.py creates deployment assets from the verified acquisition/measurement archive. Keep that original archive alongside the private deployment workspace; media is intentionally not distributed through this source repository.
+At full volume a song plays as loud as its measured peaks allow through the EQ. **Match recording loudness** instead brings songs to −14 LUFS, or as close as their peaks allow. Versions of the same song always share one level. No compression or codec conversion is added to the files.
 
-Run node scripts/checks/application/check_music_preferences.cjs, node scripts/checks/audio/check_listening_audio.cjs and node scripts/checks/audio/check_listening_audio_worker.mjs, then the production build. Deployment uses the current live Cloudflare/Pulumi baseline to preserve privacy controls. Do not publish unrelated workspace drafts or private acquisition evidence pages/database backups.
+## Files
+
+Recordings are not in Git. The app serves them through `/api/listening-audio/[id]`, which supports `HEAD`, `ETag` and byte ranges and sends the original bytes. Large files are stored in 8 MiB pieces.
+
+- [`site/data/listening-pool-audio-manifest.json`](../../site/data/listening-pool-audio-manifest.json): sizes, hashes and pieces.
+- [`site/data/listening-pool-license-evidence.json`](../../site/data/listening-pool-license-evidence.json): where each license was found.
+- `scripts/package-listening-pool.py`: makes the deployment files from the private originals.
+
+## Checks
+
+```sh
+node scripts/checks/application/check_music_preferences.cjs
+node scripts/checks/audio/check_listening_audio.cjs
+node scripts/checks/audio/check_listening_audio_worker.mjs
+```

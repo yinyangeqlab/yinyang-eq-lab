@@ -74,14 +74,14 @@ export const musicCandidates: MusicCandidate[] = [
     filename: track.filename || track.fileUrl?.split("/").pop(),
     fileUrl: playbackUrl(track.fileUrl),
     previewNote: track.playerId
-      ? "Official album audio; measured loudness and peaks. Peak-contrast classification pending."
+      ? "Official album audio."
       : track.previewNote
   })),
   ...(localTracks as MusicCandidate[]).map(track => ({
     ...track,
     fileUrl: playbackUrl(track.fileUrl),
     localOnly: false,
-    previewNote: "Original source audio, unchanged. Dynamics classification is provisional."
+    previewNote: "Original audio, unchanged."
   })),
 ];
 export const listeningPool = musicCandidates.filter((track): track is MusicCandidate & { fileUrl: string; filename: string; integrated_lufs: number } => Boolean(track.fileUrl) && Number.isFinite(track.integrated_lufs))

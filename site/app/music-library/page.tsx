@@ -1,12 +1,16 @@
 "use client";
 import Jukebox, { type JukeboxSound } from "@/components/jukebox";
 import { JukeboxIcon } from "@/components/jukebox-button";
+import LoadPart from "@/components/load-part";
 import { useSongVotes } from "@/components/use-song-votes";
 
 import {isAnalysisNote,isAiMusic,aiMusicNote} from "@/lib/music-display";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { musicCandidates as tracks, type MusicCandidate as Track } from "@/lib/music-catalog";
-import { rankMusic, musicReview, rememberedMusicChoices } from "@/lib/music-preferences";
+import { musicCommunityRank, musicReview, unsentSongVotes } from "@/lib/music-preferences";
+import { sharingDeclined } from "@/lib/sharing-choice";
+import { TUNING_PLAYBACK_EVENT } from "@/lib/tuning-playback-owner";
+import { useOwnMusic } from "@/lib/use-own-music";
 import { curatedSongPeaks } from "@/lib/curated-song-peaks";
 import { eqLoudness } from "@/lib/eq-loudness";
 import { ceilingGuard, librarySongGainDb } from "@/lib/play-level";
@@ -23,7 +27,7 @@ import { clearOldPersonalCovers } from "@/lib/browser-data";
 import { licenseName, RecordingCoverDetails, RecordingCredit } from "@/components/recording-credits";
 import "./style.css";
 
-const SongSuggestions = lazy(() => import("@/components/song-suggestions"));
+const loadSuggestions = () => import("@/components/song-suggestions");
 
 const families = new Map<string, Track[]>();
 tracks.forEach(track => {
@@ -33,10 +37,13 @@ tracks.forEach(track => {
   families.set(key, versions);
 });
 
-function QueryLibraryView({onChange}:{onChange:(value:"jukebox"|"suggestions")=>void}) {
+function QueryLibraryView({onChange}:{onChange:(value:"jukebox"|"suggestions",arrived:boolean)=>void}) {
   const params = useSearchParams();
-  const view = params.get("view");
-  useEffect(()=>onChange(view === "suggestions" ? "suggestions" : "jukebox"),[view,onChange]);
+  const view = params.get("view"), arrived = useRef(false);
+  useEffect(()=>{
+    onChange(view === "suggestions" ? "suggestions" : "jukebox",!arrived.current);
+    arrived.current=true;
+  },[view,onChange]);
   return null;
 }
 
@@ -46,38 +53,49 @@ export default function MusicLibraryPage() {
   const byTrack = voting.byTrack ?? {}, votesLoaded = ready && !votesFailed;
   const [libraryView,setLibraryView] = useState<"jukebox"|"suggestions">("jukebox");
   const [suggestionsOpened,setSuggestionsOpened] = useState(false);
-  const changeView=useCallback((value:"jukebox"|"suggestions")=>{
+  /** The Jukebox stays while Song Suggestions are shown, with the listener's own songs, volume and place, but only once it has been used. */
+  const [jukeboxKept,setJukeboxKept] = useState(false);
+  const changeView=useCallback((value:"jukebox"|"suggestions",arrived=false)=>{
     setLibraryView(value);
-    if (value === "suggestions") setSuggestionsOpened(true);
+    if (value !== "suggestions") return;
+    setSuggestionsOpened(true);
+    setJukeboxKept(!arrived);
+    // A hidden player neither goes on nor starts later.
+    window.dispatchEvent(new Event(TUNING_PLAYBACK_EVENT));
   },[]);
+  const { own, add } = useOwnMusic(), [ownNotice,setOwnNotice] = useState("");
+  const addOwn = useCallback(async (...songs:Parameters<typeof add>) => {
+    const added = await add(...songs);
+    setOwnNotice(added.notice ?? "");
+    return added;
+  },[add]);
   const [eqOpen, setEqOpen] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [filter, setFilter] = useState<"all" | "unrated" | "keep" | "pass" | "review">("all");
-  const [reveal,setReveal] = useState<{url:string;turn:number}>();
+  const [reveal,setReveal] = useState<{url:string;turn:number;version?:boolean}>();
   const [eq, setEq] = useState<LibraryEq | null>(null);
   const root = useRef<HTMLElement>(null);
   const [matchLoudness, setMatchLoudness] = useState(true);
-  const ranked = rankMusic(tracks.filter(t => (byTrack[t.url]?.keep ?? 0) + (byTrack[t.url]?.pass ?? 0) > 0), byTrack);
-  const groupRank = (track: Track) => { const index = ranked.findIndex(t => t.url === track.url); return index < 0 ? null : index + 1; };
   const newCount = tracks.filter(track => !decisions[track.url]).length;
   useEffect(clearOldPersonalCovers, []);
-  // Ratings kept in this browser before the listener shared, offered once while their account has none.
-  const legacy = votesLoaded && signedIn && !submitted && !adminTestOnly && !Object.keys(decisions).length
-    ? Object.fromEntries(Object.entries(rememberedMusicChoices()).filter(([url]) => tracks.some(track => track.url === url))) : {};
+  // Ratings in this browser that the account does not have. They are offered until it has them, and never sent without the press.
+  const unsent = votesLoaded && signedIn && !adding && !adminTestOnly && !sharingDeclined()
+    ? Object.fromEntries(Object.entries(unsentSongVotes(voting.account)).filter(([url]) => tracks.some(track => track.url === url))) : {};
+  const unsentCount = Object.keys(unsent).length;
   async function submitMany(source: Record<string, "keep" | "pass">) { await voting.ask(shared => { if (shared) void runSubmitMany(source); }); }
   async function runSubmitMany(source: Record<string, "keep" | "pass">) {
-    setSubmitted(true); voting.setMessage("");
+    setAdding(true); voting.setMessage("");
     let count = 0;
     try {
       for (const [url, choice] of Object.entries(source)) { await voting.save(url, choice, true); count++; }
       voting.setMessage(`Added ${count} of your ratings to the community ranking.`);
     } catch (error) {
-      voting.setMessage(`${count} ratings added. ${error instanceof Error ? error.message : "The rest could not be saved."}`);
-    }
+      voting.setMessage(`${count} ${count === 1 ? "rating" : "ratings"} added. ${error instanceof Error ? error.message : "The rest could not be saved."}`);
+    } finally { setAdding(false); }
   }
-  const showTrack=useCallback((track: Track) => {
+  const showTrack=useCallback((track: Track, version = false) => {
     setLibraryView("jukebox");setFilter("all");
-    setReveal(old=>({url:track.url,turn:(old?.turn??0)+1}));
+    setReveal(old=>({url:track.url,turn:(old?.turn??0)+1,version}));
   }, []);
   useEffect(() => {
     function openLinkedTrack(){
@@ -90,7 +108,10 @@ export default function MusicLibraryPage() {
     return ()=>window.removeEventListener("hashchange",openLinkedTrack);
   }, [showTrack]);
   useEffect(() => {
-    if(reveal)root.current?.querySelector(".jb-song")?.scrollIntoView({block:"center"});
+    if(!reveal)return;
+    root.current?.querySelector(".jb-song")?.scrollIntoView({block:"center"});
+    // The pressed button left with the old song. The same version is in the new song's details.
+    if(reveal.version)root.current?.querySelector<HTMLElement>('.library-alternates [aria-pressed="true"]')?.focus({preventScroll:true});
   }, [reveal]);
   const filterSong=useCallback(
     (track:Track)=>filter==="review"
@@ -119,8 +140,8 @@ export default function MusicLibraryPage() {
       <button type="button" aria-pressed={libraryView==="jukebox"} onClick={()=>changeView("jukebox")}><JukeboxIcon/>Jukebox</button>
       <button type="button" aria-pressed={libraryView === "suggestions"} onClick={()=>changeView("suggestions")}><MessageSquarePlus size={16} aria-hidden="true"/>Song Suggestions</button>
     </nav>
-    {libraryView==="jukebox" && <>
-    <Jukebox key={reveal?.turn} selectedUrl={reveal?.url} songVotes={voting}
+    {(libraryView==="jukebox" || jukeboxKept) && <div className="library-jukebox" hidden={libraryView!=="jukebox"}>
+    <Jukebox selectedTurn={reveal?.turn} selectedUrl={reveal?.url} songVotes={voting} files={own} addFiles={addOwn}
       playerPanel={<section id="listening-eq" className="library-listening-eq" aria-label="Listening EQ" hidden={!eqOpen}>
         <LibraryEqPanel onChange={setEq}/>
         <div className="library-loudness">
@@ -138,7 +159,7 @@ export default function MusicLibraryPage() {
         </div>
       </section>}
       playerTools={<button type="button" className="library-eq-button" aria-expanded={eqOpen} aria-controls="listening-eq" onClick={()=>setEqOpen(open=>!open)}><SlidersHorizontal/>Listening EQ <span>{eq?.filters.length ? "On" : eq?.channelMatch ? "Channel match on" : "Off"}</span></button>}
-      filterTools={<select
+      filterTools={<><select
         className="jb-filter"
         aria-label="Filter recordings"
         value={filter}
@@ -149,24 +170,24 @@ export default function MusicLibraryPage() {
         <option value="keep">Upvoted only</option>
         <option value="pass">Downvoted only</option>
         <option value="review">Flagged for review</option>
-      </select>}
+      </select>{ownNotice && <p className="library-own-notice" role="status">{ownNotice}</p>}</>}
         filterSong={filter==="all"?undefined:filterSong}
         output={output}
         onSound={setSound}
       recordingDetails={track=>{
-        const group=families.get(track.songFamily || track.url)??[track];
+        const group=families.get(track.songFamily || track.url)??[track], place=musicCommunityRank(tracks,byTrack,track.url)?.position;
         return <section className="library-current" key={`details:${track.url}`}>
                 <p className="library-music-rank">
-                  {groupRank(track) ? `Rank #${groupRank(track)} · ` : ""}
+                  {place ? `Rank #${place} · ` : ""}
                   {musicReview(byTrack[track.url]).total
                     ? `${byTrack[track.url]?.keep ?? 0} upvotes · ${byTrack[track.url]?.pass ?? 0} downvotes`
-                    : "No ratings yet"} · <a href="/shootout?tab=rankings&view=music">Music leaderboard</a>
+                    : "No ratings yet"} · <a className="library-rank-link" href="/shootout?tab=rankings&view=music">Music leaderboard</a>
                 </p>
                   {musicReview(byTrack[track.url]).flagged
                     && <p className="library-review-flag">Marked for review · still in random playback</p>}
           {group.length>1
             &&<div className="library-alternates">
-              Versions {group.map(version=><button type="button" key={version.url} aria-pressed={version.url===track.url} onClick={()=>showTrack(version)}>{version.versionLabel||version.title}</button>)}
+              Versions {group.map(version=><button type="button" key={version.url} aria-pressed={version.url===track.url} onClick={()=>showTrack(version,true)}>{version.versionLabel||version.title}</button>)}
             </div>}
                 <div className="library-recording-footer">
                   <details className="library-recording-details">
@@ -201,17 +222,16 @@ export default function MusicLibraryPage() {
                 </div>
         </section>;
       }}/>
-    {Object.keys(legacy).length > 0
+    {unsentCount > 0
       && <p role="status">
-        This browser has {Object.keys(legacy).length} ratings that are not in the community ranking. <button type="button" disabled={saving !== null} onClick={() => void submitMany(legacy)}>Add them</button>
+        This browser has {unsentCount} {unsentCount === 1 ? "rating that is" : "ratings that are"} not in the community ranking. <button type="button" disabled={saving !== null} onClick={() => void submitMany(unsent)}>{unsentCount === 1 ? "Add it" : "Add them"}</button>
       </p>}
 
-  </>}
+  </div>}
   <div hidden={libraryView !== "suggestions"}>
     {suggestionsOpened
-      && <Suspense fallback={<p role="status">Loading suggestions…</p>}>
-        <SongSuggestions testOnly={adminTestOnly} ready={ready && votesLoaded} />
-      </Suspense>}
+      && <LoadPart name="Song Suggestions" load={loadSuggestions} loading={<p role="status">Loading suggestions…</p>}
+        props={{ testOnly: adminTestOnly, ready: ready && votesLoaded, accountFailed: ready && votesFailed }}/>}
   </div>
   {voting.dialog}
   </main>;

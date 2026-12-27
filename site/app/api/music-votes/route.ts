@@ -1,7 +1,7 @@
-import { isTestSubject, requireParticipantSubject } from "@/lib/admin-contributions";
+import { isTestSubject, LAYOUT_TEST_SUBJECT, requireParticipantSubject } from "@/lib/admin-contributions";
 import { submissionContext } from "@/lib/submission-ownership";
 import { submissionOwners } from "@/db/schema";
-import { and, eq } from "drizzle-orm";
+import { and, count, eq, notInArray } from "drizzle-orm";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { getDb } from "@/db";
 import { musicVotes } from "@/db/schema";
@@ -13,21 +13,23 @@ const privateHeaders = { "Cache-Control": "private, no-store" };
 const knownTracks = new Set(musicCandidates.map(track => track.url));
 
 async function snapshot(userId?: string) {
-  const db = getDb();
-  const rows = await db.select({ userId: musicVotes.userId, trackUrl: musicVotes.trackUrl, choice: musicVotes.choice }).from(musicVotes);
+  const db = getDb(), testOnly = Boolean(userId && isTestSubject(userId));
+  const [counted, own] = await Promise.all([
+    db.select({ trackUrl: musicVotes.trackUrl, choice: musicVotes.choice, votes: count() }).from(musicVotes)
+      .where(notInArray(musicVotes.userId, ["owner", LAYOUT_TEST_SUBJECT])).groupBy(musicVotes.trackUrl, musicVotes.choice),
+    userId && !testOnly
+      ? db.select({ trackUrl: musicVotes.trackUrl, choice: musicVotes.choice }).from(musicVotes).where(eq(musicVotes.userId, userId))
+      : [],
+  ]);
   const totals = { keep: 0, pass: 0 };
   const byTrack: MusicCounts = {};
   const mine: Record<string, "keep" | "pass"> = {};
-  for (const row of new Map(rows.map(row => [JSON.stringify([row.userId, row.trackUrl]), row])).values()) {
-    if (isTestSubject(row.userId) || !knownTracks.has(row.trackUrl)) continue;
-    if (row.choice === "keep" || row.choice === "pass") {
-      totals[row.choice]++;
-      const counts = byTrack[row.trackUrl] ??= { keep: 0, pass: 0 };
-      counts[row.choice]++;
-      if (userId && row.userId === userId) mine[row.trackUrl] = row.choice;
-    }
+  for (const { trackUrl, choice, votes } of counted) if (knownTracks.has(trackUrl) && (choice === "keep" || choice === "pass")) {
+    totals[choice] += votes;
+    (byTrack[trackUrl] ??= { keep: 0, pass: 0 })[choice] = votes;
   }
-  return { totals, byTrack, mine, signedIn: Boolean(userId), testOnly: Boolean(userId && isTestSubject(userId)) };
+  for (const { trackUrl, choice } of own) if (knownTracks.has(trackUrl) && (choice === "keep" || choice === "pass")) mine[trackUrl] = choice;
+  return { totals, byTrack, mine, signedIn: Boolean(userId), testOnly };
 }
 
 export async function GET() {

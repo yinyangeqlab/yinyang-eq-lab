@@ -25,11 +25,21 @@ export function rankMusic<T extends Candidate>(tracks: readonly T[], counts: Mus
     (a.score < 0 ? 0 : a.track.url.localeCompare(b.track.url))).map(row => row.track);
 }
 
+/** The places of rated songs in ranked order. Songs with equal scores and upvotes share one: only their address puts one first. */
+export function musicPlaces<T extends Candidate>(ranked: readonly T[], counts: MusicCounts): number[] {
+  const places: number[] = [];
+  for (const [index, { url }] of ranked.entries()) {
+    const votes = counts[url], before = counts[ranked[index - 1]?.url];
+    places.push(before && before.keep === votes.keep && musicRankScore(before) === musicRankScore(votes) ? places[index - 1] : index + 1);
+  }
+  return places;
+}
+
 // Unrated recordings have no community position, matching the Listening Pool page.
 export function musicCommunityRank<T extends Candidate>(tracks: readonly T[], counts: MusicCounts, url: string) {
   const ranked = rankMusic(tracks.filter(track => (counts[track.url]?.keep ?? 0) + (counts[track.url]?.pass ?? 0) > 0), counts);
   const index = ranked.findIndex(track => track.url === url);
-  return index < 0 ? null : { position: index + 1, total: ranked.length, ...counts[url] };
+  return index < 0 ? null : { position: musicPlaces(ranked, counts)[index], total: ranked.length, ...counts[url] };
 }
 
 /** The recordings one listener downvoted. */
@@ -47,24 +57,69 @@ export function withoutOwnDownvotes<T extends Candidate>(tracks: readonly T[], c
   return kept.length ? kept : [...tracks];
 }
 
-/** The listener's votes as the Library page last cached them in this browser, for use before the server answers. Read only. */
-export function rememberedMusicChoices(): Record<string, MusicChoice> {
+type Votes = Record<string, MusicChoice>;
+const OWN_VOTES = "target-lab-music-shortlist-v1";
+/** For each song what this browser last saw in the account, or "here" when the listener decided on it in this browser. The
+ *  notes tell a vote the account never had from one that was taken back on another device or in My Data, and a vote removed
+ *  here from one this browser does not know yet. Never synced: every browser sees the account for itself. */
+const ACCOUNT_VOTES = "target-lab-music-account-votes-v1";
+type Notes = Record<string, MusicChoice | "here">;
+function stored<T extends string>(key: string, ...allowed: T[]): Record<string, T> | null {
   try {
-    const saved = JSON.parse(localStorage.getItem("target-lab-music-shortlist-v1") || "{}") as Record<string, unknown>;
-    return Object.fromEntries(Object.entries(saved).filter(([, value]) => value === "keep" || value === "pass")) as Record<string, MusicChoice>;
-  } catch { return {}; }
+    const saved = localStorage.getItem(key);
+    return saved === null ? null : Object.fromEntries(Object.entries(JSON.parse(saved)).filter(([, value]) => allowed.includes(value as T))) as Record<string, T>;
+  } catch { return null; }
 }
+const storedVotes = (): Votes | null => stored(OWN_VOTES, "keep", "pass");
+const storedNotes = (): Notes => stored(ACCOUNT_VOTES, "keep", "pass", "here") ?? {};
+function store(key: string, votes: Notes): boolean {
+  // In one fixed order, so that the same votes are not a change to the saved data that browsers sync.
+  try { localStorage.setItem(key, JSON.stringify(votes, Object.keys(votes).sort())); return true; } catch { return false; }
+}
+
+/** The listener's votes as they are kept in this browser, for use before the server answers. Read only. */
+export function rememberedMusicChoices(): Votes { return storedVotes() ?? {}; }
 
 /** Sent when a vote is saved in this browser only, so the other players and pickers on the page show it. */
 export const SONG_VOTES_CHANGED = "yinyang-song-votes-changed";
 /** The listener's own votes. A shared account's votes come from the server; everyone else's are kept in this browser. */
-export function ownSongVotes(account: Record<string, MusicChoice> | undefined, shared: boolean): Record<string, MusicChoice> {
-  if (shared) return account ?? {};
-  try { if (localStorage.getItem("target-lab-music-shortlist-v1") === null) return { ...account }; } catch { return { ...account }; }
-  return rememberedMusicChoices();
+export function ownSongVotes(account: Votes | undefined, shared: boolean): Votes {
+  return shared ? account ?? {} : storedVotes() ?? { ...account };
 }
-export function rememberSongVotes(votes: Record<string, MusicChoice>): boolean {
-  try { localStorage.setItem("target-lab-music-shortlist-v1", JSON.stringify(votes)); return true; } catch { return false; }
+/** Keeps one vote, or its removal, in this browser only. Returns the listener's votes, or null when they could not be saved. */
+export function keepSongVote(account: Votes | undefined, url: string, choice: MusicChoice | null): Votes | null {
+  const notes: Notes = storedVotes() ? storedNotes() : { ...account }, own = ownSongVotes(account, false);
+  if (choice) own[url] = choice; else delete own[url];
+  if (!store(OWN_VOTES, own)) return null;
+  notes[url] = "here";
+  store(ACCOUNT_VOTES, notes);
+  return own;
+}
+/** Votes in this browser that the account does not have: made before the listener shared or while sharing was off, or not
+ *  accepted by the server. Nothing sends them unless the listener asks for it. */
+export function unsentSongVotes(account: Votes = {}): Votes {
+  const notes = storedNotes();
+  // Without a note nobody can tell which of two different votes is newer, so an old one is not offered over the account's.
+  return Object.fromEntries(Object.entries(rememberedMusicChoices()).filter(([url, choice]) =>
+    choice !== account[url] && (notes[url] ? choice !== notes[url] : !account[url])));
+}
+/** Brings this browser's list up to date after the account's votes were loaded, or after the vote for `sent` was accepted.
+ *  Votes the account does not have yet stay, and votes that were taken back elsewhere go. Only an accepted vote adds the
+ *  account's other votes: it proves that sharing is on, which a browser can learn later than the votes. A vote that was
+ *  removed here is never added again. */
+export function rememberAccountVotes(account: Votes | undefined, sent?: string) {
+  const own = storedVotes();
+  if (!account || !own && !sent) return;
+  const seen = own ? storedNotes() : {}, unsent = unsentSongVotes(account), next: Votes = {}, notes: Notes = {};
+  for (const url of new Set([...Object.keys(own ?? {}), ...Object.keys(account)])) {
+    const mine = own?.[url], shared = account[url];
+    if (url !== sent && unsent[url]) { next[url] = unsent[url]; notes[url] = "here"; }
+    else if (url !== sent && !mine && seen[url]) notes[url] = "here";
+    else if (shared && (sent || mine === shared || mine && seen[url])) next[url] = notes[url] = shared;
+    else if (shared && mine) next[url] = mine;
+  }
+  store(OWN_VOTES, next);
+  store(ACCOUNT_VOTES, notes);
 }
 
 // Each cycle visits every song family once, choosing a version uniformly.
@@ -96,7 +151,4 @@ export function musicReview(counts = { keep: 0, pass: 0 }) {
 // Fixed gain only. A common lower target preserves peaks for version comparisons.
 export function playbackTarget(tracks: readonly { integrated_lufs?: number; true_peak_dbtp?: number }[], target = -16) {
   return Math.min(target, ...tracks.flatMap(t => Number.isFinite(t.integrated_lufs) && Number.isFinite(t.true_peak_dbtp) ? [t.integrated_lufs! - 1 - t.true_peak_dbtp!] : []));
-}
-export function playbackGain(lufs: number | undefined, target = -16) {
-  return Number.isFinite(lufs) ? 10 ** ((target - lufs!) / 20) : 1;
 }

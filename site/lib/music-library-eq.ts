@@ -5,7 +5,7 @@ import type { PeqFilter } from "@/lib/autoeq";
 import { peakBoost } from "@/lib/preference-finalize";
 import type { ChannelMatch } from "./channel-balance";
 import { safeChannelMatch } from "./channel-match-export";
-import { isPresetQ, MAX_PRESET_Q, MIN_PRESET_Q } from "./peq-preset";
+import { isPresetQ, MAX_PRESET_Q, MIN_PRESET_Q, readEqLines } from "./peq-preset";
 
 export type LibraryEq = {
   companionOrigin?:true;
@@ -93,48 +93,36 @@ export function safeLibraryEq(value: LibraryEq): LibraryEq {
 
 export function parseLibraryEq(text: string, name: string): LibraryEq {
   if (text.length > 100_000) throw new Error("The EQ file is too large.");
-  if (/^\s*CH:\s*[01]\s*$/im.test(text)) throw new Error(
+  const rows = readEqLines(text), sections = rows.filter(row => row.kind === "channel");
+  if (sections.some(row => row.layout === "CH")) throw new Error(
     `This is a channel-match preset. Attach it to a headphone model in ${PERSONAL_AREA_TITLE} instead of importing it as a shared EQ.`
   );
-  if (/^\s*Channel:\s*(?:L|R|1|2)\s*(?:#.*)?$/im.test(text)) throw new Error(
+  if (sections.some(row => row.sides.length === 1)) throw new Error(
     "This EQ has separate Left/Right settings. Use A/B EQs to test the complete stereo preset; Saved EQs currently use the same filters on both channels."
   );
   const filters: PeqFilter[] = [];
   let preamp = 0;
   let engine: LibraryEq["engine"], engineVersion: string | undefined, sampleRate: number | undefined;
-  const number = "([-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+))";
-  const preampLine = new RegExp(`^Preamp:\\s*${number}\\s*dB$`, "i");
-  const filterLine = new RegExp(
-    `^Filter(?:\\s+\\d+)?:\\s*ON\\s+(PK|PEQ|LS|LSC|HS|HSC)\\s+Fc\\s+${number}\\s*Hz\\s+Gain\\s+${number}\\s*dB(?:\\s+Q\\s+${number})?$`,
-    "i"
-  );
-  for (const [index, raw] of text.replace(/^\uFEFF/, "").split(/\r?\n/).entries()) {
+  for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
     const provenance = /^# Engine: (peqdb|legacy|joint) (.+)$/.exec(line);
     if (provenance) { engine = provenance[1] as LibraryEq["engine"]; engineVersion = provenance[2].slice(0, 160); }
     const rate = /^# Fitted for (\d+(?:\.\d+)?) kHz$/.exec(line);
     if (rate) sampleRate = Math.round(Number(rate[1]) * 1000);
-    const setting = line.split("#")[0].trim();
-    if (!setting || /^Filter(?:\s+\d+)?:\s*OFF\b/i.test(setting) || /^Channel:\s*(ALL|L\s+R|1\s+2)$/i.test(setting)) continue;
-    const pre = preampLine.exec(setting);
-    if (pre) { preamp += Number(pre[1]); continue; }
-    const filter = filterLine.exec(setting);
-    if (filter) {
-      const kind = filter[1].toUpperCase();
-      if ((kind === "PK" || kind === "PEQ") && filter[4] === undefined) throw new Error(`Line ${index + 1}: Peak filters need a Q value.`);
-      filters.push({
-        type: (kind === "PEQ" ? "PK" : kind === "LS" ? "LSC" : kind === "HS" ? "HSC" : kind) as PeqFilter["type"],
-        hz: Number(filter[2]),
-        gain: Number(filter[3]),
-        q: filter[4] === undefined ? Math.SQRT1_2 : Number(filter[4])
-      });
-      continue;
+  }
+  for (const row of rows) {
+    if (row.kind === "preamp") preamp += row.db;
+    if (row.kind === "filter") {
+      if (row.type === "PK" && row.q === undefined) throw new Error(`Line ${row.line}: Peak filters need a Q value.`);
+      const { type, hz, gain, q = Math.SQRT1_2 } = row;
+      filters.push({ type, hz, gain, q });
     }
-    if (/^[-+\d.]+[\s,;\t]+[-+\d.]+/.test(setting)) throw new Error(
+    if (row.kind !== "other") continue;
+    if (/^[-+\d.]+[\s,;\t]+[-+\d.]+/.test(row.text)) throw new Error(
       "This looks like a target or measurement curve. Upload EQ settings with Preamp and Filter lines instead."
     );
     throw new Error(
-      `Line ${index + 1}: Unsupported EQ setting. Choose a parametric TXT export with PK, LS/LSC or HS/HSC filters. GraphicEQ, convolution, includes and native .peace files are not supported.`
+      `Line ${row.line}: Unsupported EQ setting. Choose a parametric TXT export with PK, LS/LSC or HS/HSC filters. GraphicEQ, convolution, includes and native .peace files are not supported.`
     );
   }
   if (!filters.length) throw new Error("No supported EQ filters were found in this TXT file.");
@@ -179,10 +167,10 @@ export function loadLibraryEqs(ready: (rows: LibraryEq[]) => void) {
   return () => { if (timer !== undefined) clearTimeout(timer); };
 }
 
-export function saveLibraryEq(eq: LibraryEq, { refuseIfFull = false } = {}) {
+export function saveLibraryEq(eq: LibraryEq, { refuseIfFull = true } = {}) {
   const safe = safeLibraryEq(eq), rows = readLibraryEqs(), existing = rows.find(item => item.id === safe.id);
   if (refuseIfFull && !existing && rows.length >= 30) {
-    throw new Error("You have 30 saved EQs. Remove one in My Collection before importing another.");
+    throw new Error("You have 30 saved EQs. Remove one in My Collection before saving another.");
   }
   const now = Date.now();
   const next = [

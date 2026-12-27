@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Cover } from "@/components/music-cover";
 import { licenseName, RecordingCoverDetails, RecordingCredit } from "@/components/recording-credits";
 import { musicCandidates } from "@/lib/music-catalog";
+import { searchRows } from "@/lib/search";
 import { aiMusicNote, isAiMusic, musicDisplayTitle } from "@/lib/music-display";
 
 const rows = musicCandidates.map(track => ({ track, title: musicDisplayTitle(track.title, track.url) + (track.versionLabel ? ` · ${track.versionLabel}` : ""), license: track.permissionOnly ? "Used with permission" : licenseName(track.license) }))
@@ -11,10 +12,7 @@ const rows = musicCandidates.map(track => ({ track, title: musicDisplayTitle(tra
 /** Every library recording with its artist, source, license and cover image credit. */
 export default function MusicCredits() {
   const [query, setQuery] = useState("");
-  const shown = useMemo(() => {
-    const text = query.trim().toLowerCase();
-    return rows.filter(({ track, title, license }) => `${title} ${track.artist} ${track.album ?? ""} ${track.credits ?? ""} ${license}`.toLowerCase().includes(text));
-  }, [query]);
+  const shown = useMemo(() => query.trim() ? searchRows(rows, query, ({ track, title, license }) => [title, track.artist, track.album ?? "", track.credits ?? "", license]) : rows, [query]);
   return <section className="credits-inventory" aria-labelledby="credits-music-title">
     <div className="credits-section-head"><h2 id="credits-music-title">Music Credits</h2></div>
     <p className="credits-music-intro">The artists, sources and licenses behind the listening library, with the credit for each cover image.</p>

@@ -131,6 +131,26 @@ for (const damaged of [tag(2, v2, 0x40), tag(4, v4(frame(4, "APIC", urlPicture))
   assert.equal((await readAudioFileTags(new Blob([damaged]))).art, undefined);
 }
 
+// Titles that are easy to miss: empty frames, plain frame sizes in v2.4, a cover too large to read at once, and ID3v1.
+const plainFrame = (id, body) => bytes(id, integer(body.length), [0, 0], body);
+const names = (version, make = (id, body) => frame(version, id, body)) => bytes(make(version === 2 ? "TT2" : "TIT2", bytes([3], title)), make(version === 2 ? "TP1" : "TPE1", bytes([3], artist)));
+const largeCover = bytes([0], "image/jpeg", [0, 3, 0], jpg, Buffer.alloc(13 * 1024 * 1024));
+const v1 = bytes("TAG", title.padEnd(30, "\0"), artist.padEnd(30, "\0"), Buffer.alloc(65));
+const titleFixtures = [
+  ...[2, 3, 4].map(version => [`MP3 ID3v2.${version} empty frame first`, tag(version, bytes(frame(version, version === 2 ? "TCM" : "TCOM", []), names(version)))]),
+  ["MP3 ID3v2.4 plain frame sizes", tag(4, bytes(plainFrame("TXXX", bytes([3], "x".repeat(300))), names(4, plainFrame), Buffer.alloc(64)))],
+  ["MP3 ID3v2.4 plain size of a picture with zeros", tag(4, bytes(plainFrame("APIC", bytes(apic, Buffer.alloc(5000))), names(4, plainFrame)))],
+  ["MP3 ID3v2.3 13 MB cover first", tag(3, bytes(frame(3, "APIC", largeCover), names(3)))],
+  ["MP3 ID3v2.4 13 MB cover first", tag(4, bytes(frame(4, "APIC", largeCover), names(4)))],
+  ["MP3 ID3v1", bytes(Buffer.alloc(4000, 0xaa), v1)],
+  ["MP3 ID3v2 without a title before ID3v1", bytes(tag(3, frame(3, "TALB", bytes([0], "Album"))), Buffer.alloc(4000, 0xaa), v1)],
+];
+for (const [name, buffer] of titleFixtures) {
+  const found = await readAudioFileTags(new Blob([buffer]));
+  assert.deepEqual([found.title, found.artist], [title, artist], name);
+}
+assert.equal((await readAudioFileTags(new Blob([bytes(tag(3, names(3)), Buffer.from(v1).fill("Old", 3, 63))]))).title, title, "ID3v2 before ID3v1");
+
 const manifest = JSON.parse(readFileSync("site/data/music-artwork.json"));
 const catalog = ["music-candidates", "listening-pool-local"].flatMap(name => JSON.parse(readFileSync(`site/data/${name}.json`)));
 const artworkDir = "site/data/music-artwork";
@@ -171,7 +191,7 @@ assert.match(readFileSync("site/components/recording-credits.tsx", "utf8"), /not
 const drawingInfo = await sharp(readFileSync(join(artworkDir, drawing))).metadata();
 assert.ok(drawingInfo.format === "webp" && drawingInfo.width === 256 && drawingInfo.height === 256);
 assert.deepEqual(readdirSync(artworkDir).sort(), [...files, drawing].sort());
-console.log(`PASS ${fixtures.length} extraction cases across six formats, five excluded or damaged tags and ${hashes.size} unique verified thumbnails for ${urls.size} recordings.`);
+console.log(`PASS ${fixtures.length} extraction cases across six formats, ${titleFixtures.length} titles that are easy to miss, five excluded or damaged tags and ${hashes.size} unique verified thumbnails for ${urls.size} recordings.`);
 
 // Separate identification thumbnails never inherit an artwork license.
 const selection = JSON.parse(readFileSync("scripts/recording-thumbnails.json"));

@@ -1,18 +1,22 @@
 "use client";
-import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { Check, ChevronLeft, ChevronRight, Dices, Info, Minus, Pause, Play, Plus, Shuffle, SkipBack, SkipForward, SlidersHorizontal, Star, ThumbsDown, ThumbsUp, Volume2, X } from "lucide-react";
 import { JukeboxIcon, RandomSongButton } from "./jukebox-button";
 import { shelfIcons, viewIcons } from "./jukebox-icons";
 import { listeningPool, type MusicCandidate } from "@/lib/music-catalog";
-import { musicVoteOrder, musicVoteLabel, rankMusic } from "@/lib/music-preferences";
+import { musicPlaces, musicVoteOrder, musicVoteLabel, rankMusic } from "@/lib/music-preferences";
 import { byTitle } from "@/lib/search";
 import { aiMusicNote, isAiMusic, musicDisplayTitle } from "@/lib/music-display";
 import { TUNING_PLAYBACK_EVENT } from "@/lib/tuning-playback-owner";
 import { useOwnMusic } from "@/lib/use-own-music";
-import { curatedWaveform } from "@/lib/curated-waveforms";
+import { loadCuratedWaveform } from "@/lib/load-curated-waveform";
+import songStrokes from "@/data/song-strokes.json";
+import { waveformRecordingId } from "@/lib/waveform-peaks";
 import type { TrackAnalysis } from "@/lib/loudness";
 import { canAnalyzePreview, localPreviewWaveform } from "@/lib/local-preview-waveform";
 import { START_VOLUME, type SongPeaks } from "@/lib/song-peaks";
+import { closeWithDynamics } from "@/lib/close-dynamics";
+import { attachPauseFade } from "@/lib/pause-fade";
 import { EQ_COMPARISON_PLAY_EVENT } from "@/lib/blind-eq-audio";
 import { insideLoop, loopAt, type LoopRange } from "@/lib/playback-loop";
 import LoopToggle from "./loop-toggle";
@@ -37,15 +41,17 @@ const genres = [
 const views = ["Jukebox", "Large covers", "Small covers", "Text only"] as const;
 const clock=(s:number)=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
 const clean=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+/** For the search: "that's", "that’s" and "thats" are the same word, and so are "999,999" and "999999". */
+const searchable=(s:string)=>clean(s).replace(/['’‘ʼ`´,]/g,"");
 const gridSizes = ["Small", "Medium", "Large"] as const;
 const gridKey = "yy-jukebox-grid-size";
 const favKey="yy-jukebox-stars-v1";
 const sortKey="yy-jukebox-sort";
 const sorts=["Title","Artist","My votes","Unrated first","Community ranking"] as const;
 const audioFiles="audio/*,.mp3,.wav,.flac,.m4a,.aac,.acc,.ogg,.oga,.opus,.webm,.aif,.aiff,.alac,.wma,.caf,.mka,.mp4";
-// Some systems give a dropped file no type, so its name counts too.
+// Some systems give a dropped file no type, and MP4 and WebM files count as video, so the name counts too.
 const isAudioFile=(file:File)=>file.type.startsWith("audio/")
-  ||/\.(mp3|wav|flac|m4a|aac|acc|ogg|oga|opus|aif|aiff|alac|wma|caf|mka)$/i.test(file.name);
+  ||/\.(mp3|wav|flac|m4a|aac|acc|ogg|oga|opus|webm|aif|aiff|alac|wma|caf|mka|mp4)$/i.test(file.name);
 // "#" holds names that start with a number or a symbol. It comes last, as those names do in the list.
 const letters=[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ","#"];
 const letterOf=(text:string)=>{const first=clean(text.trim()).charAt(0).toUpperCase();return first>="A"&&first<="Z"?first:"#";};
@@ -69,6 +75,8 @@ type Song = {
 export type JukeboxSound={changed:boolean;peaks?:SongPeaks};
 export type JukeboxProps={
   selectedUrl?:string;
+  /** Raised each time the page asks for selectedUrl, also for the same song. */
+  selectedTurn?:number;
   selectedFile?:File;
   files?:readonly {title:string;artist:string;album?:string;genre?:string;file?:File;art?:Blob;own?:boolean}[];
   filesOnly?:boolean;
@@ -108,6 +116,9 @@ function stepChoice(event:KeyboardEvent<HTMLDivElement>){
   next.click();
   next.scrollIntoView({block:"nearest",inline:"nearest"});
 }
+const never=()=>()=>{};
+/** What a control of the player is called, so that the next song's player can find it again. Play has two names. */
+const controlName=(node:Element)=>node.matches(".jb-play")?"Play":node.getAttribute("aria-label")??node.textContent;
 // A soundtrack can be both orchestral and cinematic. Keep one recording
 // in All and in the playback queue, and index every matching genre tab.
 function genresFor(genre:string, track?: MusicCandidate) {
@@ -127,6 +138,7 @@ const library:Song[]=listeningPool.map((track,index)=>({
   index,
   id:track.url,
   groups:genresFor(track.genre??"",track),
+  album:track.album==="-"?undefined:track.album,
   title:musicDisplayTitle(track.title)+(track.versionLabel?" · "+track.versionLabel:"")
 }));
 const songTitle = (song: Song) => isAiMusic(song.url) ? "[AI] "+song.title : song.title;
@@ -146,6 +158,20 @@ function peakBins(data: Wave, count: number) {
   });
 }
 
+// The waveforms of the library arrive after the Jukebox is shown. They stay here, so a cover that comes back is complete at once.
+const drawn=new Map<string,Awaited<ReturnType<typeof loadCuratedWaveform>>>();
+/** The waveform of a library song: undefined until it arrives, null if it does not. */
+function useCuratedWaveform(url:string|undefined){
+  const [failed,setFailed]=useState<string>(),[,arrived]=useState<string>();
+  useEffect(()=>{
+    if(!url||drawn.has(url))return;
+    let live=true;
+    loadCuratedWaveform(url).then(wave=>{drawn.set(url,wave);if(live)arrived(url);},()=>{if(live)setFailed(url);});
+    return ()=>{live=false;};
+  },[url]);
+  return url&&drawn.has(url)?drawn.get(url):failed===url?null:undefined;
+}
+
 // Choose the strongest 15 seconds on the same 96-bin envelope as the original picker.
 function previewStart(data: Wave | undefined, duration: number) {
   if (!data || duration <= 15) return 0;
@@ -159,21 +185,24 @@ function previewStart(data: Wave | undefined, duration: number) {
   return Math.min(index / peaks.length * duration, duration - 15);
 }
 
-function spokes(data: Wave | undefined) {
-  if (!data) return "";
-  const peaks = peakBins(data, 48);
-  const top = Math.max(.01, ...peaks);
-  return peaks.map((peak, i) => {
+/** The 48 strokes of a wheel, 0 to 15 against the song's own peak: stored for the library, measured for the listener's own files. */
+function strokesOf(url: string | undefined, local: Wave | undefined): number[] {
+  if (url) return Array.from((songStrokes as Record<string, string>)[waveformRecordingId(url) ?? ""] ?? "", digit => parseInt(digit, 16));
+  const peaks = local ? peakBins(local, 48) : [], top = Math.max(.01, ...peaks);
+  return peaks.map(peak => Math.round(peak / top * 15));
+}
+
+function spokes(strokes: number[]) {
+  return strokes.map((stroke, i) => {
     const a = i / 48 * Math.PI * 2 - Math.PI / 2;
     const point = (r: number) => [(50 + Math.cos(a) * r).toFixed(1), (50 + Math.sin(a) * r).toFixed(1)].join(" ");
-    return `M${point(17)}L${point(21 + Math.round(peak / top * 15) / 15 * 25)}`;
+    return `M${point(17)}L${point(21 + stroke / 15 * 25)}`;
   }).join("");
 }
 
 function Artwork({song, wave, local}: {song: Song; wave: boolean; local?: Wave}) {
   const id = useId();
-  const data = song.fileUrl ? curatedWaveform(song.fileUrl)?.waveform : local;
-  const path = useMemo(() => spokes(data), [data]);
+  const path = useMemo(() => spokes(strokesOf(song.fileUrl, local)), [song.fileUrl, local]);
   const hue = song.own && song.genre === "Your Music"
     ? 168
     : genres.find(g => g[1] === (song.own ? genresFor(song.genre)[0] : song.groups[0]))?.[2] ?? 168;
@@ -203,6 +232,7 @@ type Order="sequential"|"shuffle"|"random";
 function randomSong(songs:Song[]){return songs[Math.floor(Math.random()*songs.length)];}
 export default function Jukebox({
   selectedUrl,
+  selectedTurn,
   selectedFile,
   files,
   filesOnly=false,
@@ -228,12 +258,16 @@ export default function Jukebox({
   const input=useRef<HTMLInputElement>(null);
   const [id,setId]=useState(selectedFile?fileId(selectedFile):selectedUrl??(filesOnly?"":firstTitle?.id??""));
   const [cursor,setCursor]=useState(id);
-  const [following,setFollowing]=useState(selectedUrl);
+  const [following,setFollowing]=useState({url:selectedUrl,turn:selectedTurn});
   const root=useRef<HTMLElement>(null);
   const queue=useRef<string[]>([]);
   const [expanded,expand]=useState(!compact);
   const [query,search]=useState(""),[tab,setTab]=useState("All"),[sort,setSort]=useState<typeof sorts[number]>("Title");
-  const [jump,setJump]=useState<{id:string;letter:string;turn:number}|null>(null),[over,setOver]=useState(false);
+  const [jump,setJump]=useState<{id:string;letter:string;turn:number}|null>(null),[over,setOver]=useState(false),[refused,setRefused]=useState(false);
+  // The song the listener browsed to, for a screen reader. Dragging and scrolling pass many songs and leave it empty.
+  const [reached,setReached]=useState("");
+  // A song taken out of the playlist, and the one that takes its place.
+  const taken=useRef<{id:string;next?:string}|null>(null);
   // The song at the top of a cover or text list, and the list it belongs to. The letter strip marks its letter.
   const [top,setTop]=useState({list:"",id:""}),placed=useRef(-1);
   const stage=useRef<HTMLDivElement>(null);
@@ -241,20 +275,25 @@ export default function Jukebox({
   const [gridSize,setGridSize]=useState<typeof gridSizes[number]>("Medium");
   const [stars,setStars]=useState<string[]>([]);
   const [volume,setVolume]=useState(START_VOLUME);
+  const [zoom,setZoom]=useState(1),[dynamics,setDynamics]=useState(0);
   const [mode,setMode]=useState("Preview"),[order,setOrder]=useState<Order>("sequential");
   const [request,setRequest]=useState<{id:string;mode:string;seq:number}>({id:"",mode:"Off",seq:0});
   // The player may still be choosing its song when this opens. Follow it until the listener browses or plays something.
-  if(following!==selectedUrl){
-    setFollowing(selectedUrl);
-    if(selectedUrl&&!selectedFile&&cursor===id&&!request.id&&!query){setId(selectedUrl);setCursor(selectedUrl);}
+  // A page that asks for a song by its turn always gets it, in the whole list: a search or category could leave it out.
+  if(following.url!==selectedUrl||following.turn!==selectedTurn){
+    setFollowing({url:selectedUrl,turn:selectedTurn});
+    if(following.turn!==selectedTurn){search("");setTab("All");}
+    if(selectedUrl&&!selectedFile&&(following.turn!==selectedTurn||cursor===id&&!request.id&&!query)){setId(selectedUrl);setCursor(selectedUrl);}
   }
   const [details,show]=useState<Song|null>(null),timer=useRef<number>(0),held=useRef(false);
+  const detailsId=useId(),detailsOpener=useRef<HTMLElement|null>(null);
   const drag=useRef<{x:number;at:number}|null>(null);
   const [tips,setTips]=useState(true);
   const loadedVotes=useSongVotes(!songVotes&&!filesOnly);
   const voting=songVotes??loadedVotes,votes=voting.byTrack,ratings=voting.mine,votesFailed=voting.failed;
   const wheelAt=useRef(-Infinity),settle=useRef(0);
   const heard=useRef(new Set<string>()),trail=useRef<string[]>([]);
+  useEffect(()=>{queue.current=[];trail.current=[];heard.current.clear();},[selectedTurn]);
   const [localWaves,setLocalWaves]=useState<Map<File,Wave>>(()=>new Map());
 
   useEffect(()=>{
@@ -317,19 +356,22 @@ export default function Jukebox({
     ["fav","Favorites",345],
     ...genres
   ] as const;
+  const folders=categories.filter(([,name])=>
+    ["All","Favorites","Playlist","Your Music"].includes(name)||rows.some(song=>song.groups.includes(name)));
   const ranking=useMemo(()=>{
     const by=votes??{};
-    return new Map(rankMusic(listeningPool.filter(t=>by[t.url]?.keep+by[t.url]?.pass>0),by).map((x,i)=>[x.url,i+1]));
+    const list=rankMusic(listeningPool.filter(t=>by[t.url]?.keep+by[t.url]?.pass>0),by),places=musicPlaces(list,by);
+    return new Map(list.map((song,i)=>[song.url,places[i]]));
   },[votes]);
   const inTab=(song:Song,name:string)=>name==="All"
     ||(name==="Favorites"?stars.includes(song.id):name==="Playlist"?!!picks?.includes(song.id):song.groups.includes(name));
   const matches=useMemo(()=>{
-    const terms=clean(query).trim().split(/\s+/).filter(Boolean);
+    const terms=searchable(query).trim().split(/\s+/).filter(Boolean);
     if(!terms.length&&!filterSong)return rows;
     return rows.filter(song=>{
       if(filterSong&&(song.index<0||!filterSong(listeningPool[song.index])))return false;
       if(!terms.length)return true;
-      const text=clean([songTitle(song),song.artist,song.album,song.genre,listeningPool[song.index]?.focus,...song.groups].join(" "));
+      const text=searchable([songTitle(song),song.artist,song.album,song.genre,listeningPool[song.index]?.focus,...song.groups].join(" "));
       return terms.every(term=>text.includes(term));
     });
   },[rows,query,filterSong]);
@@ -343,17 +385,51 @@ export default function Jukebox({
     if(sort==="Artist")found.sort((a,b)=>byTitle(a.artist,b.artist)||byTitle(a.title,b.title));
     return found;
   },[matches,tab,stars,sort,ranking,ratings,picks]);
+  const empty=query
+    ?"No matching songs."
+    :tab==="Favorites"
+      ?"Star a recording to add it here."
+      :tab==="Playlist"?"Press a cover to add it to your playlist.":"Drop songs here, or press Add your music.";
+  // Said once the listener stops typing or changes the folder or filter. It is empty in between, so the same count is said again.
+  const list=[tab,query,shown.length].join("|"),[result,setResult]=useState({list,text:""});
+  useEffect(()=>{
+    if(result.list===list)return;
+    const wait=window.setTimeout(()=>setResult({list,text:shown.length?shown.length+(shown.length===1?" song":" songs"):empty}),500);
+    return ()=>clearTimeout(wait);
+  },[result,list,shown.length,empty]);
   // Browsing can yield zero matches. Only an explicit pick replaces the queue.
   const current=rows.find(s=>s.id===id)??rows[0];
+  // Every song gets a new player. The control that had the focus gets it back, or Play where that one cannot be used yet.
+  const playerControl=useRef("");
+  useEffect(()=>{
+    const name=playerControl.current;
+    playerControl.current="";
+    if(!name||document.activeElement!==document.body)return;
+    const controls=[...root.current!.querySelectorAll<HTMLElement>(".jb-player :is(button,input,select,[tabindex]):not(:disabled)")];
+    (controls.find(node=>controlName(node)===name)??controls.find(node=>node.matches(".jb-play")))?.focus({preventScroll:true});
+  },[request]);
+  // The list is shorter now: the next song gets the focus that the removed one had.
+  useEffect(()=>{
+    const left=taken.current;
+    if(!left||shown.some(song=>song.id===left.id))return;
+    taken.current=null;
+    if(document.activeElement!==document.body)return;
+    const next=left.next&&stage.current?.querySelector<HTMLElement>(`[data-jb-song="${CSS.escape(left.next)}"]`)
+      ||root.current?.querySelector<HTMLElement>(".jb-tabs [aria-pressed=true]");
+    next?.focus({preventScroll:true});next?.scrollIntoView({block:"nearest",inline:"nearest"});
+  },[shown]);
   const usable=!current||!filterSong||current.index<0||filterSong(listeningPool[current.index]);
   const inUse=!!current&&!picks&&(selectedFile?current.file===selectedFile:current.id===selectedUrl);
   const center=Math.max(0,shown.findIndex(s=>s.id===cursor));
   const front=shown[center];
+  // Read out: the song in front, or the one that plays if the list in view does not show it.
+  const told=reached?[front,current].find(song=>song?.id===reached):undefined;
   function votePrefix(song:Song){
     if(sort==="My votes"&&!song.own)return musicVoteLabel(ratings[song.id])+" · ";
     const tally=votes?.[song.id];
     return sort==="Community ranking"&&tally&&ranking.has(song.id)?`#${ranking.get(song.id)} · ${tally.keep} up, ${tally.pass} down · `:"";
   }
+  const byline=(song:Song)=>votePrefix(song)+song.artist+(song.album?" · "+song.album:"");
   // The strip files songs the way the list is ordered: by artist in Artist order, by title in every other.
   const filed=(song:Song)=>letterOf(sort==="Artist"?song.artist:song.title);
   const alphabetical=sort==="Title"||sort==="Artist";
@@ -397,23 +473,35 @@ export default function Jukebox({
     try{localStorage.setItem(sortKey,value);}catch{/* session only */}
   }
   /** Letters work on an alphabetical list, so a letter pressed in a vote order switches to Title first. */
-  function goTo(value:string){
+  function goTo(value:string,slide=false){
     const song=(alphabetical?shown:[...shown].sort(titleOrder)).find(row=>filed(row)===value);
     if(!song)return;
     clearTimeout(settle.current);clearTimeout(timer.current);show(null);
     if(!alphabetical)changeSort("Title");
-    setCursor(song.id);
+    setCursor(song.id);setReached(slide?"":song.id);
     setTop({list:listOf(view,alphabetical?sort:"Title"),id:song.id});
     setJump(old=>({id:song.id,letter:value,turn:(old?.turn??0)+1}));
   }
   const isPlaying=()=>root.current?.querySelector("audio")?.paused===false;
   useEffect(()=>{
     const cancel=()=>{clearTimeout(settle.current);clearTimeout(timer.current);};
+    // A cover that is about to play also gives way to a player that starts first.
+    const yieldTo=()=>clearTimeout(settle.current);
     document.addEventListener("visibilitychange",cancel);
-    return ()=>{cancel();document.removeEventListener("visibilitychange",cancel);};
+    document.addEventListener("play",yieldTo,true);
+    window.addEventListener(TUNING_PLAYBACK_EVENT,yieldTo);
+    return ()=>{
+      cancel();
+      document.removeEventListener("visibilitychange",cancel);
+      document.removeEventListener("play",yieldTo,true);
+      window.removeEventListener(TUNING_PLAYBACK_EVENT,yieldTo);
+    };
   },[shown,view,mode]);
   function load(song:Song,play:string,follow:boolean){
     clearTimeout(settle.current);
+    setReached("");setRefused(false);
+    const control=document.activeElement;
+    playerControl.current=control?.closest(".jb-player")?controlName(control):"";
     if(follow){clearTimeout(timer.current);show(null);setCursor(song.id);}
     setId(song.id);
     setRequest(old=>({id:song.id,mode:play,seq:old.seq+1}));
@@ -424,7 +512,16 @@ export default function Jukebox({
     trail.current=[];
     load(song,mode,true);
   }
-  function choose(song:Song){select(song);if(picks)onPick?.(song);}
+  function choose(song:Song){
+    select(song);
+    if(!picks)return;
+    if(tab==="Playlist"){
+      const at=shown.indexOf(song),next=shown[at+1]??shown[at-1];
+      taken.current={id:song.id,next:next?.id};
+      if(next){setCursor(next.id);setReached(view==="Flow"?next.id:"");}
+    }
+    onPick?.(song);
+  }
   function changeOrder(value:Order){
     heard.current.clear();
     trail.current=[];
@@ -459,6 +556,8 @@ export default function Jukebox({
     // Keep the browser where the listener left it when a song ends.
     const continuePlaying=auto||(isPlaying()&&mode==="Off");
     load(song,continuePlaying?"Autoplay":mode,shown.includes(song)&&(!auto||front===current));
+    // Next, Previous, Shuffle and Random name the new song, also one that the list in view does not show.
+    if(!auto)setReached(song.id);
   }
   function star(song:Song){
     const next=stars.includes(song.id)?stars.filter(k=>k!==song.id):[...stars,song.id];
@@ -470,21 +569,43 @@ export default function Jukebox({
     if(!tips)return;
     timer.current=window.setTimeout(()=>{held.current=long;show(rows.find(row=>row.id===id)??null);},delay);
   }
+  function closeDetails(){
+    if(document.activeElement?.closest(".jb-info"))detailsOpener.current?.focus({preventScroll:true});
+    clearTimeout(timer.current); // A cover opens them when it gets the focus.
+    show(null);
+  }
   async function importFiles(list:File[]){
-    const added=await (addFiles??add)(list);
+    setRefused(!list.length);
+    const added=await (addFiles??add)(list,current?.file);
     if(added.length){
       const key=fileId(added[0].file);
       setCursor(key);setTab(filesOnly?"All":"Your Music");search("");
       if(!isPlaying()){clearTimeout(settle.current);setId(key);queue.current=[];trail.current=[];heard.current.clear();}
     }
   }
-  function browse(index:number){
+  function browse(index:number,passing=false){
     if(index<0||index>=shown.length||index===center)return;
     const song=shown[index];
-    clearTimeout(settle.current);clearTimeout(timer.current);show(null);setCursor(song.id);
+    clearTimeout(settle.current);clearTimeout(timer.current);show(null);setCursor(song.id);setReached(passing?"":song.id);
     if(mode!=="Off"&&song!==current&&!isPlaying()){
       settle.current=window.setTimeout(()=>{if(!isPlaying()&&!drag.current)select(song);},650);
     }
+  }
+  /** The arrow keys go from song to song in the cover and text lists, so Tab takes one step past all of them. */
+  function walk(e:KeyboardEvent<HTMLDivElement>){
+    if(view==="Flow"||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+    const songs=[...e.currentTarget.querySelectorAll<HTMLElement>("[data-jb-song]")],last=songs.length-1;
+    const at=songs.indexOf(e.target as HTMLElement),columns=songs.filter(song=>song.offsetTop===songs[0].offsetTop).length;
+    // Down from the row above a short last row goes to its last song.
+    const down=Math.floor(at/columns)<Math.floor(last/columns)?Math.min(at+columns,last):at;
+    const to=({ArrowLeft:at-1,ArrowRight:at+1,ArrowUp:at-columns,ArrowDown:down,Home:0,End:last} as Record<string,number|undefined>)[e.key];
+    if(at<0||to===undefined)return;
+    e.preventDefault();
+    const next=songs[to];
+    if(!next)return;
+    setCursor(next.dataset.jbSong!);setReached("");
+    next.focus({preventScroll:true});
+    next.scrollIntoView({block:"nearest"});
   }
   function tile(song:Song,i:number){
     const offset=i-center, distance=Math.abs(offset);
@@ -503,10 +624,13 @@ export default function Jukebox({
       data-loaded={song===current||undefined}
       data-center={distance===0}
       aria-pressed={on}
-      tabIndex={view==="Flow"&&distance!==0?-1:0} style={style}
+      tabIndex={distance?-1:0} style={style}
       onFocus={e=>{if(e.currentTarget.matches(":focus-visible"))info(song.id,400);}}
-      onBlur={()=>{clearTimeout(timer.current);show(null);}}
-      onKeyDown={e=>{if(e.key==="Escape"){clearTimeout(timer.current);show(null);e.preventDefault();}}}
+      onBlur={e=>{
+        clearTimeout(timer.current);
+        // The details stay open for their own button, which gives the focus back to this cover.
+        if(e.relatedTarget?.closest(".jb-info"))detailsOpener.current=e.currentTarget;else show(null);
+      }}
       onMouseEnter={()=>info(song.id,500)} onMouseLeave={()=>{clearTimeout(timer.current);if(!held.current)show(null);}}
       onPointerDown={e=>{held.current=false;if(e.pointerType!=="mouse")info(song.id,520,true);}}
       onPointerCancel={()=>clearTimeout(timer.current)} onPointerUp={()=>clearTimeout(timer.current)}
@@ -517,7 +641,7 @@ export default function Jukebox({
       {view==="Flow"&&<span className="jb-mirror" aria-hidden="true">{art}</span>}
       <span className="jb-caption">
         <strong>{songTitle(song)}</strong>
-        <small>{votePrefix(song)}{song.artist}{song.album&&" · "+song.album}</small>
+        <small>{byline(song)}</small>
       </span>
       {view!=="Flow"&&view!=="Large covers"
         &&<small className="jb-genre"><span>{song.genre}</span><span>{song.file?.name ?? song.filename}</span></small>}
@@ -547,19 +671,24 @@ export default function Jukebox({
   const first=Math.max(0,center-7);
   const deck=view==="Flow"?shown.slice(first,center+8).map((song,i)=>tile(song,first+i)):null;
   return <section ref={root} className="jb" data-over={over||undefined} data-compact={compact||undefined} aria-label="Jukebox music picker"
-    onDragOver={e=>{if(allowFiles&&e.dataTransfer.types.includes("Files")){e.preventDefault();setOver(true);}}}
+    onKeyDown={e=>{
+      if(e.key!=="Escape")return;
+      clearTimeout(timer.current);
+      // Only the details close. A sheet around the Jukebox closes with the next press.
+      if(details){e.preventDefault();e.stopPropagation();closeDetails();}
+    }}
+    onDragOver={e=>{if(allowFiles&&e.dataTransfer.types.includes("Files")){e.preventDefault();setOver(true);setRefused(false);}}}
     onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setOver(false);}}
-    onDrop={e=>{if(allowFiles){e.preventDefault();setOver(false);void importFiles(Array.from(e.dataTransfer.files).filter(isAudioFile));}}}>
+    onDrop={e=>{if(allowFiles&&e.dataTransfer.types.includes("Files")){e.preventDefault();setOver(false);void importFiles(Array.from(e.dataTransfer.files).filter(isAudioFile));}}}>
     {heading&&<div className="jb-head"><h2><JukeboxIcon/>{heading}</h2></div>}
     <div className="jb-picker">
-      <div className="jb-tabs" role="group" aria-label="Music categories" onKeyDown={stepChoice}>{categories.map(([icon,name,hue])=>{
-        const count=name==="All"?matches.length:matches.filter(s=>inTab(s,name)).length;
-        return count||rows.some(s=>s.groups.includes(name))||["All","Favorites","Playlist","Your Music"].includes(name)
-          ?<button type="button" key={name} aria-pressed={tab===name} onClick={e=>{setTab(name);show(null);e.currentTarget.scrollIntoView({block:"nearest",inline:"nearest"});}}>
+      <div className="jb-tabs" role="group" aria-label="Music categories" data-arrow-keys onKeyDown={stepChoice}>{folders.map(([icon,name,hue])=>
+        <button type="button" key={name} aria-pressed={tab===name} tabIndex={name===(folders.some(folder=>folder[1]===tab)?tab:"All")?0:-1}
+          onClick={e=>{setTab(name);show(null);e.currentTarget.scrollIntoView({block:"nearest",inline:"nearest"});}}>
           <span className="jb-icon" style={{"--h":hue,"--s":icon==="all"?"8%":undefined} as CSSProperties}>
             <svg width="36" height="36" viewBox="0 0 48 48" aria-hidden="true">{shelfIcons[icon]}</svg>
-          </span>{name} <small>{count}</small></button>:null;
-      })}</div>
+          </span>{name} <small>{name==="All"?matches.length:matches.filter(s=>inTab(s,name)).length}</small></button>
+      )}</div>
       <div className="jb-panel">
         <div className="jb-tools">
           <div className="jb-find">
@@ -587,9 +716,11 @@ export default function Jukebox({
           </label>
           {filterTools??(canRandom&&<RandomSongButton onClick={pickRandom}/>)}
           {addMusic}
+          <p className="sr-only" role="status">{result.list===list?result.text:""}</p>
+          <p className="sr-only" role="status">{told?songTitle(told)+" · "+byline(told):""}</p>
           </div>
           <div className="jb-view">
-          <div className="jb-switch" role="group" aria-label="Jukebox view" onKeyDown={stepChoice}>{views.map(name=>{
+          <div className="jb-switch" role="group" aria-label="Jukebox view" data-arrow-keys onKeyDown={stepChoice}>{views.map(name=>{
             const key=name==="Jukebox"?"Flow":name;
             return <button key={name} type="button" aria-label={name} title={name} aria-pressed={view===key} onClick={()=>{
               if(key!==view)keepPlace(key);
@@ -602,7 +733,7 @@ export default function Jukebox({
           <button type="button" aria-label="Waveform covers" title="Show waveforms on all covers. Missing artwork always uses a waveform." aria-pressed={wave} onClick={()=>setWave(!wave)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M12 3v3.5M12 17.5V21M3 12h3.5M17.5 12H21M5.6 5.6l2.5 2.5M15.9 15.9l2.5 2.5M5.6 18.4l2.5-2.5M15.9 8.1l2.5-2.5"/></svg>
           </button>
-          {view==="Large covers" ? <div className="jb-switch jb-size" role="group" aria-label="Album cover size" onKeyDown={stepChoice}>
+          {view==="Large covers" ? <div className="jb-switch jb-size" role="group" aria-label="Album cover size" data-arrow-keys onKeyDown={stepChoice}>
             {gridSizes.map(size=><button key={size} type="button" aria-label={size} title={size+" covers"} aria-pressed={gridSize===size}
               onClick={()=>{
                 keepPlace(view);
@@ -616,6 +747,7 @@ export default function Jukebox({
           &&<div className="jb-options">
             <small className="jb-note">Your files stay on this device.{shown.length>0&&" You can also drop them here."}</small>
           </div>}
+        {refused&&<small role="status">No song file found. You can drop MP3, WAV, FLAC, M4A, MP4, OGG and other audio files.</small>}
         {!alphabetical&&votesFailed&&<small role="status">Votes unavailable. Sorted by title.</small>}
         {sort==="Community ranking"&&!votesFailed&&!ranking.size
           &&<small role="status">No community ratings available. Sorted by title.</small>}
@@ -623,7 +755,7 @@ export default function Jukebox({
           &&<small role="status">No votes yet. Your upvotes will appear first.</small>}
         {wave && <div className="jb-wheel-key" aria-label="Tuning wheel colors">
           <span>Bass</span><span>Mids</span><span>Presence</span><span>Treble</span>
-          <small>Tuning wheel colors · Longer spokes show louder peaks.</small>
+          <small><span>Tuning wheel colors · </span>Longer spokes show louder peaks.</small>
         </div>}
         <div className="jb-browser">
         <div
@@ -632,22 +764,20 @@ export default function Jukebox({
           className="jb-stage"
           data-view={view}
           data-size={gridSize}
+          role={view==="Flow"?undefined:"group"}
+          aria-label={view==="Flow"?undefined:"Browse songs with arrow keys"}
+          data-arrow-keys={view==="Flow"?undefined:true}
+          onKeyDown={walk}
           onScroll={e=>{if(view!=="Flow"&&e.target===e.currentTarget)followScroll(e.currentTarget);}}
         >
           {!shown.length
-            ?<p role="status">
-              {query
-                ?"No matching songs."
-                :tab==="Favorites"
-                  ?"Star a recording to add it here."
-                  :tab==="Playlist"?"Press a cover to add it to your playlist.":"Drop songs here, or press Add your music."}
-            </p>
+            ?<p>{empty}</p>
             :view==="Flow"?<>
             <div className="jb-title">
               <strong>{songTitle(front)}</strong>
-              <small>{votePrefix(front)}{front.artist}{front.album&&" · "+front.album}</small>
+              <small>{byline(front)}</small>
             </div>
-            <div className="jb-deck" tabIndex={0} role="group" aria-label="Browse covers with arrow keys"
+            <div className="jb-deck" tabIndex={0} role="group" aria-label="Browse covers with arrow keys" data-arrow-keys data-space-key
               onKeyDown={e=>{
                 if((e.key==="Enter"||e.key===" ")&&e.target===e.currentTarget){e.preventDefault();choose(front);}
                 else if(["ArrowLeft","ArrowRight","Home","End"].includes(e.key)){
@@ -658,7 +788,7 @@ export default function Jukebox({
               onWheel={e=>{
                 if(Math.abs(e.deltaX)<=Math.abs(e.deltaY)||e.timeStamp-wheelAt.current<90)return;
                 wheelAt.current=e.timeStamp;
-                browse(center+Math.sign(e.deltaX));
+                browse(center+Math.sign(e.deltaX),true);
               }}
               onDragStart={e=>e.preventDefault()}
               onPointerDown={e=>{if(e.isPrimary){drag.current={x:e.clientX,at:center};held.current=false;}}}
@@ -668,7 +798,7 @@ export default function Jukebox({
                 const dx=from.x-e.clientX;
                 if(Math.abs(dx)<12)return;
                 e.currentTarget.setPointerCapture(e.pointerId);held.current=true;clearTimeout(timer.current);show(null);
-                browse(Math.max(0,Math.min(shown.length-1,from.at+Math.round(dx/72))));
+                browse(Math.max(0,Math.min(shown.length-1,from.at+Math.round(dx/72))),true);
               }}
               onPointerUp={()=>{drag.current=null;clearTimeout(timer.current);}}
                 onPointerCancel={()=>{drag.current=null;clearTimeout(timer.current);}}
@@ -676,9 +806,9 @@ export default function Jukebox({
               {deck}
             </div>
             <div className="jb-browse">
-              <button type="button" disabled={center===0} aria-label="Previous cover" onClick={()=>browse(center-1)}><ChevronLeft/></button>
+              <button type="button" aria-disabled={center===0} aria-label="Previous cover" onClick={()=>browse(center-1)}><ChevronLeft/></button>
               <small>{center+1} of {shown.length}</small>
-              <button type="button" disabled={center===shown.length-1} aria-label="Next cover" onClick={()=>browse(center+1)}><ChevronRight/></button>
+              <button type="button" aria-disabled={center===shown.length-1} aria-label="Next cover" onClick={()=>browse(center+1)}><ChevronRight/></button>
             </div>
           </>:shown.map((song,i)=>tile(song,i))}
         </div>
@@ -687,12 +817,13 @@ export default function Jukebox({
             className="jb-letters"
             role="group"
             aria-label={sort==="Artist"?"Jump to an artist by letter":"Jump to a song by letter"}
+            data-arrow-keys
             onKeyDown={stepChoice}
           onPointerMove={e=>{
             // Sliding a finger or a held mouse along the strip jumps as it passes each letter.
             if(!e.buttons&&e.pointerType==="mouse")return;
             const next=(document.elementFromPoint(e.clientX,e.clientY) as HTMLElement|null)?.dataset.jump;
-            if(next&&next!==letter&&present.has(next))goTo(next);
+            if(next&&next!==letter&&present.has(next))goTo(next,true);
           }}
             onPointerDown={e=>{
               if((e.target as Element).hasPointerCapture?.(e.pointerId))(e.target as Element).releasePointerCapture(e.pointerId);
@@ -702,15 +833,15 @@ export default function Jukebox({
             tabIndex={name===(letter&&present.has(letter)?letter:letters.find(row=>present.has(row)))?0:-1}
             aria-label={name==="#"?"Numbers and symbols":name} aria-current={name===letter||undefined} onClick={()=>goTo(name)}><span>{name}</span></button>)}
         </div>}</div>
-        {details&&<aside className="jb-info" role="status">
+        {details&&<div id={detailsId} className="jb-info" role="group" aria-label="Song details">
           <strong>{songTitle(details)}</strong>
           <dl>{[
             ["Music",isAiMusic(details.url) ? aiMusicNote : ""],["Artist",details.artist],["Album",details.album],["Genre",details.genre],
             ["Length",details.duration?clock(details.duration):""],["File",details.file?.name??details.filename],
             ["Vote",ratings[details.id]==="keep"?"Upvoted":ratings[details.id]==="pass"?"Downvoted":""],
           ].map(([label,value])=>value&&value!=="-"?<div key={label}><dt>{label}</dt><dd>{value}</dd></div>:null)}</dl>
-          <button type="button" aria-label="Close song details" onClick={()=>show(null)}><X/></button>
-        </aside>}
+          <button type="button" aria-label="Close song details" onClick={closeDetails}><X/></button>
+        </div>}
       </div>
     </div>
     {current&&<><div className="jb-now"><div className="jb-song"><div>
@@ -739,16 +870,16 @@ export default function Jukebox({
           {genres.map(([,name])=><option value={name} key={name}>{name}</option>)}
         </select>
       </div>:<small>{current.artist} · {current.genre}</small>}</div>
-      <button type="button" aria-label="Song details" onClick={()=>show(details?null:current)}><Info/></button>
+      <button type="button" aria-label="Song details" aria-expanded={!!details} aria-controls={details?detailsId:undefined} onClick={e=>{detailsOpener.current=e.currentTarget;show(details?null:current);}}><Info/></button>
       <button type="button" aria-label="Favorite" title="Favorite" aria-pressed={stars.includes(current.id)} onClick={()=>star(current)}><Star fill={stars.includes(current.id)?"currentColor":"none"}/></button>
       {current.index>=0
         &&<div className="jb-switch jb-rate" role="group" aria-label="Rate this song">
           <span className="jb-vote-label" aria-hidden="true">Rate</span>
           {([["keep","Upvote",ThumbsUp],["pass","Downvote",ThumbsDown]] as const).map(([choice,label,Icon])=>
-        <button type="button" key={choice} aria-label={label} title={choice==="keep"?"I like this song":"Skip this song in my Random"} disabled={!voting.ready||!!voting.saving} aria-pressed={ratings[current.id]===choice} onClick={()=>void voting.rate(current.id,choice)}><Icon/></button>)}
+        <button type="button" key={choice} aria-label={label} title={choice==="keep"?"I like this song":"Skip this song in my Random"} disabled={!voting.ready} aria-disabled={!!voting.saving} aria-pressed={ratings[current.id]===choice} onClick={()=>{if(!voting.saving)void voting.rate(current.id,choice);}}><Icon/></button>)}
         </div>}
       {onPick
-        &&<button type="button" className="jb-use" disabled={!usable||inUse} title={usable?undefined:"This recording cannot be used here"} onClick={()=>onPick(current)}>{picks?picks.includes(current.id)?"Remove from playlist":"Add to playlist":inUse?"In use":action}</button>}
+        &&<button type="button" className="jb-use" disabled={!usable} aria-disabled={inUse} title={usable?undefined:"This recording cannot be used here"} onClick={()=>{if(!inUse)onPick(current);}}>{picks?picks.includes(current.id)?"Remove from playlist":"Add to playlist":inUse?"In use":action}</button>}
     </div>
     {voting.message&&<p className="jb-rated" role="status">{voting.message}</p>}
     <Transport tools={playerTools} output={output} onSound={onSound} cancelBrowse={()=>{
@@ -758,6 +889,10 @@ export default function Jukebox({
       onWave={setLocalWaves}
       volume={volume}
       setVolume={setVolume}
+      zoom={zoom}
+      setZoom={setZoom}
+      amount={dynamics}
+      setAmount={setDynamics}
       key={current.id}
       song={current}
       request={request.id===current.id?request:undefined}
@@ -766,6 +901,7 @@ export default function Jukebox({
       order={order}
       changeOrder={changeOrder}
       next={step}
+      compact={compact}
       expanded={expanded}
       expand={expand}
     />
@@ -776,17 +912,18 @@ export default function Jukebox({
   </section>
 }
 
-function DynamicsStep({up,disabled,step}:{up:boolean;disabled:boolean;step:()=>void}){
+/** At its end a button keeps the focus, so it is aria-disabled instead of disabled. */
+function DynamicsStep({up,disabled,end,step}:{up:boolean;disabled:boolean;end:boolean;step:()=>void}){
   const timer=useRef(0),repeated=useRef(false);
   const stop=()=>clearTimeout(timer.current);
   useEffect(()=>stop,[]);
-  return <button type="button" disabled={disabled} aria-label={up?"Expand dynamics":"Compress dynamics"}
+  return <button type="button" disabled={disabled} aria-disabled={end} aria-label={up?"Expand dynamics":"Compress dynamics"}
     onPointerDown={event=>{
       if(!event.isPrimary||event.button!==0)return;
       const el=event.currentTarget;
       stop();repeated.current=false;
       function advance(){
-        if(el.disabled||!el.isConnected)return;
+        if(el.matches(":disabled,[aria-disabled=true]")||!el.isConnected)return;
         repeated.current=true;
         el.click();
         timer.current=window.setTimeout(advance,110);
@@ -812,10 +949,15 @@ function Transport({
   order,
   changeOrder,
   next,
+  compact,
   expanded,
   expand,
   volume,
-  setVolume
+  setVolume,
+  zoom:wanted,
+  setZoom,
+  amount,
+  setAmount
 }:{
   tools?:ReactNode;
   cancelBrowse:()=>void;
@@ -824,19 +966,27 @@ function Transport({
   onWave: React.Dispatch<React.SetStateAction<Map<File,Wave>>>;
   song:Song; request?:{seq:number;mode:string}; mode:string; setMode:(value:string)=>void;
   order:Order; changeOrder:(value:Order)=>void; next:(dir:number,auto?:boolean)=>void;
-  expanded:boolean; expand:(value:boolean)=>void;
+  /** With `compact` the waveform shows only while `expanded`. */
+  compact:boolean; expanded:boolean; expand:(value:boolean)=>void;
   volume:number;setVolume:(n:number)=>void;
+  zoom:number;setZoom:(n:number)=>void;
+  amount:number;setAmount:(n:number)=>void;
 }){
-  const audio=useRef<HTMLAudioElement>(null),ctx=useRef<AudioContext|null>(null),fx=useRef<AudioWorkletNode|null>(null);
+  const audio=useRef<HTMLAudioElement>(null),ctx=useRef<AudioContext|null>(null);
+  const level=useRef<GainNode|null>(null),fx=useRef<{input:AudioNode;node:AudioWorkletNode}|null>(null);
+  const fade=useRef<ReturnType<typeof attachPauseFade>|null>(null);
+  const pause=useCallback(()=>{if(fade.current)void fade.current.pause();else audio.current?.pause();},[]);
   const [playing,setPlaying]=useState(false),[position,time]=useState(0),[duration,length]=useState(song.duration||0);
-  const [loop,repeat]=useState(false),[zoom,magnify]=useState(1),[amount,dynamics]=useState(0);
+  const [loop,repeat]=useState(false);
   /** The part being looped, or the part Preview is playing. Only a loop is drawn on the waveform. */
   const [range,highlight]=useState<LoopRange|null>(null);
   const [analysis,setAnalysis]=useState<Pick<TrackAnalysis,"waveform">|null>(null);
-  const [error,report]=useState(""),[ready,setReady]=useState(false),[peaks,setPeaks]=useState<SongPeaks>();
+  const [error,report]=useState(""),[noDynamics,setNoDynamics]=useState(false),[ready,setReady]=useState(false),[peaks,setPeaks]=useState<SongPeaks>();
   const measures=!!onSound;
   useEffect(()=>{onSound?.({changed:amount!==0,peaks});},[amount,peaks,onSound]);
-  const previewEnd=useRef(0);
+  const previewEnd=useRef(0), answered=useRef<typeof request>(undefined);
+  /** Another player or leaving the page also ends a start that still waits for its song. */
+  const giveWay=useEffectEvent(()=>{answered.current=request;});
   const lastPosition=useRef(0);
   const resumeAt=useRef<number|null>(null);
   useEffect(()=>{
@@ -862,8 +1012,8 @@ function Transport({
       }).catch(()=>{if(live)report("Waveform unavailable. You can still try Play.");});
     };
     if(song.file)el.addEventListener("loadedmetadata",analyze,{once:true});
-    const yieldTo=(event:Event)=>{if(event.target!==el)el.pause();};
-    const hidden=()=>{if(document.hidden)el.pause();};
+    const yieldTo=(event:Event)=>{if(event.target!==el){giveWay();pause();}};
+    const hidden=()=>{if(document.hidden){giveWay();pause();}};
     document.addEventListener("play",yieldTo,true);
     window.addEventListener(TUNING_PLAYBACK_EVENT,yieldTo);
     document.addEventListener("visibilitychange",hidden);
@@ -873,11 +1023,18 @@ function Transport({
         el.removeEventListener("loadedmetadata",analyze);
         document.removeEventListener("play",yieldTo,true);
         document.removeEventListener("visibilitychange",hidden);
+      fade.current?.dispose();fade.current=null;
       el.pause();el.removeAttribute("src");el.load();if(blob)URL.revokeObjectURL(blob);
-      void ctx.current?.close();ctx.current=null;fx.current=null;
+      if(ctx.current)closeWithDynamics(ctx.current,fx.current?.input,fx.current?.node);
+      ctx.current=null;fx.current=null;level.current=null;
     }
-  },[song.file,song.fileUrl,onWave,measures]);
-  useEffect(()=>{if(audio.current)audio.current.volume=volume;},[volume]);
+  },[song.file,song.fileUrl,onWave,measures,pause]);
+  // An iPhone ignores the volume of an audio element, so a gain node carries it as soon as there is one.
+  useEffect(()=>{
+    if(level.current)level.current.gain.setTargetAtTime(volume,level.current.context.currentTime,.015);
+    else if(audio.current)audio.current.volume=volume;
+  },[volume]);
+  useEffect(()=>{fx.current?.node.port.postMessage({amount});},[amount,ready]);
   async function start(el:HTMLAudioElement){
     // Media elements hide the HTTP status. Retry only on an explicit play
     // action after failure, preserving the position without a polling loop.
@@ -892,31 +1049,72 @@ function Transport({
       if(!ctx.current&&window.AudioContext){
         const context=new AudioContext();
         ctx.current=context;
-        const source=context.createMediaElementSource(el);
-        const destination=output?.(context,song.index>=0?listeningPool[song.index]:undefined)??context.destination;
-        source.connect(destination);
+        const source=context.createMediaElementSource(el), gain=context.createGain();
+        gain.gain.value=volume;el.volume=1;level.current=gain;
+        fade.current=attachPauseFade(el,context);
+        gain.connect(fade.current.node);
+        fade.current.output.connect(output?.(context,song.index>=0?listeningPool[song.index]:undefined)??context.destination);
+        source.connect(gain);
         void context.audioWorklet?.addModule("/dynamic-range-worklet.js").then(()=>{
           if(ctx.current!==context)return;
           const node=new AudioWorkletNode(context,"target-dynamic-range",{outputChannelCount:[2]});
-          node.onprocessorerror=()=>{source.disconnect();source.connect(destination);fx.current=null;setReady(false);dynamics(0);};
-          source.disconnect();source.connect(node).connect(destination);fx.current=node;setReady(true);
-        }).catch(()=>{if(ctx.current===context)report("Dynamics unavailable in this browser.");});
+          node.onprocessorerror=()=>{source.disconnect();source.connect(gain);fx.current=null;setReady(false);setAmount(0);};
+          node.port.start(); // The worklet reports its meter all the time. Nothing here reads it, so it must not pile up.
+          source.disconnect();source.connect(node).connect(gain);fx.current={input:source,node};setReady(true);
+        }).catch(()=>{if(ctx.current===context){setAmount(0);setNoDynamics(true);}});
       }
+      fade.current?.end();
       await Promise.all([ctx.current?.resume(),el.play()]);
     }catch(e){
       if(audio.current===el && !(e instanceof DOMException&&e.name==="AbortError"))report("Couldn’t start audio. Press Play or choose another recording.");
     }
   }
   const startSelection=useEffectEvent((el:HTMLAudioElement)=>{void start(el);});
-  const previewWave=song.fileUrl?curatedWaveform(song.fileUrl)?.waveform:analysis?.waveform;
+  // The server sends this button with the page, so it can be pressed before the player runs. public/theme-init.js notes that press.
+  const early=useSyncExternalStore(never,()=>false,()=>true), startedEarly=useRef(-Infinity);
+  const playEarly=useEffectEvent(()=>{
+    startedEarly.current=performance.now();
+    cancelBrowse();
+    void start(audio.current!);
+    // Some browsers only allow sound while they handle a press. There this one comes too late, so ask for another.
+    window.setTimeout(()=>{
+      if(ctx.current?.state!=="suspended"||!audio.current||audio.current.paused)return;
+      audio.current.pause();
+      report("Press Play to hear the song.");
+    },1000);
+  });
+  useEffect(()=>{
+    const note=document.documentElement.dataset;
+    if(early&&"earlyPlay" in note||note.earlyPlay==="next")note.earlyPlay="jukebox";
+    if(note.earlyPlay!=="jukebox")return;
+    const wait=window.setTimeout(()=>{
+      if(!("earlyPlay" in note))return;
+      delete note.earlyPlay;
+      if(!document.hidden)playEarly();
+    });
+    return ()=>{
+      clearTimeout(wait);
+      if(note.earlyPlay!=="jukebox")return;
+      // The page may replace this player at once with the song its link names, and that one takes the note. A player opened later must not.
+      note.earlyPlay="next";
+      window.setTimeout(()=>{if(note.earlyPlay==="next")delete note.earlyPlay;});
+    };
+  },[early]);
+  const curated=useCuratedWaveform(song.fileUrl);
+  const wave=song.fileUrl?curated:analysis, previewWave=wave?.waveform;
   const previewSource=useRef(previewWave);
   useEffect(()=>{previewSource.current=previewWave;},[previewWave]);
   useEffect(()=>{
+    if(request){audio.current!.pause();previewEnd.current=0;}
+  },[request]);
+  // Preview starts at the strongest part, so it needs the waveform first. Play pressed in the meantime comes before it.
+  const waiting=request?.mode==="Preview"&&!!song.fileUrl&&curated===undefined;
+  useEffect(()=>{
     const el=audio.current!;
-    if(!request)return;
-    el.pause();previewEnd.current=0;
+    if(!request||waiting||answered.current===request)return;
     function apply(){
-      if(!request||!Number.isFinite(el.duration))return;
+      if(!request||answered.current===request||!Number.isFinite(el.duration))return;
+      answered.current=request;
       const sample=request.mode==="Preview", startAt=sample?previewStart(previewSource.current,el.duration):0;
       previewEnd.current=sample?Math.min(el.duration,startAt+15):0;
       el.currentTime=startAt;time(startAt);
@@ -926,38 +1124,45 @@ function Transport({
     }
     if(el.readyState)apply();else el.addEventListener("loadedmetadata",apply,{once:true});
     return ()=>el.removeEventListener("loadedmetadata",apply);
-  },[request]);
+  },[request,waiting]);
   useEffect(()=>{
     if(!playing)return;
     const el=audio.current!;
     const timer=window.setInterval(()=>{
       if(loop&&range){if(!el.seeking&&(el.currentTime>=range.end||el.currentTime<range.start-.1))el.currentTime=range.start;}
-      else if(!loop&&previewEnd.current&&el.currentTime>=previewEnd.current){el.pause();previewEnd.current=0;}
+      else if(!loop&&previewEnd.current&&el.currentTime>=previewEnd.current){pause();previewEnd.current=0;}
       if(el.readyState>=1 && !el.error && resumeAt.current===null){
-        lastPosition.current=el.currentTime;
-        time(el.currentTime);
+        // The clock shows whole seconds, and the waveform asks the song itself.
+        const now=el.currentTime, turned=Math.floor(now)!==Math.floor(lastPosition.current);
+        lastPosition.current=now;
+        if(turned)time(now);
       }
     },50);
     return ()=>clearInterval(timer);
-  },[playing,loop,range]);
-  function adjust(value:number){
-    const n=Math.max(-1,Math.min(1,Math.round(value*10)/10));
-    dynamics(n);fx.current?.port.postMessage({amount:n});
+  },[playing,loop,range,pause]);
+  /** A place, a loop or a mode chosen while the song still waits comes before it. The song keeps its promise to play, unless Off was chosen. */
+  function answer(play:boolean){
+    if(!request||answered.current===request)return;
+    answered.current=request;
+    if(play&&request.mode!=="Off")void start(audio.current!);
   }
+  const adjust=(value:number)=>setAmount(Math.max(-1,Math.min(1,Math.round(value*10)/10)));
   function seek(n:number){
     const el=audio.current;if(!el)return;
     previewEnd.current=0;
     el.currentTime=insideLoop(loop?range:null,n);time(el.currentTime);
+    answer(true);
   }
   /** Dragging across the waveform or pressing Loop repeats that part; null removes it. */
   function chooseLoop(next:LoopRange|null){
     const el=audio.current;
     previewEnd.current=0;highlight(next);repeat(!!next);
     if(el&&next&&insideLoop(next,el.currentTime)!==el.currentTime){el.currentTime=next.start;time(next.start);}
+    answer(true);
   }
-  const max=song.file&&analysis?256:8;
+  const max=song.file&&analysis?256:8, zoom=Math.min(wanted,max);
   return <div className="jb-player" data-expanded={expanded}>
-    <audio preload="metadata" ref={audio} onPlay={()=>{setPlaying(true);report("");}} onPause={()=>setPlaying(false)}
+    <audio preload="metadata" ref={audio} onPlay={()=>{setPlaying(true);report("");}} onPause={e=>{setPlaying(false);if(resumeAt.current===null)time(e.currentTarget.currentTime);}}
       onLoadedMetadata={e=>{
         const el=e.currentTarget;
         if(resumeAt.current!==null && Number.isFinite(el.duration)){
@@ -981,8 +1186,8 @@ function Transport({
       />
     <div className="jb-before-wave">
       <div className="jb-behavior">
-        <div className="jb-switch" aria-label="When selecting a recording" role="group" onKeyDown={stepChoice}>
-          {["Off","Preview","Autoplay"].map(m=><button type="button" key={m} title={m==="Preview"?"Play 15 seconds":m==="Off"?"Load without playing":"Play this song and continue"} aria-pressed={mode===m} onClick={()=>{setMode(m);previewEnd.current=0;}}>{m}</button>)}
+        <div className="jb-switch" aria-label="When selecting a recording" role="group" data-arrow-keys onKeyDown={stepChoice}>
+          {["Off","Preview","Autoplay"].map(m=><button type="button" key={m} title={m==="Preview"?"Play 15 seconds":m==="Off"?"Load without playing":"Play this song and continue"} aria-pressed={mode===m} onClick={()=>{setMode(m);previewEnd.current=0;if(m!=="Preview")answer(m==="Autoplay");}}>{m}</button>)}
         </div>
       </div>
       <LoopToggle
@@ -998,16 +1203,20 @@ function Transport({
       compact
       hideHeading
       hideZoom
-      playing={playing}
+      playing={playing&&(expanded||!compact)}
       getPlaybackPosition={()=>audio.current?.currentTime??position}
-      sourceUrl={song.fileUrl} analysis={song.fileUrl?curatedWaveform(song.fileUrl):analysis}
+      sourceUrl={song.fileUrl} analysis={wave??null}
+      placeholder={!song.fileUrl?undefined:curated===undefined?"Loading waveform…":"Waveform unavailable"}
       duration={duration} position={position} onSeek={seek} dynamicRange={amount} onDynamicRangeChange={adjust}
-      zoom={zoom} onZoom={magnify} maxZoom={max} passage={loop?range:null} onLoopChange={chooseLoop}/>
+      zoom={zoom} onZoom={setZoom} maxZoom={max} passage={loop?range:null} onLoopChange={chooseLoop}/>
     <div className="jb-controls" data-expanded={expanded}>
       <div className="jb-main">
         <button type="button" aria-label="Previous song" onClick={()=>next(-1)}><SkipBack/></button>
-        <button type="button" className="jb-play" aria-label={playing?"Pause Jukebox":"Play Jukebox"} onClick={()=>{
-          cancelBrowse();const el=audio.current!; if(el.paused){previewEnd.current=0;void start(el);}else el.pause();
+        <button type="button" className="jb-play" data-early={early||undefined} aria-label={playing?"Pause Jukebox":"Play Jukebox"} onClick={()=>{
+          delete document.documentElement.dataset.earlyPlay;
+          cancelBrowse();answered.current=request;const el=audio.current!; if(el.paused){previewEnd.current=0;void start(el);}
+          // The second half of a double click must not stop what the first one started.
+          else if(performance.now()-startedEarly.current>600)pause();
         }}>{playing?<Pause fill="currentColor"/>:<Play fill="currentColor"/>}</button>
         <button type="button" aria-label="Next song" onClick={()=>next(1)}><SkipForward/></button>
         <span className="jb-time">{clock(position)} / {clock(duration)}</span>
@@ -1020,6 +1229,7 @@ function Transport({
             max={1}
             step={.01}
             value={volume}
+            aria-valuetext={`${Math.round(volume*100)}%`}
             onChange={e=>setVolume(+e.target.value)}
           />
         </label>
@@ -1030,9 +1240,9 @@ function Transport({
         <button type="button" title="Random from library" aria-pressed={order==="random"} onClick={()=>changeOrder("random")}><Dices/>Random</button>
       </div>
       <div className="jb-switch jb-zoom" role="group" aria-label="Waveform zoom">
-        <button type="button" aria-label="Zoom out" disabled={zoom<=1} onClick={()=>magnify(zoom/2)}><Minus/></button>
+        <button type="button" aria-label="Zoom out" aria-disabled={zoom<=1} onClick={()=>{if(zoom>1)setZoom(zoom/2);}}><Minus/></button>
         <span>Zoom {zoom}×</span>
-        <button type="button" aria-label="Zoom in" disabled={zoom>=max} onClick={()=>magnify(zoom*2)}><Plus/></button>
+        <button type="button" aria-label="Zoom in" aria-disabled={zoom>=max} onClick={()=>{if(zoom<max)setZoom(zoom*2);}}><Plus/></button>
       </div>
       <div
         className="jb-switch"
@@ -1040,14 +1250,15 @@ function Transport({
         aria-label="Playback dynamics"
         title={ready?"Jukebox playback only":"Play to enable dynamics"}
       >
-        <DynamicsStep up={false} disabled={!ready||amount<=-1} step={()=>adjust(amount-.1)}/>
-        <button type="button" disabled={!amount} aria-label={`Dynamics ${Math.round(amount*100)}%, reset to zero`} title="Reset playback dynamics" onClick={()=>adjust(0)}>Dynamics {Math.round(amount*100)}%</button>
-        <DynamicsStep up disabled={!ready||amount>=1} step={()=>adjust(amount+.1)}/>
+        <DynamicsStep up={false} disabled={!ready} end={amount<=-1} step={()=>adjust(amount-.1)}/>
+        <button type="button" aria-disabled={!amount} aria-label={`Dynamics ${Math.round(amount*100)}%, reset to zero`} title="Reset playback dynamics" onClick={()=>adjust(0)}>Dynamics {Math.round(amount*100)}%</button>
+        <DynamicsStep up disabled={!ready} end={amount>=1} step={()=>adjust(amount+.1)}/>
       </div>
       {tools}
     </div>
     {order!=="sequential"
       &&<small>{order==="shuffle"?"Shuffle plays the queue without repeats.":"Random picks from the entire library."}</small>}
     {error&&<p role="status">{error}</p>}
+    {noDynamics&&<p role="status">Dynamics couldn’t load. The music plays without it.</p>}
   </div>
 }

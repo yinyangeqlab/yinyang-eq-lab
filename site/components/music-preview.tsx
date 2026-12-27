@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, type RefObject } from "react";
+import { loadCuratedWaveform } from "@/lib/load-curated-waveform";
 import { canAnalyzePreview, localPreviewWaveform } from "@/lib/local-preview-waveform";
 import type { TrackAnalysis } from "@/lib/loudness";
 import type { SongPeaks } from "@/lib/song-peaks";
@@ -27,7 +28,7 @@ export default function MusicPreview({ song, audio, playing, onSeek, onPeaks }: 
   const [duration, setDuration] = useState(0);
   const [preview, setPreview] = useState<{key: File | string; data: Pick<TrackAnalysis, "waveform">}>();
   const oversized = song.file && duration > 0 && !canAnalyzePreview(song.file, duration);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<File | string>();
   const { loop, setLoop, toggleLoop } = useMediaLoop(audio, { playing, onMove: setPosition });
   useEffect(() => {
     const element = audio.current;
@@ -44,16 +45,18 @@ export default function MusicPreview({ song, audio, playing, onSeek, onPeaks }: 
       element.removeEventListener("timeupdate", update);
     };
   }, [audio]);
+  const source = song.file ?? song.url;
   useEffect(() => {
     const key = song.file ?? song.url;
     if (!key || (typeof key !== "string" && (!duration || oversized))) return;
     let active = true;
     const load = typeof key === "string"
-      ? import("@/lib/curated-waveforms").then(module => module.curatedWaveform(key))
+      ? loadCuratedWaveform(key)
       : localPreviewWaveform(key, () => active, onPeaks);
     void load.then(data => {
-      if (active && data) setPreview({key,data});
-    }).catch(() => { if (active) setFailed(true); });
+      if (!active) return;
+      if (data) setPreview({key,data}); else setFailed(key);
+    }).catch(() => { if (active) setFailed(key); });
     return () => { active = false; };
   }, [song.file, song.url, duration, oversized, onPeaks]);
   return <div style={{minWidth: 0}}>
@@ -62,9 +65,9 @@ export default function MusicPreview({ song, audio, playing, onSeek, onPeaks }: 
       <LoopToggle loop={loop} onToggle={toggleLoop} disabled={!duration}/>
     </div>
     <TrackWaveform compact hideHeading hideZoom deferDetail playing={playing}
-      analysis={preview && preview.key === (song.file ?? song.url) ? preview.data : null}
+      analysis={preview && preview.key === source ? preview.data : null}
       sourceUrl={song.file ? undefined : song.url} duration={duration} position={position}
-      placeholder={song.file && !oversized && !failed ? "Reading waveform…" : "Waveform unavailable"}
+      placeholder={source && !oversized && failed !== source ? "Reading waveform…" : "Waveform unavailable"}
       getPlaybackPosition={() => audio.current?.currentTime ?? position}
       onSeek={onSeek} passage={loop} onLoopChange={setLoop}
       dynamicRange={0} onDynamicRangeChange={() => {}}/>

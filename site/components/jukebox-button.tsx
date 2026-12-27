@@ -1,14 +1,15 @@
 "use client";
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, Shuffle } from "lucide-react";
 import { Sheet } from "@/components/kit";
+import LoadPart from "@/components/load-part";
 import { Cover } from "@/components/music-cover";
 import { musicDisplayTitle } from "@/lib/music-display";
 import type { JukeboxProps } from "./jukebox";
 import "./jukebox.css";
 
-const Player = lazy(() => import("./jukebox"));
+const loadJukebox = () => import("./jukebox");
 
 export function JukeboxIcon() {
   return <svg className="jb-machine" viewBox="0 0 32 32" width="22" height="22" fill="none" aria-hidden="true">
@@ -29,7 +30,7 @@ export function JukeboxIcon() {
 
 /** The Jukebox in the page or a sheet, without a button to open it. Its code loads only when it is shown. */
 export function JukeboxPicker(props: JukeboxProps) {
-  return <Suspense fallback={<p className="jb-opening" role="status">Opening Jukebox…</p>}><Player {...props}/></Suspense>;
+  return <LoadPart name="The Jukebox" load={loadJukebox} loading={<p className="jb-opening" role="status">Opening Jukebox…</p>} props={props}/>;
 }
 
 /** Random beside the Jukebox's search. The Jukebox shows its own; a page that chooses the song its own way passes one as filterTools. */

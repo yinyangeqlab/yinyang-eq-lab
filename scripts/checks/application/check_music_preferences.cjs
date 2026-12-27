@@ -4,13 +4,13 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../../..');
-function load(file, imports = {}, nodeEnv = "development") {
+function load(file, imports = {}, nodeEnv = "development", globals = {}) {
   const fixtureModule = { exports: {} };
   const code = ts.transpileModule(fs.readFileSync(path.join(root, file), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
-  vm.runInNewContext(code, { module: fixtureModule, exports: fixtureModule.exports, require: id => { if (id in imports) return imports[id]; throw Error(`Unexpected import: ${id}`); }, Response, Set, Date, process: {env:{NODE_ENV:nodeEnv}} });
+  vm.runInNewContext(code, { module: fixtureModule, exports: fixtureModule.exports, require: id => { if (id in imports) return imports[id]; throw Error(`Unexpected import: ${id}`); }, Response, Set, Date, process: {env:{NODE_ENV:nodeEnv}}, ...globals });
   return fixtureModule.exports;
 }
-const { musicVoteOrder, musicVoteLabel, musicRankScore, rankMusic, musicCommunityRank, musicRotation, musicReview, playbackGain, playbackTarget, ownDownvotes, withoutOwnDownvotes, rememberedMusicChoices } = load('site/lib/music-preferences.ts');
+const { musicVoteOrder, musicVoteLabel, musicRankScore, rankMusic, musicCommunityRank, musicRotation, musicReview, playbackTarget, ownDownvotes, withoutOwnDownvotes, rememberedMusicChoices } = load('site/lib/music-preferences.ts');
 assert.deepEqual(["pass", null, "keep"].sort((a,b)=>musicVoteOrder(a)-musicVoteOrder(b)).map(musicVoteLabel),["Upvoted","Unrated","Downvoted"]);
 const json = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
 const catalogImports = Object.fromEntries(['permission-music','listening-pool-original-audio','music-candidates','shantae-cc-tracks','shantae-audio','listening-pool-local','listening-pool-measurements'].map(name=>['@/data/'+name+'.json',json('site/data/'+name+'.json')]));
@@ -66,7 +66,7 @@ const rankCounts={down:{keep:0,pass:8},middle:{keep:2,pass:2},best:{keep:9,pass:
 assert.equal(musicCommunityRank(rankFixture,rankCounts,'unrated'),null);
 assert.equal(musicCommunityRank(rankFixture,{},'best'),null);
 assert.equal(musicCommunityRank(rankFixture,rankCounts,'best').position,1);
-assert.equal(musicCommunityRank(rankFixture,rankCounts,'tied').position,2);
+assert.equal(musicCommunityRank(rankFixture,rankCounts,'tied').position,1,'equal songs share a place');
 assert.equal(musicCommunityRank(rankFixture,rankCounts,'middle').position,3);
 assert.equal(musicCommunityRank(rankFixture,rankCounts,'down').position,4);
 assert.equal(musicCommunityRank(rankFixture,rankCounts,'down').total,4);
@@ -78,10 +78,56 @@ assert.equal(musicCommunityRank(rankFixture,rankCounts,'down'),null);
 assert.equal(musicCommunityRank(rankFixture,rankCounts,'best').total,3);
 const dreams=[{integrated_lufs:-14.7,true_peak_dbtp:0},{integrated_lufs:-11,true_peak_dbtp:.3}];
 assert.equal(playbackTarget(dreams),-16);
-assert(Math.abs(20*Math.log10(playbackGain(-14.7)) + 1.3) < 1e-10);
-assert(Math.abs(20*Math.log10(playbackGain(-11)) + 5) < 1e-10);
 assert.equal(playbackTarget([{integrated_lufs:-25,true_peak_dbtp:-3}]),-23);
-assert.equal(playbackGain(undefined),1);
+// The Library names each song's bitrate, so it must be the measured one. Raw catalog tags and import labels are not shown.
+{
+  const details = json('site/data/listening-source-details.json').recordings;
+  const stated = tracks.filter(track => track.bitrate_kbps !== undefined);
+  assert.equal(stated.length, 60);
+  for (const track of stated) assert.equal(track.bitrate_kbps, Math.round(details[track.fileUrl.split('/').pop()].bitrate / 1000), track.title);
+  for (const track of tracks) {
+    assert.doesNotMatch(track.genre, /_|\d{3}/, track.title);
+    assert.notEqual(track.versionLabel, 'released recording', track.title);
+    assert.doesNotMatch([track.focus, track.previewNote].join(' '), /classification|Artist-authorized|Owner-supplied|screening/, track.title);
+  }
+}
+// Votes kept in this browser and the account's. None is lost, and one that was taken back does not return.
+{
+  const OWN = 'target-lab-music-shortlist-v1', saved = new Map();
+  const votes = load('site/lib/music-preferences.ts', {}, 'development', { localStorage: { getItem: key => saved.get(key) ?? null, setItem: (key, value) => { saved.set(key, value); } } });
+  const start = own => { saved.clear(); if (own) saved.set(OWN, JSON.stringify(own)); };
+  const own = () => ({ ...votes.rememberedMusicChoices() }), unsent = account => ({ ...votes.unsentSongVotes(account) });
+  start(); votes.rememberAccountVotes({}); assert.equal(saved.size, 0, 'a listener without votes stores nothing');
+  start({a:'keep', b:'pass'}); votes.rememberAccountVotes({}); votes.rememberAccountVotes({c:'keep'}, 'c');
+  assert.deepEqual(own(), {c:'keep', a:'keep', b:'pass'}, 'one shared vote keeps the others'); assert.deepEqual(unsent({c:'keep'}), {a:'keep', b:'pass'});
+  votes.rememberAccountVotes({c:'keep', b:'keep'}, 'b'); assert.deepEqual(unsent({c:'keep', b:'keep'}), {a:'keep'}, 'a vote that was sent replaces the old one');
+  votes.rememberAccountVotes({b:'keep'}); assert.deepEqual(own(), {b:'keep', a:'keep'}, 'a vote taken back on another device or deleted in My Data is gone');
+  votes.rememberAccountVotes({b:'pass'}); assert.deepEqual(own(), {b:'pass', a:'keep'}, 'and one changed there follows'); assert.deepEqual(unsent({b:'pass'}), {a:'keep'});
+  assert.deepEqual({ ...votes.keepSongVote({b:'pass'}, 'b', 'keep') }, {b:'keep', a:'keep'}); assert.deepEqual(unsent({b:'pass'}), {b:'keep', a:'keep'}, 'a vote changed here while sharing is off is not lost');
+  votes.rememberAccountVotes({}); assert.deepEqual(own(), {b:'keep', a:'keep'}, 'also when the shared one is deleted');
+  assert.deepEqual({ ...votes.keepSongVote({}, 'a', null) }, {b:'keep'}); votes.rememberAccountVotes({}); assert.deepEqual(unsent({}), {b:'keep'}, 'a vote removed here does not return');
+  start({a:'keep'}); votes.rememberAccountVotes({a:'pass', b:'keep'}); assert.deepEqual(own(), {a:'keep'}, 'votes that were only loaded replace and add nothing'); assert.deepEqual(unsent({a:'pass', b:'keep'}), {}, 'and an old vote is not offered over the account\'s');
+  votes.rememberAccountVotes({a:'pass', b:'keep', c:'keep'}, 'c'); assert.deepEqual(own(), {a:'pass', b:'keep', c:'keep'}, 'an accepted vote proves that sharing is on, so the account\'s other votes come with it');
+  // Whether sharing is off can be known later than the votes, so a load alone changes only what came from the account.
+  start({a:'keep', b:'pass'}); votes.rememberAccountVotes({a:'keep', c:'keep'}); assert.deepEqual(own(), {a:'keep', b:'pass'});
+  votes.rememberAccountVotes({c:'keep'}); assert.deepEqual(own(), {b:'pass'}); assert.deepEqual(unsent({c:'keep'}), {b:'pass'});
+  start(); votes.keepSongVote({a:'keep'}, 'b', 'keep'); votes.rememberAccountVotes({}); assert.deepEqual(own(), {b:'keep'}, 'a copied vote of the account does not outlive it');
+  // Removed here while sharing is off, and the account still has it. It stays away, also after a later shared vote.
+  const shared = {a:'keep', b:'pass'}, both = () => { start(); votes.rememberAccountVotes(shared, 'a'); };
+  for (const known of [shared, undefined]) {
+    both(); votes.keepSongVote(known, 'a', null); for (let load = 0; load < 3; load++) votes.rememberAccountVotes(shared); assert.deepEqual(own(), {b:'pass'}, 'a removed vote does not return');
+    votes.rememberAccountVotes({...shared, c:'keep'}, 'c'); votes.rememberAccountVotes({...shared, c:'keep'}); assert.deepEqual(own(), {b:'pass', c:'keep'}); assert.deepEqual(unsent({...shared, c:'keep'}), {});
+    votes.rememberAccountVotes({...shared, c:'keep'}, 'a'); assert.deepEqual(own(), {a:'keep', b:'pass', c:'keep'}, 'until the listener rates it again');
+  }
+  start({b:'pass'}); votes.rememberAccountVotes(shared); votes.rememberAccountVotes(shared); assert.deepEqual(own(), {b:'pass'}, 'nor one that was removed before this browser took notes');
+  // Removed or changed in another browser with sharing off. Sync brings the list here, and the account's vote must not go back with it.
+  for (const there of [{b:'pass'}, {a:'pass', b:'pass'}]) for (const noted of [true, false]) {
+    if (noted) both(); else start(); saved.set(OWN, JSON.stringify(there)); votes.rememberAccountVotes(shared); votes.rememberAccountVotes(shared);
+    assert.deepEqual(own(), there, 'a synced list keeps the decisions of the other browser');
+  }
+  // Another account on the same browser is not offered the votes of the first.
+  start(); votes.rememberAccountVotes({a:'keep'}, 'a'); votes.rememberAccountVotes({}); assert.deepEqual(own(), {});
+}
 // A listener's own downvotes take songs out of their own rotation only. Upvotes, undone votes and community
 // tallies change nothing, and a listener who downvoted everything still gets music.
 {
@@ -159,7 +205,14 @@ let user = { userId: 'listener', email: 'private@example.test', displayName: 'Pr
 let rows = [{ userId: 'other', trackUrl: tracks[0].url, choice: 'keep' }, { userId: 'other', trackUrl: tracks[0].url, choice: 'keep' }, { userId: 'listener', trackUrl: tracks[0].url, choice: 'pass' }, { userId: 'hidden', trackUrl: 'unknown', choice: 'keep' }];
 const db = {
   batch: async commands => Promise.all(commands),
-  select: () => ({ from: async () => rows }),
+  select: columns => ({ from: () => {
+    const query = found => Object.assign(Promise.resolve(found), {
+      where: test => query(found.filter(test)),
+      groupBy: (...keys) => { const groups = Map.groupBy(found, row => JSON.stringify(keys.map(key => row[key]))); return Promise.resolve([...groups.values()].map(group => Object.fromEntries(Object.entries(columns).map(([name, key]) => [name, key === 'count(*)' ? group.length : group[0][key]])))); },
+    });
+    // The primary key allows one row per listener and song.
+    return query(columns.votes ? [...new Map(rows.map(row => [row.userId + row.trackUrl, row])).values()] : rows);
+  } }),
   insert: () => ({ values: value => ({ onConflictDoUpdate: async () => { rows = rows.filter(r => !(r.userId === value.userId && r.trackUrl === value.trackUrl)); rows.push(value); } }) }),
   delete: table => ({ where: async test => { if(table === musicTable) rows = rows.filter(r => !test(r)); } }),
 };
@@ -168,7 +221,7 @@ const requestInput=load('site/lib/request-json.ts');
 const adminPolicy=load('site/lib/admin-contributions.ts',{'@/lib/request-json':requestInput});
 const endpoint = load('site/app/api/music-votes/route.ts', {
   '@/lib/admin-contributions':adminPolicy,
-  'drizzle-orm': { and: (...args) => row => args.every(test=>test(row)), eq: (key,value) => row => row[key] === value },
+  'drizzle-orm': { and: (...args) => row => args.every(test=>test(row)), eq: (key,value) => row => row[key] === value, count: () => 'count(*)', notInArray: (key,values) => row => !values.includes(row[key]) },
   '@/app/chatgpt-auth': { getChatGPTUser: async () => user },
   '@/lib/submission-ownership': {submissionContext:async()=>({subjectId:user.userId,record:()=>Promise.resolve()})},
   '@/db': { getDb: () => db }, '@/db/schema': { musicVotes: musicTable, submissionOwners: {} },

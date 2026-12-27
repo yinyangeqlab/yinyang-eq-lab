@@ -5,12 +5,13 @@ import PassageTimeEditor from "./passage-time-editor";
 import ShortcutScopeSelect from "./shortcut-scope-select";
 import { FileMusic, FolderOpen, RotateCcw, Shuffle, Play, Square, MoveVertical, Volume2, VolumeX } from "lucide-react";
 import { createPortal } from "react-dom";
-import { forwardRef } from "react";
+import { forwardRef, useEffect, useMemo, useState } from "react";
 import LoopToggle from "./loop-toggle";
 import TrackWaveform from "@/components/track-waveform";
 import PlayButton from "@/components/play-button";
 import { Cover } from "@/components/music-cover";
 import {musicDisplayTitle} from "@/lib/music-display";
+import { estimateWaveformSpread, previewDynamics } from "@/lib/dynamics-preview";
 import { fitterLabel } from "@/lib/fitter-settings";
 import { musicCandidates } from "@/lib/music-catalog";
 import { listeningPool as curatedMusic } from "@/lib/music-catalog";
@@ -98,6 +99,7 @@ const MusicPanel = forwardRef<MusicPanelHandle, MusicPanelProps>(function MusicP
     passageRun,
     passageRunRef,
     passageTrackKey,
+    pauseMusic,
     playQueued,
     poolRankText,
     position,
@@ -108,6 +110,7 @@ const MusicPanel = forwardRef<MusicPanelHandle, MusicPanelProps>(function MusicP
     sampleStatus,
     samples,
     selectedPoolTrack,
+    setAnalysisWanted,
     setAudioReady,
     setCandidateUrl,
     setChooserOpen,
@@ -129,7 +132,6 @@ const MusicPanel = forwardRef<MusicPanelHandle, MusicPanelProps>(function MusicP
     side,
     sourceError,
     sourceKindRef,
-    spreadChange,
     startInterval,
     toggleLoop,
     toggleMusicPlayback,
@@ -155,6 +157,13 @@ const MusicPanel = forwardRef<MusicPanelHandle, MusicPanelProps>(function MusicP
       </p>}
   </details>;
   const strip = !!passageControlsHostId; // portaled into the compare strip, which brings its own styles
+  const [statsOpen, setStatsOpen] = useState(false);
+  useEffect(() => { setAnalysisWanted(statsOpen || dynamicsAdjusted); }, [statsOpen, dynamicsAdjusted, setAnalysisWanted]);
+  const spreadChange = useMemo(() => {
+    if (!dynamicsAdjusted || !analysis || !duration) return 0;
+    return estimateWaveformSpread(previewDynamics(analysis.waveform, dynamicRange, duration)) - estimateWaveformSpread(analysis.waveform);
+  }, [analysis, duration, dynamicRange, dynamicsAdjusted]);
+  const noAnalysis = /^(Too long to measure|Audio analysis unavailable)/.test(loudnessStatus);
   const preparingPassage = !!file && !passageReady && fitStatus !== "error" && !sourceError && !levelMatchError;
   const passagePlayLabel = passageRun
     ? "Stop comparison"
@@ -183,7 +192,7 @@ const MusicPanel = forwardRef<MusicPanelHandle, MusicPanelProps>(function MusicP
       </span>
       <button type="button" className={strip ? "strip-btn strip-shuffle" : "passage-new"} aria-label="Shuffle passage" title={`Explore new sections before repeating; favor active audio. History lasts for this page visit. ${shuffleStatus}`} disabled={!passage || duration <= 5.1 || !!passageRun || comparisonComplete} onClick={shufflePassage}><Shuffle size={14} aria-hidden="true"/><span>Shuffle passage</span></button>
     <span className={strip ? "strip-note" : "passage-shuffle-status"} role="status">{shuffleStatus}</span>
-    <button type="button" className={strip ? "strip-btn strip-play" : "passage-play"} title="Plays the selected passage once on each target, in random order, then stops." disabled={comparisonComplete || !passageRun && (!passage || !measurement || !passageReady)} aria-busy={preparingPassage} onClick={() => { if (passageRun) { cancelPassage(); audioRef.current?.pause(); } else onPassagePlay(); }}>{passageRun ? <Square size={15} fill="currentColor" aria-hidden="true"/> : <Play size={15} fill="currentColor" aria-hidden="true"/>}{passagePlayLabel}</button>
+    <button type="button" className={strip ? "strip-btn strip-play" : "passage-play"} title="Plays the selected passage once on each target, in random order, then stops." disabled={comparisonComplete || !passageRun && (!passage || !measurement || !passageReady)} aria-busy={preparingPassage} onClick={() => { if (passageRun) { cancelPassage(); pauseMusic(); } else onPassagePlay(); }}>{passageRun ? <Square size={15} fill="currentColor" aria-hidden="true"/> : <Play size={15} fill="currentColor" aria-hidden="true"/>}{passagePlayLabel}</button>
     </div>;
   const queuedPlayLabel = `Preparing: ${levelMatchPassage && fitStatus === "ready" ? file?.size ? "matching levels" : "loading the song" : "headphone EQ"}. Music starts when ready.`;
   const volumeSlider = <label
@@ -340,7 +349,7 @@ const MusicPanel = forwardRef<MusicPanelHandle, MusicPanelProps>(function MusicP
       analysis={analysis ?? curatedPreview}
       sourceUrl={curatedMusic.find(track=>track.url===candidateUrl)?.fileUrl}
       placeholder={file
-        ? (loudnessStatus.startsWith("Audio analysis unavailable") ? "Waveform unavailable" : "Analyzing source waveform…")
+        ? (noAnalysis ? "Waveform unavailable" : "Analyzing source waveform…")
         : "Choose a stereo track to view its waveform"}
       position={position}
       duration={duration}
@@ -417,7 +426,9 @@ const MusicPanel = forwardRef<MusicPanelHandle, MusicPanelProps>(function MusicP
         if (!mediaRecovery.current?.handleError()) setSourceError(
           audioRef.current?.error?.code === 2
             ? "The audio connection was interrupted. Press Play to try again."
-            : "This browser could not play the selected audio format."
+            : sourceKindRef.current === "curated"
+              ? "This song could not be loaded. Press Play to try again."
+              : "This browser could not play the selected audio format."
         );
       }}
       onLoadedMetadata={() => {
@@ -466,7 +477,8 @@ const MusicPanel = forwardRef<MusicPanelHandle, MusicPanelProps>(function MusicP
         {songActions}
         <button type="button" ref={chooserButton} aria-expanded={chooserOpen} aria-controls={chooserId} onClick={()=>setChooserOpen(value=>!value)}>{!personalOnly&&testMode==="blind"?"Music source":"Change music"}</button>
       </div>
-      <div className="alpha-source-strip song-meta" role="group" aria-label="Selected audio source specifications">
+      <div className="alpha-source-strip song-meta" role="group" aria-label="Selected audio source specifications"
+        style={{ display: "flex", flexWrap: "wrap", gap: "4px 16px", fontSize: 13, lineHeight: 1.5, color: "var(--yy-text-dim)" }}>
         <span>{file ? meta.audioFormat || "Audio" : "No track loaded"}</span>
         <span>{meta.sampleRate ? `Source ${Math.round(meta.sampleRate / 100) / 10} kHz` : "Source rate unavailable"}</span>
         <span>
@@ -475,7 +487,7 @@ const MusicPanel = forwardRef<MusicPanelHandle, MusicPanelProps>(function MusicP
             : "Files stay on your device"}
         </span>
         {file&&<span>{displayedLoudness}</span>}
-        <span className="waveform-source-caption">Left / Right channels · waveform shows the original audio without EQ</span>
+        <span className="waveform-source-caption" style={{ font: "inherit", color: "inherit" }}>Left / Right channels · waveform shows the original audio without EQ</span>
       </div>
       {dynamicsAdjusted && analysis
         && <p className="music-meta">
@@ -641,7 +653,7 @@ const MusicPanel = forwardRef<MusicPanelHandle, MusicPanelProps>(function MusicP
       </div>
       : songDetails}
     {testMode === "open"
-      && <details className="audio-stats"><summary>Audio stats · original file</summary>{analysis ? <><div className="audio-stats-grid">
+      && <details className="audio-stats" onToggle={event => setStatsOpen(event.currentTarget.open)}><summary>Audio stats · original file</summary>{analysis ? <><div className="audio-stats-grid">
       <span>Integrated loudness <strong>{analysis.integratedLufs.toFixed(1)} LUFS <small>estimated</small></strong></span>
       <span>
         3-second level spread <strong>{analysis.loudnessSpreadDb === null ? "—" : `${analysis.loudnessSpreadDb.toFixed(1)} dB`}</strong>
@@ -662,7 +674,7 @@ const MusicPanel = forwardRef<MusicPanelHandle, MusicPanelProps>(function MusicP
         range. Near-full-scale samples do not by themselves prove audible clipping.
       </p>
     </>
-      : <p>Choose a stereo track to analyze it locally.</p>}
+      : <p>{!file ? "Choose a stereo track to analyze it locally." : noAnalysis ? loudnessStatus : "Reading the song…"}</p>}
     </details>}
     {testMode === "open"
       && <details className="live-audio-stats audio-diagnostics" aria-label="After-EQ level diagnostics">

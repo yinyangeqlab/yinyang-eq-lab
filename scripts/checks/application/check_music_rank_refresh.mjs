@@ -7,7 +7,7 @@ const ast=ts.createSourceFile('music-panel.tsx',source,ts.ScriptTarget.Latest,tr
 function visit(node){if(ts.isFunctionDeclaration(node)&&['refreshMusicVotes','voteForMusic'].includes(node.name?.text))functions.push(node.getText(ast));ts.forEachChild(node,visit)}visit(ast);
 assert.equal(functions.length,2);
 function fixture(){
- const state={musicSignedIn:true,sharingDeclined:()=>false,ownSongVotes:mine=>mine??{},rememberSongVotes(){},SONG_VOTES_CHANGED:'x',Event,window:{dispatchEvent(){}},agreement:{ask:async then=>then(true)},musicVoteRequest:{current:0},candidateUrl:'song',candidateUrlRef:{current:'song'},personalOnly:false,adminTestOnly:false,adminMusicChoices:()=>({}),musicSaving:false,requests:[],musicCounts:{},musicChoices:{}};
+ const state={musicSignedIn:true,sharingDeclined:()=>false,ownSongVotes:mine=>mine??{},rememberAccountVotes(){},keepSongVote:(_account,url,choice)=>choice?{[url]:choice}:{},SONG_VOTES_CHANGED:'x',Event,window:{dispatchEvent(){}},agreement:{ask:async then=>then(true)},musicVoteRequest:{current:0},sharedMusicVotes:{current:{}},candidateUrl:'song',candidateUrlRef:{current:'song'},personalOnly:false,adminTestOnly:false,adminMusicChoices:()=>({}),musicSaving:false,requests:[],musicCounts:{},musicChoices:{}};
  state.fetch=(url,options)=>new Promise(resolve=>state.requests.push({url,options,resolve}));
  for(const key of ['AdminTestOnly','MusicCounts','MusicChoices','MusicSignedIn','MusicVotesReady','MusicVoteMessage','MusicSaving'])state['set'+key]=value=>state[key[0].toLowerCase()+key.slice(1)]=value;
  vm.createContext(state);vm.runInContext(ts.transpileModule(functions.join('\n'),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,state);
@@ -43,3 +43,12 @@ for(const personalOnly of [false,true]) {
 const admin=fixture();admin.personalOnly=personalOnly;let saved=0;admin.adminTestOnly=true;admin.saveAdminMusicChoice=(url,choice)=>{saved++;return {[url]:choice};};await admin.voteForMusic('keep');assert.equal(saved,1);assert.equal(admin.requests.length,0);assert.equal(admin.musicChoices.song,'keep');
 }
 console.log('PASS admin song choices use local test storage without any vote POST.');
+
+// A rating taken back while sharing is off: one the server never had is gone, one that was shared earlier stays there.
+for(const [mine,expected] of [[{},/^Rating removed\.$/],[{song:'keep'},/shared rating stays/]]){
+const off=fixture();off.sharingDeclined=()=>true;off.ownSongVotes=()=>({song:'keep'});off.agreement.ask=async then=>then(false);
+const read=off.refreshMusicVotes();off.requests[0].resolve({ok:true,json:async()=>({byTrack:{},mine,signedIn:true})});await read;
+await off.voteForMusic(null);await new Promise(resolve=>setImmediate(resolve));
+assert.match(off.musicVoteMessage,expected);assert.equal(off.musicChoices.song,undefined);assert.equal(off.requests.length,1,'Nothing is sent while sharing is off.');
+}
+console.log('PASS taking back a rating while sharing is off says what stays shared.');
