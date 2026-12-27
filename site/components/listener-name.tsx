@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { UserRound } from "lucide-react";
 import { notifySharingChoicesChanged } from "@/lib/browser-data";
+import { saveError } from "@/lib/request-error";
 
 export function ListenerName() {
   const [name,setName] = useState("");
@@ -15,15 +16,12 @@ export function ListenerName() {
         if (live && current===turn) setName(data.publicUsername ? "@"+data.publicUsername : data.nickname || "");
       } catch { if (live && current===turn) setName(""); }
     }
-    const stored = (event:StorageEvent) => { if (event.key==="yinyang-sharing-event" && event.newValue) void refresh(); };
     void refresh();
     window.addEventListener("yinyang-data-changed",refresh);
     window.addEventListener("focus",refresh);
-    window.addEventListener("storage",stored);
     return () => {
       live=false;
       window.removeEventListener("focus",refresh);
-      window.removeEventListener("storage",stored);
       window.removeEventListener("yinyang-data-changed",refresh);
     };
   },[]);
@@ -33,6 +31,12 @@ export function ListenerName() {
 export function PublicNameEditor({initial}:{initial:string}) {
   const [name,setName]=useState(initial), [saved,setSaved]=useState(initial);
   const [busy,setBusy]=useState(false), [message,setMessage]=useState("");
+  const [loaded,setLoaded]=useState(initial);
+  // Another tab or browser changed the name. Text that is not saved yet stays in the field.
+  if (initial!==loaded) {
+    setLoaded(initial);
+    if (initial!==saved) { setSaved(initial); setMessage(""); if (name===saved) setName(initial); }
+  }
   async function save(){
     if (busy || name.trim()===saved) return;
     setBusy(true);setMessage("");
@@ -41,8 +45,8 @@ export function PublicNameEditor({initial}:{initial:string}) {
         body:JSON.stringify({action:"public-username",publicUsername:name.trim(),publicNameAcknowledged:true})});
       if(!response.ok)throw Error((await response.json() as {error?:string}).error||"Could not save username.");
       setSaved(name.trim());setName(name.trim());setMessage(name.trim()?"Username saved.":"Public name removed.");
-      try { notifySharingChoicesChanged(); } catch { /* Storage can be unavailable. */ }
-    }catch(e){setMessage(e instanceof Error?e.message:"Could not save username.");}
+      notifySharingChoicesChanged(true);
+    }catch(e){setMessage(saveError(e,"Could not save username.","your username"));}
     finally{setBusy(false);}
   }
   return <form className="yy-public-name" onSubmit={event=>{event.preventDefault();void save();}}>

@@ -12,6 +12,8 @@ No collection, analysis of participant data or numerical release is authorized b
 
 Source: live update248, `92e6ef2`. `site/lib/community-reference.ts`, `site/lib/target-type.ts`, `site/lib/target-context-version.ts` and `site/lib/community-pilot.ts` are unchanged from update247 `3c62731`, where they were first read. This plan is stale for those files if they change.
 
+Review of a8908e9 against 87b3f81 (December 25, 2026): the server checks that the frozen targets are still available before starting or accepting a block. It also rejects answers from a closed month. The catalog, assignment method and analysis in this protocol still apply.
+
 ## What version 2 changed
 
 - **Version 1:** "Reference-system labels must match the selected measurement; Unknown targets are excluded from this reference stream."

@@ -54,6 +54,33 @@ async function active(db: D1Database, subject: string, participating: boolean) {
   const p = await communityPermission(db, subject, participating);
   if (!p.enabled || !p.token)
     throw new RequestInputError("Enable the separate Community Preferences permission first.", 403); return p; }
+/** The analysis refuses a whole catalog once one of its targets changed (eligibleCommunityBlocks), so no check may start then. */
+async function currentCatalogTargets(db: D1Database, catalogJson: string) {
+    const frozen = JSON.parse(catalogJson) as CatalogTarget[];
+    const current = await db.prepare(
+      "SELECT id,name,points,measurement,headphone_type AS headphoneType,reference_system AS referenceSystem,submission_kind AS submissionKind,status FROM targets WHERE id IN (SELECT value FROM json_each(?))"
+    )
+      .bind(JSON.stringify(frozen.map(t => t.id)))
+      .all<{
+        id: string;
+        points: string;
+        status: string;
+        headphoneType?: string;
+        measurement?: string;
+        referenceSystem?: string;
+        submissionKind?: string;
+    }>();
+    const byId = new Map(current.results.map(t => [t.id, t]));
+    for (const { id, version } of frozen) {
+        const t = byId.get(id);
+        if (!t || t.status !== 'approved' || await targetContextVersion(t) !== version)
+            throw new RequestInputError(
+              "A reference target changed or became unavailable, so these checks are closed until the next month begins.",
+              410
+            );
+    }
+    return current.results;
+}
 export async function nextReference(db: D1Database, subject: string, participating: boolean, type: string, rig: unknown) {
     const permission = await active(db, subject, participating);
     const period = referencePeriod(rig);
@@ -123,28 +150,7 @@ export async function nextReference(db: D1Database, subject: string, participati
     }
     if (next.recording_version && (listeningPool.find(t => t.url === next.recording_id)?.sha256 ?? null) !== next.recording_version)
         throw new RequestInputError('The assigned recording changed. This block cannot continue.', 409);
-    const frozen = JSON.parse(catalog.catalog_json) as CatalogTarget[];
-    const current = await db.prepare(
-      "SELECT id,name,points,measurement,headphone_type AS headphoneType,reference_system AS referenceSystem,submission_kind AS submissionKind,status FROM targets WHERE id IN (?,?)"
-    )
-      .bind(
-      next.target_a_id,
-      next.target_b_id
-    )
-      .all<{
-        id: string;
-        points: string;
-        status: string;
-        headphoneType?: string;
-        measurement?: string;
-        referenceSystem?: string;
-        submissionKind?: string;
-    }>();
-    for (const id of [next.target_a_id, next.target_b_id]) {
-        const t = current.results.find(t => t.id === id);
-        if (!t || t.status !== 'approved' || await targetContextVersion(t) !== frozen.find(f => f.id === id)?.version)
-            throw new RequestInputError("A reference target changed or became unavailable. This block cannot be continued.", 409);
-    }
+    const targets = await currentCatalogTargets(db, catalog.catalog_json);
     return {
       block: block.id,
       setupFingerprint: block.setup_fingerprint,
@@ -153,7 +159,7 @@ export async function nextReference(db: D1Database, subject: string, participati
         ordinal: next.ordinal,
         recordingId: next.recording_id,
         pair: [next.target_a_id, next.target_b_id],
-        targets: current.results.map(t => ({ id: t.id, points: JSON.parse(t.points) }))
+        targets: targets.filter(t => t.id === next.target_a_id || t.id === next.target_b_id).map(t => ({ id: t.id, points: JSON.parse(t.points) }))
       },
       answered: assignments.results.filter(r => r.result !== null).length,
       rounds: REFERENCE_ROUNDS
@@ -207,6 +213,7 @@ export async function startReference(db: D1Database, subject: string, sessionHas
         .first();
       if (existing)
     return nextReference(db, subject, participating, String(type),rig);
+      await currentCatalogTargets(db, catalog.catalog_json);
       const entries = JSON.parse(catalog.catalog_json) as CatalogTarget[], pairs = referencePairs(entries.map(t => t.id)), songs = JSON.parse(catalog.music_json) as {
     url: string;
     version: string | null;
@@ -252,8 +259,19 @@ export async function answerReference(db: D1Database, subject: string, participa
   await active(db, subject, participating);
   const type = String(body.headphoneType);
   const next = await nextReference(db, subject, participating, type,body.rig);
-  if (!('assignment' in next) || !next.assignment || body.id !== next.assignment.id)
-    throw new RequestInputError("This is not the next reference assignment.", 409); if (body.setupFingerprint !== next.setupFingerprint)
+  if (!('assignment' in next) || !next.assignment || body.id !== next.assignment.id) {
+    const sent = await db.prepare(
+      "SELECT a.block_id AS block,a.result FROM community_reference_assignments a JOIN community_reference_blocks b ON b.id=a.block_id WHERE a.id=? AND b.subject_id=?"
+    )
+      .bind(String(body.id), subject)
+      .first<{ block: string; result: string | null }>();
+    // The answer was saved but its reply got lost: go on with the next check and keep the saved answer.
+    if (sent && sent.block === next.block && sent.result !== null)
+      return next;
+    if (sent && sent.block !== next.block)
+      throw new RequestInputError("This month's checks have closed. Start a new block.", 410);
+    throw new RequestInputError("This is not the next reference assignment.", 409);
+  } if (body.setupFingerprint !== next.setupFingerprint)
     throw new RequestInputError("Restore the headphone setup assigned to this block.", 409);
       if (!['a', 'b', 'tie', 'skip'].includes(String(body.result)))
     throw new RequestInputError("Choose A, B, tie or skip.", 400);

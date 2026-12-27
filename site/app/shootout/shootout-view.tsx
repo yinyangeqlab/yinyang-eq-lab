@@ -29,7 +29,9 @@ import SiteUtilityLinks from "@/components/site-utility-links";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import SongSuggestions from "@/components/song-suggestions";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { curveSideNote } from "@/lib/curves";
+import { fileText } from "@/lib/file-text";
 import { navigateFresh } from "@/lib/browser-navigation";
 import { revealCurrent } from "@/lib/reveal-current";
 import "@/components/kit/kit.css";
@@ -56,6 +58,7 @@ import ResultsProfile from "@/components/results-profile";
 import "./rankings.css";
 
 import { rankingGroups, type RankingGroupFields } from "@/lib/ranking-groups";
+import { scrollMotion } from "@/lib/reduced-motion";
 import MusicRankings from "@/components/music-rankings";
 import { useBlindOpenSession, type Ranked, type RankingsView, type Tab, type Target } from "@/components/use-blind-open-session";
 
@@ -69,6 +72,23 @@ function TargetSharingPermission({ id }: { id: string }) {
   </p>;
 }
 
+/** Runs as the button leaves the page, while it still has the focus: the heading of its section takes over. */
+const focusHeadingAfter = (button: HTMLButtonElement) => () => {
+  if (document.activeElement === button) button.closest("section")?.querySelector("h2")?.focus();
+};
+/** What stands where the ranking belongs while it loads or after it failed. Try again keeps its place, and the focus, while it works. */
+function ResearchProblem({ loading, error, onRetry }: { loading: boolean; error: string; onRetry: () => Promise<void> }) {
+  const [retrying, setRetrying] = useState(false);
+  async function retry() {
+    setRetrying(true);
+    await onRetry();
+    setRetrying(false);
+  }
+  return <>
+    {loading ? <span role="status">Loading research results…</span> : <span role="alert">{error}</span>}
+    {(error || retrying) && <button ref={focusHeadingAfter} type="button" aria-disabled={loading || undefined} onClick={() => { if (!loading) void retry(); }}>Try again</button>}
+  </>;
+}
 function TargetSearchField({ label, targets, selectedId, listId, onSelect }: {
   label: string;
   targets: Target[];
@@ -292,6 +312,8 @@ export default function Home({ initial }: { initial?: InitialSection }) {
     setLoudnessTarget,
     setMeasurementEditId,
     setMessage,
+    setUploadProblem,
+    uploadProblem,
     setMusicSourceReady,
     setName,
     setParentTargetId,
@@ -344,6 +366,7 @@ export default function Home({ initial }: { initial?: InitialSection }) {
     voteLocked,
     withdrawTarget
   } = useBlindOpenSession(initial);
+  const targetFileNote = useMemo(() => csv ? curveSideNote(csv) : undefined, [csv]);
   const rankingsViews = useRef<HTMLElement>(null);
   useEffect(() => revealCurrent(rankingsViews.current), [rankingsView]);
   // Listening moved to /listen. This page keeps the saved-items and ranking tabs; going back to listening leaves it.
@@ -502,7 +525,7 @@ export default function Home({ initial }: { initial?: InitialSection }) {
             onClear={clearMeasurement}
             onImport={importCatalogMeasurement}
             onUpload={()=>{setMeasurementEditId(null);changeSection("measurements");}}
-            onEdit={id=>{setMeasurementEditId(id);changeSection("measurements");window.scrollTo({top:0,behavior:"smooth"});}}
+            onEdit={id=>{setMeasurementEditId(id);changeSection("measurements");window.scrollTo({top:0,behavior:scrollMotion()});}}
             onDelete={deleteMeasurement}
           />
           {testMode === "open" && !previewMode && selectedMeasurement
@@ -654,7 +677,7 @@ export default function Home({ initial }: { initial?: InitialSection }) {
                                 && <>
                                   <Curve
                                     points={target.points}
-                                    color={i ? graphColor("#48b8ff", "#145f9d") : graphColor("#ff526f", "#a42f4c")}
+                                    color={`var(--yy-mono-ink, ${i ? graphColor("#48b8ff", "#145f9d") : graphColor("#ff526f", "#a42f4c")})`}
                                   />
                                 </>}
                               <canvas
@@ -892,7 +915,7 @@ export default function Home({ initial }: { initial?: InitialSection }) {
       ?? [];
     const scopeNotes = {
       all: "Pooled: matched A/B passage and earlier tests together",
-      current: "Matched A/B passage only",
+      current: "Matched A/B passage only, played with the site’s main EQ fits",
       legacy: "Earlier tests only",
       free: "Free Listening only"
     };
@@ -929,6 +952,7 @@ export default function Home({ initial }: { initial?: InitialSection }) {
       </div>;
     };
     const countComparisons = (entries: Ranked[] = []) => entries.reduce((n, row) => n + row.comparisons, 0) / 2;
+    const comparisons = (count: number) => `${count} ${count === 1 ? "comparison" : "comparisons"}`;
       const voteCount = countComparisons(rows);
       const verifiedCount = countComparisons(rowsFor("verified"));
     const protocolNames = {
@@ -954,19 +978,19 @@ export default function Home({ initial }: { initial?: InitialSection }) {
     <div className="rankings-deck"><div className="rankings-columns rankings-single">
     <section className="target-rankings-panel" aria-labelledby="target-rankings-title">
     <div className="ranking-heading">
-      <h2 id="target-rankings-title" className="research-section-title">Target Leaderboard</h2>
+      <h2 id="target-rankings-title" className="research-section-title" tabIndex={-1}>Target Leaderboard</h2>
       <p className="ranking-lead">
         Listeners hear two targets without knowing which is which and pick the one they prefer. Targets picked more often score higher.
       </p>
     </div>
     <div className="ranking-cohort-context">
-      <span className="count-pill" aria-live="polite">{voteCount} {voteCount === 1 ? "comparison" : "comparisons"}</span>
+      {(research || researchLoading) && <span className="count-pill" aria-live="polite">{research ? comparisons(voteCount) : "Loading…"}</span>}
       <span className="ranking-current-view">{protocolNames[rankProtocol]} · {musicNames[rankMode]}</span>
       <span className="ranking-scope">{scopeNotes[rankProtocol]}</span>
     </div>
     <details className="ranking-target-options" open={customView || undefined}>
       <summary>More views</summary>
-      <p>The default view uses every eligible blind test. These views show the same rankings from a subset of tests.</p>
+      <p>The default view uses every eligible blind test. The other views rank the targets from part of those tests, and Free Listening from its own.</p>
       <div className="ranking-filters" role="group" aria-label="Filter target results">
         <div className="ranking-filter-group ranking-protocol">
           <label htmlFor="ranking-protocol">Test version</label>
@@ -984,7 +1008,7 @@ export default function Home({ initial }: { initial?: InitialSection }) {
             <button type="button" className={rankMode === "random" ? "active" : ""} aria-pressed={rankMode === "random"} onClick={() => setRankMode("random")}>Listening Pool</button>
             <button type="button" className={rankMode === "bring" ? "active" : ""} aria-pressed={rankMode === "bring"} onClick={() => setRankMode("bring")}>Bring Your Own</button>
             <button type="button" className={rankMode === "verified" ? "active" : ""} aria-pressed={rankMode === "verified"} onClick={() => setRankMode("verified")}>
-              Same file across listeners · {verifiedCount} {verifiedCount === 1 ? "comparison" : "comparisons"}
+              Same file across listeners{research ? ` · ${comparisons(verifiedCount)}` : ""}
             </button>
           </div>
         </div>
@@ -1029,10 +1053,8 @@ export default function Home({ initial }: { initial?: InitialSection }) {
             </section>)
             : shown.map(t => rankingRow(t, null)))
           : <div className="empty compact">
-            {researchLoading
-              ? "Loading research results…"
-              : researchError
-                ? <><span role="alert">{researchError}</span><button type="button" onClick={() => void refresh()}>Try again</button></>
+            {researchLoading || researchError
+              ? <ResearchProblem loading={researchLoading} error={researchError} onRetry={refresh}/>
                 : rankQuery.trim()
                   ? "No ranked targets match this search."
                   : "No comparisons match these filters yet. Try another music source or headphone category."}
@@ -1080,7 +1102,8 @@ export default function Home({ initial }: { initial?: InitialSection }) {
           <p>
             We prioritize these comparisons because A and B include the same musical passage, providing better control
             over differences caused by the music. This uses eligible comparisons where both targets were heard over the
-            same passage.
+            same passage and played with one of the site’s main EQ fits: All-Band Fit with 20 bands, or the earlier
+            Preset Frequencies fit with 10 bands. Matched comparisons made with other fits count only in All blind tests.
           </p>
           <p>
             Our five-second minimum is a practical site rule, not a research-validated guarantee of accuracy. Results remain exploratory.
@@ -1091,7 +1114,7 @@ export default function Home({ initial }: { initial?: InitialSection }) {
               ITU-R BS.1116-3, §4.2 and §6
             </a> recommends closely time-aligned stimuli and rapid switching, and describes typical excerpts of 10–25
             seconds. We apply the principle of matching the material; this community preference test does not implement
-            the complete ITU procedure or claim ITU compliance. <a href="https://www.itu.int/dms_pubrec/itu-r/rec/bs/R-REC-BS.1284-2-201901-I%21%21PDF-E.pdf"
+            the complete ITU procedure or claim ITU compliance. <a href="https://www.itu.int/rec/R-REC-BS.1284"
               target="_blank"
               rel="noreferrer"
             >
@@ -1150,7 +1173,7 @@ export default function Home({ initial }: { initial?: InitialSection }) {
         <div>
           <p>
             <a href="/curve-credits#autoeq-library">AutoEq sources and credits</a>
-            . <span className="targets-saved-count">{localTargets.length} {localTargets.length===1?"target":"targets"}</span>
+            {" "}<span className="targets-saved-count">{localTargets.length} {localTargets.length===1?"target":"targets"}</span>
           </p>
         </div>
         <button ref={targetAddButtonRef} type="button" className="primary target-add-button" disabled={busy} aria-expanded={targetEditorOpen} aria-controls="target-editor" onClick={targetEditorOpen?closeTargetEditor:openTargetEditor}>{targetEditorOpen?"Close form":"Add target"}</button>
@@ -1203,7 +1226,7 @@ export default function Home({ initial }: { initial?: InitialSection }) {
     <button type="button" disabled={busy} onClick={()=>removePrivateTarget(t)}>Remove local copy</button>
   </div>)
     : <div className="targets-empty">
-      <h3>No Saved Targets Yet</h3>
+      <h2>No Saved Targets Yet</h2>
       <p>Use Add target to upload a CSV or TXT curve and keep it here.</p>
     </div>}
   </div>
@@ -1291,16 +1314,18 @@ export default function Home({ initial }: { initial?: InitialSection }) {
               onChange={async e => {
                 const f=e.target.files?.[0];
                 if(f){
-                  if(f.size>200_000){setMessage("Target file exceeds 200 KB.");setCsv("");setFileName("");e.target.value="";return;}
+                  if(f.size>200_000){setUploadProblem("Target file exceeds 200 KB.");setCsv("");setFileName("");e.target.value="";return;}
+                  setUploadProblem("");
                   setFileName(f.name);
-                  setCsv(await f.text());
+                  try { setCsv(await fileText(f)); }
+                  catch(cause) { setCsv(""); setFileName(""); e.target.value=""; setUploadProblem(cause instanceof Error ? cause.message : "This file could not be read."); }
                 }
               }}
             />
             <span className="drop-zone">
               ↥
               <strong>{fileName || "Choose a CSV or TXT file"}</strong>
-              <small>Frequency (Hz), gain (dB) · up to 200 KB</small>
+              <small aria-live="polite" data-note={targetFileNote && ""}>{targetFileNote ?? "Frequency (Hz), gain (dB) · up to 200 KB"}</small>
             </span>
           </label>
           <fieldset className="target-visibility">
@@ -1346,6 +1371,7 @@ export default function Home({ initial }: { initial?: InitialSection }) {
             </p>
           </fieldset>
     {targetVisibility === "public" && !sharedAdmin && <TargetSharingPermission id="new-target-sharing" />}
+    {uploadProblem && <p className="message target-upload-problem" role="alert">{uploadProblem}</p>}
     <button className="primary" disabled={busy || !csv}
       aria-describedby={targetVisibility === "public" && !sharedAdmin ? "new-target-sharing" : undefined}>
       {busy ? "Working…" : targetVisibility === "public" && !sharedAdmin ? "Try and submit for review" : "Try privately"}

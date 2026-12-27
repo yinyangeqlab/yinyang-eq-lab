@@ -44,10 +44,12 @@ function findRanking(node) {
 }
 findRanking(pageAst);assert.equal(rankingBranches.length,1,'Find the actual ranking body rather than a navigation/eyebrow branch');
 const expression=rankingBranches[0];
-const source=`export function ranking({research,rankProtocol,rankMode,rankType,researchLoading=research===null,researchError="",rankQuery="",setRankMode=()=>{},setRankProtocol=()=>{}}) { const setRankQuery=()=>{},refresh=()=>{},setRankType=()=>{}; return (${expression}); }`;
+const problem=page.match(/^const focusHeadingAfter = .*?^function ResearchProblem\(.*?^}/ms)?.[0];
+assert.ok(problem,'The message for loading and failure is found.');
+const source=`${problem}\nexport function ranking({research,rankProtocol,rankMode,rankType,researchLoading=research===null,researchError="",rankQuery="",setRankMode=()=>{},setRankProtocol=()=>{}}) { const setRankQuery=()=>{},refresh=()=>{},setRankType=()=>{}; return (${expression}); }`;
 const compiled=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
 const componentContext=vm.createContext({exports:{},require:createRequire(import.meta.url)});vm.runInContext(ts.transpileModule(readFileSync("site/components/ranking-change-explanation.tsx","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,componentContext);
-const context=vm.createContext({rankingGroups:load('site/lib/ranking-groups.ts').rankingGroups,searchRows,targets:[],isCatalogAutoEqTarget:()=>true,exports:{},require,RankingChangeExplanation:componentContext.exports.default,rankingDeviceFilters:eqRankings.rankingDeviceFilters,EqPresetRankings:props=>EqPresetRankings({...props,models}),ArrowRight:require("lucide-react").ArrowRight});
+const context=vm.createContext({rankingGroups:load('site/lib/ranking-groups.ts').rankingGroups,searchRows,targets:[],isCatalogAutoEqTarget:()=>true,exports:{},require,useState:require('react').useState,RankingChangeExplanation:componentContext.exports.default,rankingDeviceFilters:eqRankings.rankingDeviceFilters,EqPresetRankings:props=>EqPresetRankings({...props,models}),ArrowRight:require("lucide-react").ArrowRight});
 vm.runInContext(compiled,context);
 const modes=['all','random','bring','verified'];
 function rows(preferences,ties){
@@ -91,9 +93,18 @@ const singular=renderToStaticMarkup(context.exports.ranking({research:{...resear
 assert.ok(singular.includes('1 comparison</span>'));
 assert.ok(singular.includes('Same file across listeners · 1 comparison</button>'));
 const loading=renderToStaticMarkup(context.exports.ranking({research:null,rankProtocol:'current',rankMode:'all',rankType:'oe'}));
-assert.ok(loading.includes('0 comparisons</span>'));
-assert.ok(loading.includes('Loading research results'));
-console.log(`Ranking view: ${cases} actual page renders verify protocol/headphone filters, main and same-file counters including ties; tie-only singular and loading states passed.`);
+// Before the results are there, and after they failed to load, no number is shown: 0 would be a result.
+assert.ok(!/\d comparisons?</.test(loading),'no count while loading');
+assert.ok(loading.includes('Loading…</span>')&&loading.includes('Loading research results')&&!loading.includes('Try again'));
+const unavailable=renderToStaticMarkup(context.exports.ranking({research:null,researchLoading:false,researchError:'Not loaded.',rankProtocol:'all',rankMode:'all',rankType:'all'}));
+assert.ok(!/\d comparisons?</.test(unavailable)&&!unavailable.includes('count-pill'),'no count after a failure');
+assert.ok(unavailable.includes('<span role="alert">Not loaded.</span>')&&unavailable.includes('>Try again</button>'));
+const reloading=renderToStaticMarkup(context.exports.ranking({research:{...research,all:{rows:[],voteCount:0},random:research.random},researchLoading:true,rankProtocol:'all',rankMode:'random',rankType:'all'}));
+assert.ok(/\d comparisons?<\/span>/.test(reloading),'older results keep their count while newer ones load');
+// The view with fewer votes than matched and earlier tests together says which EQ fits it counts.
+const matched=plain(renderToStaticMarkup(context.exports.ranking({research,rankProtocol:'current',rankMode:'all',rankType:'all'}))).replace(/\s+/g,' ');
+assert.ok(matched.includes('played with the site’s main EQ fits')&&matched.includes('Matched comparisons made with other fits count only in All blind tests.'));
+console.log(`Ranking view: ${cases} actual page renders verify protocol/headphone filters, main and same-file counters including ties; tie-only singular, loading and failed states passed.`);
 
 // Exercise the actual saved-view restoration branch for old curated selections.
 const restore=page.match(/if \(localStorage\.getItem\("target-lab-ranking-layout-v2"\).*?setRankMode\(saved\.rankMode\); else setRankMode\("all"\);/s)?.[0];

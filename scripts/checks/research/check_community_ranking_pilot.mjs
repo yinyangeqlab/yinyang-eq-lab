@@ -47,8 +47,15 @@ for(const [unequal,adaptive] of [[false,false],[true,false],[false,true]]){
 const valid=generate(2);for(const mutate of [x=>x.accounts[0].trials.pop(),x=>x.accounts[0].trials[0].probabilities=undefined,x=>x.accounts[0].trials[0].probabilities=[1,...Array(14).fill(0)],x=>x.accounts.push(x.accounts[0]),x=>x.accounts[0].trials[1].id=x.accounts[0].trials[0].id]){const data=structuredClone(valid);mutate(data);assert.throws(()=>estimate(data));}
 // Different missing pair probabilities can yield the same observed choices: v1 has no such logs, so no pretend correction.
 assert.throws(()=>estimate({catalog,accounts:[{id:'v1',fixedRounds:1,trials:[{id:'legacy',pairIndex:0,result:'a'}]}]}));
-assert.equal(.5*1+.25*0+.25*.5,.625,'Outcome-dependent stopping biases a fair-coin sample mean');
-const cycle=[[.5,.8,.2],[.2,.5,.8],[.8,.2,.5]];for(let i=0;i<3;i++)assert.equal(cycle[i].filter((p,j)=>i!==j&&p>.5).length,1);
-assert.ok(cycle.map((row,i)=>row.reduce((s,p,j)=>s+(i===j?0:p),0)/2).every(v=>Math.abs(v-.5)<1e-12),'Equal Borda scores can coexist with strong preference cycles');
+// Outcome-dependent stopping biases a fair-coin mean (.5*1+.25*0+.25*.5 is .625, not .5), so every account has a fixed number of rounds.
+// a beats b, b beats c and c beats a by the same margin: the exact expectation of the estimate is an equal score for all three.
+{
+ const cycle=[[.5,.8,.2],[.2,.5,.8],[.8,.2,.5]],three=pairList(3),expected=[0,0,0];
+ three.forEach(([a,b],pairIndex)=>{for(const [result,chance]of [['a',cycle[a][b]],['b',1-cycle[a][b]]]){
+  const {score}=estimate({catalog:['a','b','c'],accounts:[{id:'cycle',fixedRounds:1,trials:[{id:'trial',pairIndex,probabilities:[1/3,1/3,1/3],result}]}]});
+  score.forEach((v,i)=>expected[i]+=chance*v/3);
+ }});
+ expected.forEach(v=>assert.ok(Math.abs(v-.5)<1e-12,'Equal scores can coexist with strong preference cycles'));
+}
 fs.mkdirSync('artifacts/community-ranking-research-20261019',{recursive:true});fs.writeFileSync('artifacts/community-ranking-research-20261019/simulation.json',JSON.stringify({scope:'Synthetic fixed-horizon validation only; no participant data, production changes or public accuracy guarantee.',summary},null,2));
 console.table(summary);console.log('PASS exact design expectation, 240 heterogeneous-population simulations, account balance, explicit tie convention, unknown/zero support, missing blocks, duplicate identities/results and cyclic preferences. Offline prototype only.');

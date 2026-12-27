@@ -1,21 +1,16 @@
 # Personal contributions and broader rankings
 
-## Current local review status — October 19, 2026
+Community Preferences is a private pilot. The site collects comparisons from people who agree to it separately, and [its page](https://yinyangeq.com/community-preferences) shows no numbers. Publishing numbers waits for the [validation protocol](COMMUNITY_VALIDATION_PROTOCOL_2026-10-19.md). This page, from October 2026, explains the design.
 
-The prospective Community Preferences pilot is now implemented locally: separate purpose consent, future adaptive observations, immutable randomized ten-assignment reference blocks, private account-balanced diagnostics, owned erasure/moderation and a status-only public endpoint. The name Community Preferences supersedes the earlier Community Discovery proposal below. Public numerical release remains deliberately unimplemented until independent human validation and output-privacy review establish a release design. See COMMUNITY_VALIDATION_PROTOCOL_2026-10-19.md. Earlier sections preserve the update94 boundary and estimator rationale; they are not a claim that the new local pilot is deployed.
+## Two kinds of evidence
 
+Personal helps one listener find a suitable curve, so its pairs depend on earlier answers. Blind tests compare curves under a more consistent protocol. Both are useful, but neither finds a best target for everyone or describes a random sample of listeners. Ranked blind votes, free listening and Personal comparisons therefore stay separate, and one comparison never counts twice.
 
-Reviewed October 19, 2026. This is the resolved design boundary for this candidate, not an implemented new public leaderboard.
+Shared Personal comparisons keep what an analysis needs: the passages that were played, whether the same passage was required and heard, the pool, what was set aside, the round, the phase, the setup and the scheduler version. People can delete them.
 
-## What ships in this candidate
+## A public analysis
 
-Retain opted-in Personal comparisons in their owned, deletable private research dataset. Preserve actual intervals, requirement ON/OFF, matched completion, candidate pool/exclusions, round, phase, setup and scheduler version. Keep controlled Blind Research ranking inputs, free listening and adaptive Personal observations distinguishable. A published YinYangEQ journal entry discloses an existing result; it must never create a second vote.
-
-Personal helps a listener find a suitable curve. Blind Research covers comparisons under a more consistent protocol. Welcome and method explanations ask listeners to contribute to both. These are complementary sources of evidence; neither provides a universal best target or represents a random sample of all listeners.
-
-## Recommended next public analysis, separately approved
-
-Use the name **Community Discovery** with the subtitle **Patterns from opted-in Personal Tournaments**. Keep **Research Rankings** for the existing controlled comparison display. Never call a Personal winner an official community winner.
+A Personal winner is never called a community winner.
 
 Start with a private pilot of pair-level summaries, stratified by headphone category, setup/protocol, scheduler version and time period. Collapse repeat observations to an account-and-pair summary before comparing accounts; report exposure and coverage alongside preferences. Do not treat prolific accounts, multiple devices or repeated finalist matches as independent listeners. Missing comparisons are missing, not losses. Allow ties, disconnected groups, cycles and an inconclusive result.
 
@@ -32,10 +27,7 @@ The current saved selection context does **not** include validated sampling prob
 
 A scientifically defensible public aggregate needs an approved estimand, tested estimator and disclosure policy. Retaining consented evidence now enables that future work without falsely presenting raw adaptive wins as controlled rankings.
 
-
-## October 19 follow-up: audited implementation gap and tested estimator
-
-The owner expected the community-ranking method to be implemented. Update94 shipped collection under the private-research-only v1 notice, but no Personal public leaderboard. The unconditional “They never enter public rankings” banner described that implementation boundary without checking consent and was poor status feedback. A local follow-up replaces it with confirmed On/Off/checking/unavailable/test/practice states and rejects stale permission responses. It does not silently broaden any participant's consent or announce a public ranking that does not exist.
+## The estimator
 
 ### A concrete primary estimand
 
@@ -51,9 +43,9 @@ An identifiability counterexample: suppose only A-versus-B is observed, with A c
 
 Stopping is a separate issue. For a fair coin, stop after one result if it is 1; otherwise take a second result. The expected reported sample mean is 0.625 although the underlying probability is 0.5. Logging sampling probabilities alone does not make outcome-dependent stopping, dropout or selective publication disappear.
 
-### Validated offline prototype and required future collection
+### Offline prototype and the collection it needs
 
-`scripts/research/community-ranking-pilot.mjs` implements a design-based, equal-account generalized Borda estimator. For a selected pair(i,j) with known probability p and score s for i, the per-trial contribution to i is:
+`scripts/research/community-ranking-pilot.mjs` implements a design-based, equal-account generalized Borda estimator. For a selected pair (i,j) with known probability p and score s for i, the per-trial contribution to i is:
 
 `I(pair contains i) * s * q(j) / ((1 - q(i)) * p)`
 
@@ -67,7 +59,7 @@ Historical v1 contributions were explicitly authorized for private research. Kee
 
 ### What was actually tested
 
-`scripts/checks/research/check_community_ranking_pilot.mjs` checks the exact expectation to 1e-12 for uniform and nonuniform reference mixes.240 seeded simulations use120 synthetic listeners with conflicting tastes, preference-dependent exposure, a 10% tie rate and equal/unequal activity, including a history-adaptive randomized policy. Root-mean-square score error was0.0205 versus 0.1153 for raw pooling with equal activity, and0.0279 versus 0.1654 with unequal activity. In the history-adaptive policy, error was0.0140 versus 0.0213. These are deliberately specified counterexamples showing that the correction works under its assumptions—not a prediction of real-site accuracy or a guarantee against voluntary dropout. Unknown selection probabilities, absent pair support and incomplete blocks fail closed. A strong three-way preference cycle has equal Borda scores, so an ordinal display must not claim a universally dominant winner.
+`scripts/checks/research/check_community_ranking_pilot.mjs` checks the exact expectation to 1e-12 for uniform and nonuniform reference mixes. 240 seeded simulations use 120 synthetic listeners with conflicting tastes, preference-dependent exposure, a 10% tie rate and equal/unequal activity, including a history-adaptive randomized policy. Root-mean-square score error was 0.0205 versus 0.1153 for raw pooling with equal activity, and 0.0279 versus 0.1654 with unequal activity. In the history-adaptive policy, error was 0.0140 versus 0.0213. These are deliberately specified counterexamples showing that the correction works under its assumptions, not a prediction of real-site accuracy or a guarantee against voluntary dropout. Unknown selection probabilities, absent pair support and incomplete blocks fail closed. A strong three-way preference cycle has equal Borda scores, so an ordinal display must not claim a universally dominant winner.
 
 Before launch, add preregistered held-out human validation, prospective assignment/attrition checks, simulated side/track/time/context effects, near-ties and sparse catalog coverage, simultaneous ranking uncertainty/coverage tests, account-level resampling, moderation/withdrawal/cache invalidation and private aggregate disclosure review. Select and validate uncertainty methods and minimum exposure from these studies; do not invent a universal “N votes is accurate” threshold. The current pilot is not a public ranking implementation or a certified inference system.
 

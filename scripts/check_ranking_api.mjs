@@ -20,10 +20,19 @@ deps['@/lib/autoeq-target-sources']={autoEqRankingTargets:[]};
 deps['@/lib/target-labels']={replacedTargetId:'replaced-fixture',targetDisplayName:(id,name)=>name};
 const evidenceCode=ts.transpileModule(readFileSync(new URL('../site/lib/ranking-evidence.ts',import.meta.url),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
 const evidenceContext=vm.createContext({exports:{},require:name=>name==="@/lib/fitter-settings"?fitters:deps[name]});vm.runInContext(evidenceCode,evidenceContext);deps['@/lib/ranking-evidence']=evidenceContext.exports;
+const viewCode=ts.transpileModule(readFileSync(new URL('../site/lib/research-view.ts',import.meta.url),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
+const viewContext=vm.createContext({exports:{},require:name=>deps[name]});vm.runInContext(viewCode,viewContext);deps['@/lib/research-view']=viewContext.exports;
 const context=vm.createContext({exports:{},require:name=>name==="@/lib/fitter-settings"?fitters:deps[name],Response});vm.runInContext(code,context);
+// The answer has no list per fitter, because no page reads one. The same builder gives it here.
+async function fitterView(matches) {
+ const {targets:listed,allFitterVotes}=await evidenceContext.exports.rankingEvidence();
+ const chosen=allFitterVotes.filter(vote=>matches(vote.fitterCohort.key));
+ return chosen.length ? JSON.parse(JSON.stringify(viewContext.exports.researchViews(listed).view(chosen))) : null;
+}
+const historical=key=>key==='historical';
 const rawGET=context.exports.GET;
-const first=await(await rawGET()).json();assert.equal(first.allFitters.all.voteCount,3);assert.equal(first.all.voteCount,0,'Historical unrecorded fitters remain available through All results');assert.equal(first.fitterCohorts.find(c=>c.key==='historical').view.all.voteCount,3);
-context.exports.GET=async()=>{const data=await(await rawGET()).json();return Response.json(data.fitterCohorts.find(c=>c.key==='historical')?.view ?? data);};
+const first=await(await rawGET()).json();assert.equal(first.allFitters.all.voteCount,3);assert.equal(first.all.voteCount,0,'Historical unrecorded fitters remain available through All results');assert.equal((await fitterView(historical)).all.voteCount,3);assert.ok(!('fitterCohorts' in first),'No page reads a list per fitter');
+context.exports.GET=async()=>{const data=await(await rawGET()).json();return Response.json(await fitterView(historical) ?? data);};
 const response=await context.exports.GET();assert.equal(response.status,200);
 const data=await response.json();assert.equal(data.methodology,'participant-balanced-fractional-bt-v2');
 for(const mode of ['all','random','curated','verified']) {
@@ -105,7 +114,7 @@ votes.push({...base,id:'new-main',winnerId:'a',loserId:'b',voterId:'new-main-bro
 runs.push({...base,id:'new-main-run',trialId:'new-main',result:'a',targetAId:'a',targetBId:'b',researchContext:JSON.stringify({eqFits:[config,config]})});
 const precise={...config,method:'precise',engineVersion:'yinyang-precise-close@listening-fitter-v1'};
 runs.push({...base,id:'precise-tie',trialId:null,result:'tie',targetAId:'a',targetBId:'b',researchContext:JSON.stringify({eqFits:[precise,precise]})});
-const split=await(await rawGET()).json();assert.equal(split.allFitters.all.voteCount,5);assert.equal(split.allFitters.all.participantGroups,3);assert.equal(split.all.voteCount,1);assert.equal(split.fitterCohorts.find(c=>c.key===fitters.MAIN_FITTER_COHORT).view.all.voteCount,1);assert.equal(split.fitterCohorts.find(c=>c.key.startsWith('precise:10:')).view.all.voteCount,1);assert.equal(split.fitterCohorts.find(c=>c.key==='historical').view.all.voteCount,3);
+const split=await(await rawGET()).json();assert.equal(split.allFitters.all.voteCount,5);assert.equal(split.allFitters.all.participantGroups,3);assert.equal(split.all.voteCount,1);assert.equal((await fitterView(key=>key===fitters.MAIN_FITTER_COHORT)).all.voteCount,1);assert.equal((await fitterView(key=>key.startsWith('precise:10:'))).all.voteCount,1);assert.equal((await fitterView(historical)).all.voteCount,3);
 votes.splice(0,votes.length,...priorVotes);runs=priorRuns;console.log('PASS All results combines eligible observations and individual fitter views remain separately available.');
 
 const sourceId='21432a66-aad2-5465-8e24-e107823bf908';
@@ -166,6 +175,9 @@ console.log('Source-linked targets receive ranked evidence without stored curve 
       return rankPreferences(ts,vs);
     }},
   };
+  const views = {exports:{},require:name=>local[name]};
+  vm.runInNewContext(viewCode,views);
+  local['@/lib/research-view'] = views.exports;
   const fixture = {exports:{},Response,require:name=>name==='@/lib/fitter-settings'?fitters:local[name]};
   vm.runInNewContext(code,fixture);
   for (let i=1;i<=2;i++) {

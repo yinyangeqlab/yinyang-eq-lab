@@ -1,6 +1,6 @@
 /** Offline design validation only. Not a live ranking, public endpoint or analysis of participant records.
  * Fixed per-listener horizons and complete, truthful randomized sampling probabilities are required.
- * Selection/stopping/nonresponse assumptions are documented in docs/COMMUNITY_PREFERENCE_DESIGN.md.
+ * Selection/stopping/nonresponse assumptions are documented in docs/research/COMMUNITY_PREFERENCE_DESIGN.md.
  */
 import assert from 'node:assert/strict';
 export function estimateCommunityPreference({catalog,referenceWeights,accounts}) {

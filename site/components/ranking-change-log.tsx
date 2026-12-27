@@ -25,7 +25,7 @@ export default function RankingChangeLog() { const [rows, setRows] = useState<{
     setError('');
 }
 catch (e) {
-    setError(String(e));
+    setError(e instanceof Error ? e.message : 'Could not load ranking changes.');
 } }
   return <section id="ranking-changes">
     <h2>Ranking Change History</h2>

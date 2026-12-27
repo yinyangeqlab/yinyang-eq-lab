@@ -15,10 +15,13 @@ import { matchedListeningProgress } from '@/lib/matched-listening';
 import { communityEstimate } from '@/lib/community-estimator';
 import { COMMUNITY_NOTICE, COMMUNITY_NOTICE_VERSION } from '@/lib/community-notice';
 import { notifySharingChoicesChanged } from '@/lib/browser-data';
+import { loadError, saveError } from '@/lib/request-error';
 import { referenceRig, UNKNOWN_RIG } from '@/lib/reference-rig';
 import ResearchHeader from '@/components/research-header';
-import TournamentHeader from '@/components/tournament-header';
+import { DATA_CHOICES } from '@/lib/data-choices';
 import './community.css';
+/** The choice has one name everywhere. */
+const SHARING = DATA_CHOICES.personalResults.name;
 type Assignment = {
     id: string;
     ordinal: number;
@@ -67,6 +70,14 @@ async function digest(value: unknown) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(value)));
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 }
+/** What a block remembers of the headphones it was started with. The measurement itself stays on this device. */
+const setupFingerprint = (measurement: HeadphoneMeasurement) => digest({
+  measurement: measurement.points,
+  type: measurement.type,
+  rig: measurement.rig,
+  loudness: '-16',
+  channel: 'off'
+});
 /** One of the ten checks done without sharing: a random pair and song, never sent. */
 function unsharedCheck(rows: { id: string; name: string; points: Point[] }[], ordinal: number): Reference {
     const first = Math.floor(Math.random() * rows.length), second = (first + 1 + Math.floor(Math.random() * (rows.length - 1))) % rows.length;
@@ -86,12 +97,14 @@ function unsharedCheck(rows: { id: string; name: string; points: Point[] }[], or
 }
 export default function CommunityPreferences() {
     const consent = useConsentPrompt(
-      'Community sharing adds your answers to our research, so it needs your agreement.',
+      `${SHARING} adds your answers to our research, so it needs your agreement.`,
       { required: true }
     );
     // The same ten checks without sharing: pairs, answers and results stay on this page.
     const [unshared, setUnshared] = useState<{ rows: { id: string; name: string; points: Point[] }[]; picks: Pick[] } | null>(null);
     const [permission, setPermission] = useState<PersonalSharingState>({ enabled: false, token: null, state: 'checking' }), [measurements, setMeasurements] = useState<HeadphoneMeasurement[]>([]), [measurementId, setMeasurementId] = useState(''), [reference, setReference] = useState<Reference | null>(null), [preview, setPreview] = useState(false), [example, setExample] = useState(false), [exampleMode, setExampleMode] = useState('empty'), [busy, setBusy] = useState(false), [error, setError] = useState(''), [matched, setMatched] = useState(() => matchedListeningProgress([])), [side, setSide] = useState<0 | 1>(0), [progress, setProgress] = useState<Progress | null>(null);
+    // Set when the open block was started with other headphones: the matching measurement, if it is still saved here.
+    const [otherSetup, setOtherSetup] = useState<{ measurement?: HeadphoneMeasurement } | null>(null);
     const player = useRef<MusicPanelHandle>(null), unsharedRunning = useRef(false), setupKey = useRef(''), requestVersion = useRef(0), picksHeading = useRef<HTMLHeadingElement>(null);
     const reminder = useListeningReminder();
     useEffect(() => { unsharedRunning.current = !!unshared; }, [unshared]);
@@ -136,6 +149,14 @@ export default function CommunityPreferences() {
     const finished = reference?.complete ? reference : !reference && saved?.value?.complete ? saved.value : null;
     const resumable = !reference && saved?.value?.block && !saved.value.complete ? saved.value : null;
     useEffect(() => { if (reference?.complete) picksHeading.current?.focus(); }, [reference?.complete]);
+    // Each answer replaces the check and the button that was pressed, so the next one starts at its first line.
+    const checkLine = useRef<HTMLParagraphElement>(null), startButtons = useRef<HTMLDivElement>(null), openCheck = reference?.assignment?.id;
+    useEffect(() => { if (openCheck) checkLine.current?.focus(); }, [openCheck]);
+    function leaveChecks() {
+      requestVersion.current++; setBusy(false); player.current?.pause();
+      setReference(null); setMatched(matchedListeningProgress([])); setPreview(false); setUnshared(null);
+      requestAnimationFrame(() => startButtons.current?.querySelector<HTMLElement>('button:not([hidden], :disabled)')?.focus());
+    }
     async function turnOn() { await consent.ask(() => void enableSharing()); }
     async function enableSharing() { setBusy(true); setError(''); try {
         // Turning sharing on starts a new consent record, so send it only when sharing is really off.
@@ -148,57 +169,70 @@ export default function CommunityPreferences() {
             }
             );
             if (!response.ok) throw Error(((await response.json().catch(() => ({}))) as { error?: string }).error
-              || 'Community sharing was not turned on.');
+              || `${SHARING} was not turned on.`);
         }
-        notifySharingChoicesChanged();
     }
-    catch (e) { setError(e instanceof Error ? e.message : 'Community sharing was not turned on.'); }
-    finally { setBusy(false); } }
-    async function call(body: unknown) { const version = ++requestVersion.current; setBusy(true); setError(''); try {
+    catch (e) { setError(saveError(e, `${SHARING} was not turned on.`)); return; }
+    finally { setBusy(false); }
+    // Sharing is on from here. Telling other tabs must not make it look as if it failed.
+    notifySharingChoicesChanged(); }
+    async function call(body: unknown) { const version = ++requestVersion.current; setBusy(true); setError(''); setOtherSetup(null); try {
         const r = await fetch('/api/community-preferences/reference',
           { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
         ), b = await r.json() as Reference & {
             error?: string;
         };
         if (version !== requestVersion.current) return;
+        // 410: these checks are closed for the month, so the open one can never be answered.
+        if (r.status === 410) { setReference(null); setProgress(null); }
         if (!r.ok)
             throw Error(b.error || 'Could not save this check.');
+        if (b.assignment && b.setupFingerprint !== setupKey.current) {
+            const fingerprints = await Promise.all(measurements.map(setupFingerprint));
+            if (version !== requestVersion.current) return;
+            setOtherSetup({ measurement: measurements[fingerprints.indexOf(b.setupFingerprint ?? '')] });
+            setReference(null);
+            return;
+        }
         setReference(b);
         setMatched(matchedListeningProgress([]));
     }
     catch (e) {
         if (version !== requestVersion.current) return;
-        setError(e instanceof Error ? e.message : String(e));
+        // Sending the same answer again is safe: the first one that was saved counts.
+        setError(loadError(e, 'Could not save this check.'));
     }
     finally {
         if (version === requestVersion.current) setBusy(false);
     } }
-    async function start() { await consent.ask(() => void runStart()); }
-    async function runStart() { if (!measurement)
+    async function start(chosen = measurement) { await consent.ask(() => void runStart(chosen)); }
+    async function runStart(measurement?: HeadphoneMeasurement) { if (!measurement)
         return;
           setUnshared(null);
-          setupKey.current = await digest({
-            measurement: measurement.points,
-            type: measurement.type,
-            rig: measurement.rig,
-            loudness: '-16',
-            channel: 'off'
-          });
+          setReference(null);
+          setMeasurementId(measurement.id);
+          setupKey.current = await setupFingerprint(measurement);
           setPreview(false);
           try { localStorage.setItem(ACTIVE_MEASUREMENT, measurement.id); } catch { /* Preselection only. */ }
           await call({ action: 'start', headphoneType: measurement.type, rig:measurement.rig, setupFingerprint: setupKey.current });
         }
+    function chooseSetup(id: string) {
+        setMeasurementId(id);
+        setError(''); setOtherSetup(null);
+        // A finished shared block belongs to the headphones chosen before. Unshared picks exist only here, so they stay.
+        if (reference?.complete && !unshared) { setReference(null); setProgress(null); }
+    }
     async function startUnshared() {
-        setError(''); setBusy(true);
+        setError(''); setOtherSetup(null); setBusy(true);
         try {
-            const response = await fetch('/api/targets');
+            const response = await fetch('/api/targets?view=list');
             const rows = response.ok ? await response.json() as { id: string; name: string; points: Point[] }[] : [];
             if (!Array.isArray(rows) || rows.length < 2) throw Error('The curves could not be loaded. Try again.');
             setPreview(false);
               setMatched(matchedListeningProgress([]));
               setUnshared({ rows, picks: [] });
               setReference(unsharedCheck(rows, 0));
-        } catch (cause) { setError(cause instanceof Error ? cause.message : 'The checks could not start.'); }
+        } catch (cause) { setError(loadError(cause, 'The checks could not start.')); }
         finally { setBusy(false); }
     }
     async function answer(result: 'a' | 'b' | 'tie' | 'skip') {
@@ -237,7 +271,7 @@ export default function CommunityPreferences() {
     async function previewCheck() {
         setError(''); setBusy(true);
         try {
-            const response = await fetch('/api/targets');
+            const response = await fetch('/api/targets?view=list');
             if (!response.ok) throw Error('Sample curves could not be loaded. Try again.');
             const rows = await response.json() as {id:string;points:Point[]}[];
             if (!Array.isArray(rows) || rows.length < 2) throw Error('Two sample curves are needed for this preview.');
@@ -254,7 +288,7 @@ export default function CommunityPreferences() {
                 targets:rows.slice(0,2).map(row=>({id:row.id,points:row.points}))
               }
             });
-        } catch (cause) { setError(cause instanceof Error ? cause.message : 'Preview unavailable.'); }
+        } catch (cause) { setError(loadError(cause, 'Preview unavailable.')); }
         finally { setBusy(false); }
     }
     const assignment = reference?.assignment;
@@ -292,7 +326,6 @@ export default function CommunityPreferences() {
         );
     return <main className="shell community-page">
       <div className="site-contents" inert={reminder.open}>
-        <TournamentHeader/>
         <div className="content shootout-content community-content">
           <ResearchHeader section="community"/>
           <header>
@@ -310,15 +343,15 @@ export default function CommunityPreferences() {
             <h2>Your Checks</h2>
             {permission.state === 'ready' && !permission.enabled && !permission.testOnly && <div className="community-permission">
               <p>
-                <strong>Turn on Community sharing to add your answers to the study.</strong> You can also do ten checks
+                <strong>Turn on {SHARING} to add your answers to the study.</strong> You can also do ten checks
                 without sharing. Those answers disappear when you leave this page.
               </p>
               <details><summary>What is shared</summary><p>{COMMUNITY_NOTICE}</p></details>
-              <button disabled={busy} onClick={() => void turnOn()}>Turn on Community sharing</button>
+              <button disabled={busy} onClick={() => void turnOn()}>Turn on {SHARING}</button>
             </div>}
             <label>
               Headphone setup
-              <select disabled={!!assignment} value={measurementId} onChange={e => setMeasurementId(e.target.value)}>
+              <select disabled={!!assignment || busy} value={measurementId} onChange={e => chooseSetup(e.target.value)}>
                 <option value="">Choose a saved measurement</option>
                 {measurements.map(m => <option key={m.id} value={m.id}>{m.name} · {rigText(m.rig)}</option>)}
               </select>
@@ -335,15 +368,26 @@ export default function CommunityPreferences() {
                 {resumable.answered} of {resumable.rounds} done. Your progress is saved until {monthCloses()}
                 .
               </p>}
-            {!reference && saved?.error && <p role="status">{saved.error}</p>}
+            {!reference && saved?.error && saved.error !== error && <p role="status">{saved.error}</p>}
             {(!finished || unshared) && !assignment
-              && <div className="community-actions">
+              && <div className="community-actions" ref={startButtons}>
                 {!permission.enabled && !permission.testOnly && permission.state !== 'checking'
                   && <button disabled={busy || !measurement} onClick={() => void startUnshared()}>Do ten checks without sharing</button>}
                 <button hidden={!permission.enabled && !permission.testOnly} disabled={busy || !measurement || !permission.enabled || permission.testOnly} onClick={() => void start()}>{resumable ? `Resume · ${resumable.answered} of ${resumable.rounds} done` : 'Start ten checks'}</button>
                 {permission.testOnly
                   && <button disabled={busy} onClick={() => void previewCheck()}>Preview a check · no contribution</button>}
               </div>}
+            {otherSetup && <p role="status">
+              {otherSetup.measurement
+                ? `You started these checks with ${otherSetup.measurement.name}. Use the same headphones to continue.`
+                : <>
+                  These checks need the measurement they were started with, unchanged. It is not saved in this browser.
+                  You can <a href="/my-data">delete this block in My Data</a> and start again.
+                </>}
+            </p>}
+            {otherSetup?.measurement && <div className="community-actions">
+              <button disabled={busy} onClick={() => void start(otherSetup.measurement)}>Continue with {otherSetup.measurement.name}</button>
+            </div>}
             {finished && <section className="community-picks" aria-labelledby="community-picks-title">
               <h3 id="community-picks-title" ref={picksHeading} tabIndex={-1}>Your Picks</h3>
               <p>These are the pairs you compared, in order. Group results stay hidden until validation is done.</p>
@@ -357,14 +401,17 @@ export default function CommunityPreferences() {
                 : <p>Your picks could not be loaded.</p>}
               {unshared
                 ? <p>These answers were not saved or sent.</p>
-                : <p>
-                  New checks for this headphone setup open {monthCloses()}
-                  . <a href="/curve-credits">About these curves</a> · <a href="/my-data">Delete this block in My Data</a>
-                </p>}
+                : <>
+                  <p>New checks for this headphone setup open {monthCloses()}.</p>
+                  <p className="community-after-picks">
+                    <a className="community-action" href="/curve-credits">About these curves</a>
+                    <a className="community-action" href="/my-data">Delete this block in My Data</a>
+                  </p>
+                </>}
             </section>}
             {assignment
               && <>
-                <p>
+                <p ref={checkLine} tabIndex={-1}>
                   {preview
                     ? 'Test preview · no answer is sent'
                     : `${unshared ? 'Not shared · ' : ''}Check ${assignment.ordinal + 1} of ${reference?.rounds}`} · listen before choosing.
@@ -415,7 +462,7 @@ export default function CommunityPreferences() {
         </ShootoutBallot>
           <div className="community-actions">
             <button disabled={busy || !preview && !unshared && !permission.enabled} onClick={() => void answer('skip')}>Skip this check</button>
-            <button onClick={() => { requestVersion.current++; setBusy(false); player.current?.pause(); setReference(null); setMatched(matchedListeningProgress([])); setPreview(false); setUnshared(null); }}>{unshared || preview ? 'Stop' : 'Pause · progress is saved'}</button>
+            <button onClick={leaveChecks}>{unshared || preview ? 'Stop' : 'Pause · progress is saved'}</button>
           </div>
         </>}
           {error && <p role="status">{error}</p>}
@@ -468,7 +515,7 @@ export default function CommunityPreferences() {
           </section>
         </div>
         </div>
-          {reminder.open && <BeforeYouListen skip={reminder.skip} onSkipChange={reminder.setSkip} onReady={reminder.ready}/>}
+          {reminder.open && <BeforeYouListen skip={reminder.skip} onSkipChange={reminder.setSkip} onReady={reminder.ready} onCancel={reminder.dismiss}/>}
           {consent.dialog}
         </main>;
 }

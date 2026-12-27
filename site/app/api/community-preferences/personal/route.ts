@@ -100,11 +100,9 @@ export async function POST(request: Request) {
           || excluded.includes(b))
             throw new RequestInputError("Invalid personal candidate pool.", 400);
         const catalog = await env.DB!.prepare(
-          `SELECT id,name,points,measurement,headphone_type AS headphoneType,reference_system AS referenceSystem,submission_kind AS submissionKind FROM targets WHERE id IN (${ids.map(() => '?').join(',')}) AND status='approved' AND NOT EXISTS (SELECT 1 FROM submission_owners o WHERE o.record_kind='target' AND o.record_id=targets.id AND o.subject_id IN ('owner','invite:layout-test-only'))`
+          "SELECT id,name,points,measurement,headphone_type AS headphoneType,reference_system AS referenceSystem,submission_kind AS submissionKind FROM targets WHERE id IN (SELECT value FROM json_each(?)) AND status='approved' AND NOT EXISTS (SELECT 1 FROM submission_owners o WHERE o.record_kind='target' AND o.record_id=targets.id AND o.subject_id IN ('owner','invite:layout-test-only'))"
         )
-          .bind(
-          ...ids
-        )
+          .bind(JSON.stringify(ids))
           .all<{
             id: string;
             name: string;

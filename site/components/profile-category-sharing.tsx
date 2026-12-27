@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useState} from 'react';
+import {loadError,saveError} from '@/lib/request-error';
 import ProfileEntry from '@/components/profile-entry';
 import type {ProfilePayload} from '@/lib/yinyangeq-records';
 import {PROFILE_CATEGORIES,type ProfileCategory} from '@/lib/profile-sharing';
@@ -22,7 +23,7 @@ export default function ProfileCategorySharing({onChanged}:{onChanged:()=>Promis
      request().then(result=>setCounts(
        Object.fromEntries(result.categories.map((category:{id:string;total:number})=>[category.id,category.total]))
      ))
-       .catch(cause=>setError(cause.message));
+       .catch(cause=>setError(loadError(cause,'Sharing controls unavailable.')));
    },
    []
  );
@@ -36,7 +37,7 @@ export default function ProfileCategorySharing({onChanged}:{onChanged:()=>Promis
      setReview(result);
      setSelected(result.entries.map(key));
      setFinished(false);
-   }catch(cause){setError((cause as Error).message);}finally{setBusy(false);}
+   }catch(cause){setError(loadError(cause,'The group could not be loaded.'));}finally{setBusy(false);}
  }
  async function share(state:'published'|'hidden'){
    if(!review)return;
@@ -51,7 +52,7 @@ export default function ProfileCategorySharing({onChanged}:{onChanged:()=>Promis
        `${result.updated} reviewed entries ${state==='published'?'published on your public profile':'hidden from your public profile'}.`
      );
      await onChanged();
-   }catch(cause){setError((cause as Error).message);}finally{setBusy(false);}
+   }catch(cause){setError(saveError(cause,'The entries were not changed.','your public profile'));}finally{setBusy(false);}
  }
  return <section className="profile-category-sharing" aria-labelledby="category-sharing-title">
    <h2 id="category-sharing-title">Share by Category</h2>

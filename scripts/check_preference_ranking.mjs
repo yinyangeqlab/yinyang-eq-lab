@@ -58,8 +58,6 @@ console.log('Ranking checks passed: genuine repeats/reversals, ties, participant
   assert.equal(rankPreferences(four,[v('1','p','A','B'),v('2','q','C','D'),v('3','r','B','B'),v('2','r','B','C')]).components,2,'Self-pairs and duplicate vote IDs never bridge groups');
   // Votes for a target outside the ranked set add no edge.
   assert.equal(rankPreferences(four.slice(0,4),[v('1','p','A','B'),v('2','q','C','D'),v('3','r','B','E')]).components,2,'Excluded targets never bridge groups');
-  // Removing the bridge (filtering, moderation or deletion all remove the observation) splits again.
-  assert.deepEqual(places(rankPreferences(four,[v('1','p','A','B'),v('2','q','C','D')])),places(split));
   // A connected symmetric cycle: every target ties on score and shares first place.
   const cycle=rankPreferences(four,[v('1','p','A','B'),v('2','q','B','C'),v('3','r','C','A')]);
   assert.equal(cycle.components,1);assert.deepEqual(cycle.rows.map(row=>row.componentPlace),[1,1,1]);

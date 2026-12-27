@@ -1,7 +1,8 @@
 import { parsePersonalRuns, personalStandings } from './personal-shootout';
 
+/** The eight tournaments with a result that were played last. */
 export function companionPersonalRankings(runs: unknown[]) {
-  return runs.slice(0,8).flatMap(value => {
+  return runs.flatMap(value => {
     try {
       const [run] = parsePersonalRuns(JSON.stringify([value]));
       if (run.adminTestOnly) return [];
@@ -14,5 +15,5 @@ export function companionPersonalRankings(runs: unknown[]) {
     } catch {
       return [];
     }
-  }).sort((a,b) => b.updatedAt - a.updatedAt);
+  }).sort((a,b) => b.updatedAt - a.updatedAt).slice(0,8);
 }
