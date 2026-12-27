@@ -10,10 +10,10 @@ const split = {
   'site/app/shootout/personal/page.tsx': 'site/components/use-personal-session.tsx',
 };
 
-// The two old test pages are now routes that redirect; their markup moved to a view file beside them.
+// The two old test pages are now routes that redirect. Their markup is in these files.
 const views = {
   'site/app/shootout/page.tsx': 'site/app/shootout/shootout-view.tsx',
-  'site/app/shootout/personal/page.tsx': 'site/app/shootout/personal/personal-view.tsx',
+  'site/app/shootout/personal/page.tsx': 'site/components/listen/personal-listen.tsx',
 };
 
 /** Source text of `path` (repository-relative string, absolute path or file URL), with its hook file in front when it has one. */
