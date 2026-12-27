@@ -22,7 +22,7 @@ SUFFIXES = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".css", ".sql", ".json"}
 CHECKS = {
     "check_blind_completion.mjs", "check_preference_ranking.mjs",
     "check_rate_penalties.py", "check_service_warning.mjs", "check_vote_limits.mjs",
-    "check_public_write_limits.py", "check_request_json.mjs",
+    "check_request_json.mjs",
     "check_write_policy.mjs", "check_ranking_api.mjs", "check_ranked_runs.mjs",
     "check_measurement_research.mjs", "check_migration_chain.py",
 }

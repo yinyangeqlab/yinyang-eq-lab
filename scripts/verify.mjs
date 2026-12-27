@@ -3,10 +3,12 @@ import { spawn, execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, readdirSync, mkdirSync, mkdtempSync, existsSync, lstatSync, openSync, closeSync } from 'node:fs';
 import { resolve, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sourceIdentity, sha256 } from './verification/source.mjs';
+import { sourceIdentity, sourceStamp, sha256 } from './verification/source.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 export const profiles = ['public', 'worker', 'prepared', 'built', 'manual'];
+/** These write into the source tree for a moment, so nothing may run beside them. */
+const RUN_ALONE = ['peqdb-package'];
 const demand = (condition, message) => { if (!condition) throw Error(message); };
 const relativePath = path => typeof path === 'string' && path.length > 0 && !path.includes('\\') && path.split('/').every(part => part && part !== '.' && part !== '..') && !path.startsWith('/');
 
@@ -40,21 +42,23 @@ export function validateRegistry(directory, registry) {
 }
 
 export function parseOptions(args, registry) {
-  const selectedProfiles = [], ids = []; let list = false;
+  const selectedProfiles = [], ids = []; let list = false, jobs = 1;
   for (let index = 0; index < args.length; index++) {
     const arg = args[index];
     if (arg === '--list') list = true;
     else if (arg === '--profile' || arg === '--suite') {
       const value = args[++index]; demand(value && !value.startsWith('--'), `${arg} needs a value`);
       (arg === '--profile' ? selectedProfiles : ids).push(value);
-    } else throw Error(`Unknown argument: ${arg}. Use --list, --profile NAME or --suite ID.`);
+    } else if (arg === '--jobs') {
+      jobs = Number(args[++index]); demand(Number.isInteger(jobs) && jobs >= 1 && jobs <= 32, '--jobs needs a number from 1 to 32');
+    } else throw Error(`Unknown argument: ${arg}. Use --list, --profile NAME, --suite ID or --jobs N.`);
   }
   for (const name of selectedProfiles) demand(profiles.includes(name) && name !== 'manual', `Unknown/nonautomated profile: ${name}`);
   for (const id of ids) demand(registry.suites.some(suite => suite.id === id && suite.profile !== 'manual'), `Unknown/nonautomated suite: ${id}`);
   if (!selectedProfiles.length && !ids.length) selectedProfiles.push('public');
   const selected = registry.suites.filter(suite => selectedProfiles.includes(suite.profile) || ids.includes(suite.id));
   demand(selected.length > 0, 'No suites selected');
-  return { list, selected };
+  return { list, selected, jobs };
 }
 
 function commandFor(suite) {
@@ -106,7 +110,7 @@ function toolVersions(directory, selected) {
     platform: process.platform, arch: process.arch };
 }
 
-export async function runVerification(directory, registry, selected, { signal, onResult = () => {} } = {}) {
+export async function runVerification(directory, registry, selected, { signal, onResult = () => {}, jobs = 1 } = {}) {
   validateRegistry(directory, registry);
   demand(selected.length > 0 && selected.every(suite => registry.suites.includes(suite) && suite.profile !== 'manual'), 'Invalid suite selection');
   // All output is unique and ignored; callers cannot choose an overwrite target.
@@ -115,7 +119,7 @@ export async function runVerification(directory, registry, selected, { signal, o
   mkdirSync(outputParent, { recursive: true });
   const output = mkdtempSync(join(outputParent, 'run-'));
   const reportPath = join(output, 'report.json');
-  const report = { schemaVersion: 1, startedAt: new Date().toISOString(), status: 'running', registrySha256: sha256(JSON.stringify(registry)),
+  const report = { schemaVersion: 1, startedAt: new Date().toISOString(), status: 'running', jobs, registrySha256: sha256(JSON.stringify(registry)),
     selected: selected.map(suite => suite.id), suites: [],
     outsideCoverage: registry.suites.filter(suite => !selected.includes(suite)).map(suite => ({ id: suite.id, profile: suite.profile, status: 'not-selected', reason: suite.reason || 'Profile/suite not selected' })) };
   const save = () => writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n');
@@ -123,14 +127,32 @@ export async function runVerification(directory, registry, selected, { signal, o
   try {
     report.sourceBefore = sourceIdentity(directory);
     report.environment = toolVersions(directory, selected);
-    for (const suite of selected) {
-      if (signal?.aborted) break;
-      const result = await runSuite(directory, suite, join(output, `${suite.id}.log`), signal);
-      if (result.log) result.log = `${suite.id}.log`;
-      report.suites.push(result); onResult(result); save();
-      const current = sourceIdentity(directory);
-      if (JSON.stringify(current) !== JSON.stringify(report.sourceBefore)) { report.error = `Source changed during ${suite.id}; verification stopped`; break; }
+    const stop = new AbortController(), ended = AbortSignal.any(signal ? [signal, stop.signal] : [stop.signal]), results = new Map();
+    let stamp = jobs > 1 ? sourceStamp(directory) : null, reported = 0;
+    // Hashing every file takes a quarter of a second. Side by side, names, sizes and times are compared first.
+    const sourceChanged = () => {
+      if (jobs > 1) { const current = sourceStamp(directory); if (current === stamp) return false; stamp = current; }
+      return JSON.stringify(sourceIdentity(directory)) !== JSON.stringify(report.sourceBefore);
+    };
+    const work = async queue => {
+      while (queue.length && !ended.aborted) {
+        const suite = queue.shift(), result = await runSuite(directory, suite, join(output, `${suite.id}.log`), ended);
+        if (result.log) result.log = `${suite.id}.log`;
+        results.set(suite.id, result);
+        report.suites = selected.filter(({ id }) => results.has(id)).map(({ id }) => results.get(id));
+        while (results.has(selected[reported]?.id)) onResult(results.get(selected[reported++].id));
+        save();
+        if (!ended.aborted && sourceChanged()) { report.error = `Source changed during ${suite.id}; verification stopped`; stop.abort(); }
+      }
+    };
+    const run = (queue, count) => Promise.all(Array.from({ length: count }, () => work(queue).catch(error => { report.error ||= error.message; stop.abort(); })));
+    if (jobs === 1) await run([...selected], 1);
+    else {
+      // The suites that may take longest start first, so that none of them is left running at the end.
+      await run(selected.filter(suite => !RUN_ALONE.includes(suite.id)).sort((a, b) => b.timeoutMs - a.timeoutMs), jobs);
+      await run(selected.filter(suite => RUN_ALONE.includes(suite.id)), 1);
     }
+    for (const suite of selected.slice(reported)) if (results.has(suite.id)) onResult(results.get(suite.id));
   } catch (error) { report.error = error.message; }
   finally {
     try {
@@ -138,7 +160,7 @@ export async function runVerification(directory, registry, selected, { signal, o
       report.sourceUnchanged = JSON.stringify(report.sourceBefore) === JSON.stringify(report.sourceAfter);
       if (!report.sourceUnchanged) report.error ||= 'Source identity changed during verification';
     } catch (error) { report.error ||= error.message; report.sourceUnchanged = false; }
-    for (const suite of selected) if (!report.suites.some(result => result.id === suite.id)) report.suites.push({ id: suite.id, profile: suite.profile, status: 'not-run', reason: report.error || 'Run interrupted' });
+    report.suites = selected.map(suite => report.suites.find(result => result.id === suite.id) ?? { id: suite.id, profile: suite.profile, status: 'not-run', reason: report.error || 'Run interrupted' });
     report.status = !report.error && report.sourceUnchanged && report.suites.every(result => result.status === 'passed') ? 'passed' : 'failed';
     report.finishedAt = new Date().toISOString(); save();
   }
@@ -155,7 +177,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     if (options.list) {
       for (const suite of registry.suites) console.log(`${suite.id} [${suite.profile}] ${suite.owner}: ${suite.scope}\n  ${suite.profile === 'manual' ? suite.reason : commandFor(suite).join(' ')}${suite.requires.length ? `\n  requires: ${suite.requires.join(', ')}` : ''}`);
     } else {
-      const { report, reportPath } = await runVerification(root, registry, options.selected, { signal: controller.signal, onResult: result => console.log(`${result.status.toUpperCase()} ${result.id} (${result.durationMs}ms)${result.reason ? `: ${result.reason}` : ''}`) });
+      const { report, reportPath } = await runVerification(root, registry, options.selected, { signal: controller.signal, jobs: options.jobs, onResult: result => console.log(`${result.status.toUpperCase()} ${result.id} (${result.durationMs}ms)${result.reason ? `: ${result.reason}` : ''}`) });
       console.log(`${report.status.toUpperCase()}: ${report.suites.filter(suite => suite.status === 'passed').length}/${report.suites.length} selected passed; ${report.outsideCoverage.length} outside coverage. Report: ${reportPath}`);
       if (report.error) console.error(report.error);
       process.exitCode = report.status === 'passed' ? 0 : 1;

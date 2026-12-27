@@ -19,6 +19,13 @@ export function fileRecord(root, path) {
   if (!stat.isFile()) throw Error(`Source must be a regular file: ${path}`);
   return { path, sha256: sha256(readFileSync(target)), executable: Boolean(stat.mode & 0o111) };
 }
+/** Changes whenever a source file is written, added or removed. It reads no contents, so an equal stamp is quick to get. */
+export function sourceStamp(root) {
+  return JSON.stringify(sourceFiles(root).map(path => {
+    const stat = lstatSync(resolve(root, path), { throwIfNoEntry: false });
+    return stat ? [path, stat.size, stat.mtimeMs, stat.ctimeMs, stat.mode] : [path];
+  }));
+}
 export function sourceIdentity(root) {
   const files = sourceFiles(root).map(path => fileRecord(root, path));
   let head;

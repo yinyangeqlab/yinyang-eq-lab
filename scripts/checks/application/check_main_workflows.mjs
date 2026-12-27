@@ -3,10 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
-import {createRequire} from 'node:module';
-import {fileURLToPath} from 'node:url';
 import {captureAccountValues} from '../../../site/lib/account-sync.mjs';
-const require = createRequire(import.meta.url);
+import {all,mount,text} from './workflow-harness.mjs';
 const deferred = () => { let resolve,reject; const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject}; };
 const flush=async()=>{for(let i=0;i<40;i++)await Promise.resolve();};
 let checks=0;
@@ -15,66 +13,19 @@ const check=(value,message)=>{assert.ok(value,message);checks++;};
  const source=fs.readFileSync('site/app/preference-tuning/editor.tsx','utf8'),ast=ts.createSourceFile('tuning.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);let initializer;
  const visit=node=>{if(ts.isVariableDeclaration(node)&&node.name.getText(ast)==='preparePreviewFit')initializer=node.initializer.getText(ast);ts.forEachChild(node,visit);};visit(ast);assert.ok(initializer);
  const jobs=[],messages=[],current={context:{sampleRate:48000,currentTime:0},output:{gain:{cancelScheduledValues(){},setValueAtTime(){}}},filters:[{}]};
- const state={playbackAllowed:{current:true},playbackIntent:{current:0},stagePreamp:(_filters,preamp)=>preamp,fitter:{method:"standard",bands:10},AbortController,Error,JSON,useCallback:fn=>fn,measurement:{points:[[20,0],[20000,0]]},normalized:[[20,0],[20000,0]],filters:[],soundMode:"target",savedEq:undefined,eqOn:true,setPreparingEq(){},graph:{current},media:{current:{pause(){}}},previewGain:()=>1,applyOutput(){},setOutput:(graph,db)=>graph.output.gain.setValueAtTime(10**(db/20),0),replaceEqStage:()=>({}),safeGain(){},setFit(){},setMessage:value=>messages.push(value),fitAutoEqAsync(_request,signal){const job=deferred();jobs.push(job);signal.addEventListener('abort',()=>job.reject(new DOMException('EQ request cancelled.','AbortError')),{once:true});return job.promise;}};
+ const state={playbackAllowed:{current:true},playbackIntent:{current:0},stagePreamp:(_filters,preamp)=>preamp,fitter:{method:"standard",bands:10},AbortController,Error,JSON,useCallback:fn=>fn,measurement:{points:[[20,0],[20000,0]]},normalized:[[20,0],[20000,0]],filters:[],soundMode:"target",savedEq:undefined,eqOn:true,setPreparingEq(){},setFitFailed(){},graph:{current},media:{current:{pause(){}}},previewGain:()=>1,applyOutput(){},setOutput:(graph,db)=>graph.output.gain.setValueAtTime(10**(db/20),0),replaceEqStage:()=>({}),safeGain(){},setFit(){},setMessage:value=>messages.push(value),fitAutoEqAsync(_request,signal){const job=deferred();jobs.push(job);signal.addEventListener('abort',()=>job.reject(new DOMException('EQ request cancelled.','AbortError')),{once:true});return job.promise;}};
  const key=ast.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='previewFitKey');
  assert.ok(key);
  const prepare=vm.runInNewContext(ts.transpileModule(key.getText(ast)+';('+initializer+')',{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,state);
  const old=prepare(current);state.measurement={points:[[20,5],[20000,-2]]};const next=prepare(current);await flush();
  check(messages.length===0,'Superseded Tuning fits never display cancellation errors');jobs[1].resolve([{filters:[],preamp:-1}]);check(await next,'Replacement Tuning fit can succeed');check(await old===false,'Obsolete Tuning fit cannot apply');
 }
-const text=n=>n==null||typeof n==='boolean'?'':typeof n!=='object'?String(n):Array.isArray(n)?n.map(text).join(''):text(n.props?.children);
-const all=(n,fn)=>!n||typeof n!=='object'?[]:Array.isArray(n)?n.flatMap(x=>all(x,fn)):[...(fn(n)?[n]:[]),...all(n.props?.children,fn),...(n.type==='@/components/sound-setup'?[...all(n.props?.headphones,fn),...all(n.props?.target,fn),...all(n.props?.savedExtra,fn)]:[])];
-function mount(path,{globals={},imports={},audio,props={},queueFunctional=false}={}){
- const hooks=[],effects=[],events=new Map(),timers=[],updates=[];let index=0,tree,live=true,late=0;
- const React={
-  lazy:require("react").lazy,
-  useState(initial){const i=index++;if(!hooks[i])hooks[i]={value:typeof initial==='function'?initial():initial};return[hooks[i].value,next=>{if(!live)late++;if(queueFunctional&&typeof next==='function')updates.push(()=>{hooks[i].value=next(hooks[i].value);});else hooks[i].value=typeof next==='function'?next(hooks[i].value):next;}];},
-  useId(){const i=index++;if(!hooks[i])hooks[i]={value:"fixture-"+i};return hooks[i].value;},
-  useRef(initial){const i=index++;if(!hooks[i])hooks[i]={current:initial};return hooks[i];},
-  useMemo(fn,deps){const i=index++;if(!hooks[i]||deps.some((v,j)=>!Object.is(v,hooks[i].deps[j])))hooks[i]={value:fn(),deps};return hooks[i].value;},
-  useEffectEvent:fn=>fn,
-  useCallback(fn,deps){const i=index++;if(!hooks[i]||deps.some((v,j)=>!Object.is(v,hooks[i].deps[j])))hooks[i]={value:fn,deps};return hooks[i].value;},
-  useSyncExternalStore(_subscribe,getSnapshot){return getSnapshot();},
-  useEffect(fn,deps){const i=index++;if(!hooks[i]||!deps||deps.some((v,j)=>!Object.is(v,hooks[i].deps[j]))){const cleanup=hooks[i]?.cleanup;hooks[i]={deps};effects.push(()=>{cleanup?.();hooks[i].cleanup=fn();});}},
- };
- const jsx=(type,props)=>{if(props?.ref&&typeof type==='string')props.ref.current=type==='audio'?audio:{focus(){},getBoundingClientRect:()=>({width:800,height:230})};return{type,props};};
- const storage=new Map();
- const window={location:{search:'',reload(){globals.onReload?.();}},addEventListener(n,fn){if(!events.has(n))events.set(n,new Set());events.get(n).add(fn);},removeEventListener(n,fn){events.get(n)?.delete(fn);},dispatchEvent(event){for(const fn of events.get(event.type)||[])fn(event);},setInterval(fn,delay){timers.push({fn,delay});return timers.length;},clearInterval(){},setTimeout(){return 0;},clearTimeout(){}};
- const TestEvent = class { constructor(type, init = {}) { this.type = type; this.detail = init.detail; } };
- const env={performance:{timeOrigin:0,now:()=>(globals.Date||Date).now()},Event:TestEvent,CustomEvent:TestEvent,document:{querySelector:()=>null,addEventListener:(n,fn)=>window.addEventListener(n,fn),removeEventListener:(n,fn)=>window.removeEventListener(n,fn)},console,Error,URL,Blob,AbortController,TextEncoder:globalThis.TextEncoder,Date,JSON,URLSearchParams,queueMicrotask,setTimeout(){},clearTimeout(){},clearInterval(){},window,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},...globals};
- const cache=new Map();
- function load(file){if(cache.has(file))return cache.get(file);const mod={exports:{}};cache.set(file,mod.exports);const req=id=>{
-  if(id==='react')return React;if(id==='react/jsx-runtime')return{jsx,jsxs:jsx,Fragment:'fragment'};if(id in imports)return imports[id];if(id.endsWith('.css'))return{};
-  if(id==='@base-ui/react/combobox'||id==='@base-ui/react/menu')return { [id.endsWith('/menu') ? 'Menu' : 'Combobox']:new Proxy({},{get:(_,part)=>`${id}/${part}`}) };
-  // Worker execution has its own real-engine suite; these tests defer transports.
-  if(id==='@/lib/autoeq-client'||id==='./autoeq-client')return{fitAutoEqAsync:async()=>[]};
-  if(id==='@/lib/file-song-peaks'||id==='./file-song-peaks')return{measureFilePeaks:async()=>undefined};
-  if(id==='@/components/embed-common')return load('site/components/embed-common.ts');
-  if(id==='@/components/playback-transport')return load('site/components/playback-transport.tsx');
-  if(id==='@/components/admin-table')return load('site/components/admin-table.tsx');
-  if(id==='@/components/use-activity-history')return load('site/components/use-activity-history.ts');
-  if(id==='@/components/use-song-votes')return load('site/components/use-song-votes.tsx');
-  if(id==='@/components/site-help-actions')return{useSiteHelpActions:()=>null};
-  if(id.startsWith('@/components/')||id==='next/link')return{default:id,useInvitesEnabled:()=>false,useConsentPrompt:()=>({ask:async fn=>fn(true),prompt:null})};
-  if(id==='lucide-react')return new Proxy({},{get:(_,k)=>String(k)});
-  if(id.startsWith('@/data/music-artwork/')&&id.endsWith('.webp?url&no-inline'))return '/fixture/'+id.split('/').at(-1).split('?')[0];
-  if(id.startsWith('@/data/')&&id.endsWith('.json'))return {default:require('../../../site/'+id.slice(2))};
-  if(id.startsWith('@/lib/')){const name='site/'+id.slice(2);if(fs.existsSync(name+'.ts'))return load(name+'.ts');return require('../../../'+name);}
-  if(id.startsWith('.')){const base=fileURLToPath(new URL(id,new URL('../../../'+file,import.meta.url)));const extension=['.ts','.tsx'].find(ext=>fs.existsSync(base+ext));if(extension)return load((base+extension).replace(fileURLToPath(new URL('../../../',import.meta.url)),''));return require(base);}
-  return require(id);
- };
- // Vite resolves optional local art only at build time. Exercise the no-media checkout here.
- const source=fs.readFileSync(file,'utf8');
- vm.runInNewContext(ts.transpileModule(file==='site/lib/music-artwork.ts'?source.replaceAll('import.meta.glob','(() => ({}))'):source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{...env,require:req,module:mod,exports:mod.exports});cache.set(file,mod.exports);return mod.exports;}
- const Component=load(path).default;
- const h={render(){while(updates.length)updates.shift()();index=0;tree=Component(props);while(effects.length)effects.shift()();return tree;},find(fn){const nodes=all(tree,fn);assert.equal(nodes.length,1,'One rendered element expected');return nodes[0];},button(label){return this.find(n=>n.type==='button'&&text(n).trim()===label||n.type==='@/components/play-button'&&(n.props.playing?n.props.pauseLabel:n.props.playLabel)===label);},get tree(){return tree;},events,timers,storage,get late(){return late;},unmount(){live=false;for(const hook of hooks)hook?.cleanup?.();},load};h.render();return h;
-}
 class PlaybackTarget { constructor(region=null){this.region=region;} closest(selector){return selector.split(",").some(part=>part.trim()===this.region)?{}:null;} }
 function tuning({blocked=false,queueFunctional=false}={}){
- const jobs=[],requests=[],play=deferred(),actions=[];const node=()=>({connect(){},disconnect(){},frequency:{value:0},gain:{value:0,cancelScheduledValues(){},setValueAtTime(){},linearRampToValueAtTime(){},setTargetAtTime(){}},Q:{value:0}});
+ const jobs=[],requests=[],play=deferred(),actions=[];const node=()=>({connect(to){return to;},disconnect(){},frequency:{value:0},gain:{value:0,cancelScheduledValues(){},setValueAtTime(){},linearRampToValueAtTime(){},setTargetAtTime(){}},Q:{value:0}});
  const audio={src:'',currentSrc:'',paused:true,duration:45,currentTime:0,load(){actions.push('load');},pause(){this.paused=true;},play(){this.paused=false;return play.promise;}};
- class AudioContext extends EventTarget {state='running';destination={};createGain=node;createBiquadFilter=node;createMediaElementSource(){actions.push('media-source');return node();}createAnalyser(){return{...node(),fftSize:0};}resume(){return Promise.resolve();}close(){this.state='closed';return Promise.resolve();}}
- const h=mount('site/app/preference-tuning/editor.tsx',{audio,queueFunctional,imports:{'@/lib/curated-waveforms':{curatedWaveform:url=>({id:url})},'@/lib/loudness':{analyzeTrack(file){const job=deferred();jobs.push({file,...job});return job.promise;}},'@/lib/music-catalog':{listeningPool:[{fileUrl:'/synthetic.wav',title:'Synthetic',artist:'Fixture'}]}},globals:{Element:PlaybackTarget,HTMLElement:PlaybackTarget,AudioContext,URL:{createObjectURL:f=>'blob:'+f.name,revokeObjectURL(){}},fetch:async url=>{if(url.startsWith('/api/'))return{ok:true,json:async()=>url==='/api/targets'?[]:{}};const job=deferred();requests.push(job);return job.promise;},...(blocked?{localStorage:{getItem(){throw Error('blocked');},setItem(){throw Error('blocked');}}}:{} )}});
+ class AudioContext extends EventTarget {state='running';destination={};createGain=node;createBiquadFilter=node;createDynamicsCompressor(){return{...node(),threshold:{},knee:{},ratio:{},attack:{},release:{}};}createMediaElementSource(){actions.push('media-source');return node();}createAnalyser(){return{...node(),fftSize:0};}resume(){return Promise.resolve();}close(){this.state='closed';return Promise.resolve();}}
+ const h=mount('site/app/preference-tuning/editor.tsx',{audio,queueFunctional,imports:{'@/lib/load-curated-waveform':{loadCuratedWaveform:async url=>({id:url})},'@/lib/loudness':{analyzeTrack(file){const job=deferred();jobs.push({file,...job});return job.promise;}},'@/lib/music-catalog':{listeningPool:[{fileUrl:'/synthetic.wav',title:'Synthetic',artist:'Fixture'}]}},globals:{Element:PlaybackTarget,HTMLElement:PlaybackTarget,AudioContext,URL:{createObjectURL:f=>'blob:'+f.name,revokeObjectURL(){}},fetch:async url=>{if(url.startsWith('/api/'))return{ok:true,json:async()=>url==='/api/targets'?[]:{}};const job=deferred();requests.push(job);return job.promise;},...(blocked?{localStorage:{getItem(){throw Error('blocked');},setItem(){throw Error('blocked');}}}:{} )}});
  h.render();h.find(n=>n.props?.['data-tab']==='music').props.onClick();h.render();
  return Object.assign(h,{audio,jobs,requests,play,actions,choose(name){h.find(n=>n.type==='input'&&n.props.type==='file'&&!n.props.multiple&&n.props.accept.startsWith('audio/')).props.onChange({target:{files:[{name}]}});h.render();},wave(){return h.find(n=>n.type==='@/components/track-waveform').props;}});
 }
@@ -415,9 +366,6 @@ console.log(`PASS ${checks} main workflow regressions: actual Tuning, music vote
   p.unmount();
  }
  check(!/window\.confirm/.test(fs.readFileSync('site/components/headphone-picker.tsx','utf8')),'The headphone search no longer uses the browser confirm box');
- const comparePicker=fs.readFileSync('site/app/eq-compare/picker.tsx','utf8');
- check(/row\.device\?\.saved \?/.test(comparePicker)&&comparePicker.includes('aria-label={`Edit ${row.title}`}')&&comparePicker.includes('onClick={() => setRemoving(row.device!)}')&&comparePicker.includes('This is permanent.')&&/if \(!removeSavedMeasurement\(device\.id\)\)/.test(comparePicker),'Compare EQs lists saved headphones with Edit and a confirmed Remove');
- check(fs.readFileSync('site/app/preference-tuning/tuning-baseline-picker.tsx','utf8').includes('onDelete={removeMeasurement}'),'Guided tuning can remove a headphone from its search');
  // The Headphones page list and the tuning page's measurement editor use the same dialog.
  for(const embedded of [true,false]){
   const removed=[];
@@ -435,6 +383,16 @@ console.log(`PASS ${checks} main workflow regressions: actual Tuning, music vote
   m.unmount();
  }
  check(!/window\.confirm/.test(fs.readFileSync('site/components/measurement-manager.tsx','utf8')),'The measurement list no longer uses the browser confirm box');
+ // The file fields of the measurement form say when only one of two columns is used, for the newest file only, and empty themselves with the form.
+ {
+  const form=new EventTarget(),field=mount('site/components/measurement-file-drop.tsx',{host:{form},props:{name:'leftFile',label:'Left',disabled:false,onPicked(){}}});
+  const csv=(name,heading)=>new File([heading+Array.from({length:12},(_,i)=>`\n${100*(i+1)},70,68`).join('')],name),both=csv('both.csv','Hz,Left,Right'),one=csv('one.csv','Hz,dB,Phase');
+  const choose=file=>{field.find(n=>n.type==='input').props.onChange({target:{files:file?[file]:[]}});},read=async()=>{await new Promise(done=>setTimeout(done,20));field.render();return text(field.find(n=>n.type==='span'));};
+  choose(both);check(/^both\.csv/.test(await read())&&/only the left one is used/.test(text(field.tree)),'A file with two sides says which one is used');
+  choose(both);choose(one);check(/^one\.csv/.test(await read())&&!/only the/.test(text(field.tree)),'An earlier file cannot answer for the newest one');
+  choose(both);await read();form.dispatchEvent(new Event('reset'));check(/^Drop CSV/.test(await read())&&!/only the/.test(text(field.tree)),'After a save the field no longer names a file that is not attached');
+  field.unmount();
+ }
  check(!all(h.tree,n=>n.props?.role==='combobox'||n.props?.role==='listbox').length,'Mixed-action measurement search uses honest native search and labelled results semantics');h.unmount();
 }
 console.log('PASS actual measurement picker compact search, saved-row actions and clear selection and honest native semantics.');

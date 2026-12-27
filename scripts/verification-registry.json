@@ -136,7 +136,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "access-and-data",
-      "scope": "Existing account auto sync regression assertions; synthetic/source scope in the script"
+      "scope": "Automatic Sync, its settings and the admin Sync viewer with synthetic SQLite: authorization, no-store answers, no credentials, and a device revoked during a write"
     },
     {
       "id": "account-storage-denial",
@@ -147,7 +147,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "access-and-data",
-      "scope": "Existing account storage denial regression assertions; synthetic/source scope in the script"
+      "scope": "The automatic Sync effect when browser storage is blocked: a visible pause, no network and no account writes"
     },
     {
       "id": "account-sync-frequency",
@@ -160,7 +160,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "access-and-data",
-      "scope": "Existing account sync frequency regression assertions; synthetic/source scope in the script"
+      "scope": "How often automatic Sync asks the server, with a stand-in network: page changes, tab switches and data events do not multiply reads, and rate limits slow it down"
     },
     {
       "id": "account-sync-signed-out",
@@ -186,7 +186,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "access-and-data",
-      "scope": "Existing account sync manager regression assertions; synthetic/source scope in the script"
+      "scope": "The Sync manager's review, refresh, removal and add actions with synthetic storage; original results stay"
     },
     {
       "id": "account-sync-unchanged-read",
@@ -197,7 +197,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "access-and-data",
-      "scope": "Existing account sync unchanged read regression assertions; synthetic/source scope in the script"
+      "scope": "A Sync check that finds nothing new stops after one request; otherwise the whole account copy is downloaded and verified"
     },
     {
       "id": "activity-monitoring",
@@ -210,7 +210,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing activity monitoring regression assertions; synthetic/source scope in the script"
+      "scope": "Activity events for each route and mode through the mounted hook, which visits are recorded, and refused event values"
     },
     {
       "id": "activity-history",
@@ -223,7 +223,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Codex R4 activity refresh finding through the real owner route on SQLite, the reconciliation module and the mounted hook: server active-window summary, refresh read-through with a re-read margin, page limit and reset, older cursor kept, one request at a time, duplicate timestamps, aging out, failed and capped counts"
+      "scope": "The owner's activity panel through the real owner route on SQLite, the reconciliation module and the mounted hook: server active-window summary, refresh read-through with a re-read margin, page limit and reset, older cursor kept, one request at a time, duplicate timestamps, aging out, failed and capped counts"
     },
     {
       "id": "admin-contributions",
@@ -236,7 +236,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "access-and-data",
-      "scope": "Existing admin contributions regression assertions; synthetic/source scope in the script"
+      "scope": "Contribution writes by admin and hidden test accounts are refused on every official route; ordinary listeners and reading stay unaffected"
     },
     {
       "id": "admin-session-indicator",
@@ -249,7 +249,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "access-and-data",
-      "scope": "Existing admin session indicator regression assertions; synthetic/source scope in the script"
+      "scope": "The admin sign-in indicator: signed cookies, refused participant, forged and expired ones, no database writes, and stale answers"
     },
     {
       "id": "admin-signout",
@@ -260,7 +260,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "access-and-data",
-      "scope": "Existing admin signout regression assertions; synthetic/source scope in the script"
+      "scope": "Admin sign-out: same-origin POST only, exact cookie removal, and saved tests that stay in the browser"
     },
     {
       "id": "agreement-preferences",
@@ -273,7 +273,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing agreement preferences regression assertions; synthetic/source scope in the script"
+      "scope": "Saved agreement, music and nickname choices in synthetic SQLite: opt-outs, no widened permission, and no partial writes"
     },
     {
       "id": "audit-privacy",
@@ -286,7 +286,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "access-and-data",
-      "scope": "Existing audit privacy regression assertions; synthetic/source scope in the script"
+      "scope": "Which Open runs are kept, who counts in protected studies, withdrawal, and limits on parsed source metadata; synthetic SQLite"
     },
     {
       "id": "beginner-guidance",
@@ -299,7 +299,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing beginner guidance regression assertions; synthetic/source scope in the script"
+      "scope": "First-use guidance, failed loads with retry, private-link recovery and the maintenance panel, with stand-in network answers"
     },
     {
       "id": "blind-completion",
@@ -312,7 +312,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing blind completion regression assertions; synthetic/source scope in the script"
+      "scope": "The handlers that finish a blind vote with controlled server answers: feedback, a new comparison, and shared listening time"
     },
     {
       "id": "blind-eq",
@@ -325,7 +325,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing blind eq regression assertions; synthetic/source scope in the script"
+      "scope": "EQ text formats, strict validation, stereo routing, filter math, headroom, saved EQs and what Sync leaves out"
     },
     {
       "id": "blind-eq-workflow",
@@ -338,7 +338,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing blind eq workflow regression assertions; synthetic/source scope in the script"
+      "scope": "The A/B EQs and generated EQ comparison components: loading, playing, voting and reviewing, with stand-in audio"
     },
     {
       "id": "browser-ownership-proof",
@@ -364,7 +364,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing browser pairing regression assertions; synthetic/source scope in the script"
+      "scope": "Linking a browser through the real handshake, access gate and migrations: ownership, single use, expiry, device limit, cancellation and revocation; synthetic SQLite"
     },
     {
       "id": "browser-sync",
@@ -375,7 +375,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "access-and-data",
-      "scope": "Existing browser sync regression assertions; synthetic/source scope in the script"
+      "scope": "What Sync leaves out of participant data, refused imports, local admin history, and the page that links a browser"
     },
     {
       "id": "community-estimator-calibration",
@@ -386,7 +386,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "research",
-      "scope": "Existing community estimator calibration regression assertions; synthetic/source scope in the script"
+      "scope": "Error and interval coverage of the Community estimators on simulated groups; no evidence about real listeners"
     },
     {
       "id": "community-ranking-pilot",
@@ -397,7 +397,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "research",
-      "scope": "Existing community ranking pilot regression assertions; synthetic/source scope in the script"
+      "scope": "The offline Community ranking prototype: exact design expectation, simulated groups, ties, missing blocks and duplicate results"
     },
     {
       "id": "community-reference",
@@ -410,7 +410,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "research",
-      "scope": "Existing community reference regression assertions; synthetic/source scope in the script"
+      "scope": "The Community check endpoint with synthetic SQLite: separate consent, refused accounts, random assignment, withdrawal, target versions and the hold on publication"
     },
     {
       "id": "community-participation",
@@ -438,7 +438,7 @@
         "node_modules/react/package.json"
       ],
       "owner": "access-and-data",
-      "scope": "Codex Listen review Findings 3 and 5: listening-session check and retry, guarded sheet; synthetic scope in the script"
+      "scope": "Starting a listening test: the session is checked and asked for again after a failure, and the agreement sheet cannot be passed by accident. Made-up answers"
     },
     {
       "id": "listen-test-fixes",
@@ -464,7 +464,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "audio",
-      "scope": "Existing comparison passage regression assertions; synthetic/source scope in the script"
+      "scope": "Playing the same section on both sides: order, stops, stalls, seeking, cancellation and recovery after a failed start"
     },
     {
       "id": "consent-choices",
@@ -477,7 +477,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "access-and-data",
-      "scope": "Existing consent choices regression assertions; synthetic/source scope in the script"
+      "scope": "The data choices form: all choices start off, Enable all and Disable all, the summary before Confirm, withdrawal, loading and errors"
     },
     {
       "id": "consent-correlations",
@@ -490,7 +490,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "access-and-data",
-      "scope": "Existing consent correlations regression assertions; synthetic/source scope in the script"
+      "scope": "Connected permissions: late status answers, approval for each file, edited measurements, and no duplicate checkboxes"
     },
     {
       "id": "design-corrections",
@@ -503,7 +503,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing design corrections regression assertions; synthetic/source scope in the script"
+      "scope": "Model name matching and sorting, candidate limits, single and paired responses, and other shared helpers; synthetic data"
     },
     {
       "id": "display-preferences",
@@ -514,7 +514,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "application",
-      "scope": "Existing display preferences regression assertions; synthetic/source scope in the script"
+      "scope": "Stored theme, Mono ground, display scale and motion settings on a stand-in root element, also with damaged or blocked storage"
     },
     {
       "id": "ear-practice",
@@ -536,9 +536,11 @@
       "args": [],
       "profile": "public",
       "timeoutMs": 60000,
-      "requires": [],
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
       "owner": "application",
-      "scope": "Existing embed shootout regression assertions; synthetic/source scope in the script"
+      "scope": "Shared shootouts without a browser: round plans, input rules, statistics, curve bands, loudness matching, picture and link preview"
     },
     {
       "id": "eq-response-fidelity",
@@ -551,7 +553,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "audio",
-      "scope": "Existing eq response fidelity regression assertions; synthetic/source scope in the script"
+      "scope": "Drawn curves, playback coefficients and FIR responses against directly calculated ones; synthetic curves"
     },
     {
       "id": "file-matching",
@@ -564,7 +566,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing file matching regression assertions; synthetic/source scope in the script"
+      "scope": "Which votes count as made with the same song file: hashes, tags, ownership, protocols, moderation and private output; synthetic records"
     },
     {
       "id": "first-time-journey",
@@ -577,7 +579,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing first time journey regression assertions; synthetic/source scope in the script"
+      "scope": "Choosing, importing and removing headphones for the first time: focus, late answers, failed imports and what is said before Start"
     },
     {
       "id": "foundation",
@@ -612,7 +614,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "research",
-      "scope": "Existing free listening regression assertions; synthetic/source scope in the script"
+      "scope": "Listening run and vote routes for Open and ranked music: matching evidence, consent and session races, and complete rollback; in-memory database"
     },
     {
       "id": "glossary-search",
@@ -636,7 +638,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "access-and-data",
-      "scope": "Existing isolated consent access regression assertions; synthetic/source scope in the script"
+      "scope": "The hidden consent account's one-use code: fixed identity and destination, cleared cookies, and ordinary invitations untouched"
     },
     {
       "id": "landscape-motion",
@@ -649,7 +651,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing landscape motion regression assertions; synthetic/source scope in the script"
+      "scope": "The decorative landscape renderer with stand-in graphics: fallback, frame limit, pause, hidden tabs, preview levels and cleanup"
     },
     {
       "id": "large-account-sync",
@@ -657,12 +659,12 @@
       "runtime": "node",
       "args": [],
       "profile": "public",
-      "timeoutMs": 60000,
+      "timeoutMs": 180000,
       "requires": [
         "node_modules/typescript/package.json"
       ],
       "owner": "access-and-data",
-      "scope": "Existing large account sync regression assertions; synthetic/source scope in the script"
+      "scope": "Sync of accounts of several megabytes: bounded requests, interrupted uploads, unchanged sections, late withdrawal, replay protection and full deletion; synthetic SQLite"
     },
     {
       "id": "listener-nickname",
@@ -675,7 +677,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing listener nickname regression assertions; synthetic/source scope in the script"
+      "scope": "Saving a nickname through the API: normalization, refused text, length, account isolation, removal and deletion; synthetic SQLite"
     },
     {
       "id": "listening-audio",
@@ -688,7 +690,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "audio",
-      "scope": "Existing listening audio regression assertions; synthetic/source scope in the script"
+      "scope": "The private audio handler's bytes, streaming, HEAD, range and ETag answers from stand-in storage"
     },
     {
       "id": "listening-audio-worker",
@@ -702,7 +704,7 @@
         "node_modules/miniflare/package.json"
       ],
       "owner": "audio",
-      "scope": "Existing listening audio worker regression assertions; synthetic/source scope in the script"
+      "scope": "HEAD and range answers of private audio in the local Worker runtime"
     },
     {
       "id": "listening-reminder",
@@ -715,7 +717,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "research",
-      "scope": "Existing listening reminder regression assertions; synthetic/source scope in the script"
+      "scope": "The reminder before listening: when it returns, the saved opt-out, turning it on again, and that it stops every way to start playback"
     },
     {
       "id": "local-audio-error",
@@ -728,7 +730,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "audio",
-      "scope": "Existing local audio error regression assertions; synthetic/source scope in the script"
+      "scope": "The Jukebox component when a song fails, resumes, or gets its waveform late, and when Play is pressed early; made-up song and network"
     },
     {
       "id": "main-workflows",
@@ -736,12 +738,12 @@
       "runtime": "node",
       "args": [],
       "profile": "public",
-      "timeoutMs": 60000,
+      "timeoutMs": 180000,
       "requires": [
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing main workflows regression assertions; synthetic/source scope in the script"
+      "scope": "Page and component handlers of Tuning, Listen and Sync with synthetic storage and delayed answers, including late, failed and repeated actions"
     },
     {
       "id": "maintenance-dependencies",
@@ -752,7 +754,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "application",
-      "scope": "Existing maintenance dependencies regression assertions; synthetic/source scope in the script"
+      "scope": "The maintenance panel's connected switches: why one is off, restored choices, and an unchanged publication payload"
     },
     {
       "id": "maintenance-scope",
@@ -765,7 +767,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing maintenance scope regression assertions; synthetic/source scope in the script"
+      "scope": "Which routes and methods each maintenance lock closes, in all 16 combinations, with expiry, clearing and refused requests; made-up calls"
     },
     {
       "id": "matched-listening",
@@ -778,7 +780,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "research",
-      "scope": "Existing matched listening regression assertions; synthetic/source scope in the script"
+      "scope": "Time heard on both sides of the same section: separate, repeated and partly shared segments, the exact limit, and the matching submit rule"
     },
     {
       "id": "measurement-research",
@@ -791,7 +793,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "research",
-      "scope": "Existing measurement research regression assertions; synthetic/source scope in the script"
+      "scope": "Uploaded measurement files: separate left and right, over-ear-only rigs, consent, limits, owner-only downloads, damage checks and local save after a failure"
     },
     {
       "id": "measurement-rig-field",
@@ -817,7 +819,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing media recovery regression assertions; synthetic/source scope in the script"
+      "scope": "Playback after an interrupted stream: position, settings, pause, changed source, bounded retries and unsupported sources"
     },
     {
       "id": "guide-assets",
@@ -839,7 +841,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "application",
-      "scope": "Existing migration chain regression assertions; synthetic/source scope in the script"
+      "scope": "Every database migration in order, fingerprints of the manual ones, and the resulting schema against the application's; SQLite, not D1"
     },
     {
       "id": "music-artwork",
@@ -866,7 +868,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "audio",
-      "scope": "Existing music playback requests regression assertions; synthetic/source scope in the script"
+      "scope": "Play requests with delayed media promises: failures, deliberate stops, changed sources and presses during preparation"
     },
     {
       "id": "music-preferences",
@@ -879,7 +881,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing music preferences regression assertions; synthetic/source scope in the script"
+      "scope": "Song choice and ratings: all 208 versions, complete cycles, results that do not change with votes, review limits and score bounds"
     },
     {
       "id": "music-rank-refresh",
@@ -892,7 +894,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing music rank refresh regression assertions; synthetic/source scope in the script"
+      "scope": "Song rankings after a rating: which requests are sent, local admin choices, and what is said when sharing is off"
     },
     {
       "id": "nickname-brand-forms",
@@ -905,7 +907,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing nickname brand forms regression assertions; synthetic/source scope in the script"
+      "scope": "Both nickname forms show the brand rule and contact link, and mark names that match or nearly match"
     },
     {
       "id": "notice-duration",
@@ -918,7 +920,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing notice duration regression assertions; synthetic/source scope in the script"
+      "scope": "Site notice lengths from 1 minute to 365 days, refused input, older hour values, clearing and stored expiry; made-up calls"
     },
     {
       "id": "open-music-source",
@@ -931,7 +933,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing open music source regression assertions; synthetic/source scope in the script"
+      "scope": "Song source choice in Open: an empty folder or playlist never switches to the library without being asked"
     },
     {
       "id": "open-access-identity",
@@ -955,7 +957,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "application",
-      "scope": "Existing owner only maintenance regression assertions; synthetic/source scope in the script"
+      "scope": "The access gate during owner-only maintenance: denied routes and identities, signed admin access, the closed page and return to normal"
     },
     {
       "id": "participant-device-sync",
@@ -968,7 +970,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "access-and-data",
-      "scope": "Existing participant device sync regression assertions; synthetic/source scope in the script"
+      "scope": "Sync between devices of one account: off by default, consent, isolated copies, conflicts, pause and disconnection; synthetic SQLite"
     },
     {
       "id": "participation-entry",
@@ -979,7 +981,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "application",
-      "scope": "Existing participation entry regression assertions; synthetic/source scope in the script"
+      "scope": "What can be opened without an agreement, and that research writes need one"
     },
     {
       "id": "passage-edit",
@@ -992,7 +994,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "audio",
-      "scope": "Existing passage edit regression assertions; synthetic/source scope in the script"
+      "scope": "The five-second selection while it is moved or resized, in short tracks and at both ends"
     },
     {
       "id": "passage-float-tolerance",
@@ -1003,7 +1005,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "audio",
-      "scope": "Existing passage float tolerance regression assertions; synthetic/source scope in the script"
+      "scope": "A completely heard section always counts whatever its rounding, and incomplete listening never does"
     },
     {
       "id": "passage-keyboard",
@@ -1016,7 +1018,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "audio",
-      "scope": "Existing passage keyboard regression assertions; synthetic/source scope in the script"
+      "scope": "Space plays and pauses from the page background but keeps its own meaning on controls reached by keyboard"
     },
     {
       "id": "passage-pointer-focus",
@@ -1029,7 +1031,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "audio",
-      "scope": "Existing passage pointer focus regression assertions; synthetic/source scope in the script"
+      "scope": "Section handles by mouse, touch, pen and keyboard: focus, dragging a loop, clicks after a drag, and seeking around a loop"
     },
     {
       "id": "passage-ranking",
@@ -1042,7 +1044,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "audio",
-      "scope": "Existing passage ranking regression assertions; synthetic/source scope in the script"
+      "scope": "Which section votes enter the leaderboard: older and newer protocols together, ties, and refused loudness evidence"
     },
     {
       "id": "passage-shuffle",
@@ -1055,7 +1057,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "audio",
-      "scope": "Existing passage shuffle regression assertions; synthetic/source scope in the script"
+      "scope": "Random sections cover a whole song before they repeat, favor active parts, and handle short or bad input"
     },
     {
       "id": "passage-time",
@@ -1068,7 +1070,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "audio",
-      "scope": "Existing passage time regression assertions; synthetic/source scope in the script"
+      "scope": "Typed section times: accepted formats, track limits and the five-second minimum"
     },
     {
       "id": "peqdb-autoeq",
@@ -1198,7 +1200,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "access-and-data",
-      "scope": "Existing permission music regression assertions; synthetic/source scope in the script"
+      "scope": "The 18 songs used by permission: source links, measured loudness and complete stored waveforms"
     },
     {
       "id": "personal-contribution-status",
@@ -1211,7 +1213,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing personal contribution status regression assertions; synthetic/source scope in the script"
+      "scope": "The Personal sharing status: late answers, errors, and a summary that matches the saved permissions"
     },
     {
       "id": "personal-sharing-outcomes",
@@ -1261,7 +1263,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "audio",
-      "scope": "Existing personal passage optout regression assertions; synthetic/source scope in the script"
+      "scope": "Finalist checks with and without the matched section rule, and timers after a player change"
     },
     {
       "id": "personal-playback",
@@ -1274,7 +1276,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "audio",
-      "scope": "Existing personal playback regression assertions; synthetic/source scope in the script"
+      "scope": "Personal playback preparation: loudness, peaks, headphone correction and song sources with synthetic signals"
     },
     {
       "id": "personal-research",
@@ -1287,7 +1289,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "research",
-      "scope": "Existing personal research regression assertions; synthetic/source scope in the script"
+      "scope": "The Personal results route with a fresh synthetic SQLite database: permission, stored fields, repeated saves, limits and deletion"
     },
     {
       "id": "personal-shootout",
@@ -1300,7 +1302,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing personal shootout regression assertions; synthetic/source scope in the script"
+      "scope": "Personal tournament logic: pairings, repeated checks, medals, saved runs and simulated listeners"
     },
     {
       "id": "personal-start-status",
@@ -1311,7 +1313,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "application",
-      "scope": "Existing personal start status regression assertions; synthetic/source scope in the script"
+      "scope": "Each reason that stops a Personal round, its order and the way forward, and songs kept between rounds"
     },
     {
       "id": "personal-target-pool",
@@ -1324,7 +1326,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing personal target pool regression assertions; synthetic/source scope in the script"
+      "scope": "The optional 12-target starter is a balanced random subset without duplicates and is not presented as the full pool"
     },
     {
       "id": "playback-shortcuts",
@@ -1337,7 +1339,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "audio",
-      "scope": "Existing playback shortcuts regression assertions; synthetic/source scope in the script"
+      "scope": "Which key presses control playback, by focused element, scope and modifier"
     },
     {
       "id": "player-picker-rereview",
@@ -1350,7 +1352,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing player picker rereview regression assertions; synthetic/source scope in the script"
+      "scope": "The player and picker after an interruption: guarded start, separate folder scans, one focus move, and cleared notices"
     },
     {
       "id": "player-picker-review",
@@ -1363,7 +1365,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing player picker review regression assertions; synthetic/source scope in the script"
+      "scope": "The player and picker after a failed save or a late folder scan: nothing half saved, eligible songs, focus and recovery"
     },
     {
       "id": "preference-ranking",
@@ -1374,18 +1376,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "research",
-      "scope": "Existing preference ranking regression assertions; synthetic/source scope in the script"
-    },
-    {
-      "id": "public-write-limits",
-      "path": "scripts/check_public_write_limits.py",
-      "runtime": "python3",
-      "args": [],
-      "profile": "public",
-      "timeoutMs": 60000,
-      "requires": [],
-      "owner": "access-and-data",
-      "scope": "Existing public write limits regression assertions; synthetic/source scope in the script"
+      "scope": "The ranking model on synthetic votes: repeats, ties, limited influence of one participant, separate groups and stable order; not population coverage"
     },
     {
       "id": "ranked-runs",
@@ -1396,7 +1387,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "research",
-      "scope": "Existing ranked runs regression assertions; synthetic/source scope in the script"
+      "scope": "Assigned ranked runs: listening intervals, single use, completion, ownership and both protocols; in-memory database"
     },
     {
       "id": "eq-preset-reactions",
@@ -1422,7 +1413,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "research",
-      "scope": "Existing ranking api regression assertions; synthetic/source scope in the script"
+      "scope": "The ranking route: comparison groups, filters, moderation, deletion, and a cache that follows changes"
     },
     {
       "id": "ranking-view",
@@ -1435,7 +1426,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "research",
-      "scope": "Existing ranking view regression assertions; synthetic/source scope in the script"
+      "scope": "The rendered leaderboards: separate groups, shared places, search, coverage text, and no mixing of protocols or models"
     },
     {
       "id": "rate-penalties",
@@ -1446,7 +1437,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "access-and-data",
-      "scope": "Existing rate penalties regression assertions; synthetic/source scope in the script"
+      "scope": "Waiting times after repeated blocked submissions: ten-try limit, simultaneous requests, growth to 24 hours, and a fresh start"
     },
     {
       "id": "release-fixtures",
@@ -1457,7 +1448,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "application",
-      "scope": "Existing release fixtures regression assertions; synthetic/source scope in the script"
+      "scope": "The release scanner accepts reviewed in-memory fixtures and refuses changed or new ones"
     },
     {
       "id": "request-json",
@@ -1468,7 +1459,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "application",
-      "scope": "Existing request json regression assertions; synthetic/source scope in the script"
+      "scope": "The bounded JSON reader refuses oversized and malformed bodies"
     },
     {
       "id": "research-source",
@@ -1481,7 +1472,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "research",
-      "scope": "Existing research source regression assertions; synthetic/source scope in the script"
+      "scope": "Switching the music source in research modes: confirmation, kept rounds and refused sources"
     },
     {
       "id": "research-source-focus",
@@ -1494,7 +1485,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "research",
-      "scope": "Existing research source focus regression assertions; synthetic/source scope in the script"
+      "scope": "Focus after changing or cancelling the research music source, and disabled controls"
     },
     {
       "id": "guided-tuning",
@@ -1638,7 +1629,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing saved eq regression assertions; synthetic/source scope in the script"
+      "scope": "Saved EQs: names, formats, bulk deletion without extra calculation, cancelled loading and partly damaged storage"
     },
     {
       "id": "security-response-headers",
@@ -1649,7 +1640,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "access-and-data",
-      "scope": "Existing security response headers regression assertions; synthetic/source scope in the script"
+      "scope": "Headers of the access gate's answers: framing, sniffing, permissions and referrer, with other bodies unchanged"
     },
     {
       "id": "selected-passage-timing",
@@ -1662,7 +1653,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "audio",
-      "scope": "Existing selected passage timing regression assertions; synthetic/source scope in the script"
+      "scope": "The player's timing handlers with controlled media time: only the chosen section counts, also after stalls, seeks and changes, and what the counters show"
     },
     {
       "id": "service-warning",
@@ -1673,7 +1664,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "application",
-      "scope": "Existing service warning regression assertions; synthetic/source scope in the script"
+      "scope": "The words after a refused or limited submission: the wait, what was saved, and when to return"
     },
     {
       "id": "setup-auto-hide",
@@ -1686,7 +1677,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing setup auto hide regression assertions; synthetic/source scope in the script"
+      "scope": "Setup hides at the first playback, stays open when reopened, and can still be hidden by hand"
     },
     {
       "id": "share-previews",
@@ -1697,7 +1688,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "application",
-      "scope": "Existing share previews regression assertions; synthetic/source scope in the script"
+      "scope": "Each page has a link preview and card, crawlers get public text only, and private routes stay closed"
     },
     {
       "id": "share-preview-routes",
@@ -1723,7 +1714,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "access-and-data",
-      "scope": "Existing source bitrate regression assertions; synthetic/source scope in the script"
+      "scope": "Bitrate text for MP3 and WAV headers, damaged and cut files, and the 208 library entries"
     },
     {
       "id": "stable-passage",
@@ -1736,7 +1727,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "audio",
-      "scope": "Existing stable passage regression assertions; synthetic/source scope in the script"
+      "scope": "A recording keeps its section while late analysis arrives; a new track chooses once and stays inside the file"
     },
     {
       "id": "style-cleanup",
@@ -1747,7 +1738,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "application",
-      "scope": "Existing style cleanup regression assertions; synthetic/source scope in the script"
+      "scope": "Repeated declarations of the same selector in a fixed list of style files; it does not find unused classes"
     },
     {
       "id": "light-overrides-generated",
@@ -1771,7 +1762,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing target context and changes regression assertions; synthetic/source scope in the script"
+      "scope": "Targets with and without a measurement, device EQs, category storage and change history without identifiers; full migration chain"
     },
     {
       "id": "target-upload",
@@ -1784,7 +1775,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing target upload regression assertions; synthetic/source scope in the script"
+      "scope": "Adding a private target and continuing to a vote with the shipped handlers: file rules, kept form, failed storage and random pairs; browser effects not covered"
     },
     {
       "id": "site-help",
@@ -1810,7 +1801,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "access-and-data",
-      "scope": "Existing test account controls regression assertions; synthetic/source scope in the script"
+      "scope": "Controls of the hidden test account: owner and origin checks, clear confirmation, fixed scope and other accounts untouched; synthetic SQLite"
     },
     {
       "id": "tuning-unified",
@@ -1818,12 +1809,12 @@
       "runtime": "node",
       "args": [],
       "profile": "public",
-      "timeoutMs": 60000,
+      "timeoutMs": 180000,
       "requires": [
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing tuning unified regression assertions; synthetic/source scope in the script"
+      "scope": "Advanced Tuning's response math, bypass, saved playback, cancelled fits, drafts and single player; synthetic curves and audio"
     },
     {
       "id": "sync-recovery",
@@ -1850,7 +1841,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "access-and-data",
-      "scope": "Existing unified consent flow regression assertions; synthetic/source scope in the script"
+      "scope": "The sharing question in Personal: one request for both uses, a failed save keeps it open, and full or blocked storage"
     },
     {
       "id": "vote-limits",
@@ -1863,7 +1854,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "research",
-      "scope": "Existing vote limits regression assertions; synthetic/source scope in the script"
+      "scope": "The vote route with a controlled database: shared limits, replayed and repeated pairs, listening requirements and mixed protocols"
     },
     {
       "id": "waveform-asset-binding",
@@ -1877,7 +1868,7 @@
         "node_modules/miniflare/package.json"
       ],
       "owner": "audio",
-      "scope": "Existing waveform asset binding regression assertions; synthetic/source scope in the script"
+      "scope": "A packaged waveform through the local Worker's asset binding, with HEAD"
     },
     {
       "id": "waveform-peaks",
@@ -1890,7 +1881,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "audio",
-      "scope": "Existing waveform peaks regression assertions; synthetic/source scope in the script"
+      "scope": "Loading waveform detail: shared requests, memory limits, cancellation, resolution and bounded retries"
     },
     {
       "id": "waveform-playhead",
@@ -1903,7 +1894,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "audio",
-      "scope": "Existing waveform playhead regression assertions; synthetic/source scope in the script"
+      "scope": "The playhead between media time updates: zoom levels, seeks, stalls, pause and cleanup with a synthetic clock"
     },
     {
       "id": "waveform-pyramid",
@@ -1914,7 +1905,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "audio",
-      "scope": "Existing waveform pyramid regression assertions; synthetic/source scope in the script"
+      "scope": "Stored waveform levels keep exact peaks, combined RMS and clipping marks at each resolution"
     },
     {
       "id": "worker-media-route",
@@ -1928,7 +1919,7 @@
         "node_modules/miniflare/package.json"
       ],
       "owner": "application",
-      "scope": "Existing worker media route regression assertions; synthetic/source scope in the script"
+      "scope": "The packaged audio route in the local Worker runtime: listed files only, exact ranges, private headers and refused paths"
     },
     {
       "id": "write-policy",
@@ -1941,7 +1932,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "access-and-data",
-      "scope": "Existing write policy regression assertions; synthetic/source scope in the script"
+      "scope": "Submissions at a normal pace are never stopped by a daily limit, and the 31st in one minute starts the wait"
     },
     {
       "id": "yinyangeq-account",
@@ -1954,7 +1945,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "access-and-data",
-      "scope": "Existing yinyangeq account regression assertions; synthetic/source scope in the script"
+      "scope": "The lab account's activation codes, review, recovery approval, device linking and deletion-safe snapshots; synthetic SQLite"
     },
     {
       "id": "yinyangeq-api",
@@ -1967,7 +1958,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing yinyangeq api regression assertions; synthetic/source scope in the script"
+      "scope": "The lab account routes: origin, identity, admin limits, one-use cookies and the handoff from admin to listener"
     },
     {
       "id": "yinyangeq-files",
@@ -1980,7 +1971,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing yinyangeq files regression assertions; synthetic/source scope in the script"
+      "scope": "Public files of the lab account: permission, ownership, cleaned data, integrity, and no file after hiding or removal"
     },
     {
       "id": "cost-guard",
@@ -2002,7 +1993,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "access-and-data",
-      "scope": "Existing yinyangeq gate regression assertions; synthetic/source scope in the script"
+      "scope": "The access gate's request limits and records: separate limits for audio, waveforms and reads, listeners kept apart, and which failed submissions are logged"
     },
     {
       "id": "yinyangeq-history",
@@ -2015,7 +2006,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing yinyangeq history regression assertions; synthetic/source scope in the script"
+      "scope": "Moving earlier records to the lab account: evidence, conflicts, stale previews, hiding and deletion; synthetic SQLite"
     },
     {
       "id": "yinyangeq-replacement",
@@ -2028,7 +2019,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "application",
-      "scope": "Existing yinyangeq replacement regression assertions; synthetic/source scope in the script"
+      "scope": "Replacing a device's data when linking the lab account: rejected, uncertain and retried completion, and kept admin tests"
     },
     {
       "id": "listening-controls",
@@ -2141,7 +2132,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "research",
-      "scope": "Codex R2 report probes through SQLite: withdrawn-only catalogs do not consume the catalog limit, omitted catalogs make block-level totals unavailable, other-method catalogs with unknown first use, and one fixture read identically by the owner report, per-catalog result, pooled completion and recruitment"
+      "scope": "The Community report through SQLite: withdrawn-only catalogs do not consume the catalog limit, omitted catalogs make block-level totals unavailable, other-method catalogs with unknown first use, and one fixture read identically by the owner report, per-catalog result, pooled completion and recruitment"
     },
     {
       "id": "community-v2-scope",
@@ -2154,7 +2145,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "research",
-      "scope": "Codex R3 and R4 report findings through SQLite and the real scheduler: moderation counted in protocol-excluded catalogs and split by catalog kind, with named analysed, protocol-excluded and known subtotals when a catalog was not examined (both R4 cases); recording and undated totals scoped to analysed catalogs; first open positions unchanged since the cutoff with no scheduler claim, the December block returned and a November-only block not; the deprecated name absent; an expired test session refused by the ownership guard"
+      "scope": "The Community report through SQLite and the real scheduler: moderation counted in protocol-excluded catalogs and split by catalog kind, with named analysed, protocol-excluded and known subtotals when a catalog was not examined; recording and undated totals scoped to analysed catalogs; first open positions unchanged since the cutoff with no scheduler claim, the December block returned and a November-only block not; the deprecated name absent; an expired test session refused by the ownership guard"
     },
     {
       "id": "community-estimator-intervals",
@@ -2167,7 +2158,7 @@
         "node_modules/typescript/package.json"
       ],
       "owner": "research",
-      "scope": "Primary and matched Community estimators: raw estimates kept, no reversed interval endpoints, empty intersections without statistical bounds (drawing fallback separate), never counted as overlap, Codex six-curve case, seeded property run"
+      "scope": "Primary and matched Community estimators: raw estimates kept, no reversed interval endpoints, empty intersections without statistical bounds (drawing fallback separate), never counted as overlap, a case with six curves, seeded property run"
     },
     {
       "id": "validation-power-simulation",
@@ -2236,6 +2227,985 @@
       "requires": [],
       "owner": "application",
       "scope": "Headphones, targets and files carried between Graph Viewer and the EQ tools: once each, kept in the tab only, offered over work in progress, erased with browser data, on synthetic data"
+    },
+    {
+      "id": "admin-data",
+      "path": "scripts/checks/access-and-data/check_admin_data.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "What the admin routes and the activity heartbeat read and store, notice length, record age and database faults; synthetic SQLite"
+    },
+    {
+      "id": "data-choices",
+      "path": "scripts/checks/access-and-data/check_data_choices.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "Saving data choices through the real route: stopping with a refused name, monitoring that ends at once, ranked scores taken back alone, and damaged saved results"
+    },
+    {
+      "id": "delete-my-data",
+      "path": "scripts/checks/access-and-data/check_delete_my_data.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "Deletion, agreement and withdrawal over every table that can hold a listener's data; a new table without a deletion rule fails"
+    },
+    {
+      "id": "measurement-uploads",
+      "path": "scripts/checks/access-and-data/check_measurement_uploads.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "Contributed measurement files: repeated and different uploads, the daily limit by account and address, and the words after a failed save"
+    },
+    {
+      "id": "privacy-promises",
+      "path": "scripts/checks/access-and-data/check_privacy_promises.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "Promises of the privacy page: what is refused, what public answers may say, and what stays after a deletion; synthetic SQLite"
+    },
+    {
+      "id": "private-target-downloads",
+      "path": "scripts/checks/access-and-data/check_private_target_downloads.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "A download is recorded for research only when its target is public; other downloads are answered and not stored"
+    },
+    {
+      "id": "protected-studies",
+      "path": "scripts/checks/access-and-data/check_protected_studies.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "Whose votes a sealed result reads, and removed or restored votes and runs in summaries and sealed results"
+    },
+    {
+      "id": "route-access",
+      "path": "scripts/checks/access-and-data/check_route_access.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "28 requests to 21 API routes without the right sign-in are refused and change nothing; deletion, moderation and review do what they say"
+    },
+    {
+      "id": "sign-in-sessions",
+      "path": "scripts/checks/access-and-data/check_sign_in_sessions.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "The access gate with old, revoked and borrowed sign-ins, the admin password limit, invitations and a site pause"
+    },
+    {
+      "id": "source-frame-rates",
+      "path": "scripts/checks/access-and-data/check_source_frame_rates.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "access-and-data",
+      "scope": "The bitrate tables of 42 variable-rate recordings, one file each, against their stored numbers"
+    },
+    {
+      "id": "storage-keys",
+      "path": "scripts/checks/access-and-data/check_storage_keys.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "Every key the source saves in the browser is covered by clearing this browser's data"
+    },
+    {
+      "id": "sync-after-deletion",
+      "path": "scripts/checks/access-and-data/check_sync_after_deletion.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "A deletion in one browser leaves unsent work in others alone, and deleted results never return; real Sync code and routes"
+    },
+    {
+      "id": "sync-conflict-choice",
+      "path": "scripts/checks/access-and-data/check_sync_conflict_choice.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "A choice in a Sync conflict settles only entries changed in both copies, and every removal is named first"
+    },
+    {
+      "id": "sync-long-and-mixed",
+      "path": "scripts/checks/access-and-data/check_sync_long_and_mixed.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "Sync with long histories, results from before linking, a conflict in one section, and lost access"
+    },
+    {
+      "id": "sync-random-orders",
+      "path": "scripts/checks/access-and-data/check_sync_random_orders.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 180000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "Random orders of work in three browsers of one account: nothing deleted returns, nothing saved is lost, and Sync never sticks"
+    },
+    {
+      "id": "ab-eqs",
+      "path": "scripts/checks/application/check_ab_eqs.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "application",
+      "scope": "A/B EQs: votes count for the EQ that played, hidden names, kept sessions, equal loudness in loops, focus and curves in words"
+    },
+    {
+      "id": "curve-files",
+      "path": "scripts/checks/application/check_curve_files.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "application",
+      "scope": "76 forms of curve files read as the same curve or are refused with advice; left and right files keep the headphone's name"
+    },
+    {
+      "id": "embed-store",
+      "path": "scripts/checks/application/check_embed_store.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "application",
+      "scope": "Shareable shootout routes: who may open results, what a listener sees before a vote, repeated runs and limits; synthetic SQLite"
+    },
+    {
+      "id": "eq-results",
+      "path": "scripts/checks/application/check_eq_results.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 180000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "application",
+      "scope": "Generated EQ table, graph and downloads: files arrive when recording fails, Qudelix rows match their files, and Mono numbers its lines"
+    },
+    {
+      "id": "finder",
+      "path": "scripts/checks/application/check_finder.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "application",
+      "scope": "The Peak & Dip Finder: marks, touch scrolling, typed numbers, saved position, practice rounds and focus"
+    },
+    {
+      "id": "graph-viewer-page",
+      "path": "scripts/checks/application/check_graph_viewer_page.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "application",
+      "scope": "The Graph Viewer page with made-up curves: line numbers, spoken levels, left and right, Fit EQ and focus, in color and Mono"
+    },
+    {
+      "id": "guide-control-names",
+      "path": "scripts/checks/application/check_guide_control_names.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "application",
+      "scope": "Guides use the control names and links of the pages; compares source text only"
+    },
+    {
+      "id": "guided-start-over",
+      "path": "scripts/checks/application/check_guided_start_over.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "application",
+      "scope": "Guided Personal EQ asks before replacing a finished or unfinished run, and tabs never overwrite each other's runs"
+    },
+    {
+      "id": "guided-steps",
+      "path": "scripts/checks/application/check_guided_steps.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "application",
+      "scope": "Guided Personal EQ steps after a reload and Back, and settings that count only once heard"
+    },
+    {
+      "id": "headphone-search",
+      "path": "scripts/checks/application/check_headphone_search.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "application",
+      "scope": "Model numbers alone find their headphone first in the shipped catalogs"
+    },
+    {
+      "id": "homepage-sample",
+      "path": "scripts/checks/application/check_homepage_sample.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "application",
+      "scope": "The homepage sample with a made-up page, sound engine and clock: what is heard, shown and announced, also after early or double presses"
+    },
+    {
+      "id": "homepage-scene",
+      "path": "scripts/checks/application/check_homepage_scene.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "application",
+      "scope": "The homepage's first picture is asked for once for the right theme and screen, and the carpets draw as joined strips"
+    },
+    {
+      "id": "mono-theme",
+      "path": "scripts/checks/application/check_mono_theme.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "application",
+      "scope": "Mono's own values and contrast on both grounds, and no color in any style rule for Mono; reads style files only"
+    },
+    {
+      "id": "names-and-search",
+      "path": "scripts/checks/application/check_names_and_search.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "application",
+      "scope": "Target names kept as written, same-name rules, the name filter against the catalogs, and searches on Credits, facts and releases"
+    },
+    {
+      "id": "other-tabs",
+      "path": "scripts/checks/application/check_other_tabs.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "application",
+      "scope": "What an open tab does after another tab changes a name, a permission or saved data, with a stand-in browser"
+    },
+    {
+      "id": "personal-sharing-status",
+      "path": "scripts/checks/application/check_personal_sharing_status.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "application",
+      "scope": "When the sharing status asks the server again, and what it says without a usable answer"
+    },
+    {
+      "id": "quick-undo",
+      "path": "scripts/checks/application/check_quick_undo.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "application",
+      "scope": "Undo in Advanced Tuning brings back what Quick AutoEQ replaced, also after a page load"
+    },
+    {
+      "id": "request-limits",
+      "path": "scripts/checks/application/check_request_limits.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "application",
+      "scope": "Limits on submissions and activity events through real routes with a set clock, and refusal when the limit cannot work"
+    },
+    {
+      "id": "return-address",
+      "path": "scripts/checks/application/check_return_address.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "application",
+      "scope": "Return to the page asked for after a session starts, and never to another site"
+    },
+    {
+      "id": "saved-files",
+      "path": "scripts/checks/application/check_saved_files.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "application",
+      "scope": "EQ files downloaded from My Collection, the Finder and Guided are read back and hold every filter, the preamp and the chosen name"
+    },
+    {
+      "id": "service-notice",
+      "path": "scripts/checks/application/check_service_notice.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "application",
+      "scope": "The admin's notice panel and the notice listeners see: what each choice sends, and when it shows, stays or goes"
+    },
+    {
+      "id": "setup-pickers",
+      "path": "scripts/checks/application/check_setup_pickers.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "application",
+      "scope": "Chosen headphones and targets stay when another cannot be used, and removal asks first and removes only those"
+    },
+    {
+      "id": "stored-rows",
+      "path": "scripts/checks/application/check_stored_rows.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "application",
+      "scope": "Saved headphones and private targets survive a page opened before they arrived, in Blind, Open and Personal with the real Sync merge"
+    },
+    {
+      "id": "tuning-drafts",
+      "path": "scripts/checks/application/check_tuning_drafts.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 180000,
+      "requires": [],
+      "owner": "application",
+      "scope": "Advanced Tuning keeps drafts for each saved EQ and tab, explains stopped generations, and opens with damaged headphones"
+    },
+    {
+      "id": "yinyangeq-limits",
+      "path": "scripts/checks/application/check_yinyangeq_limits.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "application",
+      "scope": "Time limits, device number and record dates when old records move to the lab account"
+    },
+    {
+      "id": "autoeq-worker",
+      "path": "scripts/checks/audio/check_autoeq_worker.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 180000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "audio",
+      "scope": "A failed EQ worker is replaced once, slow lists finish, and Louder reuses the search already made"
+    },
+    {
+      "id": "close-dynamics",
+      "path": "scripts/checks/audio/check_close_dynamics.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "audio",
+      "scope": "Closing a player ends its dynamics worklet before its sound engine"
+    },
+    {
+      "id": "dynamics-worklet",
+      "path": "scripts/checks/audio/check_dynamics_worklet.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "audio",
+      "scope": "The Dynamics processor: a mono song in both ears, and no click when the slider returns to zero"
+    },
+    {
+      "id": "mono-match",
+      "path": "scripts/checks/audio/check_mono_match.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "audio",
+      "scope": "Mono and stereo songs reach both ears with and without a left and right correction, on stand-in audio nodes"
+    },
+    {
+      "id": "own-song",
+      "path": "scripts/checks/audio/check_own_song.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "audio",
+      "scope": "A song that failed can be played again, long own songs are not decoded, loudness stays below full scale, and library songs load once"
+    },
+    {
+      "id": "played-sound",
+      "path": "scripts/checks/audio/check_played_sound.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "audio",
+      "scope": "The level at each ear through every player's connections, against filter formulas written out separately"
+    },
+    {
+      "id": "response-cache",
+      "path": "scripts/checks/audio/check_response_cache.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "audio",
+      "scope": "Kept EQ responses equal newly calculated ones, also with many low filters and during a drag"
+    },
+    {
+      "id": "song-outlines",
+      "path": "scripts/checks/audio/check_song_outlines.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "audio",
+      "scope": "The 208 stored song outlines match the audio list and load one pack at a time; no recording is read"
+    },
+    {
+      "id": "track-waveform",
+      "path": "scripts/checks/audio/check_track_waveform.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "audio",
+      "scope": "The waveform component on a canvas that keeps its pixels: colors, patterns, handles, zoom and arrow keys in each theme"
+    },
+    {
+      "id": "protected-media",
+      "path": "scripts/checks/release/check_protected_media.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "release",
+      "scope": "Full packaging refuses 11 kinds of damaged, swapped or missing songs, waveforms and wallpapers; made-up files"
+    },
+    {
+      "id": "verify-jobs",
+      "path": "scripts/checks/release/check_verify_jobs.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [],
+      "owner": "release",
+      "scope": "The verifier with several jobs: same results and order as one at a time, longest suites first, and a stop when a source file changes"
+    },
+    {
+      "id": "community-admin",
+      "path": "scripts/checks/research/check_community_admin.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "research",
+      "scope": "The admin page's Community numbers after exclusions, withdrawals and changed targets; synthetic SQLite"
+    },
+    {
+      "id": "community-checks",
+      "path": "scripts/checks/research/check_community_checks.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "research",
+      "scope": "Community checks from first to last pair through the real route: a lost reply, the end of a month, a changed target and five seconds in parts"
+    },
+    {
+      "id": "community-statistics",
+      "path": "scripts/checks/research/check_community_statistics.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "research",
+      "scope": "Random pairs, sides and songs of Community checks with scripted draws, against results calculated by hand"
+    },
+    {
+      "id": "guided-targets",
+      "path": "scripts/checks/research/check_guided_targets.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "research",
+      "scope": "A finished Guided run stores only the names of targets that are public now"
+    },
+    {
+      "id": "listening-guards",
+      "path": "scripts/checks/research/check_listening_guards.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "research",
+      "scope": "The rules that keep a ranked blind test out of the rankings, one changed thing at a time through the real route and schema"
+    },
+    {
+      "id": "read-routes",
+      "path": "scripts/checks/research/check_read_routes.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "research",
+      "scope": "Read routes answer a database fault with 503, count song votes in the database, and do not resend an unchanged Studio list"
+    },
+    {
+      "id": "votes-and-rankings",
+      "path": "scripts/checks/research/check_votes_and_rankings.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "research",
+      "scope": "Votes, rankings, targets and suggestions through the real routes: repeated saves, limits, and no database text or unapproved names"
+    },
+    {
+      "id": "client-budgets",
+      "path": "scripts/check_client_budgets.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "built",
+      "timeoutMs": 60000,
+      "requires": [
+        "dist/client",
+        "dist/server"
+      ],
+      "owner": "application",
+      "scope": "Compressed download size of 11 pages, the shared styles and the largest script of a finished build against fixed limits"
+    },
+    {
+      "id": "admin-page",
+      "path": "scripts/checks/access-and-data/check_admin_page.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "manual",
+      "timeoutMs": 600000,
+      "requires": [],
+      "owner": "access-and-data",
+      "scope": "The admin page: dates, questions before actions that cannot be undone, failed loads, focus and counts; made-up server answers",
+      "reason": "Needs Chromium, Playwright and a local preview; scripts/checks/browser.mjs says how to start it."
+    },
+    {
+      "id": "consent-messages",
+      "path": "scripts/checks/access-and-data/check_consent_messages.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "manual",
+      "timeoutMs": 600000,
+      "requires": [],
+      "owner": "access-and-data",
+      "scope": "Consent and deletion on My Data and the data choices form at two widths: messages, focus, full storage and a second tab; made-up server answers",
+      "reason": "Needs Chromium, Playwright and a local preview; scripts/checks/browser.mjs says how to start it."
+    },
+    {
+      "id": "blind-rest",
+      "path": "scripts/checks/application/check_blind_rest.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "manual",
+      "timeoutMs": 600000,
+      "requires": [],
+      "owner": "application",
+      "scope": "Around Blind and Open rounds by keyboard: results, pause, changed headphones and late answers, with names hidden until the vote",
+      "reason": "Needs Chromium, Playwright and a local preview; scripts/checks/browser.mjs says how to start it."
+    },
+    {
+      "id": "browser-eq",
+      "path": "scripts/checks/application/check_browser_eq.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "manual",
+      "timeoutMs": 600000,
+      "requires": [],
+      "owner": "application",
+      "scope": "The EQ tools as a listener uses them: Quick, Guided, Advanced, Graph Viewer, Finder and the Library EQ, with downloaded files read back",
+      "reason": "Needs Chromium, Playwright and a local preview; scripts/checks/browser.mjs says how to start it."
+    },
+    {
+      "id": "browser-home",
+      "path": "scripts/checks/application/check_browser_home.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "manual",
+      "timeoutMs": 600000,
+      "requires": [],
+      "owner": "application",
+      "scope": "The homepage sample with high contrast colors, and its status on a phone",
+      "reason": "Needs Chromium, Playwright and a local preview; scripts/checks/browser.mjs says how to start it."
+    },
+    {
+      "id": "browser-leaderboards",
+      "path": "scripts/checks/application/check_browser_leaderboards.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "manual",
+      "timeoutMs": 600000,
+      "requires": [],
+      "owner": "application",
+      "scope": "Leaderboards, Add Target, results and Song Suggestions: small screens, contrast, file errors and page titles",
+      "reason": "Needs Chromium, Playwright and a local preview; scripts/checks/browser.mjs says how to start it."
+    },
+    {
+      "id": "browser-listen",
+      "path": "scripts/checks/application/check_browser_listen.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "manual",
+      "timeoutMs": 600000,
+      "requires": [],
+      "owner": "application",
+      "scope": "The homepage sample, Jukebox, a round each in Personal, Blind and Open, and a shared shootout by keyboard, also with reloads and lost answers",
+      "reason": "Needs Chromium, Playwright and a local preview; scripts/checks/browser.mjs says how to start it."
+    },
+    {
+      "id": "browser-shell",
+      "path": "scripts/checks/application/check_browser_shell.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "manual",
+      "timeoutMs": 600000,
+      "requires": [],
+      "owner": "application",
+      "scope": "The frame of each page: menus, Settings, phone tabs, larger text, high contrast, print, a wrong address and slow loading",
+      "reason": "Needs Chromium, Playwright and a local preview; scripts/checks/browser.mjs says how to start it."
+    },
+    {
+      "id": "browser-smoke",
+      "path": "scripts/checks/application/check_browser_smoke.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "manual",
+      "timeoutMs": 600000,
+      "requires": [],
+      "owner": "application",
+      "scope": "Every main page in each look at two widths: heading, errors, missing files, sideways scrolling and visible focus",
+      "reason": "Needs Chromium, Playwright and a local preview; scripts/checks/browser.mjs says how to start it."
+    },
+    {
+      "id": "error-pages",
+      "path": "scripts/checks/application/check_error_pages.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "manual",
+      "timeoutMs": 600000,
+      "requires": [],
+      "owner": "application",
+      "scope": "What a visitor sees when a page or the whole frame fails, in all looks and at two widths",
+      "reason": "Needs Chromium, Playwright and a local preview; scripts/checks/browser.mjs says how to start it."
+    },
+    {
+      "id": "jukebox-keys",
+      "path": "scripts/checks/application/check_jukebox_keys.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "manual",
+      "timeoutMs": 600000,
+      "requires": [],
+      "owner": "application",
+      "scope": "The Jukebox by keyboard: arrow keys, announcements, focus, search and dropped files",
+      "reason": "Needs Chromium, Playwright and a local preview; scripts/checks/browser.mjs says how to start it."
+    },
+    {
+      "id": "library-rest",
+      "path": "scripts/checks/application/check_library_rest.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "manual",
+      "timeoutMs": 600000,
+      "requires": [],
+      "owner": "application",
+      "scope": "The Music Library: ratings, the listener's own songs, the suggestion form and Listening EQ targets",
+      "reason": "Needs Chromium, Playwright and a local preview; scripts/checks/browser.mjs says how to start it."
+    },
+    {
+      "id": "personal-rest",
+      "path": "scripts/checks/application/check_personal_rest.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "manual",
+      "timeoutMs": 600000,
+      "requires": [],
+      "owner": "application",
+      "scope": "Around a Personal round: results, medals, set-aside targets, finalist checks and damaged saved data",
+      "reason": "Needs Chromium, Playwright and a local preview; scripts/checks/browser.mjs says how to start it."
+    },
+    {
+      "id": "personal-results",
+      "path": "scripts/checks/application/check_personal_results.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "manual",
+      "timeoutMs": 600000,
+      "requires": [],
+      "owner": "application",
+      "scope": "Contrast of each word on the Personal results in each theme and results look",
+      "reason": "Needs Chromium, Playwright and a local preview; scripts/checks/browser.mjs says how to start it."
+    },
+    {
+      "id": "share-rest",
+      "path": "scripts/checks/application/check_share_rest.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "manual",
+      "timeoutMs": 600000,
+      "requires": [],
+      "owner": "application",
+      "scope": "Around a shared shootout: a late song, stopped sound, an ended link, missing targets and the owner's lists",
+      "reason": "Needs Chromium, Playwright and a local preview; scripts/checks/browser.mjs says how to start it."
+    },
+    {
+      "id": "theme-contrast",
+      "path": "scripts/checks/application/check_theme_contrast.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "manual",
+      "timeoutMs": 600000,
+      "requires": [],
+      "owner": "application",
+      "scope": "Contrast of words, hints, focus rings and control edges on 38 pages in Dark, Light and both Mono looks at two widths",
+      "reason": "Needs Chromium, Playwright and a local preview; scripts/checks/browser.mjs says how to start it."
+    },
+    {
+      "id": "waveform-handles",
+      "path": "scripts/checks/application/check_waveform_handles.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "manual",
+      "timeoutMs": 600000,
+      "requires": [],
+      "owner": "application",
+      "scope": "Loop handles on the waveform by finger, mouse and keyboard, also zoomed and while a song's length changes",
+      "reason": "Needs Chromium, Playwright and a local preview; scripts/checks/browser.mjs says how to start it."
+    },
+    {
+      "id": "engine-rest",
+      "path": "scripts/checks/audio/check_engine_rest.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "manual",
+      "timeoutMs": 600000,
+      "requires": [],
+      "owner": "audio",
+      "scope": "A paused player rests and wakes with the right side and no click, and shortened listening records invent no playback",
+      "reason": "Needs Chromium, Playwright and a local preview; scripts/checks/browser.mjs says how to start it."
+    },
+    {
+      "id": "player-output",
+      "path": "scripts/checks/audio/check_player_output.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "manual",
+      "timeoutMs": 600000,
+      "requires": [],
+      "owner": "audio",
+      "scope": "Recorded output of the players with made-up songs: A and B equally loud, the right target on each side, peaks and steady level",
+      "reason": "Needs Chromium, Playwright and a local preview; scripts/checks/browser.mjs says how to start it."
+    },
+    {
+      "id": "song-measuring",
+      "path": "scripts/checks/audio/check_song_measuring.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "manual",
+      "timeoutMs": 600000,
+      "requires": [],
+      "owner": "audio",
+      "scope": "A listener's own song is measured before it is heard, and mono or overlong files are refused in rounds",
+      "reason": "Needs Chromium, Playwright and a local preview; scripts/checks/browser.mjs says how to start it."
+    },
+    {
+      "id": "pause-fade",
+      "path": "scripts/checks/audio/check_pause_fade.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "audio",
+      "scope": "The fade around a pause in Personal, Blind and Open with made-up clocks: a late sound clock, a late song, quick presses and a hidden page"
     }
   ]
 }
