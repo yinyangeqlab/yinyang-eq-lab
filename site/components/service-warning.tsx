@@ -1,9 +1,16 @@
 "use client";
 import "./service-warning.css";
-import {MAINTENANCE_FEATURES,maintenanceLocks} from "@/lib/maintenance-options";
+import {MAINTENANCE_FEATURES,effectiveMaintenanceLocks,maintenanceLocks} from "@/lib/maintenance-options";
 
 import { useEffect, useRef, useState } from "react";
 import { SERVICE_WARNING_EVENT, warningFor, type ServiceWarning } from "@/lib/service-warning";
+
+const DISMISSED_KEY="yinyang-dismissed-notice";
+/** The notice closed in this tab. A new publication has a new id, so it shows again. */
+function dismissedNotice(){try{return sessionStorage.getItem(DISMISSED_KEY)??"";}catch{return "";}}
+function rememberDismissed(id:string){
+  try{if(id)sessionStorage.setItem(DISMISSED_KEY,id);else sessionStorage.removeItem(DISMISSED_KEY);}catch{/* The notice then comes back with the next page. */}
+}
 
 export function ServiceWarningCard({ warning, onDismiss }: { warning: ServiceWarning; onDismiss: () => void }) {
   return <div className="service-warning-popup" role="alert" aria-label={warning.title}>
@@ -31,6 +38,7 @@ export default function ServiceWarningPopup() {
   const currentNotice=useRef("");
   useEffect(()=>{
     let stopped=false,busy=false;
+    dismissed.current=dismissedNotice();
     const check=async()=>{
       if(busy||document.visibilityState==="hidden")return;
       busy=true;
@@ -58,9 +66,9 @@ export default function ServiceWarningPopup() {
           });
           return;
         }
-        if(!status.active||!status.id){setNotice(null);currentNotice.current="";dismissed.current="";return;}
+        if(!status.active||!status.id){setNotice(null);currentNotice.current="";dismissed.current="";rememberDismissed("");return;}
         currentNotice.current=status.id;
-        const locked=maintenanceLocks(!!status.pauseSubmissions,status.lockedFeatures);
+        const locked=effectiveMaintenanceLocks(maintenanceLocks(!!status.pauseSubmissions,status.lockedFeatures));
         const unavailable=MAINTENANCE_FEATURES.filter(f=>locked.includes(f.id)).map(f=>f.label).join(", ");
         if(dismissed.current!==status.id)setNotice({
           kind:"maintenance",
@@ -106,7 +114,7 @@ export default function ServiceWarningPopup() {
   return visible
     ? <ServiceWarningCard
       warning={visible}
-      onDismiss={() => {if(warning)setWarning(null);else{dismissed.current=currentNotice.current;setNotice(null);}}}
+      onDismiss={() => {if(warning)setWarning(null);else{dismissed.current=currentNotice.current;rememberDismissed(dismissed.current);setNotice(null);}}}
     />
     : null;
 }

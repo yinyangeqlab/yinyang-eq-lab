@@ -1,5 +1,5 @@
 /*
-  The site shell: Home and five sections, always together. From 45em (720 px at the default text size) they sit
+  The site shell: Home and six sections, always together. From 45em (720 px at the default text size) they sit
   in the bar; below that they are bottom tabs a thumb can reach. The breakpoint is in em so that enlarged
   browser text keeps the bottom tabs until the bar has room for the larger labels. Colours and sizes come
   from kit/theme.css.
@@ -24,7 +24,7 @@
 .yy-tabs a { flex: none; }
 .yy-tabs a, .yy-tabbar a { display: flex; align-items: center; justify-content: center; gap: var(--yy-space-2); color: var(--yy-text-dim); text-decoration: none; font: 600 var(--yy-text-md) / 1 var(--yy-font); }
 .yy-tabs a { min-height: var(--yy-control); padding: 0 var(--yy-space-4); border-radius: var(--yy-radius-pill); }
-/* Pointing at a section: a soft gold glow, and its icon moves once. */
+/* Pointing at a section: a soft glow, and its icon moves once. */
 @media (hover: hover) {
   /* Most of the light is inside the pill, so it keeps the pill's shape; the outer part fades out within the bar. */
   .yy-tabs a { --tab-glow: inset 0 0 14px color-mix(in srgb, var(--yy-accent) 26%, transparent), 0 0 10px color-mix(in srgb, var(--yy-accent) 24%, transparent); }
@@ -43,32 +43,32 @@
 @media (prefers-reduced-motion: reduce) { .yy-tabs a { transition: none; } }
 :root[data-motion=reduced] .yy-tabs a { transition: none; }
 @keyframes yy-tab-move { 45% { transform: var(--tab-move); } }
-.yy-tabs a[aria-current="page"] { background: var(--yy-glass-strong); color: var(--yy-text); box-shadow: inset 0 0 0 1px var(--yy-line-strong); }
-.yy-brand:focus-visible, .yy-tabs a:focus-visible, .yy-tabbar a:focus-visible, .yy-subnav a:focus-visible { outline: none; box-shadow: var(--yy-focus); }
+.yy-brand:focus-visible, .yy-tabs a:focus-visible, .yy-subnav a:focus-visible { outline: none; box-shadow: var(--yy-focus); }
 
 .yy-subnav {
   display: flex;
   gap: var(--yy-space-1);
   padding: 4px clamp(var(--yy-space-2), 3vw, var(--yy-space-8));
   border-top: 1px solid var(--yy-line);
-  background: color-mix(in srgb, var(--yy-bg) 95%, var(--yy-text));
+  background: var(--yy-mono-ground, color-mix(in srgb, var(--yy-bg) 95%, var(--yy-text)));
   overflow-x: auto;
   scrollbar-width: none;
 }
 .yy-subnav a { flex: none; display: flex; align-items: center; gap: var(--yy-space-2); min-height: 36px; padding: 0 var(--yy-space-3); border-radius: var(--yy-radius-pill); color: var(--yy-text-dim); text-decoration: none; font: 500 var(--yy-text-sm) / 1 var(--yy-font); }
-.yy-subnav a[aria-current="page"] { color: var(--yy-text); background: var(--yy-glass-strong); box-shadow: inset 0 0 0 1px var(--yy-line-strong); font-weight: 650; }
 
 .yy-tabbar {
-  position: fixed; inset: auto 0 0 0; z-index: 40; display: grid; grid-template-columns: repeat(4, 1fr);
+  position: fixed; inset: auto 0 0 0; z-index: 40; display: grid; grid-template-columns: repeat(7, minmax(0, auto));
   padding-bottom: env(safe-area-inset-bottom);
   border-top: 1px solid var(--yy-line);
-  background: color-mix(in srgb, var(--yy-bg) 86%, transparent);
-  backdrop-filter: blur(var(--yy-blur)); -webkit-backdrop-filter: blur(var(--yy-blur));
+  background: var(--yy-bg); /* solid, like the bar at the top */
   font-family: var(--yy-font);
 }
-.yy-tabbar a { flex-direction: column; gap: 3px; min-height: 56px; font-size: var(--yy-text-sm); }
-/* Colour alone does not mark the current section: it is also bolder and carries a bar along its top edge. */
-.yy-tabbar a[aria-current="page"] { color: var(--yy-accent); font-weight: 750; box-shadow: inset 0 3px 0 -1px var(--yy-accent); }
+/* No size follows the browser's text size here, so all seven tabs stay on the screen when a visitor enlarges it. */
+.yy-tabbar a { position: relative; flex-direction: column; gap: 3px; min-width: 8.5vw; min-height: 48px; margin: 4px; border-radius: 14px; font-size: clamp(11px, 3.1vw, 14px); }
+.yy-tabbar a::after { content: ""; position: absolute; inset: -4px; } /* a press lands anywhere in the bar */
+.yy-shell .yy-tabbar a:focus-visible { outline: 2px solid var(--yy-accent); outline-offset: 2px; }
+/* Seven names no longer fit side by side: the icons stay, and screen readers still say the names. */
+@media (width < 280px) { .yy-tabbar a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 
 @media (width < 45em) {
   .yy-shell { --yy-tabbar: calc(56px + env(safe-area-inset-bottom)); }
@@ -89,9 +89,9 @@
 /* Account sync at a glance, in the Sync & Devices row of Settings: a tick, turning arrows while it works, amber when it
    needs a look. The strip under the bar appears only for that last one (account-auto-sync.tsx). */
 .yy-sync-slot { margin-left: auto; }
-.yy-sync { display: flex; align-items: center; gap: 5px; color: var(--yy-text-dim); font-size: 13px; font-weight: 500; }
+.yy-sync { display: flex; align-items: center; gap: 5px; color: var(--yy-text-dim); font-size: .8125rem; font-weight: 500; }
 .yy-sync svg { flex: none; width: 15px; height: 15px; }
-.yy-sync[data-state="attention"] { color: #ffc46b; }
+.yy-sync[data-state="attention"] { color: var(--yy-mono-ink, #ffc46b); }
 [data-site-theme="light"] .yy-sync[data-state="attention"] { color: #8a5a00; }
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion=reduced]) .yy-sync[data-state="working"] svg { animation: yy-sync-turn 1.4s linear infinite; }
@@ -99,26 +99,34 @@
 @keyframes yy-sync-turn { to { transform: rotate(360deg); } }
 @media print { .yy-bar, .yy-tabbar { display: none !important; } }
 
-.yy-tabbar { grid-template-columns: repeat(7,minmax(2.4rem,auto)); }
 .yy-tabs a,.yy-tabbar a,.yy-subnav a {font-weight:650;color:var(--yy-text);letter-spacing:-.01em}
 .yy-tabs a {font-size:1rem;padding-inline:13px}
-.yy-subnav a {font-size:.91rem;min-height:40px;color:var(--yy-text-dim);font-weight:550}
-.yy-shell :is(.yy-subnav,.yy-tabs) a[aria-current=page] {
-  background: light-dark(#dce7f4, #263445);
-  color: light-dark(#172d47, #e5efff);
-  box-shadow: inset 0 0 0 1px var(--yy-line);
+.yy-subnav a {font-size:.91rem;min-height:40px;color:var(--yy-mono-ink, var(--yy-text-dim));font-weight:550}
+/* Where you are: one filled shape in the tabs, the page row and the phone tabs. */
+.yy-shell :is(.yy-subnav,.yy-tabs,.yy-tabbar) a[aria-current=page] {
+  background: var(--yy-mono-ink, light-dark(#dce7f4, #263445));
+  color: var(--yy-mono-ground, light-dark(#172d47, #e5efff));
+  box-shadow: inset 0 0 0 1px var(--yy-mono-ink, var(--yy-line));
+  font-weight: 650;
 }
-.yy-shell .yy-subnav a[aria-current=page] { font-weight: 650; }
+.yy-shell .yy-tabbar a[aria-current=page] { font-weight: 750; }
 .yy-shell .yy-subnav a:focus-visible { outline: 2px solid var(--yy-accent); outline-offset: -2px; }
-[data-site-theme=mono] .yy-shell :is(.yy-subnav,.yy-tabs) a[aria-current=page] {
-  background: var(--yy-glass-strong);
-  color: var(--yy-text);
-  box-shadow: inset 0 0 0 1px var(--yy-line-strong);
-}
-.yy-shell .android-mark {color:light-dark(#087144,#70e8a1)}
-.yy-tabs a[aria-current] .android-mark{color:inherit}
+.yy-shell a:not([aria-current]) .android-mark {color:var(--yy-mono-ink,light-dark(#087144,#70e8a1))}
+/* On phones the Android tab stays green while it is the current one. */
+.yy-tabbar a[data-tab=android][aria-current=page] { color: var(--yy-mono-ground, light-dark(#087144, #70e8a1)); }
 .yy-subnav a:hover {box-shadow:inset 0 0 0 1px var(--yy-line-strong)}
-.yy-tabbar a {font-size:clamp(.72rem,3.4vw,.875rem);min-width:0}
+/* Mono: a plain wash under the pointer in place of the glow, and icons in the color of the words beside them. */
+[data-site-theme=mono] .yy-shell .yy-subnav a[aria-current=page]:focus-visible { outline-color: currentColor; outline-offset: -4px; }
+[data-site-theme=mono] .yy-sync[data-state="attention"] { font-weight: 700; }
+@media (hover: hover) and (forced-colors: none) {
+  [data-site-theme=mono] .yy-shell :is(.yy-subnav,.yy-tabs) a:hover { background: var(--yy-glass-strong); box-shadow: none; }
+  [data-site-theme=mono] .yy-shell :is(.yy-subnav,.yy-tabs) a[aria-current=page]:hover { background: var(--yy-text-dim); }
+}
+/* Windows high contrast removes fills and shadows, so where you are takes the system's own colors for something chosen. */
+@media (forced-colors: active) {
+  .yy-shell :is(.yy-subnav,.yy-tabs,.yy-tabbar) a[aria-current=page] { forced-color-adjust: none; background: Highlight; color: HighlightText; outline-color: CanvasText; }
+  .yy-shell .yy-subnav a[aria-current=page]:focus-visible { outline-color: HighlightText; outline-offset: -4px; }
+}
 .yy-shell .yy-subnav{scrollbar-width:thin;scrollbar-color:var(--yy-line-strong) transparent}
 @media (45em <= width < 65em){
   .yy-shell .yy-bar-row{grid-template-columns:auto minmax(0,1fr) auto}
@@ -152,6 +160,9 @@
 }
 .yy-shell .alpha-listening :is(.collection-source-filter,.collection-result-modes,.saved-eq-selection,.saved-eq-actions,.measurement-list-heading){display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .yy-shell .alpha-listening :is(.collection-source-filter,.collection-result-modes) button[aria-pressed=true]{background:var(--yy-text);color:var(--yy-bg);border-color:transparent}
+@media (forced-colors: active) {
+  .yy-shell .alpha-listening :is(.collection-source-filter,.collection-result-modes) button[aria-pressed=true] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}
 .yy-shell .alpha-listening :is(.saved-eq-list,.measurement-collection-list,.targets-saved-list){display:grid;gap:10px}
 .yy-shell .alpha-listening :is(.saved-eq-list>li,.measurement-collection-list>li,.targets-saved-list>.private-row){border:1px solid var(--yy-line);border-radius:14px;background:var(--yy-glass);padding:16px;min-width:0;overflow-wrap:anywhere}
 .yy-shell :is(.alpha-listening,.alpha-account,.curve-credits,.community-page,.glossary-index) :is(button,select):not(.primary,.jb *){font-family:var(--yy-font);border-radius:10px;min-height:36px}
@@ -160,11 +171,12 @@
 .yy-shell :is(.alpha-account,.curve-credits,.pt-finalize,.saved-eq-collection) [id]{scroll-margin-top:135px}
 .yy-shell .alpha-account .account-group{border:1px solid var(--yy-line);border-radius:16px;padding:clamp(12px,2vw,22px);margin-bottom:16px;background:var(--yy-glass)}
 .yy-shell .alpha-account .account-group>h2{font:650 1.23rem/1.25 var(--yy-font);color:var(--yy-text);letter-spacing:-.015em}
-.yy-shell .alpha-account :is(.sync-connect-list,.data-section-links){display:flex;flex-wrap:wrap;gap:8px}
+.yy-shell .alpha-account .data-section-links{display:flex;flex-wrap:wrap;gap:8px}
 /* The section row stays on one line at every width. Narrow screens use the shorter names; a row that still does
    not fit scrolls sideways, and a faded edge shows there is more. */
 .yy-shell .yy-subnav a { white-space: nowrap; }
 .yy-nav-short { display: none; }
+.yy-subnav:empty::before { content: ""; min-height: 40px; } /* the height of a link, until the address says which pages belong here */
 @media (max-width: 910px) {
   .yy-shell .yy-subnav { justify-content: safe center; padding-inline: 6px; }
   .yy-shell .yy-subnav a { gap: 5px; padding-inline: 10px; font-size: .84rem; }
@@ -212,4 +224,4 @@
 .yy-listener-name span { min-width:0; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; }
 .yy-listener-name:hover { color:var(--yy-accent); }
 .yy-public-name div { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
-.yy-public-name input { flex:1; min-width:0; }
+.yy-public-name input { flex:1 1 12rem; min-width:0; }

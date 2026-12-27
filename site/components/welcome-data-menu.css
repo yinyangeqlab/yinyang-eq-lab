@@ -2,55 +2,70 @@
 .site-settings-menu { position:relative; min-width:0; }
 .site-settings-menu > summary {
  position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:8px;
- color:#d5e6e9;cursor:pointer;list-style:none;
+ color:var(--yy-mono-ink,#d5e6e9);cursor:pointer;list-style:none;
 }
 .site-settings-menu > summary::-webkit-details-marker { display:none; }
 .site-settings-menu > summary svg { width:22px;height:22px;stroke-width:1.8; }
-.site-settings-menu > summary:is(:hover,:focus-visible),.site-settings-menu[open] > summary { background:#122d36;color:#d9dee8; }
+.site-settings-menu > summary:is(:hover,:focus-visible),.site-settings-menu[open] > summary { background:var(--yy-mono-wash,light-dark(#e1e7ee,#122d36));color:var(--yy-accent); }
 .site-settings-menu > summary:focus-visible { outline-offset:-2px; }
 .site-settings-panel {
- position:absolute;top:calc(100% + 4px);right:0;z-index:20;width:min(18.5rem,calc(100vw - 24px));
- max-height:calc(100dvh - var(--site-topbar-height) - 12px);overflow:auto;padding:6px;
- border:1px solid #385861;border-radius:12px;background:#0a1820;box-shadow:0 16px 40px #000a;
+ position:absolute;top:calc(100% + 4px);right:0;z-index:20;width:min(18.5rem,calc(100vw - 2*clamp(var(--yy-space-3),3vw,var(--yy-space-8))));
+ max-height:calc(100dvh - var(--site-topbar-height) - var(--yy-tabbar,0px) - 12px);overflow:auto;padding:6px;
+ border:1px solid var(--yy-mono-ink,#385861);border-radius:12px;background:var(--yy-mono-ground,#0a1820);box-shadow:var(--yy-mono-none, 0 16px 40px #000a);
 }
 .site-settings-menu[open] .site-settings-panel { animation:welcome-settings-enter .16s ease-out; }
-.site-settings-panel section + section { margin-top:4px;padding-top:4px;border-top:1px solid #22363e; }
-.site-settings-group { margin:4px 8px 2px;color:#abc5cc;font-size:13px;font-weight:650; }
+.site-settings-panel section + section { margin-top:4px;padding-top:4px;border-top:1px solid var(--yy-mono-line,#22363e); }
+.site-settings-group { margin:4px 8px 2px;color:var(--yy-mono-dim,#abc5cc);font-size:.8125rem;font-weight:650; }
 .site-settings-panel ul { margin:0;padding:0;list-style:none; }
 .site-settings-panel a {
  display:flex;align-items:center;gap:10px;min-height:44px;padding:5px 8px;border-radius:8px;
- color:#e7fff8;font-size:16px;font-weight:600;line-height:1.25;text-decoration:none;
+ color:var(--yy-mono-ink,#e7fff8);font-size:1rem;font-weight:600;line-height:1.25;text-decoration:none;
 }
-.site-settings-panel a:is(:hover,:focus-visible,[aria-current=page]) { background:#122d36; }
+.site-settings-panel a:is(:hover,:focus-visible,[aria-current=page]) { background:var(--yy-mono-wash,#122d36); }
+.site-settings-panel a[aria-current=page] { box-shadow:inset 0 0 0 1px var(--yy-mono-none,var(--yy-line-strong)); }
 /* After a release: a dot on the button, and "New" beside What's New. The update number is on that page. */
 .site-settings-dot { position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--yy-accent);box-shadow:0 0 0 2px var(--yy-bg); }
-.site-settings-update { margin-left:auto;color:var(--yy-accent);font-size:13px;font-weight:700; }
+.site-settings-update { margin-left:auto;color:var(--yy-accent);font-size:.8125rem;font-weight:700; }
 .welcome-settings-link-icon {
- flex:none;width:30px;height:30px;padding:6px;border-radius:8px;background:#142d34;color:#d0d5df;stroke-width:1.65;
+ flex:none;width:30px;height:30px;padding:6px;border-radius:8px;background:var(--yy-mono-ground, #142d34);color:var(--yy-mono-ink, #d0d5df);stroke-width:1.65;
 }
-.welcome-settings-link-icon[data-color=blue] { background:#152b3e;color:#a2d2fa; }
-.welcome-settings-link-icon[data-color=violet] { background:#29243b;color:#d2baf4; }
-.welcome-settings-link-icon[data-color=green] { background:#192e2b;color:#b0ddbd; }
-.welcome-settings-link-icon[data-color=amber] { background:#33291a;color:#f2d29a; }
+.welcome-settings-link-icon[data-color=blue] { background:var(--yy-mono-ground, #152b3e);color:var(--yy-mono-dim, #a2d2fa); }
+.welcome-settings-link-icon[data-color=violet] { background:var(--yy-mono-ground, #29243b);color:var(--yy-mono-dim, #d2baf4); }
+.welcome-settings-link-icon[data-color=green] { background:var(--yy-mono-ground, #192e2b);color:var(--yy-mono-dim, #b0ddbd); }
+.welcome-settings-link-icon[data-color=amber] { background:var(--yy-mono-ground, #33291a);color:var(--yy-mono-ink, #f2d29a); }
 /* In top bar mode the navigation row (z-index 40) sits above the header (35); lift the header
    while the menu is open so the panel is not covered. */
 .site-topbar:has(.site-settings-menu[open]) { z-index:41; }
-/* Theme choice: three equal options; the checked one is filled. */
+/* Theme choice: four equal options, and two for the background of Mono; the checked one is filled. */
 .site-theme-picker { margin:2px 4px 6px;padding:0;border:0; }
-.site-theme-options { display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;border:1px solid #2f4952;border-radius:9px; }
+.site-theme-options { display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;border:1px solid var(--yy-mono-line,#2f4952);border-radius:9px; }
 .site-theme-options label {
  position:relative;display:flex;align-items:center;justify-content:center;gap:7px;min-height:38px;border-radius:6px;
- color:#c8dde1;font-size:15px;font-weight:600;cursor:pointer;
+ color:var(--yy-mono-ink,#c8dde1);font-size:.9375rem;font-weight:600;cursor:pointer;
 }
+.site-theme-picker legend:not(.sr-only) { padding:4px;color:var(--yy-text-dim);font-size:.875rem;font-weight:600; }
 .site-theme-options input { position:absolute;inset:0;margin:0;opacity:0;cursor:pointer; }
 .site-theme-options svg { width:16px;height:16px;stroke-width:1.8; }
-.site-theme-options label:hover { background:#122d36; }
-.site-theme-options label:has(:checked) { background:#1c3f47;color:#f2fffb;box-shadow:inset 0 0 0 1px #a4a9b2; }
+.site-theme-options label:hover { background:var(--yy-mono-wash,#122d36); }
+.site-theme-options label:has(:checked) { background:var(--yy-mono-ink, #1c3f47);color:var(--yy-mono-ground, #f2fffb);box-shadow:var(--yy-mono-none, inset 0 0 0 1px #a4a9b2); }
 .site-theme-options label:has(:focus-visible) { outline:3px solid var(--yy-accent);outline-offset:1px; }
-.site-motion-option { display:flex;align-items:center;gap:11px;min-height:44px;padding:5px 8px 5px 13px;border-radius:8px;color:#e7fff8;font-size:16px;font-weight:600;cursor:pointer; }
-.site-motion-option:hover { background:#122d36; }
+.site-motion-option { display:flex;align-items:center;gap:11px;min-height:44px;padding:5px 8px 5px 13px;border-radius:8px;color:var(--yy-mono-ink,#e7fff8);font-size:1rem;font-weight:600;cursor:pointer; }
+.site-motion-option:hover { background:var(--yy-mono-wash,#122d36); }
 .site-motion-option input { flex:none;width:20px;height:20px;margin:0;accent-color:var(--yy-accent);cursor:pointer; }
 .site-motion-option:has(:focus-visible) { outline:3px solid var(--yy-accent);outline-offset:-2px; }
+.site-settings-menu .site-motion-option input:focus-visible { outline:none; }
 @keyframes welcome-settings-enter { from { opacity:0; } }
 @media (prefers-reduced-motion:reduce) { .site-settings-menu[open] .site-settings-panel { animation:none; } }
 :root[data-motion=reduced] .site-settings-menu[open] .site-settings-panel { animation:none; }
+/* Mono: the chosen theme and the page you are on are inverted, and an icon has a line around it in the color of its words. */
+[data-site-theme=mono] .site-settings-panel { box-shadow:none; }
+[data-site-theme=mono] .site-settings-menu[open] > summary:not(:hover) { background:var(--yy-bg);box-shadow:inset 0 0 0 1px var(--yy-line-strong); }
+[data-site-theme=mono] :is(.site-theme-options label:has(:checked),.site-settings-panel a[aria-current=page]) { background:var(--yy-accent);color:var(--yy-accent-ink);box-shadow:none; }
+[data-site-theme=mono] .welcome-settings-link-icon[data-color] { padding:5px;border:1px solid;background:none;color:inherit; }
+[data-site-theme=mono] .site-settings-panel a:focus-visible { outline:2px solid var(--yy-accent);outline-offset:2px; }
+[data-site-theme=mono] .site-motion-option input:not(:checked) { appearance:none;border:1.5px solid var(--yy-line-strong);border-radius:3px;background:var(--yy-bg); }
+/* Windows high contrast removes these fills, so what is chosen takes the system's own colors for it. */
+@media (forced-colors:active) {
+ :root .site-settings-menu :is(.site-theme-options label:has(:checked),.site-settings-panel a[aria-current=page]) { forced-color-adjust:none;background:Highlight;color:HighlightText;outline-color:CanvasText; }
+ :root .site-settings-menu .welcome-settings-link-icon { padding:5px;border:1px solid;background:none;color:inherit; }
+}

@@ -14,13 +14,10 @@ const shortcuts = [
   ["A / B", "Alternative keys for selecting A or B."],
   ["← / →", "Seek a quarter second in the active comparison. Native sliders keep their own arrow controls."],
   ["Shift + ← / →", "Seek one second in the active comparison."],
-  ["Ctrl / ⌘ + Z", "Undo a Advanced Tuning adjustment."],
-  ["Ctrl / ⌘ + Shift + Z", "Redo a Advanced Tuning adjustment."],
+  ["[ / ]", "Set the start or end of a loop at the playhead of the homepage sample while its position slider is focused. Escape ends the loop."],
+  ["Ctrl / ⌘ + Z", "Undo an Advanced Tuning adjustment."],
+  ["Ctrl / ⌘ + Shift + Z", "Redo an Advanced Tuning adjustment."],
   ["Shift + drag", "Toggle between exact-point and whole-region curve dragging in Advanced Tuning."],
-  [
-    "Hotkeys menu",
-    "Under the player, choose where playback keys work: everywhere, the player area only, or off. Keys keep working after a mouse click; Space still presses a button you reached with Tab."
-  ],
   ["Tab / Shift + Tab", "Move between available controls. Enter or Space activates the focused button."],
   ["Escape", "Close supported dialogs or the Settings menu and return to its button."],
 ];
@@ -50,28 +47,33 @@ export default function Shortcuts() {
           Open Personal Tournament and search for your exact headphone brand and model. The saved measurement helps
           calculate its sound settings.
         </li>
-        <li>Review the required participation and optional sharing choices.</li>
+        <li>Choose whether to share your results. Every tool works either way.</li>
         <li>Choose a library song or audio from your device. Set a comfortable volume and turn off other EQ or sound presets.</li>
-        <li>Use Play both segments to hear the same short section on A and B. Choose the sound you enjoy more, or no preference.</li>
+        <li>Press Play both to hear the same short section on A and B. Choose the sound you enjoy more, or no preference.</li>
         <li>Read the save message, then compare another pair or view your favorites so far.</li>
       </ol>
       <p>
         EQ adjusts the balance of bass, voices and higher sounds. A target is the desired balance; a measurement
         describes the headphones; a preset is the resulting set of adjustments.
       </p>
-      <Link href="/shootout/personal" prefetch={false}>Find a sound I like</Link>
+      <Link href="/listen?mode=personal" prefetch={false}>Find a sound I like</Link>
     </section>
     <h2>Hotkeys</h2>
     <p>
       Playback hotkeys apply to the active comparison. They do not override typing, native form controls, a concealed
       player or an open dialog. “Anywhere on this page” applies to supported keys on this page; “After using the player”
       requires focus or a click in its playback area. Shared shootouts use Space or S to switch sides, while the main
-      player and Tuning use Space to play or pause. Private Blind EQ currently uses on-screen controls.
+      player and Tuning use Space to play or pause. The A/B EQs page currently uses on-screen controls.
     </p>
     <table className="alpha-help-table">
       <thead><tr><th scope="col">Key</th><th scope="col">Action</th></tr></thead>
       <tbody>{shortcuts.map(([key, action]) => <tr key={key}><td><kbd>{key}</kbd></td><td>{action}</td></tr>)}</tbody>
     </table>
+    <p>
+      Choose where hotkeys work in Hotkey Settings below, under the player in Advanced Tuning, or under More in Compare.
+      Keys keep working after a mouse click; Space still presses a button you reached with Tab. In the Peak &amp; Dip
+      Finder, keys work while its player has the focus, and the arrow keys change the frequency.
+    </p>
     <DisplayPreferencesPanel/>
     <section className="alpha-help-card help-report" id="report-or-request" aria-labelledby="report-or-request-title">
       <h2 id="report-or-request-title">Report or Request</h2>

@@ -202,12 +202,12 @@ export const helpTopics: readonly HelpTopic[] = [
   {
     id: "sharing", title: "See or change data and sharing choices", href: data, targets: ["#data-sharing", "a[href='/participation?review=1&return_to=/my-data']"],
     terms: "turn off research sharing; consent settings; privacy permissions; review data choices; opt out; stop sharing personal choices; disable activity tracking; stop activity monitoring; music metadata sharing; what data is collected; stop collecting information about my usage; is it private; view sharing settings; stop consenting",
-    steps: ["In My Data, see your saved choices under Data Choices. Use Review data choices to change comparison participation, optional monitoring, music details, Personal research sharing or private Sync.", "You can turn off optional Personal research sharing and keep listening. Turning off comparison sharing keeps every listening tool available, and new results stay in this browser. To remove past submissions, use Your submitted data."],
+    steps: ["In My Data, see your saved choices under Data Choices. Use Review data choices to change comparison participation, optional monitoring, music details, Personal Test Results or private Sync.", "You can turn off optional Personal Test Results and keep listening. Turning off comparison sharing keeps every listening tool available. New results are no longer shared for research; private Sync, if it is on, still keeps a copy on the server. To remove past submissions, use Your submitted data."],
   },
   {
     id: "personal-privacy", title: "Where do Personal Tournament choices go?", href: data, targets: ["#data-sharing", "a[href='/participation?review=1&return_to=/my-data']"],
     terms: "does personal tournament count for rankings; are my personal votes shared; do personal results go public; is my tournament private; does my song upload to research; can people see what I chose in my private bracket; what is community preferences; share personal tournament choices",
-    steps: ["Personal Tournament saves progress in your browser. Optional Personal research sharing covers future eligible choices for private research and reviewed Community group results. Personal choices are separate from the blind test rankings.", "Review the saved Personal research sharing choice in My Data. Local audio bytes are not sent through Personal research sharing."],
+    steps: ["Personal Tournament saves progress in your browser. Optional Personal Test Results covers future eligible choices for private research and reviewed Community group results. Personal choices are separate from the blind test rankings.", "Review the saved Personal Test Results choice in My Data. Local audio bytes are not sent through Personal Test Results."],
   },
   {
     id: "submissions", title: "Find or delete a submitted record", href: data, targets: ["#data-submissions input", "#data-submissions", "a[href='#data-submissions']"],
@@ -285,7 +285,7 @@ export const helpTopics: readonly HelpTopic[] = [
     steps: ["Open Rankings in the Shootout. Check the cohort and headphone category to see what is counted. Blind test rankings and your personal ranking answer different questions."],
   },
   {
-    id: "library", title: "Find music in the Listening Pool", href: "/music-library", targets: [".library-browse-controls"],
+    id: "library", title: "Find music in the Listening Pool", href: "/music-library", targets: [".jb-picker"],
     terms: "where can i find songs; what music is here; listening pool; music library; find track artist; music not loading; licensed music; original or remastered; song versions",
     steps: ["Open the Listening Pool to browse and filter tracks and recording versions. You can listen with a saved EQ. Some tracks require listening access."],
   },

@@ -1,19 +1,20 @@
-// One list of where everything is. Today the same destinations are written out separately in the sidebar,
-// the top bar, the homepage and the footer. The shell and the Listen screen read this list.
+// One list of where everything is: the sections, the pages of each section and the kinds of comparison.
+// The menus and the Listen screen read it.
 import { BLIND_EQ_COMPARE_PATH } from "@/lib/blind-eq";
 import { PERSONAL_AREA_TABS } from "@/lib/personal-area";
 
 export type SiteTabId = "listen" | "tune" | "graphs" | "library" | "android" | "you";
-export type SiteNavItem = { label: string; href: string; hint?: string };
+/** `tabs`: the /shootout tabs a page covers, if there is more than the one in its address. */
+export type SiteNavItem = { label: string; href: string; hint?: string; tabs?: readonly string[] };
 export type SiteTab = { id: SiteTabId; label: string; href: string; items: readonly SiteNavItem[] };
 
 /** The Listen screen's one switch: three listening tests, then Compare EQs, which has its own private page.
-    "about" is the line under the switch that says what the chosen one is for (owner, December 23, 2026). */
+    "about" is the line under the switch that says what the chosen one is for. */
 export const LISTEN_MODES = [
   { id: "personal", label: "Personal", hint: "Rank sounds for your own ears", about: "Hear sounds two at a time, names hidden, to find the one you like best." },
   { id: "blind", label: "Blind", hint: "Names hidden; votes count", about: "Choose between two targets without knowing their names. Votes can count toward the community ranking." },
   { id: "open", label: "Open", hint: "Names shown; pick any two", about: "Pick any two targets by name and switch between them. Never affects the community ranking." },
-  { id: "compare", label: "A/B EQs", hint: "Any two EQ presets, blind or named", about: "Load any two EQ presets and compare them, by name or blind. Votes stay on this page." },
+  { id: "compare", label: "A/B EQs", hint: "Any two EQ presets, blind or named", about: "Load any two EQ presets and compare them, by name or blind. Votes stay in this tab." },
 ] as const;
 export type ListenMode = typeof LISTEN_MODES[number]["id"];
 /** The modes the /listen page runs itself. */
@@ -45,7 +46,7 @@ export const SITE_TABS: readonly SiteTab[] = [
   { id: "graphs", label: "Graphs", href: "/graph-viewer", items: [] },
   { id: "library", label: "Library", href: "/music-library", items: [
     { label: "Music Library", href: "/music-library" },
-    { label: "Leaderboards", href: "/shootout?tab=rankings" },
+    { label: "Leaderboards", href: "/shootout?tab=rankings", tabs: ["rankings", "music"] },
     { label: "Credits", href: "/curve-credits" },
     { label: "Community Preferences", href: "/community-preferences" },
     { label: "Glossary & Guides", href: "/glossary" },
@@ -70,8 +71,16 @@ export function siteTabFor(path: string, search = ""): SiteTabId | null {
   }
   if (path === "/listen" || path === BLIND_EQ_COMPARE_PATH || path.startsWith("/shootout/")) return "listen";
   if (path === "/graph-viewer") return "graphs";
-  if (path === "/android") return "android";
+  if (path === "/android" || path.startsWith("/android/")) return "android";
   if (path === "/you") return "you";
-  const owner = SITE_TABS.find(tab => tab.items.some(item => { const base = item.href.split(/[?#]/)[0]; return base !== "/shootout" && (path === base || path.startsWith(base + "/")); }));
-  return owner?.id ?? null;
+  return SITE_TABS.find(tab => siteItemFor(tab, path))?.id ?? null;
+}
+
+/** The page of a section's row that an address belongs to: the page itself, or else the closest one above it. */
+export function siteItemFor(section: SiteTab, path: string, search = ""): SiteNavItem | undefined {
+  if (path === "/shootout") {
+    const tab = new URLSearchParams(search).get("tab") ?? "";
+    return section.items.find(item => item.tabs?.includes(tab) || item.href === `/shootout?tab=${tab}`);
+  }
+  return section.items.filter(item => path === item.href || path.startsWith(item.href + "/")).sort((a, b) => b.href.length - a.href.length)[0];
 }

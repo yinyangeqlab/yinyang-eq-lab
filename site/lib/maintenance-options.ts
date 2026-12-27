@@ -1,5 +1,5 @@
 export const MAINTENANCE_FEATURES = [
-  {id:"shootouts",label:"Shootouts",description:"Shootout pages, new tests, comparisons, votes and feedback."},
+  {id:"shootouts",label:"Shootouts",description:"Compare and Shootout pages, new tests, comparisons, votes and feedback. Shareable shootouts continue."},
   {
     id:"listeningPool",
     label:"Listening Pool",
@@ -70,6 +70,15 @@ const storagePrefix="yinyang-maintenance-v2:";
 export function encodeMaintenanceNotice(message:string,lockedFeatures:MaintenanceFeature[]):string {
   return storagePrefix+JSON.stringify({message,lockedFeatures});
 }
+// The message column in db/service-status.sql holds 500 characters, and the locks are stored in it too.
+const storedNoticeLimit=500;
+/** Characters left for the message with these locks, negative when it is too long. */
+export function maintenanceNoticeRoom(message:string,lockedFeatures:MaintenanceFeature[]):number {
+  return storedNoticeLimit-[...encodeMaintenanceNotice(message,lockedFeatures)].length;
+}
+export function shortenNoticeText(room:number):string {
+  return `Shorten the notice by ${-room} ${room===-1?"character":"characters"}.`;
+}
 export function decodeMaintenanceNotice(stored:string,pause:boolean):{message:string;lockedFeatures:MaintenanceFeature[]} {
   if(stored.startsWith(storagePrefix))try {
     const value:unknown=JSON.parse(stored.slice(storagePrefix.length));
@@ -82,7 +91,7 @@ export function decodeMaintenanceNotice(stored:string,pause:boolean):{message:st
 }
 export function maintenanceFeatureFor(request:Request):MaintenanceFeature|null {
   const path=new URL(request.url).pathname.replace(/\/$/,""),read=["GET","HEAD"].includes(request.method);
-  if(read&&(path==="/shootout"||path.startsWith("/shootout/")))return "shootouts";
+  if(read&&(path==="/listen"||path==="/shootout"||path.startsWith("/shootout/")))return "shootouts";
   if(read&&path==="/music-library")return "listeningPool";
   if(read
     &&[
@@ -133,6 +142,8 @@ export function featureMaintenanceResponse(request:Request,status:{
     .join(
     ""
   );
-  const html=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${label} Paused | YinYang EQ</title><style>html{color-scheme:dark}body{margin:0;background:#090b10;color:#f1f3f7;font:16px/1.6 system-ui}main{box-sizing:border-box;max-width:760px;margin:8vh auto;padding:28px}section{border:1px solid #343b49;border-radius:16px;padding:clamp(18px,4vw,36px);background:#11141a}h1{font-size:clamp(26px,5vw,40px);line-height:1.2}a{color:#cbd1dc}nav{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0}nav a{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:1px solid #767a82;border-radius:8px;background:#1d1f25;text-decoration:none}small{color:#a8afbd}</style><main><section><small>YINYANG EQ · MAINTENANCE</small><h1>${label} Temporarily Paused</h1><p>${escape(status.message)}</p><p>Your saved data is preserved.${status.expiresAt?" This feature becomes available again when the pause ends.":" Please check back after maintenance."}</p><nav>${links}</nav><p><a href="/my-data">My Data &amp; privacy choices</a> · <a href="/">Welcome</a></p></section></main></html>`;
+  // The page has no styles of the site. The script only marks the theme on <html>, so Mono can have its own colors.
+  // Browsers keep that script for a year, so its address changes every day.
+  const html=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${label} Paused | YinYang EQ</title><script src="/theme-init.js?day=${new Date().toISOString().slice(0,10)}"></script><style>html{color-scheme:dark}html[data-site-theme=mono]{--ground:#000;--ink:#fff;--dim:#e0e0e0;--line:#8c8c8c}html[data-site-theme=mono][data-mono-ground=white]{color-scheme:light;--ground:#fff;--ink:#000;--dim:#262626;--line:#6b6b6b}body{margin:0;background:var(--ground,#090b10);color:var(--ink,#f1f3f7);font:16px/1.6 system-ui}main{box-sizing:border-box;max-width:760px;margin:8vh auto;padding:28px}section{border:1px solid var(--line,#343b49);border-radius:16px;padding:clamp(18px,4vw,36px);background:var(--ground,#11141a)}h1{font-size:clamp(26px,5vw,40px);line-height:1.2}a{color:var(--ink,#cbd1dc)}nav{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0}nav a{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:1px solid var(--ink,#767a82);border-radius:8px;background:var(--ground,#1d1f25);text-decoration:none}small{color:var(--dim,#a8afbd)}</style><main><section><small>YINYANG EQ · MAINTENANCE</small><h1>${label} Temporarily Paused</h1><p>${escape(status.message)}</p><p>Your saved data is preserved.${status.expiresAt?" This feature becomes available again when the pause ends.":" Please check back after maintenance."}</p><nav>${links}</nav><p><a href="/my-data">My Data &amp; privacy choices</a> · <a href="/">Welcome</a></p></section></main></html>`;
   return new Response(request.method==="HEAD"?null:html,{status:503,headers:{...headers,"Content-Type":"text/html; charset=utf-8"}});
 }

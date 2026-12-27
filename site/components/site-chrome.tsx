@@ -1,5 +1,6 @@
 "use client";
 import { BLIND_EQ_COMPARE_PATH } from "@/lib/blind-eq";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import AppShell from "@/components/app-shell";
@@ -7,13 +8,17 @@ import PrivacyEvents from "@/components/privacy-events";
 import ServiceWarningPopup from "@/components/service-warning";
 import SharingWelcome from "@/components/sharing-welcome";
 import SiteDataFooter from "@/components/site-data-footer";
-import SiteHelp from "@/components/site-help";
 import SiteTopbar from "@/components/site-topbar";
 import TuningSession from "@/components/tuning-session";
+import { useDisplayPreferences } from "@/lib/use-display-preferences";
 
-/** Owner decision, December 2, 2026: the free-text site help gave inconsistent answers, so it is hidden
- * until a predictable replacement exists. Help & Hotkeys stays available. Set to true to restore it. */
+/** The free-text site help gave inconsistent answers, so it is hidden until a predictable replacement exists.
+ * Help & Hotkeys stays available. Set to true to restore it, but first make sure that the page stays when the script of
+ * SiteHelp cannot be loaded: today SiteHelp is drawn around the page. */
 export const SITE_HELP_VISIBLE = false;
+
+// Loaded only where it is shown, so its guide and styles stay out of every page while it is hidden.
+const SiteHelp = dynamic(() => import("@/components/site-help"));
 
 type HelpRender = (helpControl: ReactNode, helpPanel: ReactNode) => ReactNode;
 function WithSiteHelp({ children }: { children: HelpRender }) {
@@ -29,6 +34,7 @@ export function isStandalonePath(pathname: string | null): boolean {
 
 export default function SiteChrome({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  useDisplayPreferences();
   const comparison = pathname === BLIND_EQ_COMPARE_PATH;
   if (isStandalonePath(pathname) && pathname) {
     const title = pathname === "/share-shootout" ? "Create a Shareable Shootout"

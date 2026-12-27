@@ -31,7 +31,7 @@ export default function DisplayPreferencesPanel() {
         <strong>Change where hotkeys apply</strong>
         Anywhere on this page enables supported playback keys except while typing, in menus or dialogs, or when a native
         control uses the key. After using the player limits them to the last-used playback area. Off disables playback
-        hotkeys. Shared shootouts use Space to switch A/B; private Blind EQ uses its on-screen buttons.
+        hotkeys. Shared shootouts use Space to switch A/B; the A/B EQs page uses its on-screen buttons.
       </span>
       <select
         disabled={disabled}

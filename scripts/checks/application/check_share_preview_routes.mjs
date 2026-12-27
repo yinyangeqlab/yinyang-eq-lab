@@ -178,8 +178,8 @@ const android = loadSource("site/app/android/page.tsx", {
 const phoneQuery = { searchParams: Promise.resolve({ tour: "phone-eq" }) };
 const phonePageHtml = renderToStaticMarkup(await android.default(phoneQuery));
 assert.match(phonePageHtml, /<h1 id="phone-eq-title"/);
-assert.match(phonePageHtml, /Download Phone EQ/);
-assert.match(phonePageHtml, /Share Phone EQ/);
+assert.match(phonePageHtml, /Download PhoneEQ/);
+assert.match(phonePageHtml, /Share PhoneEQ/);
 assert.match(phonePageHtml, /Android 13 or newer/);
 assert.match(phonePageHtml, /Set Up Shizuku/);
 assert.doesNotMatch(phonePageHtml, /companion-hero/);
@@ -187,7 +187,7 @@ assert.equal((await android.generateMetadata(phoneQuery)).openGraph.url, share.P
 const fullAndroidPageHtml = renderToStaticMarkup(await android.default({ searchParams: Promise.resolve({}) }));
 assert.match(fullAndroidPageHtml, /<h1 id="companion-title"/);
 assert.match(fullAndroidPageHtml, /href="\/android\?tour=phone-eq"/);
-assert.match(fullAndroidPageHtml, /Share Phone EQ/);
+assert.match(fullAndroidPageHtml, /Share PhoneEQ/);
 assert.match(fullAndroidPageHtml, /Share app features/);
 
 const id = "k7m2q9xwab";

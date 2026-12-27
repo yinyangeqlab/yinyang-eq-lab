@@ -146,7 +146,7 @@ const tours: Partial<Record<string, readonly HelpStep[]>> = {
     { text: "Open Save & Export. For the starting response choose Download original target. For your edited response choose Download preference target, then CSV or TXT.", target: ".pt-export-downloads", open: ["tuning-export"], ifMissing: soundTab, prerequisite: "Choose Target mode and wait for the target curve to load." },
   ],
   sharing: [
-    { text: "Review the settings under Data Choices to see what this browser’s current account shares.", target: "#data-sharing > h2", ifMissing: reviewChoices, prerequisite: "The saved choices appear when linked data is available." },
+    { text: "Review the settings under Data Choices to see what this browser’s current account shares.", target: "#data-sharing > :is(h2, h3)", ifMissing: reviewChoices, prerequisite: "The saved choices appear when linked data is available." },
     { text: "Choose Review data choices to review or change future sharing. Saving your choices is a separate step on that page.", target: reviewChoices },
   ],
   submissions: [
@@ -154,7 +154,7 @@ const tours: Partial<Record<string, readonly HelpStep[]>> = {
     { text: "Use Delete submission… only on the entry you intend to remove. Review the confirmation before proceeding.", target: ".data-records article:only-of-type > button", manual: true, ifMissing: submissionSearch, prerequisite: "Use Find a submission to narrow the list to the record you intend to remove." },
   ],
   "clear-browser": [
-    { text: "Review the results saved in this browser. Clearing this copy pauses its automatic Sync and keeps the account copy.", target: "#data-browser > h2" },
+    { text: "Review the results saved in this browser. Clearing this copy pauses its automatic Sync and keeps the account copy.", target: "#data-browser > :is(h2, h3)" },
     { text: "Choose Clear saved data in this browser… if you want to clear the entire local copy. Review the confirmation before proceeding.", target: "#data-browser > .data-danger", manual: true },
   ],
   "delete-all": [
@@ -162,11 +162,11 @@ const tours: Partial<Record<string, readonly HelpStep[]>> = {
     { text: "Choose Delete linked data and sign out… only if you want to remove linked contributions and local saved data and end access for this sign-in.", target: "#data-submissions > .data-danger", manual: true, prerequisite: "This action appears when linked data management is available." },
   ],
   "personal-privacy": [
-    { text: "In My Data, review the Personal research sharing choice. Personal Tournament progress is saved in this browser.", target: "#data-sharing > h2", ifMissing: reviewChoices },
+    { text: "In My Data, review the Personal Test Results choice. Personal Tournament progress is saved in this browser.", target: "#data-sharing > :is(h2, h3)", ifMissing: reviewChoices },
     { text: "Use Review data choices to manage future research sharing. Personal choices are separate from blind test rankings.", target: reviewChoices },
   ],
   "browser-id": [
-    { text: "Open the Browser ID section in the browser you originally used to submit.", target: "#data-browser-id > h2", ifMissing: "#data-browser-id" },
+    { text: "Open the Browser ID section in the browser you originally used to submit.", target: "#data-browser-id > :is(h2, h3)", ifMissing: "#data-browser-id" },
     { text: "Use the copy button there when an ID is available. For older records, review the ownership instructions in that section.", target: "#data-browser-id", manual: true },
   ],
   sync: [
@@ -175,7 +175,7 @@ const tours: Partial<Record<string, readonly HelpStep[]>> = {
   ],
   retention: [
     { text: "Open Retention & deletion records to review what happens to past records and browser copies.", target: "#data-retention > summary", open: ["data-retention"] },
-    { text: "Manage linked records under Your submitted data. Changes to sharing permissions and removal of past records use separate controls.", target: submissions, ifMissing: "#data-browser > h2" },
+    { text: "Manage linked records under Your submitted data. Changes to sharing permissions and removal of past records use separate controls.", target: submissions, ifMissing: "#data-browser > :is(h2, h3)" },
   ],
   activity: [
     { text: "Find Your recorded activity and open Show activity records to review available events.", target: "#data-activity > details > summary", open: ["data-activity"], prerequisite: "The activity section appears when linked data is available." },

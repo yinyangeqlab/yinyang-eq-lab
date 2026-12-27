@@ -19,6 +19,8 @@ export const searchSitemapPaths = [
   "/miscellaneous",
   "/curve-credits",
   "/version",
+  "/privacy",
+  "/terms",
 ];
 
 export function sitemapResponse(paths: readonly string[]) {

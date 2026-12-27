@@ -5,7 +5,7 @@ const opts=ts.transpileModule(fs.readFileSync('site/lib/maintenance-options.ts',
 const o={};vm.runInNewContext(opts,{exports:o});
 let state=[],cursor=0,requests=[];
 const jsx=(type,props)=>({type,props}); const exportsObj={};
-vm.runInNewContext(js,{exports:exportsObj,require:n=>n.endsWith('.css')?{}:n==='react/jsx-runtime'?{jsx,jsxs:jsx}:n==='react'?{useState:v=>{const i=cursor++;if(!(i in state))state[i]=v;return[state[i],v=>state[i]=typeof v==='function'?v(state[i]):v]},useEffect:()=>{}}:n==='lucide-react'?new Proxy({},{get:(_,k)=>k}):n==='@/lib/maintenance-options'?o:n==='@/lib/notice-duration'?{emptyNoticeDuration:{},noticeDurationMinutes:()=>120}:assert.fail(n),fetch:async(url,init)=>{requests.push(JSON.parse(init.body));return{ok:true,json:async()=>({active:true})}}});
+vm.runInNewContext(js,{exports:exportsObj,require:n=>n.endsWith('.css')?{}:n==='react/jsx-runtime'?{jsx,jsxs:jsx}:n==='react'?{useState:v=>{const i=cursor++;if(!(i in state))state[i]=v;return[state[i],v=>state[i]=typeof v==='function'?v(state[i]):v]},useEffect:()=>{},useCallback:fn=>fn}:n==='lucide-react'?new Proxy({},{get:(_,k)=>k}):n==='@/lib/maintenance-options'?o:n==='@/lib/notice-duration'?{emptyNoticeDuration:{},noticeDurationMinutes:()=>120}:assert.fail(n),fetch:async(url,init)=>{requests.push(JSON.parse(init.body));return{ok:true,json:async()=>({active:true})}}});
 const render=()=>{cursor=0;return exportsObj.default()};
 function nodes(tree,result=[]){if(!tree||typeof tree!=='object')return result;if(tree.props){result.push(tree);for(const c of Object.values(tree.props))if(Array.isArray(c))c.forEach(x=>nodes(x,result));else nodes(c,result)}return result}
 function control(tree,label){return nodes(tree).find(n=>n.type==='input'&&n.props['aria-label']===label)}

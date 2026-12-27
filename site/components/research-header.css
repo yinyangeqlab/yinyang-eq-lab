@@ -1,7 +1,7 @@
-.research-area-heading{margin:20px 0 24px;color:#edf3f7;font-family:Arial,Helvetica,sans-serif}
+.research-area-heading{margin:20px 0 24px;color:var(--yy-mono-ink, #edf3f7);font-family:Arial,Helvetica,sans-serif}
 .research-area-title{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 20px}
 .research-area-title h1{margin:0 0 6px;font-size:30px;line-height:1.2;font-weight:550;letter-spacing:-.025em}
-.research-area-title p{margin:0;color:#adc2cc;font-size:13px;line-height:1.6}
-.research-section-title{font-size:26px;line-height:1.2;margin:0 0 14px;letter-spacing:-.025em}
+.research-area-title p{margin:0;color:var(--yy-mono-dim, #adc2cc);font-size:13px;line-height:1.6}
+.research-section-title{font-size:1.625rem;line-height:1.2;margin:0 0 14px;letter-spacing:-.025em}
 .research-area-title .yy-shortcuts,.alpha-collection-heading .yy-shortcuts{margin-left:auto}
 @media(max-width:600px){.research-area-heading{margin-top:12px}.research-area-title h1{font-size:27px}.research-area-title .yy-shortcuts,.alpha-collection-heading .yy-shortcuts{margin-left:0}}

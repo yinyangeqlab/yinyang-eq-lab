@@ -5,17 +5,14 @@ import SiteDataMenu from "@/components/welcome-data-menu";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-export default function SiteTopbar({ title, inert, navigationControl, helpControl }: {
+export default function SiteTopbar({ title, helpControl }: {
   title: string;
-  inert?: boolean;
-  navigationControl?: ReactNode;
   helpControl?: ReactNode;
 }) {
   const pathname = usePathname() ?? "/";
   return (
-    <header className="site-topbar" inert={inert}>
+    <header className="site-topbar">
       <div className="site-topbar-start">
-        {navigationControl}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Use document navigation so the private comparison can warn before leaving. */}
         <a className="site-topbar-brand" href="/" aria-label="YinYang EQ home">
           {/* eslint-disable-next-line @next/next/no-img-element -- The static SVG is sized by the header layout. */}

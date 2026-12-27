@@ -30,13 +30,20 @@ const themes = [
   { value: "mono", label: "Mono", Icon: Contrast },
 ] as const;
 
+const grounds = [
+  { value: "black", label: "Black" },
+  { value: "white", label: "White" },
+] as const;
+
 export default function SiteDataMenu({ pathname, syncSlot }: {
   pathname: string;
   /** Where the shell shows the account sync state (sync-status-icon.tsx). */
   syncSlot?: Ref<HTMLSpanElement>;
 }) {
   const menu = useRef<HTMLDetailsElement>(null);
-  const preferences = parseDisplayPreferences(useSyncExternalStore(subscribeDisplayPreferences, displayPreferencesSnapshot, () => "{}"));
+  const shownOn = useRef(pathname);
+  const saved = useSyncExternalStore(subscribeDisplayPreferences, displayPreferencesSnapshot, () => null);
+  const preferences = parseDisplayPreferences(saved ?? "{}");
   const theme = preferences.siteTheme;
   const fresh = useSyncExternalStore(subscribeUpdateNotice, updateIsNew, () => false);
   useEffect(() => { if (pathname === "/version") markUpdateSeen(); else startUpdateNotice(); }, [pathname]);
@@ -44,7 +51,9 @@ export default function SiteDataMenu({ pathname, syncSlot }: {
   useEffect(() => {
     const details = menu.current;
     if (!details) return;
-    details.open = false;
+    // Only a change of page closes it: someone may have opened it before the scripts were ready.
+    if (shownOn.current !== pathname) details.open = false;
+    shownOn.current = pathname;
     const closeOutside = (event: Event) => {
       if (details.open && !details.contains(event.target as Node)) details.open = false;
     };
@@ -64,7 +73,8 @@ export default function SiteDataMenu({ pathname, syncSlot }: {
   }, [pathname]);
 
   // Closing the menu counts as having seen the update it announced.
-  return <details ref={menu} className="site-settings-menu" onToggle={event => { if (!event.currentTarget.open) markUpdateSeen(); }}>
+  // While data-early-settings is there, public/theme-init.js keeps the choices.
+  return <details ref={menu} className="site-settings-menu" data-early-settings={saved === null ? "" : undefined} onToggle={event => { if (!event.currentTarget.open) markUpdateSeen(); }}>
     <summary aria-label={fresh ? "Settings, new update" : "Settings"} title="Settings" aria-controls="site-settings-panel"><Settings aria-hidden="true" />{fresh && <span className="site-settings-dot" aria-hidden="true" />}</summary>
     <div id="site-settings-panel" className="site-settings-panel">
       {/* Per-browser, like the other display preferences; not part of account Sync. */}
@@ -80,8 +90,17 @@ export default function SiteDataMenu({ pathname, syncSlot }: {
             </label>)}
           </div>
         </fieldset>
+        {theme === "mono" && <fieldset className="site-theme-picker">
+          <legend>Background</legend>
+          <div className="site-theme-options">
+            {grounds.map(({ value, label }) => <label key={value}>
+              <input type="radio" name="mono-ground" value={value} checked={preferences.monoGround === value}
+                onChange={() => writeDisplayPreferences({ monoGround: value })} />{label}
+            </label>)}
+          </div>
+        </fieldset>}
         {/* The system's reduced-motion setting always applies, whatever is chosen here. */}
-        <label className="site-motion-option"><input type="checkbox" checked={preferences.motion === "reduced"}
+        <label className="site-motion-option"><input type="checkbox" name="pause-motion" checked={preferences.motion === "reduced"}
           onChange={event => writeDisplayPreferences({ motion: event.target.checked ? "reduced" : "auto" })} />Pause Motion</label>
       </section>
       {groups.map(({ heading, links }) => <section key={heading} aria-label={heading}>

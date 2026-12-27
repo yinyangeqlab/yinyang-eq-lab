@@ -1,11 +1,11 @@
 .site-help {
-  --help-surface: #0e1d26;
-  --help-input: #07131c;
-  --help-edge: #46656e;
-  --help-text: #edf7fa;
-  --help-muted: #b3cbd3;
-  --help-accent: #ced3dd;
-  --help-button-text: #1f2228;
+  --help-surface: var(--yy-mono-ground, #0e1d26);
+  --help-input: var(--yy-mono-ground, #07131c);
+  --help-edge: var(--yy-mono-line, #46656e);
+  --help-text: var(--yy-mono-ink, #edf7fa);
+  --help-muted: var(--yy-mono-dim, #b3cbd3);
+  --help-accent: var(--yy-mono-ink, #ced3dd);
+  --help-button-text: var(--yy-mono-ground, #1f2228);
   padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
   color: var(--help-text);
   font: inherit;
@@ -73,9 +73,6 @@
 }
 
 /* The phone shell pins the shared header and navigation frame as one unit. */
-@media (max-width: 600px) {
-  .alpha-nav-header .site-topbar:has(.site-help-launch) { position: relative; }
-}
 
 :is(.site-help-panel, .site-help-walkthrough) {
   scroll-margin-block-start: calc(var(--site-topbar-height, 48px) + 12px);
@@ -93,7 +90,7 @@
   width: min(390px, calc(100vw - 24px));
   max-height: min(570px, calc(100dvh - var(--help-panel-top) - 12px));
   margin: 0;
-  box-shadow: 0 16px 36px #0008;
+  box-shadow: var(--yy-mono-none, 0 16px 36px #0008);
   padding: 15px;
   border: 1px solid var(--help-edge);
   border-radius: 16px;
@@ -207,10 +204,11 @@
   border-radius: 14px;
   background: var(--help-surface);
   color: var(--help-text);
-  box-shadow: 0 12px 32px #0006;
+  box-shadow: var(--yy-mono-none, 0 12px 32px #0006);
 }
-.site-help-confirm::backdrop { background: #061019b8; }
+:root:not([data-site-theme="mono"]) .site-help-confirm::backdrop { background: #061019b8; }
+:root[data-site-theme="mono"] .site-help-confirm::backdrop { background: var(--yy-mono-veil); }
 .site-help-confirm h2 { margin: 0 0 8px; font-size: 18px; }
 .site-help-confirm p { margin: 0 0 14px; }
 
-[data-site-help-highlight] { outline: 3px solid #b2b7c2 !important; outline-offset: 3px; box-shadow: 0 0 0 5px #503815b3 !important; }
+[data-site-help-highlight] { outline: 3px solid var(--yy-mono-ink, #b2b7c2) !important; outline-offset: 3px; box-shadow: var(--yy-mono-none, 0 0 0 5px #503815b3) !important; }

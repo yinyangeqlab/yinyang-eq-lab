@@ -9,7 +9,7 @@ export const metadata = shareMetadata("/miscellaneous");
 // Extras moved off the homepage: the Android apps and the background art wallpapers.
 // The shared homepage styles are scoped to #first-listen-home, so this page uses that id too.
 export default function Miscellaneous() {
-  return <main id="first-listen-home" className="misc-page">
+  return <main id="first-listen-home" className="misc-page wallpaper-page">
     <div className="frame">
       <h1 className="misc-title">Miscellaneous</h1>
       <AndroidAppsSection />
