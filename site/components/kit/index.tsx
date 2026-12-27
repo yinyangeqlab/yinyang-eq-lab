@@ -2,7 +2,7 @@
 // The glass kit: the small set of parts the rebuilt screens are made of. Each part is a thin wrapper
 // over a native element and a .yy- class from kit.css; the look comes from ./theme.css.
 import "./kit.css";
-import { useEffect, useLayoutEffect, useRef, type ButtonHTMLAttributes, type ComponentPropsWithRef, type HTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
+import { useEffect, useLayoutEffect, useRef, type ButtonHTMLAttributes, type ComponentPropsWithRef, type HTMLAttributes, type MouseEvent, type ReactNode, type SelectHTMLAttributes } from "react";
 
 const join = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(" ");
 
@@ -45,28 +45,36 @@ export function Chip({ className, ...rest }: HTMLAttributes<HTMLSpanElement>) {
 }
 
 /**
+ * "wide" makes room for a browser such as the Jukebox. "describedBy" is the id of a line that screen readers say after
+ * the title. "closeLabel" names the close button and "closeDisabled" turns it off, for example while saving.
+ */
+type SheetProps = { open: boolean; onClose: () => void; title: string; children?: ReactNode; actions?: ReactNode; wide?: boolean; describedBy?: string; closeLabel?: string; closeDisabled?: boolean };
+
+/**
  * A question with at most two answers, built on the native dialog for focus handling. The parent owns
  * whether it is open: Escape, the backdrop and the close button all only ask, through onClose, and the
  * sheet stays open until `open` turns false. A parent that is saving can ignore the request.
  */
-/** "wide" makes room for a browser such as the Jukebox. */
-export function Sheet({ open, onClose, title, children, actions, wide }: { open: boolean; onClose: () => void; title: string; children?: ReactNode; actions?: ReactNode; wide?: boolean }) {
+export function Sheet({ open, onClose, title, children, actions, wide, describedBy, closeLabel = "Close", closeDisabled }: SheetProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const wanted = useRef(open);
   const ask = useRef(onClose);
   const ownClose = useRef(false);
+  const pressedBeside = useRef(false);
+  const opener = useRef<Element | null>(null);
+  const removedOpen = useRef(false);
   useEffect(() => { wanted.current = open; ask.current = onClose; });
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) { opener.current = document.activeElement; dialog.showModal(); }
     else if (!open && dialog.open) { ownClose.current = true; dialog.close(); }
   }, [open]);
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    // Escape: keep the dialog open and let the parent decide.
-    const cancel = (event: Event) => { event.preventDefault(); ask.current(); };
+    // Escape: keep the dialog open and let the parent decide. A file window that is cancelled sends the same event from inside.
+    const cancel = (event: Event) => { if (event.target !== dialog) return; event.preventDefault(); ask.current(); };
     // Browsers may still close it (a second Escape can skip the cancel event). If the parent still wants it
     // open once it has answered, show it again so an error or retry inside is never hidden.
     const closed = () => {
@@ -83,15 +91,23 @@ export function Sheet({ open, onClose, title, children, actions, wide }: { open:
   // browser's focus return. Closing it first, before React removes it, puts focus back where it was.
   useLayoutEffect(() => {
     const dialog = ref.current;
-    return () => { if (dialog?.open) { ownClose.current = true; dialog.close(); } };
+    return () => { if (dialog?.open) { removedOpen.current = ownClose.current = true; dialog.close(); } };
   }, []);
-  return <dialog ref={ref} className="yy-sheet" data-wide={wide || undefined} role="dialog" aria-modal={open || undefined} aria-label={title} onClick={event => { if (event.target === ref.current) onClose(); }}>
-    <div className="yy-sheet-head"><h2>{title}</h2><button type="button" className="yy-sheet-close" aria-label="Close" onClick={onClose}>×</button></div>
+  // A page that was inert behind the sheet cannot take the focus at that moment. It gets it once React has finished.
+  useEffect(() => () => {
+    if (removedOpen.current && document.activeElement === document.body && opener.current instanceof HTMLElement) opener.current.focus({ preventScroll: true });
+    removedOpen.current = false;
+  }, []);
+  // A press beside the sheet closes it. One on its own edge does not, nor a drag that began inside, as when selecting text.
+  const beside = (event: MouseEvent) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    return event.target === event.currentTarget
+      && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom);
+  };
+  return <dialog ref={ref} className="yy-sheet" data-wide={wide || undefined} role="dialog" aria-modal={open || undefined} aria-label={title} aria-describedby={describedBy}
+    onMouseDown={event => { pressedBeside.current = beside(event); }} onClick={event => { if (pressedBeside.current && beside(event)) onClose(); }}>
+    <div className="yy-sheet-head"><h2>{title}</h2><button type="button" className="yy-sheet-close" aria-label={closeLabel} disabled={closeDisabled} onClick={onClose}>×</button></div>
     {children}
     {actions && <div className="yy-sheet-actions">{actions}</div>}
   </dialog>;
-}
-
-export function Toast({ children }: { children: ReactNode }) {
-  return children ? <div className="yy-toast" role="status">{children}</div> : null;
 }

@@ -1,8 +1,7 @@
 /*
-  Design variables for the unified Listen rebuild (named theme.css because the repository ignores any file with "token" in its name). One place for colour, type, spacing, radius, blur and motion.
-  Every name starts with --yy- so nothing here collides with the existing page styles.
-  Dark is the default; the light values apply under the site's existing data-site-theme="light" switch.
-  Not loaded by any live page yet: the new shell imports it in Phase 1.
+  The site's design variables: color, type, spacing, radius and motion in one place. (The file is not named after
+  tokens because the repository ignores any file with "token" in its name.) Every name starts with --yy-.
+  Dark is the default. Light and Mono apply under data-site-theme on <html>. accent.css sets the accent for Dark and Light.
 */
 :root {
   /* Shared position key for the tuning wheel and radial waveform sleeves. */
@@ -17,12 +16,14 @@
   --yy-glass-strong: rgb(255 255 255 / 0.09);
   --yy-line: rgb(255 255 255 / 0.11);
   --yy-line-strong: rgb(255 255 255 / 0.2);
+  --yy-grid: #1f232c; /* graph grid lines only */
   --yy-menu: #141821; /* solid: native select popups cannot be translucent */
+  --yy-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23a8afbd' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M1 1.5 6 6.5l5-5'/%3E%3C/svg%3E"); /* the arrow in a select; a picture cannot read the text color */
 
   /* Text */
   --yy-text: #f1f3f7;
   --yy-text-dim: #a8afbd;
-  --yy-text-faint: #7a8291;
+  --yy-text-faint: #8f97a6;
 
   /* Sound A (red), Sound B (blue), and the single accent */
   --yy-a: #da4f60;
@@ -43,7 +44,7 @@
   --yy-text-lg: 1.25rem;
   --yy-text-xl: 1.75rem;
 
-  /* Space (4 px steps), radius, blur, shadow */
+  /* Space (4 px steps), radius, shadow */
   --yy-space-1: 0.25rem;
   --yy-space-2: 0.5rem;
   --yy-space-3: 0.75rem;
@@ -54,7 +55,6 @@
   --yy-radius-md: 16px;
   --yy-radius-lg: 24px;
   --yy-radius-pill: 999px;
-  --yy-blur: 22px;
   --yy-shadow: 0 18px 50px rgb(0 0 0 / 0.38);
 
   /* Controls: one height for everything a finger presses */
@@ -74,7 +74,9 @@ html[data-site-theme="light"] {
   --yy-glass-strong: rgb(255 255 255 / 0.86);
   --yy-line: rgb(16 24 40 / 0.12);
   --yy-line-strong: rgb(16 24 40 / 0.24);
+  --yy-grid: #d5dae2;
   --yy-menu: #ffffff;
+  --yy-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%234a5262' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M1 1.5 6 6.5l5-5'/%3E%3C/svg%3E");
   --yy-text: #131722;
   --yy-text-dim: #4a5262;
   --yy-text-faint: #667085;
@@ -90,70 +92,151 @@ html[data-site-theme="light"] {
   --yy-shadow: 0 14px 40px rgb(16 24 40 / 0.12);
 }
 
-/*
-  Black and white: the dark theme with every colour taken out, pictures, graphs and artwork included. One rule on the
-  root covers the whole site, so nothing is left in colour by mistake. Sound A and Sound B then differ by lightness
-  (A light, B dark) wherever a page sets them apart, and always by their labels.
-*/
-html[data-site-theme="mono"] {
-  filter: grayscale(1);
-  /* Fewer steps of grey than the dark theme, further apart: black ground, white type, lines you can see, and white
-     for whatever is selected or the main action, since colour can no longer mark it. */
-  --yy-bg: #000;
-  --yy-glass: rgb(255 255 255 / 0.07);
-  --yy-glass-strong: rgb(255 255 255 / 0.16);
-  --yy-line: rgb(255 255 255 / 0.26);
-  --yy-line-strong: rgb(255 255 255 / 0.5);
-  --yy-menu: #0e0e0e;
-  --yy-text: #fff;
-  --yy-text-dim: #d2d2d2;
-  --yy-text-faint: #a8a8a8;
-  --yy-accent: #fff;
-  --yy-accent-ink: #000;
-  --yy-danger: #fff;
-  --yy-a: #d6d6d6;
-  --yy-a-text: #f2f2f2;
-  --yy-a-soft: rgb(255 255 255 / 0.2);
-  --yy-b: #4a4a4a;
-  --yy-b-text: #b4b4b4;
-  --yy-b-soft: rgb(255 255 255 / 0.07);
-  /* The older pages' role colours (app/site-light.css). */
-  --workbench-surface: #0d0d0d;
-  --workbench-soft: #181818;
-  --workbench-selected: #333;
-  --workbench-line: #4d4d4d;
-  --workbench-line-bright: #d2d2d2;
-  --workbench-grid: #2c2c2c;
-  --workbench-blue: #fff;
-  --workbench-blue-ink: #f0f0f0;
-  --workbench-violet: #fff;
-  --workbench-red: #fff;
-  --workbench-amber: #fff;
-  --workbench-green: #fff;
-  --workbench-teal-wash: #1f1f1f;
-  --workbench-blue-wash: #1f1f1f;
-  --workbench-violet-wash: #1f1f1f;
-  --workbench-red-wash: #1f1f1f;
-  --workbench-amber-wash: #1f1f1f;
-  --workbench-green-wash: #1f1f1f;
-  --workbench-teal-edge: #9a9a9a;
-  --workbench-blue-edge: #9a9a9a;
-  --workbench-violet-edge: #9a9a9a;
-  --workbench-red-edge: #9a9a9a;
-  --workbench-amber-edge: #9a9a9a;
-  --workbench-green-edge: #9a9a9a;
+/* For people who ask their system for more contrast: stronger edges, and second-level words close to the main ones.
+   Mono needs none of this. */
+@media (prefers-contrast: more) {
+  html:not([data-site-theme="mono"]) { --yy-line: var(--yy-line-strong); --yy-text-dim: #dfe3ea; --yy-text-faint: #dfe3ea; --workbench-line: #6b7280; }
+  html:root[data-site-theme="light"] { --yy-text-dim: #262c39; --yy-text-faint: #262c39; --workbench-line: #6f7988; --site-light-line: #6f7988; }
 }
 
-/* Unavailable controls are dimmed less than in the other themes: grey on grey at 45% is unreadable. */
-[data-site-theme="mono"] button:disabled,
-[data-site-theme="mono"] :is(.yy-button, .yy-switch, .yy-select, .yy-tile):disabled { opacity: 0.7; }
+/*
+  Mono: solid black and white. Whatever is selected or the main action turns white with black words, so no meaning hangs
+  on a shade of gray. Sound A and Sound B share every value: letters, words and dashes tell them apart.
+*/
+html[data-site-theme="mono"] {
+  accent-color: var(--yy-accent);
+  /* Everything below is made of these seven values. */
+  --yy-mono-ground: #000;
+  --yy-mono-ink: #fff;
+  --yy-mono-dim: #e0e0e0; /* second-level words */
+  --yy-mono-faint: #bdbdbd; /* hints, and words on what cannot be used */
+  --yy-mono-line: #8c8c8c; /* dividers and card edges */
+  --yy-mono-grid: #4d4d4d; /* graph grids only */
+  --yy-mono-wash: #262626; /* hover only, never a resting fill */
+  --yy-mono-veil: rgb(0 0 0 / .8); /* over the page, behind a dialog */
+  --yy-mono-none: none; /* no glow, tint or gradient */
+  --yy-mono-words: currentColor; /* icons, so they follow their words onto a white fill */
+  --yy-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M1 1.5 6 6.5l5-5'/%3E%3C/svg%3E");
+
+  --yy-bg: var(--yy-mono-ground);
+  --yy-glass: var(--yy-mono-ground);
+  --yy-glass-strong: var(--yy-mono-wash);
+  --yy-menu: var(--yy-mono-ground);
+  --yy-line: var(--yy-mono-line);
+  --yy-line-strong: var(--yy-mono-ink);
+  --yy-grid: var(--yy-mono-grid);
+  --yy-text: var(--yy-mono-ink);
+  --yy-text-dim: var(--yy-mono-dim);
+  --yy-text-faint: var(--yy-mono-faint);
+  --yy-accent: var(--yy-mono-ink);
+  --yy-accent-ink: var(--yy-mono-ground);
+  --yy-main: var(--yy-mono-ink);
+  --yy-main-ink: var(--yy-mono-ground);
+  --yy-danger: var(--yy-mono-ink);
+  --yy-a: var(--yy-mono-ink);
+  --yy-a-text: var(--yy-mono-ink);
+  --yy-a-soft: transparent;
+  --yy-b: var(--yy-mono-ink);
+  --yy-b-text: var(--yy-mono-ink);
+  --yy-b-soft: transparent;
+  --yy-shadow: none;
+  --yy-tone-wheel: var(--yy-mono-ink);
+  --yy-tone-wheel-middle: none;
+
+  /* The older pages' names for the same roles (app/site-light.css). */
+  --workbench-page: var(--yy-mono-ground);
+  --workbench-surface: var(--yy-mono-ground);
+  --workbench-soft: var(--yy-mono-ground);
+  --workbench-selected: var(--yy-mono-wash);
+  --workbench-ink: var(--yy-mono-ink);
+  --workbench-muted: var(--yy-mono-dim);
+  --workbench-line: var(--yy-mono-line);
+  --workbench-line-bright: var(--yy-mono-ink);
+  --workbench-grid: var(--yy-mono-grid);
+  --workbench-teal: var(--yy-mono-ink);
+  --workbench-teal-ink: var(--yy-mono-ink);
+  --workbench-blue: var(--yy-mono-ink);
+  --workbench-blue-ink: var(--yy-mono-ink);
+  --workbench-violet: var(--yy-mono-ink);
+  --workbench-red: var(--yy-mono-ink);
+  --workbench-amber: var(--yy-mono-ink);
+  --workbench-green: var(--yy-mono-ink);
+  --workbench-teal-wash: var(--yy-mono-ground);
+  --workbench-blue-wash: var(--yy-mono-ground);
+  --workbench-violet-wash: var(--yy-mono-ground);
+  --workbench-red-wash: var(--yy-mono-ground);
+  --workbench-amber-wash: var(--yy-mono-ground);
+  --workbench-green-wash: var(--yy-mono-ground);
+  --workbench-teal-edge: var(--yy-mono-ink);
+  --workbench-blue-edge: var(--yy-mono-ink);
+  --workbench-violet-edge: var(--yy-mono-ink);
+  --workbench-red-edge: var(--yy-mono-ink);
+  --workbench-amber-edge: var(--yy-mono-ink);
+  --workbench-green-edge: var(--yy-mono-ink);
+}
+
+/* Black on white, chosen under Background in Settings: the same seven values turned around. */
+html[data-site-theme="mono"][data-mono-ground="white"] {
+  color-scheme: light;
+  --yy-mono-ground: #fff;
+  --yy-mono-ink: #000;
+  --yy-mono-dim: #262626;
+  --yy-mono-faint: #4a4a4a;
+  --yy-mono-line: #6b6b6b;
+  --yy-mono-grid: #b3b3b3;
+  --yy-mono-wash: #d9d9d9;
+  --yy-mono-veil: rgb(255 255 255 / .8);
+  --yy-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M1 1.5 6 6.5l5-5'/%3E%3C/svg%3E");
+}
+
+/* Pictures keep their shapes and lose their color. The brand mark has its own version below. */
+html[data-site-theme="mono"] :is(img, video, canvas):not([src^="/brand-mark"], [src^="/favicon"]) { filter: grayscale(1) contrast(1.15); }
+
+/* A button that cannot be used has a dashed edge and lighter words. Older pages fade theirs with rules of every
+   strength, and a faded button looks like a gray one that works. The handles that lie over a waveform stay clear. */
+html[data-site-theme="mono"] button:is(:disabled, [aria-disabled="true"]):not(:is(.track-waveform, .waveform-passage, .waveform-dynamics) *) {
+  opacity: 1 !important; border-color: transparent; outline: 1px dashed var(--yy-line); outline-offset: -1px;
+  background: var(--yy-bg); color: var(--yy-text-faint); box-shadow: none;
+}
+/* Still the chosen one: it stays inverted, with the dashes inside. */
+html[data-site-theme="mono"] button:is(:disabled, [aria-disabled="true"]):is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"]):not(:is(.track-waveform, .waveform-passage, .waveform-dynamics) *) {
+  outline-color: var(--yy-accent-ink); outline-offset: -4px; background: var(--yy-accent); color: var(--yy-accent-ink);
+}
+/* The browser fills empty boxes and circles with gray. Styles of a page's own come first. */
+:where(html[data-site-theme="mono"]) :where(input[type="checkbox"], input[type="radio"]):where(:not(:checked, :indeterminate)) {
+  appearance: none; box-sizing: border-box; width: 13px; height: 13px; border: 1.5px solid var(--yy-line-strong); border-radius: 3px; background: var(--yy-bg);
+}
+html[data-site-theme="mono"] input[type="radio"]:not(:checked) { border-radius: 50%; }
+/* What the browser draws in color itself: the cross of a search field, marked text and filled-in fields. */
+html[data-site-theme="mono"] ::-webkit-search-cancel-button { filter: grayscale(1); }
+html[data-site-theme="mono"] ::selection { background: var(--yy-accent); color: var(--yy-accent-ink); }
+html[data-site-theme="mono"] :autofill { -webkit-text-fill-color: var(--yy-text); box-shadow: inset 0 0 0 100vmax var(--yy-bg); }
+/* A field that cannot be used, on every page. A field without an edge of its own gets none. The two menus left out lie
+   unseen over their own label. */
+html[data-site-theme="mono"] :is(select:not(.jb-sort *, .loudness-select-wrap *), textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"])):disabled {
+  opacity: 1 !important; border-style: dashed !important; border-color: var(--yy-line) !important;
+  background-color: var(--yy-bg); color: var(--yy-text-faint) !important;
+}
+/* Hover is one wash that works on black and on white, in place of the glow (app/globals.css). */
+@media (hover: hover) {
+  html[data-site-theme="mono"] :is(button, .yy-button, .yy-select, .yy-segmented a, .yy-shortcuts a):hover:not(:disabled, [aria-disabled="true"], :focus-visible, :where(.yy-file):has(:disabled), :is(.track-waveform, .waveform-passage, .waveform-dynamics) *) {
+    filter: none; box-shadow: inset 0 0 0 100vmax rgb(128 128 128 / .3);
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   :root { --yy-fast: 0ms; --yy-slow: 0ms; }
 }
 
-/* The red and cobalt mark turns into one flat grey without colour, so Mono shows a white and black one in its place. */
-[data-site-theme="mono"] img[src^="/brand-mark.svg"] {
+/* The red and cobalt mark turns into one flat gray without color, so Mono shows a white and black one in its place. */
+[data-site-theme="mono"] img:is([src^="/brand-mark.svg"], [src^="/favicon.svg"]) {
   object-position: -999px 0;
-  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3CclipPath id='c'%3E%3Ccircle cx='32' cy='32' r='24'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Cpath d='M0 0H64V64H0Z' fill='%23111'/%3E%3Cpath d='M32 0V8a12 12 0 0 1 0 24 12 12 0 0 0 0 24v8H0V0Z' fill='%23fff'/%3E%3Ccircle cx='32' cy='20' r='3.65' fill='%23111'/%3E%3Ccircle cx='32' cy='44' r='3.65' fill='%23fff'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='23.25' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E");
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3CclipPath id='c'%3E%3Ccircle cx='32' cy='32' r='24'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Cpath d='M0 0H64V64H0Z' fill='%23000'/%3E%3Cpath d='M32 0V8a12 12 0 0 1 0 24 12 12 0 0 0 0 24v8H0V0Z' fill='%23fff'/%3E%3Ccircle cx='32' cy='20' r='3.65' fill='%23000'/%3E%3Ccircle cx='32' cy='44' r='3.65' fill='%23fff'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='23.25' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E");
 }
+html[data-site-theme="mono"][data-mono-ground="white"] img:is([src^="/brand-mark.svg"], [src^="/favicon.svg"]) {
+  object-position: -999px 0;
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3CclipPath id='c'%3E%3Ccircle cx='32' cy='32' r='24'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Cpath d='M0 0H64V64H0Z' fill='%23000'/%3E%3Cpath d='M32 0V8a12 12 0 0 1 0 24 12 12 0 0 0 0 24v8H0V0Z' fill='%23fff'/%3E%3Ccircle cx='32' cy='20' r='3.65' fill='%23000'/%3E%3Ccircle cx='32' cy='44' r='3.65' fill='%23fff'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='23.25' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E");
+}
+
+/* Waveforms and spectra are painted for black, so the white look turns each one around as a whole. */
+html[data-mono-ground="white"] :is(.waveform-canvas-area canvas, .waveform-played-layer canvas, .es-stage, .pt-spectrum, .yy-tile-wave) { filter: grayscale(1) contrast(1.15) invert(1); }

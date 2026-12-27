@@ -6,8 +6,6 @@
   background: var(--yy-glass);
   border: 1px solid var(--yy-line);
   border-radius: var(--yy-radius-lg);
-  backdrop-filter: blur(var(--yy-blur)) saturate(1.2);
-  -webkit-backdrop-filter: blur(var(--yy-blur)) saturate(1.2);
   box-shadow: var(--yy-shadow);
   color: var(--yy-text);
   font-family: var(--yy-font);
@@ -25,19 +23,16 @@
 }
 .yy-button:hover { border-color: var(--yy-line-strong); }
 .yy-button:active { transform: scale(0.97); }
-.yy-button:focus-visible, .yy-segmented button:focus-visible, .yy-switch:focus-visible, .yy-select:focus-visible, .yy-tile:focus-visible, .yy-row:focus-visible { outline: none; box-shadow: var(--yy-focus); }
 .yy-button[data-weight="primary"] { background: var(--yy-accent); border-color: transparent; color: var(--yy-accent-ink); }
 .yy-button[data-weight="quiet"] { background: transparent; border-color: transparent; color: var(--yy-text-dim); }
 .yy-button[data-tone="a"] { background: var(--yy-a-soft); border-color: var(--yy-a); color: var(--yy-a-text); }
 .yy-button[data-tone="b"] { background: var(--yy-b-soft); border-color: var(--yy-b); color: var(--yy-b-text); }
 .yy-button[data-wide="true"] { width: 100%; }
-.yy-button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 a.yy-button { text-decoration: none; }
 .yy-button[aria-pressed="true"]:not([data-tone]) { border-color: var(--yy-accent); color: var(--yy-accent); }
 /* A file input dressed as a button: the input stays in the label so it keeps its keyboard and screen-reader behaviour. */
 .yy-file { position: relative; overflow: hidden; }
-.yy-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.yy-file:focus-within { box-shadow: var(--yy-focus); }
+.yy-file input { position: absolute; inset: 0; opacity: 0; cursor: inherit; }
 
 /* Segmented: the mode switch (Personal / Blind / Open) and any two-to-four way choice */
 .yy-segmented {
@@ -55,7 +50,6 @@ a.yy-button { text-decoration: none; }
   border-radius: var(--yy-radius-pill); color: var(--yy-text-dim); text-decoration: none;
   font: 600 var(--yy-text-sm) / 1 var(--yy-font);
 }
-.yy-segmented a:focus-visible { outline: none; box-shadow: var(--yy-focus); }
 .yy-segmented a[aria-current="page"], .yy-segmented button[aria-pressed="true"] { background: var(--yy-glass-strong); color: var(--yy-text); box-shadow: inset 0 0 0 1px var(--yy-line-strong); }
 
 /* Switch: replaces every checkbox that means on or off */
@@ -72,7 +66,6 @@ a.yy-button { text-decoration: none; }
 .yy-switch::before { content: ""; position: absolute; inset: -9px -1px; }
 .yy-switch[aria-checked="true"] { background: var(--yy-accent); border-color: transparent; }
 .yy-switch[aria-checked="true"]::after { transform: translateX(18px); background: var(--yy-accent-ink); }
-.yy-switch:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* Row: one setting or one destination per line; label left, control or value right */
 .yy-row {
@@ -91,14 +84,13 @@ a.yy-button { text-decoration: none; }
 .yy-select {
   min-height: var(--yy-control); max-width: 100%; padding: 0 2.25rem 0 var(--yy-space-4);
   border: 1px solid var(--yy-line); border-radius: var(--yy-radius-pill); color: var(--yy-text);
-  background: var(--yy-glass-strong) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23a8afbd' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M1 1.5 6 6.5l5-5'/%3E%3C/svg%3E") no-repeat right 0.9rem center;
+  background: var(--yy-glass-strong) var(--yy-chevron) no-repeat right 0.9rem center;
   font: 500 var(--yy-text-md) / 1 var(--yy-font); appearance: none; cursor: pointer; color-scheme: inherit;
 }
 /* Doubled so the older site-wide select colors never outrank the theme. */
 .yy-select.yy-select { background-color: var(--yy-glass-strong); color: var(--yy-text); color-scheme: inherit; }
 .yy-select.yy-select :is(option, optgroup) { background-color: var(--yy-menu); color: var(--yy-text); }
 .yy-select.yy-select option:disabled { color: var(--yy-text-faint); }
-.yy-select:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* Tile: the Sound A and Sound B pads */
 .yy-tile {
@@ -111,7 +103,27 @@ a.yy-button { text-decoration: none; }
 .yy-tile:active { transform: scale(0.98); }
 .yy-tile[data-tone="a"][aria-pressed="true"] { background: var(--yy-a-soft); border-color: var(--yy-a); color: var(--yy-a-text); }
 .yy-tile[data-tone="b"][aria-pressed="true"] { background: var(--yy-b-soft); border-color: var(--yy-b); color: var(--yy-b-text); }
-.yy-tile:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+/* What cannot be used yet has a dashed edge in every theme and is never faded, because its words often say what to do
+   first. What is chosen or switched on keeps its color. */
+:is(.yy-button:disabled, .yy-tile:disabled, .yy-select:disabled, .yy-switch:disabled, .yy-file:has(:disabled)) { opacity: 1; outline: none; border-style: dashed; cursor: not-allowed; transform: none; }
+:is(.yy-button, .yy-tile):disabled:not([aria-pressed="true"]), .yy-select.yy-select:disabled, .yy-file.yy-file:has(:disabled) { border-color: var(--yy-line); background-color: var(--yy-glass); color: var(--yy-text-dim); }
+/* A button that waits but keeps the keyboard focus looks the same, with its focus ring. */
+.yy-button.yy-button[aria-disabled="true"] { border: 1px dashed var(--yy-line); background: var(--yy-glass); color: var(--yy-text-dim); filter: none; transform: none; cursor: not-allowed; }
+.yy-switch.yy-switch[aria-checked]:disabled { outline: none; border-color: var(--yy-line); background: var(--yy-glass); color: var(--yy-text-faint); }
+.yy-switch.yy-switch[aria-checked="true"]:disabled { border-color: currentColor; color: var(--yy-accent); }
+.yy-switch.yy-switch[aria-checked]:disabled::after { background: currentColor; }
+.yy-segmented button:disabled, .yy-sheet-close:disabled { opacity: 1; outline: 1px dashed var(--yy-line); outline-offset: -1px; box-shadow: none; cursor: not-allowed; }
+
+/* Keyboard focus: one ring for every part, the same with the pointer over it. An outline, because Windows high contrast
+   removes shadows. The doubled :root outranks the rings of older pages. */
+:root:root :is(.yy-button, .yy-switch, .yy-select, .yy-tile, .yy-row, .yy-sheet-close, .yy-link, .yy-shortcuts a):focus-visible,
+:root:root .yy-file:focus-within { outline: 2px solid var(--yy-accent); outline-offset: 2px; box-shadow: none; filter: none; }
+/* The pad that is playing keeps the line around it. */
+:root:root .yy-sound[data-live] .yy-tile:focus-visible { box-shadow: inset 0 0 0 1px; }
+/* Segments touch each other, so theirs lies inside, in the color of the words on a filled one. */
+:root:root .yy-segmented :is(a, button):focus-visible { outline: 2px solid var(--yy-accent); outline-offset: -4px; box-shadow: none; filter: none; }
+:root:root .yy-segmented :is([aria-current="page"], [aria-pressed="true"]):focus-visible { outline-color: currentColor; }
 
 /* Chip: a small fact, never a control */
 .yy-chip {
@@ -124,16 +136,22 @@ a.yy-button { text-decoration: none; }
 .yy-sheet {
   width: min(100%, 30rem); max-height: min(86dvh, 40rem); margin: auto auto 0; padding: var(--yy-space-6);
   border: 1px solid var(--yy-line); border-radius: var(--yy-radius-lg) var(--yy-radius-lg) 0 0; overflow: auto;
-  background: var(--yy-menu); color: var(--yy-text); font-family: var(--yy-font); box-shadow: var(--yy-shadow);
+  background: var(--yy-menu); color: var(--yy-text); font-family: var(--yy-font); box-shadow: var(--yy-shadow); overscroll-behavior: contain;
+}
+/* The page behind a dialog stays where it is. A page that scrolls keeps the room of its scroll bar, so it does not get
+   wider: the scroll timeline only runs when there is something to scroll. A browser without it leaves the room out.
+   The room is outside the shade of the dialog, so it gets a dark color of its own. */
+html:has(dialog[open], [role="dialog"][aria-modal="true"]) { overflow: hidden; animation-name: yy-keep-scrollbar-room; animation-timeline: scroll(root); }
+@keyframes yy-keep-scrollbar-room {
+  from, to { scrollbar-gutter: stable; background-color: color-mix(in srgb, var(--yy-mono-ground, var(--yy-bg)), var(--yy-mono-ground, #000) 55%); }
 }
 .yy-sheet[data-wide] { --sheet-pad: var(--yy-space-6); width: min(100%, 62rem); max-height: min(94dvh, 58rem); padding: var(--sheet-pad); }
 @media (max-width: 639px) { .yy-sheet[data-wide] { --sheet-pad: var(--yy-space-4); max-width: 100%; } }
-.yy-sheet::backdrop { background: rgb(0 0 0 / 0.55); backdrop-filter: blur(4px); }
+.yy-sheet::backdrop { background: var(--yy-mono-veil, rgb(0 0 0 / 0.55)); backdrop-filter: blur(4px); }
 .yy-sheet:not([open]) { display: none; }
 .yy-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--yy-space-4); margin-bottom: var(--yy-space-2); }
 .yy-sheet h2 { margin: 0; font: 700 var(--yy-text-lg) / 1.2 var(--yy-font); color: var(--yy-text); }
 .yy-sheet-close { width: var(--yy-control); height: var(--yy-control); border: 0; border-radius: 50%; background: transparent; color: var(--yy-text-dim); font-size: 1.5rem; line-height: 1; cursor: pointer; }
-.yy-sheet-close:focus-visible { outline: none; box-shadow: var(--yy-focus); }
 .yy-sheet-actions { position: sticky; bottom: calc(-1 * var(--yy-space-6)); margin-top: var(--yy-space-4); padding: var(--yy-space-3) 0; background: var(--yy-menu); }
 .yy-sheet p { margin: 0 0 var(--yy-space-4); color: var(--yy-text-dim); }
 .yy-sheet-actions { display: grid; gap: var(--yy-space-2); }
@@ -142,20 +160,19 @@ a.yy-button { text-decoration: none; }
   .yy-sheet-actions { grid-auto-flow: column; grid-auto-columns: 1fr; }
 }
 
-/* Toast: one line that confirms and leaves */
-.yy-toast {
-  position: fixed; left: 50%; bottom: calc(var(--yy-space-6) + env(safe-area-inset-bottom)); transform: translateX(-50%);
-  max-width: calc(100% - 2rem); padding: var(--yy-space-3) var(--yy-space-4);
-  border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-pill); background: var(--yy-menu); color: var(--yy-text);
-  font: 500 var(--yy-text-sm) / 1.3 var(--yy-font); box-shadow: var(--yy-shadow); z-index: 60;
-}
-
 /* Text links and form errors inside sheets and notes. */
-.yy-link { color: var(--yy-accent); font-size: var(--yy-text-sm); text-underline-offset: 0.2em; border-radius: 4px; background: none; border: 0; padding: 0; cursor: pointer; }
-.yy-link:focus-visible { outline: none; box-shadow: var(--yy-focus); }
+.yy-link { color: var(--yy-text); font-size: var(--yy-text-sm); font-weight: 650; text-decoration: none; border-radius: 4px; background: none; border: 0; padding: 0; cursor: pointer; }
+
+/* A page that failed (app/error.tsx), in the frame or on a page that stands alone. */
+.yy-failed { box-sizing: border-box; width: 100%; max-width: 40rem; margin-inline: auto; padding: clamp(2.5rem, 10vw, 6rem) var(--yy-space-4); color: var(--yy-text); font: 400 var(--yy-text-md) / 1.5 var(--yy-font); }
+.yy-failed h1 { margin: 0 0 var(--yy-space-3); font: 700 clamp(1.75rem, 5vw, 2.25rem) / 1.15 var(--yy-font); }
+/* The heading takes the focus so that it is read first. It is not a control. */
+.yy-failed.yy-failed h1:focus-visible { outline: none; }
+.yy-failed p { margin: 0 0 var(--yy-space-6); color: var(--yy-text-dim); }
+.yy-failed-actions { display: flex; flex-wrap: wrap; gap: var(--yy-space-2); }
 
 /* Shortcuts: secondary page links beside a heading (glossary, guides, data). Quieter than the segmented
-   destinations; whole pill is the hit area. Ordinary links in prose stay underlined. */
+   destinations; whole pill is the hit area. Links inside sentences are heavier text (app/alpha.css). */
 .yy-shortcuts { display: flex; flex-wrap: wrap; gap: var(--yy-space-2); }
 .yy-shortcuts a {
   display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--yy-space-3);
@@ -164,11 +181,7 @@ a.yy-button { text-decoration: none; }
   transition: background var(--yy-fast) var(--yy-ease), color var(--yy-fast) var(--yy-ease);
 }
 .yy-shortcuts a:hover { background: var(--yy-glass); color: var(--yy-text); }
-.yy-shortcuts a:focus-visible { outline: none; box-shadow: var(--yy-focus); }
 .yy-consent-error { color: var(--yy-danger); }
-.yy-consent-lead strong { color: var(--yy-text); font-weight: 600; }
-.yy-consent-note { color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
-.yy-consent-note strong { color: var(--yy-text); font-weight: 600; }
 .yy-consent-uses { display: grid; gap: var(--yy-space-2); margin: 0 0 var(--yy-space-4); padding-left: var(--yy-space-6); color: var(--yy-text-dim); }
 .yy-consent-uses strong { color: var(--yy-text); font-weight: 600; }
 
@@ -178,9 +191,9 @@ a.yy-button { text-decoration: none; }
   box-sizing: border-box; width: min(100%, 37rem); max-width: 100vw; max-height: 96dvh;
   padding: var(--inset) var(--inset) 0; scroll-padding-bottom: 5rem;
   font: 450 1.0625rem/1.45 var(--yy-font); background: var(--yy-menu);
-  color: var(--yy-text); border-color: var(--yy-line-strong); overscroll-behavior: contain;
+  color: var(--yy-text); border-color: var(--yy-line-strong);
 }
-.yy-sheet:has(.yy-consent-uses)::backdrop { background: rgb(4 6 11 / .67); backdrop-filter: none; }
+.yy-sheet:has(.yy-consent-uses)::backdrop { background: var(--yy-mono-veil, rgb(4 6 11 / .67)); backdrop-filter: none; }
 .yy-sheet:has(.yy-consent-uses) h2 { font-size: clamp(1.36rem, 4.8vw, 1.65rem); text-wrap: balance; }
 .yy-sheet:has(.yy-consent-uses) .yy-sheet-close { flex: none; align-self: start; }
 .yy-sheet:has(.yy-consent-uses) :is(p,li) { color: var(--yy-text); font-size: 1.0625rem; line-height: 1.45; }
@@ -192,4 +205,54 @@ a.yy-button { text-decoration: none; }
 .yy-sheet:has(.yy-consent-uses) .yy-button { white-space: normal; font: 600 1.0625rem/1.2 var(--yy-font); padding: .6rem .35rem; min-height: 46px; }
 @media(max-height: 440px) {
   .yy-sheet:has(.yy-consent-uses) .yy-sheet-actions { position: static; }
+}
+
+/*
+  Mono (values in theme.css). Selected and primary are inverted, everything else is black with a line around it.
+*/
+html[data-site-theme="mono"] :is(.yy-button, .yy-tile) { background: var(--yy-bg); border-color: var(--yy-line-strong); }
+html[data-site-theme="mono"] .yy-select.yy-select { background-color: var(--yy-bg); border-color: var(--yy-line-strong); }
+html[data-site-theme="mono"] .yy-button[data-weight="quiet"] { border-color: var(--yy-line); color: var(--yy-text); }
+html[data-site-theme="mono"] :is(.yy-select.yy-select:disabled, .yy-file:has(:disabled)) { border-color: var(--yy-line); color: var(--yy-text-faint); }
+html[data-site-theme="mono"] :is(
+  .yy-button[aria-pressed="true"], .yy-tile[aria-pressed="true"], .yy-segmented button[aria-pressed="true"], .yy-segmented a[aria-current="page"]
+):not(:disabled, [aria-disabled="true"]) { background: var(--yy-accent); border-color: var(--yy-accent); color: var(--yy-accent-ink); }
+/* Letters, icons and lines inside turn with it. */
+html[data-site-theme="mono"] :is(
+  .yy-button[data-weight="primary"]:not(:disabled, [aria-disabled="true"]), .yy-button[aria-pressed="true"], .yy-tile[aria-pressed="true"], .yy-segmented button[aria-pressed="true"], .yy-segmented a[aria-current="page"]
+) > * {
+  --yy-bg: var(--yy-mono-ink); --yy-glass: var(--yy-mono-ink); --yy-line: var(--yy-mono-ground); --yy-line-strong: var(--yy-mono-ground);
+  --yy-text: var(--yy-mono-ground); --yy-text-dim: var(--yy-mono-ground); --yy-text-faint: var(--yy-mono-ground);
+  --yy-accent: var(--yy-mono-ground); --yy-accent-ink: var(--yy-mono-ink);
+  --yy-a: var(--yy-mono-ground); --yy-a-text: var(--yy-mono-ground); --yy-b: var(--yy-mono-ground); --yy-b-text: var(--yy-mono-ground);
+}
+html[data-site-theme="mono"] .yy-switch::after { background: var(--yy-text); }
+html[data-site-theme="mono"] .yy-switch[aria-checked="true"]:not(:disabled) { border-color: var(--yy-accent); }
+/* On, but not to be changed: still filled, with the dashes inside. */
+html[data-site-theme="mono"] .yy-switch.yy-switch[aria-checked="true"]:disabled {
+  border: 1px solid var(--yy-accent); outline: 1px dashed var(--yy-accent-ink); outline-offset: -3px; background: var(--yy-accent); color: var(--yy-accent-ink);
+}
+html[data-site-theme="mono"] .yy-sheet { border-color: var(--yy-line-strong); }
+html[data-site-theme="mono"] .yy-sheet::backdrop { backdrop-filter: none; }
+/* An error is bold and has a sign, because its red is gone. Screen readers skip the sign. */
+html[data-site-theme="mono"] .yy-consent-error { font-weight: 650; }
+html[data-site-theme="mono"] .yy-consent-error::before {
+  content: "!"; content: "!" / ""; display: inline-grid; place-items: center; width: 1.3em; height: 1.3em; margin-inline-end: .45em;
+  border: 1.5px solid; border-radius: 50%; font-size: .85em; line-height: 1;
+}
+
+/*
+  Windows high contrast removes fills and shadows, so what is chosen, playing or switched on is filled with the system's own
+  highlight. The tripled :root outranks the rules for Mono.
+*/
+@media (forced-colors: active) {
+  :root:root:root :is(:is(.yy-button, .yy-tile, .yy-segmented button)[aria-pressed="true"], .yy-segmented a[aria-current="page"], .yy-switch[aria-checked="true"]) {
+    --yy-accent: Highlight; forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText;
+  }
+  :root:root:root :is(:is(.yy-button, .yy-tile, .yy-segmented button)[aria-pressed="true"], .yy-switch[aria-checked="true"]):disabled { border-color: GrayText; background: GrayText; color: Canvas; }
+  :root:root:root :is(:is(.yy-button, .yy-tile, .yy-segmented button)[aria-pressed="true"], .yy-segmented a[aria-current="page"]) * { color: inherit; }
+  :root:root:root .yy-switch.yy-switch::after { background: ButtonText; }
+  :root:root:root .yy-switch.yy-switch:disabled::after { background: GrayText; }
+  :root:root:root .yy-switch.yy-switch[aria-checked="true"]::after { background: currentColor; }
+  :root:root:root .yy-file:has(:disabled) { border-color: GrayText; color: GrayText; }
 }
