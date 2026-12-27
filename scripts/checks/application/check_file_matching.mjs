@@ -22,7 +22,10 @@ function load(relative){const exports={};vm.runInNewContext(ts.transpileModule(r
 deps['@/lib/autoeq-target-sources']={autoEqRankingTargets:[]};
 deps['@/lib/target-labels']={replacedTargetId:'replaced-fixture',targetDisplayName:(id,name)=>name};
 deps['@/lib/ranking-evidence']=load('site/lib/ranking-evidence.ts');
-const api=load('site/app/api/research/route.ts');const rawGET=api.GET;api.GET=async()=>{const data=await(await rawGET()).json();return Response.json(data.fitterCohorts.find(c=>c.key==='historical')?.view ?? data);};
+deps['@/lib/research-view']=load('site/lib/research-view.ts');
+// The answer has no list per fitter, because no page reads one. The same builder gives the historical one here.
+async function historicalView(){const {targets:listed,allFitterVotes}=await deps['@/lib/ranking-evidence'].rankingEvidence(),chosen=allFitterVotes.filter(vote=>vote.fitterCohort.key==='historical');return chosen.length?deps['@/lib/research-view'].researchViews(listed).view(chosen):null;}
+const api=load('site/app/api/research/route.ts');const rawGET=api.GET;api.GET=async()=>{const data=await(await rawGET()).json();return Response.json(await historicalView() ?? data);};
 const intervals=JSON.stringify([{side:0,start:0,end:6,rate:1},{side:1,start:0,end:6,rate:1}]);
 const base={winnerId:'a',loserId:'b',eligible:1,testMode:'blind',headphoneType:'oe',protocolVersion:protocol.LISTENING_PROTOCOL,heardA:6,heardB:6,intervals,songTitle:null,songArtist:null,songAlbum:null,recordingId:null,sha256:hash,reasonTags:'[]'};
 const one={...base,id:'vote-one',voterId:'private-browser-one'},two={...base,id:'vote-two',voterId:'private-browser-two'};

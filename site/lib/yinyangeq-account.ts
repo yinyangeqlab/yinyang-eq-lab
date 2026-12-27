@@ -11,7 +11,7 @@ export const profileHash=async(value:string)=>Array.from(
   .join("");
 const base64=(value:Uint8Array)=>btoa(String.fromCharCode(...value)).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
 export const profileSecret=()=>base64(crypto.getRandomValues(new Uint8Array(32)));
-const derived=async(secret:string,label:string)=>base64(
+export const derived=async(secret:string,label:string)=>base64(
   new Uint8Array(await crypto.subtle.digest("SHA-256",encoder.encode(`${label}:${secret}`)))
 );
 export type ProfileAccount={slug:string;subject_id:string;invite_id:string;policy_at:number;created_at:number};
