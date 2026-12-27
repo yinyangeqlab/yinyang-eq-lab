@@ -22,8 +22,8 @@ export default function Page() {
     <nav className="sync-connect" aria-labelledby="sync-connect-title">
       <h2 id="sync-connect-title">Connect a Device</h2>
       <div className="sync-connect-list">
-        <a href="/sync">Link another browser</a>
-        <a href="/companion-link">Linked phones</a>
+        <a className="account-quiet-link" href="/sync">Link another browser</a>
+        <a className="account-quiet-link" href="/companion-link">Linked phones</a>
       </div>
     </nav>
     <div className="sync-options" id="sync-options">

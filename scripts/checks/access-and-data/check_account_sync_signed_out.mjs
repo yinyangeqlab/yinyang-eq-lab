@@ -1,3 +1,4 @@
+import { syncBaseline } from '../../../site/lib/account-sync.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -20,7 +21,7 @@ const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function browser({ stored = {}, base = null } = {}) {
   const values = new Map([['target-lab-trials', '[]'], ...Object.entries(stored)]);
   const storage = { getItem: k => values.get(k) ?? null, setItem: (k, v) => values.set(k, String(v)), removeItem: k => values.delete(k) };
-  const state = { clock: 1_000_000_000_000, signedIn: false, reads: 0, base };
+  const state = { clock: 1_000_000_000_000, signedIn: false, reads: 0, base, answer: {}, status: '' };
   const TestDate = class extends Date { static now() { return state.clock; } };
   function mount(pathname) {
     const handlers = new Map();
@@ -32,15 +33,16 @@ function browser({ stored = {}, base = null } = {}) {
       pathname, Date: TestDate, localStorage: storage, document: doc, window: win, Event, Math, JSON, Number, Promise, Error, console, String,
       navigator: { locks: { request: async (_name, work) => work() } },
       same: sameJson,
-      setStatus() {}, setConflicts() {}, setRefresh() {}, setAccountSyncActivity() {},
+      setStatus(text) { state.status = text; }, setConflicts() {}, setRefresh() {}, setAccountSyncActivity() {},
       readSyncBase: async () => state.base, writeSyncBase: async (_storage, saved) => { state.base = { ...saved }; },
       captureAccountValues: () => ({ 'target-lab-trials': values.get('target-lab-trials') }),
-      applyAccountValues() {}, validateAccountValues() {}, mergeAccountValues: (_b, local) => ({ values: local, conflicts: [] }),
+      applyAccountValues() {}, syncBaseline, markOtherAccountRows: () => false, validateAccountValues() {}, mergeAccountValues: (_b, local) => ({ values: local, conflicts: [] }),
       accountDataDigest: async () => 'digest',
+      withoutErasedRows: async ({ base, local, remote }) => ({ base, local, remote }), settledBase: saved => saved,
       readAccountState: async () => {
         state.reads++;
         if (!state.signedIn) throw Object.assign(Error('Sign in required.'), { status: 401 });
-        return { ...remote };
+        return { ...remote, ...state.answer };
       },
       writeAccountState: async () => remote,
       fetch: async () => ({ ok: true, json: async () => ({}) }),
@@ -96,6 +98,28 @@ assert.equal(b.values.get(KNOWN), 'true');
 b = browser({ base: { epoch: 'e1', revision: 1, accountKey: 'k', values: { ...remote.values } } }); b.state.signedIn = true;
 b.mount('/'); await settle();
 assert.equal(b.state.reads, 1, 'a browser with saved sync state keeps checking from ordinary pages');
+
+// An account that never turned Sync on: its answer says so, and ordinary pages then send nothing and show nothing.
+const ENDED = 'yinyang-account-sync-ended', off = { enabled: false, initialized: undefined, accountKey: undefined, values: undefined };
+b = browser(); Object.assign(b.state, { signedIn: true, answer: off });
+b.mount('/my-data'); await settle();
+assert.match(b.state.status, /^Account sync is off/); assert.equal(b.values.get(KNOWN), 'false');
+b.state.status = ''; later(b); b.mount('/'); await settle();
+assert.equal(b.state.reads, 1, 'no check from ordinary pages without Sync'); assert.equal(b.state.status, '');
+
+// A browser that was disconnected gets an account of its own. It keeps saying that Sync stopped until it is linked again,
+// because turning Sync on for the new account would not bring the old one back.
+b = browser({ stored: { [KNOWN]: 'false', [ENDED]: 'true' }, base: { epoch: 'e1', revision: 1, accountKey: 'k', values: { ...remote.values } } });
+Object.assign(b.state, { signedIn: true, answer: off });
+for (const path of ['/account-sync', '/glossary', '/my-profile']) { later(b); b.mount(path); await settle(); assert.match(b.state.status, /^Sync has stopped on this browser/, path); }
+b.state.answer = {}; later(b); b.mount('/account-sync'); await settle();
+assert.equal(b.values.has(ENDED), false, 'linked again'); assert.equal(b.values.get(KNOWN), 'true');
+
+// Sync turned off elsewhere: this browser keeps looking, so it goes on by itself when Sync is turned on again.
+b = browser({ stored: { [KNOWN]: 'true' }, base: { epoch: 'e1', revision: 1, accountKey: 'k', values: { ...remote.values } } });
+Object.assign(b.state, { signedIn: true, answer: off });
+b.mount('/'); await settle(); assert.equal(b.values.get(KNOWN), 'true');
+b.state.answer = {}; later(b); b.mount('/'); await settle(); assert.match(b.state.status, /matches the account/);
 
 // The hint is device-local: never copied into the account or merged between devices.
 const { ACCOUNT_SYNC_KEYS } = await import('../../../site/lib/account-sync.mjs');

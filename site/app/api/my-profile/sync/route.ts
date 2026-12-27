@@ -1,5 +1,5 @@
 import {env} from 'cloudflare:workers';
-import {segmentedHead,segmentedSyncWrite,syncPartPage} from '@/lib/account-sync-segments';
+import {segmentedHead,segmentedSyncWrite,submissionStates,syncPartPage} from '@/lib/account-sync-segments';
 import {accountSyncIdentity} from '@/lib/account-sync-identity';
 import {accountConsent} from '@/lib/account-consent';
 import {readAccountSync,syncLocation} from '@/lib/account-sync-state';
@@ -27,7 +27,8 @@ async function inspectActivity(url:URL,subject:string,protectedAccount:boolean){
 export async function GET(request:Request){try{
  const account=await accountSyncIdentity(request),consent=await accountConsent(env.DB!,account.subject_id);
  if(!consent.syncEnabled||!account.deviceSyncEnabled)return Response.json(
-   {enabled:false,devicePaused:!account.deviceSyncEnabled,consent,protectedAccount:account.protectedAccount},
+   // The key lets a browser notice that it was disconnected and now has an account of its own.
+   {enabled:false,devicePaused:!account.deviceSyncEnabled,consent,protectedAccount:account.protectedAccount,accountKey:await profileHash("account:"+account.subject_id)},
    {headers:profileHeaders}
  );
  const url=new URL(request.url);
@@ -72,6 +73,7 @@ export async function POST(request:Request){try{
      403
    );
  const body=await readJsonObject(request,800000);
+   if(body.protocol===3&&body.action==='erased')return Response.json(await submissionStates(env.DB!,account.subject_id,body.ids),{headers:profileHeaders});
    if(body.protocol===3){
      const result=await segmentedSyncWrite(env.DB!,account,body);
      return Response.json(

@@ -1,11 +1,11 @@
 import { ACCOUNT_SYNC_NOTICE_VERSION } from './account-sync-notice.mjs';
 import type { accountSyncIdentity } from './account-sync-identity';
 import { RequestInputError } from './request-json';
-import { profileHash, profileSecret, profileSetCookie } from './yinyangeq-account';
+import { derived, profileHash, profileSecret, profileSetCookie } from './yinyangeq-account';
 
 type Browser = Awaited<ReturnType<typeof accountSyncIdentity>>;
 type Passkey = { credential_id: string; public_key: string; counter: number; label: string; created_at: number };
-type Proof = { codeHash: string } | { credentialId: string; oldCounter: number; counter: number; challenge: string; challengeScope: string };
+type Proof = { codeHash: string; request?: string } | { credentialId: string; oldCounter: number; counter: number; challenge: string; challengeScope: string };
 
 const seconds = () => Math.floor(Date.now() / 1000);
 const year = 365 * 24 * 60 * 60;
@@ -23,6 +23,13 @@ function readGroupedHex(value: unknown, size: number, description: string) {
 
 export const readSyncId = (value: unknown) => readGroupedHex(value, 20, 'Enter your Sync ID.');
 export const recoveryCodeHash = (value: unknown) => profileHash('sync-recovery:' + readGroupedHex(value, 32, 'Enter your saved recovery code.'));
+
+/** A random value that the recovery form keeps while it is open, so that it can ask again after a lost answer. */
+export function readRecoveryRequest(value: unknown) {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string' || !/^[0-9a-f]{64}$/.test(value)) throw new RequestInputError('Reload this page and try again.', 400);
+  return value;
+}
 
 const currentBrowser = `EXISTS (
   SELECT 1 FROM private_tester_devices d
@@ -106,11 +113,34 @@ export async function findPasskey(db: D1Database, challengeScope: string, creden
 }
 
 export async function recoverSyncBrowser(db: D1Database, syncId: string, proof: Proof, disconnectOthers: boolean) {
-  const access = profileSecret(), data = profileSecret();
+  // The same request with the same code always leads to the same cookies and the same new code.
+  const repeatable = 'codeHash' in proof && proof.request ? proof.request + proof.codeHash : '';
+  const access = repeatable ? await derived(repeatable, 'sync-recovery-access') : profileSecret();
+  const data = repeatable ? await derived(repeatable, 'sync-recovery-data') : profileSecret();
   const accessHash = await profileHash(access), dataHash = await profileHash(data);
   const maxAge = seconds() + year;
   const replace = Number(disconnectOthers);
   const code = 'codeHash' in proof;
+  const replacementCode = !code ? null : repeatable ? (await profileHash('sync-recovery-next:' + repeatable)).slice(0, 32) : randomHex(16);
+  const answer = (expires: number) => {
+    const remaining = Math.max(0, expires - seconds());
+    return { cookies: [
+      profileSetCookie('__Host-yinyangeq_tester', access, remaining),
+      profileSetCookie('__Host-yinyangeq_data', data, remaining),
+      profileSetCookie('__Host-yinyangeq_pairing', '', 0),
+    ], replacementCode };
+  };
+  if (repeatable && replacementCode) {
+    // The first answer may have been lost after the code was used. Its new code must still be the current one.
+    const done = await db.prepare(`SELECT d.expires_at FROM private_tester_devices d
+      JOIN sync_recovery_accounts a ON a.invite_id=d.invite_id
+      JOIN sync_recovery_codes c ON c.sync_id=a.sync_id
+      JOIN privacy_sessions p ON p.token_hash=d.data_token_hash AND p.subject_id=a.subject_id
+      WHERE a.sync_id=? AND c.code_hash=? AND d.session_hash=? AND d.created_at>? AND d.expires_at>unixepoch()`)
+      .bind(syncId, await recoveryCodeHash(replacementCode), accessHash, seconds() - 600).first<{ expires_at: number }>();
+    if (done) return answer(done.expires_at);
+    if (await db.prepare('SELECT 1 FROM private_tester_devices WHERE session_hash=?').bind(accessHash).first()) throw new RequestInputError(unverified, 403);
+  }
   const verified = code
     ? 'EXISTS (SELECT 1 FROM sync_recovery_codes c WHERE c.sync_id=a.sync_id AND c.code_hash=?)'
     : `EXISTS (SELECT 1 FROM sync_recovery_passkeys k
@@ -164,7 +194,6 @@ export async function recoverSyncBrowser(db: D1Database, syncId: string, proof: 
       SELECT ?,session_hash,'Recovered browser' FROM private_tester_devices WHERE session_hash=?`)
       .bind(crypto.randomUUID(), accessHash),
   );
-  const replacementCode = code ? randomHex(16) : null;
   if (code && replacementCode) {
     statements.push(db.prepare(`UPDATE sync_recovery_codes SET code_hash=? WHERE sync_id=? AND code_hash=? AND ${newDevice}`)
       .bind(await recoveryCodeHash(replacementCode), syncId, proof.codeHash, accessHash));
@@ -178,11 +207,5 @@ export async function recoverSyncBrowser(db: D1Database, syncId: string, proof: 
   const [device] = await db.batch<{ expires_at: number }>(statements);
   const expires = device.results[0]?.expires_at;
   if (!expires) throw new RequestInputError(unverified, 403);
-  const remaining = Math.max(0, expires - seconds());
-  const cookies = [
-    profileSetCookie('__Host-yinyangeq_tester', access, remaining),
-    profileSetCookie('__Host-yinyangeq_data', data, remaining),
-    profileSetCookie('__Host-yinyangeq_pairing', '', 0),
-  ];
-  return { cookies, replacementCode };
+  return answer(expires);
 }

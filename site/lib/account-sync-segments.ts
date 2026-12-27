@@ -1,7 +1,7 @@
 import { RequestInputError } from '@/lib/request-json';
 import { ACCOUNT_SYNC_KEYS, ACCOUNT_ARRAY_KEYS, validateAccountValues } from '@/lib/account-sync.mjs';
 import { digest, accountDataDigest } from '@/lib/device-sync.mjs';
-import { PART_CHARACTERS, PACKET_PARTS, assembleValues } from '@/lib/account-sync-transfer.mjs';
+import { ERASED_IDS, PART_CHARACTERS, PACKET_PARTS, assembleValues } from '@/lib/account-sync-transfer.mjs';
 import { ACCOUNT_SYNC_NOTICE_VERSION } from '@/lib/account-sync-notice.mjs';
 import { readAccountSync, syncLocation, type SyncAccount, type SyncState } from '@/lib/account-sync-state';
 import type { accountSyncIdentity } from '@/lib/account-sync-identity';
@@ -128,6 +128,8 @@ export async function syncSections(db: D1Database, account: SyncAccount, row: Sy
     }
     return { sections, dataDigest: head.digest! };
 }
+// One answer holds as many pieces as fit in this many characters, but always one. Pieces of long entries are up to 65,536.
+const PAGE_CHARACTERS = 500_000, PAGE_PARTS = 100;
 export async function syncPartPage(db: D1Database, account: SyncAccount, row: SyncState, cursor = '') {
     const state = await syncSections(db, account, row);
     if (!state)
@@ -149,8 +151,9 @@ export async function syncPartPage(db: D1Database, account: SyncAccount, row: Sy
           || !Number.isSafeInteger(after[2]))
             fail('Invalid sync cursor.', 400);
     }
+    // The database cuts the page, so that long pieces that do not fit are never loaded. `nearby` counts what was in reach.
     const rows = (await db.prepare(
-      `SELECT p.storage_key AS key,p.entry_index AS entry,p.part_index AS part,e.part_count AS total,p.payload AS text,e.content_hash AS hash FROM account_sync_parts p JOIN account_sync_entries e ON e.version_id=p.version_id AND e.storage_key=p.storage_key AND e.entry_index=p.entry_index JOIN account_sync_versions v ON v.id=p.version_id WHERE v.subject_id=? AND EXISTS(SELECT 1 FROM json_each(?) j WHERE j.key=p.storage_key AND json_extract(j.value,'$.version')=p.version_id) AND (p.storage_key>? OR (p.storage_key=? AND p.entry_index>?) OR(p.storage_key=? AND p.entry_index=? AND p.part_index>?)) ORDER BY p.storage_key,p.entry_index,p.part_index LIMIT 3`
+      `SELECT key,entry,part,total,text,hash,nearby FROM (SELECT found.*,SUM(length(text)) OVER (ORDER BY key,entry,part) AS filled,ROW_NUMBER() OVER (ORDER BY key,entry,part) AS place,COUNT(*) OVER () AS nearby FROM (SELECT p.storage_key AS key,p.entry_index AS entry,p.part_index AS part,e.part_count AS total,p.payload AS text,e.content_hash AS hash FROM account_sync_parts p JOIN account_sync_entries e ON e.version_id=p.version_id AND e.storage_key=p.storage_key AND e.entry_index=p.entry_index JOIN account_sync_versions v ON v.id=p.version_id WHERE v.subject_id=? AND EXISTS(SELECT 1 FROM json_each(?) j WHERE j.key=p.storage_key AND json_extract(j.value,'$.version')=p.version_id) AND (p.storage_key>? OR (p.storage_key=? AND p.entry_index>?) OR(p.storage_key=? AND p.entry_index=? AND p.part_index>?)) ORDER BY p.storage_key,p.entry_index,p.part_index LIMIT ${PAGE_PARTS + 1}) found) WHERE place=1 OR (place<=${PAGE_PARTS} AND filled<=${PAGE_CHARACTERS}) ORDER BY key,entry,part`
     )
       .bind(
       account.subject_id,
@@ -162,13 +165,13 @@ export async function syncPartPage(db: D1Database, account: SyncAccount, row: Sy
       after[1],
       after[2]
     )
-      .all<Part>()).results;
-    const parts = rows.slice(0, 2), last = parts.at(-1);
+      .all<Part & { nearby: number }>()).results;
+    const parts: Part[] = rows.map(({ key, entry, part, total, text, hash }) => ({ key, entry, part, total, text, hash })), last = parts.at(-1);
     return {
       segmented: true,
       ...state,
       parts,
-      nextPart: rows.length > 2 && last ? JSON.stringify([last.key, last.entry, last.part]) : null
+      nextPart: last && rows[0].nearby > rows.length ? JSON.stringify([last.key, last.entry, last.part]) : null
     };
 }
 export async function storedAccountValues(db: D1Database, account: SyncAccount, row: SyncState) { if (!segmentedHead(row.payload))
@@ -242,6 +245,21 @@ async function entryOwner(db: D1Database, account: Account, key: string, value: 
     if (!row)
         fail('A saved contribution belongs to another account or was erased. Local data is unchanged.', 422);
     return row;
+}
+/**
+ * Which of these records no longer exist for any account, and which exist but were not submitted by this one. A browser asks
+ * this about its submissions before it merges: a deleted one must not come back, and one from an earlier account stays in
+ * the browser, because entryOwner refuses it.
+ */
+export async function submissionStates(db: D1Database, subject: string, ids: unknown) {
+  if (!Array.isArray(ids) || ids.length > ERASED_IDS || ids.some(id => typeof id !== 'string' || id.length > 100))
+    fail('Invalid list of saved results.', 400);
+  const exists = ['votes', 'listening_runs', 'comparison_choices', 'research_measurements', 'targets']
+    .map(table => `EXISTS(SELECT 1 FROM ${table} WHERE id=j.value)`).join(' OR ');
+  const own = "EXISTS(SELECT 1 FROM submission_owners WHERE record_kind IN('vote','run','open','measurement','target') AND record_id=j.value AND subject_id=?)";
+  const rows = (await db.prepare(`SELECT j.value AS id,(${exists}) AS stored,${own} AS own FROM json_each(?) j`)
+    .bind(subject, JSON.stringify(ids)).all<{ id: string; stored: number; own: number }>()).results;
+  return { erased: rows.filter(row => !row.stored).map(row => row.id), foreign: rows.filter(row => row.stored && !row.own).map(row => row.id) };
 }
 export async function segmentedSyncWrite(db: D1Database, account: Account, body: Record<string, unknown>, companionGuard?: {sql:string;args:string[]}) {
     const auth = companionGuard ?? authorization(account), at = syncLocation(account);

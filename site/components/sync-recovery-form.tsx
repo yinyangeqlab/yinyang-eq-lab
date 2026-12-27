@@ -3,8 +3,10 @@
 import { startAuthentication, browserSupportsWebAuthn } from '@simplewebauthn/browser';
 import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { captureAccountValues } from '@/lib/account-sync.mjs';
+import { captureAccountValues, unsentRecordIds } from '@/lib/account-sync.mjs';
 import { readSyncBase } from '@/lib/account-sync-cache.mjs';
+import { saveError } from '@/lib/request-error';
+import { useReturnFocus } from '@/lib/use-return-focus';
 import './sync-recovery.css';
 
 export const groupSyncValue = (value: string) => value.toUpperCase().match(/.{1,4}/g)?.join('-') ?? '';
@@ -49,8 +51,17 @@ export default function SyncRecoveryForm({ onRecovered, onCancel }: { onRecovere
   const [error, setError] = useState('');
   const [recovered, setRecovered] = useState<{ id: string; replacementCode: string | null; paused: boolean }>();
   const inFlight = useRef(false);
+  const [shared, setShared] = useState(false);
+  const holdFocus = useReturnFocus(busy);
+  /** Sent with a saved code, so that asking again after a lost answer gives the same new code. */
+  const request = useRef('');
+  const pauseBefore = useRef<string | null | undefined>(undefined);
   const resultTitle = useRef<HTMLHeadingElement>(null);
   const disconnectToggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Browser storage can be read only after the page is mounted.
+    try { setShared(unsentRecordIds(captureAccountValues(window.localStorage), {}).length > 0); } catch { /* Unreadable data is kept as it is. */ }
+  }, []);
   useEffect(() => {
     if (recovered) resultTitle.current?.focus();
   }, [recovered]);
@@ -59,13 +70,15 @@ export default function SyncRecoveryForm({ onRecovered, onCancel }: { onRecovere
     event.preventDefault();
     if (inFlight.current || !accept) return;
     inFlight.current = true;
+    holdFocus();
     setBusy(true);
     setError('');
     const common = { accept, disconnectOthers };
     let finalRequest = false;
     let previousPause: string | null = null;
     try {
-      let proof: Record<string, unknown> = { action: 'use-code', syncId, code };
+      request.current ||= Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('');
+      let proof: Record<string, unknown> = { action: 'use-code', syncId, code, request: request.current };
       if (method === 'passkey') {
         if (!browserSupportsWebAuthn()) throw new Error('Open this page in a browser that supports passkeys, or use your saved recovery code.');
         const { options } = await syncRecoveryRequest<{ options: PublicKeyCredentialRequestOptionsJSON }>(endpoint, { ...common, action: 'start-passkey' });
@@ -73,13 +86,17 @@ export default function SyncRecoveryForm({ onRecovered, onCancel }: { onRecovere
         proof = { action: 'finish-passkey', challenge: options.challenge, credential };
       }
       const store = window.localStorage;
-      previousPause = store.getItem(pausedKey);
+      // After a lost answer the pause below is this form's own, not the listener's.
+      previousPause = pauseBefore.current === undefined ? store.getItem(pausedKey) : pauseBefore.current;
+      pauseBefore.current = previousPause;
       const baseExists = !!await readSyncBase(store).catch(() => true);
       const hasLocalData = baseExists || Object.keys(captureAccountValues(store)).length > 0;
       // Pause before a response can switch the session cookies for this browser and its other tabs.
       store.setItem(pausedKey, 'true');
       finalRequest = true;
       const recoveredAccount = await syncRecoveryRequest<{ syncId: string; replacementCode: string | null }>(endpoint, { ...common, ...proof });
+      // Ordinary pages check only in a browser that is known to have an account.
+      store.setItem('yinyang-account-sync-known', 'true');
       const paused = hasLocalData || previousPause === 'true';
       if (!paused) store.removeItem(pausedKey);
       setCode('');
@@ -89,22 +106,23 @@ export default function SyncRecoveryForm({ onRecovered, onCancel }: { onRecovere
       if (finalRequest && failure.status && failure.status < 500) try {
         if (previousPause === null) localStorage.removeItem(pausedKey);
         else localStorage.setItem(pausedKey, previousPause);
+        pauseBefore.current = undefined;
       } catch { /* Leave sync paused if browser storage became unavailable. */ }
       setError(method === 'passkey' && failure.name === 'NotAllowedError'
         ? 'Passkey selection was cancelled or timed out. Try again or use your saved recovery code.'
-        : failure.message || 'Recovery could not be completed. Try again.');
+        : saveError(failure, 'Recovery could not be completed. Try again.', 'Sync & Devices'));
     } finally {
       inFlight.current = false;
       setBusy(false);
     }
   }
 
-  if (recovered) return <div className="sync-recovery-panel">
+  if (recovered) return <div className="sync-recovery-panel sync-recovery-done">
     <h2 ref={resultTitle} tabIndex={-1}>Sync Account Recovered</h2>
     <p>{recovered.paused ? 'Automatic browser sync is paused. Review this browser’s saved data in Sync & Devices before resuming.' : 'This browser can now restore the account’s synced data.'}</p>
     {disconnectOthers && <p>Previously linked devices were disconnected. Review your passkeys in Sync &amp; Devices and remove any you no longer trust.</p>}
     {recovered.replacementCode && <>
-      <p>Save this new recovery code with your Sync ID. Your previous code has been used.</p>
+      <p><strong>Save this new recovery code with your Sync ID.</strong> It is shown once. Your previous code has been used.</p>
       <CopySyncValue value={recovered.id} label="Sync ID" />
       <CopySyncValue value={recovered.replacementCode} label="new recovery code" />
     </>}
@@ -126,7 +144,9 @@ export default function SyncRecoveryForm({ onRecovered, onCancel }: { onRecovere
       <label htmlFor="recover-sync-code">Your saved recovery code</label>
       <input id="recover-sync-code" type="password" value={code} required maxLength={48} autoComplete="off" disabled={busy}
         onChange={event => setCode(event.target.value)} />
+      <p>Each code works once. If you recovered before, use the newer code you were shown then.</p>
     </> : <p>Use a saved passkey on this device or choose a nearby phone. If your browser shows a QR code, scan it with your phone’s camera.</p>}
+    {shared && <p>Results shared from this browser stay with the account they were shared in. If you recover a different one, you can no longer delete them from this browser. Delete them in My Data first if you do not want to keep them.</p>}
     <label className="sync-recovery-choice"><input type="checkbox" required checked={accept} disabled={busy}
       onChange={event => setAccept(event.target.checked)} /> Use the recovered account in this browser. Keep this browser’s saved data for review.</label>
     {error && <p role="alert">{error}</p>}
@@ -135,7 +155,7 @@ export default function SyncRecoveryForm({ onRecovered, onCancel }: { onRecovere
       {onCancel && <button type="button" disabled={busy} onClick={onCancel}>Back to device approval</button>}
     </div>
     <section className="sync-recovery-disconnect" aria-labelledby="sync-recovery-disconnect-title">
-      <h3 id="sync-recovery-disconnect-title">Lost or Untrusted Devices</h3>
+      <h2 id="sync-recovery-disconnect-title">Lost or Untrusted Devices</h2>
       {disconnectOthers ? <p role="status">Recovery will disconnect all previously linked devices.</p>
         : <p>You can remove access from other devices when you recover this account.</p>}
       <button ref={disconnectToggle} type="button" disabled={busy}

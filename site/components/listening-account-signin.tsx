@@ -1,6 +1,7 @@
 "use client";
 import {navigateFresh} from "@/lib/browser-navigation";
 import {useEffect,useState} from 'react';
+import {saveError} from '@/lib/request-error';
 export default function ListeningAccountSignIn(){
  const [admin,setAdmin]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
  useEffect(
@@ -22,7 +23,7 @@ export default function ListeningAccountSignIn(){
      ),d=await r.json() as {error?:string;redirect?:string};
      if(!r.ok)throw Error(d.error||'Could not prepare listening-account sign-in.');
      navigateFresh(d.redirect==="/account-sync?setup=1"?d.redirect:"/profile-access?approved=1");
-   }catch(e){setError((e as Error).message);setBusy(false);}
+   }catch(e){setError(saveError(e,'Could not prepare listening-account sign-in.','whether this browser is signed in'));setBusy(false);}
  }
  return admin
    ?<section className="profile-review">

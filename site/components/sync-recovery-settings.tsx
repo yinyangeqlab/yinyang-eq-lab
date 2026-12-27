@@ -1,7 +1,9 @@
 "use client";
 
 import { browserSupportsWebAuthn, startRegistration, type PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/browser';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { loadError, saveError } from '@/lib/request-error';
+import { useReturnFocus } from '@/lib/use-return-focus';
 import { CopySyncValue, syncRecoveryRequest } from './sync-recovery-form';
 
 type Settings = { available: boolean; reservedAccount: boolean; syncId: string | null; hasCode: boolean; passkeys: { id: string; label: string; createdAt: number }[] };
@@ -15,17 +17,24 @@ export default function SyncRecoverySettings() {
   const [label, setLabel] = useState('');
   const [confirmKey, setConfirmKey] = useState<string>();
   const [confirmCode, setConfirmCode] = useState(false);
+  const title = useRef<HTMLHeadingElement>(null);
+  const holdFocus = useReturnFocus(busy);
 
   useEffect(() => {
     let active = true;
-    syncRecoveryRequest<Settings>(endpoint).then(data => { if (active) setSettings(data); }).catch(cause => {
-      if (active) setError(cause instanceof Error ? cause.message : 'Could not load Sync recovery settings.');
+    const load = () => void syncRecoveryRequest<Settings>(endpoint).then(data => { if (active) setSettings(data); }).catch(cause => {
+      // The list of approved browsers above already says that this browser is signed out.
+      if (active) setError((cause as { status?: number })?.status === 401 ? 'signed-out' : loadError(cause, 'Could not load Sync recovery settings.'));
     });
-    return () => { active = false; };
+    load();
+    // Recovery needs Sync, so the section follows when it is paused, resumed or turned on.
+    window.addEventListener('yinyang-sync-permission-changed', load);
+    return () => { active = false; window.removeEventListener('yinyang-sync-permission-changed', load); };
   }, []);
 
   async function update(action: 'enable' | 'new-code' | 'add-passkey' | 'remove-passkey', id?: string) {
     if (busy) return;
+    holdFocus(() => title.current);
     setBusy(true);
     setError('');
     try {
@@ -45,16 +54,19 @@ export default function SyncRecoverySettings() {
         setConfirmKey(undefined);
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not update Sync recovery.');
+      const name = cause instanceof Error ? cause.name : '';
+      if (name === 'NotAllowedError') setError('No passkey was saved. Try again when you are ready.');
+      else if (name === 'InvalidStateError') setError('This device already has a passkey for this account.');
+      else setError(saveError(cause, 'Could not update Sync recovery.', 'your recovery settings'));
     } finally {
       setBusy(false);
     }
   }
 
   return <section className="sync-recovery-panel" id="sync-recovery" aria-labelledby="sync-recovery-title">
-    <h2 id="sync-recovery-title">Account Recovery</h2>
+    <h2 id="sync-recovery-title" ref={title} tabIndex={-1}>Account Recovery</h2>
     <p>Save a passkey to recover your account without typing a Sync ID. You can also keep a Sync ID and recovery code as a backup.</p>
-    <a href="/sync-recovery">Recover an account</a>
+    <a className="account-quiet-link" href="/sync-recovery">Recover an account</a>
     {!settings && !error && <p role="status">Checking recovery settings…</p>}
     {settings && !settings.available && <p>{settings.reservedAccount ? 'The reserved YinYangEQ account uses private recovery approvals.' : 'Enable Sync in Data Choices and use an approved browser to set up recovery.'}</p>}
     {settings?.available && !settings.syncId && <button type="button" disabled={busy} onClick={() => void update('enable')}>Set up recovery</button>}
@@ -93,6 +105,6 @@ export default function SyncRecoverySettings() {
       </details>
     </>}
     {busy && <p role="status">Updating recovery settings…</p>}
-    {error && <p role="alert">{error}</p>}
+    {error && error !== 'signed-out' && <p role="alert">{error}</p>}
   </section>;
 }

@@ -8,7 +8,7 @@ export default function SyncRecoveryPage() {
   return <main className="companion-approval">
     <a href="/account-sync">Sync &amp; Devices</a>
     <h1>Recover Your Sync Account</h1>
-    <p>Choose a saved passkey or enter your Sync ID and recovery code.</p>
+    <p className="sync-recovery-intro">Choose a saved passkey or enter your Sync ID and recovery code.</p>
     <SyncRecoveryForm onRecovered={() => navigateFresh('/account-sync?setup=1')} />
   </main>;
 }

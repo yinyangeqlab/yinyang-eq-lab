@@ -4,7 +4,7 @@ import { requireParticipantSubject } from "@/lib/admin-contributions";
 import { requireProfileAccount,saveProfileSnapshot,profileOrigin } from "@/lib/yinyangeq-account";
 import { profileInventory,ownedProfilePreview,profileKind,setProfileEntry,savePersonalProfileEvent,profileCategoryCounts,previewProfileCategories,setProfileSelection } from "@/lib/yinyangeq-records";
 import { readJsonObject,RequestInputError } from "@/lib/request-json";
-import { profileHeaders,profileFailure,profilePageNumber } from "@/lib/profile-api";
+import { profileHeaders,profileFailure,PUBLICATION_UNCONFIRMED,profilePageNumber } from "@/lib/profile-api";
 async function identity(){const identity=await dataIdentity();requireParticipantSubject(identity.subjectId);const profile=await requireProfileAccount(env.DB!);if(identity.subjectId!==profile.subject_id)throw new RequestInputError("This page belongs to the separate YinYangEQ account.",403);return identity;}
 export async function GET(request:Request){try{const user=await identity();return Response.json(await (new URL(request.url).searchParams.has("categories")?profileCategoryCounts(env.DB!,user.subjectId):profileInventory(env.DB!,user.subjectId,profilePageNumber(request))),{headers:profileHeaders});}catch(error){return profileFailure(error);}}
 export async function POST(request:Request){try{
@@ -17,7 +17,7 @@ export async function POST(request:Request){try{
  if(body.action==="preview"){const result=await ownedProfilePreview(env.DB!,user.subjectId,kind,id,body.includeFiles===true);return Response.json({payload:result.payload,hash:result.hash},{headers:profileHeaders});}
  if(!["published","hidden","draft"].includes(String(body.state)))throw new RequestInputError("Choose a publication state.",400);
  return Response.json(await setProfileEntry(env.DB!,user.subjectId,kind,id,body.state as "published"|"hidden"|"draft",body.includeFiles===true,String(body.previewHash||"")),{headers:profileHeaders});
-}catch(error){return profileFailure(error);}}
+}catch(error){return profileFailure(error,PUBLICATION_UNCONFIRMED);}}
 export async function DELETE(request:Request){try{
  profileOrigin(request);await identity();const body=await readJsonObject(request,2048);if(body.confirmation!=="DELETE PRIVATE JOURNAL ENTRY")throw new RequestInputError("Confirm permanent journal deletion.",400);
  const profile=await requireProfileAccount(env.DB!);const id=String(body.sourceId||"");const event=await env.DB!.prepare("SELECT record_kind FROM owner_profile_events WHERE profile_slug=? AND id=? AND record_kind IN ('browser-result','music')").bind(profile.slug,id).first();if(!event)throw new RequestInputError("Journal entry not found.",404);

@@ -1,9 +1,10 @@
 // Each request/row is bounded; there is no aggregate 512 KB account-history cap.
-import { validateAccountValues } from './account-sync.mjs';
+import { dropErasedRows, unsentRecordIds, validateAccountValues } from './account-sync.mjs';
 import { sectionDigest, digest, accountDataDigest } from './device-sync.mjs';
 export const PART_CHARACTERS = 65536;
 export const PACKET_BYTES = 700000;
 export const PACKET_PARTS = 64;
+export const ERASED_IDS = 1000;
 export async function describeValues(raw) { const values = validateAccountValues(raw), manifest = {}; for (const [key, text] of Object.entries(values)) {
     const value = JSON.parse(text);
     manifest[key] = { kind: Array.isArray(value) ? 'array' : 'value', count: Array.isArray(value) ? value.length : 1, digest: await sectionDigest(value) };
@@ -97,6 +98,34 @@ export async function readAccountState(endpoint = '/api/my-profile/sync', fetche
     parts.push(...state.parts);
 } progress('Verifying downloaded account data…'); const values = await assembleValues(first.sections, parts); if (await accountDataDigest(values) !== first.dataDigest)
     throw Error('Account integrity check failed. Local data is unchanged.'); const { parts: ignored, nextPart, ...metadata } = first; return { ...metadata, values }; }
+async function post(fetcher, body) {
+    const response = await fetcher('/api/my-profile/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ protocol: 3, ...body }) });
+    const result = await response.json();
+    if (!response.ok)
+        throw Object.assign(Error(result.error || 'Sync could not finish.'), { status: response.status });
+    return result;
+}
+/**
+ * The last synced copy, this browser's copy and the account copy, ready to merge: a deleted submission does not come back.
+ * The server is asked about records that only this browser names. `everything` asks about all records in both copies. That
+ * finds a withdrawn target that the account copy still names: the account refuses every upload until it is private again.
+ * `elsewhere` lists what markOtherAccountRows needs to keep submissions of an earlier account out of the copy, and `missing`
+ * the results that markMissingRows keeps in this browser until the listener decides.
+ */
+export async function withoutErasedRows({ base, local, remote, reset = false, deletion = false, everything = false }, fetcher = fetch) {
+    const unsent = unsentRecordIds(local, remote), ids = everything ? [...new Set([local, remote].flatMap(copy => unsentRecordIds(copy, {})))] : unsent;
+    const erased = new Set(), foreign = new Set();
+    for (let start = 0; start < ids.length; start += ERASED_IDS) {
+        const answer = await post(fetcher, { action: 'erased', ids: ids.slice(start, start + ERASED_IDS) });
+        for (const id of answer.erased)
+            erased.add(id);
+        for (const id of answer.foreign ?? [])
+            if (unsent.includes(id))
+                foreign.add(id);
+    }
+    const copies = erased.size || reset ? dropErasedRows({ base, local, remote, erased, reset, deletion }) : { base, local, remote };
+    return foreign.size ? { ...copies, elsewhere: { erased, foreign } } : copies;
+}
 export async function writeAccountState(state, values, fetcher = fetch, progress = (_message) => { }, storage = typeof sessionStorage === 'undefined' ? null : sessionStorage) {
     const manifest = await describeValues(values);
     for (const [key, section] of Object.entries(manifest))
@@ -115,9 +144,7 @@ export async function writeAccountState(state, values, fetcher = fetch, progress
         storage?.setItem(pendingKey, JSON.stringify(pending));
     }
     catch { /* Retry remains safe even if the optional resume marker is unavailable. */ }
-    const post = async (body) => { const response = await fetcher('/api/my-profile/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ protocol: 3, ...body }) }), result = await response.json(); if (!response.ok)
-        throw Object.assign(Error(result.error || 'Sync could not finish.'), { status: response.status }); return result; };
-    const started = await post({ action: 'begin', id: pending.id, epoch: state.epoch, revision: state.revision, manifest });
+    const started = await post(fetcher, { action: 'begin', id: pending.id, epoch: state.epoch, revision: state.revision, manifest });
     if (!started.resumed)
         pending.packet = 0;
     let index = 0;
@@ -125,7 +152,7 @@ export async function writeAccountState(state, values, fetcher = fetch, progress
         if (index++ < pending.packet)
             continue;
         progress('Uploading saved data… interrupted transfers resume safely.');
-        await post({ action: 'parts', id: pending.id, parts });
+        await post(fetcher, { action: 'parts', id: pending.id, parts });
         pending.packet = index;
         try {
             storage?.setItem(pendingKey, JSON.stringify(pending));
@@ -133,7 +160,7 @@ export async function writeAccountState(state, values, fetcher = fetch, progress
         catch { }
     }
     progress('Verifying saved account data…');
-    const saved = await post({ action: 'commit', id: pending.id });
+    const saved = await post(fetcher, { action: 'commit', id: pending.id });
     if (saved.dataDigest !== await accountDataDigest(values))
         throw Error('The saved account did not match this browser. Local data is unchanged.');
     try {

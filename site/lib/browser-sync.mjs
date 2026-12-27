@@ -9,12 +9,13 @@ export const SYNC_KEYS = [
   'personal-tuning-v1','preference-tuning-axis-v1','target-lab-personal-shootouts-v1','target-lab-personal-playback-v1','target-lab-personal-music-tokens-v1',
 ];
 // Local ownership includes drafts that never enter a transfer. Erasure also owns admin
-// data; replacing a listener's data keeps the dedicated local admin history.
+// data; replacing a listener's data keeps the dedicated local admin history and what
+// Sync does not carry: the Jukebox favorites and player settings under yy-.
 export function isSiteBrowserKey(key) {
-  return typeof key === 'string' && /^(target-lab-|personal-tuning-|preference-tuning-|guided-tuning-|yinyang-)/.test(key);
+  return typeof key === 'string' && /^(target-lab-|personal-tuning-|preference-tuning-|guided-tuning-|yinyang-|yy-)/.test(key);
 }
 export function isReplaceableSiteKey(key) {
-  return isSiteBrowserKey(key) && !key.startsWith('yinyang-admin-');
+  return isSiteBrowserKey(key) && !/^(yinyang-admin-|yy-)/.test(key);
 }
 export const SYNC_MAX_BYTES = 512 * 1024;
 export function validateSyncPayload(payload, segmentedAccount = false) {
@@ -85,7 +86,8 @@ function syncClient() {
     const end = () => {
       window.clearInterval(timer);
       pairing.hidden = true;
-      status.textContent = 'This request ended. Return to browser linking to create a new code.';
+      status.textContent = 'This code has ended.';
+      document.getElementById('pairing-next').textContent = 'Create a new code';
     };
     const timer = window.setInterval(async () => {
       if (performance.now() >= endsAt) { end(); return; }
@@ -104,64 +106,27 @@ function syncClient() {
       finally { checking = false; }
     }, 5000);
   }
-  for (const form of document.querySelectorAll('form[data-action="create"]')) form.addEventListener('submit',event=>{
-    if(form.dataset.automatic==='true')return;
-    try { form.querySelector('[name="payload"]').value = JSON.stringify(captureSyncPayload(localStorage)); }
-    catch(cause) {event.preventDefault();report(cause);}
-  });
+  // A page that waits for the other browser loads again only when its request has moved on, so focus stays where it is.
+  const waiting = document.querySelectorAll('[data-pairing-check]')[0];
+  if (waiting && !pairing) {
+    let checking = false;
+    window.setInterval(async () => {
+      if (checking || document.visibilityState !== 'visible') return;
+      checking = true;
+      try {
+        const response = await fetch(waiting.dataset.pairingCheck, { cache:'no-store', redirect:'error' });
+        if (!response.ok) return;
+        const {pending} = await response.json();
+        if (pending?.state !== waiting.dataset.pairingState) window.location.reload();
+      } catch { /* The link on the page checks as well. */ }
+      finally { checking = false; }
+    }, 5000);
+  }
   const count = document.getElementById('local-data-count');
-  if (count) {try {const rows=JSON.parse(localStorage.getItem('target-lab-trials')||'[]'),measurements=JSON.parse(localStorage.getItem('target-lab-measurements')||'[]');const r=Array.isArray(rows)?rows.length:0,m=Array.isArray(measurements)?measurements.length:0;count.textContent=`This browser currently has ${r} saved result${r===1?"":"s"} and ${m} measurement${m===1?"":"s"}.`;}catch{count.textContent='Some saved site data could not be read. It will also be replaced.';}}
+  if (count) {try {const rows=JSON.parse(localStorage.getItem('target-lab-trials')||'[]'),measurements=JSON.parse(localStorage.getItem('target-lab-measurements')||'[]');const r=Array.isArray(rows)?rows.length:0,m=Array.isArray(measurements)?measurements.length:0;count.textContent=`This browser currently has ${r} saved result${r===1?"":"s"} and ${m} measurement${m===1?"":"s"}.`;}catch{count.textContent='Some saved data in this browser could not be read. Linking does not change it.';}}
   const finishAuto=document.getElementById('finish-auto-sync');
-  if(finishAuto)finishAuto.addEventListener('click',async()=>{finishAuto.disabled=true;try{const response=await fetch('/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'complete'})}),result=await response.json();if(!response.ok)throw Error(result.error||'Device could not connect.');window.location.replace(result.redirect);}catch(cause){report(cause);finishAuto.disabled=false;}});
-  const apply = document.getElementById('apply-sync');
-  if (!apply) return;
-  const pendingKey='yinyang-sync-pending';
-  const backupKey='yinyang-sync-backup';
-  const restoreBackup=()=>{
-    const backup=JSON.parse(sessionStorage.getItem(backupKey)||'null');
-    if(!backup)throw Error('The browser backup is unavailable. Keep this tab open.');
-    const keys=[];for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(isReplaceableSiteKey(key))keys.push(key);}
-    for(const key of keys)localStorage.removeItem(key);
-    for(const [key,value] of backup)localStorage.setItem(key,value);
-    sessionStorage.removeItem(pendingKey);sessionStorage.removeItem(backupKey);
-  };
-  const post = async(action,extra={})=>{
-    const response=await fetch('/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...extra})});
-    const result=await response.json();if(!response.ok){const error=Error(result.error||'Sync could not finish. Please try again.');error.status=response.status;throw error;}return result;
-  };
-  apply.addEventListener('click',async()=>{
-    apply.disabled=true;error.hidden=true;
-    let applied=false;
-    try {
-      const expected=document.getElementById('sync-payload-hash').value;
-      let pending;try{pending=JSON.parse(sessionStorage.getItem(pendingKey)||'null');}catch{}
-      if(pending?.hash!==expected) {
-        const result=await post('download');
-        const payload=validateSyncPayload(result.payload);
-        const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(payload)))),x=>x.toString(16).padStart(2,'0')).join('');
-        if(digest!==expected)throw Error('The transferred data did not match the approved request. Create a new code.');
-        // Reserve the retry marker before touching local data. Storage denial
-        // therefore fails before replacement. It holds only hashes and an ID.
-        const backup=[];for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(isReplaceableSiteKey(key))backup.push([key,localStorage.getItem(key)]);}
-        sessionStorage.setItem(backupKey,JSON.stringify(backup));
-        sessionStorage.setItem(pendingKey,JSON.stringify({hash:expected,voter:payload.values['target-lab-voter']}));
-        try {replaceSyncStorage(localStorage,payload);} catch(cause) {sessionStorage.removeItem(pendingKey);throw cause;}
-      } else if(localStorage.getItem('target-lab-voter')!==pending.voter) throw Error('This browser changed while sync was pending. Create a new code.');
-      applied=true;
-      const result=await post('complete',{payloadHash:expected,replacementApplied:true});
-      for(let i=sessionStorage.length-1;i>=0;i--) {const key=sessionStorage.key(i);if(isReplaceableSiteKey(key))sessionStorage.removeItem(key);}
-      if(typeof BroadcastChannel!=='undefined'){const channel=new BroadcastChannel('yinyang-browser-sync');channel.postMessage({complete:true});channel.close();}
-      localStorage.setItem('yinyang-sync-event',crypto.randomUUID());localStorage.removeItem('yinyang-sync-event');
-      window.location.replace(result.redirect);
-    } catch(cause) {
-      if(applied&&cause.status>=400){try{restoreBackup();applied=false;report('Sync did not finish. Your previous saved site data has been restored. '+cause.message);}catch(restoreError){report(restoreError);}}
-      else if(applied)report('Saved site data was copied, but sign-in confirmation is pending. Keep this tab open and click Finish sync again. '+(cause instanceof Error?cause.message:''));
-      else report(cause);
-      apply.disabled=false;
-      if(applied)apply.textContent='Finish sync';
-    }
-  });
+  if(finishAuto)finishAuto.addEventListener('click',async()=>{finishAuto.disabled=true;try{const response=await fetch('/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'complete'})}).catch(()=>null),result=await response?.json().catch(()=>null);if(!result)throw Error('The connection was lost. Press the button again. Nothing is lost.');if(!response.ok)throw Error(result.error||'Device could not connect.');window.location.replace(result.redirect);}catch(cause){report(cause);finishAuto.disabled=false;}});
 }
 export function browserSyncScript() {
-  return `const PREF_KEY=${JSON.stringify(PREF_KEY)},SYNC_KEYS=${JSON.stringify(SYNC_KEYS)},SYNC_MAX_BYTES=${SYNC_MAX_BYTES};\n${isSiteBrowserKey.toString()}\n${isReplaceableSiteKey.toString()}\n${validPreferences.toString()}\n${validateSyncPayload.toString()}\n${captureSyncPayload.toString()}\n${replaceSyncStorage.toString()}\n(${syncClient.toString()})();`;
+  return `(${syncClient.toString()})();`;
 }

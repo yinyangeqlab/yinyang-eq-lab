@@ -5,6 +5,7 @@ import ProfileCategorySharing from "@/components/profile-category-sharing";
 import AccountSyncManager from "@/components/account-sync-manager";
 import { useCallback,useEffect,useRef,useState } from "react";
 import ProfileEntry from "@/components/profile-entry";
+import { loadError,saveError } from "@/lib/request-error";
 import { captureSyncPayload } from "@/lib/browser-sync.mjs";
 import type { ProfilePayload } from "@/lib/yinyangeq-records";
 type Entry={kind:string;sourceId:string;state:string;payload:ProfilePayload;previewHash:string;removed:boolean};
@@ -35,7 +36,7 @@ export default function Page(){
     if(!response.ok)throw Error(result.error||"Profile activity could not be loaded.");
     setData(result);
   }
-  catch(cause){if(version===requestVersion.current)setError(cause instanceof Error?cause.message:"Profile activity could not be loaded.");}
+  catch(cause){if(version===requestVersion.current)setError(loadError(cause,"Profile activity could not be loaded."));}
   finally{if(version===requestVersion.current)setLoading(false);}
  },[page]);
  // eslint-disable-next-line react-hooks/set-state-in-effect -- Bootstrap external browser/server state and expose loading or reset feedback before asynchronous completion.
@@ -43,7 +44,7 @@ export default function Page(){
    async function action(work:()=>Promise<unknown>){
      setBusy(true);
      setError("");
-     try{await work();await load();}catch(cause){setError(cause instanceof Error?cause.message:"Action failed.");}finally{setBusy(false);}
+     try{await work();await load();}catch(cause){setError(saveError(cause,"The change was not saved.","your saved activity"));}finally{setBusy(false);}
    }
  return <main className="profile-page alpha-account">
    <AccountPageHeading

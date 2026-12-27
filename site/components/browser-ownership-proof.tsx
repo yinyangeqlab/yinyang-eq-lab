@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { copyText } from "@/components/embed-common";
+import { loadError } from "@/lib/request-error";
 import "./browser-ownership-proof.css";
 
 type Proof = { code: string; expiresAt: number };
@@ -49,14 +50,14 @@ export function BrowserOwnershipProof({ browserId, canVerify }: { browserId: str
       setProof(await post<Proof>("/api/my-data/browser-proof", { browserId }));
       setStatus("Verification code ready.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "A code could not be created.");
+      setError(loadError(cause, "A code could not be created."));
     } finally {
       setBusy(false);
     }
   }
 
   return <section id="data-browser-id" className="browser-ownership-proof">
-    <h2>Browser ID</h2>
+    <h3>Browser ID</h3>
     {browserId ? <>
       <p>You can send this ID privately to the site owner to help find your submissions.</p>
       <div className="browser-proof-value">
@@ -94,7 +95,7 @@ export function AdminBrowserOwnershipProof() {
       setVerified(await post<VerifiedBrowser>("/api/owner-research/browser-proof", { browserId, code }));
       setCode("");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The code could not be checked.");
+      setError(loadError(cause, "The code could not be checked."));
     } finally {
       setBusy(false);
     }

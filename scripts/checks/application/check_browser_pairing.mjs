@@ -22,6 +22,12 @@ class Statement {
   async run() {return {meta:{changes:Number(sql.prepare(this.query).run(...this.args).changes)}};}
 }
 let beforeBatch;
+/** What Sync & Devices does when a browser is disconnected (its own check is participant-device-sync). */
+function disconnect(session) {
+  sql.prepare('DELETE FROM privacy_sessions WHERE token_hash IN (SELECT data_token_hash FROM private_tester_devices WHERE session_hash=?)').run(session);
+  sql.prepare('DELETE FROM browser_pairings WHERE claim_hash=? OR source_hash=?').run(session,session);
+  sql.prepare('DELETE FROM private_tester_devices WHERE session_hash=?').run(session);
+}
 const DB={prepare:q=>new Statement(q),batch:async statements=>{if(beforeBatch){const hook=beforeBatch;beforeBatch=null;hook();}sql.exec('BEGIN');try {const out=[];for(const s of statements)out.push(await s.run());sql.exec('COMMIT');return out;}catch(e){sql.exec('ROLLBACK');throw e;}}};
 sql.exec('INSERT INTO site_access_settings(id,invites_enabled) VALUES(1,1)');
 const env={DB,PRIVATE_ACCESS_PASSWORD:crypto.randomUUID()+crypto.randomUUID(),ABUSE_RATE_SECRET:crypto.randomUUID()+crypto.randomUUID()};
@@ -34,26 +40,57 @@ const request=(path,fields,jar='',extra={})=>new Request(origin+path,{method:fie
 const source=(path,fields,t=tester)=>browserPairing(request(path,fields,`__Host-yinyangeq_tester=${original}`),env,t);
 const cookies=response=>response.headers.getSetCookie().map(c=>c.split(';')[0]).join('; ');
 const state=hash=>sql.prepare('SELECT * FROM browser_pairings WHERE code_hash=?').get(hash);
+const allowed={replace:'yes',syncNoticeVersion:ACCOUNT_SYNC_NOTICE_VERSION};
 async function create() {
   const response=await source('/devices/create',{});assert.equal(response.status,200);
   const html=await response.text(), code=html.match(/<code>([A-Z2-9]{5})-([A-Z2-9]{5})<\/code>/)?.slice(1).join('');
-  assert.ok(code,'Source receives a human-readable code');const hash=await pairingHash(code);sql.prepare("UPDATE browser_pairings SET sync_mode='legacy' WHERE code_hash=?").run(hash);/* Exercise compatibility for requests already in flight before the automatic-sync upgrade. New requests are tested separately. */return {code,hash};
+  assert.ok(code,'Source receives a human-readable code');return {code,hash:await pairingHash(code)};
 }
 async function claim(pair) {
-  const response=await browserPairing(request('/pair',{code:pair.code}),env,null);assert.equal(response.status,303);return cookies(response);
+  const response=await browserPairing(request('/pair',{code:pair.code,...allowed}),env,null);assert.equal(response.status,303);return cookies(response);
 }
+/** The last step on the new browser, as its button sends it. */
+const finish=(jar,...access)=>browserPairing(new Request(origin+'/sync',{method:'POST',headers:{Cookie:jar,Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({action:'complete'})}),env,null,...access);
 assert.equal((await source('/devices',undefined,null)).status,403,'Unauthenticated source denied');
 assert.equal((await browserPairing(request('/pair',{code:'BAD'},'',{Origin:'https://attacker.test'}),env,null)).status,403,'CSRF denied');
 assert.equal((await source('/devices/create',{})).status,200);
-let pair=await create(), jar=await claim(pair);
-assert.equal((await browserPairing(request('/pair',{code:pair.code}),env,null)).status,409,'Code cannot be claimed twice');
+{
+  // The page keeps its own copy of the colors: Mono has two, a black and a white ground, and no filter over the page.
+  const html=await (await source('/devices/create',{})).text(), script=html.match(/<script nonce="[^"]+">(let t;.*?)<\/script>/)[1];
+  assert.ok(!/filter:grayscale/.test(html));
+  const names=block=>[...block.matchAll(/--([a-z-]+):/g)].map(match=>match[1]);
+  const block=selector=>html.split(selector+'{')[1].split('}')[0];
+  const black=names(block('html[data-site-theme=mono]')), white=names(block('html[data-site-theme=mono][data-mono-ground=white]'));
+  assert.deepEqual(black,white,'Both Mono grounds set the same colors');
+  for(const name of names(block(':root')))assert.ok(black.includes(name),'Mono sets --'+name);
+  assert.ok(html.includes('fill="#fff"/><path')&&html.includes('fill="#000"/></svg>'),'The QR code stays black on white');
+  for(const [saved,theme,ground] of [[{siteTheme:'mono'},'mono'],[{siteTheme:'mono',monoGround:'black'},'mono'],[{siteTheme:'mono',monoGround:'white'},'mono','white'],[{siteTheme:'mono',monoGround:'red'},'mono'],[{siteTheme:'light',monoGround:'white'},'light'],[{siteTheme:'dark',monoGround:'white'}]]){
+    const document={documentElement:{dataset:{}}};
+    vm.runInNewContext(script,{document,localStorage:{getItem:()=>JSON.stringify(saved)},matchMedia:()=>({matches:false})});
+    assert.deepEqual([document.documentElement.dataset.siteTheme,document.documentElement.dataset.monoGround],[theme,ground]);
+  }
+}
+let pair=await create();
+for(const left of ['replace','syncNoticeVersion'])assert.equal((await browserPairing(request('/pair',{code:pair.code,...allowed,[left]:''}),env,null)).status,403,'A code needs the box that allows the connection');
+const lasts=state(pair.hash).expires_at-now;assert.ok(lasts>=600&&lasts<=605,'A code works for ten minutes');
+sql.prepare('UPDATE browser_pairings SET expires_at=? WHERE code_hash=?').run(now-1,pair.hash);
+assert.equal((await browserPairing(request('/pair',{code:pair.code,...allowed}),env,null)).status,409,'An expired code');
+sql.exec('DELETE FROM public_write_limits');
+pair=await create();let jar=await claim(pair);
+{
+  const policy=(await browserPairing(request('/pair'),env,null)).headers.get('Content-Security-Policy');
+  assert.match(policy,/script-src 'nonce-[^' ]+'(;|$)/,'Only the scripts of the page itself run');
+}
+assert.equal((await browserPairing(request('/pair',{code:pair.code,...allowed}),env,null)).status,409,'Code cannot be claimed twice');
 assert.equal(await linkedTester(request('/shootout',undefined,jar),DB),null,'Claim cookie alone grants no access');
 let pending=await browserPairing(request('/pair',undefined,jar),env,null);
 assert.equal(pending.status,200);assert.ok((await pending.text()).includes(state(pair.hash).confirmation));
 assert.equal((await source('/devices/approve',{pairing:pair.hash,confirmation:'wrong'})).status,409);
 assert.equal((await browserPairing(request('/devices/approve',{pairing:pair.hash,confirmation:state(pair.hash).confirmation},'__Host-yinyangeq_tester='+ 'B'.repeat(43)),env,tester)).status,409,'Another source browser cannot approve');
 assert.equal((await source('/devices/approve',{pairing:pair.hash,confirmation:state(pair.hash).confirmation})).status,303);
-const complete=await browserPairing(request('/pair',undefined,jar),env,null);assert.equal(complete.status,303);
+const complete=await finish(jar);assert.equal(complete.status,200);
+assert.equal(complete.headers.getSetCookie().length>=2,true);
+for(const cookie of complete.headers.getSetCookie())for(const flag of ['Secure','HttpOnly','SameSite=Strict'])assert.ok(cookie.includes('; '+flag),flag);
 const linkedJar=cookies(complete), identity=await linkedTester(request('/shootout',undefined,linkedJar),DB);
 assert.equal(identity.id,tester.id,'Linked browser retains the exact original account identity');
 assert.equal(state(pair.hash).state,'consumed');
@@ -108,32 +145,33 @@ const replacementSession=(await replaced.json()).session;
 assert.notEqual(replacementSession,device.data_token_hash);
 assert.equal(sql.prepare('SELECT 1 FROM privacy_sessions WHERE token_hash=?').get(device.data_token_hash),undefined,'Replacing cookie removes its old management credential');
 assert.equal(sql.prepare('SELECT data_token_hash FROM private_tester_devices WHERE session_hash=?').get(device.session_hash).data_token_hash,replacementSession);
-const retry=await browserPairing(request('/pair',undefined,jar),env,null);assert.equal(retry.status,303,'Lost response can be retried');
+const retry=await finish(jar);assert.equal(retry.status,200,'Lost response can be retried');
 assert.equal(sql.prepare('SELECT count(*) n FROM private_tester_devices').get().n,1,'Retry creates no additional device');
 assert.equal((await source('/devices/approve',{pairing:pair.hash,confirmation:state(pair.hash).confirmation})).status,409,'Approval is single-use');
-assert.equal((await source('/devices/revoke',{device:device.session_hash})).status,303);
+disconnect(device.session_hash);
 assert.equal(await linkedTester(request('/shootout',undefined,linkedJar),DB),null,'Disconnect closes access');
 assert.equal(sql.prepare('SELECT count(*) n FROM privacy_sessions').get().n,0,'Disconnect closes data-management access');
 assert.equal((await gated('/api/trials',linkedJar)).status,401,'Real private gate denies the disconnected browser');
-assert.equal((await browserPairing(request('/pair',undefined,jar),env,null)).status,410,'Old claim cannot resurrect a disconnected browser');
+assert.equal((await finish(jar)).status,410,'Old claim cannot resurrect a disconnected browser');
 
 pair=await create();sql.prepare('UPDATE browser_pairings SET expires_at=? WHERE code_hash=?').run(now-1,pair.hash);
-assert.equal((await browserPairing(request('/pair',{code:pair.code}),env,null)).status,409,'Expired codes denied');
+assert.equal((await browserPairing(request('/pair',{code:pair.code,...allowed}),env,null)).status,409,'Expired codes denied');
 pair=await create();jar=await claim(pair);
 await source('/devices/approve',{pairing:pair.hash,confirmation:state(pair.hash).confirmation});
 await source('/devices/cancel',{pairing:pair.hash});
-assert.equal((await browserPairing(request('/pair',undefined,jar),env,null)).status,410,'Source may cancel before completion');
+assert.equal((await finish(jar)).status,410,'Source may cancel before completion');
 // Reset synthetic throttles to independently cover the device cap and invitation revocation.
 sql.exec('DELETE FROM public_write_limits');
 pair=await create();jar=await claim(pair);
 await source('/devices/approve',{pairing:pair.hash,confirmation:state(pair.hash).confirmation});
 for(let i=0;i<4;i++)sql.prepare('INSERT INTO private_tester_devices VALUES(?,?,?,?,?)').run('occupied-'+i,tester.id,'data-'+i,now,now+3600);
-assert.equal((await browserPairing(request('/pair',undefined,jar),env,null)).status,409,'Atomic write enforces maximum devices');
+const full=await finish(jar);assert.equal(full.status,409,'Atomic write enforces maximum devices');assert.match((await full.json()).error,/already has four browsers/);
+assert.equal((await source('/devices/create',{})).status,409,'No code is offered while four browsers are linked');assert.equal(state(pair.hash).state,'approved','The refused code leaves the open request alone');
 sql.prepare("DELETE FROM private_tester_devices WHERE session_hash='occupied-0'").run();
-const capComplete=await browserPairing(request('/pair',undefined,jar),env,null);
-assert.equal(capComplete.status,303,'Retry can finish after a slot is freed');
+const capComplete=await finish(jar);
+assert.equal(capComplete.status,200,'Retry can finish after a slot is freed');
 sql.prepare('UPDATE private_tester_invites SET revoked_at=? WHERE id=?').run(now,tester.id);
-assert.equal((await browserPairing(request('/pair',undefined,jar),env,null)).status,410,'Revoked invitations cannot finish pairing');
+assert.equal((await finish(jar)).status,410,'Revoked invitations cannot finish pairing');
 sql.prepare('UPDATE private_tester_invites SET revoked_at=NULL WHERE id=?').run(tester.id);
 // Simulate Disconnect landing after authentication but before cookie renewal.
 const raceJar=cookies(capComplete).split('; ')[0], raceHash=await pairingHash(raceJar.split('=')[1]);
@@ -200,12 +238,11 @@ const openTester={id:openId,label:'Listener'};
 sql.prepare("INSERT INTO account_sync_permissions(subject_id,enabled,notice_version,consent_source,updated_at) VALUES(?,1,?,'synthetic',0)").run(openIdentity.subject,ACCOUNT_SYNC_NOTICE_VERSION);
 const openPairing=await browserPairing(request('/devices/create',{},openJar),env,openTester,false,false);
 const openCode=(await openPairing.text()).match(/<code>([A-Z2-9]{5})-([A-Z2-9]{5})<\/code>/).slice(1).join('');
-sql.prepare("UPDATE browser_pairings SET sync_mode='legacy' WHERE code_hash=?").run(await pairingHash(openCode));
-const openClaim=await browserPairing(request('/pair',{code:openCode}),env,null,false,false);
+const openClaim=await browserPairing(request('/pair',{code:openCode,...allowed}),env,null,false,false);
 const openClaimJar=cookies(openClaim),openPair=state(await pairingHash(openCode));
 assert.equal((await browserPairing(request('/devices/approve',{pairing:openPair.code_hash,confirmation:openPair.confirmation},openJar),env,openTester,false,false)).status,303);
-const openLinked=await browserPairing(request('/pair',undefined,openClaimJar),env,null,false,false);
-assert.equal(openLinked.status,303);
+const openLinked=await finish(openClaimJar,false,false);
+assert.equal(openLinked.status,200);
 const openLinkedJar=cookies(openLinked);
 assert.equal((await (await gated('/my-data',openLinkedJar)).json()).subject,openIdentity.subject,'Open sync retains original browser ownership');
 assert.equal((await mode(true)).status,200);

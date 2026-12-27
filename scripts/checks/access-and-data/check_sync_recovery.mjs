@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { isoCBOR } from '@simplewebauthn/server/helpers';
 import { build } from 'esbuild';
+import { digest } from '../../../site/lib/device-sync.mjs';
 
 const sql = new DatabaseSync(':memory:');
 sql.exec('PRAGMA foreign_keys=ON');
@@ -54,7 +55,9 @@ const result = await build({
       export * as grants from './app/api/companion/grants/route';
       export * as library from './app/api/companion/library/route';
       export {phoneEqText} from './lib/phone-eq-text';
-      export {companionAccess} from './lib/companion-access';`,
+      export {companionAccess} from './lib/companion-access';
+      export {companionPersonalRankings} from './lib/companion-personal-ranks';
+      export {createPersonalRun} from './lib/personal-shootout';`,
     resolveDir: resolve('site'),
   },
   bundle: true, platform: 'node', packages: 'external', format: 'cjs', write: false,
@@ -73,7 +76,7 @@ const compiled = { exports: {} };
 new Function('module', 'exports', 'require', 'fixtureDb', 'fixtureIdentity', result.outputFiles[0].text)(
   compiled, compiled.exports, createRequire(import.meta.url), d1, identity,
 );
-const { setup, recover, grants, library, phoneEqText, companionAccess } = compiled.exports;
+const { setup, recover, grants, library, phoneEqText, companionAccess, companionPersonalRankings, createPersonalRun } = compiled.exports;
 
 const cookies = (access, data) => `__Host-yinyangeq_tester=${access}; __Host-yinyangeq_data=${data}`;
 const issuedCookies = response => response.headers.getSetCookie().slice(0, 2).map(value => value.split(';')[0]).join('; ');
@@ -149,6 +152,23 @@ assert.equal(sql.prepare('SELECT session_hash FROM private_tester_invites WHERE 
 const newBrowser = issuedCookies(replacementBrowser);
 const codeAfterReplacement = (await replacementBrowser.json()).replacementCode;
 
+// When the answer is lost, the same form asks again and gets the same browser and the same new code.
+const lostRequest = randomBytes(32).toString('hex');
+const devicesOf = () => sql.prepare('SELECT count(*) AS total FROM private_tester_devices WHERE invite_id=?').get('open-fixture').total;
+const beforeLost = devicesOf(), lost = await recoverWithCode(codeAfterReplacement, { request: lostRequest });
+const again = await recoverWithCode(codeAfterReplacement, { request: lostRequest });
+assert.deepEqual([lost.status, again.status], [200, 200]);
+const codeAfterLost = (await lost.json()).replacementCode;
+assert.equal((await again.json()).replacementCode, codeAfterLost);
+assert.equal(issuedCookies(again), issuedCookies(lost));
+assert.equal(devicesOf(), beforeLost + 1, 'asking again adds no second browser');
+assert.equal((await recoverWithCode(codeAfterReplacement, { request: randomBytes(32).toString('hex') })).status, 403, 'another request cannot use the old code');
+assert.equal((await recoverWithCode(codeAfterReplacement)).status, 403);
+assert.equal((await recoverWithCode(codeAfterReplacement, { request: 'short' })).status, 400);
+sql.prepare('UPDATE private_tester_devices SET created_at=created_at-601 WHERE session_hash=?').run(hash(issuedCookies(lost).match(/__Host-yinyangeq_tester=([^;]+)/)[1]));
+assert.equal((await recoverWithCode(codeAfterReplacement, { request: lostRequest })).status, 403, 'only for ten minutes');
+sql.prepare('DELETE FROM private_tester_devices WHERE session_hash=?').run(hash(issuedCookies(lost).match(/__Host-yinyangeq_tester=([^;]+)/)[1]));
+
 // A PhoneEQ link lasts, and reads saved EQs only.
 const phoneSecret = hash('fixture-phone-eq'), editorSecret = hash('fixture-editor');
 const readLibrary = (secret, query = '', init = {}) => library[init.method ?? 'GET'](new Request(base + '/api/companion/library' + query, { ...init, headers: { Authorization: 'Bearer ' + secret } }));
@@ -185,6 +205,29 @@ storeEqs(savedEqs.slice(0, 1), 8);
 assert.equal((await (await readLibrary(phoneSecret, known)).json()).eqs.length, 1, 'a changed library is sent again');
 assert.equal((await readLibrary(phoneSecret, pageTwo)).status, 409, 'a page from an older revision is refused');
 for (const query of ['?view=personal-ranks', '?history=0']) assert.equal((await readLibrary(phoneSecret, query)).status, 403);
+// Personal rankings show the tournaments that were played last, in both formats of the account copy.
+{
+  const played = Array.from({ length: 10 }, (_, i) => {
+    const run = createPersonalRun('context-' + i, 'Run ' + (i + 1), [{ id: 'a', name: 'A', family: 'one' }, { id: 'b', name: 'B', family: 'two' }]);
+    return { ...run, choices: [{ pair: ['a', 'b'], result: 'a', recording: 'song', start: 0, end: 5, at: i, phase: 'explore', heardSeconds: [5, 5] }], updatedAt: 1000 + i };
+  });
+  const newest = ['Run 10', 'Run 9', 'Run 8', 'Run 7', 'Run 6', 'Run 5', 'Run 4', 'Run 3'];
+  assert.deepEqual(companionPersonalRankings(played).map(run => run.label), newest);
+  assert.deepEqual(companionPersonalRankings([...played.slice(0, 2), ...played.slice(2).map(run => ({ ...run, choices: [] }))]).map(run => run.label), ['Run 2', 'Run 1'], 'runs without a result take no place');
+  const stored = sql.prepare("SELECT payload,revision FROM account_browser_sync WHERE subject_id='browser:fixture'").get();
+  const key = 'target-lab-personal-shootouts-v1', put = (payload, revision) => sql.prepare("UPDATE account_browser_sync SET payload=?,revision=? WHERE subject_id='browser:fixture'").run(payload, revision);
+  const ranks = async () => (await (await readLibrary(editorSecret, '?view=personal-ranks')).json()).personalRankings.map(run => run.label);
+  put(JSON.stringify({ [key]: JSON.stringify(played) }), stored.revision);
+  assert.deepEqual(await ranks(), newest);
+  sql.prepare('INSERT INTO account_sync_versions VALUES(?,?,?,?,?,?,?,?)').run('ranks', 'browser:fixture', 'device', 'preserved-epoch', 0, JSON.stringify({ [key]: { version: 'ranks' } }), 1, 1);
+  for (const [i, run] of played.entries()) {
+    sql.prepare('INSERT INTO account_sync_entries(version_id,storage_key,entry_index,part_count,content_hash) VALUES(?,?,?,1,?)').run('ranks', key, i, await digest(run));
+    sql.prepare('INSERT INTO account_sync_parts VALUES(?,?,?,0,?)').run('ranks', key, i, JSON.stringify(run));
+  }
+  put(JSON.stringify({ format: 3, version: 'ranks', digest: null }), stored.revision);
+  assert.deepEqual(await ranks(), newest);
+  put(stored.payload, stored.revision);
+}
 for (const action of ['eq', 'measurement', 'backup'])
   assert.equal((await readLibrary(phoneSecret, '', { method: 'POST', body: JSON.stringify({ action, name: 'x', epoch: 'preserved-epoch', revision: 8, filters: [], preamp: 0 }) })).status, 403, 'a PhoneEQ link cannot write');
 assert.equal(sql.prepare("SELECT revision FROM account_browser_sync WHERE subject_id='browser:fixture'").get().revision, 8);
@@ -375,16 +418,16 @@ assert.equal(recoveredWithoutId.status, 200);
 assert.equal((await recoveredWithoutId.json()).syncId, syncId, 'the registered credential resolves the account');
 assert.equal(identity(new Request(base, { headers: { Cookie: issuedCookies(recoveredWithoutId) } })).subject_id, 'browser:fixture');
 assert.equal((await discoverable({ ...finishWithoutId, credential: discoverableAssertion })).status, 403, 'successful challenges are used once');
-assert.equal((await discoverable({ action: 'use-code', code: codeAfterReplacement })).status, 400, 'saved codes still require a Sync ID');
+assert.equal((await discoverable({ action: 'use-code', code: codeAfterLost })).status, 400, 'saved codes still require a Sync ID');
 
 sql.exec("UPDATE account_sync_permissions SET enabled=0 WHERE subject_id='browser:fixture'");
-assert.equal((await recoverWithCode(codeAfterReplacement)).status, 403);
+assert.equal((await recoverWithCode(codeAfterLost)).status, 403);
 sql.exec("UPDATE account_sync_permissions SET enabled=1 WHERE subject_id='browser:fixture'");
 sql.exec("UPDATE private_tester_invites SET session_expires_at=unixepoch()-1 WHERE id='open-fixture'");
 sql.exec("INSERT INTO site_access_settings(id,invites_enabled) VALUES(1,1) ON CONFLICT(id) DO UPDATE SET invites_enabled=1");
-assert.equal((await recoverWithCode(codeAfterReplacement)).status,403,'Recovery does not bypass invitation-only mode');
+assert.equal((await recoverWithCode(codeAfterLost)).status,403,'Recovery does not bypass invitation-only mode');
 sql.exec("UPDATE site_access_settings SET invites_enabled=0 WHERE id=1");
-assert.equal((await recoverWithCode(codeAfterReplacement)).status, 200, 'an eligible open account can recover after all browser credentials expire');
+assert.equal((await recoverWithCode(codeAfterLost)).status, 200, 'an eligible open account can recover after all browser credentials expire');
 assert.throws(()=>identity(new Request(base,{headers:{Cookie:newBrowser}})),/invalid session/);
 
 const { code: invitedCode } = await (await settings('new-code', other)).json();
@@ -393,5 +436,158 @@ assert.equal((await recoverWithCode(invitedCode, { syncId: otherId })).status, 4
 sql.exec("DELETE FROM privacy_accounts WHERE subject_id='browser:fixture'");
 assert.equal(sql.prepare('SELECT 1 FROM sync_recovery_accounts WHERE sync_id=?').get(syncId), undefined);
 assert.equal(sql.prepare('SELECT 1 FROM sync_recovery_passkeys WHERE credential_id=?').get(id), undefined);
+
+sql.exec("UPDATE account_sync_permissions SET enabled=1 WHERE subject_id='browser:fixture'");
+
+// Accounts of their own, each changed in one way before it is recovered or read by a phone.
+const eqKey = 'target-lab-library-eqs-v1';
+let people = 0;
+async function person() {
+  const id = 'open-person-' + ++people, subject = 'browser:person-' + people, jar = seed(id, subject);
+  const [access, data] = ['tester', 'data'].map(name => hash(jar.match(new RegExp(`__Host-yinyangeq_${name}=([^;]+)`))[1]));
+  sql.prepare('INSERT INTO account_browser_sync(subject_id,epoch,initialized,payload,updated_at) VALUES(?,?,1,?,?)').run(subject, 'epoch-' + people, JSON.stringify({ [eqKey]: '[]' }), now);
+  const own = (await (await settings('enable', jar)).json()).syncId;
+  return { id, subject, jar, access, data, syncId: own, code: (await (await settings('new-code', jar)).json()).code };
+}
+const recoverPerson = (who, fields = {}) => recoverWithCode(who.code, { syncId: who.syncId, ...fields });
+const revoke = who => sql.prepare('UPDATE private_tester_invites SET revoked_at=? WHERE id=?').run(now, who.id);
+const syncOff = who => sql.prepare('UPDATE account_sync_permissions SET enabled=0 WHERE subject_id=?').run(who.subject);
+const oldNotice = who => sql.prepare("UPDATE account_sync_permissions SET notice_version='older' WHERE subject_id=?").run(who.subject);
+const makeProfile = who => sql.prepare("INSERT INTO owner_public_profiles(slug,subject_id,invite_id,policy_at,created_at) VALUES('yinyangeq',?,?,1,1)").run(who.subject, who.id);
+{
+  const answer = await recoverPerson(await person());
+  assert.equal(answer.status, 200);
+  for (const cookie of answer.headers.getSetCookie()) assert.match(cookie, /; HttpOnly/, 'scripts cannot read a sign-in cookie');
+}
+for (const [name, change] of Object.entries({ 'a revoked account': revoke, 'an account with Sync off': syncOff, 'an account with an older Sync notice': oldNotice, 'the YinYangEQ profile': makeProfile })) {
+  const who = await person();
+  change(who);
+  assert.equal((await recoverPerson(who)).status, 403, name);
+  if (change === makeProfile) assert.equal((await (await settings('enable', who.jar)).json()).available, false, name);
+}
+{
+  const jar = seed('layout-test-only', 'browser:layout'), syncId = 'a'.repeat(20), code = 'b'.repeat(32);
+  assert.equal((await (await settings('enable', jar)).json()).available, false, 'the test account cannot set up recovery');
+  sql.prepare("INSERT INTO sync_recovery_accounts(sync_id,subject_id,invite_id) VALUES(?,'browser:layout','layout-test-only')").run(syncId);
+  sql.prepare('INSERT INTO sync_recovery_codes(sync_id,code_hash) VALUES(?,?)').run(syncId, hash('sync-recovery:' + code));
+  assert.equal((await recoverWithCode(code, { syncId })).status, 403, 'nor be recovered');
+}
+
+// Disconnecting the other browsers takes away their data sessions and open linking codes.
+{
+  const who = await person(), left = (table, column, value) => sql.prepare(`SELECT count(*) AS total FROM ${table} WHERE ${column}=?`).get(value).total;
+  sql.prepare("INSERT INTO browser_pairings(code_hash,invite_id,source_hash,created_at,expires_at,state) VALUES('open-code',?,?,?,?,'waiting')").run(who.id, who.access, now, now + 600);
+  assert.equal((await recoverPerson(who, { disconnectOthers: true })).status, 200);
+  assert.deepEqual([left('privacy_sessions', 'token_hash', who.data), left('browser_pairings', 'invite_id', who.id), left('private_tester_devices', 'session_hash', who.access)], [0, 0, 0]);
+}
+
+// A browser that lost its access, or another website, cannot manage recovery.
+for (const [name, change] of Object.entries({ 'a paused browser': who => sql.prepare('UPDATE account_device_status SET sync_enabled=0 WHERE session_hash=?').run(who.access), 'a revoked account': revoke })) {
+  const who = await person();
+  change(who);
+  assert.notEqual((await settings('new-code', who.jar)).status, 200, name);
+}
+assert.equal((await post(setup.POST, '/api/my-profile/sync-recovery', { action: 'new-code' }, (await person()).jar, 'https://different.test')).status, 403);
+
+// Passkeys are removed only from the own account, need a fingerprint or PIN, and their requests end after five minutes.
+{
+  const [mine, theirs] = [await person(), await person()];
+  for (const who of [mine, theirs]) sql.prepare('INSERT INTO sync_recovery_passkeys(credential_id,sync_id,public_key,counter,label,created_at) VALUES(?,?,?,0,?,?)').run('key-' + who.id, who.syncId, Buffer.from('k'), 'Key', now);
+  const count = who => sql.prepare('SELECT count(*) AS total FROM sync_recovery_passkeys WHERE sync_id=?').get(who.syncId).total;
+  const remove = who => settings('remove-passkey', mine.jar, { id: 'key-' + who.id });
+  await remove(theirs); assert.deepEqual([count(mine), count(theirs)], [1, 1]);
+  await remove(mine); assert.deepEqual([count(mine), count(theirs)], [0, 1]);
+}
+const lateChallenge = challenge => {
+  const { expires_at } = sql.prepare('SELECT expires_at FROM sync_recovery_challenges WHERE challenge=?').get(challenge);
+  assert.ok(expires_at - now <= 330, 'a passkey request lasts five minutes');
+  sql.prepare('UPDATE sync_recovery_challenges SET expires_at=unixepoch()-1 WHERE challenge=?').run(challenge);
+};
+const keeper = await person();
+async function register(flags, late = false) {
+  const { options } = await (await settings('start-passkey', keeper.jar)).json(), raw = randomBytes(32), id = raw.toString('base64url');
+  const authData = new Uint8Array(Buffer.concat([authenticator(flags, 0), Buffer.alloc(16), Buffer.from([0, raw.length]), raw, cose]));
+  if (late) lateChallenge(options.challenge);
+  return settings('finish-passkey', keeper.jar, { challenge: options.challenge, label: 'Second key', credential: { id, rawId: id, type: 'public-key', clientExtensionResults: {}, response: {
+    attestationObject: Buffer.from(isoCBOR.encode(new Map([['fmt', 'none'], ['attStmt', new Map()], ['authData', authData]]))).toString('base64url'),
+    clientDataJSON: clientData('webauthn.create', options.challenge).toString('base64url'),
+  } } });
+}
+assert.equal((await register(0x41)).status, 400, 'a new passkey without fingerprint or PIN');
+assert.equal((await register(0x45, true)).status, 409, 'a new passkey after five minutes');
+const added = await register(0x45);
+assert.equal(added.status, 200);
+const keeperKey = (await added.json()).passkeys[0].id;
+for (const late of [true, false]) {
+  const { options } = await (await proof({ action: 'start-passkey', syncId: keeper.syncId })).json();
+  if (late) lateChallenge(options.challenge);
+  const signed = { ...assertion(0x05, base, Buffer.from(keeper.syncId).toString('base64url'), options, 50), id: keeperKey, rawId: keeperKey };
+  const answer = await proof({ action: 'finish-passkey', syncId: keeper.syncId, challenge: options.challenge, credential: signed });
+  assert.equal(answer.status, late ? 403 : 200, 'recovery with a passkey works for five minutes');
+}
+
+{
+  const { options } = await (await settings('start-passkey', keeper.jar)).json();
+  assert.deepEqual(options.excludeCredentials.map(key => key.id), [keeperKey], 'the same passkey is not added twice');
+  for (let i = 1; i < 10; i++) sql.prepare('INSERT INTO sync_recovery_passkeys(credential_id,sync_id,public_key,counter,label,created_at) VALUES(?,?,?,0,?,?)').run('extra-' + i, keeper.syncId, Buffer.from('k'), 'Key', now);
+  assert.notEqual((await register(0x45)).status, 200, 'an eleventh passkey');
+}
+
+// A linked phone reads the library only while the account, its Sync and its browser allow it.
+const grant = (secret, who, access) => post(grants.POST, '/api/companion/grants', { action: 'approve', challenge: hash(secret), issued: Date.now(), access }, who.jar);
+const profileDevice = (who, revoked) => sql.prepare("INSERT OR REPLACE INTO owner_profile_devices(id,profile_slug,session_hash,label,created_at,revoked_at) VALUES(?,'yinyangeq',?,'Fixture',1,?)").run(who.id, who.access, revoked);
+const datedFor = time => who => sql.prepare('UPDATE companion_library_grants SET expires_at=? WHERE subject_id=?').run(Date.now() + time, who.subject);
+for (const [name, change, status, query = ''] of [
+  ['an ordinary link', () => {}, 200], ['a dated link', datedFor(60000), 200], ['a dated link after its end', datedFor(-1), 403], ['a dated link asking for backups', datedFor(60000), 403, '?history=0'],
+  ['a paused browser', who => sql.prepare('UPDATE account_device_status SET sync_enabled=0 WHERE session_hash=?').run(who.access), 403],
+  ['a revoked account', revoke, 403], ['an account with Sync off', syncOff, 403], ['an account with an older Sync notice', oldNotice, 403],
+  ['a removed device of the YinYangEQ profile', who => { sql.exec('DELETE FROM owner_public_profiles'); makeProfile(who); }, 403],
+  ['a current device of the YinYangEQ profile', who => { sql.exec('DELETE FROM owner_public_profiles'); makeProfile(who); profileDevice(who, null); }, 200],
+  ['a revoked device of the YinYangEQ profile', who => { sql.exec('DELETE FROM owner_public_profiles'); makeProfile(who); profileDevice(who, now); }, 403],
+]) {
+  const who = await person(), secret = hash('phone of ' + who.id);
+  assert.equal((await grant(secret, who, 'edit-library-v1')).status, 200);
+  change(who);
+  assert.equal((await readLibrary(secret, query)).status, status, name);
+}
+{
+  const who = await person();
+  syncOff(who);
+  assert.equal((await post(grants.POST, '/api/companion/grants', { action: 'approve', challenge: hash('future'), issued: Date.now() + 120000, access: 'edit-library-v1' }, (await person()).jar)).status, 400, 'a link dated in the future');
+  assert.equal((await grant(hash('refused'), who, 'edit-library-v1')).status, 403, 'no link while Sync is off');
+}
+
+// The phone gets the listed fields of an EQ, no private notes, and no rankings that were not approved.
+{
+  const who = await person(), secret = hash('fields'), noted = { ...savedEqs[0], notes: 'private note', researchId: 'private', songTitle: 'private' };
+  const run = { ...createPersonalRun('context', 'Private run', [{ id: 'a', name: 'A', family: 'one' }, { id: 'b', name: 'B', family: 'two' }]), updatedAt: 5,
+    choices: [{ pair: ['a', 'b'], result: 'a', recording: 'song', start: 0, end: 5, at: 1, phase: 'explore', heardSeconds: [5, 5] }] };
+  let revision = 10;
+  const store = payload => sql.prepare('UPDATE account_browser_sync SET payload=?,revision=? WHERE subject_id=?').run(JSON.stringify(payload), ++revision, who.subject);
+  assert.equal((await grant(secret, who, 'edit-library-v1')).status, 200);
+  store({ [eqKey]: JSON.stringify([noted]), 'target-lab-measurements': '[]', 'target-lab-personal-shootouts-v1': JSON.stringify([run]) });
+  const { eqs } = await (await readLibrary(secret)).json();
+  assert.deepEqual(Object.keys(eqs[0]).sort(), ['filters', 'id', 'name', 'preamp']);
+  assert.deepEqual(await (await readLibrary(secret, '?view=personal-ranks')).json(), { personalRankings: [], requiresApproval: true });
+
+  // A damaged or incomplete entry is refused, and so is a copy that changes during the download.
+  sql.prepare('INSERT INTO account_sync_versions VALUES(?,?,?,?,?,?,?,?)').run('v', who.subject, 'device', 'epoch', 0, JSON.stringify({ [eqKey]: { version: 'v' } }), 1, 1);
+  sql.prepare('INSERT INTO account_sync_entries(version_id,storage_key,entry_index,part_count,content_hash) VALUES(?,?,0,1,?)').run('v', eqKey, await digest(noted));
+  sql.prepare('INSERT INTO account_sync_parts VALUES(?,?,0,0,?)').run('v', eqKey, JSON.stringify(noted));
+  store({ format: 3, version: 'v', digest: null });
+  const status = async () => (await readLibrary(secret)).status, part = value => sql.prepare("UPDATE account_sync_parts SET payload=? WHERE version_id='v'").run(JSON.stringify(value));
+  assert.equal(await status(), 200);
+  part({ ...noted, preamp: 9 }); assert.equal(await status(), 503, 'a damaged entry');
+  part(noted); sql.exec("UPDATE account_sync_entries SET part_count=2 WHERE version_id='v'"); assert.equal(await status(), 503, 'an incomplete entry');
+  sql.exec("UPDATE account_sync_entries SET part_count=1 WHERE version_id='v'");
+  const { prepare } = d1;
+  let changed = false;
+  d1.prepare = query => {
+    if (!changed && query.includes('FROM account_sync_parts')) { changed = true; sql.prepare('UPDATE account_browser_sync SET revision=revision+1 WHERE subject_id=?').run(who.subject); }
+    return prepare(query);
+  };
+  assert.equal(await status(), 409, 'a copy that changes during the download');
+  d1.prepare = prepare;
+}
 
 console.log('PASS migrated Sync ID, atomic one-use recovery and credentials, signed WebAuthn, loader isolation, account-bound companion approval, read-only PhoneEQ links, per-phone disconnect, revocation, expiry, consent, and erasure.');

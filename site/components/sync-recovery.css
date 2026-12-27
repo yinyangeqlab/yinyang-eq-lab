@@ -5,6 +5,7 @@
 }
 
 .sync-recovery-panel :where(h2, h3, p, ul) { margin-block: 0; }
+.sync-recovery-panel :where(h2) { color: var(--yy-text); font: 600 var(--yy-text-lg) / 1.25 var(--yy-font); }
 .sync-recovery-panel :where(h3) { margin-block-start: 0.65rem; }
 .sync-recovery-panel :where(input:not([type="checkbox"], [type="radio"])) {
   inline-size: min(100%, 28rem);
@@ -50,7 +51,6 @@
   margin-block-start: .5rem;
   padding-block-start: .75rem;
 }
-.sync-recovery-disconnect h3 { margin-block-start: 0; }
 .sync-recovery-disconnect :where(p, #sync-recovery-disconnect-options) { margin-block: .5rem; }
 #sync-recovery-disconnect-options {
   border: 1px solid var(--yy-line-strong);
@@ -65,3 +65,5 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+/* The instructions are for the form, which is gone once the account is back. */
+main:has(.sync-recovery-done) .sync-recovery-intro { display: none; }

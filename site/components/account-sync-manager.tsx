@@ -4,8 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import AccountDeviceStatus from '@/components/account-device-status';
 import { setAccountSyncActivity } from '@/lib/account-sync-activity';
 import { readSyncBase, writeSyncBase } from '@/lib/account-sync-cache.mjs';
-import { readAccountState, writeAccountState } from '@/lib/account-sync-transfer.mjs';
-import { applyAccountValues, captureAccountValues } from '@/lib/account-sync.mjs';
+import { readAccountState, withoutErasedRows, writeAccountState } from '@/lib/account-sync-transfer.mjs';
+import { ACCOUNT_ARRAY_KEYS, applyAccountValues, captureAccountValues, markMissingRows, markOtherAccountRows, removedEntries, sectionChoices, syncBaseline } from '@/lib/account-sync.mjs';
+import { loadError, saveError } from '@/lib/request-error';
 import { savedSectionName, savedSectionSummary } from '@/lib/saved-section-summary';
 
 type Cursor = { before: number; beforeId: string };
@@ -15,9 +16,59 @@ type State = {
   epoch: string; revision: number; initialized: boolean; values: Record<string, string>;
   activity?: Activity[]; next?: Cursor | null;
 };
+type Values = Record<string, string>;
+type Copies = { base: Values; local: Values; remote: Values };
+type Choice = 'account' | 'browser' | 'merged';
+type Entry = Record<string, unknown>;
 
-function SavedCopy({ value }: { value?: string }) {
-  const summary = savedSectionSummary(value);
+/** The last synced copy, this browser's copy and the account copy, without submissions that were deleted since. */
+async function currentCopies(data: State, local: Values, prior: State | null, fetcher: typeof fetch) {
+  const { base, reset, deletion } = syncBaseline(prior, data);
+  return { ...await withoutErasedRows({ base: base?.values ?? {}, local, remote: data.values, reset, deletion, everything: true }, fetcher), reset };
+}
+
+const time = (value: unknown) => typeof value === 'number' && value > 0 ? new Date(value).toLocaleString() : '';
+function entryName(entry: unknown): string {
+  if (!entry || typeof entry !== 'object') return String(entry).slice(0, 160);
+  const row = entry as Entry;
+  if (typeof row.entry === 'string') return row.entry || String(row.value);
+  const pair = Array.isArray(row.pairNames) ? row.pairNames.join(' or ') : '';
+  const words = [pair, row.name, row.title, row.label, row.targetName, row.device, row.reason].filter((word): word is string => typeof word === 'string' && !!word.trim());
+  const id = row.id ?? row.context ?? row.recordId ?? row.sequence;
+  return [...new Set([words.join(', ').slice(0, 160) || `Saved entry${id === undefined ? '' : ' ' + String(id).slice(0, 80)}`, time(row.createdAt)])].filter(Boolean).join(', ');
+}
+/** One version of an entry that was changed on both sides: only what the other version says differently. */
+function versionText(version: unknown, other: unknown): string {
+  if (version === undefined) return 'Removed.';
+  if (other === undefined) return 'Still saved, and changed since the last sync.';
+  if (!version || !other || typeof version !== 'object' || typeof other !== 'object') return JSON.stringify(version);
+  const mine = version as Entry, theirs = other as Entry;
+  return [...new Set([...Object.keys(mine), ...Object.keys(theirs)])].filter(key => JSON.stringify(mine[key]) !== JSON.stringify(theirs[key])).map(key => {
+    const value = mine[key], label = key.replace(/([A-Z])/g, ' $1').toLowerCase();
+    if (value === undefined || value === null || value === '') return `${label}: none`;
+    if (/At$/.test(key) && time(value)) return `${label}: ${time(value)}`;
+    if (Array.isArray(value)) return `${label}: ${value.length} ${value.length === 1 ? 'entry' : 'entries'}`;
+    return typeof value === 'object' ? `${label}: different` : `${label}: ${String(value).slice(0, 160)}`;
+  }).join('; ') + '.';
+}
+const losses = (copies: Copies, key: string, next: string | undefined) => ({
+  browser: removedEntries(copies.local[key], next).map(entryName),
+  account: removedEntries(copies.remote[key], next).map(entryName),
+});
+const BROWSER_LOSES = 'This browser loses:', ACCOUNT_LOSES = 'The account and its synced browsers lose:';
+
+/** Everything that a button removes, in full, so that it can be read before the button is pressed. */
+function ChoiceLosses({ copies, section, next }: { copies: Copies; section: string; next?: string }) {
+  const lost = losses(copies, section, next);
+  if (!lost.browser.length && !lost.account.length) return <p>No entry is removed.</p>;
+  return <>{([[BROWSER_LOSES, lost.browser], [ACCOUNT_LOSES, lost.account]] as const).map(([title, names]) => names.length > 0 && <div key={title}>
+    <p>{title}</p>
+    <ul className="readable-copy-list">{names.map((name, index) => <li key={index}>{name}</li>)}</ul>
+  </div>)}</>;
+}
+
+function SavedCopy({ value, section }: { value?: string; section: string }) {
+  const summary = savedSectionSummary(value, section);
   return <div>
     <p>{summary.description}</p>
     {summary.entries.length > 0 && <ul className="readable-copy-list">
@@ -30,7 +81,8 @@ function SavedCopy({ value }: { value?: string }) {
 export default function AccountSyncManager({ admin = false }: { admin?: boolean }) {
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<State | null>(null);
-  const [local, setLocal] = useState<Record<string, string>>({});
+  const [local, setLocal] = useState<Values>({});
+  const [copies, setCopies] = useState<Copies>({ base: {}, local: {}, remote: {} });
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
   const [loading, setLoading] = useState(false);
@@ -70,12 +122,33 @@ export default function AccountSyncManager({ admin = false }: { admin?: boolean 
           next: result.next,
         }));
       } else {
-        if (!admin) setLocal(captureAccountValues(localStorage));
-        setData({ ...result, values: result.values || {} });
+        const loaded = { ...result, values: result.values || {} };
+        let compared: Copies = { base: {}, local: {}, remote: loaded.values };
+        if (!admin) {
+          let saved: Values = captureAccountValues(localStorage);
+          if (loaded.enabled !== false) {
+            const prior = await readSyncBase(localStorage).catch(() => null) as State | null;
+            let found = await currentCopies(loaded, saved, prior, get);
+            if (controller.signal.aborted) return;
+            // Submissions of an earlier account and results that wait for an answer stay in this browser and are not compared.
+            const other = !!found.elsewhere && !!loaded.accountKey && markOtherAccountRows(localStorage, loaded.accountKey, found.elsewhere, loaded.values);
+            const waiting = !!found.missing && markMissingRows(localStorage, found.missing);
+            if (other || waiting) {
+              saved = captureAccountValues(localStorage);
+              found = await currentCopies(loaded, saved, prior, get);
+              if (controller.signal.aborted) return;
+            }
+            compared = found;
+          }
+          setLocal(saved);
+        }
+        setCopies(compared);
+        setData(loaded);
       }
     } catch (cause) {
       if (!controller.signal.aborted) {
-        const message = (cause as Error).message;
+        setFeedback('');
+        const message = loadError(cause, 'Could not load saved data.');
         setError(message.startsWith('Private test only:') ? 'Sync is unavailable in Private Test Mode. Your data stays in this browser.' : message);
       }
     } finally {
@@ -104,12 +177,13 @@ export default function AccountSyncManager({ admin = false }: { admin?: boolean 
     };
   }, [admin, load, open]);
 
-  async function resolveSection(key: string, useAccount: boolean) {
+  async function resolveSection(key: string, choice: Choice) {
     if (!data || busy || loading) return;
-    if ((useAccount ? data.values[key] : local[key]) === undefined && !window.confirm(useAccount
-      ? 'Remove this section from this browser? There is no saved copy in your account.'
-      : 'Remove this section from the account and its synced browsers? This browser has no saved copy.',
-    )) return;
+    const next = sectionChoices(copies.base[key], copies.local[key], copies.remote[key])[choice];
+    const lost = losses(copies, key, next);
+    const warning = ([[BROWSER_LOSES, lost.browser], [ACCOUNT_LOSES, lost.account]] as const).filter(([, names]) => names.length)
+      .map(([title, names]) => [title, ...names.slice(0, 10).map(name => '- ' + name), ...names.length > 10 ? [`and ${names.length - 10} more, listed on the page`] : []].join('\n'));
+    if ((warning.length || next === undefined) && !window.confirm([next === undefined ? `Remove the section ${savedSectionName(key)}?` : `Continue with ${savedSectionName(key)}?`, ...warning].join('\n\n'))) return;
     setBusy(true);
     setError('');
     setFeedback('');
@@ -120,8 +194,11 @@ export default function AccountSyncManager({ admin = false }: { admin?: boolean 
           throw Error('This browser’s copy changed. Reload the comparison before choosing.');
         }
         const prior = await readSyncBase(localStorage) as State | null;
-        const values = { ...data.values };
-        const chosen = useAccount ? data.values[key] : local[key];
+        // This browser's copy can still hold submissions that were deleted. Choosing it must not bring them back.
+        const now = await currentCopies(data, local, prior, fetch);
+        const values = { ...now.remote };
+        const chosen = sectionChoices(now.base[key], now.local[key], now.remote[key])[choice];
+        if (chosen !== next) throw Error('Saved data changed since these copies were loaded. Reload the comparison before choosing.');
         if (chosen === undefined) delete values[key];
         else values[key] = chosen;
         const saved = await writeAccountState(data, values, fetch, message => {
@@ -131,35 +208,41 @@ export default function AccountSyncManager({ admin = false }: { admin?: boolean 
         if (current[key] !== local[key]) {
           throw Error('The browser copy changed while saving. Your new edits are still on this browser. Reload to review both copies.');
         }
-        if (useAccount) {
+        if (chosen !== local[key]) {
           if (chosen === undefined) delete current[key];
           else current[key] = chosen;
           applyAccountValues(localStorage, current);
         }
         // A decision acknowledges one section only. The other sections still need their original merge base.
-        const base = prior?.epoch === saved.epoch && prior.accountKey === saved.accountKey ? { ...prior.values } : {};
-        if (chosen === undefined) delete base[key];
+        // After "delete all" they also need the identity of the earlier copy: it tells the next check what was erased.
+        const earlier = now.reset ? prior : null;
+        const base = { ...(earlier ? earlier.values : now.base) };
+        // That check drops every section without rows that this base names, so a settled one is not named.
+        if (chosen === undefined || earlier && !ACCOUNT_ARRAY_KEYS.includes(key)) delete base[key];
         else base[key] = chosen;
-        await writeSyncBase(localStorage, { ...saved, revision: -1, values: base });
+        await writeSyncBase(localStorage, { ...(earlier ?? saved), revision: -1, values: base });
       });
       setFeedback(`${savedSectionName(key)} updated.`);
       window.dispatchEvent(new Event('yinyang-data-changed'));
+      // Without this the page asks for the choice again until the next ordinary check.
+      window.dispatchEvent(new Event('yinyang-sync-check-now'));
     } catch (cause) {
-      setError((cause as Error).message);
+      setError(saveError(cause, 'Your choice was not saved.', 'both copies'));
     } finally {
       setAccountSyncActivity('idle', '', 'resolution');
       setBusy(false);
     }
   }
 
-  const sections = data ? [...new Set([...Object.keys(data.values), ...Object.keys(local)])]
-    .sort((first, second) => Number(data.values[second] !== local[second]) - Number(data.values[first] !== local[first])) : [];
+  const { local: mine, remote: account } = copies;
+  const sections = data ? [...new Set([...Object.keys(account), ...Object.keys(mine)])]
+    .sort((first, second) => Number(account[second] !== mine[second]) - Number(account[first] !== mine[first])) : [];
 
   return <details className="profile-sync-manager" onToggle={event => setOpen(event.currentTarget.open)}>
     <summary>{admin ? 'Private synced account data & activity' : 'Saved data and conflicts'}</summary>
     {open && <>
       <p>{admin || data?.protectedAccount ? 'Protected account data is retained until explicitly deleted.' :
-        'Compare this browser’s saved data with the account copy. Each choice applies to one whole section.'}</p>
+        'Compare this browser’s saved data with the account copy. Differences that fit together are combined. You choose when both copies have a different version of the same entry.'}</p>
       {admin && <AccountDeviceStatus admin />}
       <button type="button" disabled={busy || loading} onClick={() => void load()}>{loading ? 'Loading…' : 'Reload saved copies'}</button>
       {error && <p role="alert">{error}</p>}
@@ -169,22 +252,36 @@ export default function AccountSyncManager({ admin = false }: { admin?: boolean 
         {data.initialized && !sections.length && <p>There’s no saved data to compare yet.</p>}
         {sections.map(key => {
           const name = savedSectionName(key);
-          const differs = !admin && local[key] !== data.values[key];
+          const differs = !admin && mine[key] !== account[key];
+          const choices = sectionChoices(copies.base[key], mine[key], account[key]);
           return <details key={key} className="sync-saved-section">
             <summary>{name}{differs && <small className="sync-difference">Copies differ</small>}</summary>
-            {differs ? <div className="sync-copies">
-              <div><h3>Account Copy</h3><SavedCopy value={data.values[key]} />
-                <button disabled={busy || loading} onClick={() => void resolveSection(key, true)}>
-                  {data.values[key] === undefined ? 'Remove this browser-only section' : 'Keep account copy'}
-                </button>
+            {differs ? <>
+              {choices.rows ? <>
+                <p>{choices.rows.length === 1 ? '1 entry is' : `${choices.rows.length} entries are`} different in the two copies. Your choice is only about {choices.rows.length === 1 ? 'this entry' : 'these entries'}, and the other version is not kept. All other changes and removals from both copies are combined.</p>
+                <ul className="readable-copy-list">{choices.rows.map((row, index) => <li key={index}><strong>{entryName(row.account ?? row.browser)}</strong>
+                  <br />Account copy: {versionText(row.account, row.browser)}
+                  <br />Browser copy: {versionText(row.browser, row.account)}</li>)}</ul>
+              </> : <p>{choices.merged !== undefined ? 'These copies fit together, so there is nothing to choose.' :
+                account[key] === undefined || mine[key] === undefined ? 'Only one copy exists. Your choice applies to the whole section.' : 'These copies cannot be combined. Your choice applies to the whole section.'}</p>}
+              <div className="sync-copies">
+                <div><h3>Account Copy</h3><SavedCopy section={key} value={account[key]} />
+                  {choices.merged === undefined && <><ChoiceLosses copies={copies} section={key} next={choices.account} />
+                    <button disabled={busy || loading} onClick={() => void resolveSection(key, 'account')}>
+                      {account[key] === undefined ? 'Remove this browser-only section' : 'Keep account copy'}
+                    </button></>}
+                </div>
+                <div><h3>This Browser’s Copy</h3><SavedCopy section={key} value={mine[key]} />
+                  {choices.merged === undefined && <><ChoiceLosses copies={copies} section={key} next={choices.browser} />
+                    <button disabled={busy || loading} onClick={() => void resolveSection(key, 'browser')}>
+                      {account[key] === undefined ? 'Add this browser’s copy to account' :
+                        mine[key] === undefined ? 'Remove account section' : 'Keep browser copy'}
+                    </button></>}
+                </div>
               </div>
-              <div><h3>This Browser’s Copy</h3><SavedCopy value={local[key]} />
-                <button disabled={busy || loading} onClick={() => void resolveSection(key, false)}>
-                  {data.values[key] === undefined ? 'Add this browser’s copy to account' :
-                    local[key] === undefined ? 'Remove account section' : 'Keep browser copy'}
-                </button>
-              </div>
-            </div> : <SavedCopy value={data.values[key]} />}
+              {choices.merged !== undefined && <><ChoiceLosses copies={copies} section={key} next={choices.merged} />
+                <button disabled={busy || loading} onClick={() => void resolveSection(key, 'merged')}>Combine both copies</button></>}
+            </> : <SavedCopy section={key} value={account[key]} />}
           </details>;
         })}
         <details className="sync-activity-history">

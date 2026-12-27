@@ -1,5 +1,6 @@
 "use client";
 import { useEffect,useState } from "react";
+import { loadError,saveError } from "@/lib/request-error";
 import { isReplaceableSiteKey,replaceSyncStorage,validateSyncPayload } from "@/lib/browser-sync.mjs";
 type Preview={label:string;snapshot:ReturnType<typeof validateSyncPayload>|null;snapshotDigest:string|null;snapshotLabel:string|null};
 const pendingKey="yinyang-profile-signin-pending";
@@ -21,7 +22,7 @@ export default function ProfileDeviceSignIn(){
       await call({action:"claim",code:code.trim()});
       setCode("");
       setPreview(await call());
-    }catch(cause){setError((cause as Error).message);}finally{setBusy(false);}
+    }catch(cause){setError(loadError(cause,"The code could not be checked."));}finally{setBusy(false);}
   }
  async function complete(){if(!preview)return;setBusy(true);setError("");let applied=false;try{
  if(preview.snapshot){
@@ -65,8 +66,8 @@ export default function ProfileDeviceSignIn(){
    }
    setError(
      applied&&!failure.status
-       ?"Sign-in confirmation is pending. Keep this tab open and retry Finish sign-in. "+failure.message
-       :failure.message
+       ?"Sign-in confirmation is pending. Keep this tab open and retry Finish sign-in. "+loadError(cause,"")
+       :saveError(cause,"Sign-in did not finish.","whether this browser is signed in")
    );
  }finally{setBusy(false);}
  }

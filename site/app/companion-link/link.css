@@ -3,7 +3,7 @@
 .companion-approval a {color:var(--yy-accent);text-underline-offset:3px}
 .companion-approval>a:first-child {display:inline-flex;align-items:center;min-height:32px;color:var(--yy-text-dim);font-size:var(--yy-text-sm);text-decoration:none}
 .companion-approval p {margin:.7rem 0}
-.companion-approval .approval-code {font:600 clamp(2rem,9vw,3rem)/1.2 ui-monospace,monospace;letter-spacing:.06em;margin:1.3rem 0 .25rem;white-space:nowrap}
+.companion-approval .approval-code {font:600 min(3rem,11vw)/1.2 ui-monospace,monospace;letter-spacing:.06em;margin:1.3rem 0 .25rem;white-space:nowrap}
 .companion-approval .approval-expiry,.companion-approval small {font-size:.85rem}
 .companion-approval .approval-expiry {opacity:.8}
 .companion-approval .approval-actions {display:flex;gap:.5rem;flex-wrap:wrap;margin:1.4rem 0}
@@ -12,6 +12,7 @@
 .companion-approval .approval-primary {background:var(--yy-main, var(--yy-accent)) border-box;color:var(--yy-main-ink, var(--yy-accent-ink));border-color:transparent}
 .companion-approval button:disabled {opacity:.55}
 .companion-approval :focus-visible {outline:none;box-shadow:var(--yy-focus)}
+.companion-approval h1:focus {outline:none}
 .companion-approval footer,.companion-approval details {border-top:1px solid var(--yy-line);margin-top:1.6rem;padding-top:1rem}
 .companion-approval small {display:block;margin-top:.3rem;color:var(--yy-text-dim)}
 .companion-approval .approval-name {display:block;margin-top:1.4rem;font-weight:600}
@@ -25,3 +26,8 @@
 .companion-approval .linked-phone>div {min-width:0;overflow-wrap:anywhere}
 .companion-approval .linked-phone button {flex:none}
 .companion-approval .linked-phone-confirm .approval-actions {margin:.8rem 0 0}
+.companion-approval footer {display:block;padding:var(--yy-space-4) 0 0;color:var(--yy-text-dim);font-size:var(--yy-text-sm)}
+.companion-approval footer>a,.companion-approval .approval-problem a {display:inline-flex;align-items:center;min-height:var(--yy-control);padding:var(--yy-space-1) var(--yy-space-4);border:1px solid var(--yy-line-strong);border-radius:var(--yy-radius-pill);color:var(--yy-text);font-weight:600;text-decoration:none}
+.companion-approval .approval-problem,.companion-approval .sync-recovery-panel [role=alert] {margin:var(--yy-space-4) 0;padding:var(--yy-space-3) var(--yy-space-4);border:1px solid var(--yy-danger);border-radius:var(--yy-radius-sm);background:color-mix(in srgb,var(--yy-danger) 10%,transparent);scroll-margin-block:calc(var(--site-topbar-height,48px) + 1rem) calc(var(--yy-tabbar,0px) + 1rem)}
+.companion-approval .approval-problem p {margin:0}
+.companion-approval .approval-problem p+a {margin-top:var(--yy-space-3)}

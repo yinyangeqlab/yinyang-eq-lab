@@ -1,3 +1,4 @@
+import { syncBaseline } from '../../../site/lib/account-sync.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -15,8 +16,8 @@ const compiled = ts.transpileModule('const run=' + effect + ';run();', { compile
 const values = new Map([['target-lab-trials', '[]']]);
 let clock = 1_000_000_000_000;
 const TestDate = class extends Date { static now() { return clock; } };
-const stats = { reads: 0, reports: 0, statuses: [], known: [] };
-let readFailure = null;
+const stats = { reads: 0, reports: 0, statuses: [], known: [], captures: 0, baseReads: 0 };
+let readFailure = null, synced = true;
 const remote = { epoch: 'e1', revision: 3, initialized: true, enabled: true, segmented: true, values: { 'target-lab-trials': '[]' }, accountKey: 'k', sections: {}, protectedAccount: true };
 const storage = { getItem: k => values.get(k) ?? null, setItem: (k, v) => values.set(k, String(v)), removeItem: k => values.delete(k) };
 const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -32,12 +33,13 @@ function mount(pathname = '/my-profile') {
     navigator: { locks: { request: async (_name, work) => work() } },
     same: sameJson,
     setStatus: value => stats.statuses.push(value), setConflicts() {}, setRefresh() {}, setAccountSyncActivity() {},
-    readSyncBase: async () => ({ epoch: 'e1', revision: 3, accountKey: 'k', values: { ...remote.values } }),
+    readSyncBase: async () => { stats.baseReads++; return synced ? { epoch: 'e1', revision: 3, accountKey: 'k', values: { ...remote.values } } : null; },
     writeSyncBase: async () => {},
-    captureAccountValues: () => ({ 'target-lab-trials': values.get('target-lab-trials') }),
-    applyAccountValues() {}, validateAccountValues() {}, mergeAccountValues: (_b, local) => ({ values: local, conflicts: [] }),
+    captureAccountValues: () => { stats.captures++; return { 'target-lab-trials': values.get('target-lab-trials') }; },
+    applyAccountValues() {}, syncBaseline, markOtherAccountRows: () => false, validateAccountValues() {}, mergeAccountValues: (_b, local) => ({ values: local, conflicts: [] }),
     accountDataDigest: async () => 'digest-1',
     readAccountState: async (_endpoint, _fetch, _progress, known) => { stats.reads++; stats.known.push(known); if (readFailure) throw Object.assign(Error('Too many requests. Please wait a minute.'), { status: readFailure }); return { ...remote }; },
+    withoutErasedRows: async ({ base, local }) => ({ base, local }),
     writeAccountState: async () => remote,
     fetch: async (url) => { if (String(url).includes('/devices')) stats.reports++; return { ok: true, json: async () => ({}) }; },
   });
@@ -100,8 +102,22 @@ assert.match(stats.statuses.at(-1), /matches the account/, 'status recovers afte
 const explicitBefore = stats.reads; await page.fire('yinyang-sync-permission-changed'); await settle();
 assert.equal(stats.reads, explicitBefore + 1, 'explicit permission changes check immediately');
 
+// A signed-out browser does not read its saved data every three seconds. The more it holds, the longer that takes.
+const KNOWN = 'yinyang-account-sync-known';
+for (const [hint, baseReads] of [['false', 0], [null, 6]]) {
+  values.delete('yinyang-account-sync-last-poll');
+  if (hint) values.set(KNOWN, hint); else values.delete(KNOWN);
+  synced = false; stats.captures = 0; stats.baseReads = 0;
+  const reads = stats.reads;
+  page = mount('/music-library'); await settle();
+  for (let i = 0; i < 5; i++) { clock += 3000; page.tick(); await settle(); }
+  assert.deepEqual([stats.captures, stats.baseReads, stats.reads], [0, baseReads, reads], `hint ${hint}: ordinary pages do not read the saved data`);
+  await page.fire('yinyang-sync-check-now'); await settle();
+  assert.ok(stats.captures > 0 && stats.reads === reads + 1, '"Sync now" still checks');
+}
+
 // Timing hints are device-local browser data: never copied into the account or merged between devices.
 const { ACCOUNT_SYNC_KEYS } = await import('../../../site/lib/account-sync.mjs');
 for (const key of ['yinyang-account-sync-last-poll', 'yinyang-account-sync-last-report', 'yinyang-account-sync-retry-at']) assert.equal(ACCOUNT_SYNC_KEYS.includes(key), false, key + ' is not account-synced');
 
-console.log('Account sync frequency checks passed: shared check interval, passive focus/visibility/navigation, heartbeat dedupe, calm rate-limit backoff and local-only timing hints.');
+console.log('Account sync frequency checks passed: shared check interval, passive focus/visibility/navigation, heartbeat dedupe, calm rate-limit backoff, no reading of saved data while signed out and local-only timing hints.');

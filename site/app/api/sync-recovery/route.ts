@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { profileFailure, profileHeaders } from '@/lib/profile-api';
 import { readJsonObject, RequestInputError } from '@/lib/request-json';
 import { startPasskeyRecovery, verifyRecoveryPasskey } from '@/lib/sync-passkeys';
-import { readSyncId, recoveryCodeHash, recoverSyncBrowser } from '@/lib/sync-recovery-store';
+import { readRecoveryRequest, readSyncId, recoveryCodeHash, recoverSyncBrowser } from '@/lib/sync-recovery-store';
 import { profileOrigin } from '@/lib/yinyangeq-account';
 
 export async function POST(request: Request) {
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     }
     if (body.action !== 'finish-passkey' && body.action !== 'use-code') throw new RequestInputError('Choose a recovery method.', 400);
     const { syncId, proof } = body.action === 'use-code'
-      ? { syncId: readSyncId(body.syncId), proof: { codeHash: await recoveryCodeHash(body.code) } }
+      ? { syncId: readSyncId(body.syncId), proof: { codeHash: await recoveryCodeHash(body.code), request: readRecoveryRequest(body.request) } }
       : await verifyRecoveryPasskey(db, request, body.syncId === undefined ? undefined : readSyncId(body.syncId), body);
     const { cookies, replacementCode } = await recoverSyncBrowser(db, syncId, proof, body.disconnectOthers === true);
     const response = Response.json({ ok: true, syncId, replacementCode }, { headers: profileHeaders });

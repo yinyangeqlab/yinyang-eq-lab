@@ -1,6 +1,8 @@
+import type {ElsewhereRecords} from './account-sync.mjs';
 export const PART_CHARACTERS:number;
 export const PACKET_BYTES:number;
 export const PACKET_PARTS:number;
+export const ERASED_IDS:number;
 export type Section={kind:'array'|'value';count:number;digest:string;version?:string;reuse?:boolean};
 export type Part={key:string;entry:number;part:number;total:number;text:string;hash?:string};
 export function describeValues(values:Record<string,string>):Promise<Record<string,Section>>;
@@ -9,4 +11,5 @@ export function partPackets(values:Record<string,string>,manifest:Record<string,
 export function assembleValues(manifest:Record<string,Section>,parts:Part[]):Promise<Record<string,string>>;
 export type AccountTransferState={epoch:string;revision:number;accountKey?:string;initialized:boolean;values:Record<string,string>;sections?:Record<string,Section>;[key:string]:unknown};
 export function readAccountState(endpoint?:string,fetcher?:typeof fetch,progress?:(message:string)=>void,known?:{epoch:string;revision:number;accountKey?:string;values:Record<string,string>}|null):Promise<AccountTransferState>;
+export function withoutErasedRows(copies:{base:Record<string,string>;local:Record<string,string>;remote:Record<string,string>;reset?:boolean;deletion?:boolean;everything?:boolean},fetcher?:typeof fetch):Promise<{base:Record<string,string>;local:Record<string,string>;remote:Record<string,string>;missing?:Set<string>;elsewhere?:ElsewhereRecords}>;
 export function writeAccountState(state:Pick<AccountTransferState,"epoch"|"revision"|"accountKey"|"sections">,values:Record<string,string>,fetcher?:typeof fetch,progress?:(message:string)=>void,storage?:Pick<Storage,'getItem'|'setItem'|'removeItem'>|null):Promise<AccountTransferState>;

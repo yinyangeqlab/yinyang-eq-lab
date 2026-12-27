@@ -1,11 +1,13 @@
 .companion-app-icons {
   --app-icon-size: clamp(68px, 8vw, 104px);
   --app-icon-gap: clamp(8px, 2vw, 22px);
+  /* The names set the width once large text outgrows the icons; they then wrap to a new row. */
+  --app-icon-cell: max(var(--app-icon-size), 4.25rem);
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--app-icon-cell)), 1fr));
   gap: var(--app-icon-gap);
   align-items: start;
-  width: calc(3 * var(--app-icon-size) + 2 * var(--app-icon-gap));
+  width: calc(3 * var(--app-icon-cell) + 2 * var(--app-icon-gap));
   max-width: 100%;
 }
 .companion-app-icons figure {
@@ -21,10 +23,13 @@
   height: auto;
 }
 .companion-app-icons figcaption {
-  color: #b8cccc;
+  color: var(--yy-mono-dim, #b8cccc);
   font: 600 .85rem/1.25 Barlow, sans-serif;
   text-align: center;
 }
-.companion-app-icons a:hover figcaption { text-decoration: underline; text-underline-offset: .2em; }
+[data-site-theme="mono"] .companion-app-icons { filter: grayscale(1); }
+/* The white lettering in the icon needs an edge on a light page. */
+[data-site-theme="light"] .companion-app-icons img[src*="companion"] { filter: drop-shadow(0 0 1px #16242c) drop-shadow(0 0 1px #16242c); }
+.companion-app-icons a:hover figcaption { color: var(--yy-text); }
 .android-download { gap: .52em; }
 .android-download img { flex: none; }
