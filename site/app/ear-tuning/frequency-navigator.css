@@ -71,7 +71,7 @@
   height: clamp(112px, 19vw, 155px);
   border-radius: 4px;
   cursor: ew-resize;
-  touch-action: none;
+  touch-action: pan-y;
   user-select: none;
 }
 
@@ -88,7 +88,7 @@
 }
 
 .ear-frequency-grid {
-  stroke: #2b434b;
+  stroke: var(--yy-mono-grid, #2b434b);
 }
 
 .ear-frequency-reference {
@@ -109,7 +109,7 @@
   position: absolute;
   inset-block: 0;
   width: 1px;
-  background: #efc480;
+  background: var(--yy-mono-ink, #efc480);
   pointer-events: none;
 }
 
@@ -125,8 +125,8 @@
 
 .ear-frequency-marker {
   border: 2px solid var(--workbench-line);
-  background: #ffda95;
-  box-shadow: 0 0 0 1px #efc480;
+  background: var(--yy-mono-ink, #ffda95);
+  box-shadow: var(--yy-mono-none, 0 0 0 1px #efc480);
 }
 
 .ear-frequency-sample {
@@ -140,7 +140,7 @@
   height: 20px;
   margin-top: 6px;
   color: var(--workbench-muted);
-  font-size: 11px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -191,19 +191,23 @@
 .ear-frequency-plot[data-seek="false"] { cursor: default; touch-action: auto; }
 .ear-frequency-legend i[data-measured="true"][data-before="true"],
 .ear-frequency-curve[data-before="true"] { border-color: var(--workbench-line-bright); stroke: var(--workbench-muted); }
-.ear-frequency-legend i.ear-frequency-raw,
-.ear-frequency-curve.ear-frequency-raw { border-color: var(--workbench-muted); stroke: var(--workbench-muted); stroke-dasharray: 4 4; }
+.ear-frequency-legend i[data-measured="true"][data-before="true"] { border-top-style: dashed; }
+.ear-frequency-curve[data-before="true"] { stroke-dasharray: 7 4; stroke-linecap: butt; }
+.ear-frequency-curve[data-after="true"] { stroke-width: 2.6; }
+/* Dots, because the line before the adjustments is dashed. */
+.ear-frequency-legend i.ear-frequency-raw { border-top: 2px dotted var(--workbench-muted); }
+.ear-frequency-curve.ear-frequency-raw { stroke: var(--workbench-muted); stroke-dasharray: .1 5; }
 .ear-frequency-legend i[data-measured="true"][data-reference="true"],
-.ear-frequency-curve[data-reference="true"] { border-color: light-dark(#2b62a8, #8fb8ff); stroke: light-dark(#2b62a8, #8fb8ff); }
+.ear-frequency-curve[data-reference="true"] { border-color: var(--yy-mono-ink, light-dark(#2b62a8, #8fb8ff)); stroke: var(--yy-mono-ink, light-dark(#2b62a8, #8fb8ff)); }
 .ear-frequency-stage { position: relative; }
-.ear-frequency-chart[data-gain-axis="true"] { padding-inline: 33px 25px; }
+.ear-frequency-chart[data-gain-axis="true"] { padding-inline: 44px 25px; }
 .ear-frequency-stage[data-editing="true"] { margin-block: 4px 32px; }
 .ear-frequency-edit-gain-label {
   position: absolute;
   right: calc(100% + 6px);
   transform: translateY(-50%);
   color: var(--workbench-muted);
-  font-size: 10px;
+  font-size: 13px;
   white-space: nowrap;
   pointer-events: none;
 }
@@ -212,9 +216,9 @@
 .ear-band-span {
   position: absolute;
   inset-block: 0 -13px;
-  border-inline: 1px solid light-dark(color-mix(in srgb, var(--workbench-amber-edge) 55%, transparent), rgb(239 196 128 / 55%));
+  border-inline: 1px solid var(--yy-mono-ink, light-dark(color-mix(in srgb, var(--workbench-amber-edge) 55%, transparent), rgb(239 196 128 / 55%)));
   border-bottom: 2px solid var(--workbench-amber-edge);
-  background: rgb(239 196 128 / 6%);
+  background: var(--yy-mono-none, rgb(239 196 128 / 6%));
 }
 .ear-band-handle {
   position: absolute;
@@ -237,8 +241,8 @@
   cursor: ns-resize;
 }
 .ear-band-gain[data-kind="dip"] { color: var(--workbench-teal); }
-.ear-band-gain[data-active="true"] { z-index: 1; background: var(--workbench-soft); box-shadow: 0 0 0 2px #061219; }
-.ear-band-edge { top: calc(100% + 1px); cursor: ew-resize; }
+.ear-band-gain[data-active="true"] { z-index: 1; background: var(--workbench-soft); box-shadow: var(--yy-mono-none, 0 0 0 2px #061219); }
+.ear-band-edge { top: calc(100% + 1px); cursor: ew-resize; touch-action: pan-y; }
 .ear-band-edge[data-edge="start"] { transform: translateX(-100%); border-radius: 6px 0 0 6px; }
 .ear-band-edge[data-edge="end"] { border-radius: 0 6px 6px 0; }
 .ear-band-handle:focus-visible { z-index: 2; }
@@ -246,3 +250,24 @@
 .ear-band-selection > div { display: flex; flex-wrap: wrap; gap: 5px; }
 .ear-tool .ear-band-selection button { min-height: 34px; padding: 3px 8px; font-size: 12px; }
 .ear-band-selection small { color: var(--workbench-teal); font-variant-numeric: tabular-nums; }
+/* Fingers need 44px around each handle, and room between them. */
+@media (pointer: coarse) {
+  .ear-tool .ear-band-selection button { min-height: 44px; }
+  .ear-band-handle::before { content: ""; position: absolute; inset: -11px; }
+  .ear-band-edge { top: calc(100% + 13px); }
+  .ear-band-edge[data-edge="start"] { transform: translateX(calc(-100% - 10px)); }
+  .ear-band-edge[data-edge="end"] { transform: translateX(10px); }
+  .ear-band-span { inset-block-end: -25px; }
+  .ear-frequency-stage[data-editing="true"] { margin-block-end: 49px; }
+  .ear-frequency-chart[data-gain-axis="true"] { padding-inline-end: 36px; }
+}
+
+/* In Mono what is chosen is filled with the ink of the page, and everything on it turns to the color of the page. */
+html[data-site-theme="mono"] .ear-band-gain[data-active="true"] { background: var(--yy-accent); color: var(--yy-accent-ink); }
+
+/* High contrast colors of the system take every fill away. What is chosen gets the system's own fill. */
+@media (forced-colors: active) {
+  .ear-band-gain[data-active="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; box-shadow: none; }
+  :is(.ear-band-gain[data-active="true"]) :is(span, small, b, strong, svg) { color: inherit; }
+  :is(.ear-band-gain[data-active="true"]):focus-visible { outline-color: HighlightText; outline-offset: -4px; }
+}

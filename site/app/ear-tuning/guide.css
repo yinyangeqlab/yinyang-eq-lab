@@ -54,7 +54,7 @@
 }
 .ear-guide-response svg text { fill: var(--workbench-muted); font-size: 12px; }
 .ear-guide-response svg path { fill: none; vector-effect: non-scaling-stroke; }
-.ear-guide-grid { stroke: #31505a; }
+.ear-guide-grid { stroke: var(--yy-mono-grid, #31505a); }
 .ear-guide-reference { stroke: var(--workbench-muted); stroke-dasharray: 4 4; }
 .ear-guide-peak, .ear-guide-dip { stroke-width: 2; }
 .ear-guide-peak { stroke: var(--workbench-teal); }
@@ -166,6 +166,8 @@
 .ear-practice-volume span { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .ear-tool .ear-playback-keys { color: var(--workbench-muted); font-size: 12px; }
 .ear-ranked-leave {
+  margin: auto;
+  font-family: var(--yy-font, system-ui);
   width: min(430px, calc(100% - 32px));
   max-height: calc(100% - 32px);
   padding: 20px;
@@ -174,7 +176,7 @@
   background: var(--workbench-surface);
   color: var(--workbench-ink);
 }
-.ear-ranked-leave::backdrop { background: rgb(0 0 0 / 65%); }
+.ear-ranked-leave::backdrop { background: var(--yy-mono-veil, rgb(0 0 0 / 65%)); }
 .ear-ranked-leave h2 { font-size: 19px; margin: 0; }
 .ear-ranked-leave p { margin-block: 12px; color: var(--workbench-ink); }
 .ear-ranked-leave button {
@@ -187,7 +189,7 @@
   cursor: pointer;
 }
 .ear-ranked-leave button:last-child { background: var(--workbench-red-wash); border-color: var(--workbench-line); }
-.ear-ranked-leave button:disabled { opacity: .55; cursor: default; }
+.ear-ranked-leave.ear-ranked-leave button:disabled { opacity: 1; border-color: transparent; outline: 1px dashed var(--yy-line-strong); outline-offset: -1px; background: var(--yy-glass); color: var(--yy-text-dim); box-shadow: none; filter: none; cursor: not-allowed; }
 .ear-ranked-leave button:focus-visible { outline: 2px solid var(--workbench-teal); outline-offset: 2px; }
 
 .ear-ranked-levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 8px; padding: 0; margin: 0; list-style: none; }
@@ -197,3 +199,15 @@
 .ear-ranked-overview { padding: 10px 12px; border: 1px solid var(--workbench-line); border-radius: 10px; }
 .ear-ranked-overview > summary { color: var(--workbench-teal); cursor: pointer; font-weight: 600; }
 .ear-ranked-overview[open] > summary { margin-bottom: 12px; }
+
+/* In Mono what is chosen is filled with the ink of the page, and everything on it turns to the color of the page. */
+html[data-site-theme="mono"] .ear-guide-sounds label:has(input:checked) { background: var(--yy-accent); color: var(--yy-accent-ink); }
+html[data-site-theme="mono"] .ear-guide-sounds label:has(input:checked) small { color: inherit; }
+html[data-site-theme="mono"] .ear-guide-sounds input:checked { accent-color: var(--yy-accent-ink); }
+
+/* High contrast colors of the system take every fill away. What is chosen gets the system's own fill. */
+@media (forced-colors: active) {
+  .ear-guide-sounds.ear-guide-sounds label:has(input:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; box-shadow: none; }
+  :is(.ear-guide-sounds.ear-guide-sounds label:has(input:checked)) :is(span, small, b, strong, svg) { color: inherit; }
+  :is(.ear-guide-sounds.ear-guide-sounds label:has(input:checked)):focus-visible { outline-color: HighlightText; outline-offset: -4px; }
+}

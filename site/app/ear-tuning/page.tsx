@@ -3,7 +3,7 @@ import JukeboxButton from "@/components/jukebox-button";
 
 import { PERSONAL_AREA_TITLE } from "@/lib/personal-area";
 import Link from "next/link";
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { AudioLines, Save, SlidersHorizontal, Trash2 } from "lucide-react";
 import BeforeYouListen from "@/components/before-you-listen";
 import MusicPreview from "@/components/music-preview";
@@ -35,7 +35,7 @@ import PeakDipIcon from "./peak-dip-icon";
 import { useEarPlaybackKeys } from "./playback-keys";
 import RankedPractice from "./ranked-practice";
 import { gainLimit, type Adjustment, type AdjustmentEditor } from "./adjustment-handles";
-import AdjustmentWidth from "./adjustment-width";
+import AdjustmentWidth, { AdjustmentNumber } from "./adjustment-width";
 import "./style.css";
 
 type MarkKind = "peak" | "dip";
@@ -91,6 +91,9 @@ export default function EarTuningPage() {
   const [warningOpen, setWarningOpen] = useState(false);
   const fileUrl = useRef("");
   const fitRequest = useRef<AbortController | null>(null);
+  const pendingSave = useRef<(() => void) | null>(null);
+  /** Where the sweep was on the last frame. The page itself renders less often. */
+  const swept = useRef<number | null>(null);
   const [signal, setSignal] = useState<EarSignal>("sine");
   const [hz, setHz] = useState(2400);
   const [pitchAnchor, setPitchAnchor] = useState<number | null>(null);
@@ -140,6 +143,7 @@ export default function EarTuningPage() {
   const referenceName = savedReference?.name ?? (currentBase ? target.name : undefined);
   const baseFilters = (savedReference ?? currentBase)?.filters ?? emptyFilters;
   const basePreamp = (savedReference ?? currentBase)?.preamp ?? 0;
+  const match = savedReference?.channelMatch, matchOn = comparison !== "raw";
   const auditionFilters = comparison === "raw" ? emptyFilters : baseFilters;
   const bypass = comparison !== "adjusted";
   const referenceFilters = savedReference || currentBase ? baseFilters : undefined;
@@ -169,10 +173,30 @@ export default function EarTuningPage() {
     setReady(true);
   });
   useEffect(() => {
-    // A sweep moves the frequency on every frame. Where it ends is kept.
-    if (ready && !sweeping) keepInTab(FINDER_SESSION_KEY, JSON.stringify({ signal, hz, rangeIndex, pinkFocus, musicFocus, adjustments, selectedAdjustment, song: listeningPool[songIndex]?.url, mode,
-      selectedPreset, measurementId, targetId, base, name, carried } satisfies KeptFinder));
+    // A sweep moves the frequency all the time. Where it ends is kept.
+    if (!ready || sweeping) return;
+    const save = () => {
+      pendingSave.current = null;
+      keepInTab(FINDER_SESSION_KEY, JSON.stringify({ signal, hz, rangeIndex, pinkFocus, musicFocus, adjustments, selectedAdjustment, song: listeningPool[songIndex]?.url, mode,
+        selectedPreset, measurementId, targetId, base, name, carried } satisfies KeptFinder));
+    };
+    pendingSave.current = save;
+    const timer = setTimeout(save, 300);
+    return () => clearTimeout(timer);
   }, [ready, sweeping, signal, hz, rangeIndex, pinkFocus, musicFocus, adjustments, selectedAdjustment, songIndex, mode, selectedPreset, measurementId, targetId, base, name, carried]);
+  // A change made just before the page closes, or before another page opens, is kept too.
+  useEffect(() => {
+    const flush = () => pendingSave.current?.();
+    window.addEventListener("pagehide", flush);
+    return () => { window.removeEventListener("pagehide", flush); flush(); };
+  }, []);
+
+  /** The sound ended or was stopped. A sweep leaves the playhead where it was heard last, or at its end. */
+  const halted = useCallback(() => {
+    setPlaying(false); setStarting(false); setSweeping(false);
+    if (swept.current !== null) setHz(boundHz(swept.current));
+    swept.current = null;
+  }, []);
 
   useEffect(() => {
     let saved: HeadphoneMeasurement[] = [], active = "";
@@ -188,7 +212,7 @@ export default function EarTuningPage() {
       if (document.visibilityState !== "hidden") return;
       cancelIntent();
       engine.current?.stop();
-      setPlaying(false); setStarting(false); setSweeping(false);
+      halted();
     };
     document.addEventListener("visibilitychange", visibility);
     return () => {
@@ -198,7 +222,7 @@ export default function EarTuningPage() {
       engine.current = null;
       if (fileUrl.current) URL.revokeObjectURL(fileUrl.current);
     };
-  }, []);
+  }, [halted]);
 
   useEffect(() => {
     let cancel: (() => void) | undefined;
@@ -227,7 +251,7 @@ export default function EarTuningPage() {
     }
     try { add(JSON.parse(localStorage.getItem("target-lab-private-targets") || "[]")); add(readLocalAutoEqTargets(localStorage.getItem(autoEqTargetStorageKey))); } catch {}
     add(autoEqPickerTargets);
-    void fetch("/api/targets", { signal: controller.signal }).then(async result => {
+    void fetch("/api/targets?view=list", { signal: controller.signal }).then(async result => {
       if (!result.ok) throw Error();
       add(await result.json());
       if (!controller.signal.aborted) {
@@ -248,19 +272,24 @@ export default function EarTuningPage() {
   useEffect(() => { engine.current?.setSong(songPeaks); }, [songPeaks]);
   useEffect(() => {
     engine.current?.configure({ base: auditionFilters, preamp: basePreamp, adjustments, bypass,
-      focus: bandFocus });
-  }, [auditionFilters, basePreamp, adjustments, bypass, bandFocus]);
+      focus: bandFocus, match, matchOn });
+  }, [auditionFilters, basePreamp, adjustments, bypass, bandFocus, match, matchOn]);
+  const followSweep = useCallback(() => engine.current?.heardSweepPosition ?? null, []);
   useEffect(() => {
     if (!sweeping) return;
-    let frame: number;
-    const followSweep = () => {
-      const current = engine.current?.sweepPosition;
-      if (current != null) setHz(boundHz(current));
-      frame = window.requestAnimationFrame(followSweep);
+    let frame: number, shown = 0;
+    // The graphs move their own playhead on every frame. Ten times a second is enough for the numbers.
+    const readSweep = (time: number) => {
+      swept.current = followSweep() ?? swept.current;
+      if (swept.current !== null && time - shown >= 100) {
+        shown = time;
+        setHz(boundHz(swept.current));
+      }
+      frame = requestAnimationFrame(readSweep);
     };
-    frame = window.requestAnimationFrame(followSweep);
-    return () => window.cancelAnimationFrame(frame);
-  }, [sweeping]);
+    frame = requestAnimationFrame(readSweep);
+    return () => cancelAnimationFrame(frame);
+  }, [sweeping, followSweep]);
 
   function takeSetup({ headphone, target: goal }: SharedSetup, saved = savedMeasurements) {
     const row = headphone && (saved.find(item => sameHeadphone(item, headphone)) ?? headphone);
@@ -273,7 +302,7 @@ export default function EarTuningPage() {
   function stop() {
     playIntent.current++;
     engine.current?.stop();
-    setPlaying(false); setStarting(false); setSweeping(false);
+    halted();
   }
 
   function requestListening(action: () => void) {
@@ -301,6 +330,7 @@ export default function EarTuningPage() {
   function continueGenerated(next: Exclude<EarSignal, "music">, frequency: number) {
     try {
       if (!engine.current?.switchGenerated(next, frequency)) return false;
+      swept.current = null;
       setSweeping(false);
       return true;
     } catch {
@@ -334,13 +364,14 @@ export default function EarTuningPage() {
     setMessage("");
     setStarting(true);
     try {
-      engine.current ??= new EarTuningAudio(audio.current, () => {
+      engine.current ??= new EarTuningAudio(audio.current, sweepEnd => {
         playIntent.current++;
-        setPlaying(false); setStarting(false); setSweeping(false);
+        swept.current = sweepEnd ?? swept.current;
+        halted();
       }, { useListeningHeadroom: true });
       const player = engine.current;
       player.configure({ base: auditionFilters, preamp: basePreamp, adjustments, bypass,
-        focus: bandFocus });
+        focus: bandFocus, match, matchOn });
       player.setSong(songPeaks);
       player.setFrequency(hz);
       const started = await player.play(signal, () => volumeRef.current, scan ? sweepRanges[rangeIndex] : undefined);
@@ -383,13 +414,14 @@ export default function EarTuningPage() {
   });
 
   function mark(kind: MarkKind) {
-    const frequency = boundHz(engine.current?.sweepPosition ?? hz);
+    const frequency = boundHz(engine.current?.heardSweepPosition ?? hz);
+    const shifted = sweeping && !engine.current?.context.outputLatency;
     seekFrequency(frequency, frequency);
     const adjustment: Adjustment = { id: crypto.randomUUID(), kind, hz: frequency, gain: kind === "peak" ? -3 : 2, q: 4, type: "PK" };
     setAdjustments(rows => rows.length < EAR_ADJUSTMENT_LIMIT ? [...rows, adjustment] : rows);
     setSelectedAdjustment(adjustment.id);
     setComparison("adjusted");
-    setMessage(`${kind === "peak" ? "Peak marked" : "Dip marked"} at ${prettyHz(frequency)}.`);
+    setMessage(`${kind === "peak" ? "Peak marked" : "Dip marked"} at ${prettyHz(frequency)}.${shifted ? " Bluetooth can shift marks made during a sweep." : ""}`);
   }
 
   function changeAdjustment(id: string, update: Partial<Pick<Adjustment, "hz" | "gain" | "q">>) {
@@ -477,7 +509,7 @@ export default function EarTuningPage() {
       } else {
         const presetName = (name.trim() || (referenceName ? `${referenceName} · peak and dip adjustments` : "Peak & Dip Finder · manual adjustments")).slice(0, 100);
         saveLibraryEq({
-          id: crypto.randomUUID(), name: presetName, filters, preamp, sampleRate,
+          id: crypto.randomUUID(), name: presetName, filters, preamp, sampleRate, channelMatch: savedReference?.channelMatch,
           source: savedReference ? "Peak & Dip Finder · saved EQ and manual adjustments" : currentBase ? "Peak & Dip Finder · target and manual adjustments" : "Peak & Dip Finder · manual adjustments",
           measurementId: referenceName ? measurement?.id : undefined,
           headphone: referenceName && measurement ? measurement.device || measurement.name : undefined,
@@ -492,7 +524,7 @@ export default function EarTuningPage() {
   return <><main className="ear-tool">
     <header className="ear-intro">
       <h1>Peak &amp; Dip Finder</h1>
-      <p className="ear-order"><strong>Use this last, not to start an EQ.</strong> Start with a target for your headphones in <Link href="/preference-tuning">Advanced Tuning</Link> and adjust it there. Come here afterwards, only for a narrow resonance peak or sibilance you still hear.</p>
+      <p className="ear-order"><strong>Use this last, not to start an EQ.</strong> Start with a target for your headphones in <Link className="ear-link" href="/preference-tuning">Advanced Tuning</Link> and adjust it there. Come here afterwards, only for a narrow resonance peak or sibilance you still hear.</p>
       <p>Find a peak that sounds too strong, try a small cut and check it with music you know. Dips can be marked too, but treat them with caution.</p>
       <div className="ear-safety">
         <p><strong>Start low and listen briefly.</strong> Consider skipping the sound tests if you have tinnitus, sound sensitivity, or an elevated risk of hearing damage.</p>
@@ -532,8 +564,9 @@ export default function EarTuningPage() {
           <option value="">EQ response only</option>
           {measurements.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
         </select></label>
-        {!presets.length && !selectedPreset && <p>Save an EQ in <Link href="/preference-tuning">Advanced Tuning</Link> or import a preset in the <Link href="/music-library">Music Library</Link>.</p>}
+        {!presets.length && !selectedPreset && <p>Save an EQ in <Link className="ear-link" href="/preference-tuning">Advanced Tuning</Link> or import a preset in the <Link className="ear-link" href="/music-library">Music Library</Link>.</p>}
         {selectedPreset && <p>A headphone measurement lets you see how the EQ and your edits change its response.</p>}
+        {selectedPreset?.channelMatch && <p>This EQ has a left and right correction. You hear it with the EQ, but the graphs don’t show it. A copy you save keeps it. A TXT file can’t hold it.</p>}
       </div>}
       {mode === "target" && <div className="ear-base">
         <label>Saved measurement<select value={measurementId} onChange={event => { changeSetup(); chooseMeasurement(event.target.value); }}>
@@ -545,8 +578,8 @@ export default function EarTuningPage() {
         </select></label>
         <TargetCurveDownloads key={selectedTarget.id} target={selectedTarget}/>
         <AutoEqCurveStatus {...sourceCurves}/>
-        <button type="button" disabled={!measurement || fitting || !sourceCurves.ready} onClick={() => void fitTarget()}>{fitting ? "Fitting target…" : currentBase ? "Rebuild reference EQ" : "Prepare reference EQ"}</button>
-        {!measurement && <p><Link href="/preference-tuning">Add a headphone measurement in Tuning</Link> to fit a target.</p>}
+        <button type="button" disabled={!measurement || !sourceCurves.ready} aria-disabled={fitting || undefined} onClick={() => void fitTarget()}>{fitting ? "Fitting target…" : currentBase ? "Rebuild reference EQ" : "Prepare reference EQ"}</button>
+        {!measurement && <p><Link className="ear-link-button" href="/preference-tuning">Add a headphone measurement in Tuning</Link> to fit a target.</p>}
         {currentBase && <p>The reference follows {target.name} for {measurement?.name}.</p>}
         {targetStatus && <p role="status">{targetStatus}</p>}
       </div>}
@@ -580,7 +613,7 @@ export default function EarTuningPage() {
           <button type="button" disabled={!canPlay || starting || sweeping} onClick={() => requestListening(() => void play(true))}>Sweep · {EAR_SWEEP_SECONDS} s</button>
         </>}
         <label className="ear-volume">Listening level · {Math.round(volume * 100)}%
-          <input type="range" min={0} max={1} step={.01} value={volume} onChange={event => {
+          <input type="range" min={0} max={1} step={.01} value={volume} aria-valuetext={`${Math.round(volume * 100)}%`} onChange={event => {
             const value = Number(event.target.value);
             volumeRef.current = value;
             setVolume(value);
@@ -600,8 +633,8 @@ export default function EarTuningPage() {
           {measurements.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
         </select>
       </label>}
-      {mode === "manual" && measurements.length === 0 && <p className="ear-help"><Link href="/preference-tuning">Add a headphone measurement in Tuning</Link> to show its response here.</p>}
-      <FrequencyNavigator frequency={hz} points={measurement?.points} referenceFilters={referenceFilters} editor={editor} onSeek={seekFrequency}/>
+      {mode === "manual" && measurements.length === 0 && <p className="ear-help"><Link className="ear-link-button" href="/preference-tuning">Add a headphone measurement in Tuning</Link> to show its response here.</p>}
+      <FrequencyNavigator frequency={hz} follow={sweeping ? followSweep : undefined} points={measurement?.points} referenceFilters={referenceFilters} editor={editor} onSeek={seekFrequency}/>
       {sweepAvailable && <div className="ear-sources" role="group" aria-label="Check nearby pitches">
         {pitchOffsets.map(({ label, octaves }) => {
           const frequency = boundHz(pitchReference * 2 ** octaves);
@@ -624,9 +657,9 @@ export default function EarTuningPage() {
       {message && <p className="ear-status" role="status">{message}</p>}
     </section>
     <section className="ear-card" aria-labelledby="ear-adjust">
-      <div className="ear-step"><SlidersHorizontal size={19} aria-hidden="true"/><h2 id="ear-adjust">2. Adjust and Compare</h2></div>
+      <div className="ear-step"><SlidersHorizontal size={19} aria-hidden="true"/><h2 id="ear-adjust" tabIndex={-1}>2. Adjust and Compare</h2></div>
       <p>Peaks start with a small cut and dips start with a small boost. Check the result with full music and the headphones seated as you normally wear them.</p>
-      <FrequencyNavigator frequency={hz} points={referenceFilters ? measurement?.points : undefined}
+      <FrequencyNavigator frequency={hz} follow={sweeping ? followSweep : undefined} points={referenceFilters ? measurement?.points : undefined}
         referenceFilters={referenceFilters} legendLabel="Flat EQ reference" editor={editor}/>
       <div className="ear-sources ear-compare" role="group" aria-label="Compare playback">
         {referenceName && <button type="button" aria-pressed={comparison === "raw"} onClick={() => setComparison("raw")}>Raw headphones</button>}
@@ -639,17 +672,17 @@ export default function EarTuningPage() {
         const label = peak ? "Peak" : "Dip";
         return <fieldset className="ear-adjustment" key={row.id}>
           <legend>{label} {index + 1}</legend>
-          <label>Frequency (Hz)<input type="number" min={EAR_LOW_HZ} max={EAR_HIGH_HZ} defaultValue={row.hz} onBlur={event => {
-            const frequency = event.target.valueAsNumber;
-            const next = Number.isFinite(frequency) ? boundHz(frequency) : row.hz;
-            event.target.value = String(next);
-            changeAdjustment(row.id, { hz: next });
-          }}/></label>
+          <AdjustmentNumber label="Frequency (Hz)" unit=" Hz" value={row.hz} min={EAR_LOW_HZ} max={EAR_HIGH_HZ} step={1} onCommit={hz => changeAdjustment(row.id, { hz })}/>
           <label>{peak ? "Cut" : "Boost"} · {Math.abs(row.gain)} dB<input type="range" min={0} max={gainLimit(row)} step={.5} value={Math.abs(row.gain)}
             onChange={event => changeAdjustment(row.id, { gain: (peak ? -1 : 1) * Number(event.target.value) })}/></label>
           <AdjustmentWidth hz={row.hz} q={row.q} onChange={q => changeAdjustment(row.id, { q })}/>
           <button type="button" className="ear-icon" aria-label={`Remove ${label.toLowerCase()} ${index + 1}`}
-            onClick={() => setAdjustments(rows => rows.filter(item => item.id !== row.id))}><Trash2 size={16} aria-hidden="true"/></button>
+            onClick={event => {
+              // This button goes away, so the focus moves to the next adjustment, or to the heading after the last one.
+              const card = event.currentTarget.closest("section"), removers = card?.querySelectorAll<HTMLElement>(".ear-adjustment > .ear-icon");
+              (removers?.[index + 1] ?? removers?.[index - 1] ?? card?.querySelector("h2"))?.focus();
+              setAdjustments(rows => rows.filter(item => item.id !== row.id));
+            }}><Trash2 size={16} aria-hidden="true"/></button>
         </fieldset>;
       })}
     </section>

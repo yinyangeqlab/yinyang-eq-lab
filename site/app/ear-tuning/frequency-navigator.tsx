@@ -1,6 +1,6 @@
 "use client";
 
-import { type KeyboardEvent, type PointerEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, type PointerEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { response as filterResponse, type PeqFilter } from "@/lib/autoeq";
 import type { Point } from "@/lib/curves";
 import { EAR_HIGH_HZ, EAR_LOW_HZ, sweepFrequency, type EarSweep } from "@/lib/ear-tuning-audio";
@@ -17,12 +17,16 @@ type Props = {
   markers?: readonly number[];
   editor?: AdjustmentEditor;
   onSeek?: (hz: number) => void;
+  /** Where a sweep is now. The playhead then moves by itself between two values of `frequency`. */
+  follow?: () => number | null;
 };
 
-type Drag = { pointerId: number; lastX: number; position: number; width: number; frequency: number };
+/** `press` is where a finger went down, until it is clear that it isn't scrolling the page. */
+type Drag = { pointerId: number; lastX: number; position: number; width: number; frequency: number; press?: { x: number; y: number } };
 
 const interiorTicks = [100, 250, 1000, 4000, 500, 2000, 8000, 125, 160, 200, 315, 400, 630, 800, 1250, 1600, 2500, 3150, 5000, 6300, 10000, 12500];
 const fineSpeed = .18;
+const touchSlop = 8;
 const defaultRange = { from: EAR_LOW_HZ, to: EAR_HIGH_HZ };
 const clampPosition = (position: number) => Math.min(1, Math.max(0, position));
 const frequencyPosition = (hz: number, { from, to }: EarSweep) => Math.log(hz / from) / Math.log(to / from);
@@ -31,12 +35,12 @@ const frequencyAt = (position: number, range: EarSweep) => boundHz(sweepFrequenc
 const tickLabel = (hz: number) => hz < 1000 ? String(hz) : `${hz / 1000}k`;
 
 function axisLabels(range: EarSweep, width: number) {
-  const occupied: [number, number][] = [[0, tickLabel(range.from).length * 7 + 8], [width - (tickLabel(range.to).length + 3) * 7 - 8, width]];
+  const occupied: [number, number][] = [[0, tickLabel(range.from).length * 8 + 8], [width - (tickLabel(range.to).length + 3) * 8 - 8, width]];
   const labels = [range.from, range.to];
   for (const tick of interiorTicks) {
     if (tick <= range.from || tick >= range.to) continue;
     const x = frequencyPosition(tick, range) * width;
-    const radius = tickLabel(tick).length * 3.5 + 5;
+    const radius = tickLabel(tick).length * 4 + 5;
     if (occupied.some(([left, right]) => x - radius < right && x + radius > left)) continue;
     occupied.push([x - radius, x + radius]);
     labels.push(tick);
@@ -129,7 +133,36 @@ function measurementPlot(range: EarSweep, { before, raw }: ReturnType<typeof plo
   };
 }
 
-export default function FrequencyNavigator({ frequency, points, referenceFilters, range = defaultRange, legendLabel, markers, editor, onSeek }: Props) {
+function Playhead({ frequency, range, plot, follow }: { frequency: number; range: EarSweep; plot: ReturnType<typeof measurementPlot>; follow: Props["follow"] }) {
+  const line = useRef<HTMLSpanElement>(null), dot = useRef<HTMLSpanElement>(null);
+  const place = useCallback((hz: number) => {
+    const response = plot.before.length ? responseAt(plot.before, hz) : 0;
+    return { left: `${frequencyPosition(hz, range) * 100}%`, top: response === undefined ? undefined : `${plot.y(response)}%` };
+  }, [plot, range]);
+  useEffect(() => {
+    if (!follow) return;
+    let frame: number;
+    const move = () => {
+      const hz = follow();
+      if (hz !== null && line.current && dot.current) {
+        const { left, top } = place(hz);
+        line.current.style.left = dot.current.style.left = left;
+        dot.current.hidden = top === undefined;
+        if (top !== undefined) dot.current.style.top = top;
+      }
+      frame = requestAnimationFrame(move);
+    };
+    frame = requestAnimationFrame(move);
+    return () => cancelAnimationFrame(frame);
+  }, [follow, place]);
+  const { left, top } = place(frequency);
+  return <>
+    <span className="ear-frequency-playhead" ref={line} style={{ left }} aria-hidden="true"/>
+    <span className="ear-frequency-marker" ref={dot} hidden={top === undefined} style={{ left, top }} aria-hidden="true"/>
+  </>;
+}
+
+export default function FrequencyNavigator({ frequency, points, referenceFilters, range = defaultRange, legendLabel, markers, editor, onSeek, follow }: Props) {
   const drag = useRef<Drag | null>(null);
   const axis = useRef<HTMLDivElement>(null);
   const [axisWidth, setAxisWidth] = useState(320);
@@ -142,6 +175,8 @@ export default function FrequencyNavigator({ frequency, points, referenceFilters
   const plot = useMemo(() => measurementPlot(range, reference, editor?.bands), [range, reference, editor?.bands]);
   const ticks = axisLabels(range, axisWidth);
   const measured = plot.before.length > 0;
+  /** A measurement shows levels. Without one the graph shows changes, which need a sign. */
+  const absolute = !!points?.length;
   const response = measured ? responseAt(plot.before, hz) : 0;
   const singlePoint = plot.before.length === 1 ? plot.before[0] : undefined;
   const gainTicks = editor ? [Math.ceil(plot.min), ...(plot.zero !== undefined ? [0] : []), Math.floor(plot.max)]
@@ -165,16 +200,31 @@ export default function FrequencyNavigator({ frequency, points, referenceFilters
     const nearPlayhead = Math.abs(relativeX - position * bounds.width) <= 12;
     const start = nearPlayhead || event.shiftKey ? position : clampPosition(relativeX / bounds.width);
     const next = frequencyAt(start, range);
+    const touch = event.pointerType === "touch";
+    drag.current = { pointerId: event.pointerId, lastX: event.clientX, position: start, width: bounds.width, frequency: next, press: touch ? { x: event.clientX, y: event.clientY } : undefined };
+    if (!touch) takeDrag(event, next);
+  }
+
+  function takeDrag(event: PointerEvent<HTMLDivElement>, next: number) {
     event.preventDefault();
     event.currentTarget.focus({ preventScroll: true });
     event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = { pointerId: event.pointerId, lastX: event.clientX, position: start, width: bounds.width, frequency: next };
     onSeek?.(next);
   }
 
   function moveDrag(event: PointerEvent<HTMLDivElement>) {
     const active = drag.current;
     if (!active || active.pointerId !== event.pointerId) return;
+    if (active.press) {
+      const across = Math.abs(event.clientX - active.press.x), down = Math.abs(event.clientY - active.press.y);
+      if (Math.max(across, down) <= touchSlop) return;
+      if (down >= across) {
+        drag.current = null;
+        return;
+      }
+      active.press = undefined;
+      takeDrag(event, active.frequency);
+    }
     // Apply the current speed only to new movement, so pressing Shift never shifts the playhead by itself.
     const delta = (event.clientX - active.lastX) / active.width;
     active.lastX = event.clientX;
@@ -184,6 +234,13 @@ export default function FrequencyNavigator({ frequency, points, referenceFilters
       active.frequency = next;
       onSeek?.(next);
     }
+  }
+
+  function finishDrag(event: PointerEvent<HTMLDivElement>) {
+    moveDrag(event);
+    // A tap: the finger never moved far enough to scroll or drag.
+    if (drag.current?.pointerId === event.pointerId && drag.current.press) takeDrag(event, drag.current.frequency);
+    endDrag(event);
   }
 
   function endDrag(event: PointerEvent<HTMLDivElement>) {
@@ -234,7 +291,7 @@ export default function FrequencyNavigator({ frequency, points, referenceFilters
           "aria-orientation": "horizontal", "aria-valuemin": range.from, "aria-valuemax": range.to, "aria-valuenow": hz,
           "aria-valuetext": `${hz.toLocaleString("en-US")} hertz`,
           onPointerDown: beginDrag, onPointerMove: moveDrag,
-          onPointerUp: (event: PointerEvent<HTMLDivElement>) => { moveDrag(event); endDrag(event); },
+          onPointerUp: finishDrag,
           onPointerCancel: endDrag, onLostPointerCapture: endDrag, onKeyDown: handleKeys,
         })}>
           <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
@@ -246,20 +303,18 @@ export default function FrequencyNavigator({ frequency, points, referenceFilters
               className="ear-frequency-reference" vectorEffect="non-scaling-stroke"/>}
             {plot.raw && <path d={plot.raw} className="ear-frequency-curve ear-frequency-raw" vectorEffect="non-scaling-stroke"/>}
             {plot.before.length > 1 && <path d={plot.path} className="ear-frequency-curve" data-before={!!plot.after} data-reference={!!referenceFilters} vectorEffect="non-scaling-stroke"/>}
-            {plot.after && <path d={plot.after} className="ear-frequency-curve" vectorEffect="non-scaling-stroke"/>}
+            {plot.after && <path d={plot.after} className="ear-frequency-curve" data-after="true" vectorEffect="non-scaling-stroke"/>}
           </svg>
           {singlePoint && <span className="ear-frequency-sample" aria-hidden="true"
             style={{ left: `${frequencyPosition(singlePoint[0], range) * 100}%`, top: `${plot.y(singlePoint[1])}%` }}/>}
-          <span className="ear-frequency-playhead" style={{ left: `${position * 100}%` }} aria-hidden="true"/>
-          {response !== undefined && <span className="ear-frequency-marker" aria-hidden="true"
-            style={{ left: `${position * 100}%`, top: `${plot.y(response)}%` }}/>}
+          <Playhead key={follow ? "sweep" : "still"} frequency={hz} range={range} plot={plot} follow={follow}/>
           {markers?.map((marker, index) => <span className="ear-frequency-reveal-marker" aria-hidden="true" key={marker}
             style={{ left: `${frequencyPosition(marker, range) * 100}%`, top: `${plot.y(responseAt(plot.before, marker) ?? 0)}%` }}>{index + 1}</span>)}
           {markers && [...new Set([plot.min, 0, plot.max])].map(gain => <span className="ear-frequency-gain-label" aria-hidden="true" key={gain}
             style={{ top: `${plot.y(gain)}%` }}>{gain > 0 ? "+" : ""}{gain.toFixed(1)} dB</span>)}
         </div>
         {gainTicks.map(db => <span key={db} className="ear-frequency-edit-gain-label" aria-hidden="true"
-          style={{ top: `${plot.y(db)}%` }}>{db > 0 ? "+" : ""}{db}{db === 0 ? " dB" : ""}</span>)}
+          style={{ top: `${plot.y(db)}%` }}>{db > 0 && !absolute ? "+" : ""}{db}{db === Math.max(...gainTicks) ? " dB" : ""}</span>)}
         {editor && <AdjustmentHandles editor={editor} range={range} x={hz => frequencyPosition(hz, range)}
           centerY={plot.centerY} gainSpan={plot.gainSpan}/>}
       </div>

@@ -6,6 +6,7 @@ import {
   EAR_PRACTICE_CONSENT, EAR_PRACTICE_RANGE, EAR_PRACTICE_MAX_STAGE, EAR_PRACTICE_STAGES,
   EAR_PRACTICE_SWEEP_SECONDS, earPracticeFrequencyMatches, type EarPracticeGuess, type EarPracticeSet,
 } from "@/lib/ear-practice-ranking";
+import { heardSeconds, STOP_FADE_SECONDS, stopSoftly } from "@/lib/ear-tuning-audio";
 import { safeGain } from "@/lib/eq-playback";
 import FrequencyNavigator from "./frequency-navigator";
 import PeakDipIcon from "./peak-dip-icon";
@@ -16,7 +17,7 @@ import { useEarPlaybackKeys } from "./playback-keys";
 
 type Profile = { canPublish: boolean; username: string | null; revision: number; needsConsent: boolean; set: EarPracticeSet | null };
 type Side = "reference" | "mystery";
-type Voice = { source: AudioBufferSourceNode; reference: GainNode; mystery: GainNode; started: number; offset: number };
+type Voice = { source: AudioBufferSourceNode; envelope: GainNode; reference: GainNode; mystery: GainNode; started: number; offset: number };
 type Props = {
   detailsRef: RefObject<HTMLDetailsElement | null>;
   stopRef: RefObject<(() => void) | null>;
@@ -29,6 +30,7 @@ const ratio = EAR_PRACTICE_RANGE.to / lowHz;
 const level = (volume: number) => .65 * Math.min(MAX_PRACTICE_VOLUME, Math.max(0, volume));
 const timeAt = (hz: number) => EAR_PRACTICE_SWEEP_SECONDS * Math.log(hz / lowHz) / Math.log(ratio);
 const frequencyAt = (time: number) => Math.round(lowHz * ratio ** Math.min(1, Math.max(0, time / EAR_PRACTICE_SWEEP_SECONDS)));
+const heardFrequency = (audio: AudioContext, { started, offset }: Voice) => frequencyAt(heardSeconds(audio, started) + offset);
 const prettyHz = (hz: number) => hz.toLocaleString("en-US") + " Hz";
 
 async function responseJson<T>(response: Response): Promise<T> {
@@ -51,6 +53,8 @@ export default function RankedPractice({ detailsRef, stopRef, requestListening, 
   const [side, setSide] = useState<Side>("reference");
   const [heard, setHeard] = useState({ reference: false, mystery: false });
   const [hz, setHz] = useState(lowHz);
+  const [delayUnknown, setDelayUnknown] = useState(false);
+  const [givingUp, setGivingUp] = useState(false);
   const intent = useRef(0);
   const context = useRef<AudioContext | null>(null);
   const master = useRef<GainNode | null>(null);
@@ -61,19 +65,28 @@ export default function RankedPractice({ detailsRef, stopRef, requestListening, 
   const startId = useRef<string | null>(null);
   const leaveDialog = useRef<HTMLDialogElement>(null);
   const leaveDestination = useRef<URL | null>(null);
-  const leaveOpener = useRef<HTMLAnchorElement | null>(null);
+  const leaveOpener = useRef<HTMLElement | null>(null);
   const allowUnload = useRef(false);
+  const result = useRef<HTMLDivElement>(null);
+  const answering = useRef(false);
+  const pressed = useRef<HTMLElement | null>(null);
+  const markPeak = useRef<HTMLButtonElement>(null);
+  const allMarked = useRef<HTMLParagraphElement>(null);
+  const focusNext = useRef<RefObject<HTMLElement | null> | null>(null);
   const active = !!set && !set.answer;
 
-  const disconnect = useCallback(() => {
+  const disconnect = useCallback((ended = false) => {
     const current = voice.current;
     voice.current = null;
-    if (!current) return;
-    current.source.onended = null;
-    current.source.stop();
-    current.source.disconnect();
-    current.reference.disconnect();
-    current.mystery.disconnect();
+    if (!current || !context.current) return;
+    const release = () => {
+      current.source.disconnect();
+      current.envelope.disconnect();
+      current.reference.disconnect();
+      current.mystery.disconnect();
+    };
+    if (ended) release();
+    else stopSoftly(context.current, current.source, current.envelope, release);
   }, []);
 
   const stop = useCallback(() => {
@@ -89,6 +102,7 @@ export default function RankedPractice({ detailsRef, stopRef, requestListening, 
     const hidden = () => { if (document.hidden) stop(); };
     const restore = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
+      allowUnload.current = false;
       stop();
       setGuesses([]);
       setHeard({ reference: false, mystery: false });
@@ -131,6 +145,8 @@ export default function RankedPractice({ detailsRef, stopRef, requestListening, 
       if (dialog.open) return;
       leaveDestination.current = url;
       leaveOpener.current = link;
+      setGivingUp(false);
+      setMessage("");
       stop();
       dialog.showModal();
     }
@@ -154,12 +170,34 @@ export default function RankedPractice({ detailsRef, stopRef, requestListening, 
       const current = voice.current;
       const audio = context.current;
       if (!current || !audio) return;
-      setHz(frequencyAt(audio.currentTime - current.started + current.offset));
+      setHz(heardFrequency(audio, current));
+      // Browsers that report the delay of the headphones need a moment before they do.
+      setDelayUnknown(!audio.outputLatency && audio.currentTime - current.started > 1);
       frame = requestAnimationFrame(update);
     };
     frame = requestAnimationFrame(update);
     return () => cancelAnimationFrame(frame);
   }, [playing]);
+
+  useEffect(() => {
+    if (!set?.answer || !answering.current) return;
+    // The pressed button is gone, so keyboard and screen reader listeners continue at the result.
+    answering.current = false;
+    result.current?.focus();
+  }, [set?.answer]);
+
+  useEffect(() => {
+    if (busy) return;
+    // Saving disables the pressed button, which drops the focus. After a refused save the button is still there.
+    if (document.activeElement === document.body) pressed.current?.focus();
+    pressed.current = null;
+  }, [busy]);
+
+  useEffect(() => {
+    // Remove goes away with its mark, and the last mark turns the Mark buttons off. Submit would be one key press from a public score.
+    focusNext.current?.current?.focus();
+    focusNext.current = null;
+  }, [guesses]);
 
   function resetRound() {
     stop();
@@ -192,6 +230,7 @@ export default function RankedPractice({ detailsRef, stopRef, requestListening, 
   }
 
   async function write(data: Record<string, unknown>) {
+    pressed.current = document.activeElement as HTMLElement | null;
     stop();
     setBusy(true);
     setMessage("");
@@ -219,21 +258,25 @@ export default function RankedPractice({ detailsRef, stopRef, requestListening, 
     disconnect();
     const source = audio.createBufferSource();
     source.buffer = buffer;
+    const envelope = audio.createGain();
     const split = audio.createChannelSplitter(2);
     const reference = audio.createGain();
     const mystery = audio.createGain();
     reference.gain.value = side === "reference" ? 1 : 0;
     mystery.gain.value = side === "mystery" ? 1 : 0;
-    source.connect(split);
+    source.connect(envelope).connect(split);
     split.connect(reference, 0).connect(master.current!);
     split.connect(mystery, 1).connect(master.current!);
     const offset = Math.min(timeAt(position), buffer.duration - .025);
     const started = audio.currentTime;
-    const current = { source, reference, mystery, started, offset };
+    // A sweep that starts in the middle begins in mid-wave, which clicks at full level.
+    envelope.gain.setValueAtTime(0, started);
+    envelope.gain.linearRampToValueAtTime(1, started + STOP_FADE_SECONDS);
+    const current = { source, envelope, reference, mystery, started, offset };
     voice.current = current;
     source.onended = () => {
       if (voice.current !== current) return;
-      disconnect();
+      disconnect(true);
       setHz(EAR_PRACTICE_RANGE.to);
       setPlaying(false);
     };
@@ -305,15 +348,41 @@ export default function RankedPractice({ detailsRef, stopRef, requestListening, 
   function mark(kind: EarPracticeGuess["kind"]) {
     if (!set || busy || guesses.length >= set.count || !heard.reference || !heard.mystery) return;
     const current = voice.current;
-    const actualHz = current && context.current ? frequencyAt(context.current.currentTime - current.started + current.offset) : hz;
+    const actualHz = current && context.current ? heardFrequency(context.current, current) : hz;
     stop();
     setHz(actualHz);
-    setGuesses(previous => previous.some(guess => guess.hz === actualHz) ? previous : [...previous, { kind, hz: actualHz }]);
+    const marks = guesses.some(guess => guess.hz === actualHz)
+      ? guesses.map(guess => guess.hz === actualHz ? { kind, hz: actualHz } : guess) : [...guesses, { kind, hz: actualHz }];
+    if (marks.length >= set.count) focusNext.current = allMarked;
+    setGuesses(marks);
   }
 
   function begin() {
     if (!profile || busy || (profile.needsConsent || !profile.username) && !consent) return;
     void write({ action: "start", id: startId.current ??= crypto.randomUUID(), username, revision: profile.revision, consent: EAR_PRACTICE_CONSENT });
+  }
+
+  async function answerRound(marks: EarPracticeGuess[]) {
+    if (!set) return;
+    answering.current = true;
+    if (!await write({ action: "answer", id: set.id, guesses: marks })) answering.current = false;
+  }
+
+  function askToGiveUp(opener: HTMLElement) {
+    leaveOpener.current = opener;
+    setGivingUp(true);
+    setMessage("");
+    stop();
+    leaveDialog.current?.showModal();
+  }
+
+  /** Nothing is sent, so the round is still there on the next visit. */
+  function leaveForLater() {
+    const destination = leaveDestination.current;
+    if (!destination || busy) return;
+    leaveDialog.current?.close();
+    allowUnload.current = true;
+    window.location.assign(destination.href);
   }
 
   async function discardAndLeave() {
@@ -328,10 +397,7 @@ export default function RankedPractice({ detailsRef, stopRef, requestListening, 
   function togglePlayback() {
     if (busy) return;
     if (playing || starting) {
-      if (voice.current && context.current) {
-        const { started, offset } = voice.current;
-        setHz(frequencyAt(context.current.currentTime - started + offset));
-      }
+      if (voice.current && context.current) setHz(heardFrequency(context.current, voice.current));
       stop();
     } else if (volume > 0) listen();
   }
@@ -343,6 +409,7 @@ export default function RankedPractice({ detailsRef, stopRef, requestListening, 
     frequency: { hz, range: EAR_PRACTICE_RANGE, seek },
   } : {});
 
+  const full = !!set && guesses.length >= set.count, listened = heard.reference && heard.mystery;
   const answer = set?.answer;
   const complete = !set?.legacy && !!answer?.correct && set?.stage === EAR_PRACTICE_MAX_STAGE;
   const needsConsent = !!profile?.canPublish && (profile.needsConsent || !profile.username);
@@ -374,7 +441,7 @@ export default function RankedPractice({ detailsRef, stopRef, requestListening, 
       </ol>
       <p>Clear Level 100 to earn this challenge’s Grandmaster milestone. Win a round by identifying every change’s type and frequency within a quarter octave. Your frequency accuracy measures how close each mark is to the exact answer, separately from wins and losses.</p>
       </details>
-      <Link href="/shootout?tab=rankings&view=practice">View ranked challenge results</Link>
+      <Link href="/my-data">Manage your ranked scores</Link>
       {profile?.canPublish === false && <p>This session can use the unranked exercises in Recommended practice. Ranked scores are available to participant accounts.</p>}
       {set?.legacy && <p>This saved round uses the earlier challenge format. You can finish it here, then begin the new mixed challenge at Level 1. Earlier scores stay separate.</p>}
       {needsConsent && !active && <form className="ear-ranked-start" onSubmit={event => {
@@ -385,14 +452,14 @@ export default function RankedPractice({ detailsRef, stopRef, requestListening, 
           onChange={event => setUsername(event.target.value)} placeholder="e.g. QuietListener" disabled={busy}/></label>}
         <label className="ear-check"><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)}/>
           Publish my name or anonymous label, level, wins, losses and frequency accuracy in the rankings and player distribution. Each challenge counts once I start; wrong or unfinished rounds count as losses with zero accuracy until submitted.</label>
-        <p>Your records stay linked to a private participant ID visible to the site admin, including when you use an anonymous label or change your name. You can rename your entry or withdraw your scores from Rankings.</p>
+        <p>Your records stay linked to a private participant ID visible to the site admin, including when you use an anonymous label or change your name. You can rename your entry or withdraw your scores in My Data.</p>
         <button type="submit" disabled={busy || !consent}>Start ranked challenge</button>
       </form>}
       {profile?.canPublish && !needsConsent && !set && <button type="button" className="ear-guide-next" disabled={busy} onClick={begin}>Start ranked challenge</button>}
       {busy && !set && <p role="status">Loading ranked challenge…</p>}
       {set && <p role="status">{complete ? "Grandmaster · Level 100 cleared" : "Level " + set.stage + " of " + EAR_PRACTICE_MAX_STAGE + " · " + set.count + " hidden " + (set.count === 1 ? "change" : "changes")}</p>}
       {answer && <>
-        <div role="status"><PracticeFeedback correct={answer.correct} streak={0} reversed={!!reversed}>
+        <div role="status" ref={result} tabIndex={-1}><PracticeFeedback correct={answer.correct} streak={0} reversed={!!reversed}>
           {answer.correct ? "You found every change." : "Find every peak and dip within a quarter octave to complete the challenge."}
         </PracticeFeedback></div>
         {answer.difficulty && <p>Difficulty · {EAR_PRACTICE_STAGES.find(difficulty => difficulty.id === answer.difficulty)?.label}</p>}
@@ -414,16 +481,18 @@ export default function RankedPractice({ detailsRef, stopRef, requestListening, 
           <button type="button" aria-pressed={side === "mystery"} disabled={starting} onClick={() => chooseSide("mystery")}>Mystery</button>
         </div>
         <div className="ear-guide-actions" role="group" aria-label="Mark changes for the public score">
-          <button type="button" disabled={busy || !heard.reference || !heard.mystery || guesses.length >= set.count} onClick={() => mark("peak")}><PeakDipIcon kind="peak"/> Mark peak here</button>
-          <button type="button" disabled={busy || !heard.reference || !heard.mystery || guesses.length >= set.count} onClick={() => mark("dip")}><PeakDipIcon kind="dip"/> Mark dip here</button>
+          <button ref={markPeak} type="button" disabled={busy || !listened || full} onClick={() => mark("peak")}><PeakDipIcon kind="peak"/> Mark peak here</button>
+          <button type="button" disabled={busy || !listened || full} onClick={() => mark("dip")}><PeakDipIcon kind="dip"/> Mark dip here</button>
         </div>
+        <p ref={allMarked} tabIndex={-1} className="ear-guide-status" role="status">{full ? "All changes marked. Remove one to change it." : !listened && "Listen to Reference and Mystery to mark changes."}</p>
+        {delayUnknown && <p className="ear-help">Bluetooth can shift marks made during a sweep.</p>}
         {guesses.length > 0 && <ul className="ear-ranked-guesses" aria-label="Marked frequencies">{guesses.map(guess =>
           <li key={guess.hz}>{guess.kind} at {prettyHz(guess.hz)} <button type="button"
-            onClick={() => setGuesses(previous => previous.filter(item => item.hz !== guess.hz))}>Remove</button></li>)}</ul>}
+            onClick={() => { focusNext.current = markPeak; setGuesses(previous => previous.filter(item => item.hz !== guess.hz)); }}>Remove</button></li>)}</ul>}
         <div className="ear-guide-actions">
           <button type="button" disabled={busy || guesses.length !== set.count}
-            onClick={() => void write({ action: "answer", id: set.id, guesses })}>Submit guesses</button>
-          <button type="button" disabled={busy} onClick={() => void write({ action: "answer", id: set.id, guesses: [] })}>Give up and reveal</button>
+            onClick={() => void answerRound(guesses)}>Submit guesses</button>
+          <button type="button" disabled={busy} onClick={event => askToGiveUp(event.currentTarget)}>Give up and reveal</button>
         </div>
       </>}
       {message && <p role="status">{message} <button type="button" disabled={busy} onClick={() => void loadProfile()}>Reload ranked status</button></p>}
@@ -438,12 +507,15 @@ export default function RankedPractice({ detailsRef, stopRef, requestListening, 
       leaveDestination.current = null;
       requestAnimationFrame(() => opener?.focus());
     }}>
-    <h2 id="ear-ranked-leave-title">Leave This Ranked Challenge?</h2>
-    <p id="ear-ranked-leave-description">Your current guesses will not be saved. Keep practicing to finish the challenge, or discard it and record a ranked loss.</p>
+    <h2 id="ear-ranked-leave-title">{givingUp ? "Give Up This Round?" : "Leave This Ranked Challenge?"}</h2>
+    <p id="ear-ranked-leave-description">{givingUp ? "This counts as a ranked loss."
+      : "Your current guesses will not be saved. You can finish this round later, and it counts as a loss until then. Discarding it records the loss for good."}</p>
     {message && <p role="status">{message}</p>}
     <div className="ear-guide-actions">
       <button type="button" disabled={busy} onClick={() => leaveDialog.current?.close()}>Keep practicing</button>
-      <button type="button" disabled={busy} onClick={() => void discardAndLeave()}>{busy ? "Saving…" : "Discard and leave"}</button>
+      {!givingUp && <button type="button" disabled={busy} onClick={leaveForLater}>Leave and finish later</button>}
+      <button type="button" disabled={busy} onClick={() => void (givingUp ? answerRound([]) : discardAndLeave())}>
+        {busy ? "Saving…" : givingUp ? "Give up" : "Discard and leave"}</button>
     </div>
   </dialog>, document.body)}</>;
 }

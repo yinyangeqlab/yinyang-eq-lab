@@ -11,14 +11,13 @@
 .ear-tool h1, .ear-tool h2 { margin: 0; }
 .ear-intro { display: grid; gap: 8px; margin-bottom: 2px; }
 .ear-intro h1 { font:700 var(--yy-text-xl,1.75rem)/1.1 var(--yy-font,system-ui); letter-spacing:0; }
-.ear-tool .ear-order { max-width: 68ch; color: var(--workbench-ink); }
-.ear-tool .ear-order a { color: inherit; text-underline-offset: 3px; }
+.ear-tool .ear-order { max-width: 68ch; }
+.ear-order strong { color: var(--workbench-ink); }
 .ear-safety { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-top: 8px; }
 .ear-tool .ear-safety p { flex: 1 1 290px; color: var(--workbench-amber); font-size: 13px; }
 .ear-focus { display: grid; gap: 4px; }
 .ear-focus small, .ear-card p.ear-help { color: var(--workbench-muted); font-size: 12px; line-height: 1.5; }
-.ear-kicker, .ear-step { display: flex; align-items: center; gap: 8px; }
-.ear-kicker { color: var(--workbench-teal); font-size: 13px; font-weight: 700; }
+.ear-step { display: flex; align-items: center; gap: 8px; }
 .ear-step { color: var(--workbench-teal); }
 .ear-step h2 { color: var(--workbench-ink); font-size: clamp(18px, 3vw, 22px); scroll-margin-top: 70px; }
 .ear-card {
@@ -30,7 +29,7 @@
   border-radius: 13px;
   background: var(--workbench-surface);
 }
-.ear-tool button, .ear-tool :is(select,input[type=number],input[type=text],input[type=file]) {
+.ear-tool button, .ear-tool .ear-link-button, .ear-tool :is(select,input[type=number],input[type=text],input[type=file]) {
   min-height: 40px;
   border: 1px solid var(--workbench-line);
   border-radius: 7px;
@@ -38,7 +37,7 @@
   color: var(--workbench-teal-ink);
   font: inherit;
 }
-.ear-tool button {
+.ear-tool button, .ear-tool .ear-link-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -46,10 +45,11 @@
   padding: 7px 12px;
   cursor: pointer;
 }
-.ear-tool button:hover:not(:disabled) { border-color: var(--workbench-teal-edge); }
-.ear-tool button[aria-pressed=true] { color: var(--workbench-teal-ink); background: var(--workbench-soft); border-color: var(--workbench-teal-edge); }
+.ear-tool button:hover:not(:disabled), .ear-tool .ear-link-button:hover { border-color: var(--workbench-teal-edge); }
+.ear-tool button[aria-pressed=true] { color: var(--workbench-teal-ink); background: var(--workbench-soft); border-color: var(--workbench-teal-edge); box-shadow: inset 0 0 0 1px var(--workbench-teal-edge); font-weight: 650; }
 .ear-tool button.ear-primary { color: var(--yy-main-ink, var(--yy-accent-ink)); background: var(--yy-main, var(--yy-accent)) border-box; border-color: var(--workbench-teal-edge); font-weight: 700; }
-.ear-tool button:disabled { opacity: .55; cursor: default; }
+.ear-tool.ear-tool button:disabled:not([aria-pressed="true"]) { opacity: 1; border-color: transparent; outline: 1px dashed var(--yy-line-strong); outline-offset: -1px; background: var(--yy-glass); color: var(--yy-text-dim); box-shadow: none; filter: none; cursor: not-allowed; }
+.ear-tool button:disabled[aria-pressed="true"] { opacity: 1; outline: 1px dashed currentColor; outline-offset: -4px; cursor: not-allowed; }
 .ear-tool :is(select,input[type=number],input[type=text],input[type=file]) { max-width: 100%; min-width: 0; padding: 7px 9px; }
 .ear-tool :is(select option, select optgroup) { background: var(--workbench-soft); color: var(--workbench-teal-ink); }
 .ear-tool select option:disabled { color: var(--workbench-muted); }
@@ -68,8 +68,10 @@
   .ear-adjustment select option:focus-visible { outline-offset: -2px; }
 }
 .ear-tool a { color: var(--workbench-teal); }
+.ear-tool .ear-link { color: var(--workbench-ink); font-weight: 650; text-decoration: none; }
+.ear-tool .ear-link-button { margin: 4px 6px 4px 0; font-size: 13px; text-decoration: none; }
 .ear-tool :is(input[type=range],input[type=checkbox],input[type=radio]) { accent-color: var(--workbench-teal); }
-.ear-tool input[type=range] { width: 100%; min-width: 0; margin: 3px 0; }
+.ear-tool input[type=range] { width: 100%; min-width: 0; min-height: 24px; margin: 3px 0; }
 .ear-tool label { font-size: 13px; }
 .ear-sources, .ear-transport, .ear-add, .ear-save-actions {
   display: flex;
@@ -103,11 +105,15 @@
   border: 1px solid var(--workbench-line);
   border-radius: 8px;
 }
+.ear-adjustment:has([aria-invalid=true]) { align-items: start; }
+.ear-adjustment-frequency { display: grid; gap: 5px; min-width: 0; }
+.ear-adjustment-frequency small { color: var(--workbench-amber); font-size: 13px; line-height: 1.3; }
+.ear-tool .ear-adjustment-frequency input[aria-invalid=true] { border-color: var(--workbench-amber); }
 .ear-adjustment legend { padding-inline: 4px; color: var(--workbench-ink); font-size: 13px; }
 .ear-adjustment .ear-icon { grid-column: 4; grid-row: 1; }
 .ear-adjustment-width { grid-column: 1 / -1; color: var(--workbench-ink); }
 .ear-adjustment-width summary { cursor: pointer; width: fit-content; }
-.ear-adjustment-width-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 85px), 1fr)); gap: 8px; margin-block: 8px; }
+.ear-adjustment-width-fields { display: grid; align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 85px), 1fr)); gap: 8px; margin-block: 8px; }
 .ear-adjustment-width small { display: block; font-size: 12px; }
 .ear-name { max-width: 380px; }
 .ear-card p.ear-status { color: var(--workbench-teal-ink); }
@@ -116,4 +122,21 @@
   .ear-adjustment .ear-icon { grid-column: 2; grid-row: 2; justify-self: end; }
   .ear-volume { margin-inline-start: 0; }
   .ear-tool :is(select,input[type=number],input[type=text]) { font-size: 16px; }
+}
+
+/* In Mono what is chosen is filled with the ink of the page, and everything on it turns to the color of the page. */
+html[data-site-theme="mono"] .ear-tool button[aria-pressed=true] { background: var(--yy-accent); color: var(--yy-accent-ink); }
+
+/* High contrast colors of the system take every fill away. What is chosen gets the system's own fill. */
+@media (forced-colors: active) {
+  .ear-tool.ear-tool button[aria-pressed=true] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; box-shadow: none; }
+  :is(.ear-tool.ear-tool button[aria-pressed=true]) :is(span, small, b, strong, svg) { color: inherit; }
+  :is(.ear-tool.ear-tool button[aria-pressed=true]):focus-visible { outline-color: HighlightText; outline-offset: -4px; }
+}
+
+/* Room for a finger */
+@media (pointer: coarse) {
+  .ear-tool input[type=range] { min-height: 44px; margin-block: 0; }
+  .ear-tool summary { min-height: 44px; align-content: center; }
+  .ear-tool :is(button, .ear-link-button, select, input[type=number], input[type=text]) { min-height: 44px; }
 }

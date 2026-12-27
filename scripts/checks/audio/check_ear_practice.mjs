@@ -391,6 +391,29 @@ assert.equal((await body(api.DELETE(request("DELETE")))).username, linkedName);
 assert.equal((await my()).username, linkedName);
 assert.equal((await my()).set, null);
 
+// Refused requests: the status, and nothing changes. The public username matters most, because the leaderboard shows it at once.
+{
+  const page = await my();
+  if (!page.set || page.set.answer) await start(startBody("", page.revision));
+  const { set } = await my(), stored = () => JSON.stringify(["ear_practice_profiles", "ear_practice_scores", "ear_practice_sets"].map(table => db.prepare(`SELECT * FROM ${table}`).all()));
+  const rename = username => api.PATCH(request("PATCH", "", { username })), guess = guesses => api.POST(request("POST", "", { action: "answer", id: set.id, guesses }));
+  const before = stored(), wrong = id => api.POST(request("POST", "", { action: "answer", id, guesses: [peak(200)] }));
+  for (const [name, status, send] of [
+    ["a reserved username", 400, () => rename("YinYangEQ")], ["an abusive username", 400, () => rename("fuck")],
+    ["spaces in a username", 400, () => rename("Two words")], ["symbols in a username", 400, () => rename("name<b>")],
+    ["a guess at 5 Hz", 400, () => guess([{ kind: "peak", hz: 5 }])], ["more guesses than bands", 400, () => guess(Array.from({ length: 12 }, (_, i) => peak(200 + 300 * i)))],
+    ["an answer to another set", 409, () => wrong(crypto.randomUUID())], ["a start without a set ID", 400, () => api.POST(request("POST", "", { ...startBody("", page.revision), id: "1" }))],
+    ["a rename from another site", 403, () => api.PATCH(request("PATCH", "", { username: "FixtureOk" }, "https://other.invalid"))],
+    ["a deletion from another site", 403, () => api.DELETE(request("DELETE", "", undefined, "https://other.invalid"))],
+  ]) { assert.equal((await send()).status, status, name); assert.equal(stored(), before, name + " changes nothing"); }
+  limited = true; assert.equal((await rename("FixtureOk")).status, 429); limited = false; assert.equal(stored(), before);
+  db.prepare("DELETE FROM privacy_sessions WHERE token_hash=?").run(identity.sessionHash);
+  assert.equal((await rename("FixtureOk")).status >= 400, true, "a rename after the session ended"); assert.equal(stored(), before);
+  db.prepare("INSERT INTO privacy_sessions VALUES(?,?,?)").run(identity.sessionHash, identity.subjectId, Date.now() + 3_600_000);
+  await answer(set, []);
+  assert.equal((await api.GET(request("GET", "?audio=" + set.id))).status, 409, "audio after the answer");
+}
+
 // Full population statistics, global tie ranks and safe pagination.
 db.prepare("DELETE FROM ear_practice_profiles").run();
 const addScore = (id, username, { wins=10, losses=2, accuracy=80, level=10, legacy=false } = {}) => {

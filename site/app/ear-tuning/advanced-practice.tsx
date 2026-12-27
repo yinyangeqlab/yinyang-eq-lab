@@ -56,6 +56,7 @@ export default function AdvancedPractice({ requestListening, onBeforePractice, s
   const [volume, setVolume] = usePracticeVolume();
   const details = useRef<HTMLDetailsElement>(null);
   const audio = useRef<HTMLAudioElement>(null);
+  const feedback = useRef<HTMLDivElement>(null);
   const engine = useRef<EarTuningAudio | null>(null);
   const latestVolume = useRef(volume);
   const intent = useRef(0);
@@ -103,6 +104,9 @@ export default function AdvancedPractice({ requestListening, onBeforePractice, s
   useEffect(() => {
     if (engine.current && challenge) configure(engine.current, challenge, side, signal);
   }, [challenge, side, signal]);
+
+  // A guess takes its buttons away, so keyboard and screen reader listeners continue at the answer.
+  useEffect(() => { if (estimate) feedback.current?.focus(); }, [estimate]);
 
   function seek(next: number) {
     engine.current?.setFrequency(next);
@@ -244,7 +248,7 @@ export default function AdvancedPractice({ requestListening, onBeforePractice, s
           <button type="button" disabled={!heard.reference || !heard.mystery} onClick={() => submit("peak")}>Guess peak here</button>
           <button type="button" disabled={!heard.reference || !heard.mystery} onClick={() => submit("dip")}>Guess dip here</button>
         </div>}
-        <div role="status">
+        <div role="status" ref={feedback} tabIndex={-1}>
           {estimate && !message
             ? <PracticeFeedback correct={!!close && estimate.kind === challenge.kind} streak={score.streak} reversed={!!close && estimate.kind !== challenge.kind}>
               The mystery was a {challenge.kind} at {formatHz(targetHz)}. You guessed a {estimate.kind} at {formatHz(estimate.hz)}.{" "}

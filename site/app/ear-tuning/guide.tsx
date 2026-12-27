@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
 import { BookOpen, Play, Square } from "lucide-react";
 import { response, type PeqFilter } from "@/lib/autoeq";
-import { createEarHarmonicWave, EAR_TONE_AMPLITUDE, pinkNoise } from "@/lib/ear-tuning-audio";
+import { createEarHarmonicWave, EAR_TONE_AMPLITUDE, pinkNoise, stopSoftly } from "@/lib/ear-tuning-audio";
 import { safeGain } from "@/lib/eq-playback";
 import AdvancedPractice from "./advanced-practice";
 import { PracticeFeedback } from "./practice-feedback";
@@ -90,6 +90,7 @@ function ClipPractice({ requestListening, onBeforePractice, stopPracticeRef, swe
   const title = useId();
   const section = useRef<HTMLElement>(null);
   const referenceButton = useRef<HTMLButtonElement>(null);
+  const feedback = useRef<HTMLDivElement>(null);
   const context = useRef<AudioContext | null>(null);
   const noise = useRef<AudioBuffer | null>(null);
   const harmonics = useRef<PeriodicWave | null>(null);
@@ -114,10 +115,7 @@ function ClipPractice({ requestListening, onBeforePractice, stopPracticeRef, swe
     pauseTransition.current = false;
     const clip = currentClip.current;
     currentClip.current = null;
-    if (clip) {
-      disconnectClip(clip);
-      clip.source.stop();
-    }
+    if (clip && context.current) stopSoftly(context.current, clip.source, clip.envelope, () => disconnectClip(clip));
   }, []);
 
   const stopPractice = useCallback(() => {
@@ -160,6 +158,9 @@ function ClipPractice({ requestListening, onBeforePractice, stopPracticeRef, swe
       safeGain(clip.level, practiceLevel(volume, clip.signal), context.current.currentTime);
     }
   }, [volume]);
+
+  // A guess turns its button off, so keyboard and screen reader listeners continue at the answer.
+  useEffect(() => { if (guess) feedback.current?.focus(); }, [guess]);
 
   async function playClip(which: Clip, answer: Kind) {
     stopAudio();
@@ -227,7 +228,9 @@ function ClipPractice({ requestListening, onBeforePractice, stopPracticeRef, swe
     const request = ++intent.current;
     requestListening(() => {
       if (request !== intent.current || document.hidden || !section.current || section.current.closest("details:not([open])") || latestVolume.current <= 0) return;
-      const nextOrder: [Kind, Kind] = order ?? (Math.random() < .5 ? ["peak", "dip"] : ["dip", "peak"]);
+      // Each round is drawn on its own, so the first answer says nothing about the second.
+      const draw = (): Kind => Math.random() < .5 ? "peak" : "dip";
+      const nextOrder: [Kind, Kind] = order ?? [draw(), draw()];
       if (!order) setOrder(nextOrder);
       lastClip.current = which;
       onBeforePractice();
@@ -318,7 +321,7 @@ function ClipPractice({ requestListening, onBeforePractice, stopPracticeRef, swe
       <button type="button" disabled={!heard.mystery || !!guess || !!playing} onClick={() => submitGuess("peak")}>I hear a peak</button>
       <button type="button" disabled={!heard.mystery || !!guess || !!playing} onClick={() => submitGuess("dip")}>I hear a dip</button>
     </div>
-    <div role="status">
+    <div role="status" ref={feedback} tabIndex={-1}>
       {guess && !message && !playing
         ? <PracticeFeedback correct={guess === kind} streak={streak} reversed={guess !== kind}>
           You guessed a {guess}. The mystery was a {kind} near 1 kHz. That region sounded {kind === "peak" ? "stronger" : "quieter"} than in the reference.
@@ -387,7 +390,7 @@ export default function EarTuningGuide({ requestListening, onBeforePractice, sto
       <AdvancedPractice {...listening} onOpenRanked={onOpenRanked} stopPracticeRef={advanced} onBeforePractice={() => preparePlayback(advanced)}/>
       <h2 className="ear-guide-method">Find a Change on Your Headphones</h2>
       <ol className="ear-guide-steps">
-        <li><strong>Locate it.</strong> Start quietly. Use a slow sweep through one region, then stop near a spot that stands out or drops away. Try a few pitches on either side. Same-level tones can sound louder or quieter at different pitches, so listen for local changes you can find again. <a href="https://pubmed.ncbi.nlm.nih.gov/15376658/">Research on equal loudness</a></li>
+        <li><strong>Locate it.</strong> Start quietly. Use a slow sweep through one region, then stop near a spot that stands out or drops away. Try a few pitches on either side. Same-level tones can sound louder or quieter at different pitches, so listen for local changes you can find again. <a className="ear-link-button" href="https://pubmed.ncbi.nlm.nih.gov/15376658/">Research on equal loudness</a></li>
         <li><strong>Check that region.</strong> Switch to pink noise and use <em>Isolate frequencies at the playhead</em>. Compare nearby positions at the same listening level. Reseat your headphones and repeat. If the spot moves or disappears, skip it for now.</li>
         <li><strong>Try a small change.</strong> Start with a small cut on a repeatable peak. A dip can be left alone or tried with a small boost if it repeats. Compare <em>Before adjustments</em> and <em>After adjustments</em> on the same familiar music at a similar level. Keep the change only if it helps.</li>
       </ol>

@@ -37,7 +37,7 @@ function failure(error: unknown) {
 
 function cleanUsername(raw: unknown) {
   const value = typeof raw === "string" ? raw.trim() : "";
-  if (!/^[a-zA-Z0-9_-]{3,24}$/.test(value) || isReservedListenerNickname(value) || screenTargetName(value).blocked) {
+  if (!/^[a-zA-Z0-9_-]{3,24}$/.test(value) || isReservedListenerNickname(value) || screenTargetName(value, { strict: true }).blocked) {
     throw new RequestInputError("Use 3–24 letters, numbers, underscores or hyphens and choose a respectful username.", 400);
   }
   return value;
