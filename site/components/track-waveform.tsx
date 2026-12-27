@@ -1,6 +1,6 @@
 "use client";
 import { useSiteTheme, type SiteTheme } from "@/lib/graph-theme";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FocusEvent as ReactFocusEvent, type PointerEvent as ReactPointerEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { adjustComparisonPassage, adjustResizablePassage, defaultResizablePassageBounds, draggedPassage, type ComparisonPassage, type ResizablePassageBounds } from "@/lib/comparison-passage";
 import type { TrackAnalysis } from "@/lib/loudness";
 import { LOOP_BOUNDS, insideLoop } from "@/lib/playback-loop";
@@ -35,6 +35,7 @@ function seekClock(seconds: number) {
   return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${rest}` : `${minutes}:${rest}`;
 }
 
+type PassageHandle = "move" | "start" | "end";
 type Props = {
   /** Makes `passage` a loop: hold and drag across the waveform to choose it, drag its handles to change it. Called when a drag ends, so the sound restarts once. */
   onLoopChange?: (loop: ComparisonPassage) => void;
@@ -62,6 +63,8 @@ type Props = {
     dynamicRangeDisabled?: boolean;
     compact?: boolean;
     placeholder?: string;
+    /** The levels of this song will not come, so nothing waits for them. */
+    failed?: boolean;
     zoom?: number;
     onZoom?: (value: number) => void;
     hideZoom?: boolean;
@@ -71,7 +74,8 @@ type Props = {
 
 // Per theme: [unplayed, played]. Unplayed audio is muted so the played part and the playhead lead;
 // the RMS band is a lighter tint of the same hue, and clipping is the only warm colour on the
-// compress side in the color themes.
+// compress side in the color themes. Mono is always painted for a black ground, and the page styles invert
+// it for the white one. Its RMS band is a darker core, and its dynamics preview differs by pattern.
 type WaveTheme = { background: string; zero: string; reference: string; clip: string; compress: WaveTraces; expand: WaveTraces };
 type WaveTraces = { left: readonly [string, string]; right: readonly [string, string]; rms: readonly [string, string] };
 const waveformColors: Record<SiteTheme, WaveTheme> = {
@@ -86,13 +90,9 @@ const waveformColors: Record<SiteTheme, WaveTheme> = {
     expand: { left: ["#d2a8b2", "#a12e4a"], right: ["#c9adb9", "#873550"], rms: ["rgba(255, 255, 255, .6)", "rgba(246, 206, 216, .62)"] },
   },
   mono: {
-    background: "#0d0d0d", zero: "rgba(255, 255, 255, .24)", reference: "#a8a8a8", clip: "#ffffff",
-    compress: {
-      left: ["#737373", "#dedede"],
-      right: ["#646464", "#c0c0c0"],
-      rms: ["rgba(255, 255, 255, .33)", "rgba(255, 255, 255, .63)"]
-    },
-    expand: { left: ["#737373", "#dedede"], right: ["#646464", "#c0c0c0"], rms: ["rgba(255, 255, 255, .33)", "rgba(255, 255, 255, .63)"] },
+    background: "#000", zero: "#4d4d4d", reference: "#8c8c8c", clip: "#fff",
+    compress: { left: ["#8c8c8c", "#fff"], right: ["#8c8c8c", "#fff"], rms: ["rgba(0, 0, 0, .45)", "rgba(0, 0, 0, .45)"] },
+    expand: { left: ["#8c8c8c", "#fff"], right: ["#8c8c8c", "#fff"], rms: ["rgba(0, 0, 0, .45)", "rgba(0, 0, 0, .45)"] },
   },
 };
 
@@ -133,6 +133,7 @@ export default function TrackWaveform({
   dynamicRangeDisabled = false,
   compact = false,
   placeholder = "Waveform appears after a stereo track is analyzed.",
+  failed = false,
   zoom: controlledZoom,
   onZoom,
   hideZoom = false,
@@ -156,7 +157,15 @@ export default function TrackWaveform({
   const canSelectPassage = canEditPassage && resizablePassage;
   /** The range under the pointer while a drag is still going. */
   const [draft, setDraft] = useState<ComparisonPassage | null>(null);
+  /** The handle being dragged, and where the view started. A view that moves with a handle has to stay still then, or the handle stays put under a moving pointer. */
+  const [dragged, setDragged] = useState<{ handle: PassageHandle; viewStart: number } | null>(null);
+  // The real length of a song can arrive during a drag, which ends the drag.
+  const [draftDuration, setDraftDuration] = useState(duration);
+  if (!Object.is(draftDuration, duration)) { setDraftDuration(duration); setDraft(null); setDragged(null); }
   const passage = draft ?? chosenPassage;
+  /** The handle in use by keyboard. A zoomed view moves with it, because a handle outside the view loses the focus. */
+  const [heldHandle, setHeldHandle] = useState<PassageHandle | null>(null);
+  if (heldHandle && !passage) setHeldHandle(null);
   const passageName = looping ? "loop" : "comparison passage", edgeName = looping ? "Loop" : "Passage";
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const playedCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -175,13 +184,18 @@ export default function TrackWaveform({
   const [visible,setVisible]=useState(false);
   const seekGuideRef = useRef<HTMLSpanElement>(null);
   const seekTimeRef = useRef<HTMLSpanElement>(null);
-  const dragging = useRef(false);
+  /** Where the waveform was when a drag of the dynamics handle began. The heading above it can take another line meanwhile and move it. */
+  const dragging = useRef<DOMRect | null>(null);
+  // Where a finger went down on the dynamics handle, until it has moved up or down. The handle covers most of the waveform there.
+  const rangeTap = useRef<number | null>(null);
+  const moveHandleRef = useRef<HTMLButtonElement>(null);
   const passageDrag = useRef<{
     pointerId: number;
     x: number;
+    y: number;
     secondsPerPixel: number;
     range: ComparisonPassage;
-    mode: "move" | "start" | "end";
+    mode: PassageHandle;
     dragged: boolean;
     threshold: number;
     latest: ComparisonPassage | null
@@ -237,8 +251,24 @@ export default function TrackWaveform({
   useEffect(() => { setZoomAnchor(playbackClockRef.current?.()??playbackPositionRef.current); }, [zoom,duration]);
   const span = duration / zoom;
   const origin = zoom === 1 ? 0 : Math.max(0, Math.min(duration - span, (viewCenter??zoomAnchor) - span / 2));
-  const page=showRuler && viewCenter==null && zoom>1 && span>0 ? Math.floor((position-origin)/span) : 0;
-  const start=page ? Math.max(0,Math.min(duration-span,origin+page*span)) : origin;
+  // `position` may arrive only once a second, so a zoomed view turns its pages by the clock that moves the playhead.
+  const paged=showRuler && viewCenter==null && zoom>1 && span>0;
+  const page=paged ? Math.floor(((getPlaybackPosition?.()??position)-origin)/span) : 0;
+  let start=page ? Math.max(0,Math.min(duration-span,origin+page*span)) : origin;
+  if(heldHandle && chosenPassage){
+    const edge=chosenPassage[heldHandle==="end"?"end":"start"], other=chosenPassage.end-span;
+    const [least,most]=heldHandle==="move" ? [Math.min(edge,other),Math.max(edge,other)] : [edge-span*.9,edge-span*.1];
+    start=Math.max(0,Math.min(duration-span,dragged?.viewStart??Math.min(most,Math.max(least,start))));
+  }
+  const [,turnPage]=useState(0);
+  useEffect(()=>{
+    if(!playing||!paged||heldHandle)return;
+    const timer=setInterval(()=>{
+      const seconds=playbackClockRef.current?.()??playbackPositionRef.current;
+      if(seconds<start||seconds>start+span)turnPage(count=>count+1);
+    },50);
+    return()=>clearInterval(timer);
+  },[playing,paged,heldHandle,start,span]);
   const {waveform:detailed,status:detailStatus}=useWaveformPeaks(!deferDetail||visible?sourceUrl:undefined,plotWidth*zoom);
   const analysis=detailed??sourceAnalysis;
   useEffect(
@@ -275,14 +305,15 @@ export default function TrackWaveform({
     () => analysis && duration && adjusted ? previewDynamics(analysis.waveform, dynamicRange, duration) : analysis?.waveform,
     [analysis, duration, dynamicRange, adjusted]
   );
-  function beginPassageDrag(event: ReactPointerEvent<HTMLButtonElement>, mode: "move" | "start" | "end") {
+  function beginPassageDrag(event: ReactPointerEvent<HTMLButtonElement>, mode: PassageHandle, handle: HTMLElement | null = event.currentTarget) {
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!passage || !canEditPassage || !rect?.width) return;
-    event.currentTarget.focus({ preventScroll: true });
+    handle?.focus({ preventScroll: true });
     event.preventDefault(); event.stopPropagation();
     passageDrag.current = {
       pointerId: event.pointerId,
       x: event.clientX,
+      y: event.clientY,
       secondsPerPixel: span / rect.width,
       range: passage,
       mode,
@@ -317,12 +348,15 @@ export default function TrackWaveform({
       setDraft(null);
       if (event.type === "pointerup" && drag.latest) onLoopChange?.(drag.latest);
     }
+    // The browser took the touch over to scroll the page.
+    else if (event.type === "pointercancel" && drag.dragged) onPassageChange?.(drag.range);
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
-    // A tap on even overlapping handles seeks; only deliberate horizontal drags edit.
-    if (event.type === "pointerup" && !drag.dragged && seekOnTap) seekAtPointer(event.clientX, false);
+    // A tap on even overlapping handles seeks; only deliberate horizontal drags edit. A swipe up or down does neither.
+    const swiped = Math.abs(event.clientY - drag.y) >= drag.threshold;
+    if (event.type === "pointerup" && !drag.dragged && !swiped && seekOnTap) seekAtPointer(event.clientX, false);
   }
-  function passageKey(event: ReactKeyboardEvent<HTMLButtonElement>, mode: "move" | "start" | "end") {
-    if (!passage || !canEditPassage) return;
+  function passageKey(event: ReactKeyboardEvent<HTMLButtonElement>, mode: PassageHandle) {
+    if (!passage || !canEditPassage || event.altKey || event.ctrlKey || event.metaKey) return;
     const direction = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
     if (!direction) return;
     event.preventDefault(); event.stopPropagation();
@@ -334,6 +368,35 @@ export default function TrackWaveform({
       passageBounds
     ));
   }
+  const handleKeys = (mode: PassageHandle) => ({
+    onFocus: (event: ReactFocusEvent<HTMLElement>) => {
+      // A press can also show the focus ring, but the view must not move under it.
+      if (event.currentTarget.matches(":focus-visible") && !event.currentTarget.closest(".track-waveform:active")) setHeldHandle(mode);
+    },
+    onKeyDown: (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") setHeldHandle(mode);
+      passageKey(event, mode);
+    }
+  });
+  function leaveHandles(event: ReactFocusEvent<HTMLElement>) {
+    // Without a next element the window may have lost the focus, and the handle keeps it.
+    if (event.currentTarget.contains((event.relatedTarget ?? document.activeElement) as Node | null)) return;
+    // A press on the waveform means the place it was aimed at, so the view stays until its release.
+    if (!event.currentTarget.closest(".track-waveform")?.querySelector(":is(canvas, .waveform-ruler):active")) setHeldHandle(null);
+  }
+  useEffect(() => {
+    if (!heldHandle) return;
+    // A press that is released somewhere else sends no click. Its click, if there is one, comes before the timer.
+    const release = () => setTimeout(() => {
+      if (!moveHandleRef.current?.parentElement?.contains(document.activeElement)) setHeldHandle(null);
+    });
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+    return () => {
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
+    };
+  }, [heldHandle]);
   /** Hold and drag anywhere on the waveform or its time scale to highlight a part. A press that does not move stays an ordinary click and seeks. */
   function beginSelect(event: ReactPointerEvent<HTMLElement>) {
     clickAfterDrag.current = false;
@@ -376,17 +439,26 @@ export default function TrackWaveform({
   const selectHandlers = canSelectPassage
     ? { onPointerDown: beginSelect, onPointerMove: dragSelect, onPointerUp: endSelect, onPointerCancel: endSelect }
     : undefined;
-  useEffect(() => { passageDrag.current = null; selectDrag.current = null; }, [duration]);
-  const moveRange = (clientY: number, control: HTMLElement) => {
-    const rect = control.parentElement?.getBoundingClientRect();
+  useEffect(() => {
+    if (selectDrag.current?.range) clickAfterDrag.current = true;
+    passageDrag.current = null; selectDrag.current = null;
+  }, [duration]);
+  const moveRange = (clientY: number) => {
+    const rect = dragging.current;
     if (rect) onDynamicRangeChange(Math.max(-1, Math.min(1, (rect.top + rect.height / 2 - clientY) / (rect.height * .3))));
   };
-  const theme = useSiteTheme();
+  const theme = useSiteTheme(), mono = theme === "mono";
   const showClipping = useSyncExternalStore(subscribeClipping, readClipping, () => false);
   const hasClipping = useMemo(() => Boolean(analysis?.waveform.clip?.some(flag => flag > 0)), [analysis]);
   const measured = Boolean(analysis?.waveform.rmsL && analysis.waveform.rmsR);
   const canShowClipping = !displayOnly && !adjusted && (showLevelKey ? measured && !!analysis?.waveform.clip : hasClipping);
-  const keyColors = waveformColors[theme];
+  // The key sits on the page, not on the canvas, so in Mono it follows the page's ground.
+  const [peakColor, rmsColor] = mono
+    ? ["var(--yy-text)", "color-mix(in srgb, var(--yy-bg) 45%, transparent)"]
+    : [waveformColors[theme].compress.left[1], waveformColors[theme].compress.rms[1]];
+  const previewKey = mono
+    ? `Solid: estimated output, outline: source${expanding ? "" : " · Hatched: louder than the source"}`
+    : `${expanding ? "Red" : "Blue"}: estimated output · gray: source`;
   const clippingToggle = canShowClipping && <button type="button" className="waveform-clip-toggle"
     aria-pressed={showClipping} aria-label="Clipping"
     title={!hasClipping ? "No clipping detected in this recording" : showClipping ? "Hide clipping marks" : "Show where the source clips"}
@@ -416,25 +488,15 @@ export default function TrackWaveform({
       }
       pen.lineWidth=1;
       const waves = preview || analysis.waveform;
-      const count = waves.minL.length;
       const columns=peakColumns(waves,start/duration,(start+span)/duration,width);
-      if (adjusted) {
-        pen.strokeStyle = expanding ? traces.right[0] : colors.reference;
-        for (let x = 0; x < width; x++) {
-          const from = Math.max(0, Math.min(count - 1, Math.floor((start + x / width * span) / duration * count)));
-          const to = Math.max(from + 1, Math.min(count, Math.ceil((start + (x + 1) / width * span) / duration * count)));
-          for (const [min, max, center] of [
-            [analysis.waveform.minL, analysis.waveform.maxL, .25],
-            [analysis.waveform.minR, analysis.waveform.maxR, .75]
-          ] as const) {
-            let low = 1, high = -1;
-            for (let i = from; i < to; i++) { low = Math.min(low, min[i]); high = Math.max(high, max[i]); }
-            const referenceScale = .21;
-            pen.beginPath();
-              pen.moveTo(x + .5, height * (center - high * referenceScale));
-              pen.lineTo(x + .5, height * (center - low * referenceScale));
-              pen.stroke();
-          }
+      const source=adjusted?peakColumns(analysis.waveform,start/duration,(start+span)/duration,width):null;
+      if (source && !mono) {
+        pen.strokeStyle = colors.reference;
+        for (let x = 0; x < width; x++) for (const [center, channel] of [[.25, 0], [.75, 2]] as const) {
+          pen.beginPath();
+          pen.moveTo(x + .5, height * (center - source[x*4+channel+1] * .21));
+          pen.lineTo(x + .5, height * (center - source[x*4+channel] * .21));
+          pen.stroke();
         }
       }
       for (let x = 0; x < width; x++) {
@@ -446,8 +508,29 @@ export default function TrackWaveform({
         pen.strokeStyle = traces.right[played ? 1 : 0];
         pen.beginPath(); pen.moveTo(x + .5, height * (.75 - highR * .21)); pen.lineTo(x + .5, height * (.75 - lowR * .21)); pen.stroke();
       }
-      // RMS (average level) as a lighter band inside the peaks, and clipping as red caps at the
-      // channel edges. Both describe the source, so they are hidden while a dynamics preview is shown.
+      // Without colors, output beyond the source is cut into diagonal lines, and the source's edges are marked
+      // in the shade the wave itself does not have there.
+      const line = Math.max(1, Math.round(scale));
+      if (source && mono) {
+        pen.strokeStyle = colors.background;
+        pen.fillStyle = played ? colors.reference : traces.left[1];
+        pen.setLineDash([3 * line, line]);
+        for (let x = 0; x < width; x++) for (const [center, channel] of [[.25, 0], [.75, 2]] as const) {
+          const edge = (wave: Float32Array, side: 0 | 1) => height * (center - wave[x*4+channel+side] * .21);
+          const top = edge(source, 1), bottom = edge(source, 0);
+          for (const [from, to] of [[edge(columns, 1), top], [bottom, edge(columns, 0)]]) if (from < to) {
+            pen.lineDashOffset = x + from;
+            pen.beginPath(); pen.moveTo(x + .5, from); pen.lineTo(x + .5, to); pen.stroke();
+          }
+          if (bottom - top < line) continue; // silence stays a flat line
+          pen.fillRect(x, Math.round(top) - line, 1, line);
+          pen.fillRect(x, Math.round(bottom), 1, line);
+        }
+        pen.setLineDash([]);
+      }
+      // RMS (average level) as a band inside the peaks, and clipping as caps at the channel edges: red, or in
+      // Mono with a line across the channel where clipping begins, not at every beat of a song that clips
+      // throughout. Both describe the source, so they are hidden while a dynamics preview is shown.
       const levels = adjusted ? null : levelColumns(analysis.waveform,start/duration,(start+span)/duration,width);
       if (levels) {
         pen.strokeStyle = traces.rms[played ? 1 : 0];
@@ -459,10 +542,13 @@ export default function TrackWaveform({
         pen.stroke();
         if (canShowClipping && showClipping) {
           pen.fillStyle = colors.clip;
-          const cap = Math.max(2, Math.round(3 * scale));
+          const cap = Math.max(2, Math.round(3 * scale)), side = mono ? line : 0, last = { 1: -Infinity, 2: -Infinity };
           for (let x = 0; x < width; x++) for (const [center, flag] of [[.25, 1], [.75, 2]] as const) if (levels.clip[x] & flag) {
-            pen.fillRect(x, Math.round(height * (center - .21)) - cap, 1, cap);
-            pen.fillRect(x, Math.round(height * (center + .21)), 1, cap);
+            const top = Math.round(height * (center - .21)), bottom = Math.round(height * (center + .21));
+            pen.fillRect(x - side, top - cap, 1 + 2 * side, cap);
+            pen.fillRect(x - side, bottom, 1 + 2 * side, cap);
+            if (mono && x - last[flag] > 12 * scale) pen.fillRect(x, top, line, bottom - top);
+            last[flag] = x;
           }
         }
       }
@@ -470,7 +556,7 @@ export default function TrackWaveform({
     const draw=()=>{drawLayer(canvas,false);drawLayer(playedCanvas,true);paintPlayheadRef.current?.();};
     const observer=new ResizeObserver(draw);observer.observe(canvas);draw();
     return()=>observer.disconnect();
-  }, [analysis,preview,adjusted,expanding,dynamicRange,duration,span,start,theme,canShowClipping,showClipping,maxPixelRatio]);
+  }, [analysis,preview,adjusted,expanding,dynamicRange,duration,span,start,theme,mono,canShowClipping,showClipping,maxPixelRatio]);
   useEffect(() => {
     const line=playheadRef.current,layer=playedLayerRef.current,canvas=canvasRef.current;
     if(!line||!layer||!canvas)return;
@@ -503,17 +589,20 @@ export default function TrackWaveform({
   const passageFacts=passage
     ?`Start ${exactClock(passage.start)} · End ${exactClock(passage.end)} · ${(passage.end-passage.start).toFixed(2)} seconds`
     :"";
-  const visibleRange=passage && duration>0 && passage.end>start && passage.start<start+span ? passage : null;
-  const left=visibleRange?Math.max(0,(visibleRange.start-start)/span*100):0;
-  const right=visibleRange?Math.min(100,(visibleRange.end-start)/span*100):0;
+  // A selection dragged out of the view waits at its edge: a handle that left the page could not take the end of the drag.
+  const visibleRange=passage && duration>0 && (dragged || passage.end>start && passage.start<start+span) ? passage : null;
+  const across=(seconds:number)=>Math.max(0,Math.min(100,(seconds-start)/span*100));
+  const left=visibleRange?across(visibleRange.start):0;
+  const right=visibleRange?across(visibleRange.end):0;
   const midpoint=(left+right)*layoutWidth/200;
   const limit=Math.min(89,layoutWidth/2);
   const chipX=visibleRange?Math.min(layoutWidth-limit,Math.max(limit,midpoint)):-Infinity;
   const ticks=useMemo(()=>showRuler?rulerTicks(start,span,layoutWidth,chipX):null,[showRuler,start,span,layoutWidth,chipX]);
-  const chip=visibleRange && <button type="button" className="wf-chip" style={{left:chipX}}
-    aria-label={passageFacts} title={canEditPassage?`Drag to move the ${looping?"loop":"passage"}`:passageFacts} disabled={!canEditPassage}
-    onPointerDown={event=>beginPassageDrag(event,"move")} onPointerMove={dragPassage} onPointerUp={event=>endPassageDrag(event,false)}
-    onPointerCancel={endPassageDrag} onKeyDown={event=>passageKey(event,"move")}>
+  // Only for the pointer: with the keyboard and a screen reader the Move handle does and says the same.
+  const chip=visibleRange && <button type="button" className="wf-chip" tabIndex={-1} aria-hidden="true" style={{left:chipX}}
+    title={canEditPassage?`Drag to move the ${looping?"loop":"passage"}`:passageFacts} disabled={!canEditPassage}
+    onPointerDown={event=>beginPassageDrag(event,"move",moveHandleRef.current)} onPointerMove={dragPassage} onPointerUp={event=>endPassageDrag(event,false)}
+    onPointerCancel={endPassageDrag}>
     {exactClock(visibleRange.start)} – {exactClock(visibleRange.end)}<em>{Number((visibleRange.end-visibleRange.start).toFixed(2))} s</em>
   </button>;
   return <div
@@ -524,11 +613,13 @@ export default function TrackWaveform({
       :detailStatus==="unavailable"
         ?"Detailed waveform unavailable; showing the available overview"
         :!adjusted && analysis?.waveform.rmsL
-          ?`Source waveform. Outer shape: peaks. Lighter band: RMS (average level).${canShowClipping && showClipping?" Edge marks show clipping.":""}`
+          ?`Source waveform. Outer shape: peaks. Inner band: RMS (average level).${canShowClipping && showClipping?" Edge marks show clipping.":""}`
           :"Peak-preserving source waveform"}
     data-levels={showLevelKey||undefined}
     data-selectable={canSelectPassage||undefined}
     className={`track-waveform ${resizablePassage?"resizable-passage":""} ${compact ? "compact" : ""} ${displayOnly ? "display-only" : ""}`}
+    onGotPointerCapture={() => { if (passageDrag.current) setDragged({ handle: passageDrag.current.mode, viewStart: start }); }}
+    onLostPointerCapture={() => setDragged(null)}
     onPointerMove={displayOnly ? undefined : event => {
     if (passageDrag.current?.dragged || selectDrag.current?.range) {
       if (seekGuideRef.current) seekGuideRef.current.style.visibility = "hidden";
@@ -558,9 +649,7 @@ export default function TrackWaveform({
       && <div className="waveform-head">
         <span>
           {adjusted ? "DYNAMICS PREVIEW" : "SOURCE WAVEFORM"} <small>
-            {expanding
-              ? "Red: extension beyond scaled blue source"
-              : adjusted ? "Blue: estimated output · gray: source" : "L / R · pre-EQ · click to seek · ←/→ fine seek"}
+            {adjusted ? previewKey : "L / R · pre-EQ · click to seek · ←/→ fine seek"}
           </small>
         </span>
         {!hideZoom
@@ -572,11 +661,11 @@ export default function TrackWaveform({
       </div>}
     {showLevelKey && <div className="waveform-level-key" role="group" aria-label="Waveform levels">
       {adjusted ? <span title="Set Dynamics to 0% to see measured source levels">Dynamics preview</span> :
-        !analysis ? <span>Waiting for audio</span> : <>
-          <span title="Outer shape of each channel"><i style={{background:keyColors.compress.left[1]}}/>
+        !analysis ? !failed && <span>Waiting for audio</span> : <>
+          <span title="Outer shape of each channel"><i style={{background:peakColor}}/>
             {measured ? "Peak" : detailStatus==="loading" ? "Loading levels…" : "Peak only"}
           </span>
-          {measured && <span title="Average level inside the peaks"><i style={{background:keyColors.compress.rms[1]}}/>RMS</span>}
+          {measured && <span title="Average level inside the peaks"><i style={{background:`linear-gradient(transparent 30%,${rmsColor} 30% 70%,transparent 70%),${peakColor}`}}/>RMS</span>}
           {clippingToggle}
         </>}
     </div>}
@@ -602,7 +691,8 @@ export default function TrackWaveform({
             : canSelectPassage ? "Click to seek · hold and drag to choose a passage" : "Click to seek")
             + " · ←/→ 0.25 seconds · Shift + ←/→ 1 second · hold to repeat"}
         tabIndex={displayOnly ? undefined : duration ? 0 : -1}
-        onClick={displayOnly ? undefined : event => clickSeek(event.clientX)}
+        onFocus={event => { if (event.currentTarget.matches(":focus-visible")) setHeldHandle(null); }}
+        onClick={displayOnly ? undefined : event => { clickSeek(event.clientX); setHeldHandle(null); }}
         onKeyDown={displayOnly ? undefined : event => {
       if (!duration || event.altKey || event.ctrlKey || event.metaKey) return;
       const direction = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
@@ -612,7 +702,7 @@ export default function TrackWaveform({
       stopKeyboardSeek();
       if (!direction) { seekTo(event.key === "Home" ? 0 : duration); return; }
       const step = direction * (event.shiftKey ? 1 : .25);
-      seekTo(keyboardSeekPosition.current + step);
+      seekTo((playbackClockRef.current?.() ?? keyboardSeekPosition.current) + step);
       const held = { key: event.key, timer: null as ReturnType<typeof setTimeout> | null };
       keyboardRepeat.current = held;
       const repeat = () => {
@@ -634,8 +724,10 @@ export default function TrackWaveform({
         role="group"
         aria-label={`${looping ? "Loop" : "Comparison passage"} from ${seekClock(passage.start)} to ${seekClock(passage.end)}`}
         title={resizablePassage?passageFacts:undefined}
+        onBlur={leaveHandles}
       >
       <button
+        ref={moveHandleRef}
         type="button"
         className="wf-move"
         role="slider"
@@ -651,13 +743,13 @@ export default function TrackWaveform({
         onPointerMove={dragPassage}
         onPointerUp={endPassageDrag}
         onPointerCancel={endPassageDrag}
-        onKeyDown={event => passageKey(event, "move")}
+        {...handleKeys("move")}
       />
       <button
         type="button"
         className="wf-edge wf-edge-start"
         data-at-boundary={passage.start<=start+span*.025}
-        style={{ visibility:passage.start < start ? "hidden" : undefined }}
+        style={{ visibility:passage.start < start && dragged?.handle!=="start" ? "hidden" : undefined }}
         role="slider"
         aria-label={`${edgeName} start`}
         aria-orientation="horizontal"
@@ -673,7 +765,7 @@ export default function TrackWaveform({
         onPointerMove={dragPassage}
         onPointerUp={endPassageDrag}
         onPointerCancel={endPassageDrag}
-        onKeyDown={event => passageKey(event, "start")}
+        {...handleKeys("start")}
       >
         <span className="wf-edge-knob" aria-hidden="true"/>
       </button>
@@ -681,7 +773,7 @@ export default function TrackWaveform({
         type="button"
         className="wf-edge wf-edge-end"
         data-at-boundary={passage.end>=start+span*.975}
-        style={{ visibility:passage.end > start + span ? "hidden" : undefined }}
+        style={{ visibility:passage.end > start + span && dragged?.handle!=="end" ? "hidden" : undefined }}
         role="slider"
         aria-label={`${edgeName} end`}
         aria-orientation="horizontal"
@@ -697,7 +789,7 @@ export default function TrackWaveform({
         onPointerMove={dragPassage}
         onPointerUp={endPassageDrag}
         onPointerCancel={endPassageDrag}
-        onKeyDown={event => passageKey(event, "end")}
+        {...handleKeys("end")}
       >
         <span className="wf-edge-knob" aria-hidden="true"/>
       </button>
@@ -717,8 +809,8 @@ export default function TrackWaveform({
         role="slider"
         tabIndex={0}
         title={expanding
-          ? "Drag down to compress peaks. Red shows only the expansion outside the scaled blue source reference."
-          : "Drag up to expand quiet parts; drag down to compress peaks. Blue estimates compressed output; gray is the original."}
+          ? `Drag down to compress peaks. ${previewKey}`
+          : `Drag up to expand quiet parts; drag down to compress peaks. ${mono ? previewKey : "Blue estimates compressed output; gray is the original."}`}
         aria-label="Track dynamic range"
         aria-valuemin={-100}
         aria-valuemax={100}
@@ -726,16 +818,27 @@ export default function TrackWaveform({
         aria-valuetext={rangeText}
         onPointerDown={event => {
           event.preventDefault();
-          dragging.current = true;
+          // A second finger neither moves the level nor ends the drag of the first.
+          if (!event.isPrimary) return;
+          dragging.current = event.currentTarget.parentElement?.getBoundingClientRect() ?? null;
           event.currentTarget.setPointerCapture(event.pointerId);
-          moveRange(event.clientY, event.currentTarget);
+          rangeTap.current = event.pointerType === "touch" ? event.clientY : null;
+          if (rangeTap.current === null) moveRange(event.clientY);
         }}
-        onPointerMove={event => { if (dragging.current) moveRange(event.clientY, event.currentTarget); }}
+        onPointerMove={event => {
+          if (!event.isPrimary) return;
+          if (rangeTap.current !== null && Math.abs(event.clientY - rangeTap.current) < 8) return;
+          rangeTap.current = null;
+          moveRange(event.clientY);
+        }}
         onPointerUp={event => {
-          dragging.current = false;
+          if (!event.isPrimary) return;
+          if (dragging.current && rangeTap.current !== null) seekAtPointer(event.clientX, false);
+          rangeTap.current = null;
+          dragging.current = null;
           if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
         }}
-        onPointerCancel={() => { dragging.current = false; }}
+        onPointerCancel={event => { if (event.isPrimary) { dragging.current = null; rangeTap.current = null; } }}
         onDoubleClick={() => onDynamicRangeChange(0)}
         onKeyDown={event => {
           const delta = event.key === "ArrowUp" ? .05 : event.key === "ArrowDown" ? -.05 : 0;
@@ -751,7 +854,7 @@ export default function TrackWaveform({
       </div>}
     {!analysis && <span className="waveform-placeholder">{placeholder}</span>}</div>
     {showRuler && <div className="waveform-ruler" data-readonly={displayOnly||!duration} onClick={event=>{
-      if(!(event.target as HTMLElement).closest("button"))clickSeek(event.clientX);
+      if(!(event.target as HTMLElement).closest("button")){clickSeek(event.clientX);setHeldHandle(null);}
     }} {...selectHandlers}>
       <div aria-hidden="true">{ticks}</div>
       {chip}

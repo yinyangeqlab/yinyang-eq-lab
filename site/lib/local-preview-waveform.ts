@@ -1,4 +1,4 @@
-import { measureFilePeaks } from "./file-song-peaks";
+import { measureFilePeaks, stopMeasuring } from "./file-song-peaks";
 import { measureSourceWaveform, type TrackAnalysis } from "./loudness";
 import type { SongPeaks } from "./song-peaks";
 
@@ -17,8 +17,11 @@ export function canAnalyzePreview(file: File, seconds: number) {
 // A closed picker retains neither audio buffers nor a strong file reference.
 // A player that sets its level by the song passes `onPeaks`, and hears from it once the peaks are measured too.
 let pending = Promise.resolve();
+/** The song whose peaks are measured. The next song ends that if nobody waits for it any more. */
+let measuring: { song: AudioBuffer; active: () => boolean } | undefined;
 export function localPreviewWaveform(file: File, active: () => boolean, onPeaks?: (peaks: SongPeaks) => void) {
   const run = pending.then(async () => {
+    if (measuring && !measuring.active()) { stopMeasuring(measuring.song); measuring = undefined; }
     if (!active()) return;
     const cached = previews.get(file), known = songs.get(file);
     if (known) onPeaks?.(known);
@@ -27,7 +30,15 @@ export function localPreviewWaveform(file: File, active: () => boolean, onPeaks?
     if (!active()) return;
     const buffer = await new OfflineAudioContext(2, 1, 44100).decodeAudioData(data);
     if (!active()) return;
-    if (onPeaks && !known) void measureFilePeaks(buffer).then(peaks => { if (!peaks) return; songs.set(file, peaks); if (active()) onPeaks(peaks); });
+    if (onPeaks && !known) {
+      measuring = { song: buffer, active };
+      void measureFilePeaks(buffer).then(peaks => {
+        if (measuring?.song === buffer) measuring = undefined;
+        if (!peaks) return;
+        songs.set(file, peaks);
+        if (active()) onPeaks(peaks);
+      });
+    }
     const result = cached ?? { waveform: measureSourceWaveform(buffer) };
     previews.set(file, result);
     return result;

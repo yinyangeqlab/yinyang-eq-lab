@@ -24,5 +24,16 @@ const delay=ms=>new Promise(done=>setTimeout(done,ms));
  a=new Audio();let failed=0;r=attachMediaRecovery(a,{retryDelayMs:1,stallMs:1000,maxRetries:2,onRecovering(){},onRecovered(){},onFailure(){failed++}});for(let i=0;i<3;i++){a.fail();r.handleError();await delay(8)}assert.equal(a.loads,2);assert.equal(failed,1);r.dispose();
  // A genuine stall also reconnects, while Pause cancels a stall watchdog.
  for(const pause of [false,true]){a=new Audio();r=attachMediaRecovery(a,{stallMs:10,retryDelayMs:1,onRecovering(){},onRecovered(){},onFailure(){}});a.event('waiting');if(pause){a.paused=true;a.event('pause')}await delay(25);if(pause)assert.equal(a.loads,0);else assert(a.loads>=1&&a.loads<=3);r.dispose()}
+ // Stalls with music between them are all repaired. Three repairs in a row still end in one failure, and the next press starts over.
+ const hung=async rounds=>{for(let i=0;i<rounds;i++){a.event('waiting');await delay(17);a.metadata();a.event('playing');for(let s=0;s<between;s++){a.currentTime++;a.event('timeupdate')}}};let between=31;
+ a=new Audio();failed=0;let recovered=0;const quick={stallMs:10,retryDelayMs:1,onRecovering(){},onRecovered(){recovered++},onFailure(){failed++;a.paused=true;a.event('pause')}};r=attachMediaRecovery(a,quick);a.event('play');a.event('timeupdate');await hung(4);assert.equal(recovered,4);assert.equal(failed,0);assert(a.currentTime>240);r.dispose();
+ between=5;a=new Audio();recovered=0;r=attachMediaRecovery(a,quick);a.event('play');a.event('timeupdate');await hung(3);assert.equal(recovered,3);a.event('waiting');await delay(17);assert.equal(failed,1);assert.equal(a.loads,3);assert.equal(a.error,null);
+ let stood=a.currentTime;assert.equal(r.retry(),true);await delay(8);a.metadata();await delay(0);assert.equal(a.paused,false);assert.equal(a.currentTime,stood);a.event('playing');assert.equal(recovered,4);r.dispose();
+ // A media key plays without `retry`, and asks for the song again just the same.
+ a=new Audio();r=attachMediaRecovery(a,{...quick,maxRetries:1});a.event('play');a.event('waiting');await delay(17);a.metadata();a.event('playing');a.event('waiting');await delay(17);assert.equal(failed,2);assert.equal(a.loads,1);await a.play();await delay(8);assert.equal(a.loads,2);r.dispose();
+ // A song that fails while it loads goes on from where it was.
+ a=new Audio();r=attachMediaRecovery(a,{...quick,stallMs:1000});a.event('play');a.currentTime=60;a.event('timeupdate');a.readyState=0;a.currentTime=0;a.fail();r.handleError();await delay(8);a.metadata();assert.equal(a.currentTime,60);r.dispose();
+ // A pause while the song reconnects holds. Before that it changes nothing: the song still plays.
+ a=new Audio();r=attachMediaRecovery(a,quick);a.event('play');cancelMediaRecovery(a);a.event('waiting');await delay(17);assert.equal(a.loads>0,true);cancelMediaRecovery(a);const plays=a.plays;a.metadata();a.event('seeked');await delay(0);assert.equal(a.plays,plays);assert.equal(a.paused,true);r.dispose();
  console.log('Media recovery passed: interrupted seek resumes at target with settings intact; paused playback stays paused; source changes/disposal cancel; unsupported sources excluded; retries bounded; stall and Pause handled.');
 })().catch(e=>{console.error(e);process.exitCode=1});

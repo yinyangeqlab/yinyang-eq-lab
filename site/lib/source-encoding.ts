@@ -65,6 +65,12 @@ export async function scanMp3Source(input:{size:number;read:(offset:number,lengt
   return {format:"MP3",sampleRate:first.sampleRate,bitrate:Math.round(totalBytes*8/(codes.length*first.samples/first.sampleRate)),basis:"average",mode:declaredAbr?"ABR":uniform?"CBR":"VBR",verified:true,frameCount:codes.length,samplesPerFrame:first.samples,mpegVersion:first.version,frameRates,encoderDelaySamples};
 }
 
+/** The bitrate of every frame of a library recording. It is kept apart from the other details, because only the song that plays needs it. */
+export async function loadFrameRates(id:string,sourceSha256:string){
+  const {default:table}=await import(`../data/source-frame-rates/${id}.json`) as {default:{sourceSha256:string;frameRates:string}};
+  return table.sourceSha256===sourceSha256?table.frameRates:undefined;
+}
+
 export function sourceBitrateAt(details:SourceEncoding,seconds:number){
   if(!Number.isFinite(seconds)||!details.verified||!details.frameRates||!details.frameCount||!details.sampleRate||!details.samplesPerFrame)return null;
   const frame=Math.max(0,Math.min(details.frameCount-1,Math.floor((seconds*details.sampleRate+(details.encoderDelaySamples??0))/details.samplesPerFrame)));

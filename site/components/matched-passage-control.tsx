@@ -2,6 +2,7 @@
 import "./matched-passage-control.css";
 import "./compare-strip.css";
 import { useId, type ReactNode } from "react";
+import { DATA_CHOICES } from "@/lib/data-choices";
 export function MatchedPassageMeter({side,seconds,required,qualified,variant}:{
   side:"A"|"B";
   seconds:number;
@@ -88,7 +89,7 @@ function MatchedPassageHelp({className,children}:{className:string;children?:Rea
       state. Consented participant comparisons can be collected in both states, with the actual playback times, whether
       matching was required, and whether it was completed. A green match is a timing check, not proof of hearing or
       confirmation of upload. Free-listening records remain distinguishable from controlled comparisons for research and
-      ranking eligibility. Personal research sharing follows its separate permission. Admin tests and private-target
+      ranking eligibility. {DATA_CHOICES.personalResults.name} follow their separate permission. Admin tests and private-target
       comparisons remain private. </p>
     <p>
       Shuffle passage favors active audio while exploring unselected sections first. It remembers selections per song

@@ -8,7 +8,7 @@
     "permissionOnly": true,
     "duration": 252.052608,
     "genre": "Soundtrack",
-    "focus": "Artist-authorized original recording",
+    "focus": "",
     "group": "unmeasured",
     "fileUrl": "/api/listening-audio/jason-741001597",
     "filename": "Jason J. Chevallier - From the Lap of Luxury.m4a",
@@ -17,7 +17,7 @@
     "true_peak_dbtp": -0.62,
     "lra": 8.8,
     "credits": "Used on YinYang EQ with the artist’s permission.",
-    "previewNote": "Owner-supplied AAC file, unchanged. Distinct peak contrast in louder passages; no repeated-plateau flag. Measurement screening does not establish mastering history or sound quality; lossy encoding can affect peaks.",
+    "previewNote": "Original AAC file, unchanged.",
     "dynamicsCategory": "preserved_peaks"
   },
   {
@@ -29,7 +29,7 @@
     "permissionOnly": true,
     "duration": 40.79746,
     "genre": "Cinematic / Orchestral / Dark fantasy",
-    "focus": "Artist-authorized original recording",
+    "focus": "",
     "group": "unmeasured",
     "fileUrl": "/api/listening-audio/jason-1906069256",
     "filename": "Jason J. Chevallier - Moonsong- Apocrypha - 01 Storm.m4a",
@@ -38,7 +38,7 @@
     "true_peak_dbtp": -0.73,
     "lra": 16.6,
     "credits": "Used on YinYang EQ with the artist’s permission.",
-    "previewNote": "Owner-supplied AAC file, unchanged. Short recording; do not infer a full-track category. Measurement screening does not establish mastering history or sound quality; lossy encoding can affect peaks.",
+    "previewNote": "Original AAC file, unchanged.",
     "dynamicsCategory": null
   },
   {
@@ -50,7 +50,7 @@
     "permissionOnly": true,
     "duration": 84.636735,
     "genre": "Cinematic / Orchestral / Dark fantasy",
-    "focus": "Artist-authorized original recording",
+    "focus": "",
     "group": "unmeasured",
     "fileUrl": "/api/listening-audio/jason-1720906393",
     "filename": "Jason J. Chevallier - Moonsong- Apocrypha - 02 Apocrypha.m4a",
@@ -59,7 +59,7 @@
     "true_peak_dbtp": -0.01,
     "lra": 17.2,
     "credits": "Used on YinYang EQ with the artist’s permission.",
-    "previewNote": "Owner-supplied AAC file, unchanged. Distinct peak contrast in louder passages; no repeated-plateau flag. Measurement screening does not establish mastering history or sound quality; lossy encoding can affect peaks.",
+    "previewNote": "Original AAC file, unchanged.",
     "dynamicsCategory": "preserved_peaks"
   },
   {
@@ -71,7 +71,7 @@
     "permissionOnly": true,
     "duration": 186.781315,
     "genre": "Cinematic / Orchestral / Dark fantasy",
-    "focus": "Artist-authorized original recording",
+    "focus": "",
     "group": "unmeasured",
     "fileUrl": "/api/listening-audio/jason-3298180803",
     "filename": "Jason J. Chevallier - Moonsong- Apocrypha - 03 Archdeacon.m4a",
@@ -80,7 +80,7 @@
     "true_peak_dbtp": -0.63,
     "lra": 10.5,
     "credits": "Used on YinYang EQ with the artist’s permission.",
-    "previewNote": "Owner-supplied AAC file, unchanged. Distinct peak contrast in louder passages; no repeated-plateau flag. Measurement screening does not establish mastering history or sound quality; lossy encoding can affect peaks.",
+    "previewNote": "Original AAC file, unchanged.",
     "dynamicsCategory": "preserved_peaks"
   },
   {
@@ -92,7 +92,7 @@
     "permissionOnly": true,
     "duration": 219.544671,
     "genre": "Cinematic / Orchestral / Dark fantasy",
-    "focus": "Artist-authorized original recording",
+    "focus": "",
     "group": "unmeasured",
     "fileUrl": "/api/listening-audio/jason-2465802053",
     "filename": "Jason J. Chevallier - Moonsong- Apocrypha - 04 Ablution.m4a",
@@ -101,7 +101,7 @@
     "true_peak_dbtp": -0.8,
     "lra": 12.0,
     "credits": "Used on YinYang EQ with the artist’s permission.",
-    "previewNote": "Owner-supplied AAC file, unchanged. Distinct peak contrast in louder passages; no repeated-plateau flag. Measurement screening does not establish mastering history or sound quality; lossy encoding can affect peaks.",
+    "previewNote": "Original AAC file, unchanged.",
     "dynamicsCategory": "preserved_peaks"
   },
   {
@@ -113,7 +113,7 @@
     "permissionOnly": true,
     "duration": 159.939048,
     "genre": "Cinematic / Orchestral / Dark fantasy",
-    "focus": "Artist-authorized original recording",
+    "focus": "",
     "group": "unmeasured",
     "fileUrl": "/api/listening-audio/jason-3756966523",
     "filename": "Jason J. Chevallier - Moonsong- Apocrypha - 05 Abstersion.m4a",
@@ -122,7 +122,7 @@
     "true_peak_dbtp": -1.09,
     "lra": 10.4,
     "credits": "Used on YinYang EQ with the artist’s permission.",
-    "previewNote": "Owner-supplied AAC file, unchanged. Distinct peak contrast in louder passages; no repeated-plateau flag. Measurement screening does not establish mastering history or sound quality; lossy encoding can affect peaks.",
+    "previewNote": "Original AAC file, unchanged.",
     "dynamicsCategory": "preserved_peaks"
   },
   {
@@ -134,7 +134,7 @@
     "permissionOnly": true,
     "duration": 150.093787,
     "genre": "Cinematic / Orchestral / Dark fantasy",
-    "focus": "Artist-authorized original recording",
+    "focus": "",
     "group": "unmeasured",
     "fileUrl": "/api/listening-audio/jason-2709408013",
     "filename": "Jason J. Chevallier - Moonsong- Apocrypha - 06 Heathens.m4a",
@@ -143,7 +143,7 @@
     "true_peak_dbtp": -0.72,
     "lra": 12.3,
     "credits": "Used on YinYang EQ with the artist’s permission.",
-    "previewNote": "Owner-supplied AAC file, unchanged. Distinct peak contrast in louder passages; no repeated-plateau flag. Measurement screening does not establish mastering history or sound quality; lossy encoding can affect peaks.",
+    "previewNote": "Original AAC file, unchanged.",
     "dynamicsCategory": "preserved_peaks"
   },
   {
@@ -155,7 +155,7 @@
     "permissionOnly": true,
     "duration": 55.751111,
     "genre": "Cinematic / Orchestral / Dark fantasy",
-    "focus": "Artist-authorized original recording",
+    "focus": "",
     "group": "unmeasured",
     "fileUrl": "/api/listening-audio/jason-1159187888",
     "filename": "Jason J. Chevallier - Moonsong- Apocrypha - 07 Harken.m4a",
@@ -164,7 +164,7 @@
     "true_peak_dbtp": -1.47,
     "lra": 9.3,
     "credits": "Used on YinYang EQ with the artist’s permission.",
-    "previewNote": "Owner-supplied AAC file, unchanged. Short recording; do not infer a full-track category. Measurement screening does not establish mastering history or sound quality; lossy encoding can affect peaks.",
+    "previewNote": "Original AAC file, unchanged.",
     "dynamicsCategory": null
   },
   {
@@ -176,7 +176,7 @@
     "permissionOnly": true,
     "duration": 169.668209,
     "genre": "Cinematic / Orchestral / Dark fantasy",
-    "focus": "Artist-authorized original recording",
+    "focus": "",
     "group": "unmeasured",
     "fileUrl": "/api/listening-audio/jason-1052701580",
     "filename": "Jason J. Chevallier - Moonsong- Apocrypha - 08 Lacerate.m4a",
@@ -185,7 +185,7 @@
     "true_peak_dbtp": -1.5,
     "lra": 5.4,
     "credits": "Used on YinYang EQ with the artist’s permission.",
-    "previewNote": "Owner-supplied AAC file, unchanged. Distinct peak contrast in louder passages; no repeated-plateau flag. Measurement screening does not establish mastering history or sound quality; lossy encoding can affect peaks.",
+    "previewNote": "Original AAC file, unchanged.",
     "dynamicsCategory": "preserved_peaks"
   },
   {
@@ -197,7 +197,7 @@
     "permissionOnly": true,
     "duration": 103.003719,
     "genre": "Cinematic / Orchestral / Dark fantasy",
-    "focus": "Artist-authorized original recording",
+    "focus": "",
     "group": "unmeasured",
     "fileUrl": "/api/listening-audio/jason-1131580762",
     "filename": "Jason J. Chevallier - Moonsong- Apocrypha - 09 Nihil.m4a",
@@ -206,7 +206,7 @@
     "true_peak_dbtp": -3.77,
     "lra": 12.8,
     "credits": "Used on YinYang EQ with the artist’s permission.",
-    "previewNote": "Owner-supplied AAC file, unchanged. Distinct peak contrast in louder passages; no repeated-plateau flag. Measurement screening does not establish mastering history or sound quality; lossy encoding can affect peaks.",
+    "previewNote": "Original AAC file, unchanged.",
     "dynamicsCategory": "preserved_peaks"
   },
   {
@@ -218,7 +218,7 @@
     "permissionOnly": true,
     "duration": 250.72907,
     "genre": "Ambient / Cinematic / Electronica",
-    "focus": "Artist-authorized original recording",
+    "focus": "",
     "group": "unmeasured",
     "fileUrl": "/api/listening-audio/jason-543813018",
     "filename": "Jason J. Chevallier - ARE YOU STILL WATCHING- - 01 0x101_FIND_ME.m4a",
@@ -227,7 +227,7 @@
     "true_peak_dbtp": -0.43,
     "lra": 6.4,
     "credits": "Used on YinYang EQ with the artist’s permission.",
-    "previewNote": "Owner-supplied AAC file, unchanged. Distinct peak contrast in louder passages; no repeated-plateau flag. Measurement screening does not establish mastering history or sound quality; lossy encoding can affect peaks.",
+    "previewNote": "Original AAC file, unchanged.",
     "dynamicsCategory": "preserved_peaks"
   },
   {
@@ -239,7 +239,7 @@
     "permissionOnly": true,
     "duration": 236.123719,
     "genre": "Ambient / Cinematic / Electronica",
-    "focus": "Artist-authorized original recording",
+    "focus": "",
     "group": "unmeasured",
     "fileUrl": "/api/listening-audio/jason-3026141250",
     "filename": "Jason J. Chevallier - ARE YOU STILL WATCHING- - 02 0x202_SIGNAL_LOST.m4a",
@@ -248,7 +248,7 @@
     "true_peak_dbtp": 0.39,
     "lra": 9.1,
     "credits": "Used on YinYang EQ with the artist’s permission.",
-    "previewNote": "Owner-supplied AAC file, unchanged. Distinct peak contrast in louder passages; no repeated-plateau flag. Measurement screening does not establish mastering history or sound quality; lossy encoding can affect peaks.",
+    "previewNote": "Original AAC file, unchanged.",
     "dynamicsCategory": "preserved_peaks"
   },
   {
@@ -260,7 +260,7 @@
     "permissionOnly": true,
     "duration": 217.919274,
     "genre": "Ambient / Cinematic / Electronica",
-    "focus": "Artist-authorized original recording",
+    "focus": "",
     "group": "unmeasured",
     "fileUrl": "/api/listening-audio/jason-2116478204",
     "filename": "Jason J. Chevallier - ARE YOU STILL WATCHING- - 03 0x303_HUNTER_SEEKER.m4a",
@@ -269,7 +269,7 @@
     "true_peak_dbtp": -0.51,
     "lra": 6.2,
     "credits": "Used on YinYang EQ with the artist’s permission.",
-    "previewNote": "Owner-supplied AAC file, unchanged. Distinct peak contrast in louder passages; no repeated-plateau flag. Measurement screening does not establish mastering history or sound quality; lossy encoding can affect peaks.",
+    "previewNote": "Original AAC file, unchanged.",
     "dynamicsCategory": "preserved_peaks"
   },
   {
@@ -281,7 +281,7 @@
     "permissionOnly": true,
     "duration": 377.765442,
     "genre": "Ambient / Cinematic / Electronica",
-    "focus": "Artist-authorized original recording",
+    "focus": "",
     "group": "unmeasured",
     "fileUrl": "/api/listening-audio/jason-722881442",
     "filename": "Jason J. Chevallier - ARE YOU STILL WATCHING- - 04 0x404_NULL_VOID.m4a",
@@ -290,7 +290,7 @@
     "true_peak_dbtp": 0.26,
     "lra": 10.3,
     "credits": "Used on YinYang EQ with the artist’s permission.",
-    "previewNote": "Owner-supplied AAC file, unchanged. Distinct peak contrast in louder passages; no repeated-plateau flag. Measurement screening does not establish mastering history or sound quality; lossy encoding can affect peaks.",
+    "previewNote": "Original AAC file, unchanged.",
     "dynamicsCategory": "preserved_peaks"
   },
   {
@@ -302,7 +302,7 @@
     "permissionOnly": true,
     "duration": 279.405714,
     "genre": "Ambient / Cinematic / Electronica",
-    "focus": "Artist-authorized original recording",
+    "focus": "",
     "group": "unmeasured",
     "fileUrl": "/api/listening-audio/jason-3224831974",
     "filename": "Jason J. Chevallier - ARE YOU STILL WATCHING- - 05 0x303_HUNTER_SEEKER (Reprise).m4a",
@@ -311,7 +311,7 @@
     "true_peak_dbtp": -0.11,
     "lra": 6.3,
     "credits": "Used on YinYang EQ with the artist’s permission.",
-    "previewNote": "Owner-supplied AAC file, unchanged. Borderline or conflicting measures; review required. Measurement screening does not establish mastering history or sound quality; lossy encoding can affect peaks.",
+    "previewNote": "Original AAC file, unchanged.",
     "dynamicsCategory": null
   },
   {
@@ -323,7 +323,7 @@
     "permissionOnly": true,
     "duration": 265.009342,
     "genre": "Dark electronic / Industrial",
-    "focus": "Artist-authorized original recording",
+    "focus": "",
     "group": "unmeasured",
     "fileUrl": "/api/listening-audio/jason-1779208121",
     "filename": "Jason J. Chevallier - Men of Always, Children of Never - 01 VICTORS.m4a",
@@ -332,7 +332,7 @@
     "true_peak_dbtp": -0.8,
     "lra": 5.5,
     "credits": "Used on YinYang EQ with the artist’s permission.",
-    "previewNote": "Owner-supplied AAC file, unchanged. Distinct peak contrast in louder passages; no repeated-plateau flag. Measurement screening does not establish mastering history or sound quality; lossy encoding can affect peaks.",
+    "previewNote": "Original AAC file, unchanged.",
     "dynamicsCategory": "preserved_peaks"
   },
   {
@@ -344,7 +344,7 @@
     "permissionOnly": true,
     "duration": 169.01805,
     "genre": "Dark electronic / Industrial",
-    "focus": "Artist-authorized original recording",
+    "focus": "",
     "group": "unmeasured",
     "fileUrl": "/api/listening-audio/jason-1595768640",
     "filename": "Jason J. Chevallier - Men of Always, Children of Never - 02 TYRANTS.m4a",
@@ -353,7 +353,7 @@
     "true_peak_dbtp": 0.02,
     "lra": 9.1,
     "credits": "Used on YinYang EQ with the artist’s permission.",
-    "previewNote": "Owner-supplied AAC file, unchanged. Distinct peak contrast in louder passages; no repeated-plateau flag. Measurement screening does not establish mastering history or sound quality; lossy encoding can affect peaks.",
+    "previewNote": "Original AAC file, unchanged.",
     "dynamicsCategory": "preserved_peaks"
   },
   {
@@ -365,7 +365,7 @@
     "permissionOnly": true,
     "duration": 239.188753,
     "genre": "Dark electronic / Industrial",
-    "focus": "Artist-authorized original recording",
+    "focus": "",
     "group": "unmeasured",
     "fileUrl": "/api/listening-audio/jason-3531107584",
     "filename": "Jason J. Chevallier - Men of Always, Children of Never - 03 AGITATORS.m4a",
@@ -374,7 +374,7 @@
     "true_peak_dbtp": -0.96,
     "lra": 7.6,
     "credits": "Used on YinYang EQ with the artist’s permission.",
-    "previewNote": "Owner-supplied AAC file, unchanged. Distinct peak contrast in louder passages; no repeated-plateau flag. Measurement screening does not establish mastering history or sound quality; lossy encoding can affect peaks.",
+    "previewNote": "Original AAC file, unchanged.",
     "dynamicsCategory": "preserved_peaks"
   }
 ]

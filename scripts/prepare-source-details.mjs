@@ -3,7 +3,7 @@ import fs from 'node:fs';import fsp from 'node:fs/promises';import os from 'node
 import {scanMp3Source} from '../site/lib/source-encoding.ts';
 const index=process.argv.indexOf('--public');if(index<0)throw Error('Pass --public with the authorized original asset directory');
 const publicRoot=path.resolve(process.argv[index+1]),manifest=JSON.parse(fs.readFileSync('site/data/listening-pool-audio-manifest.json','utf8')),directory=await fsp.mkdtemp(path.join(os.tmpdir(),'source-details-'));
-const recordings={};let mp3=0,verified=0;const incomplete=[];
+const recordings={},tables='site/data/source-frame-rates';let mp3=0,verified=0;const incomplete=[];
 try{
  for(const [id,asset] of Object.entries(manifest)){
   const file=path.join(directory,'recording.bin'),output=await fsp.open(file,'w'),hash=crypto.createHash('sha256');let bytes=0;
@@ -17,6 +17,11 @@ try{
    try{const scan=await scanMp3Source({size:bytes,async read(offset,length){const b=new Uint8Array(length);const result=await handle.read(b,0,length,offset);return b.subarray(0,result.bytesRead);}});if(scan){details={...details,...scan};verified++;}else incomplete.push(id);}finally{await handle.close();}
   }
   recordings[id]=details;await fsp.unlink(file);
+ }
+ // The bitrate of every frame goes to a file for each recording: only the song that plays loads it.
+ await fsp.rm(tables,{recursive:true,force:true});await fsp.mkdir(tables,{recursive:true});
+ for(const [id,details] of Object.entries(recordings))if(details.frameRates){
+  await fsp.writeFile(path.join(tables,id+'.json'),JSON.stringify({sourceSha256:details.sourceSha256,frameRates:details.frameRates})+'\n');delete details.frameRates;
  }
  await fsp.writeFile('site/data/listening-source-details.json',JSON.stringify({version:1,recordings},null,2)+'\n');
  console.log(JSON.stringify({originalRecordingsVerified:Object.keys(recordings).length,mp3Recordings:mp3,completeMp3FrameScans:verified,incompleteMp3Scans:incomplete,outputBytes:fs.statSync('site/data/listening-source-details.json').size}));
