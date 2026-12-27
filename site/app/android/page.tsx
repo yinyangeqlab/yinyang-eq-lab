@@ -17,6 +17,8 @@ export default async function AndroidPage({ searchParams }: { searchParams: Andr
   const { download, tour } = await searchParams;
   const phoneOnly = tour === "phone-eq";
   const PhoneHeading = phoneOnly ? "h1" : "h2";
+  // Alone on its page the section title is the h1, so its two parts count as level 2 and keep their size.
+  const partLevel = phoneOnly ? 2 : undefined;
   const phoneSection = (
       <section className="phone-eq" id="phone-eq" aria-labelledby="phone-eq-title">
         <div className="phone-eq-copy">
@@ -29,7 +31,7 @@ export default async function AndroidPage({ searchParams }: { searchParams: Andr
           <a className="companion-download companion-download-primary" href={repository + "/releases/latest/download/YinYang-Phone-EQ.apk"}
             aria-describedby="phone-eq-requirements"
           >
-            Download Phone EQ
+            Download PhoneEQ
           </a>
           <p id="phone-eq-requirements">
             Android 13 or newer. Also available in <a href="/android/download">App Manager</a>
@@ -38,11 +40,11 @@ export default async function AndroidPage({ searchParams }: { searchParams: Andr
           <SharePhoneEq/>
           <p className="phone-eq-credits">
             The audio engine is adapted from <a href="https://github.com/nanbeimerco/Quve/releases/tag/v1.0.2">Quve by nanbeimerco</a>
-            . <a href={repository + "/tree/" + releaseTag + "/android-playback"}>Phone EQ source and license</a>
+            . <a href={repository + "/tree/" + releaseTag + "/android-playback"}>PhoneEQ source and license</a>
           </p>
         </div>
         <div className="phone-eq-setup">
-          <h3>Set Up Shizuku</h3>
+          <h3 aria-level={partLevel}>Set Up Shizuku</h3>
           <ol>
             <li>
               Install Shizuku from <a href="https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api">
@@ -51,17 +53,17 @@ export default async function AndroidPage({ searchParams }: { searchParams: Andr
               .
             </li>
             <li>Start Shizuku using wireless debugging. <a href="https://shizuku.rikka.app/guide/setup/">Shizuku setup guide</a></li>
-            <li>Open Phone EQ and allow Shizuku access. Select a preset and tap <strong>Start phone EQ</strong>.</li>
+            <li>Open PhoneEQ and allow Shizuku access. Select a preset and tap <strong>Start phone EQ</strong>.</li>
           </ol>
         </div>
         <div className="phone-eq-screens">
-          <h3>Phone EQ 0.4.4 Preview</h3>
+          <h3 aria-level={partLevel}>YYEQ PhoneEQ Screens</h3>
           <div className="phone-eq-shots">
             {[
               {
                 src: "/android/screens/phone-eq/home.webp",
                 name: "Home",
-                alt: "Phone EQ Home with Create EQ, preset import, and Shizuku setup"
+                alt: "PhoneEQ Home with Create EQ, preset import, and Shizuku setup"
               },
               {
                 src: "/android/screens/phone-eq/create-eq.webp",
@@ -75,6 +77,7 @@ export default async function AndroidPage({ searchParams }: { searchParams: Andr
               </a>
             ))}
           </div>
+          <p>These screens show version 0.4.4.</p>
         </div>
       </section>
   );
@@ -115,7 +118,7 @@ export default async function AndroidPage({ searchParams }: { searchParams: Andr
               <p role="status">The App Manager download is temporarily unavailable. Try again later.</p>}
           </div>
           <nav className="companion-jumps" aria-label="Explore the Android apps">
-            <a href="/android?tour=phone-eq">Phone EQ</a>
+            <a href="/android?tour=phone-eq">YYEQ PhoneEQ</a>
             <a href="#trailer">Watch trailer</a>
             <a href="#companion-gallery">Tour the app</a>
             <a href="#themes">Try five themes</a>

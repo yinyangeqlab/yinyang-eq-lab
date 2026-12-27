@@ -23,6 +23,7 @@ A *target* is the overall sound balance an EQ aims for. YinYang EQ fits each tar
 - **[Quick AutoEQ](https://yinyangeq.com/preference-tuning/quick):** generate a preset from a headphone measurement and a target.
 - **[Guided Personal EQ](https://yinyangeq.com/preference-tuning/guided):** adjust the sound step by step while you listen.
 - **[Advanced Tuning](https://yinyangeq.com/preference-tuning):** shape the full curve and export it.
+- **[Graph Viewer](https://yinyangeq.com/graph-viewer):** line up headphone, target and EQ curves on one graph.
 - **[Peak & Dip Finder](https://yinyangeq.com/ear-tuning):** practice hearing frequency changes by ear.
 
 **Use it on Android**
@@ -34,7 +35,8 @@ A *target* is the overall sound balance an EQ aims for. YinYang EQ fits each tar
 - Music files you choose for listening stay on your device.
 - The listening tests ask you to agree to take part in research. Blind votes can affect public rankings, and Open results with approved targets are saved for private research.
 - Tuning downloads can be recorded for private research, including the exported file, curve and settings.
-- Sharing Personal results, activity monitoring, extra song details and Sync have separate controls. "Agree to all" includes the options shown in the agreement, and you can leave out any you don't want.
+- If you agreed to take part, EQs you save to My Collection from Quick AutoEQ or Advanced Tuning can also be copied for private research.
+- Sharing Personal results, activity monitoring, extra song details and Sync have separate controls. "Enable all" switches on the options shown in the agreement. You can switch off any you don't want, and nothing is saved until you press Confirm.
 - [My Data](https://yinyangeq.com/my-data) lets you review your choices, stop taking part and delete earlier submissions.
 - Participant data isn't sold or used for advertising.
 
@@ -49,12 +51,14 @@ The [rankings](https://yinyangeq.com/shootout?tab=rankings) are exploratory. The
 ## How it's built
 
 - **App:** TypeScript, React 19 and Next.js 16, built with Vite through vinext. It runs on Cloudflare Workers.
-- **Audio:** playback and EQ run in the browser with the Web Audio API. Curve fitting runs in Web Workers, using the PEQdB AutoEQ optimizer compiled to WebAssembly with a TypeScript fallback. [Fitter benchmark](https://yinyangeq.com/glossary/eq-fitting)
+- **Audio:** playback and EQ run in the browser with the Web Audio API. Curve fitting runs in Web Workers with the site's own fitter, All-Band Fit, written in TypeScript. PEQdB Standard and PEQdB Precise, PEQdB's open-source fitter compiled to WebAssembly, are alternatives. [Fitter benchmark](https://yinyangeq.com/glossary/eq-fitting)
 - **Data:** Cloudflare D1 (SQLite), with a Drizzle schema and versioned SQL migrations.
 - **Rankings:** a regularized Bradley–Terry model that balances votes by participant.
 - **Infrastructure:** Pulumi defines the Workers, database and storage. Rate limits protect the site, and a separate Worker can block traffic if usage passes a set limit.
 - **Testing:** `npm run verify` runs more than 150 regression suites covering audio, consent, access, sync and rankings. GitHub Actions runs them on pull requests and on every push to `main`. [Engineering guide](docs/ENGINEERING.md)
 - **Releases:** published updates are tagged, with notes on [GitHub Releases](https://github.com/yinyangeqlab/yinyang-eq-lab/releases).
+
+[Architecture](docs/ARCHITECTURE.md) explains how these parts work together.
 
 | Folder | Contents |
 | --- | --- |
@@ -89,7 +93,7 @@ The project maintainer sets the direction and feature requirements, and oversees
 
 Copyright © 2026 Yin Yang EQ Lab. The original software is licensed under [Apache 2.0](LICENSE). Branding, site copy, screenshots, visual design, music, target curves, measurements and datasets are not covered by that license. Third-party components keep their own licenses, including PEQdB AutoEQ under LGPL-3.0-or-later. [License scope](LICENSE_SCOPE.md) · [Notices](docs/legal/NOTICE) · [Third-party credits](THIRD_PARTY.md)
 
-The music library includes Creative Commons recordings and recordings used with the artist's permission. [Target credits](docs/research/TARGET_INVENTORY.md) · [Media credits](docs/media/README.md)
+The music library includes Creative Commons recordings and recordings used with the artist's permission. [Target credits](https://yinyangeq.com/curve-credits) · [Media credits](docs/media/README.md)
 
 ## Feedback
 

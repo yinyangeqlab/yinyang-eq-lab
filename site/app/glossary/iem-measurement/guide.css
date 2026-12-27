@@ -1,8 +1,8 @@
 .terms-page.iem-measurement-guide {
-  --guide-muted: #c2d2dc;
-  --guide-line: #35515e;
-  --guide-panel: #11252e;
-  --guide-accent: var(--guide-blue);
+  --guide-muted: var(--yy-mono-dim, #c2d2dc);
+  --guide-line: var(--yy-mono-line, #35515e);
+  --guide-panel: var(--yy-mono-ground, #11252e);
+  --guide-accent: var(--yy-mono-ink, var(--guide-blue));
   box-sizing: border-box;
   width: 100%;
   max-width: 54rem;
@@ -37,7 +37,6 @@
 .iem-measurement-guide article > ol { list-style: decimal outside; }
 .iem-measurement-guide article > ul { list-style: disc outside; }
 .iem-measurement-guide :is(ol, ul) li + li { margin-top: .35rem; }
-.iem-measurement-guide .iem-guide-back { font-size: .875rem; }
 .iem-measurement-guide .iem-guide-deck { margin: 0; max-width: 64ch; font-size: 1.09em; line-height: 1.5; }
 .iem-measurement-guide .iem-guide-handbook {
   margin-block-start: 1.25rem;
@@ -59,7 +58,7 @@
   font-weight: 600;
 }
 .iem-measurement-guide .iem-guide-handbook-link:hover {
-  background: color-mix(in srgb, var(--guide-accent) 12%, var(--guide-panel));
+  background: var(--yy-mono-wash, color-mix(in srgb, var(--guide-accent) 12%, var(--guide-panel)));
 }
 .iem-measurement-guide .iem-guide-handbook-end { margin-block-start: 2rem; }
 .iem-measurement-guide .iem-guide-contents { margin-block-start: 1.25rem; padding: .75rem 1rem; border: 1px solid var(--guide-line); border-radius: .6rem; background: var(--guide-panel); }
@@ -91,7 +90,7 @@
   font-size: .85rem;
   line-height: 1.55;
 }
-.iem-measurement-guide .iem-guide-revisions summary { width: fit-content; max-width: 100%; cursor: pointer; }
+.iem-measurement-guide .iem-guide-revisions summary { width: fit-content; max-width: 100%; min-height: 24px; cursor: pointer; }
 .iem-measurement-guide .iem-guide-revisions summary:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 .iem-measurement-guide .iem-guide-revisions ul { margin-block: .55rem 0; }
 .iem-measurement-guide .iem-guide-revisions li { font-size: inherit; line-height: inherit; }
@@ -106,7 +105,7 @@
 .iem-measurement-guide .iem-guide-checklist li + li { margin-block-start: .75rem; }
 .iem-measurement-guide .iem-guide-checklist input { width: 1.15rem; height: 1.15rem; margin: .27rem 0 0; accent-color: var(--guide-accent); cursor: pointer; }
 .iem-measurement-guide .iem-guide-checklist input:focus-visible { outline: 2px solid var(--guide-accent); outline-offset: 3px; }
-.iem-measurement-guide .iem-guide-checklist label { font-weight: 650; cursor: pointer; }
+.iem-measurement-guide .iem-guide-checklist label { display: inline-block; min-height: 24px; font-weight: 650; cursor: pointer; }
 .iem-measurement-guide .iem-guide-checklist li p { margin: .1rem 0 0; }
 .iem-measurement-guide .iem-guide-question-index li + li { margin-block-start: .5rem; }
 .iem-measurement-guide .iem-guide-question-index span { display: block; color: var(--guide-muted); }
@@ -129,3 +128,9 @@
 @container iem-guide (min-width: 37rem) { .iem-measurement-guide .iem-guide-contents-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .iem-measurement-guide :is(figure, p, details, li)[id] { scroll-margin-top: 5rem; }
+/* Leaves room for the question above the answer. */
+.iem-measurement-guide .iem-guide-eq-note p[id] { scroll-margin-top: 8rem; }
+@media (min-width: 801px) { /* the header is higher here */
+  .iem-measurement-guide :is(h2, h3), .iem-measurement-guide :is(figure, p, details, li)[id] { scroll-margin-top: calc(var(--site-header-block-size, 100px) + 16px); }
+  .iem-measurement-guide .iem-guide-eq-note p[id] { scroll-margin-top: calc(var(--site-header-block-size, 100px) + 70px); }
+}

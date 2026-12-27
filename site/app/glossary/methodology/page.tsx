@@ -62,7 +62,7 @@ export default function ListeningMethodologyPage() {
         <section>
           <h2 id="personal-tournament">Personal Listening and Tournament</h2>
           <p>
-            <a href="/shootout/personal">Personal Tournament</a> compares pairs from a pool of existing targets with
+            <a href="/listen?mode=personal">Personal Tournament</a> compares pairs from a pool of existing targets with
             names hidden. New runs introduce unheard targets against established contenders and mix in comparisons
             between contenders. Later rounds concentrate on promising targets while continuing to explore. Scores adjust
             for opponent strength. Repeated losses against different opponents can reduce how often a target appears or
@@ -96,7 +96,7 @@ export default function ListeningMethodologyPage() {
         <section>
           <h2 id="blind-research">Ranked and Rapid Shootout</h2>
           <p>
-            In <a href="/shootout?mode=blind">Ranked Blind Shootout</a>
+            In <a href="/listen?mode=blind">Ranked Blind Shootout</a>
             , the site assigns a target pair, shuffles the sides and uses the 20-band All-Band Fit for both targets from
             the same headphone measurement. If either target would need a large boost above 10 kHz, both sides limit it
             to the same level, so the comparison keeps its headroom. It measures the loudness of the selected passage
@@ -104,7 +104,7 @@ export default function ListeningMethodologyPage() {
             peaks allow. Each eligible comparison requires at least five seconds heard on each side and at least
             five seconds of the same source passage heard on both. Seeking skips source time. You can choose A, B or no
             preference. Eligible results join earlier comparisons on the <a href="/shootout?tab=rankings">Target Leaderboard</a>
-            .
+            , part of Leaderboards (research rankings).
           </p>
           <p>
             Rapid Shootout relaxes the matched-passage requirement for free listening. It matches A and B on the whole
@@ -121,7 +121,7 @@ export default function ListeningMethodologyPage() {
         <section>
           <h2 id="open-comparison">Open Comparison</h2>
           <p>
-            In <a href="/shootout?mode=open">Open Comparison</a>
+            In <a href="/listen?mode=open">Open Comparison</a>
             , you choose two named targets and can see their curves. Use it to revisit a comparison, audition an
             imported target or hear how the pair changes when you select a measurement for a different headphone. Use
             the outcome as a sighted preference. Comparisons with private targets stay in the browser. Eligible choices
@@ -155,7 +155,8 @@ export default function ListeningMethodologyPage() {
             A <a href="/share-shootout">Shareable Shootout</a> compares two to four creator-selected target shapes on a
             supplied signal or a local recording. The round order and sides are shuffled. Opening the curve view marks
             that run as sighted and excludes it from blind scores. A shootout&apos;s tally describes that link, its
-            signals and the people who tried it. The site-wide Research Rankings use a separate set of comparisons. <a href="https://www.itu.int/rec/R-REC-BS.1284">
+            signals and the people who tried it. The site-wide Leaderboards (research rankings) use a separate set of
+            comparisons. <a href="https://www.itu.int/rec/R-REC-BS.1284">
               ITU-R BS.1284-2, presentation and listening conditions
             </a>
           </p>
@@ -230,12 +231,12 @@ export default function ListeningMethodologyPage() {
         <section>
           <h2 id="fitting-and-measurements">EQ Fitting and Measurements</h2>
           <p>
-            The fitter computes filters from the difference between the selected measurement and the target. Fixed-band,
-            movable-band and PEQdB methods place or adjust filters under different constraints. A smaller curve error
-            means a closer fit on the supplied measurement. To judge which preset you prefer, compare the presets by ear
-            on your setup. Match the measurement and target reference where practical, and check repeatability before
-            fitting narrow features. <a href="/glossary/eq-fitting">EQ Fitter Benchmark</a> · <a href="/glossary/iem-measurement">IEM
-            measurement guide</a> · <a href="/curve-credits">Target sources and credits</a>
+            The fitter computes filters from the difference between the selected measurement and the target. You can
+            choose the site&apos;s own All-Band Fit, its Louder option, PEQdB Standard or PEQdB Precise. The <a href="/glossary/eq-fitting#peqdb-optimizer">EQ
+            Fitter Benchmark</a> explains each one and the earlier fitters the site no longer offers. A smaller curve
+            error means a closer fit on the supplied measurement. To judge which preset you prefer, compare the presets
+            by ear on your setup. Match the measurement and target reference where practical, and check repeatability before
+            fitting narrow features. <a href="/glossary/iem-measurement">IEM measurement guide</a> · <a href="/curve-credits">Target sources and credits</a>
           </p>
         </section>
 

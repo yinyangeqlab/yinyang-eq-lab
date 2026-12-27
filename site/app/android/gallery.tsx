@@ -64,7 +64,7 @@ const tour = [
   { group: "Tools", id: "debug", name: "Debug", title: "Check a connection or export a diagnostic log",
     detail: "Open Debug from the top bar to inspect the model’s connection and EQ checks. You can export a log when you need to troubleshoot.", alt: "Debug tools and connection checks" },
   { group: "Tools", id: "themes", name: "Theme picker", title: "Choose the same look across the app",
-    detail: "The Theme button in the top bar opens five palettes, including the website’s YinYangEQ theme. Preview all five below.", alt: "The theme picker with all five palettes" },
+    detail: "The Theme button in the top bar opens five palettes, including the website’s YinYangEQ theme. Preview all five with the Screenshot theme buttons above.", alt: "The theme picker with all five palettes" },
 ] as const;
 const groups = [...new Set(tour.map(screen => screen.group))];
 

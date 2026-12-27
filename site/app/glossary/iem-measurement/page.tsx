@@ -1291,9 +1291,9 @@ export default function IemMeasurementGuidePage() {
           problem is a repeatable difference between the two sides, a shared EQ leaves that gap intact. Use <a href="#optional-channel-match">channel
           matching</a> to adjust each side separately.
         </p>
-        <details className="iem-guide-eq-note" id="filter-headroom">
-          <summary>How do I read a filter and leave room for boosts?</summary>
-          <p>
+        <details className="iem-guide-eq-note">
+          <summary>What do gain, Q and preamp mean?</summary>
+          <p id="filter-headroom">
             A <strong>bell</strong> or <strong>peaking</strong> filter at <strong>250 Hz, −2 dB, Q 1</strong> cuts 2 dB
             at its center and less on either side. The gain sets the boost or cut. A higher Q makes the bell narrower.
             A <strong>low shelf</strong> changes the bass across the range below its transition.
@@ -1312,8 +1312,9 @@ export default function IemMeasurementGuidePage() {
           </p>
         </details>
         <p>
-          For a quick fit, open <a href="/preference-tuning/quick">Quick AutoEQ</a> and use <strong>Add Left file</strong> and <strong>Add Right file</strong>
-          . To save the pair and adjust the sound yourself, follow the Advanced Tuning steps below.
+          For a quick fit, open <a href="/preference-tuning/quick">Quick AutoEQ</a>
+          . In step 2, <strong>Add a measurement</strong>, choose <strong>L</strong> for your left file and <strong>R</strong> for your
+          right file. To save the pair and adjust the sound yourself, follow the Advanced Tuning steps below.
         </p>
         <h3>Load the pair in Advanced Tuning</h3>
         <ol>
@@ -1399,7 +1400,7 @@ export default function IemMeasurementGuidePage() {
           </li>
           <li>
             <strong>Download WAV (FIR)</strong> gives a stereo correction file for a convolver, an EQ tool that loads
-            this kind of file. The export is 48 kHz and adds delay.
+            this kind of file. It uses the sample rate chosen in Save &amp; Export, 48 kHz unless you change it, and adds delay.
           </li>
         </ul>
         <p>

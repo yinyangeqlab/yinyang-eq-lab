@@ -1,6 +1,6 @@
 # Listening and ranking protocol — matched-passage-v2
 
-This release retains earlier comparisons as legacy-v1 exploratory data. It does not fabricate missing historical provenance, establish unique people from browser IDs, or validate old tests retrospectively. The UI separates current, earlier and combined exploratory cohorts. No automatic statistical archive is enabled by this change.
+The matched-passage protocol keeps earlier comparisons as legacy-v1 exploratory data. It does not fabricate missing historical provenance, establish unique people from browser IDs, or validate old tests retrospectively. The UI separates current, earlier and combined exploratory cohorts. No automatic statistical archive is part of it.
 
 ## New listening tests
 
@@ -10,7 +10,7 @@ The client provides Replay same passage and live common-passage progress. Seekin
 
 Server-issued trials bind the target-curve versions. Completed runs check those versions against the applied client curves and the current server catalog. Technical context includes protocol, measurement local ID/type/rig, fit RMS/filter count/preamp and normalization status. Ordinary listening does not upload raw response files or music files. Site-selected recordings include their catalog URL, file fingerprint and available technical metadata; Bring/Open music metadata and fingerprints respect the existing optional sharing control. Missing historical metadata stays missing.
 
-Playback uses shared gain/headroom for A/B. Source LUFS normalization is not a claim of equal perceived loudness after EQ. Uncontrolled equipment, rig compatibility, measurement fit, hearing, environment and self-selection limit generalisation. Undeclared target categories remain explicitly unspecified; this release does not guess their intended rig/category.
+Playback uses shared gain/headroom for A/B. Source LUFS normalization is not a claim of equal perceived loudness after EQ. Uncontrolled equipment, rig compatibility, measurement fit, hearing, environment and self-selection limit generalisation. Undeclared target categories remain explicitly unspecified; the site does not guess their intended rig/category.
 
 ## Exploratory ranking v2
 
@@ -22,7 +22,7 @@ Targets are ordered by estimated score. The full-Hessian Laplace SD and ±1.96 S
 
 Rankings exclude removed votes and votes whose matching listening run was removed; deleted source records disappear. Open choices never enter blind rankings. Earlier ties with qualifying recorded playback can contribute to the exploratory cohort, excluding identical targets. Unlinked old records remain unverified and retain deletion-review safeguards.
 
-### Comparison groups and places (display note, December 11, 2026; not yet released)
+### Comparison groups and places (since December 14, 2026)
 
 The fit above is unchanged: one participant-balanced fit over all eligible evidence, with the same prior, weights and Laplace ranges. Places are now assigned only within a comparison group: the targets linked by a chain of the exact observations the fit uses (eligible, deduplicated participant/pair averages, ties included, no self-pairs, no Open choices, no removed or test evidence). Groups with no comparison between them are shown separately, each with its own places, and are never ordered against each other. Targets whose scores round to the same whole number share a place, and the next place skips. Equal places are listed by stable target ID, which carries no meaning. Places and the ± model range are separate: different places can still have overlapping ranges. Groups are recomputed for every evidence filter. A result without group information shows no places. Unobserved targets stay unranked.
 
@@ -32,7 +32,7 @@ Explicit comparison-record links require verified common ownership. New Open cho
 
 Stored wins/losses rebuild from retained eligible decisive evidence and update on vote, listening-run, moderation and target-status changes. Stored incremental Elo is retired to neutral 1500; read APIs compute current scores from source evidence. Cache keys include a database revision, preventing other cache locations or old in-flight computations from returning pre-erasure rankings on subsequent requests. An already displayed page still needs refresh or its normal refresh event.
 
-All valid retained raw comparisons remain long-term and deletable. No source comparison is removed or moderated during this release. Known operator test submissions remain untouched; their scientific exclusion would require a separately authorized moderation action.
+All valid retained raw comparisons remain long-term and deletable. Adopting this protocol removed or moderated no source comparison. Known operator test submissions remain untouched; their scientific exclusion would require a separately authorized moderation action.
 
 ## Research limits
 

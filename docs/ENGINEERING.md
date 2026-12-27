@@ -40,6 +40,7 @@ The implementation owner selects and runs checks. The named domain in each regis
 npm ci
 npm run verify:list
 npm run verify
+npm run verify -- --jobs 8
 npm run verify -- --profile worker
 npm run verify -- --suite consent-choices --suite browser-pairing
 npm run release:check
@@ -47,7 +48,7 @@ npm run release:check
 
 Each run creates a unique ignored `artifacts/verification/` directory with a JSON report and per-suite logs. It records HEAD, tracked and nonignored untracked file hashes, dirty status, registry hash, actual tool versions, commands, timings and exit status. Missing prerequisites, timeouts, failures or source changes fail the selected run; excluded/unselected checks are never counted as passed. Do not publish raw reports/logs without privacy review. The runner is orchestration, not a sandbox for arbitrary test code. It does not run browsers, refresh manifests, install inputs, stage files, commit or deploy.
 
-`--list` is read-only. Select profiles or suite IDs explicitly; no `all` shortcut includes owner actions. A `passed` report applies only to the selected suites and recorded source. Full release readiness additionally requires the checks below; do not extrapolate a public-profile pass into release approval.
+`--jobs 8` runs up to eight suites at once. `--list` is read-only. Select profiles or suite IDs explicitly; no `all` shortcut includes owner actions. A `passed` report applies only to the selected suites and recorded source. Full release readiness additionally requires the checks below; do not extrapolate a public-profile pass into release approval.
 
 | Change / decision | Additional evidence |
 | --- | --- |
@@ -59,6 +60,19 @@ Each run creates a unique ignored `artifacts/verification/` directory with a JSO
 | Publication | Reviewed staged scanner, verified commit identity, history based on public `main`, separate approval |
 
 Run app types with `node node_modules/typescript/bin/tsc --project site/tsconfig.json --noEmit` and lint with `npm run lint`. The separate infra project uses its own lock and `npm run check`. These are not silently claimed by the regression runner. Optional browser fixture branches within individual tests remain optional; read their output and record the gap.
+
+### Browser checks
+
+The checks that open pages in a real browser have the profile `manual`. They use a muted Chromium on a local preview, with made-up songs, curves and server answers, so they need no account and send nothing. Playwright is not a project dependency: point to a copy that is already installed. Build and serve the site, or start the development server, then run a check by its path:
+
+```sh
+BROWSER_CHECK_ORIGIN=http://127.0.0.1:5173 \
+BROWSER_CHECK_PLAYWRIGHT=/path/to/playwright/index.mjs \
+BROWSER_CHECK_CHROMIUM=/usr/bin/chromium \
+node scripts/checks/application/check_browser_smoke.mjs
+```
+
+`BROWSER_CHECK_WAIT` sets how many seconds a step may take, 20 by default. Most checks accept words after the command and then run only the pages or cases that contain them. A check fails and says that nothing was tested when Playwright, Chromium or the preview is missing. They cover Chromium only; Safari, Firefox, a phone and listening by ear need a person.
 
 ## Release state and manifests
 
@@ -72,13 +86,9 @@ Keep project guidance in these references and the versioning skill, with determi
 
 ## Manifest approval and snapshot drift
 
-`source:refresh` refuses new nonignored untracked inputs before changing the manifest. After inspecting each intended file, approve exact repository paths with `npm run source:refresh -- --include-untracked path` (repeatable), or `--include-untracked-from /absolute/path/to/reviewed-paths.json` containing a JSON array of exact paths. It prints newly approved paths and records `reviewedUntrackedFiles`; prior approvals persist for those paths until they become tracked. This is source bookkeeping, not permission to commit/private-data disclosure. Do not approve scratch notes or external/private inputs. Every manifest input must eventually accompany a published source tree; uncommitted files do not appear magically in a clone. Git and a Git checkout are required for source inventory checks; ZIP/git-archive exports lack that inventory.
+`source:refresh` stops when it finds new files that Git doesn't track. Look at each one, then approve it by its exact path with `npm run source:refresh -- --include-untracked path`, or pass a JSON list with `--include-untracked-from /absolute/path/to/reviewed-paths.json`. An approval only adds the file to the source list. It doesn't commit or publish anything, and the check needs a Git checkout.
 
-After release-record/view changes, review the changes, refresh the source manifest, and run verification in that order. `release:refresh` prints this reminder but never changes source approvals automatically.
-
-An owner `--snapshot` result is strict: exit **0** means all selected groups match; exit **2** means only working documentation differs; exit **1** means application/infra/build/configuration or other verification errors (possibly also documentation drift). Exit 2 is not a full snapshot pass. Documentation is intentionally checked at the working root, while application/infra use sealed paths. Foundation adoption therefore creates expected documentation differences; compare them with the preserved owner update131 evidence. The source manifest will continue to change with intentional candidate edits. Never change deployment hashes or redeploy merely to get exit 0. The previously recorded 3,421-file success applies to the unchanged canonical owner root, not to this candidate or a future merged root.
-
-The recovery view recognizes the recorded pending/current source-only form, the completed update127 form, `dataExport`/`databaseExport` aliases in completed source-only records, and an explicitly revision-bound `releaseMetadataHandover` that includes a data export. Conflicting aliases, stale baselines and unrecognized shapes fail. Completed source-only metadata and hosted validation must both be recorded for the same update; exported-data coverage and capture time remain distinct. The owner handover writer produces private receipts, not these public status fields. Adapt the public record only from verified evidence; do not reshape historical records to appease the view.
+After changing release records, review them, refresh the source list and run the checks, in that order. The list describes the source you are working on, so it differs from the live release until that source is released.
 
 ## Screenshot history
 

@@ -40,7 +40,7 @@ export default function VersionPage() {
         {!build.preview && <span>{releaseInfo.channel}</span>}
       </div>
       {build.preview > 0 && <p className="version-build-meta">
-        <span>Based on <a href={`#update${build.basedOn}`}>update{build.basedOn}</a></span>
+        <span>Based on <a className="version-base-link" href={`#update${build.basedOn}`}>update{build.basedOn}</a></span>
       </p>}
       <ReleaseAvailability />
       <nav className="alpha-version-links version-jump-links" aria-label="About This Version">
@@ -72,7 +72,7 @@ export default function VersionPage() {
       <section className="alpha-help-card" aria-labelledby="version-beta">
         <h2 id="version-beta">Beta Feedback</h2>
         <p>Some listening, tuning and account features are still in development. If you find a problem, include what happened, how to reproduce it, and your browser and device. GitHub reports are public. Leave out personal and account information.</p>
-        <a href={bugReportUrl}>Report a bug on GitHub</a>
+        <div className="alpha-version-links"><a href={bugReportUrl}>Report a bug on GitHub</a></div>
       </section>
 
       <section className="alpha-help-card" aria-labelledby="version-rights">

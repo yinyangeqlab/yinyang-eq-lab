@@ -10,7 +10,16 @@ export function searchAudioFacts(cards, query, topic = "") {
   const text = normalize(query);
   if (!text) return candidates;
   const terms = [...new Set(words(query))];
-  if (!terms.length) return [];
+  if (!terms.length) return candidates;
+  // The word being typed is not finished yet, so its beginning is enough.
+  const typing = /[a-z0-9]$/i.test(query) ? text.split(" ").at(-1) ?? "" : "";
+  const found = matching(candidates, text, terms, typing);
+  // Only the beginning of a word such as "does" is left: keep the list until there is something to search for.
+  return !found.length && terms.length === 1 && terms[0] === typing && [...filler].some(word => word.startsWith(typing)) ? candidates : found;
+}
+
+/** @param {typeof import("./audio-fact-tools.mjs").audioFactCards} candidates @param {string} text @param {string[]} terms @param {string} typing */
+function matching(candidates, text, terms, typing) {
   return candidates.map(card => {
     const heading = normalize(card.title + " " + card.claim);
     const tags = card.aliases.map(normalize);
@@ -18,9 +27,9 @@ export function searchAudioFacts(cards, query, topic = "") {
     const background = new Set(words([card.answer, card.context, card.topic, card.verdict].join(" ")));
     const matched = terms.map(term => {
       if (main.has(term)) return 6;
-      if (term.length >= 3 && [...main].some(word => word.startsWith(term))) return 4;
+      if ((term.length >= 3 || term === typing) && [...main].some(word => word.startsWith(term))) return 4;
       if (background.has(term)) return 2;
-      if (term.length >= 4 && [...background].some(word => word.startsWith(term))) return 1;
+      if ((term.length >= 4 || term === typing) && [...background].some(word => word.startsWith(term))) return 1;
       return 0;
     });
     const phraseBoost = terms.length > 1 && (heading.includes(text) || tags.some(alias => alias.includes(text))) ? 10 : 0;

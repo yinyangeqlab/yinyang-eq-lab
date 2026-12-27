@@ -1,9 +1,9 @@
 .alpha-version-page {
-  --version-focus: #d8dde7;
-  --version-field-background: #0d2028;
-  --version-field-border: #59727b;
-  --version-hover: #162e37;
-  --version-muted: #b4c6ce;
+  --version-focus: var(--yy-mono-ink, #d8dde7);
+  --version-field-background: var(--yy-mono-ground, #0d2028);
+  --version-field-border: var(--yy-mono-ink, #59727b);
+  --version-hover: var(--yy-mono-wash, #162e37);
+  --version-muted: var(--yy-mono-dim, #b4c6ce);
 }
 
 [data-site-theme="light"] .alpha-version-page {
@@ -14,7 +14,18 @@
   --version-muted: var(--site-light-muted);
 }
 
-.alpha-version-page a { text-decoration: underline; }
+.alpha-version-page .alpha-version-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--yy-line-strong);
+  border-radius: var(--yy-radius-sm);
+  color: var(--yy-text);
+  font-weight: 600;
+}
+.alpha-version-page .alpha-version-links a:hover { background: var(--yy-glass-strong); }
+.alpha-version-page .version-base-link { color: var(--yy-text); font-weight: 700; }
 .alpha-version-page :focus-visible {
   outline: 2px solid var(--version-focus);
   outline-offset: 3px;
@@ -52,11 +63,16 @@
 
 .version-history details {
   min-width: 0;
-  border: 1px solid #35525b;
+  border: 1px solid var(--yy-mono-line, #35525b);
   border-radius: 8px;
-  background: #0d2028;
+  background: var(--yy-mono-ground, #0d2028);
   scroll-margin-block-start: 16px;
 }
+@media (min-width: 801px) { /* the header is higher here */
+  .alpha-version-page h2[id], .version-history details { scroll-margin-block-start: calc(var(--site-header-block-size, 100px) + 16px); }
+}
+/* Closed entries far off screen are not laid out. Until one is, it counts as high as an entry with a one-line title. */
+.version-history details:not([open]) { content-visibility: auto; contain-intrinsic-block-size: auto 44px; }
 .version-history details:target { border-color: var(--version-focus); }
 .version-history summary {
   display: flex;
@@ -68,6 +84,8 @@
   list-style: none;
   cursor: pointer;
 }
+/* Inside the entry, which cuts off whatever lies outside it. */
+.alpha-version-page .version-history summary:focus-visible { outline-offset: -3px; }
 .version-history summary::-webkit-details-marker { display: none; }
 .version-history summary:hover { background: var(--version-hover); }
 .version-history-chevron {
@@ -87,13 +105,18 @@
   gap: 8px 12px;
   overflow-wrap: anywhere;
 }
-.version-history summary strong { color: #d2d7e1; }
+.version-history summary strong { color: var(--yy-mono-ink, #d2d7e1); }
 .version-history time { font-size: 12px; color: var(--version-muted); }
 .version-history-content { padding: 0 12px 12px; }
 .version-history-content ul { margin: 4px 0 12px; }
-.version-history-content .alpha-version-links { gap: 8px 16px; }
+.alpha-version-page .alpha-version-links { gap: 8px; margin-block-start: 12px; }
+
+@media (max-width: 700px) {
+  .alpha-version-page .alpha-version-links a { min-height: 44px; }
+}
 
 @media (max-width: 560px) {
+  .version-history details:not([open]) { contain-intrinsic-block-size: auto 66px; }
   .version-history-heading { grid-template-columns: minmax(0, 1fr) max-content; gap: 2px 8px; }
   .version-history-heading > span { grid-row: 2; grid-column: 1 / -1; }
   .version-history-heading time { grid-row: 1; grid-column: 2; }

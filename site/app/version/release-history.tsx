@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { releaseInfo, repositoryUrl } from "@/lib/release-info";
 import { archivedDeploymentReceipts, type ReleaseNotes } from "@/lib/release-history";
+import { searchReleases } from "@/lib/release-search";
 
 const releaseUrl = (tag: string) => `${repositoryUrl}/releases/tag/${encodeURIComponent(tag)}`;
 
@@ -18,15 +19,8 @@ export default function ReleaseHistory({ entries, currentUpdate, currentReleaseL
 }) {
   const [query, setQuery] = useState("");
   const filteredTarget = useRef<HTMLDetailsElement | null>(null);
-  const normalizedQuery = query.trim().toLowerCase();
-  const updateMatch = /^(?:update\s*)?(\d+)$/.exec(normalizedQuery);
-  const requestedUpdate = updateMatch ? Number(updateMatch[1]) : undefined;
-  const terms = normalizedQuery.split(/\s+/).filter(Boolean);
-  const matches = terms.length === 0 ? entries : entries.filter(entry => {
-    if (requestedUpdate !== undefined) return entry.update === requestedUpdate;
-    const text = [`update${entry.update}`, entry.date, entry.title, ...entry.changes].join(" ").toLowerCase();
-    return terms.every(term => text.includes(term));
-  });
+  const searching = query.trim() !== "";
+  const matches = searchReleases(entries, query);
   const visibleUpdates = new Set(matches.map(entry => entry.update));
 
   useEffect(() => {
@@ -69,7 +63,7 @@ export default function ReleaseHistory({ entries, currentUpdate, currentReleaseL
           onChange={event => setQuery(event.target.value)}
         />
         <div className="version-history-results" role="status">
-          {terms.length > 0 && (matches.length === 0 ? "No matching updates."
+          {searching && (matches.length === 0 ? "No matching updates."
             : `${matches.length} matching ${matches.length === 1 ? "update" : "updates"}`)}
         </div>
       </div>

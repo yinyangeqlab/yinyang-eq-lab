@@ -48,5 +48,5 @@ export function ShareTrailer({ path, format }: { path: string; format: "portrait
 
 export function SharePhoneEq() {
   return <ShareLink url={SITE_ORIGIN + PHONE_EQ_SHARE_PATH}
-    title="YYEQ PhoneEQ for Android" label="Share Phone EQ" linkLabel="Phone EQ share link" />;
+    title="YYEQ PhoneEQ for Android" label="Share PhoneEQ" linkLabel="PhoneEQ share link" />;
 }
