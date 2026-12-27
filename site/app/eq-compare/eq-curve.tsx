@@ -1,19 +1,19 @@
 import { useMemo } from "react";
 import { EyeClosed } from "lucide-react";
 import type { EqPreset } from "@/lib/blind-eq";
-import { eqCurveChannelsDiffer, eqCurvePoints, eqCurveX, type EqCurvePoint } from "@/lib/eq-curve";
+import { eqCurveChannelsDiffer, eqCurvePeak, eqCurvePoints, eqCurveX, type EqCurvePoint } from "@/lib/eq-curve";
 
 const TICKS = [[100, "100"], [1000, "1k"], [10000, "10k"]] as const;
 
 /** The EQ curve inside a Compare EQs side card. It sits inside the side's Listen button, so it is decorative
- * for assistive technology. While listening blind the caller passes `hidden` and no preset: nothing about the
- * EQ, including the scale, reaches the page. */
+ * for assistive technology; the card gives its boost and cut in words beside the button. While listening blind the
+ * caller passes `hidden` and no preset: nothing about the EQ, including the scale, reaches the page. */
 export default function EqCurve({ preset, span, hidden }: { preset?: EqPreset; span: number; hidden?: boolean }) {
   const lines = useMemo(() => {
     if (!preset) return null;
     const path = (points: EqCurvePoint[]) => points
       .map(([hz, db], index) => `${index ? "L" : "M"}${(eqCurveX(hz) * 100).toFixed(2)},${(50 - db / span * 46).toFixed(2)}`).join(" ");
-    return { left: path(eqCurvePoints(preset, 0)), right: eqCurveChannelsDiffer(preset) ? path(eqCurvePoints(preset, 1)) : null };
+    return { left: path(eqCurvePoints(preset, 0)), right: eqCurveChannelsDiffer(preset) ? path(eqCurvePoints(preset, 1)) : null, past: eqCurvePeak(preset) > span + .05 };
   }, [preset, span]);
   const state = hidden ? "hidden" : lines ? "curve" : "empty";
   return <span className="quick-curve" data-state={state} aria-hidden="true">
@@ -28,7 +28,10 @@ export default function EqCurve({ preset, span, hidden }: { preset?: EqPreset; s
       <span className="quick-curve-db" data-at="zero">0</span>
       <span className="quick-curve-db" data-at="bottom">−{span}</span>
       {TICKS.map(([hz, label]) => <span key={hz} className="quick-curve-hz" data-side={hz >= 10000 ? "before" : undefined} style={{ left: `${eqCurveX(hz) * 100}%` }}>{label}</span>)}
-      {lines?.right && <span className="quick-curve-channels">Right dashed</span>}
+      {(lines?.right || lines?.past) && <span className="quick-curve-notes">
+        {lines.right && <span>Right dashed</span>}
+        {lines.past && <span>Goes past {span} dB</span>}
+      </span>}
     </>}
     {state === "empty" && <span className="quick-curve-note">No EQ loaded</span>}
     {state === "hidden" && <span className="quick-curve-note"><EyeClosed size={16}/> Curve hidden</span>}

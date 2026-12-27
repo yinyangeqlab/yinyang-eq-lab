@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { RecordingTitle } from "./music-preview";
 import LoopToggle from "./loop-toggle";
 import TrackWaveform from "./track-waveform";
-import { insideLoop, loopAt, type LoopRange } from "@/lib/playback-loop";
+import { insideLoop, LONGEST_MATCH_SECONDS, loopAt, type LoopRange } from "@/lib/playback-loop";
 import { measureSourceWaveform, type TrackAnalysis } from "@/lib/loudness";
 import { BlindEqPlayer, EQ_COMPARISON_PLAY_EVENT, prepareComparison, type PreparedComparison } from "@/lib/blind-eq-audio";
 import type { EqPreset } from "@/lib/blind-eq";
@@ -16,7 +16,7 @@ import { START_VOLUME } from "@/lib/song-peaks";
 export type EqSong = { id: string; title: string; artist: string; url?: string; catalogUrl?: string; file?: File };
 export type ListeningEvidence = { heard: [number, number]; start: number; seconds: number };
 /** Both EQs are level-matched on the loop, so it is long enough to measure. A longer one is matched on its first minute. */
-const SECTION_BOUNDS = { minimum: 5, endPadding: 0 }, LONGEST_MATCH_SECONDS = 60;
+const SECTION_BOUNDS = { minimum: 5, endPadding: 0 };
 const matchLength = (part: LoopRange) => Math.min(LONGEST_MATCH_SECONDS, part.end - part.start);
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
@@ -30,10 +30,8 @@ export default function BlindEqListener({
   onVolumeChange,
   sourceCache,
   sharedMatch,
-  freeListening = false,
   sideLabels
 }: {
-  freeListening?: boolean;
   sideLabels?: [string, string];
   sourceCache?: { current: { id: string; buffer: AudioBuffer; start?: number; loop?: LoopRange | null } | null };
   sharedMatch?: ChannelMatch;
@@ -52,12 +50,13 @@ export default function BlindEqListener({
   const report = useRef(onEvidence);
   useEffect(() => { report.current = onEvidence; }, [onEvidence]);
   // The next pair of a comparison keeps the part this listener is looping.
-  const [loop, setLoop] = useState<LoopRange | null>(() => freeListening && sourceCache?.current?.id === song.id
+  const [loop, setLoop] = useState<LoopRange | null>(() => sourceCache?.current?.id === song.id
     ? sourceCache.current.loop ?? null
     : null);
   const loopRef = useRef(loop);
   // A new loop is matched before it can play. Keep the listener's wish to hear it, and the last levels that worked.
   const queuedRef = useRef(false), usable = useRef<PreparedComparison | null>(null), [queued, setQueued] = useState(false);
+  const playButton = useRef<HTMLButtonElement>(null), followPlay = useRef(false);
   const [busy, setBusy] = useState(false), [ready, setReady] = useState(false), [playing, setPlaying] = useState(false), [error, setError] = useState("");
   const [needsAdminSignIn, setNeedsAdminSignIn] = useState(false);
   const [side, setSide] = useState<0 | 1>(0), [volume, setVolume] = useState(initialVolume), [heard, setHeard] = useState<[number, number]>([0, 0]);
@@ -78,11 +77,11 @@ export default function BlindEqListener({
       if (!current) return;
       const now = current.elapsed, delta = Math.max(0, Math.min(.3, now - lastTime.current));
       lastTime.current = Math.max(lastTime.current, now);
-      if (freeListening || current.playing) setPosition(Math.max(0, current.time));
+      setPosition(Math.max(0, current.time));
       if (!current.playing) { setPlaying(false); return; }
       if (document.visibilityState !== "visible" || volumeRef.current <= 0) return;
       const next: [number, number] = [...heardRef.current];
-        next[sideRef.current] = Math.min(freeListening ? Infinity : 5, next[sideRef.current] + delta);
+      next[sideRef.current] += delta;
       heardRef.current = next; setHeard(next); report.current({ heard: next, ...passageRef.current });
     }, 100);
     const interrupt = () => { playRequest.current++; queuePlay(false); player.current?.pause(); setPlaying(false); };
@@ -106,18 +105,24 @@ export default function BlindEqListener({
       usable.current = null;
       void retired?.close();
     };
-  }, [freeListening]);
+  }, []);
 
   async function renderPassage(decoded: AudioBuffer, at: number, token: number, signal: AbortSignal, length = 15, from = 0) {
     const seconds = Math.min(length, decoded.duration);
-    const peaks = freeListening ? curatedSongPeaks(song.url) ?? await measureFilePeaks(decoded) : undefined;
-    const value = await prepareComparison(decoded, presets, at, seconds, match, signal, sharedMatch, freeListening, peaks);
+    const peaks = curatedSongPeaks(song.url) ?? await measureFilePeaks(decoded);
+    const value = await prepareComparison(decoded, presets, at, seconds, match, signal, sharedMatch, true, peaks);
     if (token !== generation.current || signal.aborted) return;
     if (sourceCache?.current?.id === song.id) sourceCache.current.start = at;
     player.current?.restart(); if (from) player.current?.seek(from);
     prepared.current = value; usable.current = value; passageRef.current = { start: at, seconds: value.seconds };
     setStart(at); setMatchedSeconds(value.seconds); setDraftStart(at); resetEvidence(); setReady(true); setPosition(from);
   }
+  // The pressed button goes away once the song is ready, so the focus moves on to Play.
+  useEffect(() => {
+    if (!ready || !followPlay.current) return;
+    followPlay.current = false;
+    if (!document.activeElement || document.activeElement === document.body) playButton.current?.focus();
+  }, [ready]);
   async function load() {
     const token = ++generation.current;
     controller.current?.abort(); const abort = new AbortController(); controller.current = abort;
@@ -189,7 +194,6 @@ export default function BlindEqListener({
         || decoded.length * decoded.numberOfChannels * 4 > 200_000_000) throw Error(
           "Choose audio under 20 minutes and 200 MB of decoded samples. Use a shorter excerpt on mobile."
         );
-      if (!freeListening && decoded.duration < 5) throw Error("Choose a recording at least five seconds long.");
       if (sourceCache) sourceCache.current = { id: song.id, buffer: decoded };
       setAnalysis({ waveform: measureSourceWaveform(decoded) }); source.current = decoded; setDuration(decoded.duration);
       const at = Math.min(Math.floor(decoded.duration * .3), Math.max(0, decoded.duration - 15));
@@ -210,7 +214,7 @@ export default function BlindEqListener({
     }
     finally { if (token === generation.current) setBusy(false); }
   }
-  /** Free listening: repeat a part and match both EQs on it, or play the whole song again with the levels it has. */
+  /** Repeat a part and match both EQs on it, or play the whole song again with the levels it has. */
   async function changeLoop(next: LoopRange | null) {
     const decoded = source.current, resume = queuedRef.current || !!player.current?.playing;
     if (!decoded) return;
@@ -233,8 +237,8 @@ export default function BlindEqListener({
     } finally { if (token === generation.current) { queuePlay(false); setBusy(false); } }
   }
   async function play() {
-    const current = player.current, value = prepared.current, token = generation.current;
-    if (!current || !value || document.visibilityState !== "visible") return;
+    const current = player.current, value = prepared.current, decoded = source.current, token = generation.current;
+    if (!current || !value?.gains || !decoded || document.visibilityState !== "visible") return;
     const request = ++playRequest.current;
     setError("");
     try {
@@ -242,11 +246,7 @@ export default function BlindEqListener({
       if (request !== playRequest.current || token !== generation.current || player.current !== current || prepared.current !== value
         || document.visibilityState !== "visible") return;
       window.dispatchEvent(new Event(EQ_COMPARISON_PLAY_EVENT));
-      if (freeListening && source.current && value.gains) {
-        current.playTrack(source.current, presets, value.gains, sideRef.current, loopRef.current ?? undefined, sharedMatch);
-      } else {
-        current.play(value, sideRef.current);
-      }
+      current.playTrack(decoded, presets, value.gains, sideRef.current, loopRef.current ?? undefined, sharedMatch);
       lastTime.current = current.elapsed + .02;
       setPlaying(true);
     } catch {
@@ -263,14 +263,14 @@ export default function BlindEqListener({
   return <section className="eq-card eq-listener" aria-label={sideLabels ? "EQ listening player" : "Blind listening player"}>
     <RecordingTitle song={song}/>
     {duration > 0 && <TrackWaveform compact hideHeading hideZoom analysis={analysis}
-      displayOnly={!freeListening || !ready} playing={playing}
-      duration={duration} position={freeListening ? position : start + position}
-      passage={freeListening ? loop : { start: draftStart, end: Math.min(duration, draftStart + 15) }}
+      displayOnly={!ready} playing={playing}
+      duration={duration} position={position}
+      passage={loop}
       passageActive={!changed}
-        onLoopChange={freeListening && ready ? next => void changeLoop(next) : undefined}
+        onLoopChange={ready ? next => void changeLoop(next) : undefined}
         passageBounds={SECTION_BOUNDS}
       onSeek={seconds => {
-        if (!freeListening || !ready) return;
+        if (!ready) return;
         const resume = player.current?.playing;
         pause();
         player.current?.seek(seconds);
@@ -278,36 +278,26 @@ export default function BlindEqListener({
         if (resume) void play();
       }} dynamicRange={0} onDynamicRangeChange={() => {}}/>}
     {!ready && duration === 0
-      && <button type="button" className="eq-primary" disabled={busy} onClick={() => void load()}>{busy ? "Preparing both EQs…" : "Get this song ready"}</button>}
+      && <button type="button" className="eq-primary" aria-disabled={busy || undefined} onClick={() => { if (busy) return; followPlay.current = true; void load(); }}>{busy ? "Preparing both EQs…" : "Get this song ready"}</button>}
     {busy && !ready && <p role="status">Preparing the same section with both EQ settings…</p>}
     {ready && <>
       <div className={sideLabels ? "eq-ab eq-ab-named" : "eq-ab"} role="group" aria-label="Choose the EQ to hear">
         {([0, 1] as const).map(value => <button type="button" key={value} aria-pressed={side === value} onClick={() => switchSide(value)}><strong>{sideLabels?.[value] ?? (value === 0 ? "A" : "B")}</strong><span>{side === value ? "Selected" : "Switch to this EQ"}</span></button>)}
       </div>
       <div className="eq-actions">
-        <button type="button" className="eq-primary" aria-busy={queued || undefined} onClick={() => {
+        <button ref={playButton} type="button" className="eq-primary" aria-busy={queued || undefined} onClick={() => {
           if (playing) { pause(); return; }
           if (!busy) { void play(); return; }
           // The loop is still being matched: start (or stay paused) once it is ready.
           if (!queued) void player.current?.resume().catch(() => {});
           queuePlay(!queued);
         }}>{playing || queued ? "Pause" : `Play ${sideLabels?.[side] ?? (side === 0 ? "A" : "B")}`}</button>
-        {freeListening ? <LoopToggle className="eq-loop" loop={loop} disabled={busy} onToggle={() => {
+        <LoopToggle className="eq-loop" loop={loop} disabled={busy} onToggle={() => {
           if (loop) { void changeLoop(null); return; }
           const next = loopAt(player.current?.time ?? position, duration);
           void changeLoop(next);
-        }}/> : <button type="button" onClick={() => {
-          const wasPlaying = player.current?.playing;
-          pause();
-          player.current?.restart();
-          setPosition(0);
-          if (wasPlaying) void play();
-        }}>Replay this section</button>}
-        <span>
-          {freeListening
-            ? `${clock(position)} / ${clock(duration)}`
-            : `${clock(start + position)} / ${clock(start + Math.min(15, duration))} · loops`}
-        </span>
+        }}/>
+        <span>{clock(position)} / {clock(duration)}</span>
       </div>
       <label className="eq-volume">
         Listening volume
@@ -318,6 +308,7 @@ export default function BlindEqListener({
           max={1}
           step={.01}
           value={volume}
+          aria-valuetext={`${Math.round(volume * 100)}%`}
           onChange={event => {
             const value = Number(event.target.value);
             volumeRef.current = value;
@@ -332,19 +323,18 @@ export default function BlindEqListener({
       <div className="eq-heard" role="group" aria-label="Listening progress">
         {heard.map((value, index) => <span key={index}>
           {sideLabels?.[index] ?? (index === 0 ? "A" : "B")}
-          : {freeListening ? value > 0 ? "played" : "waiting" : value >= 5 ? "ready" : `${(Math.floor(value * 10) / 10).toFixed(1)} / 5 s`}
+          : {value > 0 ? "played" : "waiting"}
         </span>)}
       </div>
     </>}
     {duration > 0 && <>
-      {(!freeListening || !ready && !busy)
+      {!ready && !busy
         && <>
           <label className="eq-passage">
             Section start · {clock(draftStart)}
             <input
               type="range"
               aria-label="Section start"
-              disabled={busy}
               min={0}
               max={Math.max(0, duration - Math.min(15, duration))}
               step={.1}
@@ -352,20 +342,10 @@ export default function BlindEqListener({
               onChange={event => setDraftStart(Number(event.target.value))}
             />
           </label>
-      <button type="button" disabled={busy || (ready && !changed)} onClick={() => void changePassage()}>{ready ? "Use this section" : "Prepare this section"}</button>
+      <button type="button" onClick={() => void changePassage()}>Prepare this section</button>
       </>}
       <p className="eq-muted">
-        {freeListening
-          ? `The song plays from start to finish. Hold and drag across the waveform to loop a part. Levels are matched on ${loop ? loop.end - loop.start > LONGEST_MATCH_SECONDS ? "the first minute of the loop" : "the loop" : `${clock(start)} to ${clock(start + matchedSeconds)}`}, so loudness may vary elsewhere.`
-          : <>
-            {!ready
-              ? "Choose another passage and prepare it, or skip this song. "
-              : changed ? "The player still uses the previous passage until you apply this change. " : ""}
-            Both EQs use the same {Math.min(15, duration).toFixed(0)} seconds. {match
-              ? "Both are matched in loudness (LUFS) on this passage, though they can still sound a little different in level."
-              : "Preset preamp differences are preserved."} {sharedMatch && "The same channel correction is applied to both. "}
-            Common headroom protects sample peaks. Start at a comfortable volume with other EQ disabled.
-          </>}
+        {match ? `The song plays from start to finish. Hold and drag across the waveform to loop a part. Levels are matched on ${loop ? loop.end - loop.start > LONGEST_MATCH_SECONDS ? "the first minute of the loop" : "the loop" : `${clock(start)} to ${clock(start + matchedSeconds)}`}, so loudness may vary elsewhere.` : "Loudness matching is off. Drag across the waveform to repeat a section."}
       </p>
     </>}
     {needsAdminSignIn && <p><a href="/admin-login" target="_blank" rel="noopener noreferrer">Open admin sign-in in a new tab</a></p>}

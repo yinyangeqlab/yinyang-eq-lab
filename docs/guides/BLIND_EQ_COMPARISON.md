@@ -17,7 +17,7 @@ A blind session hides the preset names and shuffles A and B for each trial. List
 
 ## Loudness
 
-**Match loudness** estimates each preset's loudness after filtering the whole song. It defaults to −14 LUFS, and both sides share the same peak headroom. With matching off, the presets keep their relative levels. Matched loudness estimates don't guarantee that two presets sound equally loud.
+**Match loudness** estimates each preset's loudness after filtering the whole song. It starts at Loudest, which makes both sides equally loud and plays them as loud as the song allows. You can also choose −14, −16 or −18 LUFS, or Off. With matching off, the presets keep their relative levels. Matched loudness estimates don't guarantee that two presets sound equally loud.
 
 If your headphones have a channel correction available, both sides use it. The player warns you when a preset is tagged for a different headphone.
 

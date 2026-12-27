@@ -3,8 +3,8 @@ import { validateEqSampleRate, type EqPreset } from "@/lib/blind-eq";
 import type { ChannelMatch } from "@/lib/channel-balance";
 import { measureSourceWaveform, type TrackAnalysis } from "@/lib/loudness";
 
-import type { LoopRange } from "@/lib/playback-loop";
-import { comparisonLevels, measureComparison, type LoudnessTarget } from "./levels";
+import { boundedLoop, type LoopRange } from "@/lib/playback-loop";
+import { comparisonLevels, measureComparison, measureLoop, type LoudnessTarget } from "./levels";
 
 export type Side = 0 | 1;
 export type Song = { title: string; artist: string; duration: number; url?: string; catalogUrl?: string; file?: File };
@@ -43,13 +43,23 @@ export class ComparisonAudio {
   private levels?: ReturnType<typeof measureComparison>;
   /** The level both sides play at, in LUFS, or null while they are not matched. */
   lufs: number | null = null;
-  /** The part of the song to repeat, or null for the whole song. Used from the next play or seek. */
-  loop: LoopRange | null = null;
+  private part: LoopRange | null = null;
+  private partLevels?: ReturnType<typeof measureLoop>;
+  private partRequest = new AbortController();
   private songRequest = new AbortController();
   private mixRequest = new AbortController();
   private generation = 0;
   private requested: Side | null = null;
   private active: Side | null = null;
+
+  /** The part of the song to repeat, or null for the whole song. Used from the next play or seek. */
+  get loop() { return this.part; }
+  set loop(next) { this.part = next; this.forgetPart(); }
+  private forgetPart() {
+    this.partRequest.abort();
+    this.partRequest = new AbortController();
+    this.partLevels = undefined;
+  }
 
   constructor(private song: Song, private onDecode: (seconds: number, peaks: Pick<TrackAnalysis, "waveform">) => void) {}
   load() {
@@ -77,6 +87,7 @@ export class ComparisonAudio {
     this.mixRequest.abort();
     this.mixRequest = new AbortController();
     this.levels = undefined;
+    this.forgetPart();
   }
   // The user has requested playback. Prepare silently while the reminder is open.
   async prepare(presets: [EqPreset, EqPreset], match?: ChannelMatch) {
@@ -90,23 +101,31 @@ export class ComparisonAudio {
     }
     return { buffer, measured: await this.levels };
   }
+  /** Both EQs are matched on what is heard: the loop while there is one. The song's own levels are kept for later. */
+  private matchLoop(buffer: AudioBuffer, loop: LoopRange, song: Awaited<ReturnType<typeof measureComparison>>, presets: [EqPreset, EqPreset], match?: ChannelMatch) {
+    const signal = this.partRequest.signal;
+    return this.partLevels ??= measureLoop(buffer, loop, song, presets, match, signal)
+      .catch(error => { if (!signal.aborted) this.partLevels = undefined; throw error; });
+  }
   get preparingLevels() { return !!this.levels; }
   async play(side: Side, presets: [EqPreset, EqPreset], match: ChannelMatch | undefined, target: LoudnessTarget) {
     if ((this.player.playing && this.active === side) || this.requested === side) { this.stop(); return; }
     if (this.player.playing) { this.player.switch(side); this.active = side; return; }
-    const token = ++this.generation;
+    const token = ++this.generation, part = this.part;
     this.requested = side;
     try {
       window.dispatchEvent(Object.assign(new Event(EQ_COMPARISON_PLAY_EVENT), { source: this }));
       const [, { buffer, measured }] = await Promise.all([this.player.resume(), this.prepare(presets, match)]);
+      if (token !== this.generation) return;
+      const loop = part && boundedLoop(part, buffer.duration);
+      const { gains, lufs } = comparisonLevels(loop && target !== "off" ? await this.matchLoop(buffer, loop, measured, presets, match) : measured, target);
       if (token !== this.generation || document.hidden) return;
-      const { gains, lufs } = comparisonLevels(measured, target);
       this.lufs = lufs;
-      this.player.playTrack(buffer, presets, gains, side, this.loop ?? undefined, match);
+      this.player.playTrack(buffer, presets, gains, side, loop ?? undefined, match);
       this.active = side;
     } finally { if (token === this.generation) this.requested = null; }
   }
   get side() { return this.player.playing ? this.active : null; }
   get pending() { return this.requested; }
-  close() { this.stop(); this.songRequest.abort(); this.mixRequest.abort(); void this.player.close(); }
+  close() { this.stop(); this.songRequest.abort(); this.mixRequest.abort(); this.partRequest.abort(); void this.player.close(); }
 }

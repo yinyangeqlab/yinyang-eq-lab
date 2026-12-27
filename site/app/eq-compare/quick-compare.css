@@ -10,8 +10,8 @@
 .quick-compare *, .quick-compare *::before, .quick-compare *::after { box-sizing: border-box; }
 :is(.quick-decks, .quick-picker) button, .quick-picker input { font: inherit; }
 :is(.quick-decks, .quick-picker) button { color: inherit; border: 0; background: none; cursor: pointer; }
-:is(.quick-decks, .quick-picker) button:disabled { cursor: default; color: var(--muted); opacity: .65; }
-:is(.quick-decks, .quick-picker) :is(button, input):focus-visible, .quick-file:focus-within { outline: 2px solid light-dark(#126572, #8ae2e7); outline-offset: 3px; }
+:is(.quick-decks, .quick-picker) button:disabled { opacity: 1; border-color: transparent; outline: 1px dashed var(--yy-line-strong); outline-offset: -1px; background: var(--yy-glass); color: var(--yy-text-dim); box-shadow: none; filter: none; cursor: not-allowed; }
+:is(.quick-decks, .quick-picker) :is(button, input):focus-visible, .quick-file:focus-within { outline: 2px solid var(--yy-mono-ink, light-dark(#126572, #8ae2e7)); outline-offset: 3px; }
 .quick-preset svg { flex: none; }
 /* Side cards: the same size as the A and B cards in Personal, Blind and Open (--tile-height in listen.css). The whole
    card is the Listen button and holds the EQ curve; the EQ's name, beside the letter, loads another one. */
@@ -31,30 +31,33 @@ button.quick-side { position: relative; width: 100%; min-width: 0; padding: 0; t
   .quick-deck:not([data-selected=true]) .quick-side:hover { background: var(--yy-glass, transparent); }
 }
 .quick-letter { position: absolute; top: var(--yy-space-3); left: var(--yy-space-4); color: var(--side); font-size: 2rem; font-weight: 700; line-height: 1; }
-.quick-curve { position: absolute; inset: 3.5rem var(--yy-space-3) var(--yy-space-3); display: block; overflow: hidden; border-radius: var(--yy-radius-sm, 10px); background: color-mix(in srgb, var(--yy-bg, #090b10) 62%, transparent); }
+.quick-curve { position: absolute; inset: 3.5rem var(--yy-space-3) var(--yy-space-3); display: block; overflow: hidden; border-radius: var(--yy-radius-sm, 10px); background: var(--yy-mono-none, color-mix(in srgb, var(--yy-bg, #090b10) 62%, transparent)); }
 .quick-curve > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .quick-curve-note svg { flex: none; }
 .quick-curve-grid { stroke: var(--yy-line, var(--line)); stroke-width: 1; }
 .quick-curve-zero { stroke: var(--yy-line-strong, var(--line)); stroke-width: 1; }
-.quick-curve[data-state=hidden] .quick-curve-grid { display: none; }
+/* Without a curve the lines would only run through the words. */
+.quick-curve:not([data-state=curve]) > svg { display: none; }
 .quick-curve-line { fill: none; stroke: var(--side); stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
 .quick-curve-right { stroke-width: 1.5; stroke-dasharray: 5 4; opacity: .85; }
-.quick-curve-db, .quick-curve-hz, .quick-curve-channels { position: absolute; color: var(--muted); font-size: .6875rem; font-weight: 500; line-height: 1; white-space: nowrap; pointer-events: none; }
+.quick-curve-db, .quick-curve-hz, .quick-curve-notes { position: absolute; color: var(--muted); font-size: .8125rem; font-weight: 500; line-height: 1; white-space: nowrap; pointer-events: none; }
 .quick-curve-db { left: 6px; }
 .quick-curve-db[data-at=top] { top: 5px; }
-.quick-curve-db[data-at=zero] { top: calc(50% - 14px); }
-.quick-curve-db[data-at=bottom] { bottom: 18px; }
+/* The curve often runs through these labels, so they cover it. */
+.quick-curve-db[data-at=zero], .quick-curve-notes span { padding: 1px 3px; margin-inline: -3px; border-radius: 3px; background: var(--yy-bg, #090b10); }
+.quick-curve-db[data-at=zero] { top: calc(50% - 17px); }
+.quick-curve-db[data-at=bottom] { bottom: 20px; }
 .quick-curve-hz { bottom: 4px; padding-inline-start: 4px; }
 /* The 10 kHz label sits left of its line so it is not cut off at the edge of a narrow card. */
 .quick-curve-hz[data-side=before] { padding-inline: 0 4px; transform: translateX(-100%); }
-.quick-curve-channels { top: 5px; right: 6px; }
+.quick-curve-notes { top: 5px; right: 6px; display: grid; justify-items: end; gap: 2px; }
 .quick-curve-note { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 8px; color: var(--muted); font-size: .8125rem; text-align: center; }
 .quick-decks .quick-preset { position: absolute; top: 6px; left: 3.25rem; right: 6px; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: 44px; padding: 4px 10px; border-radius: var(--yy-radius-sm, 10px); text-align: left; font-size: var(--yy-text-md); font-weight: 600; }
 .quick-preset span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.quick-picker [role=alert] { color: light-dark(#963b35, #ffb5a7); }
+.quick-picker [role=alert] { color: var(--yy-mono-ink, light-dark(#963b35, #ffb5a7)); }
 .quick-picker { position: fixed; inset: 0; margin: auto; width: min(430px, calc(100% - 24px)); max-height: min(78dvh, 600px); padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
 .quick-picker[open] { display: flex; flex-direction: column; gap: 10px; }
-.quick-picker::backdrop { background: #071016b8; }
+.quick-picker::backdrop { background: var(--yy-mono-veil, #071016b8); }
 .quick-picker header, .quick-search, .quick-file { display: flex; align-items: center; gap: 10px; }
 .quick-picker header { justify-content: space-between; }
 .quick-picker h2 { margin: 0; font-family: inherit; font-size: 22px; }
@@ -68,14 +71,14 @@ button.quick-side { position: relative; width: 100%; min-width: 0; padding: 0; t
 .quick-options button:focus-visible { outline-offset: -2px; }
 /* A saved headphone: the row chooses it, the pencil opens it in Headphones and the x removes it after a confirmation. */
 .quick-option-row { display: flex; align-items: stretch; border-bottom: 1px solid var(--line); }
-.quick-option-row:hover { background: light-dark(#dfe8e8, #19272f); }
+.quick-option-row:hover { background: var(--yy-mono-wash, light-dark(#dfe8e8, #19272f)); }
 .quick-options .quick-option-row > button:first-child { flex: 1 1 auto; width: auto; min-width: 0; border-bottom: 0; }
 .quick-options .quick-option-row > button:first-child:hover { background: transparent; }
 .quick-options .quick-option-row .quick-option-action { flex: none; display: grid; place-items: center; width: 44px; min-height: 46px; padding: 0; border-bottom: 0; color: var(--muted); }
 .quick-options .quick-option-row .quick-option-action:hover { color: var(--ink); background: transparent; }
 .quick-options .quick-option-row button.quick-option-action:hover { color: var(--yy-danger, #ff8a8a); }
-.quick-option-row a.quick-option-action:focus-visible { outline: 2px solid light-dark(#126572, #8ae2e7); outline-offset: -2px; }
-.quick-options button:hover, .quick-preset:hover { background: light-dark(#dfe8e8, #19272f); }
+.quick-option-row a.quick-option-action:focus-visible { outline: 2px solid var(--yy-mono-ink, light-dark(#126572, #8ae2e7)); outline-offset: -2px; }
+.quick-options button:hover, .quick-preset:hover { background: var(--yy-mono-wash, light-dark(#dfe8e8, #19272f)); }
 .quick-options strong, .quick-options small { display: block; overflow-wrap: anywhere; }
 .quick-options small { color: var(--muted); font-size: 12px; }
 .quick-picker p { margin: 2px 0; font-size: 13px; }
@@ -83,6 +86,7 @@ button.quick-side { position: relative; width: 100%; min-width: 0; padding: 0; t
   .quick-letter { left: var(--yy-space-3); }
   .quick-decks .quick-preset { left: 2.5rem; padding-inline: 6px; font-size: var(--yy-text-sm); }
 }
+@media (max-width: 360px) { .quick-curve-notes { top: 20px; gap: 0; } }
 /* A low card keeps its top and bottom scale labels; the middle one would touch them. */
 @media (max-height: 700px) { .quick-curve-db[data-at=zero] { display: none; } }
 .trial-start label { display: flex; align-items: center; justify-content: space-between; gap: var(--yy-space-3); min-height: var(--yy-control); font-size: var(--yy-text-sm); }

@@ -1,7 +1,7 @@
 .eq-compare{color-scheme:inherit;min-height:100vh;background:radial-gradient(ellipse at 15% 0,var(--workbench-soft) 0,transparent 45%),var(--workbench-surface);color:var(--workbench-blue-ink);font-family:var(--font-geist-sans,Arial,sans-serif);font-size:16px;line-height:1.55}
 .eq-compare *{box-sizing:border-box}
 .eq-related-links{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px}
-.eq-compare a{color:var(--workbench-teal);text-underline-offset:3px}
+.eq-compare a{color:var(--yy-text);font-weight:650;text-decoration:none}
 .eq-compare main{max-width:1240px;margin:auto;padding:38px 20px 64px}
 .eq-compare h1{font-size:clamp(30px,4vw,46px);letter-spacing:-.035em;line-height:1.15;margin:8px 0 18px}
 .eq-compare h2{font-size:21px;line-height:1.3;margin:0 0 14px;overflow-wrap:anywhere}
@@ -14,34 +14,23 @@
 
 .eq-editors,.eq-reveal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 .eq-editors>.eq-card,.eq-reveal-grid>.eq-card{min-width:0;margin:0}
-.eq-compare label:not(.eq-check,.eq-song,.eq-upload){display:block;font-size:14px;font-weight:600;color:var(--workbench-blue-ink)}
+.eq-compare label:not(.eq-check,.eq-song){display:block;font-size:14px;font-weight:600;color:var(--workbench-blue-ink)}
 .eq-compare input:not([type=checkbox],[type=file],[type=range]),.eq-compare select{width:100%;min-width:0;min-height:44px;border:1px solid var(--workbench-line);border-radius:7px;background:var(--workbench-surface);color:var(--workbench-ink);padding:9px 10px;margin:5px 0 12px;font:inherit}
 .eq-compare select,.eq-compare option,.eq-compare optgroup{color-scheme:inherit;background-color:var(--workbench-surface);color:var(--workbench-ink)}
 .eq-compare option:disabled{background-color:var(--workbench-soft);color:var(--workbench-muted)}
 .eq-compare input:disabled{background:var(--workbench-soft);color:var(--workbench-muted)}
-.eq-compare button,.eq-upload{display:inline-flex;align-items:center;justify-content:center;min-height:44px;gap:8px;padding:10px 16px;font:inherit;font-size:14px;font-weight:650;border-radius:8px;border:1px solid var(--workbench-line);background:var(--workbench-soft);color:var(--workbench-blue-ink);cursor:pointer;text-decoration:none;white-space:normal;text-align:center;line-height:1.4}
-.eq-compare button:where(:not(.shootout-vote)):hover:not(:disabled),.eq-upload:hover{background:var(--workbench-soft);border-color:var(--workbench-teal-edge)}
+.eq-compare button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;gap:8px;padding:10px 16px;font:inherit;font-size:14px;font-weight:650;border-radius:8px;border:1px solid var(--workbench-line);background:var(--workbench-soft);color:var(--workbench-blue-ink);cursor:pointer;text-decoration:none;white-space:normal;text-align:center;line-height:1.4}
+.eq-compare button:where(:not(.shootout-vote)):hover:not(:disabled){background:var(--workbench-soft);border-color:var(--workbench-teal-edge)}
 .eq-compare button.eq-primary{background:var(--yy-main, var(--yy-accent)) border-box;border-color:var(--workbench-teal-edge);color:var(--yy-main-ink, var(--yy-accent-ink))}
 .eq-compare button.eq-primary:hover:not(:disabled){background:var(--yy-main, var(--yy-accent)) border-box;filter:brightness(1.06)}
-.eq-compare button:where(:not(.shootout-vote)):disabled{cursor:not-allowed;color:var(--workbench-muted);background:var(--workbench-soft);border-color:var(--workbench-line)}
+.eq-compare button:where(:not(.shootout-vote)):disabled{opacity:1;border-color:transparent;outline:1px dashed var(--yy-line-strong);outline-offset:-1px;background:var(--yy-glass);color:var(--yy-text-dim);box-shadow:none;filter:none;cursor:not-allowed}
 .eq-compare :is(button,input,select,a,summary):focus-visible{outline:3px solid var(--workbench-teal);outline-offset:3px}
 .eq-compare summary{cursor:pointer;color:var(--workbench-teal);padding:8px 0;font-size:14px;font-weight:600}
 .eq-compare details{margin-top:10px}
-.eq-upload{position:relative;margin:8px 0 12px;overflow:hidden}
-.eq-upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.eq-upload:focus-within{outline:3px solid var(--workbench-amber-edge);outline-offset:3px}
-.eq-preamps{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
-.eq-shared-preamp{margin-top:10px}
 .eq-compare .eq-muted{color:var(--workbench-muted);font-size:14px}
-.eq-filter-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;border:1px solid var(--workbench-line);border-radius:8px;padding:12px;margin:14px 0;min-width:0}
-.eq-filter-row legend{color:var(--workbench-blue-ink);padding:0 6px;font-size:13px}
 .eq-check{display:flex;gap:10px;align-items:center;font-size:15px;cursor:pointer}
 .eq-check input,.eq-song input{width:19px;height:19px;accent-color:var(--workbench-teal);flex:none}
-.eq-filter-row>.eq-check{grid-column:1/-1;margin-bottom:10px}
-.eq-filter-row .eq-remove{align-self:center;min-height:40px}
-.eq-filter-rows{max-height:580px;overflow:auto;padding:4px}
 .eq-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:16px 0}
-.eq-success{color:var(--workbench-teal);font-size:14px}
 .eq-compare .eq-error{color:var(--workbench-red);background:var(--workbench-red-wash);border:1px solid var(--workbench-line);padding:12px 16px;border-radius:8px;font-size:14px;overflow-wrap:anywhere}
 .eq-selected{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--workbench-teal)}
 .eq-song-list{max-height:340px;overflow:auto;border:1px solid var(--workbench-line);border-radius:8px;background:var(--workbench-surface)}
@@ -66,7 +55,6 @@
 .eq-heard{display:flex;gap:30px;color:var(--workbench-teal);font-size:14px;font-variant-numeric:tabular-nums}
 .eq-passage{margin:22px 0 8px}
 .eq-passage input{display:block;width:100%;margin-top:6px}
-.eq-compare button.eq-text-button{border-color:transparent;background:transparent;text-decoration:underline;text-underline-offset:3px;color:var(--workbench-muted)}
 .eq-result-count{font-size:32px;font-weight:500;color:var(--workbench-teal)}
 .eq-results-wrap{max-width:100%;overflow:auto;margin:24px 0}
 .eq-results{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px}
@@ -74,12 +62,10 @@
 .eq-results th,.eq-results td{text-align:left;border-bottom:1px solid var(--workbench-line);padding:14px 10px;vertical-align:top;overflow-wrap:anywhere}
 .eq-results th:nth-child(2){width:22%}
 .eq-results td small{display:block;color:var(--workbench-muted);font-size:12px}
-@media(max-width:760px){.eq-editors,.eq-reveal-grid{grid-template-columns:minmax(0,1fr)}.eq-compare main{padding:26px 16px 48px}.eq-card{padding:18px}.eq-actions>span{flex-basis:100%;font-size:14px}.eq-ab{gap:12px}.eq-filter-row{gap:4px 8px}.eq-results th,.eq-results td{padding:12px 6px}.eq-preamps{gap:10px}}
-@media(max-width:400px){.eq-filter-row>label:nth-of-type(2),.eq-filter-row>label:nth-of-type(3){grid-column:1/-1}}
+@media(max-width:760px){.eq-editors,.eq-reveal-grid{grid-template-columns:minmax(0,1fr)}.eq-compare main{padding:26px 16px 48px}.eq-card{padding:18px}.eq-actions>span{flex-basis:100%;font-size:14px}.eq-ab{gap:12px}.eq-results th,.eq-results td{padding:12px 6px}}
 
 .eq-song-row{display:flex;align-items:center;border-bottom:1px solid var(--workbench-line)}.eq-song-row>.eq-song{flex:1;min-width:0;border-bottom:0}.eq-song-row>.eq-song-remove{flex:none;margin:8px;padding:8px;font-size:12px}
 
-.eq-format-note a { text-decoration: underline; text-underline-offset: .16em; }
 
 
 .eq-preset-intro { margin: 26px 0 14px; }
@@ -103,8 +89,6 @@
   font-weight: 650;
   text-decoration: none;
 }
-.eq-library-link:hover { text-decoration: underline; }
-.eq-format-note { max-width: 80ch; }
 .eq-format-note pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .87em; }
 .eq-compare .eq-handoff {
   margin: 12px 0;
@@ -142,4 +126,17 @@
   .eq-compare .eq-handoff { display: block; }
   .eq-handoff a { display: inline-block; margin-top: 8px; }
   .eq-round-mapping summary { line-height: 1.35; }
+}
+
+/* In Mono what is chosen is filled with the ink of the page, and everything on it turns to the color of the page. */
+html[data-site-theme="mono"] .eq-song:has(input:checked) { background: var(--yy-accent); color: var(--yy-accent-ink); }
+html[data-site-theme="mono"] .eq-song:has(input:checked) :is(small, .eq-song-order) { color: inherit; }
+html[data-site-theme="mono"] .eq-song input:checked { accent-color: var(--yy-accent-ink); }
+html[data-site-theme="mono"] .eq-ab button[aria-pressed=true] { background: var(--yy-accent); color: var(--yy-accent-ink); }
+
+/* High contrast colors of the system take every fill away. What is chosen gets the system's own fill. */
+@media (forced-colors: active) {
+  .eq-song.eq-song:has(input:checked), .eq-ab.eq-ab button[aria-pressed=true], .eq-actions .eq-loop[aria-pressed=true] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; box-shadow: none; }
+  :is(.eq-song.eq-song:has(input:checked), .eq-ab.eq-ab button[aria-pressed=true], .eq-actions .eq-loop[aria-pressed=true]) :is(span, small, b, strong, svg) { color: inherit; }
+  :is(.eq-song.eq-song:has(input:checked), .eq-ab.eq-ab button[aria-pressed=true], .eq-actions .eq-loop[aria-pressed=true]):focus-visible { outline-color: HighlightText; outline-offset: -4px; }
 }

@@ -3,6 +3,7 @@ import type { EqPreset } from "@/lib/blind-eq";
 import { connectPreset } from "@/lib/blind-eq-audio";
 import { channelBalance, type ChannelMatch } from "@/lib/channel-balance";
 import { connectLoudnessWeighting, integratedLoudness } from "@/lib/loudness";
+import type { LoopRange } from "@/lib/playback-loop";
 import { PLAY_CEILING_DB } from "@/lib/song-peaks";
 
 /** Both EQs equally loud: as loud as the song allows, or at a level the listener chose. "off" keeps their own difference. */
@@ -20,6 +21,27 @@ export function comparisonLevels(measured: [Measured, Measured], target: Loudnes
   const reach = 10 ** (PLAY_CEILING_DB / 20) / Math.max(1e-9, highestPeak);
   const scale = typeof target === "number" ? Math.min(1, reach) * 10 ** ((target + 14) / 20) : reach;
   return { gains: [gains[0] * scale, gains[1] * scale] as [number, number], lufs: target === "off" ? null : -14 + 20 * Math.log10(scale) };
+}
+
+/** A shorter part has too little sound for a steady loudness. */
+const LEAST_MEASURED_SECONDS = 5;
+/** The loop as it is heard, repeated until it is long enough to measure. */
+function repeatedLoop(source: AudioBuffer, { start, end }: LoopRange) {
+  const rate = source.sampleRate, from = Math.round(start * rate), to = Math.min(source.length, Math.round(end * rate));
+  const passes = Math.max(1, Math.ceil(LEAST_MEASURED_SECONDS * rate / (to - from)));
+  const heard = new AudioBuffer({ numberOfChannels: source.numberOfChannels, length: passes * (to - from), sampleRate: rate });
+  for (let channel = 0; channel < source.numberOfChannels; channel++) {
+    const part = source.getChannelData(channel).subarray(from, to);
+    for (let pass = 0; pass < passes; pass++) heard.copyToChannel(part, channel, pass * part.length);
+  }
+  return heard;
+}
+
+/** Loudness from the loop alone, peaks from the whole song: a quiet part stays as quiet as it is in the song. */
+export async function measureLoop(source: AudioBuffer, loop: LoopRange, song: [Measured, Measured], presets: [EqPreset, EqPreset], match: ChannelMatch | undefined, signal: AbortSignal) {
+  const part = await measureComparison(repeatedLoop(source, loop), presets, match, signal)
+    .catch(error => { signal.throwIfAborted(); throw Error("Couldn’t match both EQs in this loop. It may be too quiet. Try another part.", { cause: error }); });
+  return part.map((side, i) => ({ loudness: side.loudness, peak: Math.max(side.peak, song[i].peak) })) as [Measured, Measured];
 }
 
 export async function measureComparison(source: AudioBuffer, presets: [EqPreset, EqPreset], match: ChannelMatch | undefined, signal: AbortSignal) {

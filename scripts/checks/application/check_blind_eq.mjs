@@ -5,14 +5,14 @@ import vm from 'node:vm';
 import { createRequire, registerHooks } from 'node:module';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { captureAccountValues } from '../../../site/lib/account-sync.mjs';
-import * as presetLimits from '../../../site/lib/peq-preset.ts';
+import { fileText } from '../../../site/lib/file-text.ts';
 
 registerHooks({ resolve(specifier, context, next) { return next(/^\.\.?\//.test(specifier) && !/\.[a-z]+$/.test(specifier) ? `${specifier}.ts` : specifier, context); } });
 const source = readFileSync(new URL('../../../site/lib/blind-eq.ts', import.meta.url), 'utf8');
 const javascript = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText
   .replace('"./peq-preset"', JSON.stringify(new URL('../../../site/lib/peq-preset.ts', import.meta.url).href))
   .replace('"./song-peaks"', JSON.stringify(new URL('../../../site/lib/song-peaks.ts', import.meta.url).href));
-const { parseEqPresetText: parse, validateEqPreset, loadSavedEqPair, eqCoefficients, comparisonGains, createBlindSession, recordBlindRound, revealBlindSession } = await import('data:text/javascript;base64,' + Buffer.from(javascript).toString('base64'));
+const { parseEqPresetText: parse, validateEqPreset, savedEqToBlindPreset, eqCoefficients, comparisonGains } = await import('data:text/javascript;base64,' + Buffer.from(javascript).toString('base64'));
 let assertions = 0;
 const check = (condition, message) => { assert.ok(condition, message); assertions++; };
 const rejects = (operation, pattern) => { assert.throws(operation, pattern); assertions++; };
@@ -48,14 +48,12 @@ const saved = [
   { id: 'c + %', name: 'Forty filters', preamp: -60, filters: Array.from({length:40}, () => ({ hz: 100, gain: -2, q: .7 })) },
   { id: 'second', name: 'Other pair', preamp: -11.6, filters: [{ type:'HSC', hz: 8000, gain: 1, q: .8 }], channelMatch: {} },
 ];
-const pair = loadSavedEqPair('#saved-eq=c+%2B+%25&saved-eq=second', saved);
-check(pair.presets[0].channels.every(channel => channel.filters.length === 40 && channel.preampDb === -60), 'Blind setup accepts the full Saved EQ limits');
-check(pair.presets[1].channels.every(channel => channel.preampDb === -11.6 && channel.filters[0].type === 'HSC') && pair.includesChannelCorrection, 'Saved playback filters and preamp are preserved while channel correction is disclosed');
-pair.presets[0].channels[0].filters[0].gain = 2;
-check(saved[0].filters[0].gain === -2 && pair.presets[0].channels[1].filters[0].gain === -2, 'Session uses a detached copy of both saved chains');
-rejects(() => loadSavedEqPair('#saved-eq=second&saved-eq=second', saved), /two different presets/);
-rejects(() => loadSavedEqPair('#saved-eq=second&saved-eq=missing', saved), /unavailable/);
-
+const pair = saved.map(eq => savedEqToBlindPreset(eq));
+check(pair[0].channels.every(channel => channel.filters.length === 40 && channel.preampDb === -60), 'A/B EQs accepts the full Saved EQ limits');
+check(pair[1].channels.every(channel => channel.preampDb === -11.6 && channel.filters[0].type === 'HSC'), 'Saved playback filters and preamp are preserved');
+pair[0].channels[0].filters[0].gain = 2;
+check(saved[0].filters[0].gain === -2 && pair[0].channels[1].filters[0].gain === -2, 'The loaded EQ is a detached copy, with separate channels');
+rejects(() => savedEqToBlindPreset({ ...saved[1], filters: [{ hz: 0, gain: 1, q: 1 }] }), /Each filter/);
 
 function response(filter, frequency, sampleRate = 48000) {
   const { feedforward: b, feedback: a } = eqCoefficients(filter, sampleRate), w = 2 * Math.PI * frequency / sampleRate;
@@ -88,28 +86,11 @@ for (const match of [true, false]) {
 rejects(() => comparisonGains([{ level: 0, peak: 0 }, { level: .1, peak: .2 }], true), /silent/);
 rejects(() => comparisonGains([{ level: NaN, peak: 0 }, { level: .1, peak: .2 }], true), /invalid/);
 
-const round = { song: 'Synthetic song', artist: 'Fixture', start: 0, seconds: 15, choice: 'A', heard: [5, 5] };
-for (const random of [() => 0, () => .99]) {
-  let session = createBlindSession([mono, stereo], random), original = structuredClone(session);
-  check(JSON.stringify(session.order) === (random() === 0 ? '[0,1]' : '[1,0]'), 'Both A/B assignments reachable');
-  rejects(() => revealBlindSession(session), /at least one/);
-  rejects(() => recordBlindRound(session, { ...round, heard: [5, 4.99] }), /five seconds/);
-  session = recordBlindRound(session, round, () => random() === 0 ? .99 : 0);
-  check(JSON.stringify(session.rounds[0].order) === JSON.stringify(original.order), "Each recorded song keeps its actual hidden assignment");
-  check(JSON.stringify(session.order) !== JSON.stringify(original.order), "The next song can reverse A/B independently");
-  session = recordBlindRound(session, { ...round, song: 'Second', choice: 'tie' });
-  session = recordBlindRound(session, { ...round, song: 'Third', choice: 'skip', heard: [0, 0] });
-  check(session.rounds.length === 3 && session.rounds.every(round => round.order.length === 2), 'Every song retains its own mapping');
-  check(original.rounds.length === 0, 'Recording is immutable');
-  session = revealBlindSession(session);
-  check(Number.isFinite(Date.parse(session.revealedAt)), "Reveal time is captured before download");
-  check(revealBlindSession(session).revealedAt === session.revealedAt, "Repeated reveal retains the original timestamp");
-  rejects(() => recordBlindRound(session, round), /already revealed/);
-}
-const storage = new Map([['private-blind-eq-fixture', JSON.stringify({ presets: [mono, stereo], choices: [round] })]]);
+const storage = new Map([['private-blind-eq-fixture', JSON.stringify({ presets: [mono, stereo], choices: ['A'] })]]);
 check(!Object.keys(captureAccountValues({ getItem: key => storage.get(key) ?? null })).length, 'Private data is outside Account Sync allowlist');
-for (const file of ['site/app/eq-compare/page.tsx', 'site/components/blind-eq-editor.tsx', 'site/lib/blind-eq.ts']) {
-  const content = readFileSync(new URL('../../../' + file, import.meta.url), 'utf8');
+for (const file of ['site/app/eq-compare/picker.tsx', 'site/lib/blind-eq.ts']) {
+  // The picker's one request is for the public headphone list.
+  const content = readFileSync(new URL('../../../' + file, import.meta.url), 'utf8').replace('fetch("/api/headphone-catalog", {', '');
   check(!/(?:localStorage|sessionStorage)\.(?:setItem|removeItem)|fetch\(/.test(content), `${file} never persists or sends presets/results`);
 }
 // Curve cards on Compare EQs (owner, 2026-12-12). The curve is the summed filter gain without the preamp, both
@@ -134,39 +115,33 @@ for (const file of ['site/app/eq-compare/page.tsx', 'site/components/blind-eq-ed
   check(eqCurveX(20) === 0 && Math.abs(eqCurveX(20000) - 1) < 1e-12 && Math.abs(eqCurveX(632.4555320336759) - .5) < 1e-9, 'Frequencies sit on a log axis');
   const comparePage = readFileSync(new URL('../../../site/app/eq-compare/page.tsx', import.meta.url), 'utf8');
   check(comparePage.includes('<EqCurve preset={blind ? undefined : slot?.preset} span={curveSpan} hidden={blind}/>')
-    && comparePage.includes('const curveSpan = blind ? 12 : eqCurveSpan(slots.map(slot => slot?.preset));'), 'Listening blind passes no preset and no scale to the curve cards');
+    && comparePage.includes('const curveSpan = useMemo(() => blind ? 12 : eqCurveSpan(slots.map(slot => slot?.preset)), [blind, slots]);'), 'Listening blind passes no preset and no scale to the curve cards');
   const curveCard = readFileSync(new URL('../../../site/app/eq-compare/eq-curve.tsx', import.meta.url), 'utf8');
   check(curveCard.includes('aria-hidden="true"') && /state === "curve" && <>/.test(curveCard), 'The curve is decorative inside the Listen button and its scale labels appear only with a curve');
 }
-// Exercise the real import handler and initial form, including automatic opt-in
-// to separate preamps only when an imported preset actually needs them.
-const editorSource = readFileSync(new URL('../../../site/components/blind-eq-editor.tsx', import.meta.url), 'utf8');
-const require = createRequire(import.meta.url), compiledModule = { exports: {} };
-const editorCode = ts.transpileModule(editorSource, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
-vm.runInNewContext(editorCode, { module: compiledModule, exports: compiledModule.exports, require: id => id === '@/lib/blind-eq' ? { MAX_BLIND_EQ_FILTERS: 40, MIN_BLIND_EQ_PREAMP: -60, MAX_BLIND_EQ_PREAMP: 40, parseEqPresetText: parse, validateEqPreset } : id === '@/lib/peq-preset' ? presetLimits : require(id) });
-const markup = renderToStaticMarkup(require('react').createElement(compiledModule.exports.default, { title: 'Test preset', initialName: 'Synthetic', onChange() {} }));
-check(markup.includes('Preamp (dB)') && !markup.includes('Left<!-- --> preamp'), 'One shared preamp field is the initial form');
-const restored = renderToStaticMarkup(require('react').createElement(compiledModule.exports.default, { title: 'Restored preset', initialName: 'Unused default', initialPreset: stereo, onChange() {} }));
-check(restored.includes(stereo.name) && restored.includes('review or edit the loaded preset') && /Left(?:<!-- -->)? preamp/.test(restored), 'New-session editor restores the saved stereo preset rather than displaying defaults');
-check(restored.includes('value="' + stereo.channels[0].preampDb + '"') && restored.includes('value="' + stereo.channels[1].preampDb + '"'), 'Restored channel preamps match the preset used for playback');
-const broadMarkup = renderToStaticMarkup(require('react').createElement(compiledModule.exports.default, { title: 'Restored preset', initialName: 'Unused default', initialPreset: broad, onChange() {} }));
-check(broadMarkup.includes('min="0.01" max="20" step="any" value="0.074123"'), 'Restored editor preserves wide filter precision');
-const ast = ts.createSourceFile('editor.tsx', editorSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX), handlers = new Map();
+// Exercise the real import handler: a TXT reaches the player with its own name, filters and shared or separate preamps.
+const require = createRequire(import.meta.url);
+const pickerSource = readFileSync(new URL('../../../site/app/eq-compare/picker.tsx', import.meta.url), 'utf8');
+const ast = ts.createSourceFile('picker.tsx', pickerSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX), handlers = new Map();
 function visit(node) { if (ts.isFunctionDeclaration(node) && node.name) handlers.set(node.name.text, node.getText(ast)); ts.forEachChild(node, visit); }
 visit(ast);
-const handlerCode = ts.transpileModule(handlers.get('dirty') + '\n' + handlers.get('rename') + '\n' + handlers.get('upload'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
-const state = { name: 'Synthetic import', initialPreset: stereo, validateEqPreset, setName: value => { state.name = value; }, parseEqPresetText: parse, onChange: preset => { state.preset = preset; }, setMessage() {}, setError() {}, setBusy() {}, setRows: value => { state.rows = value; }, setPreamps: value => { state.preamps = value; }, setSeparatePreamps: value => { state.separate = value; } };
+const handlerCode = ts.transpileModule(handlers.get('upload'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+const state = { Error, picker: { kind: 'eq', side: 0 }, alive: { current: true }, parseEqPresetText: parse, fileText, onEq: value => { state.loaded = value; }, setError: value => { state.error = value; }, setBusy: value => { state.busy = value; } };
 const context = vm.createContext(state); vm.runInContext(handlerCode, context);
-for (const [text, separate] of [[txt, false], ['CH: 0\nPreamp: -2 dB\nCH: 1\nPreamp: -3 dB', true]]) {
-  state.file = { size: text.length, text: async () => text };
+for (const [name, text, preamps, q] of [
+  ['Shared preamp', txt, [-6, -6], 2],
+  ['Separate preamps', 'CH: 0\nPreamp: -2 dB\nFilter 1: ON PK Fc 70 Hz Gain 1 dB Q 1\nCH: 1\nPreamp: -3 dB', [-2, -3], 1],
+  ['Wide filter', 'Preamp: -8.5 dB\nFilter 1: ON PK Fc 18000 Hz Gain -1 dB Q 0.074123', [-8.5, -8.5], 0.074123],
+]) {
+  state.loaded = null; state.file = new File([text], `${name}.txt`);
   await vm.runInContext('upload(file)', context);
-  check(state.separate === separate, 'Import chooses shared versus independent preamps without changing values');
-  check(state.preset.channels.every((channel, index) => String(channel.preampDb) === state.preamps[index]), 'Imported preamp values survive form population');
+  check(state.loaded?.preset.name === name && state.error === '' && state.busy === false, 'An imported EQ is named after its file');
+  check(state.loaded.preset.channels.every((channel, index) => channel.preampDb === preamps[index]) && state.loaded.preset.channels[0].filters[0].q === q, 'Import keeps shared or separate preamps and filter precision');
 }
-state.newName = 'Renamed imported EQ'; vm.runInContext('rename(newName)', context);
-check(state.preset.name === state.newName && JSON.stringify(state.preset.channels) === JSON.stringify(stereo.channels), 'Renaming an applied preset keeps it ready and preserves every filter');
-state.initialPreset = null; state.preset = null; vm.runInContext('rename("Unapplied draft")', context);
-check(state.preset === null, 'Renaming a dirty draft cannot accidentally apply stale settings');
+state.loaded = null; state.file = new File([Buffer.from('\ufeff' + txt, 'utf16le')], 'Windows export.txt'); await vm.runInContext('upload(file)', context);
+check(state.loaded?.preset.channels[0].preampDb === -6 && state.error === '', 'A text file in the marked wide form of Windows opens too');
+state.loaded = null; state.file = new File([Uint8Array.of(80, 75, 3, 4, 0, 0)], 'EQ.txt'); await vm.runInContext('upload(file)', context);
+check(!state.loaded && state.error.startsWith('This isn’t a text file.'), 'A renamed archive says what is wrong');
 // Verify that the comparison enables shared navigation with the private shell mode.
 const shellSource = readFileSync(new URL('../../../site/components/site-chrome.tsx', import.meta.url), 'utf8');
 const shellModule = { exports: {} }; let shellPath = '/eq-compare';
@@ -177,7 +152,8 @@ const helpPanel = element('section', { id: 'site-help-panel', hidden: true });
 function shellRequire(id) {
   if (id === 'next/navigation') return { usePathname: () => shellPath };
   if (id === '@/lib/blind-eq') return { BLIND_EQ_COMPARE_PATH: '/eq-compare' };
-  if (id === '@/components/site-help') return { default: ({ children }) => children(helpButton, helpPanel) };
+  if (id === 'next/dynamic') return { default: loader => /site-help/.test(loader) ? ({ children }) => children(helpButton, helpPanel) : assert.fail('unexpected dynamic import') };
+    if (id === '@/lib/use-display-preferences') return { useDisplayPreferences() {} };
   if (id === '@/components/site-topbar') return { default: ({ helpControl }) => element('header', null, helpControl) };
   if (id.startsWith('@/components/')) return {
     default: ({ children, helpControl, helpPanel, privateComparison }) => element('aside',
@@ -210,4 +186,4 @@ for (const route of ['/home', '/share-shootout']) {
 }
 shellPath = '/embed/abc123';
 check(shellMarkup() === '<main>Private tool</main>', 'Embeds omit the site header and Help');
-console.log(`PASS ${assertions} blind EQ checks: TXT formats, strict validation, stereo routing, shelf math, RMS/headroom, private session lifecycle and Sync exclusion.`);
+console.log(`PASS ${assertions} blind EQ checks: TXT formats, strict validation, stereo routing, shelf math, RMS/headroom, saved EQs and Sync exclusion.`);
