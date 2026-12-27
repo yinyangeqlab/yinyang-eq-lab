@@ -1,14 +1,17 @@
 "use client";
-import { useEffect, useState } from "react";
-import { copyText, embedSnippet, readSaved, saveShootout, siteOrigin, TARGET_COLORS, type SavedShootout } from "@/components/embed-common";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { copyText, embedSnippet, forgetShootout, readSaved, SAVED_LIMIT, saveShootout, siteOrigin, TARGET_COLORS, type SavedShootout } from "@/components/embed-common";
 import "./embed-shootout.css";
 import "./embed-manage.css";
 
 type Choice = { id: string; name: string; credit: string; license: string };
 type Created = { id: string; manageKey: string };
+const NOTHING_COPIED = { field: "", text: "" };
 
 export default function EmbedCreate() {
   const [targets, setTargets] = useState<Choice[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [limits, setLimits] = useState({ min: 2, max: 4 });
   const [picked, setPicked] = useState<string[]>([]);
   const [title, setTitle] = useState("Which Sounds Better?");
@@ -16,18 +19,33 @@ export default function EmbedCreate() {
   const [error, setError] = useState("");
   const [created, setCreated] = useState<Created | null>(null);
   const [saved, setSaved] = useState<SavedShootout[]>([]);
-  const [copied, setCopied] = useState("");
+  const [removed, setRemoved] = useState<{ item: SavedShootout; place: number } | null>(null);
+  const [savedStatus, setSavedStatus] = useState("");
+  const [copied, setCopied] = useState(NOTHING_COPIED);
   const [keySaved, setKeySaved] = useState(false);
+  const createdHeading = useRef<HTMLHeadingElement>(null), pickHeading = useRef<HTMLHeadingElement>(null), retry = useRef<HTMLButtonElement>(null);
+  const focusNext = useRef("");
   const origin = siteOrigin();
 
-  useEffect(() => {
-    queueMicrotask(() => setSaved(readSaved()));
+  const loadTargets = useCallback(() => {
+    const failed = (reason: string) => { setLoadError(reason); setLoadFailed(true); };
     fetch("/api/embed-shootouts").then(async response => {
       const body = await response.json().catch(() => ({})) as { targets?: Choice[]; min?: number; max?: number; error?: string };
-      if (!response.ok || !body.targets) { setError(body.error || "Targets could not be loaded."); setTargets([]); return; }
-      setTargets(body.targets); setLimits({ min: body.min ?? 2, max: body.max ?? 4 });
-    }).catch(() => { setError("Targets could not be loaded. Check your connection."); setTargets([]); });
+      if (!response.ok || !body.targets) { failed(body.error || "Targets could not be loaded."); return; }
+      if (retry.current && document.activeElement === retry.current) pickHeading.current?.focus();
+      setTargets(body.targets); setLimits({ min: body.min ?? 2, max: body.max ?? 4 }); setLoadFailed(false);
+    }).catch(() => failed("Targets could not be loaded. Check your connection."));
   }, []);
+  useEffect(() => { queueMicrotask(() => setSaved(readSaved())); loadTargets(); }, [loadTargets]);
+
+  // The form is gone once the shootout exists, and the keyboard focus with it.
+  useEffect(() => { if (created) createdHeading.current?.focus(); }, [created]);
+  // A pressed Remove or Undo is gone afterwards.
+  useEffect(() => {
+    if (!focusNext.current) return;
+    document.getElementById(focusNext.current)?.focus();
+    focusNext.current = "";
+  }, [saved]);
 
   const toggle = (id: string) => setPicked(current => current.includes(id)
     ? current.filter(item => item !== id)
@@ -47,15 +65,36 @@ export default function EmbedCreate() {
     finally { setBusy(false); }
   }
 
-  const copy = async (label: string, text: string) => {
-    if (await copyText(text)) { setCopied(label); setTimeout(() => setCopied(""), 1800); } else { setCopied("failed"); }
-  };
+  function remove(item: SavedShootout, place: number) {
+    forgetShootout(item.id);
+    const list = readSaved();
+    if (list.some(entry => entry.id === item.id)) { setSavedStatus("This browser could not change the list."); return; }
+    focusNext.current = "em-undo";
+    setRemoved({ item, place }); setSavedStatus(`Removed “${item.title}” from this list.`); setSaved(list);
+  }
+  function undoRemove() {
+    if (!removed) return;
+    if (!saveShootout(removed.item, removed.place)) { setSavedStatus("This browser could not change the list."); return; }
+    focusNext.current = `em-saved-${removed.item.id}`;
+    setRemoved(null); setSavedStatus(`“${removed.item.title}” is back in this list.`); setSaved(readSaved());
+  }
+
+  /** A field with its copy button, named like the ones on the results page. */
+  const copyField = (label: string, what: string, value: string) => <>
+    <div className="em-copy">
+      <input readOnly value={value} aria-label={label} onFocus={event => event.currentTarget.select()} />
+      <button className="es-button" type="button" onClick={async () => {
+        setCopied(NOTHING_COPIED);
+        setCopied({ field: what, text: await copyText(value) ? "Copied." : "Couldn’t copy automatically. Select the field and copy it manually." });
+      }}>Copy {what}</button>
+    </div>
+    <p className="em-copy-status" role="status">{copied.field === what ? copied.text : ""}</p>
+  </>;
   const resultsUrl = created ? `${origin}/s/${created.id}/results#key=${created.manageKey}` : "";
   const shareUrl = created ? `${origin}/s/${created.id}` : "";
 
   return <div className="em-root">
     <main className="em-wrap">
-      {copied === "failed" && <p role="status">Couldn’t copy automatically. Select the link text and copy it yourself.</p>}
       {!created && <>
         <section className="em-card em-hero">
           <h1>Create a Blind Shootout</h1>
@@ -74,21 +113,26 @@ export default function EmbedCreate() {
         </section>
 
         <section className="em-card" aria-labelledby="em-pick">
-          <h2 id="em-pick">1. Choose {limits.min}–{limits.max} targets</h2>
+          <h2 id="em-pick" ref={pickHeading} tabIndex={-1}>1. Choose {limits.min}–{limits.max} targets</h2>
           <p className="em-muted">
             Only targets with an open license (MIT or CC BY 4.0) can be shared this way, because their curve data goes
             to everyone who opens the link. Credit and license are shown to listeners at the reveal.
           </p>
-          {targets === null && <p className="es-status">Loading targets…</p>}
-          {targets && !targets.length && <p className="em-muted">{error || "No targets are available right now."}</p>}
+          {!targets && !loadError && <p className="es-status">Loading targets…</p>}
+          {targets && !targets.length && <p className="em-muted">No targets are available right now.</p>}
+          {loadError && <p className="es-error" role="alert">{loadError}</p>}
+          {loadFailed && <button className="es-button" type="button" ref={retry} aria-disabled={!loadError} onClick={() => {
+            if (loadError) { setLoadError(""); loadTargets(); }
+          }}>Try again</button>}
           <ul className="em-choices">
             {targets?.map(target => { const on = picked.includes(target.id), index = picked.indexOf(target.id); return <li key={target.id}>
             <label className={on ? "on" : ""}>
               <input type="checkbox" checked={on} onChange={() => toggle(target.id)} disabled={!on && picked.length >= limits.max} />
-              <span className="em-slot" style={on ? { background: TARGET_COLORS[index], color: "#021012" } : undefined}>
+              <span className="em-slot" style={on ? { background: `var(--yy-mono-ground, ${TARGET_COLORS[index]})`, color: "var(--yy-mono-ink, #021012)" } : undefined}>
                 {on ? index + 1 : ""}
               </span>
-              <span><strong>{target.name}</strong><small>{target.credit} · {target.license}</small></span></label></li>; })}</ul>
+              <span><strong>{target.name}</strong><small>{target.credit} · {target.license}</small></span>
+              {on && <span className="es-dot" data-line={index} style={{ background: "currentColor" }} aria-hidden="true" />}</label></li>; })}</ul>
         </section>
 
         <section className="em-card" aria-labelledby="em-title">
@@ -98,8 +142,8 @@ export default function EmbedCreate() {
           <p className="em-note">
             The title appears in link previews, so keep it friendly. The targets stay hidden until each listener finishes.
           </p>
-          <button className="es-button es-primary" type="button" disabled={busy || picked.length < limits.min} onClick={() => void create()}>{busy ? "Creating…" : "Create shootout"}</button>
-          {error && targets?.length ? <p className="es-error" role="alert">{error}</p> : null}
+          <button className="es-button es-primary" type="button" disabled={picked.length < limits.min} aria-disabled={busy} onClick={() => { if (!busy) void create(); }}>{busy ? "Creating…" : "Create shootout"}</button>
+          {error && <p className="es-error" role="alert">{error}</p>}
         </section>
 
         <section className="em-card"><h2>What Happens to the Data</h2>
@@ -113,49 +157,46 @@ export default function EmbedCreate() {
               Results are private by default. On your results page you can choose to share the anonymous data with the
               lab owner, and switch that off again later.
             </li>
-            <li>Shootouts are kept for 180 days after you last open your results, and you can delete one any time.</li>
+            <li>
+              Shootouts stay available for 180 days after you last open your results and are then removed. You can delete
+              one any time.
+            </li>
           </ul>
         </section>
 
-        {saved.length > 0 && <section className="em-card"><h2>Your Shootouts on This Device</h2>
+        {(saved.length > 0 || removed) && <section className="em-card"><h2>Your Shootouts on This Device</h2>
           <ul className="em-saved">
-            {saved.map(item => <li key={item.id}>
-              <a href={`/s/${item.id}/results#key=${item.key}`}>{item.title}</a>
+            {saved.map((item, place) => <li key={item.id}>
+              <a id={`em-saved-${item.id}`} href={`/s/${item.id}/results#key=${item.key}`}>{item.title}</a>
               <span>{new Date(item.created).toLocaleDateString()}</span>
+              <button className="es-mini" type="button" aria-label={`Remove “${item.title}” from this list`} onClick={() => remove(item, place)}>Remove</button>
             </li>)}
           </ul>
-          <p className="em-note">Saved only in this browser. If you clear it, you will need your private results link.</p></section>}
+          <p className="em-note" role="status">{savedStatus}</p>
+          {removed && <button className="es-mini" id="em-undo" type="button" onClick={undoRemove}>Undo</button>}
+          <p className="em-note">
+            Saved only in this browser. If you clear it, you will need your private results link. Remove only takes an entry off this
+            list, for example when a shootout has ended. It does not delete the shootout.
+          </p>
+          {saved.length >= SAVED_LIMIT && <p className="em-note">This list is full. The next shootout you create replaces the last entry.</p>}
+        </section>}
       </>}
 
-      {created && <section className="em-card em-success" aria-live="polite">
+      {created && <section className="em-card em-success">
         <p className="es-eyebrow">Your shootout is live</p>
-        <h1>Share It.</h1>
+        <h1 ref={createdHeading} tabIndex={-1}>Share It.</h1>
         <div className="em-links">
           <div>
             <span className="em-label">Share link (public)</span>
-            <div className="em-copy">
-              <input readOnly value={shareUrl} aria-label="Share link" onFocus={event => event.currentTarget.select()} />
-              <button className="es-button" type="button" onClick={() => void copy("link", shareUrl)}>{copied === "link" ? "Copied" : "Copy"}</button>
-            </div>
+            {copyField("Share link", "share link", shareUrl)}
           </div>
           <div>
             <span className="em-label">Add to a website · embed code (advanced)</span>
-            <div className="em-copy">
-              <input
-                readOnly
-                value={embedSnippet(created.id, origin)}
-                aria-label="Embed code"
-                onFocus={event => event.currentTarget.select()}
-              />
-              <button className="es-button" type="button" onClick={() => void copy("embed", embedSnippet(created.id, origin))}>{copied === "embed" ? "Copied" : "Copy"}</button>
-            </div>
+            {copyField("Embed code", "embed code", embedSnippet(created.id, origin))}
           </div>
           <div className="em-private">
             <span className="em-label">Private results link. Keep this to yourself.</span>
-            <div className="em-copy">
-              <input readOnly value={resultsUrl} aria-label="Private results link" onFocus={event => event.currentTarget.select()} />
-              <button className="es-button" type="button" onClick={() => void copy("results", resultsUrl)}>{copied === "results" ? "Copied" : "Copy"}</button>
-            </div>
+            {copyField("Private results link", "private results link", resultsUrl)}
             <p className="em-note">
               This link is the only way to see your results or delete the shootout, and it cannot be recovered. {keySaved
                 ? "It is saved in this browser; bookmark it too."

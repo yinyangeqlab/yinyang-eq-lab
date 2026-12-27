@@ -130,6 +130,7 @@ export type EmbedSummary = {
   sideBias: { decided: number; pickedFirstShown: number };
   repeatAgreement: { agree: number; total: number } | null;
   byKind: Partial<Record<ListenerKind, Tally>>;
+  /** Two targets only. With more, each pair is heard with one sound, so sounds cannot be compared. */
   bySignal: Partial<Record<EmbedSignalCode, Tally>>;
   timeline: { day: number; runs: number }[];
 };
@@ -178,7 +179,7 @@ export function summarize(targetCount: number, rows: readonly RunRow[]): EmbedSu
       if (decisive.length >= 2) { agreeTotal++; if (new Set(decisive.map(pick => pick[2])).size === 1) agree++; }
     }
     addTally(byKind, row.kind, runScore);
-    for (const [signal, scores] of signalScores) addTally(bySignal, signal, scores);
+    if (targetCount === 2) for (const [signal, scores] of signalScores) addTally(bySignal, signal, scores);
     const day = Math.floor(row.hour / 24);
     days.set(day, (days.get(day) ?? 0) + 1);
   }

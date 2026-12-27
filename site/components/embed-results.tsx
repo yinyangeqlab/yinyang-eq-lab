@@ -1,12 +1,14 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EMBED_LISTENER_KINDS, EMBED_SIGNAL_CODES, KIND_LABELS, SIGNAL_LABELS } from "@/lib/embed-shootout";
-import { TARGET_COLORS, copyText, embedSnippet, forgetShootout, readSaved, saveShootout, siteOrigin, type EmbedResults } from "@/components/embed-common";
+import { copyText, embedSnippet, forgetShootout, readSaved, saveShootout, siteOrigin, targetColor, type EmbedResults } from "@/components/embed-common";
 import "./embed-shootout.css";
 import "./embed-manage.css";
 
 const pct = (value: number) => `${Math.round(value * 100)}%`;
 const day = (ms: number) => new Date(ms).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+const utcDay = (index: number) => new Date(index * 86_400_000).toLocaleDateString(undefined, { timeZone: "UTC", year: "numeric", month: "short", day: "numeric" });
+const ACTIVITY_DAYS = 30;
 
 function ResultCopyField({ label, buttonLabel, value }: { label: string; buttonLabel: string; value: string }) {
   const [feedback, setFeedback] = useState("");
@@ -65,7 +67,8 @@ export default function EmbedResultsView({ id }: { id: string }) {
         { headers: { Authorization: `Bearer ${manageKey}` }, cache: "no-store" }
       );
       const body = await response.json().catch(() => ({})) as EmbedResults & { error?: string };
-      if (!response.ok) { setError(body.error || "Results could not be loaded."); setData(null); return; }
+      // The server gives a wrong key and a shootout that is gone the same answer.
+      if (!response.ok) { setError((body.error || "Results could not be loaded.") + (response.status === 404 ? " The shootout may also have ended or been deleted." : "")); setData(null); return; }
       setData(body); setKey(manageKey);
       const saved = saveShootout({ id, key: manageKey, title: body.title, created: body.createdAt });
       setKeySaved(saved);
@@ -113,9 +116,19 @@ export default function EmbedResultsView({ id }: { id: string }) {
     finally { setBusy(false); }
   }
 
+  /** Without the targets the runs are still there, so they get numbers in the order that was chosen. */
+  const names = useMemo(() => data?.summary.targets.map(({ index }) => data.targets[index]?.name ?? `Target ${index + 1}`) ?? [], [data]);
+  /** The last days up to the latest run, with the days between that had none. */
+  const activity = useMemo(() => {
+    if (!data?.summary.timeline.length) return null;
+    const { timeline } = data.summary, last = timeline[timeline.length - 1].day, first = Math.max(timeline[0].day, last - ACTIVITY_DAYS + 1);
+    const runs = new Map(timeline.map(point => [point.day, point.runs]));
+    const days = Array.from({ length: last - first + 1 }, (_, index) => ({ day: first + index, runs: runs.get(first + index) ?? 0 }));
+    return { first, last, days, most: Math.max(...days.map(point => point.runs)), earlier: data.runs.some(run => !run.sighted && Math.floor(run.hour / 24) < first) };
+  }, [data]);
+
   const rows = useMemo(() => {
     if (!data) return [];
-    const names = data.targets.map(t => t.name);
     return data.runs.map(run => run.picks.map((pick, round) => ({
       hour: run.hour,
       kind: run.kind,
@@ -127,12 +140,11 @@ export default function EmbedResultsView({ id }: { id: string }) {
       aShownSecond: pick[3] === 1,
       sound: EMBED_SIGNAL_CODES[pick[4]]
     })));
-  }, [data]);
+  }, [data, names]);
 
-  function leaders(scores: number[], targets: NonNullable<typeof data>["targets"]) {
-    const best = Math.max(...scores);
-    const names = scores.flatMap((score, index) => score === best && targets[index] ? [targets[index].name] : []);
-    return names.length > 1 ? `Tie: ${names.join(", ")}` : names[0];
+  function leaders(scores: number[]) {
+    const best = Math.max(...scores), leading = names.filter((_, index) => scores[index] === best);
+    return leading.length > 1 ? `Tie: ${leading.join(", ")}` : leading[0];
   }
 
   const shareUrl = `${origin}/s/${id}`;
@@ -186,8 +198,11 @@ export default function EmbedResultsView({ id }: { id: string }) {
           <p className="es-eyebrow">Your private results</p>
           <h1>{data.title}</h1>
           <p className="em-muted">
-            {data.targets.length} targets · created {day(data.createdAt)} · kept until {day(data.expiresAt)} (opening this page extends it)
+            {names.length} targets · created {day(data.createdAt)} · kept until {day(data.expiresAt)} (opening this page extends it)
           </p>
+          {data.targets.length < names.length && <p className="em-muted">
+            A target of this shootout is no longer available, so the targets are shown by number instead of by name. All results are still here.
+          </p>}
           <div className="em-links">
             <div>
               <span className="em-label">Keep this private results link</span>
@@ -244,16 +259,16 @@ export default function EmbedResultsView({ id }: { id: string }) {
             </p>
             <ol className="em-bars">{[...data.summary.targets].sort((a, b) => b.score - a.score).map(stat => <li key={stat.index}>
               <div className="em-bar-label">
-                <span className="es-dot" style={{ background: TARGET_COLORS[stat.index] }} aria-hidden="true" />
-                <strong>{data.targets[stat.index]?.name}</strong>
+                <span className="es-dot" data-line={stat.index} style={{ background: targetColor(stat.index) }} aria-hidden="true" />
+                <strong>{names[stat.index]}</strong>
                 <span>{pct(stat.score)} · {stat.wins}W {stat.losses}L {stat.ties}T</span>
               </div>
               <div
                 className="em-track"
                 role="img"
-                aria-label={`${data.targets[stat.index]?.name}: score ${pct(stat.score)}, descriptive range ${pct(stat.low)} to ${pct(stat.high)}`}
+                aria-label={`${names[stat.index]}: score ${pct(stat.score)}, descriptive range ${pct(stat.low)} to ${pct(stat.high)}`}
               >
-                <i style={{ width: pct(stat.score), background: TARGET_COLORS[stat.index] }} />
+                <i style={{ width: pct(stat.score), background: targetColor(stat.index) }} />
                 <b style={{ left: pct(stat.low), width: `${Math.max(0.5, (stat.high - stat.low) * 100)}%` }} />
                 <u />
               </div>
@@ -266,15 +281,15 @@ export default function EmbedResultsView({ id }: { id: string }) {
               {data.summary.pairs.map(pair => {
                 const total = pair.aWins + pair.bWins + pair.ties || 1;
                 return <li key={`${pair.a}-${pair.b}`}>
-              <div className="em-pair-names"><span>{data.targets[pair.a]?.name}</span><span>{data.targets[pair.b]?.name}</span></div>
+              <div className="em-pair-names"><span>{names[pair.a]}</span><span>{names[pair.b]}</span></div>
               <div
                 className="em-split"
                 role="img"
-                aria-label={`${data.targets[pair.a]?.name} won ${pair.aWins}, tied ${pair.ties}, ${data.targets[pair.b]?.name} won ${pair.bWins}`}
+                aria-label={`${names[pair.a]} won ${pair.aWins}, tied ${pair.ties}, ${names[pair.b]} won ${pair.bWins}`}
               >
-                <i style={{ flex: pair.aWins / total, background: TARGET_COLORS[pair.a] }} />
-                  <i style={{ flex: pair.ties / total, background: "#3a4d55" }} />
-                  <i style={{ flex: pair.bWins / total, background: TARGET_COLORS[pair.b] }} />
+                <i style={{ flex: pair.aWins / total, background: targetColor(pair.a) }} />
+                  <i style={{ flex: pair.ties / total, background: "var(--yy-mono-line, #3a4d55)" }} />
+                  <i style={{ flex: pair.bWins / total, background: targetColor(pair.b) }} />
               </div>
               <div className="em-pair-names"><span>{pair.aWins} wins</span><span>{pair.ties} ties</span><span>{pair.bWins} wins</span></div>
               </li>;
@@ -294,16 +309,21 @@ export default function EmbedResultsView({ id }: { id: string }) {
               </p>
               </div>
             <div className="em-card"><h2>Activity</h2>
-              {data.summary.timeline.length
-                ? <div className="em-spark" role="img" aria-label={`Completed runs per day, ${data.summary.timeline.length} days`}>
-                  {data.summary.timeline.map(point => <i
-                    key={point.day}
-                    title={`${new Date(point.day * 86400000).toLocaleDateString()}: ${point.runs}`}
-                    style={{ height: `${Math.max(8, point.runs / Math.max(...data.summary.timeline.map(p => p.runs)) * 100)}%` }}
-                  />)}
-                </div>
-                : null}
-              <p className="em-muted">Completed runs per day (UTC).</p></div>
+              {activity && <div
+                className="em-spark"
+                role="img"
+                aria-label={`Completed runs per day. ${activity.days.filter(point => point.runs).map(point => `${utcDay(point.day)}: ${point.runs}`).join("; ")}. ${activity.days.some(point => !point.runs) ? "No runs on the days between." : ""}`}
+              >
+                {activity.days.map(point => <i
+                  key={point.day}
+                  title={`${utcDay(point.day)}: ${point.runs}`}
+                  style={{ height: point.runs ? `${Math.max(8, point.runs / activity.most * 100)}%` : "1px" }}
+                />)}
+              </div>}
+              <p className="em-muted">
+                Completed runs per day (UTC){activity && `, ${utcDay(activity.first)}${activity.last > activity.first ? ` to ${utcDay(activity.last)}` : ""}`}.
+                {activity?.earlier && " Earlier runs are in the spreadsheet below."}
+              </p></div>
           </section>
 
           <section className="em-card"><h2>By Listening Setup</h2>
@@ -317,27 +337,31 @@ export default function EmbedResultsView({ id }: { id: string }) {
                   <tr key={kind}>
                     <th scope="row">{KIND_LABELS[kind]}</th>
                     <td>{tally.runs}</td>
-                    <td>{leaders(tally.scores, data.targets)}</td>
+                    <td>{leaders(tally.scores)}</td>
                   </tr>
                 ];
               })}
             </tbody></table>
-            <h2 className="em-sub">By Sound</h2>
-            <table className="em-table">
-              <thead><tr><th scope="col">Sound</th><th scope="col">Completed runs</th><th scope="col">Top scoring target</th></tr></thead>
-              <tbody>
-              {EMBED_SIGNAL_CODES.flatMap(signal => {
-                const tally = data.summary.bySignal[signal];
-                if (!tally) return [];
-                return [
-                  <tr key={signal}>
-                    <th scope="row">{SIGNAL_LABELS[signal]}</th>
-                    <td>{tally.runs}</td>
-                    <td>{leaders(tally.scores, data.targets)}</td>
-                  </tr>
-                ];
-              })}
-            </tbody></table>
+            {data.summary.targets.length === 2
+              ? <>
+                <h2 className="em-sub">By Sound</h2>
+                <table className="em-table">
+                  <thead><tr><th scope="col">Sound</th><th scope="col">Completed runs</th><th scope="col">Top scoring target</th></tr></thead>
+                  <tbody>
+                  {EMBED_SIGNAL_CODES.flatMap(signal => {
+                    const tally = data.summary.bySignal[signal];
+                    if (!tally) return [];
+                    return [
+                      <tr key={signal}>
+                        <th scope="row">{SIGNAL_LABELS[signal]}</th>
+                        <td>{tally.runs}</td>
+                        <td>{leaders(tally.scores)}</td>
+                      </tr>
+                    ];
+                  })}
+                </tbody></table>
+              </>
+              : <p className="em-muted em-sub">Each pair was heard with one sound, so sounds cannot be compared.</p>}
           </section>
         </>}
 
@@ -354,7 +378,7 @@ export default function EmbedResultsView({ id }: { id: string }) {
           </p>
           <div className="es-actions">
             <button className="es-button" type="button" disabled={!data.runs.length} onClick={() => download(`Shootout-Results_${id}_yinyangeq.csv`, "text/csv", ["hour_utc,setup,sighted,round,option_a,option_b,winner,a_shown_second,sound", ...rows.flat().map(r => [new Date(r.hour * 3600000).toISOString(), r.kind, r.sighted, r.round, r.a, r.b, r.result, r.aShownSecond, r.sound].map(cell => `"${String(cell).replaceAll('"', '""')}"`).join(","))].join("\n"))}>Download spreadsheet (CSV)</button>
-            <button className="es-button" type="button" onClick={() => download(`Shootout-Results_${id}_yinyangeq.json`, "application/json", JSON.stringify({ createdOn: "yinyangeq.com", id, title: data.title, targets: data.targets.map(({ id: targetId, name, credit, license }) => ({ id: targetId, name, credit, license })), summary: data.summary, runs: data.runs }, null, 2))}>Download full data (JSON)</button>
+            <button className="es-button" type="button" onClick={() => download(`Shootout-Results_${id}_yinyangeq.json`, "application/json", JSON.stringify({ createdOn: "yinyangeq.com", id, title: data.title, targets: names.map((name, index) => ({ id: data.targets[index]?.id, name, credit: data.targets[index]?.credit, license: data.targets[index]?.license })), summary: data.summary, runs: data.runs }, null, 2))}>Download full data (JSON)</button>
           </div>
         </section>
 

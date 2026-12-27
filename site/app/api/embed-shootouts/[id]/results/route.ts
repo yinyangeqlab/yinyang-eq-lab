@@ -2,16 +2,15 @@ import { maintenanceResponse } from "@/lib/maintenance";
 import { publicWriteGate } from "@/lib/public-write-gate";
 import { readJsonObject, requestInputResponse } from "@/lib/request-json";
 import { EMBED_SHARE_NOTICE, summarize } from "@/lib/embed-shootout";
-import { authorizeManager, deleteShootout, loadRuns, loadTargets, setOwnerShare, touchShootout, type Shootout } from "@/lib/embed-store";
+import { authorizeManager, deleteShootout, loadResultTargets, loadRuns, setOwnerShare, touchShootout, type Shootout } from "@/lib/embed-store";
 
 const noStore = { "Cache-Control": "private, no-store" };
 
 async function view(id: string, shootout: Shootout) {
-  const loaded = await loadTargets(shootout.targetIds);
   const rows = await loadRuns(id);
   return {
     id, title: shootout.title, createdAt: shootout.created_at, expiresAt: shootout.expires_at,
-    targets: loaded ?? [],
+    targets: await loadResultTargets(shootout.targetIds),
     summary: summarize(shootout.targetIds.length, rows),
     runs: rows,
     ownerShare: { enabled: shootout.owner_share === 1, at: shootout.owner_share_at, notice: shootout.owner_share_notice, currentNotice: EMBED_SHARE_NOTICE },

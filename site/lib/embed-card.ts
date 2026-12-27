@@ -1,4 +1,5 @@
-// Dependency-free 1200x630 PNG link-preview card for a shareable shootout.
+// Dependency-free 1200x630 PNG card for a shareable shootout. The pages use one shared
+// picture now; links posted before that may still ask for this one.
 // It runs in a Worker, so there is no image library: light is accumulated in
 // float buffers (strokes, blurred halos, an analytic yin-yang) and encoded to a
 // PNG with CompressionStream. The art is seeded from the shootout id and the

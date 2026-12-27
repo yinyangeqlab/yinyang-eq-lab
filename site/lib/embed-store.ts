@@ -39,18 +39,29 @@ export async function listEligibleTargets(): Promise<{ id: string; name: string;
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** Loads the chosen targets in the requested order, or null when one is missing or not eligible. */
-export async function loadTargets(ids: readonly string[]): Promise<(EmbedTargetInfo & { bands: number[] })[] | null> {
-  if (ids.some(id => !eligibleCredits.has(id))) return null;
+type LoadedTarget = EmbedTargetInfo & { bands: number[] };
+
+/** The chosen targets in the requested order, with null for each one that is missing or not eligible. */
+async function loadEachTarget(ids: readonly string[]): Promise<(LoadedTarget | null)[]> {
   const rows = await getDb().select({ id: targets.id, name: targets.name, points: targets.points, status: targets.status }).from(targets).where(inArray(targets.id, [...ids]));
   const byId = new Map(rows.filter(row => row.status === "approved").map(row => [row.id, row]));
-  const result: (EmbedTargetInfo & { bands: number[] })[] = [];
-  for (const id of ids) {
-    const row = byId.get(id);
+  return ids.map(id => {
+    const row = eligibleCredits.has(id) ? byId.get(id) : undefined;
     if (!row) return null;
-    try { result.push({ ...info(id, targetDisplayName(id, row.name)), bands: curveBands(JSON.parse(row.points)) }); } catch { return null; }
-  }
-  return result;
+    try { return { ...info(id, targetDisplayName(id, row.name)), bands: curveBands(JSON.parse(row.points)) }; } catch { return null; }
+  });
+}
+
+/** Loads the chosen targets in the requested order, or null when one is missing or not eligible. */
+export async function loadTargets(ids: readonly string[]): Promise<LoadedTarget[] | null> {
+  const loaded = await loadEachTarget(ids), available = loaded.filter(target => target !== null);
+  return available.length === ids.length ? available : null;
+}
+
+/** For results, which stay open when a target is withdrawn. Its name and ID are left out; the number keeps two of them apart. */
+export async function loadResultTargets(ids: readonly string[]): Promise<LoadedTarget[]> {
+  return (await loadEachTarget(ids)).map((target, index) => target
+    ?? { id: "", name: `No longer available (target ${index + 1})`, credit: "", license: "", licenseUrl: "", sourceUrl: "", changes: "", bands: [] });
 }
 
 export type ShootoutRow = { id: string; manage_hash: string; title: string; target_ids: string; created_at: number; expires_at: number; owner_share: number; owner_share_at: number | null; owner_share_notice: string | null };
@@ -59,17 +70,22 @@ export type Shootout = ShootoutRow & { targetIds: string[] };
 
 export async function getShootout(id: string): Promise<Shootout | null> {
   if (!SHOOTOUT_ID_PATTERN.test(id)) return null;
-  const row = await db().prepare("SELECT * FROM embed_shootouts WHERE id = ? AND expires_at > ?").bind(id, Date.now()).first<ShootoutRow>();
+  const row = await db().prepare("SELECT * FROM embed_shootouts WHERE id = ?").bind(id).first<ShootoutRow>();
   if (!row) return null;
+  if (row.expires_at <= Date.now()) { await deleteExpired(); return null; }
   try { return { ...row, targetIds: JSON.parse(row.target_ids) as string[] }; } catch { return null; }
+}
+
+/** Removes expired shootouts and, by cascade, their runs. A failure must not fail the request: the next call removes them. */
+async function deleteExpired(): Promise<void> {
+  await db().prepare("DELETE FROM embed_shootouts WHERE expires_at <= ?").bind(Date.now()).run().catch(() => undefined);
 }
 
 export async function createShootout(row: { id: string; manageHash: string; title: string; targetIds: string[] }): Promise<void> {
   const now = Date.now();
   await db().prepare("INSERT INTO embed_shootouts (id, manage_hash, title, target_ids, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)")
     .bind(row.id, row.manageHash, row.title, JSON.stringify(row.targetIds), now, now + EMBED_RETENTION_DAYS * 86_400_000).run();
-  // Housekeeping: expired shootouts and their runs are removed (cascade).
-  if (crypto.getRandomValues(new Uint8Array(1))[0] < 16) await db().prepare("DELETE FROM embed_shootouts WHERE expires_at < ?").bind(now).run();
+  await deleteExpired();
 }
 
 export async function countRuns(id: string): Promise<number> {
@@ -77,14 +93,19 @@ export async function countRuns(id: string): Promise<number> {
   return row?.n ?? 0;
 }
 
-/** Stores one finished run. Time is kept to the hour only. Returns false when the shootout is full. */
-export async function insertRun(shootoutId: string, run: { kind: ListenerKind; sighted: boolean; picks: StoredPick[] }): Promise<boolean> {
-  const hour = Math.floor(Date.now() / 3_600_000);
+/**
+ * Stores one finished run. Time is kept to the hour only. Returns false when the shootout is full.
+ * A run that is sent again under the id the page gave it is stored once and still counts as stored.
+ */
+export async function insertRun(shootoutId: string, run: { id?: string; kind: ListenerKind; sighted: boolean; picks: StoredPick[] }): Promise<boolean> {
+  const hour = Math.floor(Date.now() / 3_600_000), id = run.id ?? crypto.randomUUID();
   const result = await db().prepare(
     `INSERT INTO embed_shootout_runs (id, shootout_id, hour, listener_kind, sighted, picks)
-     SELECT ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM embed_shootout_runs WHERE shootout_id = ?) < ?`)
-    .bind(crypto.randomUUID(), shootoutId, hour, run.kind, run.sighted ? 1 : 0, JSON.stringify(run.picks), shootoutId, EMBED_MAX_RUNS).run();
-  return result.meta.changes === 1;
+     SELECT ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM embed_shootout_runs WHERE shootout_id = ?) < ?
+     ON CONFLICT(id) DO NOTHING`)
+    .bind(id, shootoutId, hour, run.kind, run.sighted ? 1 : 0, JSON.stringify(run.picks), shootoutId, EMBED_MAX_RUNS).run();
+  if (result.meta.changes === 1) return true;
+  return !!run.id && !!await db().prepare("SELECT 1 FROM embed_shootout_runs WHERE id = ? AND shootout_id = ?").bind(id, shootoutId).first();
 }
 
 export async function loadRuns(id: string): Promise<RunRow[]> {

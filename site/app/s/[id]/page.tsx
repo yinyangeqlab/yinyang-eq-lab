@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import EmbedShootout from "@/components/embed-shootout";
 import { getShootout } from "@/lib/embed-store";
 import { requestShareImage } from "@/lib/share-metadata";
-import { sharedShootoutCard } from "@/lib/share-pages.mjs";
+import { previewTitle, sharedShootoutCard } from "@/lib/share-pages.mjs";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  const shootout = await getShootout(id).catch(() => null);
-  if (!shootout) {
+  // Chat apps keep a preview. After a failed read it is the general one, which stays true.
+  const shootout = await getShootout(id).catch(() => undefined);
+  if (shootout === null) {
     const title = "Shootout Not Found";
     return {
       title: `${title} | YinYang EQ`,
@@ -16,17 +17,16 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
       twitter: { card: "summary", title, images: [] },
     };
   }
-  const count = shootout.targetIds.length;
-  const description = `A blind A/B shootout of ${count} headphone targets. Put on headphones, pick the one that sounds better, then see which was which. No account needed. Completed runs include your choices, optional setup and whether curves were shown.`;
+  const title = shootout?.title ?? previewTitle(sharedShootoutCard);
+  const description = !shootout ? sharedShootoutCard.description : `A blind A/B shootout of ${shootout.targetIds.length} headphone targets. Put on headphones, pick the one that sounds better, then see which was which. No account needed. Completed runs include your choices, optional setup and whether curves were shown.`;
   const { image, twitterImage } = await requestShareImage(sharedShootoutCard);
   return {
-    title: `${shootout.title} | YinYang EQ`,
+    title: `${title} | YinYang EQ`,
     description,
     alternates: { canonical: `/s/${id}` },
     robots: { index: false, follow: false },
-    openGraph: { type: "website", siteName: "YinYang EQ", title: shootout.title, description, url: `/s/${id}`, images: [image] },
-    twitter: { card: "summary_large_image", title: shootout.title, description, images: twitterImage },
-    other: { "theme-color": "#bac0cb" },
+    openGraph: { type: "website", siteName: "YinYang EQ", title, description, url: `/s/${id}`, images: [image] },
+    twitter: { card: "summary_large_image", title, description, images: twitterImage },
   };
 }
 

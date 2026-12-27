@@ -1,10 +1,13 @@
 // Run with: node --experimental-strip-types scripts/checks/application/check_embed_shootout.mjs (strip-types is built in on newer Node).
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import ts from 'typescript';
 import {
   BAND_HZ, EmbedInputError, cleanTitle, curveBands, hashManageKey, newManageKey, newShootoutId, parseRun, planRounds, playbackTrims,
   summarize, wilson, SHOOTOUT_ID_PATTERN, MANAGE_KEY_PATTERN,
 } from '../../../site/lib/embed-shootout.ts';
 import { renderShootoutCard, encodePng } from '../../../site/lib/embed-card.ts';
+import * as sharePages from '../../../site/lib/share-pages.mjs';
 
 // Round plans: every pair once; two targets repeat on all three sounds.
 assert.deepEqual(planRounds(2).map(r => [r.a, r.b, r.signal]), [[0, 1, 'noise'], [0, 1, 'pad'], [0, 1, 'beat']]);
@@ -48,7 +51,7 @@ assert.equal(s.repeatAgreement, null);
 // Position bias: run1 picks shown first: r1 (flip 0, a wins) yes; r2 (flip 1, a wins) no. run2: r1 b wins flip 0 no; r2 b wins flip 0 no; r3 a wins flip 1 no.
 assert.deepEqual(s.sideBias, { decided: 5, pickedFirstShown: 1 });
 assert.deepEqual(s.byKind.headphones.scores, [2, 0.5, 0.5]); assert.equal(s.byKind.iem.runs, 1);
-assert.equal(s.bySignal.noise.runs, 2); assert.deepEqual(s.timeline, [{ day: 20000, runs: 1 }, { day: 20001, runs: 1 }]);
+assert.deepEqual(s.bySignal, {}, 'three targets: no totals by sound'); assert.deepEqual(s.timeline, [{ day: 20000, runs: 1 }, { day: 20001, runs: 1 }]);
 // Sighted runs never move a score.
 assert.deepEqual(summarize(3, rows.slice(0, 2)).targets, s.targets);
 // Consistency for two targets.
@@ -87,4 +90,20 @@ const idat = (() => { let o = 8; while (o < tiny.length) { const len = new DataV
 const raw = new Uint8Array(await new Response(new Blob([idat]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
 // Row 0: (255,0,0),(0,255,0); row 1: (0,0,255),(9,8,7). Sub filter subtracts the previous pixel, modulo 256.
 assert.deepEqual([...raw], [1, 255, 0, 0, 1, 255, 0, 1, 0, 0, 255, 9, 8, 8]);
-console.log('PASS embedded shootout: round plans, validation, statistics, curve bands, loudness matching and PNG card.');
+
+// The page and the picture of a shootout that is there, is gone, or cannot be read for a moment.
+const ID = 'k7m2q9xwab', reads = { there: async () => ({ title: 'Two Curves', targetIds: ['a', 'b'] }), gone: async () => null, unread: async () => { throw new Error('The database does not answer.'); } };
+const answers = async (path, use) => Object.fromEntries(await Promise.all(Object.entries(reads).map(async ([name, getShootout]) => {
+  const exports = {}, known = { '@/lib/embed-store': { getShootout }, '@/lib/embed-card': { renderShootoutCard: async () => new Uint8Array(1) }, '@/lib/share-pages.mjs': sharePages, '@/lib/share-metadata': { requestShareImage: async () => ({ image: 'shared picture', twitterImage: ['shared picture'] }) } };
+  const code = ts.transpileModule(readFileSync(new URL(`../../../site/app/s/[id]/${path}`, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
+  new Function('require', 'exports', code)(id => known[id] ?? {}, exports);
+  return [name, await use(exports, { params: Promise.resolve({ id: ID }) })];
+})));
+const preview = await answers('page.tsx', async ({ generateMetadata }, props) => { const { title, openGraph, twitter, robots } = await generateMetadata(props); assert.deepEqual(robots, { index: false, follow: false }); assert.equal(twitter.title, openGraph.title); return [title, openGraph.title, openGraph.images]; });
+assert.deepEqual(preview.there, ['Two Curves | YinYang EQ', 'Two Curves', ['shared picture']]);
+assert.deepEqual(preview.gone, ['Shootout Not Found | YinYang EQ', 'Shootout Not Found', []]);
+assert.deepEqual(preview.unread, ['Blind Shootout | YinYang EQ', 'Blind Shootout', ['shared picture']], 'chat apps keep previews, so a failed read must not say that the shootout is gone');
+const [get, head] = await Promise.all(['GET', 'HEAD'].map(method => answers('card.png/route.ts', async (route, props) => { const response = await route[method](new Request('https://example.com'), props); return [response.status, response.headers.get('Cache-Control')]; })));
+assert.deepEqual(get, { there: [200, 'public, max-age=86400'], gone: [404, 'public, max-age=60'], unread: [503, 'no-store'] });
+assert.deepEqual(head, get, 'HEAD answers like GET');
+console.log('PASS embedded shootout: round plans, validation, statistics, curve bands, loudness matching, PNG card and link preview.');

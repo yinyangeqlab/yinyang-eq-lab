@@ -7,6 +7,7 @@
 import { safeGain } from "@/lib/eq-playback";
 import { BAND_HZ, type EmbedSignal } from "@/lib/embed-shootout";
 import { measureFilePeaks } from "@/lib/file-song-peaks";
+import { songFitsMemory } from "@/lib/own-song";
 import { ceilingGuard, loudestSharedGainDb, matchedTrimsDb } from "@/lib/play-level";
 import { START_VOLUME } from "@/lib/song-peaks";
 
@@ -113,9 +114,14 @@ async function renderBeat(rate: number): Promise<AudioBuffer> {
   return offline.startRendering();
 }
 
+/** A sound without its peaks cannot be played equally loud through every curve, so it is not played at all. */
+export class UnmeasuredSound extends Error {}
+
 export class Audition {
   readonly ctx: AudioContext;
   readonly analyser: AnalyserNode;
+  /** Hears the sound before the curves, so a drawing of it says nothing about them. */
+  private sourceAnalyser: AnalyserNode;
   private master: GainNode;
   private chains: Chain[] = [];
   private buffers = new Map<SourceKind, AudioBuffer>();
@@ -138,6 +144,8 @@ export class Audition {
     this.guard = ceilingGuard(this.ctx);
     this.analyser = this.ctx.createAnalyser();
     this.analyser.fftSize = 4096; this.analyser.smoothingTimeConstant = 0.8; this.analyser.minDecibels = -96; this.analyser.maxDecibels = -18;
+    this.sourceAnalyser = this.ctx.createAnalyser();
+    this.sourceAnalyser.fftSize = 4096; this.sourceAnalyser.smoothingTimeConstant = 0.8;
     this.master.connect(this.guard.node).connect(this.analyser).connect(this.ctx.destination);
   }
 
@@ -192,31 +200,35 @@ export class Audition {
 
   /** Switches the sound source. The position restarts, so call between rounds. */
   async useSource(kind: SourceKind) {
-    const request = ++this.request, buffer = await this.bufferFor(kind), peaks = await measureFilePeaks(buffer);
+    const request = ++this.request, buffer = await this.bufferFor(kind), peaks = await measureFilePeaks(buffer) ?? await measureFilePeaks(buffer);
     if (request !== this.request) return;
+    // Without its peaks one curve could be plainly louder, and that would tell the sides apart.
+    if (!peaks) throw new UnmeasuredSound("This sound could not be measured.");
     if (this.source) { try { this.source.stop(); } catch { /* already stopped */ } this.source.disconnect(); }
     // The curves arrive matched for sound in general. Now that this sound is measured, match them on it.
-    if (peaks) {
-      const trims = matchedTrimsDb(peaks, this.sides.map(side => side.filters), this.ctx.sampleRate);
-      this.sides = this.sides.map((side, index) => ({ ...side, trimDb: trims[index] }));
-      this.chains.forEach((chain, index) => safeGain(chain.trim, 10 ** (trims[index] / 20), this.ctx.currentTime));
-    }
+    const trims = matchedTrimsDb(peaks, this.sides.map(side => side.filters), this.ctx.sampleRate);
+    this.sides = this.sides.map((side, index) => ({ ...side, trimDb: trims[index] }));
+    this.chains.forEach((chain, index) => safeGain(chain.trim, 10 ** (trims[index] / 20), this.ctx.currentTime));
     this.full = 10 ** ((loudestSharedGainDb(peaks, this.sides, this.ctx.sampleRate, SAFE_LEVEL_DB) - this.guard.addsDb) / 20);
     safeGain(this.master, this.level, this.ctx.currentTime);
     const source = this.ctx.createBufferSource();
     source.buffer = buffer; source.loop = true;
     this.chains.forEach(chain => source.connect(chain.input));
+    source.connect(this.sourceAnalyser);
     source.start();
     this.source = source; this.current = kind;
     if (this.ctx.state === "suspended") await this.ctx.resume();
   }
 
-  /** Decodes a local file for playback; it stays in this browser. Throws a readable error. */
-  async loadFile(file: File) {
+  /** Decodes a local file for playback; it stays in this browser. Throws a readable error. Opening can take seconds:
+   * the file is kept only if it is still `wanted` by then. */
+  async loadFile(file: File, wanted: () => boolean) {
     if (file.size > 80 * 1024 * 1024) throw new Error("That file is larger than 80 MB.");
+    if (!await songFitsMemory(file)) throw new Error("That song is too long to open here. Choose a shorter one.");
     let decoded: AudioBuffer;
     try { decoded = await this.ctx.decodeAudioData(await file.arrayBuffer()); }
     catch { throw new Error("This browser could not read that audio file. Try an MP3, WAV, FLAC or M4A."); }
+    if (!wanted()) return;
     // Keep up to two minutes; a long file would only use memory.
     const keep = Math.min(decoded.length, Math.round(decoded.sampleRate * 120));
     const trimmed = this.ctx.createBuffer(Math.min(2, decoded.numberOfChannels), keep, decoded.sampleRate);
@@ -231,14 +243,16 @@ export class Audition {
   }
   hasFile() { return this.buffers.has("file"); }
   get currentSource() { return this.current; }
+  /** Whether a curve can be heard now. The system can stop the sound at any time, for example for a phone call. */
+  get sounding() { return this.ctx.state === "running" && this.selected !== null; }
 
   async resume() { if (this.ctx.state !== "running") await this.ctx.resume(); }
   async pause() { if (this.ctx.state === "running") await this.ctx.suspend(); }
 
-  /** Log-spaced spectrum of the audible output in dB, for drawing. */
-  spectrum(points: number, minHz = 25, maxHz = 18000): Float32Array {
-    const bins = new Float32Array(this.analyser.frequencyBinCount);
-    this.analyser.getFloatFrequencyData(bins);
+  /** Log-spaced spectrum in dB, for drawing: of the audible output, or of the sound before the curves. */
+  spectrum(points: number, heard: boolean, minHz = 25, maxHz = 18000): Float32Array {
+    const analyser = heard ? this.analyser : this.sourceAnalyser, bins = new Float32Array(analyser.frequencyBinCount);
+    analyser.getFloatFrequencyData(bins);
     const out = new Float32Array(points), nyquist = this.ctx.sampleRate / 2;
     for (let i = 0; i < points; i++) {
       const hz = minHz * (maxHz / minHz) ** (i / (points - 1)), next = minHz * (maxHz / minHz) ** ((i + 1) / (points - 1));
