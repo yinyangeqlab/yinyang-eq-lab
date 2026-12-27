@@ -1,11 +1,10 @@
 import { join } from "node:path";
 import { peqdbLocalAssets } from "../scripts/build/peqdb-local-assets.mjs";
 import vinext from "vinext";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import hostingConfig from "../.openai/hosting.json";
 import { readExecutionProfile } from "../scripts/execution-profile.mjs";
 import { sites } from "../scripts/build/sites-vite-plugin";
-import { connectorPreview } from "../scripts/build/connector-preview-plugin.mjs";
 import { migrationsRoot, publicRoot, repositoryRoot, siteBuildRoot } from "../scripts/project-paths.mjs";
 
 const SITE_CREATOR_PLACEHOLDER_DATABASE_ID =
@@ -50,7 +49,19 @@ const localBindingConfig = {
     : [],
 };
 
-export default defineConfig(async ({ command }) => {
+// One file for the icons that several parts of the site use. Alone, each is a download of about 0.2 KB.
+// It runs after vinext, whose own groups come first: otherwise React, which the icons import, would move into this file.
+const iconChunk: Plugin = {
+  name: "yinyang-icon-chunk",
+  enforce: "post",
+  config: () => ({
+    environments: { client: { build: { rolldownOptions: { output: { codeSplitting: {
+      groups: [{ name: "icons", test: /[\\/]node_modules[\\/]lucide-react[\\/]/, minShareCount: 2 }],
+    } } } } } },
+  }),
+};
+
+export default defineConfig(async () => {
   // Use Miniflare's local Request.cf placeholder unless fetching is requested.
   process.env.CLOUDFLARE_CF_FETCH_ENABLED ??= "false";
   process.env.WRANGLER_SEND_METRICS ??= "false";
@@ -71,49 +82,28 @@ export default defineConfig(async ({ command }) => {
     publicDir: publicRoot,
     build: { copyPublicDir: false },
     server: {
+      // Only this computer can open the local server, and a taken port is an error instead of another address.
       ...(managedLinux
         ? { host: "0.0.0.0", allowedHosts: ["terminal.local"] }
-        : {}),
-      ...(isSeatbeltSandbox
-        ? { watch: { useFsEvents: false, usePolling: true } }
-        : {}),
+        : { host: "127.0.0.1" }),
+      strictPort: true,
+      // This list replaces Vite's own, so it repeats it. The last entry holds local session files.
+      fs: { deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/.sites-runtime/**"] },
+      watch: {
+        ignored: ["**/.sites-runtime/**"],
+        ...(isSeatbeltSandbox ? { useFsEvents: false, usePolling: true } : {}),
+      },
     },
     plugins: [
       peqdbLocalAssets({ buildDir: siteBuildRoot }),
       vinext({ nextConfig: { htmlLimitedBots } }),
+      iconChunk,
       sites({ mockAuth: !managedLinux, repositoryRoot, buildRoot: siteBuildRoot, migrationsRoot }),
-      connectorPreview(),
       cloudflare({
         viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
         inspectorPort: false,
         persistState: { path: join(repositoryRoot, ".wrangler/state") },
-        config: {
-          ...localBindingConfig,
-          ...(command === "serve"
-            ? {
-                services: [
-                  {
-                    binding: "CONNECTORS",
-                    service: "sites-connector-preview",
-                    entrypoint: "ConnectorPreview",
-                  },
-                ],
-              }
-            : {}),
-        },
-        ...(command === "serve"
-          ? {
-              auxiliaryWorkers: [
-                {
-                  config: {
-                    name: "sites-connector-preview",
-                    main: join(repositoryRoot, "scripts/build/connector-preview-worker.mjs"),
-                    compatibility_date: "2026-05-15",
-                  },
-                },
-              ],
-            }
-          : {}),
+        config: localBindingConfig,
       }),
     ],
   };
