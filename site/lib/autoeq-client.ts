@@ -3,10 +3,12 @@ import { legacyBatch, validateRequest, type AutoEqFit, type AutoEqRequest } from
 type Reply = { id: number; results?: AutoEqFit[]; error?: string; unavailable?: boolean };
 type Pending = { resolve: (fits: AutoEqFit[]) => void; reject: (error: Error) => void; request: AutoEqRequest; cleanup: () => void };
 const abortError = () => new DOMException('EQ request cancelled.', 'AbortError');
+/** All-Band Fit and Louder have no older fitter to fall back on, so they get a new worker until this many have failed in a row. */
+const MAX_JOINT_FAILURES = 2;
 
 export function createAutoEqService(makeWorker = () => new Worker(new URL('./autoeq.worker.ts', import.meta.url), { type: 'module' }), timeoutMs = 20000, idleMs = 30000) {
-  let worker: Worker | null = null, id = 0, idle: ReturnType<typeof setTimeout> | undefined;
-  let unavailable = false, peqdbUnavailable = false;
+  let worker: Worker | null = null, id = 0, timer: ReturnType<typeof setTimeout> | undefined;
+  let peqdbUnavailable = false, jointFailures = 0;
   const pending = new Map<number, Pending>();
   const cache = new Map<string, AutoEqFit[]>();
   let cacheChars = 0;
@@ -24,17 +26,28 @@ export function createAutoEqService(makeWorker = () => new Worker(new URL('./aut
       ['PK', 'LSC', 'HSC'].includes(filter.type ?? 'PK') && [filter.hz, filter.gain, filter.q].every(Number.isFinite) && filter.hz >= 20 && filter.hz < request.sampleRate / 2 && Math.abs(filter.gain) <= 24 && filter.q >= .1 && filter.q <= 20));
   function stop() {
     if (worker) { worker.onmessage = null; worker.onerror = null; worker.onmessageerror = null; worker.terminate(); }
-    worker = null; clearTimeout(idle);
+    worker = null; clearTimeout(timer);
   }
-  function scheduleIdle() { clearTimeout(idle); if (!pending.size) idle = setTimeout(stop, idleMs); }
+  /** The worker makes one fit after another, so it has one timer: for its next answer while requests wait, then for closing it. */
+  function watch() { clearTimeout(timer); timer = pending.size ? setTimeout(failWorker, timeoutMs) : setTimeout(stop, idleMs); }
+  function fitWithoutWorker(request: AutoEqRequest) {
+    if (isJointMethod(request.method)) throw Error('The EQ engine stopped. Reload the page to try again.');
+    const fits = legacyBatch(request, 'The background EQ engine was unavailable; the original fitter was used.');
+    remember(request, fits); return fits;
+  }
   function failWorker() {
-    unavailable = true;
+    peqdbUnavailable = true;
     stop();
+    if ([...pending.values()].some(p => isJointMethod(p.request.method))) jointFailures++;
     for (const [id, p] of pending) {
+      if (isJointMethod(p.request.method) && jointFailures < MAX_JOINT_FAILURES) continue;
       pending.delete(id); p.cleanup();
-      try { const fits = legacyBatch(p.request, 'The background EQ engine was unavailable; the original fitter was used.'); remember(p.request, fits); p.resolve(fits); }
+      try { p.resolve(fitWithoutWorker(p.request)); }
       catch (error) { p.reject(error instanceof Error ? error : Error('EQ fitting failed.')); }
     }
+    if (!pending.size) return;
+    watch();
+    try { for (const [id, { request }] of pending) connect().postMessage({ id, request }); } catch { failWorker(); }
   }
   function connect() {
     if (worker) return worker;
@@ -42,14 +55,16 @@ export function createAutoEqService(makeWorker = () => new Worker(new URL('./aut
     worker = connected;
     connected.onmessage = (event: MessageEvent<Reply>) => {
       if (worker !== connected) return;
-      const p = pending.get(event.data.id); if (!p) return;
+      const p = pending.get(event.data.id);
+      // Every answer shows that the worker is still going, also one to a cancelled request.
+      pending.delete(event.data.id); watch();
+      if (!p) return;
       if (event.data.unavailable === true) peqdbUnavailable = true;
-      pending.delete(event.data.id); p.cleanup();
+      p.cleanup();
       if (event.data.error || !validResults(event.data.results, p.request)) {
         try { const fits = legacyBatch(p.request, 'The background EQ result was invalid; the original fitter was used.'); remember(p.request, fits); p.resolve(fits); }
         catch { p.reject(Error('Could not prepare headphone EQ.')); }
-      } else { remember(p.request, event.data.results!); p.resolve(event.data.results!); }
-      scheduleIdle();
+      } else { jointFailures = 0; remember(p.request, event.data.results!); p.resolve(event.data.results!); }
     };
     connected.onerror = connected.onmessageerror = () => { if (worker === connected) failWorker(); };
     return connected;
@@ -61,18 +76,14 @@ export function createAutoEqService(makeWorker = () => new Worker(new URL('./aut
       // Match the worker's cloned inputs throughout fallback and cache insertion.
       request = structuredClone(request);
       const cached = cache.get(key(request)); if (cached) return structuredClone(cached);
-      if (unavailable || peqdbUnavailable && !isJointMethod(request.method)) {
-        const fits = legacyBatch(request, 'The background EQ engine was unavailable; the original fitter was used.');
-        remember(request, fits); return fits;
-      }
-      clearTimeout(idle);
+      if (isJointMethod(request.method) ? jointFailures >= MAX_JOINT_FAILURES : peqdbUnavailable) return fitWithoutWorker(request);
       return new Promise((resolve, reject) => {
         const next = ++id;
         const onAbort = () => { const p = pending.get(next); if (!p) return; pending.delete(next); p.cleanup(); p.reject(abortError()); if (!pending.size) stop(); };
-        const timer = setTimeout(failWorker, timeoutMs);
-        const cleanup = () => { clearTimeout(timer); signal?.removeEventListener('abort', onAbort); };
+        const cleanup = () => signal?.removeEventListener('abort', onAbort);
         pending.set(next, { request, resolve, reject, cleanup });
         signal?.addEventListener('abort', onAbort, { once: true });
+        if (pending.size === 1) watch();
         try { connect().postMessage({ id: next, request }); } catch { failWorker(); }
       });
     },

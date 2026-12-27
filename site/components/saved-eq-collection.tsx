@@ -13,6 +13,7 @@ import ExportNameEditor from "./export-name-editor";
 import { LOUDNESS_NOTE, loudnessText, savedEqLoudness, signedDb } from "@/lib/eq-loudness";
 import { exportName, noteEqText } from "@/lib/export-label";
 import { DEFAULT_EQ_SAMPLE_RATE, fitSampleRate, sampleRateLabel, sampleRateNote } from "@/lib/fitter-settings";
+import { fileText } from "@/lib/file-text";
 import { parseChannelMatchPreset } from "@/lib/peq-preset";
 import type { ChannelMatch } from "@/lib/channel-balance";
 import type { HeadphoneMeasurement } from "@/lib/measurement";
@@ -36,6 +37,15 @@ export default function SavedEqCollection({ measurements, onUpdate, onSetAutomat
   const [eqModels, setEqModels] = useState<Record<string, string>>({});
   const [selectedMatchIds, setSelectedMatchIds] = useState<string[]>([]);
   const matchesHeading = useRef<HTMLHeadingElement>(null);
+  /** The outcome of a deletion, shown above the list and focused, because the button that was pressed is gone. */
+  const [deleted, setDeleted] = useState(""), [deleteError, setDeleteError] = useState("");
+  const question = useRef<HTMLParagraphElement>(null), outcome = useRef<HTMLParagraphElement>(null), asker = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!deleteRequest) return;
+    question.current?.scrollIntoView({ block: "center" });
+    question.current?.focus({ preventScroll: true });
+  }, [deleteRequest]);
+  useEffect(() => { if (deleted) outcome.current?.focus(); }, [deleted]);
   useEffect(() => {
     let cancel: (() => void) | undefined;
     const refresh = () => {
@@ -61,6 +71,14 @@ export default function SavedEqCollection({ measurements, onUpdate, onSetAutomat
     ? blindEqHref(...selectedIds)
     : null;
   function act(action: () => void, success: string) { try { action(); setMessage(success); return true; } catch (error) { setMessage(error instanceof Error ? error.message : "Could not save this change."); return false; } }
+  function askToDelete(ids: string[], button: HTMLElement) { asker.current = button; setDeleted(""); setDeleteError(""); setDeleteRequest(ids); }
+  function keepEqs() { setDeleteRequest(null); asker.current?.focus(); }
+  function deleteEqs() {
+    try { removeLibraryEqs(pendingIds); }
+    catch (error) { setDeleteError(error instanceof Error ? error.message : "Could not save this change."); return; }
+    setSelectedIds([]); setDeleteRequest(null);
+    setDeleted(`${pendingIds.length} ${pendingIds.length === 1 ? "EQ deleted" : "EQs deleted"} from ${PERSONAL_AREA_TITLE}, Tuning and Music Library.`);
+  }
   function removeAutomaticMatches(ids: string[]) {
     const count = ids.length;
     if (act(() => onSetAutomaticMatchVisibility(ids, false), `Removed ${count} automatic channel ${count === 1 ? "match" : "matches"} from the list. Choose a measurement below to add its match back.`)) {
@@ -88,7 +106,7 @@ export default function SavedEqCollection({ measurements, onUpdate, onSetAutomat
     if (!file || !model) return;
     try {
       if (file.size > 200_000) throw new Error("Choose a preset under 200 KB.");
-      const channelMatchPreset = parseChannelMatchPreset(await file.text());
+      const channelMatchPreset = parseChannelMatchPreset(await fileText(file));
       onUpdate({ ...model, channelMatchPreset, channelMatchMode: "custom", channelMatchFileName: file.name });
       setMessage(`Correction saved for ${model.name}. Open Channel correction on an EQ to use it.`);
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not read this preset."); }
@@ -103,6 +121,7 @@ export default function SavedEqCollection({ measurements, onUpdate, onSetAutomat
     {!!eqs.length && <input type="search" className="collection-search" aria-label="Search EQs" placeholder="Find a preset or headphone" value={search} onChange={e=>{setSearch(e.target.value);setSelectedIds([]);setDeleteRequest(null);}}/>}
 
     <CompanionPresetHistory part="main"/>
+    {deleted && <p ref={outcome} tabIndex={-1} role="status">{deleted}</p>}
     {loading ? <p role="status">Loading saved EQs…</p> : eqs.length ? <>
       {eqs.length >= 2 && <div className="saved-eq-compare">
         <p>{selectedIds.length === 2 ? "Two presets ready to listen blind." : "Select exactly two presets to compare them blind."}</p>
@@ -112,11 +131,11 @@ export default function SavedEqCollection({ measurements, onUpdate, onSetAutomat
       </div>}
       <div className="saved-eq-selection" role="group" aria-label="Select saved EQs">
         <strong>{selectedIds.length} of {visible.length} selected</strong>
-        <button type="button" disabled={selectedIds.length === visible.length} onClick={() => { setSelectedIds(visible.map(eq => eq.id)); setDeleteRequest(null); }}>Select all</button>
-        <button type="button" disabled={!selectedIds.length} onClick={() => { setSelectedIds([]); setDeleteRequest(null); }}>Clear selection</button>
-        <button type="button" disabled={!selectedIds.length} onClick={() => setDeleteRequest([...selectedIds])}>Delete selected ({selectedIds.length})</button>
+        <button type="button" aria-disabled={selectedIds.length === visible.length || undefined} onClick={() => { setSelectedIds(visible.map(eq => eq.id)); setDeleteRequest(null); }}>Select all</button>
+        <button type="button" aria-disabled={!selectedIds.length || undefined} onClick={() => { setSelectedIds([]); setDeleteRequest(null); }}>Clear selection</button>
+        <button type="button" disabled={!selectedIds.length} onClick={event => askToDelete([...selectedIds], event.currentTarget)}>Delete selected ({selectedIds.length})</button>
       </div>
-      {deleteRequest && pendingIds.length > 0 && <div className="saved-eq-confirm" role="group" aria-label="Confirm bulk EQ deletion"><p>Delete {pendingIds.length === 1 ? eqs.find(eq=>eq.id===pendingIds[0])?.name : pendingIds.length + " selected EQs"}? They will also disappear from Tuning and Music Library. This cannot be undone.</p><button type="button" onClick={() => { if (act(() => removeLibraryEqs(pendingIds), `${pendingIds.length} ${pendingIds.length === 1 ? "EQ deleted" : "EQs deleted"} from ${PERSONAL_AREA_TITLE}, Tuning and Music Library.`)) { setSelectedIds([]); setDeleteRequest(null); } }}>Delete {pendingIds.length} {pendingIds.length === 1 ? "EQ" : "EQs"}</button><button type="button" onClick={() => setDeleteRequest(null)}>Cancel</button></div>}
+      {deleteRequest && pendingIds.length > 0 && <div className="saved-eq-confirm" role="group" aria-label="Confirm EQ deletion"><p ref={question} tabIndex={-1}>Delete {pendingIds.length === 1 ? eqs.find(eq=>eq.id===pendingIds[0])?.name : pendingIds.length + " selected EQs"}? They will also disappear from Tuning and Music Library. This cannot be undone.</p><button type="button" onClick={deleteEqs}>Delete {pendingIds.length} {pendingIds.length === 1 ? "EQ" : "EQs"}</button><button type="button" onClick={keepEqs}>Cancel</button>{deleteError && <p role="alert">{deleteError}</p>}</div>}
       {!visible.length && <p role="status">No matching EQs.</p>}
       {visible[0] && <p className="saved-eq-note">{LOUDNESS_NOTE} A saved Left/Right correction is counted too, with the level it takes to make room for it.</p>}
       {visible[0] && <ExportNameEditor names={settings => [exportName(savedEqLabel(visible[0]), "txt", settings)]}/>}
@@ -131,7 +150,7 @@ export default function SavedEqCollection({ measurements, onUpdate, onSetAutomat
             <Link className="saved-eq-try" aria-label={`Try ${eq.name} in Tuning`} href={`/preference-tuning#saved-eq=${encodeURIComponent(eq.id)}`} prefetch={false}>Try in Tuning</Link>
             <button type="button" onClick={() => act(() => downloadSavedEq(eq), "EQ settings downloaded.")}>Download EQ TXT</button>
             <OpenInPhoneEq eq={{ name: eq.name, filters: eq.filters, preamp: eq.preamp, match: eq.channelMatch, sampleRate: eq.sampleRate }}/>
-            <button type="button" onClick={() => {setDeleteRequest([eq.id]);requestAnimationFrame(()=>document.querySelector(".saved-eq-confirm")?.scrollIntoView({block:"center"}));}}>Delete EQ</button>
+            <button type="button" aria-label={`Delete EQ ${eq.name}`} onClick={event => askToDelete([eq.id], event.currentTarget)}>Delete EQ</button>
           </div>
           {eq.channelMatch && matchDownloads(eq.channelMatch, eq.headphone || eq.name, fitSampleRate(eq))}
           <details className="saved-eq-correction"><summary>Channel correction</summary><p>This balances differences between your headphones’ Left and Right earpieces. Choose the same headphones this EQ was made for, then copy their correction into this EQ. Your EQ filters stay the same.</p>
@@ -147,8 +166,8 @@ export default function SavedEqCollection({ measurements, onUpdate, onSetAutomat
       {automaticMatches.length > 0 && <>
         <div className="saved-eq-selection" role="group" aria-label="Select automatic channel matches">
           <strong>{selectedMatches.length} of {automaticMatches.length} selected</strong>
-          <button type="button" disabled={selectedMatches.length === automaticMatches.length} onClick={() => setSelectedMatchIds(automaticMatches.map(row => row.id))}>Select all</button>
-          <button type="button" disabled={!selectedMatches.length} onClick={() => setSelectedMatchIds([])}>Clear selection</button>
+          <button type="button" aria-disabled={selectedMatches.length === automaticMatches.length || undefined} onClick={() => setSelectedMatchIds(automaticMatches.map(row => row.id))}>Select all</button>
+          <button type="button" aria-disabled={!selectedMatches.length || undefined} onClick={() => setSelectedMatchIds([])}>Clear selection</button>
           <button type="button" disabled={!selectedMatches.length} onClick={() => removeAutomaticMatches(selectedMatches.map(row => row.id))}>Remove selected ({selectedMatches.length})</button>
         </div>
         <p className="automatch-note">Removing a match from this list keeps the saved Left and Right measurements.</p>

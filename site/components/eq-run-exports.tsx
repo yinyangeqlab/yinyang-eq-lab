@@ -16,6 +16,15 @@ import {sharingAgreed} from "./use-consent-prompt";
 import EqCandidateResults, { EqDeviceLimitFields } from "./eq-candidate-results";
 import EqSampleRateField from "./eq-sample-rate-field";
 import { sampleRateResultKeys, useEqDeviceLimits, useEqSampleRate, useGeneratedEqResults } from "@/lib/use-generated-eq-results";
+/** Private, imported and unreviewed targets are never sent for research. Without the public list nothing is. */
+async function isPublicTarget(id:string){
+ if(isSourceAutoEqTarget(id))return false;
+ if(id==="flat")return true;
+ try{
+   const response=await fetch("/api/targets?view=list");
+   return response.ok&&(await response.json() as {id:string}[]).some(row=>row.id===id);
+ }catch{return false;}
+}
 export default function EqRunExports({measurement,target,onCompare,scope="shootout"}:{
   onCompare?:()=>void;
   scope?:"shootout"|"personal";
@@ -26,6 +35,8 @@ export default function EqRunExports({measurement,target,onCompare,scope="shooto
  const { sampleRate, changeSampleRate } = useEqSampleRate();
  const [busy,setBusy]=useState(false),[progress,setProgress]=useState(0),[message,setMessage]=useState("");
  const localAutoEq=isSourceAutoEqTarget(target.id);
+ // The same object while the measurement is the same, so a message or a save does not start the Qudelix choice again.
+ const match=useMemo(()=>measurementChannelMatch(measurement),[measurement]);
  const abort=useRef<AbortController|null>(null);
  const priorKey=useMemo(()=>JSON.stringify([measurement.id,measurement.points,target.id,target.points]),[measurement,target]);
  const [key,olderKey]=sampleRateResultKeys(JSON.stringify([priorKey,measurement.type]),priorKey,sampleRate);
@@ -51,9 +62,14 @@ export default function EqRunExports({measurement,target,onCompare,scope="shooto
    }finally{if(abort.current===request)setBusy(false);}
  }
  async function download(file: EqExportFile, variant: FinalizedVariant) {
- // EQ downloads never wait for the data agreement. They are recorded for research only when the listener has already agreed.
+ // EQ downloads never wait for the data agreement.
  try{
- const record=!localAutoEq&&await sharingAgreed();
+   const own=file.saveAs??file;
+   downloadLocalFile(own.filename,own.text,own.mime);
+ }catch(error){setMessage(error instanceof Error?error.message:"Could not download this EQ.");return;}
+ // The listener has the file. It is recorded for research only when they have already agreed, and only that copy can still fail.
+ try{
+ const record=await sharingAgreed()&&await isPublicTarget(target.id);
  const {filename,text:contents}=file;
  const format=filename.endsWith("-equalizerapo.txt")?"equalizerapo":filename.endsWith("-easyeffects.txt")?"easyeffects":"txt";
  const test=record&&await recordAdminTestIfNeeded("export",{targetName:target.name,exportKind:"eq",format,filename,contents,variant});
@@ -76,12 +92,10 @@ export default function EqRunExports({measurement,target,onCompare,scope="shooto
      })
    }
  );
-   if(!response.ok)throw Error(((await response.json()) as {error?:string}).error||"Could not save the export.");
+   if(!response.ok)throw Error(`Status ${response.status}`);
  }
- const own=file.saveAs??file;
-   downloadLocalFile(own.filename,own.text,own.mime);
    setMessage(record?"EQ downloaded.":"EQ downloaded on this device.");
- }catch(error){setMessage(error instanceof Error?error.message:"Could not download this EQ.");}
+ }catch{setMessage("Downloaded. The research copy was not saved.");}
  }
  function save(variant:FinalizedVariant){
    try{
@@ -97,7 +111,7 @@ export default function EqRunExports({measurement,target,onCompare,scope="shooto
        preamp:variant.preamp,
        measurementId:measurement.id,
        headphone:measurement.device||measurement.name,
-       channelMatch:measurementChannelMatch(measurement),
+       channelMatch:match,
        target:localAutoEq?undefined:{...target}
      });
      setMessage(`EQ saved to ${PERSONAL_AREA_TITLE}, Tuning and Music Library.`);
@@ -127,7 +141,7 @@ export default function EqRunExports({measurement,target,onCompare,scope="shooto
    <EqCandidateResults
      limits={limits}
      comparisonContext={{headphones:measurement.device||measurement.name,target:target.name}}
-     channelMatch={measurementChannelMatch(measurement)}
+     channelMatch={match}
      onCompare={onCompare}
      key={`${key}:${limits.mainBands}`}
      variants={result.variants}

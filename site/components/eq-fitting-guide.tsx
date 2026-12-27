@@ -50,6 +50,7 @@ function AndroidCatalogComparison() {
         <li>We scored every fit at 48 kHz and lined up the overall level separately for each range.</li>
         <li>At 20 bands, MEOW came closer on {fullRangeWins.toLocaleString("en-US")} measurements ({androidWinPercent(fullRangeWins)}%) across the full range. Squig Live came closer on {narrowRangeWins.toLocaleString("en-US")} ({androidWinPercent(narrowRangeWins)}%) from 30 Hz to 6 kHz.</li>
         <li>At that limit, the median fit used {androidMidCap.median_active_filters.squig} filters in Squig Live and {androidMidCap.median_active_filters.meow} in MEOW.</li>
+        <li>Neither returned any filters for 1,997 measurements, and Squig Live returned none for 2,979 in all. These count with their error before EQ. We didn’t test whether the app does the same.</li>
       </ul>
     </details>
   </>;
@@ -79,12 +80,12 @@ const ranking = <>
   <EqFitterRankings />
 
   <h2 id="frequency-ranges">How to Read the Scores</h2>
-  <p>Scores are in dB, and lower is closer to the target. Every score comes from the same filters, checked over a different range.</p>
+  <p>Scores are in dB. For every RMS and error score, lower is closer to the target. Every score comes from the same filters, checked over a different range.</p>
   <ul>
     <li><strong>RMS</strong> is the typical distance from the target. We line up the overall level first and count every octave equally.</li>
     <li><strong>RMS to 10 kHz</strong> leaves out the upper treble, where peaks and dips shift with fit and placement. <strong>RMS to 20 kHz</strong> includes it.</li>
     <li><strong>95th percentile error</strong> and <strong>worst error</strong> show the biggest misses. If only the worst error is high, the miss is isolated.</li>
-    <li><strong>Peak boost</strong> is the largest gain the filters add together. More boost needs more preamp, so playback gets quieter.</li>
+    <li><strong>Peak boost</strong> is the largest gain the filters add together. It depends on the overall level each tool saves, so compare Loudness to see which fit plays louder.</li>
     <li><strong>Loudness</strong> is how much quieter typical music gets when the EQ is set as loud as it can go without its boosts clipping. Closer to 0 plays louder. Boost below 20&nbsp;Hz counts too, because it still clips. It’s an estimate from the average spectrum of {MUSIC_RECORDINGS} recordings on this site, and it isn’t part of the ranking.</li>
   </ul>
   <p>A score shows how well the EQ fits one measurement. It can’t tell you which EQ you’ll prefer. Channel Match isn’t part of these scores.</p>

@@ -50,8 +50,8 @@ export default function AutoEqTargetLibrary() {
       ; the curve files come from AutoEq and the sources below.
     </p>
     <p>
-      Find these curves in <a href="/shootout?mode=open">Shootout</a>
-      , <a href="/shootout/personal">Personal Tournament</a> and <a href="/preference-tuning">Advanced Tuning</a>
+      Find these curves in <a href="/listen?mode=open">Shootout</a>
+      , <a href="/listen?mode=personal">Personal Tournament</a> and <a href="/preference-tuning">Advanced Tuning</a>
       . Your browser loads each curve from its original file when needed. Eligible blind test comparisons count toward <a href="/shootout?tab=rankings">target
       rankings</a>
       . Check the measurement rig before applying a target.

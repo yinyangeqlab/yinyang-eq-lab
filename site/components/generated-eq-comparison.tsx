@@ -7,9 +7,9 @@ import { createPortal } from "react-dom";
 import BlindEqListener, { type EqSong, type ListeningEvidence } from "./blind-eq-listener";
 import { listeningPool } from "@/lib/music-catalog";
 import { confirmationComplete, confirmationEvidence, personalStandings } from "@/lib/personal-shootout";
-import { GENERATED_EQ_STORAGE, MAX_GENERATED_COMPARISON, createGeneratedComparison, confirmGeneratedComparison, generatedLeadingResult, generatedPreset, generatedReadiness, generatedRecordingId, recordGeneratedComparison, restoreGeneratedComparison, type GeneratedComparison } from "@/lib/generated-eq-comparison";
+import { GENERATED_EQ_STORAGE, MAX_GENERATED_COMPARISON, createGeneratedComparison, confirmGeneratedComparison, generatedLeadingResult, generatedPreset, generatedReadiness, generatedRecordingId, recordGeneratedComparison, restoreGeneratedComparison, savedGeneratedComparison, type GeneratedComparison } from "@/lib/generated-eq-comparison";
 import { validateEqSampleRate } from "@/lib/blind-eq";
-import { DEFAULT_EQ_SAMPLE_RATE, fitSampleRate, fitterLabel } from "@/lib/fitter-settings";
+import { DEFAULT_EQ_SAMPLE_RATE, fitSampleRate, fitterLabel, sampleRateLabel } from "@/lib/fitter-settings";
 import type { FinalizedVariant } from "@/lib/preference-finalize";
 import type { ChannelMatch } from "@/lib/channel-balance";
 import "../app/eq-compare/style.css";
@@ -24,6 +24,8 @@ const lowerBoostText: QuickText = {
   actions: ["Select target match", "Select lower boost"]
 };
 type ComparisonSong = EqSong & { recordingId: string };
+/** EQs made for another rate are heard at that rate, so listening matches the file. */
+const contextFor = (rate: number) => rate === DEFAULT_EQ_SAMPLE_RATE ? new AudioContext() : new AudioContext({ sampleRate: rate });
 
 export default function GeneratedEqComparison({
   variants,
@@ -49,6 +51,7 @@ export default function GeneratedEqComparison({
   const [selected, setSelected] = useState(() => variants.map((_, i) => i));
   const [session, setSession] = useState<GeneratedComparison | null>(null), [saved, setSaved] = useState<GeneratedComparison | null>(null), [storageKey, setStorageKey] = useState("");
   const [loaded, setLoaded] = useState(false), [message, setMessage] = useState(""), [confirmNew, setConfirmNew] = useState(false);
+  const [matchLevels, setMatchLevels] = useState(true);
   const [locals, setLocals] = useState<ComparisonSong[]>([]), [songId, setSongId] = useState(""), [readingFile, setReadingFile] = useState(false), [volume, setVolume] = useState(START_VOLUME), [evidence, setEvidence] = useState<ListeningEvidence>(emptyEvidence);
   const live = useRef(true), fileRequest = useRef(0);
   const songs = useMemo<ComparisonSong[]>(
@@ -95,7 +98,7 @@ export default function GeneratedEqComparison({
       try {
         const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(signature));
         const key = `${GENERATED_EQ_STORAGE}:${[...new Uint8Array(bytes)].map(n => n.toString(16).padStart(2, "0")).join("")}`;
-        const prior = restoreGeneratedComparison(localStorage.getItem(key), signature, variants);
+        const prior = restoreGeneratedComparison(localStorage.getItem(key), signature, variants, key);
         if (!cancelled) { setStorageKey(key); setSaved(prior); if (prior) setSelected(prior.selected); }
       } catch {
         if (!cancelled) setMessage(
@@ -107,21 +110,41 @@ export default function GeneratedEqComparison({
     return () => { cancelled = true; };
   }, [quick, signature, variants]);
 
+  /** The two-EQ view has no start button, so its sound is set up when a song is chosen. */
+  function chooseSong(id: string) {
+    setSongId(id); setEvidence(emptyEvidence());
+    if (!quick || audio.current) return;
+    const rate = fitSampleRate(variants[0]);
+    try { audio.current = contextFor(rate); setSessionContext(audio.current); }
+    catch { setMessage(`This browser can’t play at ${sampleRateLabel(rate)}, so the treble can differ a little from the download.`); }
+  }
   function update(next: GeneratedComparison) {
     active.current = next; setSession(next); setSaved(next); setEvidence(emptyEvidence());
     if (storageKey) {
-      try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch {
+      try { localStorage.setItem(storageKey, savedGeneratedComparison(next, storageKey)); } catch {
         setMessage("Progress could not be saved in this browser. Download the results before closing this tab.");
       }
     }
   }
+  const eligible = evidence.heard.every(n => n > 0);
+  // Starting and revealing remove the button that was pressed, so the focus moves to the heading of what replaced it.
+  const step = session?.revealed ? "results" : session ? "listening" : "choosing", shownStep = useRef(step);
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    dialog.current?.querySelector<HTMLElement>(step === "results" ? "#generated-eq-outcome" : "h2")?.focus();
+  }, [step]);
+  // Voting locks the vote buttons for the next pair. The progress line takes the focus they lose, without scrolling.
+  const votes = session?.run.choices.length ?? 0, progress = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const current = document.activeElement;
+    if (votes && !eligible && (current === document.body || current?.matches(":disabled"))) progress.current?.focus({ preventScroll: true });
+  }, [eligible, votes]);
   function start(resume = false) {
     setMessage("");
     try {
       if (resume && saved?.revealed) { update(saved); return; }
-      // EQs made for another rate are heard at that rate, so listening matches the file.
-      const rate = fitSampleRate(variants[0]);
-      audio.current ??= rate === DEFAULT_EQ_SAMPLE_RATE ? new AudioContext() : new AudioContext({ sampleRate: rate });
+      audio.current ??= contextFor(fitSampleRate(variants[0]));
         setSessionContext(audio.current);
       if (resume && saved && saved.sampleRate !== audio.current.sampleRate) throw Error(
         "This saved comparison used a different playback sample rate. Start a new comparison on this device to keep its choices separate."
@@ -148,7 +171,7 @@ export default function GeneratedEqComparison({
         artist: "Local recording · stays on this device",
         file
       };
-      setLocals(rows => [...rows.filter(row => row.id !== id), item].slice(-5)); setSongId(id); setEvidence(emptyEvidence());
+      setLocals(rows => [...rows.filter(row => row.id !== id), item].slice(-5)); chooseSong(id);
     } catch (error) {
       if (live.current && request === fileRequest.current) setMessage(
         error instanceof Error ? error.message : "Could not read this audio file."
@@ -200,12 +223,11 @@ export default function GeneratedEqComparison({
   const complete = session ? confirmationComplete(session.run) : false;
   const leading = session ? generatedLeadingResult(session.run) : null;
   const pairedSongs = session && pair ? confirmationEvidence(session.run, pair) : new Set<string>();
-  const eligible = evidence.heard.every(n => n > 0);
   const musicPicker = <section className="eq-card">
     <h3>Music for This Comparison</h3>
     <JukeboxButton song={song ?? null} files={locals} selectedFile={song?.file} selectedUrl={songId} disabled={readingFile} onPick={row=>{
       if(row.file)void addFile(row.file);
-      else {setSongId(row.id);setEvidence(emptyEvidence());}
+      else chooseSong(row.id);
     }}/>
     {readingFile && <p role="status">Reading local audio…</p>}
     <p className="eq-muted">{quick
@@ -214,8 +236,8 @@ export default function GeneratedEqComparison({
       </p>
   </section>;
   const listener = song && presets && <BlindEqListener
-    key={`${session?.run.choices.length ?? 0}:${pair?.join(":") ?? "quick"}:${song.id}`}
-    song={song} presets={presets} match freeListening context={sessionContext} sourceCache={sourceCache}
+    key={`${session?.run.choices.length ?? 0}:${pair?.join(":") ?? "quick"}:${song.id}:${matchLevels}`}
+    song={song} presets={presets} match={!quick || matchLevels} context={sessionContext} sourceCache={sourceCache}
     sharedMatch={sharedMatch} initialVolume={volume} onVolumeChange={setVolume} onEvidence={setEvidence}
     sideLabels={quick ? quickText.labels : undefined}
   />;
@@ -224,7 +246,7 @@ export default function GeneratedEqComparison({
       ref={dialog}
       className="generated-eq-dialog eq-compare"
       aria-labelledby="generated-eq-title"
-      onCancel={event => { event.preventDefault(); onClose(); }}
+      onCancel={event => { if (event.target !== event.currentTarget) return; event.preventDefault(); onClose(); }}
     >
     <header className="generated-eq-header">
       <div>
@@ -250,6 +272,18 @@ export default function GeneratedEqComparison({
     </p>
     {quick && <>
       {musicPicker}
+      <div className="eq-card">
+        <label className="eq-check">
+          <input type="checkbox" checked={matchLevels} onChange={event => {
+            setEvidence(emptyEvidence());
+            setMatchLevels(event.target.checked);
+          }}/>
+          Match loudness
+        </label>
+        <p className="eq-muted">{matchLevels
+          ? "Turn off to hear how much louder one EQ plays. Changing this pauses playback."
+          : "You’ll hear each EQ’s own preamp. Both share the same peak protection. Start with the volume low."}</p>
+      </div>
       {listener}
       {song && <div className="eq-actions">
         {([0, 1] as const).map(side => <button type="button" key={side} disabled={!eligible} onClick={() => onChoose(variants[side])}>{quickText.actions?.[side] ?? `Use ${quickText.labels[side]}`}</button>)}
@@ -294,7 +328,7 @@ export default function GeneratedEqComparison({
           </div>}
       </section>}
     {session && !session.revealed && <>
-      <p className="eq-progress">
+      <p ref={progress} className="eq-progress" tabIndex={-1}>
         {session.selected.length} selected generated results · {session.run.choices.filter(c => c.result !== "skip").length} comparison
         {session.run.choices.filter(c => c.result !== "skip").length===1?"":"s"} · {session.run.phase === "confirm"
           ? "Checking leading results across recordings"
@@ -334,7 +368,7 @@ export default function GeneratedEqComparison({
     </>}
     {session?.revealed
       && <section className="eq-card">
-        <h3>
+        <h3 id="generated-eq-outcome" tabIndex={-1}>
           {leading !== null
             ? `Leading result from these ${session.selected.length} compared EQs`
             : "No Confirmed Leading Result Within This Set"}

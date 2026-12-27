@@ -1,6 +1,7 @@
 import type { FinalizedVariant } from "./preference-finalize";
 import type { EqPreset } from "./blind-eq";
 import { MAX_SAVED_FIT_COUNT } from "./fitter-settings";
+import { LONGEST_MATCH_SECONDS } from "./playback-loop";
 import { createPersonalRun, nextPersonalPair, personalStandings, personalFinalistReadiness, confirmationComplete, recordPersonalChoice, parsePersonalRuns, type PersonalRun } from "./personal-shootout";
 
 /** A full generated set fits in one comparison, including the larger sets saved earlier. */
@@ -46,7 +47,7 @@ export function confirmGeneratedComparison(session: GeneratedComparison, random 
 }
 export function recordGeneratedComparison(session: GeneratedComparison, result: "a" | "b" | "tie" | "skip", song: string, evidence: { heard: [number, number]; start: number; seconds: number }, random = Math.random): GeneratedComparison {
   if (session.revealed || !session.run.pending) throw Error("This comparison has ended.");
-  if (!["a", "b", "tie", "skip"].includes(result) || !song || song.length > 200 || !Number.isFinite(evidence.start) || evidence.start < 0 || !Number.isFinite(evidence.seconds) || evidence.seconds < 0 || evidence.seconds > 15.01) throw Error("Invalid comparison evidence.");
+  if (!["a", "b", "tie", "skip"].includes(result) || !song || song.length > 200 || !Number.isFinite(evidence.start) || evidence.start < 0 || !Number.isFinite(evidence.seconds) || evidence.seconds < 0 || evidence.seconds > LONGEST_MATCH_SECONDS + .01) throw Error("Invalid comparison evidence.");
   if (result !== "skip" && (evidence.heard.length !== 2 || evidence.heard.some(n => !Number.isFinite(n) || n <= 0) || evidence.seconds <= 0)) throw Error("Play both A and B before choosing.");
   const run = recordPersonalChoice(session.run, { pair: session.run.pending, result, recording: song, heardSeconds: [...evidence.heard], start: evidence.start, end: evidence.start + evidence.seconds, at: Date.now(), phase: session.run.phase });
   return { ...session, run: { ...run, pending: generatedNextPair(run, random) } };
@@ -60,9 +61,15 @@ export function generatedLeadingResult(run: PersonalRun): string | null {
     return margin > 0;
   })) ?? null;
 }
-export function restoreGeneratedComparison(raw: string | null, signature: string, variants: FinalizedVariant[]): GeneratedComparison | null {
+/** The text to save. `key`, made from the signature, stands in for it, because it holds every curve and filter of the set. */
+export const savedGeneratedComparison = (session: GeneratedComparison, key: string) => JSON.stringify({ ...session, signature: key, run: { ...session.run, context: key } });
+export function restoreGeneratedComparison(raw: string | null, signature: string, variants: FinalizedVariant[], key?: string): GeneratedComparison | null {
   if (!raw) return null;
   const value = JSON.parse(raw) as GeneratedComparison;
+  if (key && value.signature === key) {
+    value.signature = signature;
+    if (value.run?.context === key) value.run.context = signature;
+  }
   if (value.signature !== signature) return null;
   if (value.version !== 1 || typeof value.revealed !== "boolean" || typeof value.sampleRate !== "number" || !Array.isArray(value.selected)) throw Error("Saved comparison is invalid.");
   // Reuse the run validator, then bind every candidate and choice to this exact generated set.

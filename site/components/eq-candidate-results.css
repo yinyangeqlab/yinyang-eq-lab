@@ -1,4 +1,4 @@
-.eq-candidates{--eq-gold:var(--workbench-amber);min-width:0;color:var(--workbench-teal-ink)}.eq-results-caveat{font-size:13px;line-height:1.6;color:var(--workbench-muted)}.eq-results-plot{margin:14px 0;border:1px solid var(--workbench-line);border-radius:9px;background:var(--workbench-page);overflow:hidden}.eq-results-plot svg{display:block;width:100%;height:auto}.eq-results-legend{display:flex;align-items:center;gap:8px 15px;flex-wrap:wrap;padding:9px 12px;color:var(--workbench-muted);font-size:13px}.eq-results-legend label{display:flex;align-items:center;gap:5px;min-height:30px}.eq-candidates .eq-candidate{position:relative;display:flex;align-items:stretch;flex-direction:column;gap:5px;min-width:0;padding:13px!important;border:1px solid var(--workbench-line)!important;border-radius:9px;background:var(--workbench-surface)!important;color:var(--workbench-blue-ink)!important;text-align:left;white-space:normal}.eq-candidate>strong{color:var(--workbench-ink);font-size:13px}.eq-candidate>span{font-size:13px}.eq-candidate small{font-size:13px;line-height:1.5;color:var(--workbench-muted)}.eq-candidates .eq-candidate.is-recommended{border-color:var(--workbench-amber-edge)!important;background:linear-gradient(140deg,var(--workbench-amber-wash),var(--workbench-surface))!important;box-shadow:0 0 0 1px #c5973b44,0 0 20px #d8aa3b35,inset 0 0 18px #d9ad4312}.eq-candidates .eq-candidate[aria-pressed=true]{outline:2px solid var(--workbench-line-bright);outline-offset:2px}.eq-results-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:16px 0}.eq-results-actions label{display:grid;gap:4px;font-size:13px}.eq-results-actions select{max-width:100%;min-height:36px;border:1px solid var(--workbench-line);border-radius:6px;background:var(--workbench-soft);color:var(--workbench-blue-ink);padding:6px;color-scheme:inherit}.eq-results-actions option,.eq-results-actions optgroup{background:var(--workbench-soft);color:var(--workbench-blue-ink)}.eq-results-actions option:disabled{color:var(--workbench-muted)}.eq-results-actions button{min-height:38px}.eq-candidates :focus-visible{outline:2px solid var(--workbench-teal-ink);outline-offset:3px}.eq-run-exports{margin:18px 0;padding:18px;border:1px solid var(--workbench-line);border-radius:12px;background:var(--workbench-surface)}.eq-run-exports h3{margin-top:0}.eq-run-exports>p{color:var(--workbench-muted);font-size:13px;line-height:1.6}@media(max-width:420px){.eq-candidates .eq-candidate{padding:9px!important}.eq-results-actions{align-items:stretch;flex-direction:column}.eq-results-actions select{font-size:16px}}
+.eq-candidates{--eq-gold:var(--workbench-amber);min-width:0;color:var(--workbench-teal-ink)}.eq-results-caveat{font-size:13px;line-height:1.6;color:var(--workbench-muted)}.eq-results-plot{margin:14px 0;border:1px solid var(--workbench-line);border-radius:9px;background:var(--workbench-page);overflow:hidden}.eq-results-plot svg{display:block;width:100%;height:auto}.eq-results-legend{display:flex;align-items:center;gap:8px 15px;flex-wrap:wrap;padding:9px 12px;color:var(--workbench-muted);font-size:13px}.eq-results-legend label{display:flex;align-items:center;gap:5px;min-height:30px}.eq-candidates .eq-candidate{position:relative;display:flex;align-items:stretch;flex-direction:column;gap:5px;min-width:0;padding:13px!important;border:1px solid var(--workbench-line)!important;border-radius:9px;background:var(--workbench-surface)!important;color:var(--workbench-blue-ink)!important;text-align:left;white-space:normal}.eq-candidate>strong{color:var(--workbench-ink);font-size:13px}.eq-candidate>span{font-size:13px}.eq-candidate small{font-size:13px;line-height:1.5;color:var(--workbench-muted)}.eq-candidates .eq-candidate.is-recommended{border-color:var(--workbench-amber-edge)!important;background:linear-gradient(140deg,var(--workbench-amber-wash),var(--workbench-surface))!important;box-shadow:var(--yy-mono-none, 0 0 0 1px #c5973b44,0 0 20px #d8aa3b35,inset 0 0 18px #d9ad4312)}.eq-candidates .eq-candidate[aria-pressed=true]{outline:2px solid var(--workbench-line-bright);outline-offset:2px}.eq-results-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:16px 0}.eq-results-actions label{display:grid;gap:4px;font-size:13px}.eq-results-actions select{max-width:100%;min-height:36px;border:1px solid var(--workbench-line);border-radius:6px;background:var(--workbench-soft);color:var(--workbench-blue-ink);padding:6px;color-scheme:inherit}.eq-results-actions option,.eq-results-actions optgroup{background:var(--workbench-soft);color:var(--workbench-blue-ink)}.eq-results-actions option:disabled{color:var(--workbench-muted)}.eq-results-actions button{min-height:38px}.eq-candidates :focus-visible{outline:2px solid var(--workbench-teal-ink);outline-offset:3px}.eq-run-exports{margin:18px 0;padding:18px;border:1px solid var(--workbench-line);border-radius:12px;background:var(--workbench-surface)}.eq-run-exports h3{margin-top:0}.eq-run-exports>p{color:var(--workbench-muted);font-size:13px;line-height:1.6}@media(max-width:420px){.eq-candidates .eq-candidate{padding:9px!important}.eq-results-actions{align-items:stretch;flex-direction:column}.eq-results-actions select{font-size:16px}}
 
 .eq-results-actions button{border:1px solid var(--workbench-line);border-radius:7px;background:var(--workbench-soft);color:var(--workbench-teal-ink);padding:8px 12px}.eq-results-actions button:hover{background:var(--workbench-soft)}
 
@@ -51,7 +51,7 @@
   font-size: 13px;
 }
 
-.eq-results-actions button:disabled { opacity: .55; cursor: not-allowed; }
+.eq-results-actions.eq-results-actions button:disabled { opacity: 1; border-color: transparent; outline: 1px dashed var(--yy-line-strong); outline-offset: -1px; background: var(--yy-glass); color: var(--yy-text-dim); box-shadow: none; filter: none; cursor: not-allowed; }
 @media (max-width: 420px) {
   .eq-device-limits { grid-template-columns: minmax(0, 1fr); }
   .eq-device-limits select { font-size: 16px; }
@@ -135,10 +135,12 @@
   flex: 0 0 13px;
   border-radius: 2px;
 }
-/* Mono turns every hue grey, so the fits also differ by line pattern there. The selected fit stays solid and thicker. */
+.eq-curve-number { min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums; }
+/* Mono draws every fit in one ink, so they differ by line pattern and by number there. The selected fit stays solid and thicker. */
 [data-site-theme="mono"] [data-eq-curve][data-line="1"] { stroke-dasharray: 9 4; }
 [data-site-theme="mono"] [data-eq-curve][data-line="2"] { stroke-dasharray: 3 3; }
 [data-site-theme="mono"] [data-eq-curve][data-line="3"] { stroke-dasharray: 9 3 2 3; }
+[data-site-theme="mono"] .eq-plot-series > div { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
 [data-site-theme="mono"] .eq-curve-swatch { flex-basis: 26px; width: 26px; height: 2px; border-radius: 0; }
 [data-site-theme="mono"] .eq-curve-swatch:not([data-line]) { height: 4px; }
 [data-site-theme="mono"] .eq-curve-swatch[data-line="1"] { mask: repeating-linear-gradient(90deg, #000 0 9px, #0000 9px 13px); }
@@ -279,6 +281,7 @@
 .eq-fit-table tbody tr { cursor: pointer; }
 .eq-fit-table tbody tr:hover { background: var(--workbench-soft); }
 .eq-fit-table tbody tr.is-selected { background: var(--workbench-soft); }
+.eq-fit-table tbody tr.is-waiting { cursor: default; background: none; color: var(--workbench-muted); }
 .eq-fit-table tbody th { font-weight: 400; }
 .eq-fit-choice { display: flex; gap: 10px; align-items: flex-start; }
 .eq-fit-table input[type=radio] { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--workbench-teal); }
@@ -332,3 +335,18 @@
 }
 .eq-export-controls label, .eq-compare-by-ear label { color: var(--workbench-muted); font-size: 13px; }
 .eq-export-controls .eq-results-actions button:not(.eq-main-action), .eq-compare-by-ear button, .eq-hidden-fits button { color: var(--workbench-ink); font-weight: 600; }
+
+/* In Mono what is chosen is filled with the ink of the page, and everything on it turns to the color of the page. */
+html[data-site-theme="mono"] .eq-plot-tools button[aria-pressed=true] { background: var(--yy-accent); color: var(--yy-accent-ink); }
+html[data-site-theme="mono"] .eq-fit-table tbody tr.is-selected { background: var(--yy-accent); color: var(--yy-accent-ink); accent-color: var(--yy-accent-ink); }
+html[data-site-theme="mono"] .eq-fit-table tr.is-selected :is(small, label span) { color: inherit; }
+html[data-site-theme="mono"] .eq-fit-table tr.is-selected td::before { color: inherit; }
+html[data-site-theme="mono"] .eq-fit-table tr.is-selected input[type=radio] { accent-color: inherit; outline-color: var(--yy-accent-ink); }
+
+/* High contrast colors of the system take every fill away. What is chosen gets the system's own fill. */
+@media (forced-colors: active) {
+  .eq-plot-tools.eq-plot-tools button[aria-pressed=true], .eq-fit-table tbody tr.is-selected.is-selected { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; box-shadow: none; }
+  :is(.eq-plot-tools.eq-plot-tools button[aria-pressed=true], .eq-fit-table tbody tr.is-selected.is-selected) :is(span, small, b, strong, svg) { color: inherit; }
+  :is(.eq-plot-tools.eq-plot-tools button[aria-pressed=true], .eq-fit-table tbody tr.is-selected.is-selected):focus-visible { outline-color: HighlightText; outline-offset: -4px; }
+  .eq-candidates .eq-candidate[aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -2px; }
+}

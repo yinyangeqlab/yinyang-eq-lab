@@ -3,13 +3,14 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
 import type { ChannelMatch } from "@/lib/channel-balance";
 import { fitSampleRate } from "@/lib/fitter-settings";
-import { channelMatchIirPreset, channelMatchIirRankings, downloadLocalFile, safeChannelMatch } from "@/lib/channel-match-export";
-import { rankAutomaticChannelMatches, type ChannelMatchPriority } from "@/lib/channel-match-ranking";
+import { downloadLocalFile } from "@/lib/channel-match-export";
+import type { ChannelMatchPriority } from "@/lib/channel-match-ranking";
 import {
   buildPlatformEq, EXPORT_CONTENTS, EXPORT_DESTINATIONS, platformEqIssue,
-  qudelixChannelBudget, recommendStackedChannelMatch, recordedEqFormat, supportsContents, usesMain, usesMatch,
-  type EqExportFile, type ExportContents, type ExportDestination, type QudelixModel,
+  qudelixChannelBudget, recordedEqFormat, supportsContents, usesMain, usesMatch,
+  type EqExportFile, type ExportContents, type ExportDestination, type MatchRequest, type QudelixModel,
 } from "@/lib/platform-eq-export";
+import { useChannelMatchFit } from "@/lib/qudelix-choice";
 import type { NameSettings } from "@/lib/export-name-settings";
 import ExportNameEditor from "./export-name-editor";
 import { LOUDNESS_NOTE, loudnessText, savedEqLoudness, signedDb } from "@/lib/eq-loudness";
@@ -37,6 +38,8 @@ export type EqExportProps = {
   /** The tuning as it plays, with its own level. It is offered first, beside the formats that set the gain again. */
   exact?: { onDownload: () => void; help: string; matchFile?: () => void; names?: (settings: NameSettings) => string[] };
   start?: { contents: ExportContents; destination: ExportDestination; model?: QudelixModel };
+  /** The EQ for this panel is still being chosen, so nothing can be saved or downloaded yet. The choices stay. */
+  waiting?: boolean;
 };
 
 export const channelMatchSource = (match: ChannelMatch) =>
@@ -54,7 +57,7 @@ const formatHelp: Partial<Record<ExportDestination, string>> = {
 };
 
 /** Everything behind an export menu: the choices, the finished files or the reason there are none, and the download itself. */
-export function useEqExport({ basename, fit, match, matchPriority = "recommended", limits, sampleRate, onRecordedDownload, start, about }: Pick<EqExportProps, "about" | "basename" | "fit" | "match" | "matchPriority" | "limits" | "sampleRate" | "onRecordedDownload"> & { start: NonNullable<EqExportProps["start"]> }) {
+export function useEqExport({ basename, fit, match, matchPriority = "recommended", limits, sampleRate, onRecordedDownload, start, about, waiting }: Pick<EqExportProps, "about" | "basename" | "fit" | "match" | "matchPriority" | "limits" | "sampleRate" | "onRecordedDownload" | "waiting"> & { start: NonNullable<EqExportProps["start"]> }) {
   const [contents, setContents] = useState(start.contents);
   const [destination, setDestination] = useState(start.destination);
   const [model, setModel] = useState<QudelixModel>(start.model ?? "5k");
@@ -65,32 +68,17 @@ export function useEqExport({ basename, fit, match, matchPriority = "recommended
   const rate = fitSampleRate(alone ? { sampleRate } : fit ?? { sampleRate });
   const mainCount = usesMain(contents) ? fit?.filters.length ?? 0 : 0;
   const deviceMatch = destination === "qudelix" && match?.channelMatchMode !== "custom";
-  const matchResult = useMemo(() => {
-    if (!needMatch || !match || !limits.channelBands) return {};
-    try {
-      if (deviceMatch) {
-        const budget = qudelixChannelBudget(model, limits.channelBands, mainCount);
-        return { rankings: rankAutomaticChannelMatches(safeChannelMatch(match), [budget], true, rate).get(budget)! };
-      }
-      return match.channelMatchMode === "custom"
-        ? { preset: channelMatchIirPreset(match, limits.channelBands, undefined, false, rate) }
-        : { rankings: channelMatchIirRankings(match, limits.channelBands, rate) };
-    } catch (error) {
-      return { error: error instanceof Error ? error.message : "Could not prepare Channel Match." };
-    }
-  }, [needMatch, match, limits.channelBands, deviceMatch, model, mainCount, rate]);
-  const preset = useMemo(() => {
-    if (matchPriority === "recommended" && matchResult.rankings && contents === "both" && fit) {
-      return recommendStackedChannelMatch(matchResult.rankings, {
-        contents, destination, model, fit, mainLimit: limits.mainBands,
-      }).preset;
-    }
-    return matchResult.rankings?.choices[matchPriority].preset ?? matchResult.preset;
-  }, [matchPriority, matchResult, contents, destination, model, fit, limits.mainBands]);
+  const request = useMemo<MatchRequest | undefined>(() => needMatch && match && limits.channelBands && !waiting ? {
+    match, rate, priority: matchPriority, device: deviceMatch,
+    bands: deviceMatch ? qudelixChannelBudget(model, limits.channelBands, mainCount) : limits.channelBands,
+    beside: contents === "both" && fit ? { contents, destination, model, fit, mainLimit: limits.mainBands } : undefined,
+  } : undefined, [needMatch, match, limits.channelBands, waiting, rate, matchPriority, deviceMatch, model, mainCount, contents, fit, destination, limits.mainBands]);
+  const matchFit = useChannelMatchFit(request), preset = matchFit?.preset;
+  const pending = waiting ? "Working out the files for your Qudelix…" : request && !matchFit ? "Working out Channel Match…" : undefined;
   const selection = useMemo(() => ({ contents, destination, model, fit: alone ? undefined : fit, match: preset, mainLimit: limits.mainBands, sampleRate: rate }),
     [contents, destination, model, alone, fit, preset, limits.mainBands, rate]);
   const { exported, issue } = useMemo(() => {
-    const issue = matchResult.error || (needMatch && match && !limits.channelBands
+    const issue = pending || matchFit?.error || (needMatch && match && !limits.channelBands
       ? "Set a Channel Match filter limit above zero to export IIR settings."
       : platformEqIssue(selection));
     if (issue && selection.fit && !("bands" in selection.fit) && usesMain(selection.contents) && selection.fit.filters.length > selection.mainLimit) {
@@ -102,16 +90,16 @@ export function useEqExport({ basename, fit, match, matchPriority = "recommended
     } catch (error) {
       return { issue: error instanceof Error ? error.message : "Could not prepare this EQ export." };
     }
-  }, [basename, selection, matchResult.error, needMatch, match, limits.channelBands]);
+  }, [basename, selection, pending, matchFit, needMatch, match, limits.channelBands]);
   const recorded = fit && onRecordedDownload && recordedEqFormat(destination, contents);
   const help = formatHelp[destination];
   const responseKey = JSON.stringify([basename, selection]);
-  const shown = result?.key === responseKey ? result : undefined;
+  const shown = !pending && result?.key === responseKey ? result : undefined;
   const counts = preset?.channels.map(channel => channel.filters.length);
 
   function changeContents(next: ExportContents) {
     setContents(next);
-    if (!supportsContents(destination, next)) setDestination("equalizerapo");
+    if (!supportsContents(destination, next)) setDestination(destination === "easyeffects" ? "easy-effects-json" : "equalizerapo");
   }
 
   const label = { ...about, part: contents, destination, fit: alone ? undefined : fit, sampleRate: rate, made: usesMain(contents) || match?.channelMatchMode !== "custom" };
@@ -142,12 +130,19 @@ export function useEqExport({ basename, fit, match, matchPriority = "recommended
   return { contents, changeContents, destination, setDestination, model, setModel, exported, issue, recorded, help, shown, counts, needMatch, download, names };
 }
 
-export default function EqExportControls({ basename, fit, match, matchName, matchPriority, limits, sampleRate, onRecordedDownload, savesLocally, title, save, exact, start, about }: EqExportProps) {
+export default function EqExportControls({ basename, fit, match, matchName, matchPriority, limits, sampleRate, onRecordedDownload, savesLocally, title, save, exact, start, about, waiting }: EqExportProps) {
   const helpId = useId();
   const [exactChosen, setExactChosen] = useState(true);
   const { contents, changeContents, destination, setDestination, model, setModel, exported, issue, recorded, help, shown, counts, needMatch, download, names } =
-    useEqExport({ basename, fit, match, matchPriority, limits, sampleRate, onRecordedDownload, about, start: start ?? { contents: fit ? "main" : "match", destination: fit ? "txt" : "equalizerapo" } });
+    useEqExport({ basename, fit, match, matchPriority, limits, sampleRate, onRecordedDownload, about, waiting, start: start ?? { contents: fit ? "main" : "match", destination: fit ? "txt" : "equalizerapo" } });
   const isExact = !!exact && exactChosen, exactLoudness = useMemo(() => isExact && fit ? savedEqLoudness(fit) : null, [isExact, fit]);
+
+  const offerEasyPreset = !isExact && !!fit && !!match && (destination === "easyeffects" || destination === "easy-effects-json");
+  const preset = useEqExport({ basename, fit, match: offerEasyPreset ? match : undefined, matchPriority, limits, sampleRate, about, waiting,
+    start: { contents: "both", destination: "easy-effects-json" } });
+  /** The combined file has a button of its own beside the one that the menus describe. */
+  const besides = offerEasyPreset && contents !== "both";
+  const allNames = (settings: NameSettings) => besides ? [...names(settings), ...preset.names(settings)] : names(settings);
 
   return <section className="eq-export-controls" aria-label="Save or download">
     <h3 className="eq-results-heading">{title}</h3>
@@ -174,11 +169,13 @@ export default function EqExportControls({ basename, fit, match, matchName, matc
       <button type="button" className="eq-main-action" disabled={!isExact && !!issue} aria-describedby={helpId} onClick={isExact ? exact.onDownload : download}>
         {!isExact && destination === "qudelix" && contents === "both" ? "Prepare Qudelix files" : !isExact && contents === "match" ? "Download Channel Match" : "Download"}
       </button>
+      {besides && <button type="button" disabled={!!preset.issue} aria-describedby={helpId}
+        onClick={preset.download}>Download EQ + Channel Match (JSON)</button>}
       {isExact && exact.matchFile && <button type="button" onClick={exact.matchFile}>Download matching WAV</button>}
-      {save && <button type="button" onClick={save.onSave}>{save.label}</button>}
+      {save && <button type="button" disabled={waiting} onClick={save.onSave}>{save.label}</button>}
     </div>
     {save?.saved}
-    <ExportNameEditor names={isExact && exact.names || names}/>
+    <ExportNameEditor names={isExact && exact.names || allNames}/>
     <div className="eq-export-details" id={helpId}>
       {isExact ? <>
         {exactLoudness && fit && <dl className="eq-export-levels" aria-label="Levels of this download">
@@ -193,6 +190,12 @@ export default function EqExportControls({ basename, fit, match, matchName, matc
           <div><dt>Peak headroom</dt><dd>{exported.headroomDb.toFixed(1)} dB</dd></div>
           {exported.recoveredDb > 0 && <div><dt>Level recovered</dt><dd>{exported.recoveredDb.toFixed(1)} dB</dd></div>}
         </dl>}
+        {besides && preset.exported && <dl className="eq-export-levels" aria-label="Levels of the EQ + Channel Match file">
+          <div title={LOUDNESS_NOTE}><dt>Loudness change of EQ + Channel Match</dt><dd>{loudnessText(preset.exported.loudness)}</dd></div>
+          <div><dt>Its peak headroom</dt><dd>{preset.exported.headroomDb.toFixed(1)} dB</dd></div>
+        </dl>}
+        {besides && <p role="status">{preset.issue ?? "Import the combined JSON once in EasyEffects. It includes both stages."}</p>}
+        {besides && preset.shown && <p role="status">{preset.shown.message}</p>}
         {issue && <p role="status">{issue}</p>}
         {help && <p>{help}</p>}
         {destination === "qudelix" && model === "5k-plus" && contents === "both" && fit && fit.filters.length > 10 &&

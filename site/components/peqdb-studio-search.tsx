@@ -118,10 +118,14 @@ export function PeqdbStudioSearch({ groups, query, type, emptyMessage, measureme
   return <>
     {failed ? <>
       <p role="status">Couldn’t load the PEQdB Studio headphones.</p>
-      <button type="button" onClick={() => { setFailed(false); setAttempt(value => value + 1); }}>Retry Studio search</button>
+      <button type="button" onClick={event => {
+        // This button goes away. From the keyboard, continue in the search field; a tap would open the phone keyboard.
+        if (event.detail === 0) event.currentTarget.closest("dialog, .headphone-search")?.querySelector<HTMLInputElement>("input[type=search]")?.focus();
+        setFailed(false); setAttempt(value => value + 1);
+      }}>Retry Studio search</button>
     </> : !catalog && <p role="status">Searching PEQdB Studio…</p>}
     {showInitial && children}
-    {catalog && !matches.length && emptyMessage && <p role="status">{emptyMessage}</p>}
+    {(catalog || failed) && !matches.length && emptyMessage && <p role="status">{emptyMessage}</p>}
     {!!matches.length && !showInitial && <strong role="status" className="peqdb-studio-heading">Measurements · {matches.length.toLocaleString()}</strong>}
     {!showInitial && matches.slice(0, limit).map(match => {
       if ("path" in match) return <div className="peqdb-studio-entry" key={match.path}>

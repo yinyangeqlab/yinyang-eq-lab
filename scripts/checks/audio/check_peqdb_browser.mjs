@@ -181,15 +181,15 @@ try {
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('target-lab-library-eqs-v1') || '[]')[0]);
   assert.ok(saved.source.includes('PEQdB')); assert.equal(saved.filters[0].type, 'LSC'); assert.equal(saved.filters[1].type, 'HSC'); assert.equal(saved.filters.length, 15);
   if (audioChecks) {
-    const player = page.locator('.library-player').first();
-    await press(player.locator('.library-play'));
-    await page.waitForFunction(() => { const audio = document.querySelector('.library-player audio'); return audio && !audio.paused && audio.currentTime > .1; });
-    await volumeCheck(page, player.getByRole('slider', { name: /^Volume for / }));
+    const player = page.locator('.jb-player').first();
+    await press(player.locator('.jb-play'));
+    await page.waitForFunction(() => { const audio = document.querySelector('.jb-player audio'); return audio && !audio.paused && audio.currentTime > .1; });
+    await volumeCheck(page, player.getByRole('slider', { name: 'Jukebox volume' }));
     await interrupt(page, player.locator('audio'));
     await player.getByText('Audio was interrupted. Press Play to resume.', { exact: false }).waitFor();
-    await press(player.locator('.library-play'));
-    await page.waitForFunction(() => !document.querySelector('.library-player audio').paused);
-    await press(player.locator('.library-play'));
+    await press(player.locator('.jb-play'));
+    await page.waitForFunction(() => !document.querySelector('.jb-player audio').paused);
+    await press(player.locator('.jb-play'));
   }
   await screenshot(page, `library-eq`);
   const nativeSelect = page.getByLabel('Choose a headphone measurement', { exact: true });

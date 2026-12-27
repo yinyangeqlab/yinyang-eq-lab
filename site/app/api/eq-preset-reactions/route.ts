@@ -68,10 +68,12 @@ export async function POST(request: Request) {
 
     const now = Date.now();
     if (choice === null) {
-      await env.DB!.prepare(`DELETE FROM eq_preset_reactions
+      const session = `EXISTS (SELECT 1 FROM privacy_sessions WHERE token_hash=? AND subject_id=? AND expires_at>?)`;
+      const [, open] = await env.DB!.batch([env.DB!.prepare(`DELETE FROM eq_preset_reactions
         WHERE subject_id=? AND model_id=? AND preset_id=? AND preset_version=?
-          AND EXISTS (SELECT 1 FROM privacy_sessions WHERE token_hash=? AND subject_id=? AND expires_at>?)`)
-        .bind(identity.subjectId, ...key, identity.sessionHash, identity.subjectId, now).run();
+          AND ${session}`).bind(identity.subjectId, ...key, identity.sessionHash, identity.subjectId, now),
+        env.DB!.prepare(`SELECT 1 AS ok WHERE ${session}`).bind(identity.sessionHash, identity.subjectId, now)]);
+      if (!open.results.length) throw new RequestInputError("Your session changed. Reload the page and try again.", 403);
     } else {
       // Verify the active session and the agreement inside the write.
       const saved = await env.DB!.prepare(`

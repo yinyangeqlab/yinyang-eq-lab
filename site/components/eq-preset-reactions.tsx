@@ -121,6 +121,7 @@ function ReactionPreview({ modelId, presetId, name, preview }: { modelId: string
     if (last >= 0 && element.played.end(last) > element.played.start(last)) setHeard(true);
   }
 
+  const reactions = useRef<HTMLDivElement>(null);
   async function react(choice: Reaction | null) {
     if (pending.current || (choice === null ? !snapshot?.mine : !heard || !snapshot?.canReact)) return;
     pending.current = true;
@@ -132,10 +133,16 @@ function ReactionPreview({ modelId, presetId, name, preview }: { modelId: string
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ model: modelId, preset: presetId, version: preview.sha256, choice }),
       });
-      setSnapshot(await readSnapshot(response));
+      const answer = await readSnapshot(response);
+      // "Remove reaction" goes away with the reaction, so the focus moves to the thumb that was chosen.
+      if (choice === null && document.activeElement?.closest(".eq-reaction-actions") === reactions.current)
+        reactions.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
+      setSnapshot(answer);
       setReactionMessage(choice === null ? "Reaction removed." : "Reaction saved.");
     } catch (error) {
-      setReactionMessage(error instanceof Error ? error.message : "Could not save your reaction.");
+      // Without a connection, or with an answer that is no JSON, the browser's own words say nothing to a listener.
+      setReactionMessage(error instanceof Error && !(error instanceof TypeError || error instanceof SyntaxError)
+        ? error.message : "Your reaction could not be saved. Check your connection and try again.");
     } finally {
       pending.current = false;
       setSaving(false);
@@ -148,17 +155,17 @@ function ReactionPreview({ modelId, presetId, name, preview }: { modelId: string
       onError={() => { setPlaying(false); setAudioError("The preview recording is unavailable."); }} />
     <JukeboxButton selectedUrl={previewTrack?.url}/>
     {previewTrack && <MusicPreview song={{...previewTrack, catalogUrl: previewTrack.url, url: previewTrack.fileUrl}} audio={audio} playing={playing} onSeek={seconds => { if (audio.current) audio.current.currentTime = seconds; }}/>}
-    <button type="button" disabled={!eq || !previewTrack || starting} onClick={() => void togglePlayback()}>{starting ? "Starting preview…" : playing ? "Pause preview" : "Play preview"}</button>
+    <button type="button" disabled={!eq || !previewTrack} aria-disabled={starting || undefined} onClick={() => void togglePlayback()}>{starting ? "Starting preview…" : playing ? "Pause preview" : "Play preview"}</button>
     {eq && <p><a href={previewUrl} download={`${presetId}.txt`}>Download EQ preset</a></p>}
     {audioError && <p role="alert">{audioError}</p>}
     <p>Reactions contribute to public preset totals. Model rankings use level-matched A/B results.</p>
     {!heard ? <p>Play the preview to react.</p> : snapshot && !snapshot.canReact && <p>Participating accounts can save reactions. <a href="/my-data">Review your data choices</a>.</p>}
-    <div className="eq-reaction-actions" role="group" aria-label={`Reactions for ${name}`}>
+    <div ref={reactions} className="eq-reaction-actions" role="group" aria-label={`Reactions for ${name}`}>
       {choices.map(({ value, Icon, label }) => <button key={value} type="button"
-        aria-pressed={snapshot?.mine === value} disabled={!heard || !snapshot?.canReact || saving} onClick={() => void react(value)}>
+        aria-pressed={snapshot?.mine === value} disabled={!heard || !snapshot?.canReact} aria-disabled={saving || undefined} onClick={() => void react(value)}>
         <Icon size={16} aria-hidden="true"/>{label}{snapshot && <span> · {snapshot[value]}</span>}
       </button>)}
-      {snapshot?.mine && <button type="button" disabled={saving} onClick={() => void react(null)}>Remove reaction</button>}
+      {snapshot?.mine && <button type="button" aria-disabled={saving || undefined} onClick={() => void react(null)}>Remove reaction</button>}
     </div>
     <p role="status">{reactionMessage}</p>
   </div>;
@@ -166,8 +173,11 @@ function ReactionPreview({ modelId, presetId, name, preview }: { modelId: string
 
 export default function EqPresetReactions({ modelId, preset }: { modelId: string; preset: PublishedPreset }) {
   const [open, setOpen] = useState(false);
+  const details = useRef<HTMLDetailsElement>(null);
+  // The panel may have been opened before this script ran.
+  useEffect(() => { if (details.current?.open) setOpen(true); }, []);
   if (!preset.preview) return null;
-  return <details className="eq-preset-reactions" onToggle={event => setOpen(event.currentTarget.open)}>
+  return <details ref={details} className="eq-preset-reactions" onToggle={event => setOpen(event.currentTarget.open)}>
     <summary>Try preset and react</summary>
     {open && <ReactionPreview key={preset.preview.sha256} modelId={modelId} presetId={preset.id} name={preset.name} preview={preset.preview}/>}
   </details>;

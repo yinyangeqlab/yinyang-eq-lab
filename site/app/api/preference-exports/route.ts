@@ -12,6 +12,13 @@ const kinds = ["original-target", "preference-target", "eq"] as const;
 const formats = ["csv", "txt", "equalizerapo", "easyeffects", "qudelix5k"] as const;
 
 type Ownership = Awaited<ReturnType<typeof submissionContext>>;
+/** The name and credit of a target everyone can see, or null. Private, imported and unreviewed targets are never recorded. */
+async function publicTarget(id: string): Promise<{ name: string; creator: string } | null> {
+  if (id === "flat") return { name: "Flat reference", creator: "Reference" };
+  if (isSourceAutoEqTarget(id)) return null;
+  const row = await env.DB!.prepare("SELECT name,creator FROM targets WHERE id=? AND status='approved'").bind(id).first<{ name: string; creator: string }>();
+  return row && { name: row.name.slice(0, 120), creator: row.creator.slice(0, 120) };
+}
 /** A copy of an EQ saved to My Collection. The agreement must name saved EQs, or the listener said yes when asked once about them. */
 async function recordSavedEq(ownership: Ownership, data: Record<string, unknown>) {
   if (!coversSavedEqs(ownership) && data.acknowledged !== true) return Response.json({ error: "Your data agreement does not cover saved EQs. Review it in your data choices." }, { status: 403 });
@@ -21,11 +28,9 @@ async function recordSavedEq(ownership: Ownership, data: Record<string, unknown>
   let target = { id: "stock", name: "Headphones as they are", creator: "" };
   if (record.start.mode === "target") {
     const { targetId } = record.start;
-    const row = targetId === "flat" ? { name: "Flat reference", creator: "Reference" }
-      : isSourceAutoEqTarget(targetId) ? null
-        : await env.DB!.prepare("SELECT name,creator FROM targets WHERE id=? AND status='approved'").bind(targetId).first<{ name: string; creator: string }>();
+    const row = await publicTarget(targetId);
     if (!row) return Response.json({ error: "Only EQs for public targets are recorded." }, { status: 400 });
-    target = { id: targetId, name: row.name.slice(0, 120), creator: row.creator.slice(0, 120) };
+    target = { id: targetId, ...row };
   }
   const id = crypto.randomUUID();
   const { from, sampleRate, settings, fitter } = record;
@@ -45,8 +50,6 @@ export async function POST(request: Request) {
     if (data.exportKind === "saved-eq") return await recordSavedEq(ownership, data);
     const targetId = String(data.targetId ?? "").trim().slice(0, 120);
     if (isSourceAutoEqTarget(targetId)) return Response.json({ error: "Downloads for AutoEq source curves stay on your device." }, { status: 400 });
-    const targetName = String(data.targetName ?? "").trim().slice(0, 120);
-    const targetCreator = String(data.targetCreator ?? "").trim().slice(0, 120);
     const measurementName = data.measurementName == null ? null : String(data.measurementName).trim().slice(0, 120);
     const exportKind = String(data.exportKind ?? "");
     const format = String(data.format ?? "");
@@ -55,7 +58,7 @@ export async function POST(request: Request) {
     const curve = data.curve;
     const settings = data.settings;
     const variant = data.variant;
-    if (!targetId || !targetName || !targetCreator || !kinds.includes(exportKind as typeof kinds[number]) || !formats.includes(format as typeof formats[number]) ||
+    if (!targetId || !kinds.includes(exportKind as typeof kinds[number]) || !formats.includes(format as typeof formats[number]) ||
         !/^[a-z0-9][a-z0-9._-]{0,100}\.(?:csv|txt)$/.test(filename) || typeof contents !== "string" || !contents.length || contents.length > 120_000 ||
         !Array.isArray(curve) || curve.length < 2 || curve.length > 2000 || !curve.every(point => Array.isArray(point) && point.length === 2 && point.every(value => typeof value === "number" && Number.isFinite(value))) ||
         !settings || typeof settings !== "object" || Array.isArray(settings) || JSON.stringify(settings).length > 2000 ||
@@ -73,10 +76,14 @@ export async function POST(request: Request) {
     if (exportKind === "eq" && (!validExportFitter({ method, bands }) || !["smooth", "close"].includes(priority!) || (isPeqdbMethod(method) || isJointMethod(method)) && priority !== "close" || !Number.isFinite(preamp) || !Number.isFinite(rms) || !Array.isArray(filters) || filters.length < 1 || filters.length > bands! || JSON.stringify(filters).length > 10_000 || preamp! > 0 || rms! < 0 || filters.some(f => !f || typeof f !== "object" || !["PK", "LSC", "HSC"].includes(f.type ?? "PK") || ![f.hz, f.gain, f.q].every(v => typeof v === "number" && Number.isFinite(v)) || f.hz < 20 || f.hz > 20000 || Math.abs(f.gain) > 24 || f.q < .1 || f.q > 20)))
       return Response.json({ error: "Invalid EQ export." }, { status: 400 });
 
+    // The page may still send it. The answer is a success, so the listener's file downloads as usual.
+    const target = await publicTarget(targetId);
+    if (!target) return Response.json({ recorded: false });
+
     const db = getDb();
     const id = crypto.randomUUID();
     await db.batch([db.insert(preferenceExports).values({
-      id, targetId, targetName, targetCreator, measurementName, exportKind, format, filename, contents,
+      id, targetId, targetName: target.name, targetCreator: target.creator, measurementName, exportKind, format, filename, contents,
       settings: JSON.stringify(settings), curve: JSON.stringify(curve), bands, method, priority, preamp, rms,
       filters: filters == null ? null : JSON.stringify(filters), createdAt: Date.now(),
     }), ownership.record(id)]);

@@ -32,7 +32,7 @@ const PRESET_GAIN_PENALTY = 1;
 const clamp = (x: number, low: number, high: number) => Math.max(low, Math.min(high, x));
 type Kind = 0 | 1 | -1;
 type Section = { center: number; gain: number; logQ: number; kind: Kind };
-type Candidate = { sections: Section[]; cost: number };
+type Candidate = { sections: Section[]; cost: number; finished?: Section[] };
 
 // The search is sensitive to the last digit: a rounding change can lead it to another EQ that is just as close. Speed work here
 // keeps every operation and its order, and only avoids doing one twice. check_joint_fit_exact.mjs compares the results.
@@ -285,13 +285,14 @@ let prepared: {
   rate: number;
   grid: Float64Array;
   shapes: Map<number[], ReturnType<typeof dictionary>>;
-  continuation?: { desired: Float64Array; limited: boolean; candidates: Map<number, Candidate> };
+  /** The latest search with each set of weights, and what it found at each number of bands. */
+  searches: Map<number[], { desired: Float64Array; limited: boolean; candidates: Map<number, Candidate> }>;
 } | undefined;
 
 function solverContext(raw: Point[], target: Point[], rate: number, bandLimit: FitBands, limitOutside = false) {
   if (!prepared || prepared.rate !== rate) {
     const grid = Float64Array.from(fitGrid, hz => Math.log(Math.tan(Math.PI * hz / rate)));
-    prepared = { rate, grid, shapes: new Map() };
+    prepared = { rate, grid, shapes: new Map(), searches: new Map() };
   }
   const { grid } = prepared;
   const weights = bandLimit === FIVE_BANDS ? fiveBandWeights : bandLimit === 10 ? tenBandWeights : defaultWeights;
@@ -311,25 +312,25 @@ function solverContext(raw: Point[], target: Point[], rate: number, bandLimit: F
 function jointSolution(raw: Point[], target: Point[], rate: number, bandLimit: FitBands, limitOutside: boolean) {
   const context = solverContext(raw, target, rate, bandLimit, limitOutside);
   const { prepared, grid, weights, shapes, desired, outside } = context;
-  if (bandLimit === FIVE_BANDS) return { best: fiveBandSolution(context), grid, desired, weights };
-  let candidates: Map<number, Candidate> | undefined;
-  if (weights === defaultWeights) {
-    // The 15-, 20-, and 30-band fits run the same search through their shared band limits.
-    const previous = prepared.continuation;
-    if (!previous || previous.limited !== limitOutside || !desired.every((value, index) => value === previous.desired[index])) {
-      prepared.continuation = { desired, limited: limitOutside, candidates: new Map() };
-    }
-    candidates = prepared.continuation!.candidates;
+  // Louder starts from All-Band Fit's search. The 15-, 20-, and 30-band fits run the same one through their shared band limits.
+  const previous = prepared.searches.get(weights);
+  const same = previous?.limited === limitOutside && desired.every((value, index) => value === previous.desired[index]);
+  const candidates = same ? previous.candidates : new Map<number, Candidate>();
+  if (!same) prepared.searches.set(weights, { desired, limited: limitOutside, candidates });
+  if (bandLimit === FIVE_BANDS) {
+    const best = candidates.get(bandLimit) ?? fiveBandSolution(context);
+    candidates.set(bandLimit, best);
+    return { best, grid, desired, weights };
   }
   let best: Candidate = { sections: [], cost: Infinity };
   for (let bands = 10; bands <= bandLimit; bands += 5) {
-    const cached = candidates?.get(bands);
+    const cached = candidates.get(bands);
     if (cached) best = cached;
     else {
       const layouts = [seed(best.sections, bands, grid, desired, shapes, weights, true), seed([], bands, grid, desired, shapes, weights, false)];
       if (best.sections.length) layouts.push(seed([], bands, grid, desired, shapes, weights, true));
       best = layouts.map(layout => refine(layout, grid, desired, weights, { outside })).reduce((a, b) => a.cost <= b.cost ? a : b);
-      candidates?.set(bands, best);
+      candidates.set(bands, best);
     }
   }
   return { best, grid, desired, weights };
@@ -492,9 +493,9 @@ function trimOutside(fit: Candidate, { grid, desired, weights }: Pick<SolverCont
   return best;
 }
 
-/** The website's finished fit. Headroom mode already counts boost outside 20 Hz to 20 kHz while it fits. */
+/** The website's finished fit, kept with its search for Louder. Headroom mode already counts boost outside 20 Hz to 20 kHz while it fits. */
 const finished = (solution: ReturnType<typeof jointSolution>, rate: number, mode: Exclude<JointMode, "original">) =>
-  mode === "full" ? trimOutside(solution.best, solution, rate) : raise(solution.best.sections, solution.grid, rate);
+  solution.best.finished ??= mode === "full" ? trimOutside(solution.best, solution, rate) : raise(solution.best.sections, solution.grid, rate);
 
 /** How far Louder may move the target, as typical dB weighted like the fit itself. Chosen on 240 headphone measurements kept apart from the benchmarks. */
 const LOUDER_BUDGET_DB = .6;

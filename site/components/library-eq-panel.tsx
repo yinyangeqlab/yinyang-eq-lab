@@ -29,6 +29,12 @@ function readSaved(): HeadphoneMeasurement[] {
   try { const rows: unknown = JSON.parse(localStorage.getItem("target-lab-measurements") || "[]"); return Array.isArray(rows) ? rows : []; } catch { return []; }
 }
 
+/** The target curves kept in this browser. */
+function readPrivateTargets(): Target[] {
+  try { const rows: unknown = JSON.parse(localStorage.getItem("target-lab-private-targets") || "[]"); return Array.isArray(rows) ? rows.filter(drawable) : []; } catch { return []; }
+}
+const drawable = (row: Target) => Array.isArray(row?.points) && row.points.length >= 2;
+
 export default function LibraryEqPanel({ onChange }: { onChange: (eq: LibraryEq | null) => void }) {
   const [enabled, setEnabled] = useState(true);
   const [matchEnabled, setMatchEnabled] = useState(true);
@@ -83,13 +89,14 @@ export default function LibraryEqPanel({ onChange }: { onChange: (eq: LibraryEq 
       if (setup?.target) { const { target } = setup; if (target.points.length > 1) setOwnTarget(target); setTargetId(target.id); }
     };
     queueMicrotask(open);
-    void fetch("/api/targets").then(async response => {
+    const own = readPrivateTargets();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- The listener's own targets are in browser storage, which the server cannot read.
+    setTargets([flat, ...own]);
+    void fetch("/api/targets?view=list").then(async response => {
       if (!response.ok) throw new Error();
       const rows = await response.json() as Target[];
-      let privateRows: Target[] = [];
-      try { privateRows = JSON.parse(localStorage.getItem("target-lab-private-targets") || "[]"); } catch {}
-      setTargets([flat, ...rows, ...privateRows].filter(row => Array.isArray(row.points) && row.points.length >= 2));
-    }).catch(() => setMessage("Shared targets are unavailable; saved EQs and the flat reference still work."));
+      setTargets([flat, ...rows.filter(drawable), ...own]);
+    }).catch(() => setMessage("Shared targets are unavailable; your saved EQs, your private targets and the flat reference still work."));
     return () => { live = false; cancel?.(); window.removeEventListener("library-eqs-changed", refresh); window.removeEventListener("storage", refresh); window.removeEventListener("yinyang-data-changed", refresh); };
   }, []);
   const activeEq = useMemo(() => soundMode === "target" ? generated?.key === fitKey ? presets.find(item => item.id === generated.eq.id) : undefined : presets.find(item => item.id === selectedId), [soundMode, generated, fitKey, presets, selectedId]);
@@ -113,6 +120,7 @@ export default function LibraryEqPanel({ onChange }: { onChange: (eq: LibraryEq 
   }
   async function generate() {
     if (!sourceCurves.ready || !headphone?.points?.length || !target?.points?.length) { setMessage("Choose a headphone measurement and target first."); return; }
+    if (readLibraryEqs().length >= 30) { setMessage("You have 30 saved EQs. Remove one in My Collection before saving another."); return; }
     fitRequest.current?.abort(); const request = new AbortController(); fitRequest.current = request;
     setBusy(true); setMessage("Preparing headphone EQ…");
     try {
@@ -141,7 +149,7 @@ export default function LibraryEqPanel({ onChange }: { onChange: (eq: LibraryEq 
       <div className="sound-playback-options"><label><input type="checkbox" aria-label="Enable EQ" checked={enabled && !!selected} disabled={!selected} onChange={event => setEnabled(event.target.checked)}/>EQ {enabled && selected ? "on" : "off"}</label><label><input type="checkbox" aria-label="Enable channel match" checked={matchEnabled && !!selected?.channelMatch} disabled={!selected?.channelMatch} onChange={event => setMatchEnabled(event.target.checked)}/>Channel match {matchEnabled && selected?.channelMatch ? "on" : "off"}</label><span className="sound-state">{enabled && selected ? `EQ: ${selected.name}` : "EQ off · original sound"}{matchEnabled && selected?.channelMatch ? " · channel match on" : ""}</span></div>
       <p>{selected?.channelMatch ? "Channel match uses the Left/Right correction saved with this EQ." : "Channel matching needs paired headphone responses or a saved two-channel correction."} Turn off other EQ on your device before listening.</p>
       {selected && soundMode === "saved" && <p>Stored base EQ: {selected.fitter ? fitterLabel(selected.fitter) : "fitter unrecorded"} · {selected.filters.length} stored filters</p>}
-      <p><a href={blindEqHref(...(soundMode === "saved" && selected ? [selected.id] : []))}>A/B EQs</a></p>
+      <p><a className="library-eq-compare" href={blindEqHref(...(soundMode === "saved" && selected ? [selected.id] : []))}>A/B EQs</a></p>
       {selected && soundMode === "saved" && <button type="button" className="library-eq-remove" onClick={() => { try { removeLibraryEq(selected.id); setSelectedId(""); setEnabled(false); setMessage(`EQ removed from ${PERSONAL_AREA_TITLE}, Tuning and Music Library.`); } catch { setMessage("Could not remove this EQ. Browser storage may be unavailable."); } }}>Remove selected EQ</button>}
       {message && <p role="status">{message}</p>}
   </SoundSetup>;

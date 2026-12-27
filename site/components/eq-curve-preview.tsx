@@ -1,7 +1,7 @@
 "use client";
 // The curve preview shared by Quick AutoEQ and Guided tuning, so both show a headphone, its target and an EQ the same way.
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { BANDS, SHORT_REGION } from "@/app/preference-tuning/regions";
+import { BANDS, SHORT_REGION, bandColor } from "@/app/preference-tuning/regions";
 import type { PeqFilter } from "@/lib/autoeq";
 import type { Point } from "@/lib/curves";
 import { tuningResponsePlot } from "@/lib/eq-response";
@@ -114,7 +114,7 @@ export default function EqCurvePreview({ curves, working, labels, className }: {
             {BANDS.map(band => <stop
               key={band.name}
               offset={(x(Math.sqrt(band.low * Math.min(20000, band.high))) - left) / (right - left)}
-              stopColor={graphColor(band.color, band.lightColor)}
+              stopColor={bandColor(band)}
             />)}
           </linearGradient>
           <clipPath id={clip}><rect x={left} y={top} width={right - left} height={Math.max(0, plotBottom - top)}/></clipPath>
@@ -130,7 +130,7 @@ export default function EqCurvePreview({ curves, working, labels, className }: {
               x={(from + to) / 2}
               y={top - (upperRow ? 24 : 10)}
               textAnchor="middle"
-              style={{ fill: graphColor(band.color, band.lightColor) }}
+              style={{ fill: bandColor(band) }}
             >
               {snug ? SHORT_REGION[band.name] ?? band.name : band.name}
             </text>}
@@ -177,7 +177,7 @@ export default function EqCurvePreview({ curves, working, labels, className }: {
             <path d={changeLine} fill="none" stroke={`url(#${colors})`} strokeWidth="2"/>
           </>}
       </svg>
-      {!shown.length && <p className="eqp-empty">{text.empty}</p>}
+      {!shown.length && <p className="eqp-empty"><span>{text.empty}</span></p>}
       {working}
     </div>
     <ul className="eqp-legend">{shown.map(key => <li key={key}><svg width="34" height="8" aria-hidden="true">
@@ -185,12 +185,13 @@ export default function EqCurvePreview({ curves, working, labels, className }: {
         ? <>
           <defs>
             <linearGradient id={legendColors}>
-              {BANDS.map((band, i) => <stop key={band.name} offset={i / 5} stopColor={graphColor(band.color, band.lightColor)}/>)}
+              {BANDS.map((band, i) => <stop key={band.name} offset={i / 5} stopColor={bandColor(band)}/>)}
             </linearGradient>
           </defs>
           <rect x="1" y="1" width="32" height="6" rx="3" fill={`url(#${legendColors})`}/>
         </>
         : <line
+          className={`eqp-key-${key}`}
           x1="3"
           x2="31"
           y1="4"

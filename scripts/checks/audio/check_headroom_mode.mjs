@@ -24,6 +24,7 @@ const { levelMatchedExportFit } = await import(load('site/lib/preference-finaliz
 const settings = await import(load('site/lib/fitter-settings.ts'));
 const { at, fitGrid } = await import(load('site/lib/peqdb-engine.ts'));
 const { response } = await import(load('site/lib/autoeq.ts'));
+const { fitJointEq } = await import(load('site/lib/joint-fit.ts'));
 
 const curve = shape => Array.from({ length: 300 }, (_, i) => 20 * 1000 ** (i / 299)).map(hz => [hz, shape(Math.log2(hz / 1000))]);
 const flat = curve(() => 0);
@@ -123,6 +124,19 @@ const { results: pair } = await website({ ...request, kind: 'shootout', targets:
 assert.equal(pair[0].engineVersion, settings.HEADROOM_FITTER_VERSION);
 assert.equal(pair[1].engineVersion, settings.HEADROOM_FITTER_VERSION, 'The side that did not need headroom mode uses it too');
 assert.ok(settings.isJointFitPair(settings.cleanFitMetadata(pair.map(record))));
+// A is the first target and B the second, both under the one treble limit of the pair.
+const uplift = curve(o => 5 * Math.exp(-(((o - 2) / .5) ** 2))), sides = [flat, uplift], together = headroomLimit(falling(30), sides);
+assert.ok(headroomLimit(falling(30), [uplift]) > together + .5 || headroomLimit(falling(30), [flat]) < together - .5, 'Each side alone would get another limit');
+const { results: limitedPair } = await website({ ...request, kind: 'shootout', bands: 10, targets: sides });
+sides.forEach((target, i) => assert.deepEqual(limitedPair[i].filters, fitJointEq(falling(30), limitedTarget(falling(30), target, together), 48000, 10, 'headroom'), `${'AB'[i]} is fitted to its own target under the shared limit`));
+const plain = curve(o => 3 * Math.sin(o)), bass = curve(o => o < -2 ? 6 : 0), full = { ...request, raw: plain, bands: 10, kind: 'shootout' };
+const { results: fullPair } = await website({ ...full, targets: [bass, flat] });
+assert.notDeepEqual(fullPair[0].filters, fullPair[1].filters);
+for (const [i, target] of [bass, flat].entries()) assert.deepEqual(fullPair[i].filters, (await website({ ...full, targets: [target] })).results[0].filters, `${'AB'[i]} belongs to its own target`);
+// A comparison leaves 1 dB above the highest boost, a download half a dB.
+const reserved = (fit, db) => assert.equal(fit.preamp, -Math.ceil((Math.max(0, fit.peakBoost) + db) * 10) / 10, `${db} dB stay free above the highest boost`);
+for (const fit of [...limitedPair, ...fullPair]) reserved(fit, 1);
+reserved((await website({ ...full, kind: 'export', targets: [bass] })).results[0], .5);
 const cohort = settings.fitterCohort(JSON.stringify({ eqFits: pair.map(record) }));
 assert.ok(settings.isJointCohort(cohort.key) && settings.isJointCohort(settings.JOINT_FITTER_COHORT) && settings.isJointCohort('joint:20:joint:yinyang-joint-fit-v1') && !settings.isJointCohort(settings.MAIN_FITTER_COHORT));
 assert.notEqual(cohort.key, settings.JOINT_FITTER_COHORT);

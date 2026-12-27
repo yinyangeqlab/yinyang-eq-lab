@@ -4,4 +4,4 @@
 .library-eq-import input::file-selector-button{min-height:30px;margin-right:8px;border:1px solid var(--workbench-line);border-radius:4px;background:var(--workbench-soft);color:var(--workbench-ink);cursor:pointer}
 .library-eq-import input:focus-visible{outline:2px solid var(--workbench-teal);outline-offset:3px}
 .library-eq-import p{overflow-wrap:anywhere;line-height:1.5}
-.library-eq-import [role=alert]{color:light-dark(#9d2222,#ffb5a9)}
+.library-eq-import [role=alert]{color:var(--yy-mono-ink, light-dark(#9d2222,#ffb5a9))}

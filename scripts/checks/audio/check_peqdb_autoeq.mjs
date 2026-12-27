@@ -98,6 +98,13 @@ for (const fixture of fixtures) {
   }
   assert.notDeepEqual((await run({ ...base, method: 'peqdb-standard', bands: 10, headphoneType: 'ie' })).results[0].filters,
     (await run({ ...base, method: 'peqdb-standard', bands: 10, headphoneType: 'oe' })).results[0].filters, 'Standard uses the smoothing for the headphone type');
+  // A and B of a pair each belong to their own target, and a comparison keeps 1 dB free above the highest boost.
+  for (const method of ['peqdb', 'peqdb-precise']) {
+    const targets = [target, target.map(([hz, db]) => [hz, -db])], { results: two } = await run({ ...base, kind: 'shootout', method, bands: 10, headphoneType: 'oe', targets });
+    assert.notDeepEqual(two[0].filters, two[1].filters);
+    for (const [i, one] of targets.entries()) assert.deepEqual(two[i].filters, (await run({ ...base, kind: 'shootout', method, bands: 10, headphoneType: 'oe', targets: [one] })).results[0].filters, `${method}: ${'AB'[i]} belongs to its own target`);
+    for (const fit of two) assert.equal(fit.preamp, -Math.ceil((Math.max(0, fit.peakBoost) + 1) * 10) / 10);
+  }
   const requests = [];
   const website = await collectEqCandidates(async request => { requests.push(request); return (await runWebsite(request)).results; }, raw, target, new AbortController().signal, undefined, 'oe', true, undefined, fitters.WEB_FIT_METHODS);
   assert.equal(website.length, fitters.WEB_FIT_CANDIDATE_COUNT); assert.equal(website.length, 20, 'Four fitters at five band counts');
@@ -141,7 +148,7 @@ vm.runInNewContext(routeJs, { module: routeModule, exports: routeModule.exports,
   const savedOnly = () => { throw Error('A download used the saved EQ path'); };
   if (name === '@/lib/saved-eq-notice') return { SAVED_EQ_NOTICE_VERSION: 'fixture', coversSavedEqs: savedOnly };
   if (name === '@/lib/saved-eq-record') return { parseSavedEqRecord: savedOnly, savedEqText: savedOnly };
-  if (name === 'cloudflare:workers') return { env: new Proxy({}, { get: savedOnly }) };
+  if (name === 'cloudflare:workers') return { env: { DB: { prepare: () => ({ bind: id => ({ first: async () => id === 'fixture' ? { name: 'Fixture', creator: 'Local fixture' } : null }) }) } } };
   throw Error(name);
 } });
 const exportVariant = { bands: 10, method: 'peqdb', priority: 'close', preamp: -6, rms: .3, filters: Array.from({ length: 10 }, (_, i) => ({ type: i === 0 ? 'LSC' : i === 1 ? 'HSC' : 'PK', hz: 100 + i * 100, gain: 2, q: .7 })) };

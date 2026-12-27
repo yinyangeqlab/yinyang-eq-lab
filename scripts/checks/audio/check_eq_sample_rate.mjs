@@ -76,6 +76,8 @@ for (const old of [undefined, {}, { sampleRate: undefined }, { sampleRate: 0 }, 
 const error = (filters, rate) => levelMatchedExportFit(raw, target, filters, rate).rms;
 for (const rate of EQ_SAMPLE_RATES) {
   for (const method of WEB_FIT_METHODS) for (const bands of FIT_BANDS) {
+    // Louder takes far longest. joint-fit-exact compares its filters exactly, so two small fits at the other rates are enough here.
+    if (method === 'louder' && (rate === 48_000 || bands > 10)) continue;
     const result = await fitOne(method, bands, rate);
     assert.equal(result.sampleRate, rate, `${method} ${bands} reports its rate`);
     assert.ok(result.filters.length >= 1 && result.filters.length <= bands && result.preamp <= -result.peakBoost);

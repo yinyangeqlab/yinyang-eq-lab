@@ -68,15 +68,17 @@ export async function GET(request:Request){try{
       .bind(head.version,account.subject_id).first<{manifest:string}>():null;
   if(head && !version)throw new Error('Unavailable collection');
   const manifest=version?JSON.parse(version.manifest):null, legacy=!head?JSON.parse(row.payload):null;
+  // New tournaments are stored last, so this view reads from the end. One that was started long ago and continued
+  // only recently can be missing.
   async function selected(key:typeof keys[number] | typeof PERSONAL_KEY){
     if(!head){
-      const entries=JSON.parse(legacy[key]||'[]');more ||= entries.length>offset+limit;
+      const entries=JSON.parse(legacy[key]||'[]');if(personal)return entries.slice(-limit);more ||= entries.length>offset+limit;
       return entries.slice(offset,offset+limit);
     }
     const section=manifest[key];if(!section)return [];
     const entries=(await db.prepare(`SELECT e.entry_index,e.part_count,e.content_hash FROM account_sync_entries e
       JOIN account_sync_versions v ON v.id=e.version_id AND v.subject_id=? AND v.committed_at IS NOT NULL
-      WHERE e.version_id=? AND e.storage_key=? ORDER BY e.entry_index LIMIT ? OFFSET ?`)
+      WHERE e.version_id=? AND e.storage_key=? ORDER BY e.entry_index ${personal?'DESC':''} LIMIT ? OFFSET ?`)
       .bind(account!.subject_id,section.version,key,limit+1,offset).all<{entry_index:number;part_count:number;content_hash:string}>()).results;
     more ||= entries.length>limit;
     const items=[];

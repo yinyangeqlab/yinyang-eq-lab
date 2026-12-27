@@ -42,7 +42,7 @@ const website = createFitRunner(engine, { website: true, louder: fitLouderEq }),
 const all = [5, 10, 15, 20, 30];
 const cases = [
   ...Object.keys(headphones).flatMap(name => [[name, 'joint', 48_000, all], [name, 'louder', 48_000, all], [name, 'phone', 48_000, all.slice(1)]]),
-  ['open', 'joint', 44_100, [10, 20]], ['closed', 'joint', 96_000, [10, 20]], ['closed', 'louder', 44_100, [5, 15]],
+  ['open', 'joint', 44_100, [10, 20]], ['closed', 'joint', 96_000, [10, 20]], ['closed', 'louder', 44_100, [5, 15]], ['open', 'louder', 96_000, [10]],
 ];
 
 const digests = {
@@ -58,6 +58,7 @@ const digests = {
   'open joint 44100': 'cc7c00d42a6b 8d5520c88ca9',
   'closed joint 96000': '141f0b0385e8 c3d8a05a4ac8',
   'closed louder 44100': '15509d55201a a82f535ba5e3',
+  'open louder 96000': '4d459f5ff7b5',
 };
 
 const found = {}, versions = new Set();

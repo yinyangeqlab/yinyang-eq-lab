@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
+import { useId, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
 import { GripVertical } from "lucide-react";
 import {
   DEFAULT_NAMES, DEFAULT_ORDER, FIXED_PART, MAX_NAME_PRESETS, MAX_PRESET_NAME, NAME_PARTS,
@@ -14,7 +14,7 @@ const RECOMMENDED = "recommended", CUSTOM = "custom";
 export default function ExportNameEditor({ names }: { names: (settings: NameSettings) => string[] }) {
   const settings = useSyncExternalStore(watchNameSettings, readNameSettings, () => DEFAULT_NAMES);
   const { order, presets } = settings;
-  const id = useId();
+  const id = useId(), menu = useRef<HTMLSelectElement>(null), nameField = useRef<HTMLInputElement>(null);
   const [newName, setNewName] = useState(""), [message, setMessage] = useState(""), [dragged, setDragged] = useState<NamePartId>();
   const index = presets.findIndex(preset => sameOrder(preset.order, order));
   const chosen = index >= 0 ? `preset-${index}` : sameOrder(order, DEFAULT_ORDER) ? RECOMMENDED : CUSTOM;
@@ -54,12 +54,17 @@ export default function ExportNameEditor({ names }: { names: (settings: NameSett
     save({ ...settings, presets: same < 0 ? [...presets, preset] : presets.map((row, i) => i === same ? preset : row) }, `Saved the preset ${name}.`);
     setNewName("");
   }
+  function deletePreset() {
+    save({ ...settings, presets: presets.filter((_, i) => i !== index) }, `Deleted the preset ${presets[index].name}.`);
+    // The button goes away with its preset, so the focus moves on.
+    (presets.length > 1 ? menu : nameField).current?.focus();
+  }
   return <details className="export-names">
     <summary>File name <span>{preview[0]}</span></summary>
     <div className="export-names-body">
       <p>Tick what you want in the name and put it in order. Every EQ, Channel Match and curve you download on this site uses it.</p>
       <ul className="export-names-preview" aria-label="Preview">{preview.map(name => <li key={name}>{name}</li>)}</ul>
-      <label className="export-names-field">Preset<select value={chosen} onChange={event => {
+      <label className="export-names-field">Preset<select ref={menu} value={chosen} onChange={event => {
         const value = event.target.value;
         setOrder(value === RECOMMENDED ? DEFAULT_ORDER : presets[Number(value.slice(7))].order);
       }}>
@@ -79,9 +84,9 @@ export default function ExportNameEditor({ names }: { names: (settings: NameSett
       })}</ol>
       <p id={`${id}-fixed`}>{NAME_PARTS[FIXED_PART]} always stays, for example Channel-Match, so two files never get the same name. Parts that don’t apply to a file are left out.</p>
       <form className="export-names-save" onSubmit={event => { event.preventDefault(); savePreset(); }}>
-        <label className="export-names-field">Save as a preset<input value={newName} maxLength={MAX_PRESET_NAME} placeholder="Preset name" onChange={event => setNewName(event.target.value)}/></label>
+        <label className="export-names-field">Save as a preset<input ref={nameField} value={newName} maxLength={MAX_PRESET_NAME} placeholder="Preset name" onChange={event => setNewName(event.target.value)}/></label>
         <button type="submit">Save preset</button>
-        {index >= 0 && <button type="button" onClick={() => save({ ...settings, presets: presets.filter((_, i) => i !== index) }, `Deleted the preset ${presets[index].name}.`)}>Delete {presets[index].name}</button>}
+        {index >= 0 && <button type="button" onClick={deletePreset}>Delete {presets[index].name}</button>}
       </form>
       <p role="status">{message}</p>
     </div>

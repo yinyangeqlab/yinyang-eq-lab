@@ -8,6 +8,7 @@ import { FIT_BANDS, fitterNames, type FitBands } from "@/lib/fitter-settings";
 
 const core = "rms_20Hz_to_10kHz_db";
 const full = "rms_20Hz_to_20kHz_db";
+const boost = "peak_combined_boost_db";
 const metrics = [
   { key: core, heading: "RMS to 10 kHz" },
   { key: full, heading: "RMS to 20 kHz" },
@@ -17,7 +18,7 @@ const metrics = [
   { key: "rms_30Hz_to_6kHz_db", heading: "RMS 30 Hz–6 kHz" },
   { key: "p95_absolute_error_db", heading: "95th percentile error" },
   { key: "max_absolute_error_db", heading: "Worst error" },
-  { key: "peak_combined_boost_db", heading: "Peak boost" },
+  { key: boost, heading: "Peak boost" },
 ] as const;
 
 /** Shown beside the scores and never used for the ranking: it says how loud a fit can play, not how close it is. */
@@ -89,7 +90,7 @@ export default function EqFitterRankings() {
     </div>
     <p role="status" className="sr-only">{rows.length} setups at {budget} bands, ranked by {metric.heading}.</p>
     <table className="fitter-score-table">
-      <caption>{rows.length} setups from {new Set(rows.map(row => row.tool)).size} tools. Median of {snapshot.fixtureCount} measurements (4 in-ear, 3 over-ear), in dB. Lower is closer. Loudness doesn’t affect the rank.</caption>
+      <caption>{rows.length} setups from {new Set(rows.map(row => row.tool)).size} tools. Median of {snapshot.fixtureCount} measurements (4 in-ear, 3 over-ear), in dB. {metric.key === boost ? "Lower means less boost" : "Lower is closer"}. Loudness doesn’t affect the rank.</caption>
       <thead>
         <tr>
           <th scope="col">Rank</th>

@@ -44,7 +44,7 @@ export default function FitterControls({ value, defaultValue, onChange, onDefaul
         </ul>}
         {!advanced && isLouderFit(value) && <p>{fitterNames.louder} {LOUDER_MEANING}</p>}
         {!advanced && isPeqdbMethod(value.method) && <p id={`${id}-peqdb-help`}>Unsmoothed follows finer details. Smoothed softens narrow peaks and dips before fitting.</p>}
-        <p><a href={FITTER_GUIDE_PATH}>Compare fitters and see the benchmark</a></p>
+        <p><a className="fitter-guide-link" href={FITTER_GUIDE_PATH}>Compare fitters and see the benchmark</a></p>
         <label className="fitter-default"><input type="checkbox" checked={isDefault} onChange={event => onDefault(event.target.checked ? value : JOINT_FITTER)}/> Use this as my default</label>
         <p>Selections are temporary unless marked as your default. {advanced ? "Applies to Tuning in this browser." : "Applies to new listening sessions in this browser."}</p>
       </fieldset>

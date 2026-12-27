@@ -1,5 +1,5 @@
 import { FIT_BANDS, LOUDER_METHOD, hasFreeLevel, isJointMethod, jointFitterVersion, louderFitterVersion, validFitter, isPeqdbMethod, isPeqdbStudioMethod, type FitBands, type FitterMethod, type JointMode } from "./fitter-settings";
-import { fitAutoEq, autoEqReferenceOffset, response, type PeqFilter } from './autoeq';
+import { fitAutoEq, autoEqReferenceOffset, peqCoefficients, type PeqFilter } from './autoeq';
 import { finalizeVariant, peakBoost } from './preference-finalize';
 import { at, fitGrid, validatePoints, type SmoothMode } from './peqdb-engine';
 import { fitFiveBandPresets, fitFiveBandSequential } from './joint-fit';
@@ -61,12 +61,19 @@ function jointVersion({ method, bands }: AutoEqRequest, mode: JointMode = "full"
 export function describeFit(request: AutoEqRequest, target: Point[], filters: PeqFilter[], engine: AutoEqFit['engine'], fallbackReason?: string, mode?: JointMode): AutoEqFit {
   if (filters.length < 1 || filters.length > request.bands || filters.some(f => !['PK', 'LSC', 'HSC'].includes(f.type ?? 'PK') || ![f.hz, f.gain, f.q].every(Number.isFinite) || f.hz < 20 || f.hz >= request.sampleRate / 2 || Math.abs(f.gain) > 24 || f.q < .1 || f.q > 20)) throw Error('The EQ engine returned invalid filters.');
   const desired = correction(request.raw, target, request.kind);
+  // The sum of response() for every filter, with the same arithmetic, but each filter's coefficients are worked out only once.
+  const sections = filters.map(filter => peqCoefficients(filter, request.sampleRate));
+  const gainAt = (hz: number) => {
+    const w = 2 * Math.PI * hz / request.sampleRate, c = Math.cos(w), s = Math.sin(w), c2 = Math.cos(2 * w), s2 = Math.sin(2 * w);
+    return sections.reduce((sum, { b, a }) => {
+      const nr = b[0] + b[1] * c + b[2] * c2, ni = b[1] * s + b[2] * s2;
+      const dr = a[0] + a[1] * c + a[2] * c2, di = a[1] * s + a[2] * s2;
+      return sum + 10 * Math.log10((nr * nr + ni * ni) / (dr * dr + di * di));
+    }, 0);
+  };
   let peak = peakBoost(filters);
-  for (let i = 0; i <= 4096; i++) {
-    const hz = 20 * (Math.min(20000, request.sampleRate * .49) / 20) ** (i / 4096);
-    peak = Math.max(peak, filters.reduce((sum, filter) => sum + response(hz, filter, request.sampleRate), 0));
-  }
-  const residual = desired.map(([hz, db]) => db - filters.reduce((s, f) => s + response(hz, f, request.sampleRate), 0));
+  for (let i = 0; i <= 4096; i++) peak = Math.max(peak, gainAt(20 * (Math.min(20000, request.sampleRate * .49) / 20) ** (i / 4096)));
+  const residual = desired.map(([hz, db]) => db - gainAt(hz));
   const offset = hasFreeLevel({ engine, method: request.method, bands: request.bands }) ? residual.reduce((sum, value) => sum + value, 0) / residual.length : 0;
   const rms = Math.sqrt(residual.reduce((sum, value) => sum + (value - offset) ** 2, 0) / desired.length);
   if (![peak, rms].every(Number.isFinite)) throw Error('The EQ engine returned an invalid response.');

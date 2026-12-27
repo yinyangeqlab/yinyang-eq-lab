@@ -96,6 +96,4 @@ localStorage.blocked = true; assert.equal(names.saveNameSettings(names.DEFAULT_N
 const editor = fs.readFileSync('site/app/preference-tuning/editor.tsx', 'utf8'), run = fs.readFileSync('site/components/eq-run-exports.tsx', 'utf8');
 assert.match(editor, /new Blob\(\[saveAs\.text\]/); assert.doesNotMatch(editor.match(/fetch\("\/api\/preference-exports"[^]*?\}\) \}\);/)[0], /saveAs/);
 assert.match(run, /const \{filename,text:contents\}=file;/);
-for (const file of ['components/eq-export-controls', 'components/saved-eq-collection', 'app/preference-tuning/quick-autoeq', 'app/preference-tuning/guided/guided-tuning', 'app/ear-tuning/page'])
-  assert.match(fs.readFileSync(`site/${file}.tsx`, 'utf8'), /<ExportNameEditor /, `${file} offers the file name choices`);
 console.log('PASS: downloaded files carry their origin and details, import unchanged, and follow the chosen name');

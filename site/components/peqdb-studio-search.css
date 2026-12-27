@@ -49,9 +49,9 @@
   align-items: center;
   min-height: 36px;
   margin-right: 12px;
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  color: var(--yy-text);
+  font-weight: 650;
+  text-decoration: none;
 }
 .measurement-picker .headphone-search-results .measurement-feedback {
   position: sticky;

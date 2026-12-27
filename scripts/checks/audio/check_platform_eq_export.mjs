@@ -20,11 +20,14 @@ function load(filename) {
   return loadedModule.exports;
 }
 
-const { buildPlatformEq, buildQuickQudelixExport, exportPeakDb, platformEqIssue, recommendStackedChannelMatch, recordedEqFormat } = load("site/lib/platform-eq-export.ts");
+const { buildPlatformEq, buildQuickQudelixExport, exportPeakDb, platformEqIssue, recommendStackedChannelMatch, recordedEqFormat, supportsContents } = load("site/lib/platform-eq-export.ts");
 const { response } = load("site/lib/autoeq.ts");
 const { channelMatchIirPreset, channelMatchIirRankings, channelMatchIirText } = load("site/lib/channel-match-export.ts");
 const { selectChannelMatchCandidates } = load("site/lib/channel-match-ranking.ts");
 const { parseChannelMatchPreset, presetResponse } = load("site/lib/peq-preset.ts");
+const { parseEqPresetText } = load("site/lib/blind-eq.ts");
+const { parseLibraryEq } = load("site/lib/music-library-eq.ts");
+const { labelEqFile } = load("site/lib/export-label.ts");
 const pk = (hz, gain, q) => ({ type: "PK", hz, gain, q });
 const fit = {
   filters: [pk(120.375, 2.7, 0.91), { type: "LSC", hz: 62, gain: 2.35, q: 0.63 }],
@@ -53,32 +56,34 @@ for (const destination of Object.keys(load("site/lib/platform-eq-export.ts").EXP
   }
 }
 
+/** What a text file holds for each side, read without the site's own readers. Qudelix numbers every bank from 1 and fills it with OFF rows. */
 function apoChannels(text) {
   const channels = [{ preampDb: 0, filters: [] }, { preampDb: 0, filters: [] }];
-  let indices = [0, 1];
-  const ids = [];
-  for (const line of text.trim().split(/\r?\n/)) {
-    if (!line) continue;
+  const qudelix = text.startsWith("TYPE: PEQ\r\n");
+  let indices = [0, 1], next = 1;
+  for (const line of text.trim().split(/\r?\n/).slice(qudelix ? 1 : 0)) {
+    if (!line || line.startsWith("# ")) continue;
     const [key, value] = line.split(": ");
-    if (key === "Channel") indices = value.split(" ").map(side => side === "L" ? 0 : side === "R" ? 1 : -1);
-    else if (key === "Preamp") for (const index of indices) channels[index].preampDb += Number.parseFloat(value);
+    if (key === "Channel" || key === "CH") {
+      indices = key === "CH" ? [+value] : value.split(" ").map(side => side === "L" ? 0 : side === "R" ? 1 : -1);
+      if (qudelix) next = 1;
+    } else if (key === "Preamp") for (const index of indices) channels[index].preampDb += Number.parseFloat(value);
     else {
-      assert.match(key, /^Filter \d+$/);
-      ids.push(Number(key.split(" ")[1]));
+      assert.equal(key, "Filter " + next++);
       const [on, type, fc, hz, unit, gainLabel, gain, db, qLabel, q] = value.split(" ");
-      assert.deepEqual([on, fc, unit, gainLabel, db, qLabel], ["ON", "Fc", "Hz", "Gain", "dB", "Q"]);
-      for (const index of indices) channels[index].filters.push({ type, hz: +hz, gain: +gain, q: +q });
+      assert.deepEqual([fc, unit, gainLabel, db, qLabel], ["Fc", "Hz", "Gain", "dB", "Q"]);
+      assert.equal(on, qudelix && next > 2 && value === "OFF PK Fc 1000 Hz Gain 0.0 dB Q 1.000" ? "OFF" : "ON");
+      if (on === "ON") for (const index of indices) channels[index].filters.push({ type: { LS: "LSC", HS: "HSC" }[type] ?? type, hz: +hz, gain: +gain, q: +q });
     }
   }
-  assert.deepEqual(ids, Array.from({ length: ids.length }, (_, i) => i + 1));
   return channels;
 }
 
-function reference(contents, index) {
+function reference(contents, index, main = fit) {
   const stage = match.channels[index];
   return {
-    preampDb: (contents === "match" ? 0 : fit.preamp) + (contents === "main" ? 0 : stage.preampDb),
-    filters: [...(contents === "match" ? [] : fit.filters), ...(contents === "main" ? [] : stage.filters)],
+    preampDb: (contents === "match" ? 0 : main.preamp) + (contents === "main" ? 0 : stage.preampDb),
+    filters: [...(contents === "match" ? [] : main.filters), ...(contents === "main" ? [] : stage.filters)],
   };
 }
 
@@ -369,7 +374,7 @@ const expectedSimple = channelMatchIirPreset({
   leftPoints: flatTarget.map(([hz]) => [hz, -response(hz, common30.filters[0]) + simpleGap(hz)]),
   rightPoints: flatTarget.map(([hz]) => [hz, -response(hz, common30.filters[0]) - simpleGap(hz)]),
 }, 10, "recommended", true);
-const writtenSimple = parseChannelMatchPreset(simple.matchFile.text.replace(/^TYPE: PEQ\s*/, ""));
+const writtenSimple = parseChannelMatchPreset(simple.matchFile.text);
 for (const side of [0, 1]) {
   const actual = writtenSimple.channels[side].filters.slice(10);
   const wanted = expectedSimple.channels[side].filters;
@@ -426,6 +431,46 @@ equal(withinLimit.headroomDb, 0.7, 1e-6);
 assert.match(withinLimit.files[0].text, /Preamp: -24\.0 dB/);
 assert.throws(() => build("qudelix", "main", { fit: { ...qudelixLimit, filters: [pk(1000, 12, 1), pk(1000, 12, 1)] } }), /needs more headroom/);
 
+// Every text file holds the EQ it was made from, to the last digit the format writes, and opens again as it was written.
+const fineSteps = { ...fit, preamp: -9.37, filters: [
+  { type: "LSC", hz: 104.7128548, gain: 5.123456789, q: 0.707106781 }, pk(31.25, -0.444444444, 14.987654321),
+  pk(2718.281828459, -3.9999994, 4.3214321), { type: "HSC", hz: 9876.54321, gain: 6.3400004, q: 0.512345678 },
+] };
+// The last step of frequency, gain, Q and preamp.
+const nine = [1e-9, 1e-9, 1e-9, 1e-9], six = [1e-9, 1e-6, 1e-6, 0.1], device = [1, 0.1, 1 / 1024, 0.1];
+const textFormats = [["txt", six], ["easyeffects", six], ["equalizerapo", nine], ["soundsource", nine], ["phone-eq", nine], ["qudelix", device, "5k"], ["qudelix", device, "5k-plus"]];
+for (const [destination, steps, model = "5k"] of textFormats) for (const contents of ["main", "match", "both"]) {
+  if (!supportsContents(destination, contents)) continue;
+  for (const source of [fit, adjusted, fineSteps, cutHeavy, { ...fit, ...boost }, mainTen, mainTwenty]) {
+    if (platformEqIssue({ ...settings, destination, contents, model, fit: source })) continue;
+    const { files, recoveredDb, attenuationDb } = build(destination, contents, { model, fit: source });
+    const written = files.map(file => apoChannels(file.text)), name = [destination, model, contents, source.filters.length].join(" ");
+    for (const ear of [0, 1]) {
+      const expected = reference(contents, ear, source), filters = written.flatMap(bank => bank[ear].filters);
+      assert.deepEqual(filters.map(filter => filter.type), expected.filters.map(filter => filter.type), name);
+      filters.forEach((filter, index) => ["hz", "gain", "q"].forEach((key, step) => equal(filter[key], expected.filters[index][key], steps[step] / 2 + 1e-9)));
+      equal(written.reduce((sum, bank) => sum + bank[ear].preampDb, 0), expected.preampDb + recoveredDb - attenuationDb, files.length * steps[3] / 2 + 1e-9);
+    }
+    // The listener's copy has notes on top, so both are opened.
+    for (const [bank, file] of files.entries()) for (const { text } of [file, labelEqFile(file, { destination, part: contents, fit: source, headphones: "Model L7", tool: "Quick AutoEQ" })]) {
+      const channels = written[bank], sided = /^(?:CH: \d|Channel: [LR])\s*$/m.test(text);
+      assert.deepEqual(parseEqPresetText(text, name).channels, channels, name);
+      if (sided) assert.throws(() => parseLibraryEq(text, name), /separate Left\/Right settings|channel-match preset/);
+      else {
+        const saved = parseLibraryEq(text, name);
+        assert.deepEqual(saved.filters, channels[0].filters, name);
+        assert.ok(saved.preamp <= channels[0].preampDb, name);
+      }
+      if (!sided || contents === "both" && destination !== "qudelix") assert.throws(() => parseChannelMatchPreset(text), /not a two-channel channel-match preset/);
+      else if (contents === "both" && source.filters.length > 10) assert.throws(() => parseChannelMatchPreset(text), /also holds Main EQ filters. Export Channel Match only/);
+      else assert.deepEqual(parseChannelMatchPreset(text).channels, channels, name);
+    }
+  }
+}
+assert.throws(() => parseChannelMatchPreset(plusPair.matchFile.text), /also holds Main EQ filters/);
+assert.deepEqual(parseChannelMatchPreset(classicPair.matchFile.text).channels, apoChannels(classicPair.matchFile.text));
+for (const read of [parseEqPresetText, parseLibraryEq, parseChannelMatchPreset]) assert.throws(() => read(build("easy-effects-json", "main").files[0].text, "json"));
+
 if (process.argv[2]) {
   mkdirSync(process.argv[2], { recursive: true });
   for (const contents of ["main", "match", "both"]) {
@@ -441,4 +486,15 @@ if (process.argv[2]) {
   const macShelf = build("soundsource", "main").files[0];
   writeFileSync(resolve(process.argv[2], macShelf.filename), macShelf.text);
 }
-console.log("PASS platform EQ export structure, routing, preamps, headroom, and Qudelix layouts on asymmetric fixtures");
+
+// Channel-specific APO preamps stack, just as they do in A/B EQs.
+const peakLine = "Filter 1: ON PK Fc 100 Hz Gain -2 dB Q 1";
+const stackedText = ["Channel: L", "Preamp: -6 dB", "Preamp: 0 dB", peakLine, "Channel: R", "Preamp: 0 dB", peakLine].join("\n");
+for (const preset of [parseChannelMatchPreset(stackedText), parseEqPresetText(stackedText, "Stereo")]) {
+  assert.deepEqual(preset.channels.map(side => side.preampDb), [-6, 0]);
+}
+for (const prefix of ["Channel: L R", "Preamp: -2 dB"]) {
+  assert.throws(() => parseChannelMatchPreset(prefix + "\n" + stackedText), /two-channel|begin with/);
+}
+
+console.log("PASS platform EQ export structure, routing, preamps, headroom, Qudelix layouts and reopening every text file on asymmetric fixtures");

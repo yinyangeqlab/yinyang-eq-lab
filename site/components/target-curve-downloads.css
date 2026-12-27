@@ -1,24 +1,22 @@
-.target-curve-downloads { min-width: 0; font-size: 13px; }
-.target-curve-downloads > summary {
-  display: list-item;
-  width: fit-content;
-  padding: 8px 4px;
-  color: var(--workbench-teal);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.target-curve-download-formats { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.target-curve-downloads .target-curve-download-formats > button {
+.target-curve-downloads { min-width: 0; margin-block: 4px; font-size: 13px; }
+.target-curve-downloads > summary, .target-curve-downloads .target-curve-download-formats button {
   min-height: 36px;
   padding: 5px 10px;
-  border: 1px solid var(--workbench-line);
-  border-radius: 6px;
-  background: var(--workbench-soft);
-  color: var(--workbench-ink);
-  font: inherit;
+  border: 1px solid var(--yy-text-faint);
+  border-radius: var(--yy-radius-sm);
+  color: var(--yy-text);
 }
-.target-curve-downloads .target-curve-download-formats > button:disabled {
+.target-curve-downloads > summary { display: flex; align-items: center; gap: 6px; width: fit-content; cursor: pointer; }
+.target-curve-downloads > summary::-webkit-details-marker { display: none; }
+.target-curve-downloads > summary::before { content: "+"; }
+.target-curve-downloads[open] > summary::before { content: "−"; }
+.target-curve-download-formats { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.target-curve-downloads .target-curve-download-formats button { background: none; font: inherit; }
+.target-curve-downloads > summary:hover, .target-curve-downloads .target-curve-download-formats button:enabled:hover {
+  border-color: var(--yy-accent);
+  background: var(--yy-glass-strong);
+}
+.target-curve-downloads .target-curve-download-formats button:disabled {
   opacity: .65;
   cursor: default;
 }
@@ -26,9 +24,17 @@
   outline: 2px solid var(--workbench-teal-edge);
   outline-offset: 2px;
 }
+@media (pointer: fine) {
+  .target-pool-row .target-curve-downloads > summary { min-height: 28px; padding-block: 2px; }
+}
 @media (pointer: coarse) {
-  .target-curve-downloads > summary { padding-block: 13px; }
-  .target-curve-downloads .target-curve-download-formats > button { min-height: 44px; }
+  .target-curve-downloads > summary, .target-curve-downloads .target-curve-download-formats button { min-height: 44px; }
+  /* The listening pages set a smaller least height for every button, so the padding makes these tall enough. */
+  .target-curve-downloads .target-curve-download-formats button { padding-block: 12px; }
+}
+/* The leaderboard leaves about 115 px between a place number and the score. */
+@media (max-width: 340px) {
+  .target-curve-downloads > summary { gap: 4px; padding-inline: 5px; }
 }
 
 .revealed-target-downloads { display: flex; flex-wrap: wrap; gap: 10px 22px; }

@@ -29,8 +29,10 @@ const db = {
   async batch(statements) {
     sqlite.exec('BEGIN');
     try {
-      for (const statement of statements) await statement.run();
+      const results = [];
+      for (const statement of statements) results.push(await statement.all());
       sqlite.exec('COMMIT');
+      return results;
     } catch (error) { sqlite.exec('ROLLBACK'); throw error; }
   },
 };
