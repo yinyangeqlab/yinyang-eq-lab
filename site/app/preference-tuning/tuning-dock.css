@@ -8,7 +8,6 @@
   grid-template-columns:42px minmax(0,1fr) auto;
   grid-template-rows:auto minmax(42px,auto);
 }
-.tuning-dock .wf-time{display:none}
 .tuning-dock-details{grid-column:2;grid-row:2;min-width:0;display:grid;color:var(--workbench-ink)}
 .tuning-dock-details[hidden]{display:none}
 .tuning-dock-details strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -22,7 +21,7 @@
 }
 .tuning-dock-return:hover{background:var(--workbench-blue-wash)}
 .tuning-dock-return:focus-visible{outline:2px solid var(--workbench-blue-ink);outline-offset:2px}
-.tuning-dock .deck-play:disabled{opacity:.5;cursor:default}
+.music-panel-host.persistent.tuning-dock .music-panel .player-row .deck-play.yy-playbtn.yy-playbtn:disabled{opacity:1;border-color:transparent;outline:1px dashed var(--yy-line-strong);outline-offset:-1px;background:var(--yy-glass);color:var(--yy-text-dim);box-shadow:none;filter:none;cursor:not-allowed}
 /* The dock's Play is the site's one Play button (components/play-button.css). The older edge-panel rules in globals.css still place it;
    these undo their square, tinted paint and drawn triangle. The extra .music-panel keeps them ahead of those rules in any load order. */
 .music-panel-host.persistent.tuning-dock .music-panel .player-row .deck-play.yy-playbtn{--play-size:42px;width:var(--play-size);height:var(--play-size);min-height:0;padding:0;border:0;border-radius:50%;background:var(--yy-text,#f1f3f7);color:var(--yy-bg,#090b10);box-shadow:none;font-size:inherit;text-indent:0}
@@ -31,7 +30,9 @@
 .music-panel-host.persistent.tuning-dock .music-panel .player-row .deck-play.yy-playbtn:focus-visible{outline:none;box-shadow:0 0 0 2px var(--yy-bg,#090b10),0 0 0 4px var(--yy-accent,#cdd2dd)}
 .tuning-dock-notice{grid-column:1/-1;margin:0;padding:0 8px 6px;color:var(--workbench-amber);font-size:11px}
 @media(max-width:720px){
-  .music-panel-host.persistent.tuning-dock{top:auto;bottom:max(6px,env(safe-area-inset-bottom))}
+  /* Above the tabs at the bottom, with room for the end of the page. */
+  .music-panel-host.persistent.tuning-dock{top:auto;bottom:max(6px,env(safe-area-inset-bottom),calc(var(--yy-tabbar,0px) + 6px))}
+  .yy-shell:has(.music-panel-host.persistent.tuning-dock) .alpha-route-content{padding-bottom:calc(var(--yy-tabbar,0px) + 84px)}
   .music-panel-host.persistent.tuning-dock.edge-expanded .player-row .track-waveform.compact canvas{height:62px}
   .music-panel-host.persistent.tuning-dock.edge-collapsed .edge-panel-toggle{width:44px;height:44px;top:9px;right:5px}
   .tuning-dock-return{min-height:44px}
@@ -59,29 +60,6 @@
   .tuning-dock-actions button{min-height:44px}
   .tuning-dock-actions{padding-bottom:10px}
 }
-.music-panel-host.persistent.tuning-dock{
-  --pt-well:var(--workbench-page);
-  --pt-surface:var(--workbench-surface);
-  --pt-raised:var(--workbench-soft);
-  --pt-hover:var(--workbench-soft);
-  --pt-selected:var(--workbench-selected);
-  --pt-hair:var(--workbench-line);
-  --pt-line:var(--workbench-line);
-  --pt-line-strong:var(--workbench-teal-edge);
-  --pt-ink:var(--workbench-ink);
-  --pt-ink-2:var(--workbench-ink);
-  --pt-dim:var(--workbench-muted);
-  --pt-accent:var(--workbench-teal);
-  --pt-accent-fill:var(--workbench-teal);
-  --pt-focus:var(--workbench-teal-ink);
-  --pt-warn:var(--workbench-amber);
-  --pt-warn-edge:var(--workbench-amber-edge);
-  --pt-violet:var(--workbench-violet);
-  --pt-violet-edge:var(--workbench-violet-edge);
-  --pt-danger:light-dark(#a4281b, #f2b3a7);
-  --pt-danger-edge:light-dark(#c2594c, #8a4a41);
-  --pt-danger-wash:light-dark(#fbeae7, #2a1512);
-}
 :is(.pt-shell.alpha-tuning,.music-panel-host.persistent.tuning-dock) .track-waveform canvas[role="slider"]:is(:focus,:focus-visible){outline:0}
 :is(.pt-shell.alpha-tuning,.music-panel-host.persistent.tuning-dock) .track-waveform:has(canvas[role="slider"]:focus-visible){outline:2px solid var(--workbench-teal);outline-offset:-2px}
 @supports not selector(:has(*)){
@@ -94,3 +72,12 @@
 .tuning-dock-actions button[aria-pressed=true]{box-shadow:none}
 .tuning-dock-actions .tuning-dock-loop{border-radius:10px}
 
+/* In Mono what is chosen is filled with the ink of the page, and everything on it turns to the color of the page. */
+html[data-site-theme="mono"] .tuning-dock-actions button[aria-pressed=true] { background: var(--yy-accent); color: var(--yy-accent-ink); }
+
+/* High contrast colors of the system take every fill away. What is chosen gets the system's own fill. */
+@media (forced-colors: active) {
+  .tuning-dock-actions.tuning-dock-actions button[aria-pressed=true] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; box-shadow: none; }
+  :is(.tuning-dock-actions.tuning-dock-actions button[aria-pressed=true]) :is(span, small, b, strong, svg) { color: inherit; }
+  :is(.tuning-dock-actions.tuning-dock-actions button[aria-pressed=true]):focus-visible { outline-color: HighlightText; outline-offset: -4px; }
+}

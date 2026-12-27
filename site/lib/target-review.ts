@@ -9,18 +9,22 @@ export function compareTargets(name: string, points: Point[], targets: { id: str
     }
     return curve[curve.length-1][1];
   };
-  const normalized = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g,'');
+  // Letters of every script count, and so does a sign in front of a number: Bass +2 is not Bass -2.
+  const normalized = (text: string) => text.normalize('NFKC').toLowerCase().replace(/\u2212/g,'-').replace(/(?<![\s(])-|-(?!\p{N})|[^\p{L}\p{M}\p{N}+-]+/gu,'');
+  const plain = normalized(name);
   const matches: Match[] = [];
   for (const target of targets) {
-    const low=Math.max(points[0][0],target.points[0][0]);
-    const high=Math.min(points[points.length-1][0],target.points[target.points.length-1][0]);
+    // Catalog targets are listed before their curve is loaded. Until then only the name can be compared.
+    const loaded=points.length>0&&target.points.length>0;
+    const low=loaded?Math.max(points[0][0],target.points[0][0]):1;
+    const high=loaded?Math.min(points[points.length-1][0],target.points[target.points.length-1][0]):0;
     let rms: number | null=null;
     if(high/low>=100) {
       const differences=Array.from({length:41},(_,i)=>at(points,low*(high/low)**(i/40))-at(target.points,low*(high/low)**(i/40)));
       const mean=differences.reduce((a,b)=>a+b,0)/differences.length;
       rms=Math.sqrt(differences.reduce((n,x)=>n+(x-mean)**2,0)/differences.length);
     }
-    const kind=rms!==null&&rms<=.08?'duplicate curve':rms!==null&&rms<=.75?'similar curve':normalized(name)===normalized(target.name)?'same name':null;
+    const kind=rms!==null&&rms<=.08?'duplicate curve':rms!==null&&rms<=.75?'similar curve':plain!==''&&plain===normalized(target.name)?'same name':null;
     if(kind)matches.push({id:target.id,name:target.name,kind,rms:rms===null?null:+rms.toFixed(2)});
   }
   return matches;

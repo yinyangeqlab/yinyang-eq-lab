@@ -175,6 +175,7 @@ try {
   globalThis.fetch = async url => GET(new Request(new URL(url, "https://fixture.invalid")));
   const imported = await importCatalogEntry(entry);
   assert.equal(imported.points.length, 384);
+  assert.deepEqual([imported.points[0][0], Math.round(imported.points.at(-1)[0])], [20, 20000], "An imported curve runs from 20 Hz to 20 kHz");
   assert.equal(imported.notes, `Imported from ${reviewer} (via PEQdB Studio).`);
   assert.ok(!imported.leftPoints && !imported.rightPoints);
   payload[77] ^= 1;

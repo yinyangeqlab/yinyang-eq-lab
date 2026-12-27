@@ -53,7 +53,11 @@ try {
     assert.equal(response.status, 200);
     const points = (await response.text()).split("\n");
     assert.equal(points.length, 384);
-    points.forEach((point, i) => assert.equal(Number(point.split(" ")[1]), bytes.readFloatLE(row * 1568 + 32 + i * 4)));
+    points.forEach((point, i) => {
+      const [hz, db] = point.split(" ").map(Number);
+      assert.equal(db, bytes.readFloatLE(row * 1568 + 32 + i * 4));
+      assert.ok(Math.abs(hz / (20 * 1000 ** (i / 383)) - 1) < 1e-9, `Point ${i} is at its own frequency, not ${hz} Hz`);
+    });
   }
   await bucket.delete(key);
   assert.equal(await direct(), undefined);

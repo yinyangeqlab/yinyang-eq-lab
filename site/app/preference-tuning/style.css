@@ -10,6 +10,8 @@
   --workbench-teal: var(--yy-accent); --workbench-teal-ink: var(--yy-accent); --workbench-teal-edge: var(--yy-accent);
   --pt-top: var(--site-header-block-size, var(--site-topbar-height, 56px));
   color: var(--yy-text); font: 400 var(--yy-text-md) / 1.5 var(--yy-font); min-width: 0;
+  /* Quick fills up as it loads; with this the footer stays off the first screen. */
+  min-height: calc(100svh / var(--display-scale, 1) - var(--pt-top));
 }
 #tuning-page *, #tuning-page *::before, #tuning-page *::after { box-sizing: border-box; }
 #tuning-page :is(h1, h2, h3, h4, p, dl, dd, ul, ol, fieldset) { margin: 0; }
@@ -34,7 +36,9 @@
 #tuning-page :is(.pt-tool, .pt-chip-toggle, .pt-slot, .pt-btn)[aria-pressed="true"], #tuning-page .pt-tool[aria-expanded="true"] { background: color-mix(in srgb, var(--yy-accent) 22%, transparent); color: var(--yy-accent); }
 #tuning-page :is(button.pt-primary.pt-btn, button.pt-finalize-button) { min-height: var(--yy-control); padding-inline: var(--yy-space-6); background: var(--yy-main, var(--yy-accent)) border-box; color: var(--yy-main-ink, var(--yy-accent-ink)); font-size: var(--yy-text-md); }
 #tuning-page :is(button.pt-primary.pt-btn, button.pt-finalize-button):hover { filter: brightness(1.06); }
-#tuning-page button:disabled { opacity: .45; cursor: not-allowed; }
+/* What cannot be used yet keeps readable words and gets a dashed edge. What is chosen keeps its fill, with the dashes inside. */
+#tuning-page#tuning-page button:disabled:not([aria-pressed="true"], [aria-checked="true"], :is(.track-waveform, .waveform-passage, .waveform-dynamics) *) { opacity: 1; border-color: transparent; outline: 1px dashed var(--yy-line-strong); outline-offset: -1px; background: var(--yy-glass); color: var(--yy-text-dim); box-shadow: none; filter: none; cursor: not-allowed; }
+#tuning-page button:disabled:is([aria-pressed="true"], [aria-checked="true"]) { opacity: 1; outline: 1px dashed currentColor; outline-offset: -4px; cursor: not-allowed; }
 #tuning-page .pt-link-button { display: inline-flex; align-items: center; gap: var(--yy-space-1); min-height: 32px; padding: 0; border: 0; background: none; color: var(--yy-accent); font: 600 var(--yy-text-sm) / 1.3 var(--yy-font); text-align: start; cursor: pointer; }
 #tuning-page .pt-danger { color: var(--yy-danger); }
 #tuning-page :is(.pt-file-btn, .pt-import) { position: relative; overflow: hidden; }
@@ -47,7 +51,7 @@
 #tuning-page :is(input[type="checkbox"], input[type="range"]) { accent-color: var(--yy-accent); }
 #tuning-page input[type="checkbox"] { width: 18px; height: 18px; margin: 0; flex: none; }
 #tuning-page input[type="range"] { width: 100%; min-width: 0; height: 32px; margin: 0; cursor: pointer; }
-#tuning-page :is(input, select):disabled { opacity: .55; cursor: not-allowed; }
+#tuning-page :is(input, select):disabled { opacity: 1; border-style: dashed; color: var(--yy-text-dim); cursor: not-allowed; }
 
 /* Small text: notes, hints and status lines */
 #tuning-page :is(.pt-listen-note, .pt-player-note, .pt-limit-note, .pt-full-hint, .pt-dynamics-note, .pt-active-sound, .pt-playback-shortcut, .pt-snapshot-status, .pt-snapshot-naming, .pt-tone-intro, .pt-fx-note, .pt-fit-status, .pt-graph-hint, .pt-graph-readout, .pt-wheel-band, .pt-export-disclosure, .pt-finalize-hint, .pt-finalize-requirement, .pt-personal-exact p, .pt-response-note p) { color: var(--yy-text-dim); font-size: var(--yy-text-sm); line-height: 1.45; }
@@ -66,13 +70,13 @@
 #tuning-page .pt-compare { grid-auto-columns: auto; }
 #tuning-page .pt-compare button { padding-inline: var(--yy-space-4); white-space: nowrap; }
 /* Work in progress: a label and a moving bar over the top of the graph, so the graph never moves. */
-#tuning-page .pt-generating { position: absolute; inset-block-start: 45%; inset-inline: 0; z-index: 4; display: grid; justify-items: center; gap: var(--yy-space-2); width: min(24rem, 86%); margin-inline: auto; padding: var(--yy-space-4); border-radius: var(--yy-radius-lg); background: var(--yy-menu); box-shadow: 0 10px 30px rgb(0 0 0 / .35); font-weight: 600; text-align: center; pointer-events: none; }
-#tuning-page .pt-generating i { width: 100%; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--yy-accent), #65c9ff, #b3a0ff, var(--yy-accent)) 0 0 / 200% 100%; animation: pt-generate 1.2s linear infinite; }
+#tuning-page .pt-generating { position: absolute; inset-block-start: 45%; inset-inline: 0; z-index: 4; display: grid; justify-items: center; gap: var(--yy-space-2); width: min(24rem, 86%); margin-inline: auto; padding: var(--yy-space-4); border-radius: var(--yy-radius-lg); background: var(--yy-menu); box-shadow: var(--yy-mono-none, 0 10px 30px rgb(0 0 0 / .35)); font-weight: 600; text-align: center; pointer-events: none; }
+#tuning-page .pt-generating i { width: 100%; height: 6px; border-radius: 3px; background: var(--yy-mono-ground, linear-gradient(90deg, var(--yy-accent), #65c9ff, #b3a0ff, var(--yy-accent)) 0 0 / 200% 100%); animation: pt-generate 1.2s linear infinite; }
 @keyframes pt-generate { to { background-position: -200% 0; } }
 #tuning-page .pt-chart-column { position: relative; }
 #tuning-page .pt-finalize-progress { appearance: none; width: 100%; height: 8px; border: 0; border-radius: 4px; background: var(--yy-glass-strong); overflow: hidden; }
 #tuning-page .pt-finalize-progress::-webkit-progress-bar { background: var(--yy-glass-strong); }
-#tuning-page .pt-finalize-progress::-webkit-progress-value { border-radius: 4px; background: linear-gradient(90deg, #65c9ff, var(--yy-accent)); transition: inline-size .3s; }
+#tuning-page .pt-finalize-progress::-webkit-progress-value { border-radius: 4px; background: var(--yy-mono-ink, linear-gradient(90deg, #65c9ff, var(--yy-accent))); transition: inline-size .3s; }
 #tuning-page .pt-finalize-progress::-moz-progress-bar { background: var(--yy-accent); }
 #tuning-page .pt-saved-note { display: flex; align-items: flex-start; gap: var(--yy-space-2); min-width: 0; padding: var(--yy-space-3) var(--yy-space-4); border-radius: var(--yy-radius-md); background: color-mix(in srgb, var(--yy-accent) 14%, transparent); overflow-wrap: anywhere; }
 #tuning-page .pt-saved-note svg { flex: none; margin-top: 3px; color: var(--yy-accent); }
@@ -86,19 +90,19 @@
 #tuning-page .pt-disclosure[aria-expanded="true"] svg { rotate: 180deg; }
 #tuning-page .sound-setup { padding: 0; border: 0; background: none; }
 #tuning-page .sound-setup-grid { gap: var(--yy-space-6); }
-#tuning-page .sound-setup :is(p, a, label, .sound-state, summary), #tuning-page .sound-setup .pt-target-shortcuts > span { font-size: var(--yy-text-sm); }
-#tuning-page .sound-setup h3 { margin-bottom: var(--yy-space-2); color: var(--yy-text); font-size: var(--yy-text-md); }
+#tuning-page .sound-setup :is(p, a, label, .sound-state, summary) { font-size: var(--yy-text-sm); }
+#tuning-page .sound-setup h2 { margin-bottom: var(--yy-space-2); color: var(--yy-text); font-size: var(--yy-text-md); }
 #tuning-page .sound-mode { border-radius: var(--yy-radius-pill); padding: 3px; margin-bottom: var(--yy-space-3); background: var(--yy-glass); flex-wrap: wrap; }
 #tuning-page .sound-mode button { min-height: 38px; padding: 0 var(--yy-space-4); border-radius: var(--yy-radius-pill); font-size: var(--yy-text-sm); }
 #tuning-page .sound-mode button[aria-pressed="true"] { background: var(--yy-glass-strong); color: var(--yy-text); box-shadow: inset 0 0 0 1px var(--yy-line-strong); }
 #tuning-page .sound-setup :is(select, input[type="search"]), #tuning-page .sound-setup .measurement-picker .headphone-search > input, #tuning-page .pt-target-input input { min-height: var(--yy-control); border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-sm); background: var(--yy-menu); color: var(--yy-text); font-size: var(--yy-text-md); }
 #tuning-page .sound-setup .measurement-picker .headphone-type-switch { display: grid; grid-template-columns: 1fr 1fr; flex: 0 0 13rem; width: 13rem; height: auto; min-height: 40px; padding: 3px; border: 1px solid var(--yy-line); border-radius: var(--yy-radius-pill); background: var(--yy-glass); clip-path: none; }
-#tuning-page .headphone-type-switch .headphone-type-active-shape, #tuning-page .headphone-type-switch button svg { display: none; }
+#tuning-page .headphone-type-switch button svg { display: none; }
 #tuning-page .sound-setup .measurement-picker .headphone-type-switch button { min-height: 34px; height: auto; border: 0; border-radius: var(--yy-radius-pill); background: none; box-shadow: none; clip-path: none; color: var(--yy-text-dim); font: 600 var(--yy-text-sm) / 1.2 var(--yy-font); text-shadow: none; }
 #tuning-page .sound-setup .measurement-picker .headphone-type-switch button:is([aria-pressed="true"], [aria-checked="true"], [data-active="true"]) { background: var(--yy-glass-strong); color: var(--yy-text); box-shadow: inset 0 0 0 1px var(--yy-line-strong); }
 #tuning-page .sound-setup .measurement-picker > .add-measurement-button { min-height: 40px; padding: 0 var(--yy-space-4); border: 0; border-radius: var(--yy-radius-sm); background: var(--yy-glass-strong); color: var(--yy-text); font: 600 var(--yy-text-sm) / 1.2 var(--yy-font); }
 #tuning-page .pt-headphones { padding: 0; background: none; }
-#tuning-page .pt-target-shortcuts, #tuning-page .pt-target-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-2); margin-block: var(--yy-space-2); }
+#tuning-page .pt-target-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-2); margin-block: var(--yy-space-2); }
 #tuning-page .pt-manager { margin-top: var(--yy-space-4); }
 
 /* The desk: what you look at on the left, what you change on the right. Each side has its own tabs, so nothing has to open over the page or push it down. */
@@ -142,8 +146,17 @@
 #tuning-page .pt-legend span { display: inline-flex; align-items: center; gap: var(--yy-space-2); }
 #tuning-page .pt-legend i { width: 24px; height: 0; border-top: 2px dotted var(--yy-text-dim); }
 #tuning-page .pt-legend i.saved { border-top-style: solid; }
-#tuning-page .pt-legend i.adjusted { height: 4px; border: 0; border-radius: 2px; background: linear-gradient(90deg, #62b0ff, #f08fc0, #ffb45e, #6fe6b0); }
+#tuning-page .pt-legend i.adjusted { height: 4px; border: 0; border-radius: 2px; background: var(--yy-mono-ink, linear-gradient(90deg, #62b0ff, #f08fc0, #ffb45e, #6fe6b0)); }
 #tuning-page .pt-response-overlays i { width: 16px; height: 3px; border-radius: 2px; }
+/* All curves are one ink in Mono: yours is the thick line, a saved EQ the thin one, and the predicted EQ carries dots. */
+html[data-site-theme="mono"] #tuning-page .pt-saved-line { stroke-width: 1; }
+html[data-site-theme="mono"] #tuning-page .pt-legend i.saved { border-top-width: 1px; }
+html[data-site-theme="mono"] #tuning-page .pt-curve-line { stroke-width: 3.5; }
+html[data-site-theme="mono"] #tuning-page .pt-overlay-after { stroke-width: 1.5; }
+#tuning-page .pt-overlay-dots { display: none; }
+html[data-site-theme="mono"] #tuning-page .pt-overlay-dots { display: inline; fill: none; stroke: var(--yy-text); stroke-width: 7; stroke-linecap: round; }
+html[data-site-theme="mono"] #tuning-page .pt-response-overlays i[data-curve="after"] { position: relative; }
+html[data-site-theme="mono"] #tuning-page .pt-response-overlays i[data-curve="after"]::after { content: ""; position: absolute; top: -5px; left: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--yy-text); }
 
 #tuning-page :is(.pt-panel, .pt-panel-scroll, .pt-edit-card) { display: flex; flex-direction: column; gap: var(--yy-space-3); min-width: 0; min-height: 0; }
 #tuning-page :is(.pt-panel-scroll, .pt-edit-card) { flex: 1; }
@@ -159,7 +172,6 @@
 #tuning-page .pt-view-switch { background: var(--yy-glass); }
 #tuning-page .pt-view-switch button { min-height: 44px; }
 #tuning-page .pt-view-switch button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--yy-line-strong); }
-#tuning-page .pt-compare button:disabled { opacity: 1; }
 #tuning-page .pt-compare button:disabled[aria-pressed="true"] { background: var(--yy-glass-strong); color: var(--yy-text); }
 #tuning-page .pt-view-switch span { margin-inline-start: var(--yy-space-1); opacity: .8; }
 
@@ -174,21 +186,20 @@
 #tuning-page .pt-tone-value { grid-column: 1 / -1; display: grid; width: 100%; max-width: 4.25rem; font-size: 0; }
 #tuning-page .pt-tone-value input { width: 100%; min-height: 36px; padding-inline: 2px; text-align: center; font-size: var(--yy-text-md); appearance: textfield; -moz-appearance: textfield; }
 #tuning-page .pt-tone-value input::-webkit-inner-spin-button { display: none; }
-#tuning-page :is(.pt-sign-button, .pt-tone-zero-button) { display: grid; place-items: center; width: 100%; max-width: 40px; min-height: 32px; padding: 0; border: 0; border-radius: var(--yy-radius-sm); background: none; color: var(--yy-text-dim); font: 600 var(--yy-text-md) / 1 var(--yy-font); cursor: pointer; }
+#tuning-page :is(.pt-sign-button, .pt-tone-zero-button) { display: grid; place-items: center; width: 100%; min-width: 24px; max-width: 40px; min-height: 32px; padding: 0; border: 0; border-radius: var(--yy-radius-sm); background: none; color: var(--yy-text-dim); font: 600 var(--yy-text-md) / 1 var(--yy-font); cursor: pointer; }
 #tuning-page :is(.pt-sign-button, .pt-tone-zero-button):hover:not(:disabled) { color: var(--yy-text); }
-#tuning-page .pt-tone-zero-button[data-empty="true"] { opacity: .35; }
 #tuning-page .pt-fx-signed { display: inline-flex; align-items: center; gap: var(--yy-space-1); min-width: 0; }
 /* 0 dB is the middle, so the colored part runs from there to the thumb. */
 #tuning-page :is(.pt-tone-slider, .pt-tone-slider-track) {
   appearance: none; background: none;
-  --pt-track: linear-gradient(currentColor, currentColor) 50% 50% / 2px 100% no-repeat, linear-gradient(90deg, transparent min(var(--pt-at), 50%), currentColor min(var(--pt-at), 50%) max(var(--pt-at), 50%), transparent max(var(--pt-at), 50%)), var(--yy-line-strong);
+  --pt-track: linear-gradient(currentColor, currentColor) 50% 50% / 2px 100% no-repeat, linear-gradient(90deg, transparent min(var(--pt-at), 50%), currentColor min(var(--pt-at), 50%) max(var(--pt-at), 50%), transparent max(var(--pt-at), 50%)), var(--yy-mono-line, var(--yy-line-strong));
 }
 #tuning-page .pt-tone-slider-track { color: var(--yy-text); }
 #tuning-page :is(.pt-tone-slider, .pt-tone-slider-track)::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--pt-track); }
 #tuning-page :is(.pt-tone-slider, .pt-tone-slider-track)::-moz-range-track { height: 6px; border-radius: 3px; background: var(--pt-track); }
 #tuning-page :is(.pt-tone-slider, .pt-tone-slider-track)::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; margin-top: -8px; border: 3px solid var(--yy-bg); border-radius: 50%; background: currentColor; box-shadow: 0 0 0 1px var(--yy-line-strong); }
 #tuning-page :is(.pt-tone-slider, .pt-tone-slider-track)::-moz-range-thumb { box-sizing: border-box; width: 22px; height: 22px; border: 3px solid var(--yy-bg); border-radius: 50%; background: currentColor; }
-#tuning-page input.pt-tone-slider { --pt-tone-thumb-width: 20px; writing-mode: vertical-lr; direction: rtl; width: 44px; height: 100%; min-height: 6rem; touch-action: pan-x; --pt-track: linear-gradient(currentColor, currentColor) 50% 50% / 100% 2px no-repeat, linear-gradient(0deg, transparent min(var(--pt-at), 50%), currentColor min(var(--pt-at), 50%) max(var(--pt-at), 50%), transparent max(var(--pt-at), 50%)), var(--yy-line-strong); }
+#tuning-page input.pt-tone-slider { --pt-tone-thumb-width: 20px; writing-mode: vertical-lr; direction: rtl; width: 44px; height: 100%; min-height: 6rem; touch-action: pan-x; --pt-track: linear-gradient(currentColor, currentColor) 50% 50% / 100% 2px no-repeat, linear-gradient(0deg, transparent min(var(--pt-at), 50%), currentColor min(var(--pt-at), 50%) max(var(--pt-at), 50%), transparent max(var(--pt-at), 50%)), var(--yy-mono-line, var(--yy-line-strong)); }
 #tuning-page .pt-tone-slider::-webkit-slider-runnable-track { width: 8px; height: 100%; border-radius: 4px; }
 #tuning-page .pt-tone-slider::-moz-range-track { width: 8px; height: 100%; border-radius: 4px; }
 /* A fader cap: wide enough to grab, with a line across the middle. */
@@ -331,17 +342,9 @@
 #tuning-page .fitter-controls { padding: 0; border: 0; background: none; }
 
 /* Dialogs */
-#tuning-page :is(.pt-reset-backdrop, .pt-instructions-backdrop) { position: fixed; inset: 0; z-index: 1002; display: grid; place-items: center; padding: var(--yy-space-4); background: rgb(0 0 0 / .72); overscroll-behavior: contain; }
-#tuning-page :is(.pt-reset-dialog, .pt-instructions-dialog) { width: min(28rem, 100%); padding: var(--yy-space-6); border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-lg); background: var(--yy-menu); box-shadow: var(--yy-shadow); }
-#tuning-page .pt-reset-dialog p { margin-top: var(--yy-space-2); color: var(--yy-text-dim); }
-#tuning-page .pt-reset-actions { display: flex; flex-wrap: wrap; gap: var(--yy-space-2); margin-top: var(--yy-space-6); }
-#tuning-page .pt-reset-actions button { flex: 0 1 auto; min-height: var(--yy-control); padding: 0 var(--yy-space-4); border: 0; border-radius: var(--yy-radius-sm); background: var(--yy-glass-strong); color: var(--yy-text); font: 600 var(--yy-text-md) / 1 var(--yy-font); cursor: pointer; }
-#tuning-page .pt-reset-actions .pt-reset-confirm { background: var(--yy-main, var(--yy-accent)) border-box; color: var(--yy-main-ink, var(--yy-accent-ink)); }
-#tuning-page .pt-instructions-dialog { display: flex; flex-direction: column; width: min(56rem, 100%); max-height: min(54rem, calc(100dvh - 2rem)); padding: 0; overflow: hidden; }
-#tuning-page .pt-instructions-header { display: flex; align-items: start; justify-content: space-between; gap: var(--yy-space-4); padding: var(--yy-space-6) var(--yy-space-6) var(--yy-space-3); }
-#tuning-page .pt-instructions-header p { margin-top: var(--yy-space-1); color: var(--yy-text-dim); }
-#tuning-page .pt-instructions-header button { display: grid; place-items: center; flex: none; width: var(--yy-control); height: var(--yy-control); padding: 0; border: 0; border-radius: 50%; background: var(--yy-glass-strong); color: var(--yy-text); cursor: pointer; }
-#tuning-page .pt-guide { display: grid; gap: var(--yy-space-6); min-height: 0; padding: var(--yy-space-3) var(--yy-space-6) var(--yy-space-6); overflow-y: auto; overscroll-behavior: contain; }
+/* The instructions are long, so their title and Close stay in view. */
+#tuning-page .yy-sheet-head:has(~ .pt-guide) { position: sticky; top: calc(-1 * var(--sheet-pad)); z-index: 1; margin: calc(-1 * var(--sheet-pad)) calc(-1 * var(--sheet-pad)) 0; padding: var(--yy-space-3) var(--sheet-pad); background: var(--yy-menu); }
+#tuning-page .pt-guide { display: grid; gap: var(--yy-space-6); padding-top: var(--yy-space-6); }
 #tuning-page .pt-guide-first { display: grid; gap: var(--yy-space-4); }
 #tuning-page .pt-guide-first ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: var(--yy-space-4) var(--yy-space-6); margin: 0; padding: 0; list-style: none; }
 #tuning-page .pt-guide-first li { display: flex; align-items: start; gap: var(--yy-space-3); }
@@ -359,7 +362,7 @@
 #tuning-page .pt-guide-examples ol { display: grid; gap: var(--yy-space-1); margin: 0; padding-inline-start: 1.3rem; }
 #tuning-page .pt-guide-index { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--yy-space-2); }
 #tuning-page .pt-guide-index button { min-height: 40px; padding: 0 var(--yy-space-4); border: 0; border-radius: var(--yy-radius-sm); background: var(--yy-glass-strong); color: var(--yy-text); font: 600 var(--yy-text-sm) / 1 var(--yy-font); cursor: pointer; }
-#tuning-page .pt-guide-topics details { border-top: 1px solid var(--yy-line); scroll-margin-top: var(--yy-space-2); }
+#tuning-page .pt-guide-topics details { border-top: 1px solid var(--yy-line); scroll-margin-top: calc(var(--yy-control) + 2 * var(--yy-space-3)); }
 #tuning-page .pt-guide-topics summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--yy-space-3); min-height: 48px; padding-block: var(--yy-space-3); cursor: pointer; }
 #tuning-page .pt-guide-topics summary span { color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
 #tuning-page .pt-guide-topics dl > div { display: grid; grid-template-columns: minmax(8rem, .34fr) minmax(0, 1fr); gap: 2px var(--yy-space-4); padding-block: var(--yy-space-2); }
@@ -439,7 +442,7 @@
   #tuning-page .pt-loop-row .pt-zoom { margin-inline-start: 0; }
 }
 @media (pointer: coarse), (max-width: 40rem) {
-  #tuning-page :is(.pt-btn, .pt-tool, .pt-instructions-button, .pt-axis-button, .pt-history button, .pt-chip-toggle, .pt-zoom button, .pt-slot, .pt-compare button, .pt-view-switch button, .sound-mode button, .pt-link-button, .pt-fx-add button) { min-height: 44px; }
+  #tuning-page :is(.pt-btn, .pt-tool, .pt-instructions-button, .pt-axis-button, .pt-history button, .pt-chip-toggle, .pt-zoom button, .pt-slot, .pt-compare button, .pt-view-switch button, .sound-mode button, .pt-link-button, .pt-fx-add button, .qa-aim button, .sound-setup .measurement-picker .headphone-type-switch button) { min-height: 44px; }
   #tuning-page :is(input[type="number"], input[type="text"], select) { min-height: 44px; font-size: 1rem; }
   #tuning-page :is(.pt-tone-zero-button, .pt-sign-button) { min-height: 44px; }
 
@@ -465,7 +468,7 @@ html[data-motion="reduced"] #tuning-page :is(.pt-tone-controls, .pt-filter-edito
 .pt-axis-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--yy-space-3); }
 .pt-axis-fields label { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--yy-space-1); color: var(--yy-text-dim); }
 .pt-axis-fields input { grid-column: 1 / -1; box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 var(--yy-space-3); border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-sm); background: var(--yy-bg); color: var(--yy-text); font: 500 1rem / 1.2 var(--yy-font); font-variant-numeric: tabular-nums; }
-.pt-axis-fields input:disabled { opacity: .5; }
+.pt-axis-fields input:disabled { border-style: dashed; color: var(--yy-text-dim); cursor: not-allowed; }
 .pt-axis-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-1) var(--yy-space-4); margin-top: var(--yy-space-3); }
 .pt-axis-actions label { display: inline-flex; align-items: center; gap: var(--yy-space-2); min-height: 44px; }
 .pt-axis-actions input { width: 18px; height: 18px; accent-color: var(--yy-accent); }
@@ -498,12 +501,12 @@ html[data-motion="reduced"] #tuning-page :is(.pt-tone-controls, .pt-filter-edito
 #tuning-page .pt-keep > * + * { padding-top: 12px; }
 #tuning-page .pt-view-switch button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding-inline: 10px; }
 #tuning-page .pt-view-switch button[aria-pressed="true"] { background: var(--yy-text); color: var(--yy-bg, Canvas); }
-#tuning-page :is(.pt-link-button, .pt-compare-link a, .eq-results-jump, a[href*="curve-credits"], a[href="/account-sync"], .pt-saved-note a) {
+#tuning-page :is(.pt-link-button, .pt-compare-link a, .eq-results-jump, a[href*="curve-credits"], a[href="/account-sync"], a[href*="methodology"], .pt-saved-note a) {
   display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px;
   background: var(--yy-glass); border: 1px solid var(--yy-line-strong);
   border-radius: 8px; color: var(--yy-text); text-decoration: none;
 }
-#tuning-page :is(.pt-link-button, .pt-compare-link a, .eq-results-jump, a[href*="curve-credits"], a[href="/account-sync"], .pt-saved-note a):hover { background: var(--yy-glass-strong); text-decoration: none; }
+#tuning-page :is(.pt-link-button, .pt-compare-link a, .eq-results-jump, a[href*="curve-credits"], a[href="/account-sync"], a[href*="methodology"], .pt-saved-note a):hover { background: var(--yy-glass-strong); text-decoration: none; }
 @media (pointer: fine) and (min-width: 750px) {
   #tuning-page :is(.pt-view-switch button, .qa-actions .pt-btn) { min-height: 36px; }
 }
@@ -574,4 +577,34 @@ html[data-motion="reduced"] #tuning-page :is(.pt-tone-controls, .pt-filter-edito
   #tuning-page .pt-stage-head :is(.pt-history button, .pt-axis-button) { width: 44px; }
   #tuning-page .pt-switches > :is(button, label) { min-height: 44px; flex: auto; }
 
+}
+
+/* In Mono what is chosen is filled with the ink of the page, and everything on it turns to the color of the page. */
+html[data-site-theme="mono"] #tuning-page :is(:is(.pt-tool, .pt-chip-toggle, .pt-slot, .pt-btn)[aria-pressed="true"], .pt-tool[aria-expanded="true"]) { background: var(--yy-accent); color: var(--yy-accent-ink); }
+html[data-site-theme="mono"] #tuning-page .sound-mode button[aria-pressed="true"] { background: var(--yy-accent); color: var(--yy-accent-ink); }
+html[data-site-theme="mono"] #tuning-page .sound-setup .measurement-picker .headphone-type-switch button:is([aria-pressed="true"], [aria-checked="true"], [data-active="true"]) { background: var(--yy-accent); color: var(--yy-accent-ink); }
+html[data-site-theme="mono"] #tuning-page .pt-compare button:disabled[aria-pressed="true"] { background: var(--yy-accent); color: var(--yy-accent-ink); }
+html[data-site-theme="mono"] #tuning-page .pt-match-fit-table .is-selected { background: var(--yy-accent); color: var(--yy-accent-ink); }
+html[data-site-theme="mono"] #tuning-page .pt-match-fit-table .is-selected :is(small, span, b) { color: inherit; }
+/* Buttons and the player have an edge in place of a gray fill. */
+html[data-site-theme="mono"] #tuning-page :is(.pt-btn, .pt-tool, .pt-instructions-button, .pt-axis-button, .pt-history button, .pt-chip-toggle, .pt-reset, .pt-match-formats button, .pt-download-button, .pt-import, .pt-loop-bounds button, .pt-zoom button, .pt-slot, .sound-setup .measurement-picker > .add-measurement-button):not(.pt-primary, .pt-finalize-button, :disabled, [aria-pressed="true"], [aria-checked="true"], [aria-expanded="true"]) { background-color: var(--yy-bg); box-shadow: inset 0 0 0 1px var(--yy-line-strong); }
+html[data-site-theme="mono"] #tuning-page .pt-dock { background: var(--yy-bg); box-shadow: inset 0 0 0 1px var(--yy-line); }
+@media (hover: hover) {
+  html[data-site-theme="mono"] #tuning-page :is(.pt-btn, .pt-tool, .pt-instructions-button, .pt-axis-button, .pt-history button, .pt-chip-toggle, .pt-reset, .pt-match-formats button, .pt-download-button, .pt-import, .pt-loop-bounds button, .pt-zoom button, .pt-slot, .sound-setup .measurement-picker > .add-measurement-button):not(.pt-primary, .pt-finalize-button, :disabled, [aria-pressed="true"], [aria-checked="true"], [aria-expanded="true"]):hover { background-color: var(--yy-glass-strong); }
+}
+html[data-site-theme="mono"] #tuning-page :is(.pt-grid-line, .pt-region-grid-line) { stroke: var(--yy-grid); }
+html[data-site-theme="mono"] #tuning-page .pt-chart-surface text { fill: var(--yy-text); }
+html[data-site-theme="mono"] #tuning-page .pt-placement-marker circle { stroke: var(--yy-bg); }
+html[data-site-theme="mono"] #tuning-page .pt-marker-tag { fill: var(--yy-bg); }
+html[data-site-theme="mono"] #tuning-page :is(.pt-tone-row, .pt-fx-row)[data-active="true"] { outline: 1px solid var(--yy-text); outline-offset: -1px; }
+
+/* High contrast colors of the system take every fill away. What is chosen gets the system's own fill. */
+@media (forced-colors: active) {
+  #tuning-page#tuning-page :is(.pt-tool, .pt-chip-toggle, .pt-slot, .pt-btn)[aria-pressed="true"], #tuning-page#tuning-page .pt-tool[aria-expanded="true"], #tuning-page#tuning-page .sound-mode button[aria-pressed="true"], #tuning-page#tuning-page :is(.pt-compare, .pt-view-switch) button[aria-pressed="true"], #tuning-page#tuning-page .pt-switches button[aria-checked="true"], #tuning-page#tuning-page .pt-match-fit-table .is-selected { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; box-shadow: none; }
+  :is(#tuning-page#tuning-page :is(.pt-tool, .pt-chip-toggle, .pt-slot, .pt-btn)[aria-pressed="true"], #tuning-page#tuning-page .pt-tool[aria-expanded="true"], #tuning-page#tuning-page .sound-mode button[aria-pressed="true"], #tuning-page#tuning-page :is(.pt-compare, .pt-view-switch) button[aria-pressed="true"], #tuning-page#tuning-page .pt-switches button[aria-checked="true"], #tuning-page#tuning-page .pt-match-fit-table .is-selected) :is(span, small, b, strong, svg) { color: inherit; }
+  :is(#tuning-page#tuning-page :is(.pt-tool, .pt-chip-toggle, .pt-slot, .pt-btn)[aria-pressed="true"], #tuning-page#tuning-page .pt-tool[aria-expanded="true"], #tuning-page#tuning-page .sound-mode button[aria-pressed="true"], #tuning-page#tuning-page :is(.pt-compare, .pt-view-switch) button[aria-pressed="true"], #tuning-page#tuning-page .pt-switches button[aria-checked="true"], #tuning-page#tuning-page .pt-match-fit-table .is-selected):focus-visible { outline-color: HighlightText; outline-offset: -4px; }
+  #tuning-page .pt-legend i.adjusted { forced-color-adjust: none; }
+  #tuning-page :is(.pt-tone-slider, .pt-tone-slider-track)::-webkit-slider-runnable-track { forced-color-adjust: none; background: CanvasText; }
+  #tuning-page :is(.pt-tone-slider, .pt-tone-slider-track)::-moz-range-track { forced-color-adjust: none; background: CanvasText; }
+  #tuning-page#tuning-page :is(.pt-tone-row, .pt-fx-row)[data-active="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
 }

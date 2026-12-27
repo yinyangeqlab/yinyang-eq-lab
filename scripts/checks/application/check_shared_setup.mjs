@@ -9,7 +9,7 @@ globalThis.sessionStorage = storage(kept); globalThis.localStorage = storage(loc
 globalThis.window = { localStorage };
 const setup = await import('../../../site/lib/shared-setup.ts');
 const { curveMeasurement, curveTarget, headphoneCurve, placeSetup } = await import('../../../site/lib/graph-setup.ts');
-const { pairedMeasurement, sideFromName, singleMeasurement } = await import('../../../site/lib/file-measurement.ts');
+const { fileSide, pairedMeasurement, singleMeasurement } = await import('../../../site/lib/file-measurement.ts');
 const { addCurves, MAX_CURVES, sideCurves } = await import('../../../site/lib/graph-list.ts');
 const { packGraph, unpackGraph } = await import('../../../site/lib/graph-session.ts');
 const { removeSavedMeasurement } = await import('../../../site/lib/saved-measurements.ts');
@@ -65,9 +65,10 @@ setup.shareSetup('quick', { target: target('t') }); kept.full = true; setup.shar
 assert.equal(setup.currentSetup(), null);
 
 // 5. An opened file becomes the measurement the same file gives in Quick AutoEQ: both sides, their level difference and the channel match.
-assert.deepEqual(['Model L.csv', 'model_right.txt', 'Model.csv', 'Left Right.csv'].map(sideFromName), ['left', 'right', undefined, undefined]);
+assert.deepEqual(['Model L', 'model_right', 'EM6L-R', 'Moondrop L7', 'Left'].map(name => fileSide(name)), [{ side: 'left', base: 'Model' }, { side: 'right', base: 'model' }, { side: 'right', base: 'EM6L' }, null, null]);
 const left = curve(hz => 3 + 2 * Math.sin(Math.log(hz))), right = curve(hz => -1 + 2 * Math.cos(Math.log(hz)));
 const direct = pairedMeasurement({ name: 'Model L.csv', points: left }, { name: 'Model R.csv', points: right }, 'ie', 'pair');
+assert.equal(pairedMeasurement({ name: 'EM6L-L.txt', points: left }, { name: 'EM6L-R.txt', points: right }, 'ie').name, 'EM6L', 'only the side is taken off the name');
 const [opened] = addCurves([], [{ id: 'pair', kind: 'headphone', name: 'Model', points: direct.points, opened: true, channels: sideCurves(left, right) }]);
 const measured = curveMeasurement(opened, 'ie');
 assert.deepEqual([measured.id, measured.name, measured.type, measured.origin, measured.rig], ['pair', 'Model', 'ie', 'upload', 'Rig unknown']);
@@ -108,13 +109,12 @@ const read = path => readFileSync(new URL(`../../../${path}`, import.meta.url), 
 for (const path of ['site/lib/shared-setup.ts', 'site/lib/graph-setup.ts', 'site/lib/tab-memory.ts']) assert.doesNotMatch(read(path), /localStorage\.|fetch\(|target-lab-active-measurement/, path);
 const editor = read('site/app/preference-tuning/editor.tsx'), take = editor.slice(editor.indexOf('function takeSetup('), editor.indexOf('const lookForSetup'));
 assert.ok(take.length > 200); assert.doesNotMatch(take, /target-lab-active-measurement/, 'carried headphones don’t become the ones listening tests use');
-assert.match(editor, /if \(soundMode === "saved" \|\| tweaksChanged \|\| playing/, 'work in progress waits for an answer');
-assert.doesNotMatch(take, /saveMeasurements|keepTarget|persistBrowserValue/, 'headphones and files from another tool aren’t saved until they are used');
+assert.doesNotMatch(take, /saveMeasurement|keepTarget|persistBrowserValue/, 'headphones and files from another tool aren’t saved until they are used');
 for (const save of editor.split('saveLibraryEq({').slice(1).map((_, i) => editor.split('saveLibraryEq({')[i].slice(-120))) assert.match(save, /keepTabSetup\(\)/, 'an EQ is saved with its headphones');
 for (const path of ['site/components/listen/personal-listen.tsx', 'site/components/use-blind-open-session.tsx']) assert.doesNotMatch(read(path), /shared-setup/, path);
 
 // 9. Erasing this browser's data clears every page's kept work, and a page that is closing can't write it back.
-for (const key of [memory.GRAPH_SESSION_KEY, memory.SETUP_SESSION_KEY, memory.COMPARE_SESSION_KEY, memory.FINDER_SESSION_KEY, memory.QUICK_SESSION_KEY]) { assert.match(key, /^yinyang-/); kept.set(key, 'x'); }
+for (const key of [memory.GRAPH_SESSION_KEY, memory.SETUP_SESSION_KEY, memory.COMPARE_SESSION_KEY, memory.FINDER_SESSION_KEY, memory.QUICK_SESSION_KEY, memory.REPLACED_SESSION_KEY, memory.DRAFT_SESSION_KEY]) { assert.match(key, /^yinyang-/); kept.set(key, 'x'); }
 memory.forgetTab(); assert.equal(kept.size, 0);
 setup.shareSetup('quick', { headphone: headphone('late') }); assert.equal(kept.size, 0);
 console.log('Shared setup: choices, files, offers, limits and erasing passed.');

@@ -10,8 +10,8 @@
 #tuning-page .qa-body .eqp-plot { flex: 1; min-height: 14rem; }
 #tuning-page .qa-panel { display: flex; flex-direction: column; gap: var(--yy-space-4); min-width: 0; min-height: 0; overflow: hidden auto; scrollbar-width: thin; padding: 2px 4px; }
 #tuning-page .qa-panel .tuning-baseline-fields { margin: 0; }
-#tuning-page .qa-panel .tuning-baseline-fields h3 { margin: 0; font: 650 var(--yy-text-lg) / 1.25 var(--yy-font); }
-#tuning-page .qa-panel .tuning-baseline-fields h3:not(:first-child) { margin-top: var(--yy-space-4); }
+#tuning-page .qa-panel .tuning-baseline-fields :is(h2, h3) { margin: 0; font: 650 var(--yy-text-lg) / 1.25 var(--yy-font); }
+#tuning-page .qa-panel .tuning-baseline-fields :is(h2, h3):not(:first-child) { margin-top: var(--yy-space-4); }
 #tuning-page .qa-go { display: grid; gap: var(--yy-space-2); position: sticky; bottom: 0; padding-block: var(--yy-space-2); background: var(--yy-bg); }
 #tuning-page .qa-panel .pt-btn { justify-self: start; min-height: var(--yy-control); max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; padding-block: 4px; }
 #tuning-page .qa-panel button.pt-primary.pt-btn { padding-inline: var(--yy-space-4); }
@@ -27,9 +27,6 @@
 #tuning-page .qa-field { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: center; gap: var(--yy-space-2); font-weight: 600; }
 #tuning-page .qa-field select { width: 100%; min-height: 44px; padding: 0 var(--yy-space-3); border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-sm); background: var(--yy-menu); color: var(--yy-text); font: 500 1rem var(--yy-font); }
 #tuning-page .qa-field option { background: var(--yy-menu); color: var(--yy-text); }
-#tuning-page .qa-check { display: flex; align-items: flex-start; gap: var(--yy-space-3); color: var(--yy-text-dim); cursor: pointer; }
-#tuning-page .qa-check strong { display: block; color: var(--yy-text); }
-#tuning-page .qa-check input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--yy-accent); }
 #tuning-page .qa-actions { display: flex; flex-wrap: wrap; gap: var(--yy-space-2); }
 #tuning-page .qa-actions > * { flex: 0 1 auto; }
 #tuning-page :is(.qa-adjust, .qa-actions a.pt-btn) { color: var(--yy-text); }
@@ -64,7 +61,7 @@
   #tuning-page .qa-top h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 /* The shared headphone search, at this page's size. The step heading already says what it is. */
-#tuning-page .qa-panel .measurement-picker > .measurement-saved-note, #tuning-page .qa-panel .tuning-baseline-fields > small { display: none; }
+#tuning-page .qa-panel .tuning-baseline-fields > small { display: none; }
 #tuning-page .qa-panel .shootout-content .measurement-picker .headphone-type-switch button { font: 600 var(--yy-text-sm) / 1.2 var(--yy-font); }
 #tuning-page .qa-panel .measurement-picker .headphone-search > input { min-height: var(--yy-control); border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-sm); background: var(--yy-menu); color: var(--yy-text); font: 500 1rem / 1.2 var(--yy-font); }
 #tuning-page .qa-panel .tuning-curve-file { position: relative; justify-self: start; min-height: 44px; padding: 0 var(--yy-space-4); border-radius: var(--yy-radius-sm); background: var(--yy-glass-strong); color: var(--yy-text); font-weight: 600; cursor: pointer; overflow: hidden; }
@@ -108,21 +105,38 @@
 #tuning-page .qa-panel .qa-go { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; border-top: 1px solid var(--yy-line); padding-top: 12px; }
 #tuning-page .qa-panel .qa-go .qa-note { flex: 1 1 8rem; margin: 0; line-height: 1.3; }
 #tuning-page .qa-panel button.pt-primary.qa-generate {
-  background: linear-gradient(#bcdcff, #90bbfa); border: 1px solid #97baf1; border-radius: 14px;
-  box-shadow: inset 0 1px 0 #ffffffa8, inset 0 -1px 0 #15386233;
-  color: #0f2543; min-height: 44px; font: 700 .94rem/1.2 var(--yy-font);
+  background: var(--yy-mono-ink, linear-gradient(#bcdcff, #90bbfa)); border: 1px solid var(--yy-mono-ink, #97baf1); border-radius: 14px;
+  box-shadow: var(--yy-mono-none, inset 0 1px 0 #ffffffa8, inset 0 -1px 0 #15386233);
+  color: var(--yy-mono-ground, #0f2543); min-height: 44px; font: 700 .94rem/1.2 var(--yy-font);
 }
 [data-site-theme=light] #tuning-page .qa-panel button.pt-primary.qa-generate {
   background: linear-gradient(#3569b7, #224d98); color: white; border-color: #234d95;
 }
 [data-site-theme=mono] #tuning-page .qa-panel button.pt-primary.qa-generate {
-  background: linear-gradient(#fff, #cdcdcd); color: #111; border-color: #ddd;
+  background: var(--yy-accent); color: var(--yy-accent-ink); border-color: var(--yy-accent);
 }
-#tuning-page .qa-panel button.pt-primary.qa-generate:disabled { opacity: 1; background: var(--yy-glass-strong); color: var(--yy-text-dim); border-color: var(--yy-line); box-shadow: none; }
 #tuning-page .qa-panel button.qa-generate:enabled:hover { filter: brightness(1.08); }
 #tuning-page .qa-panel button.qa-generate:enabled:active { transform: translateY(1px); }
 @media (max-width: 61.99rem) {
   #tuning-page .pt-content.qa-page:has(.qa-go) { height: auto; }
   #tuning-page .qa-page:has(.qa-go) .qa-body { overflow: visible; }
   #tuning-page .qa-page .eqp-plot:has(.eqp-empty) { height: clamp(12rem, 26dvh, 16rem); }
+}
+
+/* In Mono what is chosen is filled with the ink of the page, and everything on it turns to the color of the page. */
+html[data-site-theme="mono"] #tuning-page .qa-fit-group button[aria-pressed="true"] { background: var(--yy-accent); color: var(--yy-accent-ink); }
+
+/* High contrast colors of the system take every fill away. What is chosen gets the system's own fill. */
+@media (forced-colors: active) {
+  #tuning-page#tuning-page .qa-eq-toggle[aria-checked="true"], #tuning-page#tuning-page .qa-fit-group button[aria-pressed="true"], #tuning-page#tuning-page .qa-step[aria-current] > span { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; box-shadow: none; }
+  :is(#tuning-page#tuning-page .qa-eq-toggle[aria-checked="true"], #tuning-page#tuning-page .qa-fit-group button[aria-pressed="true"], #tuning-page#tuning-page .qa-step[aria-current] > span) :is(span, small, b, strong, svg) { color: inherit; }
+  :is(#tuning-page#tuning-page .qa-eq-toggle[aria-checked="true"], #tuning-page#tuning-page .qa-fit-group button[aria-pressed="true"], #tuning-page#tuning-page .qa-step[aria-current] > span):focus-visible { outline-color: HighlightText; outline-offset: -4px; }
+}
+
+#tuning-page .qa-fit-row { display: flex; align-items: center; gap: var(--yy-space-2); }
+#tuning-page .qa-fit-row > button:first-child { flex: 1; min-width: 0; }
+#tuning-page .qa-fit-row .qa-listen { display: inline-flex; width: auto; flex: none; }
+@media (max-width: 480px) {
+  #tuning-page .qa-fit-row > button:first-child { grid-template-columns: minmax(0, 1fr) auto; }
+  #tuning-page .qa-fit-row i { display: none; }
 }

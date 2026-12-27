@@ -51,11 +51,16 @@ for (const [category, words] of Object.entries(groups) as [NameFlag["category"],
   for (const word of words) dictionary.set(word, category);
 }
 
-function normalize(value: string) {
-  return value.normalize("NFKC").toLowerCase().normalize("NFKD")
+// Model numbers such as K 455 or FA9 are not letters in disguise. Names with letters after a number are, apart from these.
+const plainNumber = /^\p{N}+$/u, modelNumber = /^(?:\p{L}+\p{N}+|4ss)$/u;
+
+const asLetters = (text: string) => text.replace(/./gu, char => map[char] ?? char);
+/** The text in plain small letters, and the same with model numbers kept. */
+function normalize(value: string, strict: boolean) {
+  const plain = value.normalize("NFKC").toLowerCase().normalize("NFKD")
     .replace(/\p{M}/gu, "")
-    .replace(/[\u200b-\u200f\u2060\ufeff]/g, "")
-    .replace(/./gu, char => map[char] ?? char);
+    .replace(/[\u200b-\u200f\u2060\ufeff]/g, "");
+  return { plain, normalized: plain.replace(/[\p{L}\p{N}@$!+€£]+/gu, word => plainNumber.test(word) || !strict && modelNumber.test(word) ? word : asLetters(word)) };
 }
 
 function findWord(value: string): { category: NameFlag["category"]; rule: string } | null {
@@ -75,11 +80,12 @@ const masked: [RegExp, NameFlag["category"], string][] = [
   [/(?:^|[^a-z0-9])d[*_?@#.]+ck(?:$|[^a-z0-9])/, "sexual", "masked dick"],
 ];
 
-export function screenTargetName(input: string): NameScreen {
+/** `strict` is for nicknames, which appear without a review: there FA9 is read as letters too. */
+export function screenTargetName(input: string, { strict = false } = {}): NameScreen {
   const original = input.trim();
   if (!original) return { blocked: false, flags: [] };
   const raw = original.normalize("NFKC").toLowerCase();
-  const normalized = normalize(original);
+  const { plain, normalized } = normalize(original, strict);
   const plainTokens = new Set(original.toLowerCase().match(/[a-z0-9]+/g) ?? []);
   const flags: NameFlag[] = [];
   const seen = new Set<string>();
@@ -90,11 +96,11 @@ export function screenTargetName(input: string): NameScreen {
     if (match) add({ ...match, form: collapsed === token && plainTokens.has(token) ? "word" : "disguised" });
   }
   // Separated letters, e.g. f.u.c.k or f u c k. Only complete words are joined.
-  for (const run of normalized.matchAll(/(?:^|[^a-z0-9])(?:[a-z][^a-z0-9]{1,3}){2,}[a-z](?=$|[^a-z0-9])/g)) {
-    const joined = run[0].replace(/[^a-z]/g, "");
-    const match = findWord(joined);
-    if (match) add({ ...match, form: "disguised" });
-  }
+  const separated = (text: string) => Array.from(text.matchAll(/(?:^|[^a-z0-9])(?:[a-z][^a-z0-9]{1,3}){2,}[a-z](?=$|[^a-z0-9])/g), run => ({ at: run.index, length: run[0].length, match: findWord(run[0].replace(/[^a-z]/g, "")) }));
+  for (const { match } of separated(normalized)) if (match) add({ ...match, form: "disguised" });
+  // Digits can stand between the separated letters, as in f_4_g. Numbers alone stay numbers. "Type A 5.5" passes where a review follows, a slur never does.
+  for (const { match, at, length } of separated(asLetters(plain)))
+    if (match && (strict || match.category === "slur") && /\p{L}/u.test(plain.slice(at, at + length))) add({ ...match, form: "disguised" });
   for (const [pattern, category, rule] of masked) if (pattern.test(raw) || pattern.test(normalized)) add({ category, rule, form: "masked" });
   return { blocked: flags.length > 0, flags };
 }

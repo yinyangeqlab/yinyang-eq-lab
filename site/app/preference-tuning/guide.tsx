@@ -1,13 +1,13 @@
 "use client";
 /**
  * The body of the Tuning Instructions dialog: a short first pass, two worked examples, then one expandable topic
- * for every group of controls on the page. The dialog shell, focus handling and Escape live in editor.tsx.
+ * for every group of controls on the page. The sheet around it is in editor.tsx, which also scrolls to the topic.
  * Control names are written as they appear on the page; keep them in step with the editor when a label changes.
  */
 import { ArrowLeftRight, Bookmark, CircleDot, Download, Headphones, Play, type LucideIcon } from "lucide-react";
 import { LOUDNESS_NOTE } from "@/lib/eq-loudness";
 import { PERSONAL_AREA_TITLE } from "@/lib/personal-area";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 export type GuideTopic = "setup" | "playback" | "loop" | "compare" | "snapshots" | "wheel" | "tone" | "graph" | "filters" | "history" | "display" | "fit" | "export" | "dock" | "privacy";
 
@@ -25,7 +25,7 @@ const TOPICS: Topic[] = [
       ["Target", "Search by target name or source, then choose a result from the list below the field. Sort A–Z or Z–A, by community rank, or by personal rank from your latest saved tournament for these headphones. If none matches, the latest available tournament is shown. With a measurement chosen, the lab makes an AutoEQ that brings your headphones to that target, and that is the sound you start from. Target playback pauses until the selected measurement and its fit are ready."],
       ["Import", "Imports a CSV or TXT target and keeps its curve in this browser. Reimport the original file if the browser no longer has it."],
       ["Saved EQ", `Starts from an EQ saved in ${PERSONAL_AREA_TITLE}. Its stored filters are the sound you start from, and your adjustments are added on top. If the EQ is linked to a headphone measurement kept in this browser, that measurement is selected for you. If the linked measurement is missing, the saved filters still play. The headphone curves need a linked measurement.`],
-      ["Switching starting sounds", "Each mode keeps its own adjustments. Switching mode, or choosing a different saved EQ, clears Undo and Redo. A newly chosen saved EQ starts with all adjustments at zero."],
+      ["Switching starting sounds", "Each mode keeps its own adjustments, and until you leave or reload the page, so does each saved EQ. Switching mode, or choosing a different saved EQ, clears Undo and Redo. A saved EQ you have not adjusted yet starts at zero."],
       ["Links that name a target", "A link that opens Tuning with a specific target loads it with neutral adjustments. Undo brings back the tuning you had."],
     ],
   },
@@ -43,7 +43,7 @@ const TOPICS: Topic[] = [
       ["Random song", "Loads and plays a random library song. When several songs are available, it skips the one you just played."],
       ["Audio file and Music folder", "Plays audio from your device. After choosing a folder, Shuffle folder and the folder track list pick other tracks from it. These files play in this browser and stay on your device."],
       ["Selected sound", "Names the target and headphones or saved EQ you’re hearing. It also shows the active comparison, snapshot, channel match, loudness match or loop and tells you when EQ is still being prepared."],
-      ["Messages", "“Preparing headphone EQ” means the fit for a new target or measurement is being calculated. Playback pauses. Press Play once the new fit is ready. If a track cannot be played, the player says so and offers another choice."],
+      ["Messages", "“Generating AutoEQ” above the graph means the fit for a new target or measurement is being calculated. Playback pauses. Press Play once the new fit is ready. If a track cannot be played, the player says so and offers another choice."],
     ],
   },
   {
@@ -55,7 +55,7 @@ const TOPICS: Topic[] = [
       ["Start and End fields", "Type a time in seconds, to one decimal. A valid time applies as you type. Anything else is dropped when you leave the field. The length is shown beside them."],
       ["Start here / End here", "Moves that edge to the playhead. If that would cross the other edge, the loop keeps its length and moves instead."],
       ["Another track", "Loading another track removes the loop."],
-      ["While comparing", "The loop keeps repeating when you switch between EQ off, AutoEQ, Your adjustments and snapshots, so each switch plays the same moment. It also carries on in the player shown on other pages."],
+      ["While comparing", "The loop keeps repeating when you switch between EQ off, AutoEQ, Your adjustments and snapshots, so each switch plays the same moment. It also carries on in the small player when you follow a link inside Tuning, such as Open My Collection. The main menu stops the music and clears the song and Undo."],
     ],
   },
   {
@@ -109,7 +109,7 @@ const TOPICS: Topic[] = [
     id: "graph", title: "Graph dragging, selection and Q", where: "The graph",
     rows: [
       ["Drag with Wheel or Sliders open", "Drag a region up or down to change that band’s gain, exactly like its slider."],
-      ["Drag with Filters open", "Drag at a frequency to add a narrow cut or boost there (a peak with Q 4), or drag an existing white point to adjust it. To remove a correction, use its ✕ button in Filters. Up to four narrow corrections can exist."],
+      ["Drag with Filters open", "Drag at a frequency to add a narrow cut or boost there (a peak with Q 4), or drag an existing white point to adjust it. To remove a correction, use its ✕ button in Filters. Up to 24 narrow corrections can exist."],
       ["Shift-drag", "Swaps the two behaviors: with Sliders open it adds a narrow correction, with Filters open it moves the whole region. On touch screens, switch between Sliders and Filters instead."],
       ["Selection", "Pressing or dragging on the graph selects that band: its region is tinted and marked with a colored bar. Choosing a band or a correction in the controls selects it on the graph too."],
       ["Mouse wheel (Filters only)", "With a band selected, scrolling over the graph changes that band’s Q. The line “Scroll adjusts … Q” shows the value. With another tab open, or with nothing selected, the wheel scrolls the page as usual."],
@@ -133,7 +133,7 @@ const TOPICS: Topic[] = [
   {
     id: "history", title: "Undo, Redo and Reset", where: "Above the graph",
     rows: [
-      ["Undo / Redo", "Step back and forward through your edits. Ctrl or ⌘ with Z undoes. Ctrl or ⌘ with Shift and Z, or Ctrl with Y, redoes. A whole drag or slider movement is one step, and so is applying a snapshot."],
+      ["Undo / Redo", "Step back and forward through your edits. Ctrl or ⌘ with Z undoes. Ctrl or ⌘ with Shift and Z, or Ctrl with Y, redoes. A whole drag or slider movement is one step, and so is applying a snapshot. In a text or number box, these keys undo your typing instead."],
       ["Reset EQ", "Restores the default gains, shapes, Q and frequencies and clears narrow corrections. Undo brings your edits back. Your headphone, target or saved EQ, graph, listening controls and snapshots stay as selected."],
     ],
   },
@@ -169,7 +169,7 @@ const TOPICS: Topic[] = [
       ["Save or download", `Pick a format and select Download, or save the EQ to ${PERSONAL_AREA_TITLE} to load it later in Tuning or the Music Library. Choosing a Qudelix row sets the format and model for you.`],
       ["Exact tuning (TXT)", "For Current EQ. Keeps the AutoEQ and your adjustments at the level you hear. Return from a snapshot or the AutoEQ first. When channel matching is on, download the matching WAV into the same folder."],
       ["What to include", "Appears when your headphones have a channel match. Choose Main EQ only, Channel Match only, or both."],
-      ["Kept as you go", "Each starting mode keeps a separate draft in this browser."],
+      ["Kept as you go", "Each starting mode keeps a separate draft in this browser. If Tuning is open in two tabs, each tab keeps its own, and a new tab opens the latest."],
       ["Generate My EQ", "Creates optional fits to the adjusted target within your device limit. These can differ from the exact filters you tuned. It needs a headphone measurement. No agreement is needed; if you have agreed to data sharing, downloads are also kept for private research. Regenerate EQ does it again after more tuning. A note appears when your sound or headphones have changed since the last set."],
       ["Sample rate", "Under Filter limits and sample rate. Fits your EQ for 44.1, 48 or 96 kHz. A filter changes shape near the top treble when it runs at another rate, so match the rate your EQ app or device runs at. Keep 48 kHz if you’re not sure. A higher rate doesn’t make the EQ sound better. After changing it, generate your EQ again."],
       ["All fits", "Every fitter and band count that was generated. Pick any of them to save or download it."],
@@ -184,7 +184,7 @@ const TOPICS: Topic[] = [
   {
     id: "dock", title: "The playback sidebar on other pages", where: "Right edge of the screen, away from Tuning",
     rows: [
-      ["When it appears", "Once a track is loaded, leaving Tuning keeps the same music, sound, loop and position going. A small player stays at the right edge of the screen, lower on phones. It follows same-tab site navigation. A refresh starts a new playback session."],
+      ["When it appears", "Once a track is loaded, links inside Tuning, such as Open My Collection, keep the same music, sound, loop and position going. A small player then stays at the right edge of the screen, lower on phones. The main menu stops the music and clears the song and Undo, and so does a refresh."],
       ["Blue bars", "Open and close the player’s panel."],
       ["Play / Pause", "Always available, open or closed."],
       ["Waveform", "With the panel open: click to seek, or hold and drag to loop a part. Drag the loop edges to resize it."],
@@ -199,7 +199,7 @@ const TOPICS: Topic[] = [
     rows: [
       ["Kept in this browser", "Your adjustments, snapshots, graph display, headphone measurements, saved EQs and fit defaults. If browser storage is unavailable, the page says so and everything still works in the open tab."],
       ["Music", "Audio files and folders you choose are played in this browser. They are not collected here."],
-      ["Sent when you export", "For participating listener accounts, downloading sends the selected target, adjusted curve, settings and exported file for administrator-only research. EQ exports also include the measurement name. The page asks before the first time."],
+      ["Sent when you export", "If you agreed to share your listening results, downloading for a public target also sends the target, adjusted curve, settings and exported file for administrator-only research. EQ exports also include the measurement name. Private and imported targets, and targets still in review, are never sent. If you did not agree, the file is only saved on your device."],
     ],
   },
 ];
@@ -217,8 +217,6 @@ const STEPS: [LucideIcon, string, string][] = [
 export default function TuningGuide({ topic }: { topic?: GuideTopic | null }) {
   const index = useRef<HTMLHeadingElement>(null);
   const [open, setOpen] = useState<ReadonlySet<GuideTopic>>(() => new Set(topic ? [topic] : []));
-  // Opened from a help link beside a control: show that topic first.
-  useEffect(() => { if (topic) document.getElementById(`pt-guide-${topic}`)?.scrollIntoView({ block: "start" }); }, [topic]);
   const allOpen = open.size === TOPICS.length;
   function toggle(id: GuideTopic, shown: boolean) {
     setOpen(current => {

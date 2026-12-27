@@ -5,6 +5,8 @@ import "./personal-tone-map.css";
 
 /** One arrow-key step as a share of the radius, and how near a pin the dot settles onto it. */
 const KEY_STEP = .06, SETTLE = .055;
+/** The keys that move a slider. Any other key pressed on it, such as Ctrl+Z, is not an edit. */
+export const SLIDER_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"]);
 const START: ToneGains = { bass: 0, ear: 0, treble: 0 };
 const same = (gains: ToneGains) => gains;
 const db = (value: number) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(tenth(value))} dB`;
@@ -62,7 +64,7 @@ export default function PersonalToneMap({ bass, ear, treble, pins, startName, st
   function keyDown(event: KeyboardEvent<HTMLDivElement>) {
     const size = KEY_STEP * (event.shiftKey ? 3 : 1);
     const step = { ArrowUp: [0, -size], ArrowDown: [0, size], ArrowLeft: [-size, 0], ArrowRight: [size, 0] }[event.key];
-    if (disabled || (!step && event.key !== "Home")) return;
+    if (disabled || event.altKey || event.ctrlKey || event.metaKey || (!step && event.key !== "Home")) return;
     event.preventDefault(); event.stopPropagation(); onBegin();
     if (step) place({ x: shown.x + step[0], y: shown.y + step[1] }, mood); else place({ x: 0, y: 0 }, 0);
   }
@@ -94,7 +96,8 @@ export default function PersonalToneMap({ bass, ear, treble, pins, startName, st
     <label className="pt-wheel-lift"><span>Relaxed</span>
       <input type="range" aria-label="Relaxed to energetic" min={-LIFT_DB} max={LIFT_DB} step={.1} value={Math.max(-LIFT_DB, Math.min(LIFT_DB, mood))} disabled={disabled}
         aria-valuetext={`Bass, ${midName.toLowerCase()} and treble together ${db(mood)}`} title={`Moves bass, ${midName.toLowerCase()} and treble up or down together`} className="pt-tone-slider-track" style={{ "--pt-at": `${50 + Math.max(-1, Math.min(1, mood / LIFT_DB)) * 50}%` } as CSSProperties}
-        onPointerDown={onBegin} onPointerUp={onEnd} onKeyDown={onBegin} onKeyUp={onEnd} onBlur={onEnd}
+        onPointerDown={onBegin} onPointerUp={onEnd} onBlur={onEnd}
+        onKeyDown={event => { if (SLIDER_KEYS.has(event.key)) onBegin(); }} onKeyUp={event => { if (SLIDER_KEYS.has(event.key)) onEnd(); }}
         onChange={event => {
           const next = Number(event.target.value), shift = next - mood, result = settle(reach > 1 ? { bass: tenth(bass + shift), ear: tenth(ear + shift), treble: tenth(treble + shift) } : toneGainsAt(spot, next, pins, rimDb));
           setHeld({ gains: result, spot, mood: next }); onChange(result);

@@ -5,7 +5,7 @@
 .rig-field-box { position: relative; display: flex; align-items: stretch; gap: 8px; margin-top: 9px; }
 .upload-form .rig-field-box > input:not([type="file"]) { flex: 1; width: auto; min-width: 0; min-height: 44px; margin: 0; }
 .rig-field-box > button { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-sm); background: var(--yy-menu); color: var(--yy-text); font-size: .875rem; font-weight: 600; cursor: pointer; }
-.rig-field-menu { position: absolute; z-index: 20; top: calc(100% + 4px); right: 0; left: 0; padding: 4px; border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-sm); background: var(--yy-menu); box-shadow: 0 8px 24px rgb(0 0 0 / .28); }
+.rig-field-menu { position: absolute; z-index: 20; top: calc(100% + 4px); right: 0; left: 0; padding: 4px; border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-sm); background: var(--yy-menu); box-shadow: var(--yy-mono-none, 0 8px 24px rgb(0 0 0 / .28)); }
 .rig-field-menu[hidden] { display: none; }
 .rig-field-menu ul { margin: 0; padding: 0; list-style: none; }
 .rig-field-menu li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-height: 44px; padding: 11px 12px; border-radius: calc(var(--yy-radius-sm) - 2px); color: var(--yy-text); font-size: .9375rem; line-height: 1.4; cursor: pointer; }
@@ -18,4 +18,12 @@
 .rig-field-note:empty { display: none; }
 /* The generated light color for this line is a little too faint on the file drop's tint. */
 [data-site-theme="light"] .upload-form .drop-zone small { color: var(--yy-text-dim); }
-[data-site-theme="light"] .alpha-collection-panel .beginner-note { color: var(--yy-text-dim); }
+:root .upload-form .drop-zone small[data-note] { color: var(--yy-text); font-size: .8125rem; line-height: 1.5; text-align: center; }
+
+/* High contrast colors of the system take every fill away. What is chosen gets the system's own fill. */
+@media (forced-colors: active) {
+  .rig-field-menu li[aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; box-shadow: none; }
+  :is(.rig-field-menu li[aria-selected="true"]) :is(span, small, b, strong, svg) { color: inherit; }
+  :is(.rig-field-menu li[aria-selected="true"]):focus-visible { outline-color: HighlightText; outline-offset: -4px; }
+  .rig-field-menu li:is(:hover, [data-active]) { outline: 2px solid Highlight; outline-offset: -2px; }
+}

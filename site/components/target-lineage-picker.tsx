@@ -30,7 +30,10 @@ export default function TargetLineagePicker({ targets, kind, parentId, onKind, o
       <label><input type="radio" name="curveKind" checked={kind === "original"} onChange={() => { onKind("original"); onParent(""); setOpen(false); }} />Original curve</label>
       <label><input type="radio" name="curveKind" checked={kind === "preference"} onChange={() => onKind("preference")} />Modified from an existing target</label>
     </div>
-    {kind === "preference" && <div className="target-parent-field" ref={host}>
+    {kind === "preference" && <div className="target-parent-field" ref={host} onBlur={event => {
+      // Without a next element the press decides: Safari gives buttons no focus, so closing here would lose the choice.
+      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node)) setOpen(false);
+    }}>
       <label htmlFor="parent-target-search">Based on target</label>
       <input id="parent-target-search" type="search" aria-controls="parent-target-results" autoComplete="off" placeholder="Search available targets" value={open ? query : selected?.name ?? query} onFocus={() => { setQuery(""); setOpen(true); }} onChange={event => { setQuery(event.target.value); onParent(""); setOpen(true); }} onKeyDown={event => { if (event.key === "Escape") setOpen(false); }} />
       {open && <div className="target-parent-results" id="parent-target-results" role="region" aria-label="Available parent targets" onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); host.current?.querySelector<HTMLInputElement>("input")?.focus(); setOpen(false); } }}>

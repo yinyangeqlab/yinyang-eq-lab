@@ -5,10 +5,15 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { isImportedMeasurement, type HeadphoneMeasurement } from "@/lib/measurement";
 import { catalogSearchFields, catalogSourceLabel, CATALOG_MEASUREMENT_NOTICE, type CatalogMeasurement } from "@/lib/public-measurements";
 import { prepareSearchGroups, searchRows } from "@/lib/search";
+import { scrollMotion } from "@/lib/reduced-motion";
 import { PeqdbStudioSearch } from "./peqdb-studio-search";
 import "./shootout-organization.css";
 
 export type { CatalogMeasurement } from "@/lib/public-measurements";
+
+const LIST_PROBLEM = "We couldn’t load the headphone list. Try again, or use a measurement saved in this browser.";
+/** Safari gives a pressed button or link no focus, and the field losing it would close the results before the click arrives. */
+export const keepSearchFocus = (event: React.MouseEvent) => { if ((event.target as Element).closest("button, summary, a")) event.preventDefault(); };
 
 export function MeasurementEntryActions({onBrowse,onSaved,onUpload}:{onBrowse:()=>void;onSaved:()=>void;onUpload:()=>void}) {
   return <div className="measurement-entry-actions">
@@ -79,7 +84,7 @@ export default function HeadphonePicker({
   }
   function browseDatabase() {
     input.current?.focus();
-    setOpen(true); setEditingQuery(true); setQuery(""); void load(); input.current?.scrollIntoView({block:"center",behavior:"smooth"});
+    setOpen(true); setEditingQuery(true); setQuery(""); void load(); input.current?.scrollIntoView({block:"center",behavior:scrollMotion()});
   }
   const browseLatest=useRef(browseDatabase);
   useEffect(()=>{browseLatest.current=browseDatabase;});
@@ -103,23 +108,16 @@ export default function HeadphonePicker({
     catalogRequest.current = true;
     setStatus("Loading available headphones…");
     try {
-      const response = await fetch("/api/headphone-catalog");
+      const response = await fetch("/api/headphone-catalog").catch(() => { throw new Error(LIST_PROBLEM); });
       if (response.status === 401 || response.status === 403) throw new Error(
         "Sign in to search the shared headphone index. Saved measurements and your own files are still available."
       );
-      if (!response.ok) throw new Error("We couldn’t load the headphone list. Try again, or use a measurement saved in this browser.");
-      const data = await response.json() as { entries: CatalogMeasurement[] };
-      if (!Array.isArray(data.entries)) throw new Error(
-        "We couldn’t load the headphone list. Try again, or use a measurement saved in this browser."
-      );
+      const data = response.ok ? await response.json().catch(() => null) as { entries: CatalogMeasurement[] } | null : null;
+      if (!Array.isArray(data?.entries)) throw new Error(LIST_PROBLEM);
       setCatalog(data.entries);
       setStatus("");
     } catch (error) {
-      setStatus(
-        error instanceof Error
-          ? error.message
-          : "We couldn’t load the headphone list. Try again, or use a measurement saved in this browser."
-      );
+      setStatus(error instanceof Error ? error.message : LIST_PROBLEM);
     }
     finally { catalogRequest.current = false; }
   }
@@ -193,7 +191,7 @@ export default function HeadphonePicker({
         aria-describedby={`${resultsId}-help`}
         autoComplete="off"
         spellCheck={false}
-        placeholder="Search model, source or variant"
+        placeholder="Search headphones"
         value={open && editingQuery ? query : selected?.name ?? ""}
         onFocus={event => {
           if (open) return;
@@ -244,6 +242,7 @@ export default function HeadphonePicker({
           className="headphone-search-results"
           role="region"
           aria-label="Measurement search results"
+          onMouseDown={keepSearchFocus}
           onKeyDown={event => {
             if (event.key === "Escape") {
               event.preventDefault(); event.stopPropagation();

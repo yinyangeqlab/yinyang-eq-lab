@@ -40,7 +40,7 @@ let pendingTargets: Promise<TuningTargetOption[]> | undefined;
 export function loadTuningTargets() {
   if (pendingTargets) return pendingTargets;
   const signal = typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined;
-  return pendingTargets = fetch("/api/targets", {signal}).then(async response => {
+  return pendingTargets = fetch("/api/targets?view=list", {signal}).then(async response => {
     if (!response.ok) throw new Error("Catalog unavailable");
     const rows: unknown = await response.json();
     if (!Array.isArray(rows)) throw new Error("Invalid catalog");

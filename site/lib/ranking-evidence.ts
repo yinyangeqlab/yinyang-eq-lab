@@ -10,6 +10,32 @@ import { activeSubmissions } from "@/lib/active-submissions";
 import type { RankingVote } from "@/lib/preference-ranking";
 import { intervalStats, parseIntervals } from "@/lib/listening";
 import { isRankedPassageProtocol, LEVEL_MATCHED_LISTENING_PROTOCOL, FREE_LISTENING_PROTOCOL, MIN_SIDE_SECONDS, MIN_COMMON_SECONDS, cleanPassageLevelMatch, matchedPassageContains } from "@/lib/listening-protocol";
+type Owner=typeof submissionOwners.$inferSelect;
+/** The approved ones under their current names, each with its public credit. */
+async function approvedTargets<T extends {id:string;name:string;status:string}>(stored:T[],owners:Owner[]) {
+ const ownership=new Map(owners.filter(owner=>owner.recordKind==="target").map(owner=>[owner.recordId,owner.subjectId]));
+ const credits=new Map<string,string>();
+ if(ownership.size) {
+   const people=await getDb().select({subject:earPracticeProfiles.subjectId,username:earPracticeProfiles.username}).from(earPracticeProfiles)
+     .where(
+     eq(earPracticeProfiles.publicCredit,1)
+   );
+   for(const person of people)if(person.username)credits.set(person.subject,person.username);
+ }
+ return stored.filter(row=>row.status==="approved"&&row.id!==replacedTargetId&&!isTestSubject(ownership.get(row.id)||"")).map(row=>{
+   const submittedBy=credits.get(ownership.get(row.id)??""),target={...row,name:targetDisplayName(row.id,row.name)};
+   return submittedBy ? {...target,submittedBy} : target;
+ });
+}
+/** Every approved target by name, without reading any votes. */
+export async function approvedTargetList() {
+ const db=getDb();
+ const [stored,owners]=await Promise.all([
+   db.select().from(targets).where(eq(targets.status,"approved")),
+   db.select().from(submissionOwners).where(eq(submissionOwners.recordKind,"target"))
+ ]);
+ return (await approvedTargets(stored,owners)).sort((a,b)=>a.name.localeCompare(b.name)||a.id.localeCompare(b.id));
+}
 export async function rankingEvidence() {
  const db=getDb();
  const [storedTargets,allVotes,runs,owners]=await Promise.all([
@@ -18,19 +44,11 @@ export async function rankingEvidence() {
    db.select().from(listeningRuns),
    db.select().from(submissionOwners)
  ]);
- const allTargets=[...storedTargets.map(row => ({ ...row, name: targetDisplayName(row.id, row.name) })), ...autoEqRankingTargets];
+ const listed=await approvedTargets([...storedTargets,...autoEqRankingTargets],owners);
  const active=await activeSubmissions();
  const ownership=new Map(owners.map(o=>[`${o.recordKind}:${o.recordId}`,o.subjectId]));
- const credits = new Map<string,string>();
- if (owners.some(owner=>owner.recordKind==="target")) {
-   const people=await db.select({subject:earPracticeProfiles.subjectId,username:earPracticeProfiles.username}).from(earPracticeProfiles)
-     .where(
-     eq(earPracticeProfiles.publicCredit,1)
-   );
-   for(const person of people)if(person.username)credits.set(person.subject,person.username);
- }
  const official=(kind:string,id:string)=>!isTestSubject(ownership.get(`${kind}:${id}`)||"");
- const approved=new Set(allTargets.filter(t=>t.status==="approved"&&t.id!==replacedTargetId&&official("target",t.id)).map(t=>t.id));
+ const approved=new Set(listed.map(t=>t.id));
  const participant=(kind:string,id:string,browser:string)=>{
    const owner=ownership.get(`${kind}:${id}`);
    return owner?`account:${owner}`:`browser:${browser}`;
@@ -141,10 +159,7 @@ export async function rankingEvidence() {
    return run?.winnerId === v.winnerId && run.loserId === v.loserId && run.headphoneType === v.headphoneType && run.testMode === v.testMode;
  });
  return {
-   targets: allTargets.filter(t => approved.has(t.id)).map(target=>{
-     const submittedBy=credits.get(ownership.get("target:"+target.id)??"");
-     return submittedBy ? {...target,submittedBy} : target;
-   }),
+   targets: listed,
    votes: rankedVotes.filter(v => v.fitterCohort.key === MAIN_FITTER_COHORT || isJointCohort(v.fitterCohort.key)),
    allFitterVotes: rankedVotes,
    freeListeningVotes,

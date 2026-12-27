@@ -40,7 +40,7 @@
   border-radius: 8px;
   background: var(--workbench-surface);
   color: var(--workbench-ink);
-  box-shadow: 0 8px 24px #0005;
+  box-shadow: var(--yy-mono-none, 0 8px 24px #0005);
   padding: 4px;
   font-size: 13px;
   line-height: 1.35;
@@ -124,3 +124,10 @@
 .pt-target-options .pt-target-option small { font-size: .8rem; color: var(--yy-text-dim); }
 .pt-target-options .pt-target-option[data-selected], .pt-menu-positioner .pt-option-menu [aria-checked=true] { color: var(--yy-accent); }
 .pt-target-options .pt-target-option[data-highlighted], .pt-menu-positioner .pt-option-menu [data-highlighted] { background: var(--yy-glass-strong); outline: 1px solid var(--yy-line-strong); }
+
+/* High contrast colors of the system take every fill away. What is chosen gets the system's own fill. */
+@media (forced-colors: active) {
+  .pt-target-options .pt-target-option[data-selected], .pt-menu-positioner .pt-option-menu [aria-checked=true] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; box-shadow: none; }
+  :is(.pt-target-options .pt-target-option[data-selected], .pt-menu-positioner .pt-option-menu [aria-checked=true]) :is(span, small, b, strong, svg) { color: inherit; }
+  :is(.pt-target-options .pt-target-option[data-selected], .pt-menu-positioner .pt-option-menu [aria-checked=true]):focus-visible { outline-color: HighlightText; outline-offset: -4px; }
+}

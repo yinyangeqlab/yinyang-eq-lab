@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { maintenanceResponse } from "@/lib/maintenance";
+import { buildLabel } from "@/lib/release-info";
 import autoEq from "@/data/autoeq-catalog.json";
 import jaysAudio from "@/data/jaysaudio-catalog.json";
 import studio from "@/data/peqdb-studio-catalog.json";
@@ -78,10 +79,12 @@ export async function GET(request: Request) {
     const pack = storage && await studioReadAllowed() ? await storage.head(packKey).catch(() => null) : null;
     const direct = pack?.size === studio.entries.length * recordBytes ? true : undefined;
     const jaysSourceFiles = jaysDownloads.graphVersion === studio.graphVersion ? jaysDownloads : undefined;
-    // Recheck availability after an object upload, outage or binding rollback.
-    return Response.json({ ...studio, direct, jaysSourceFiles }, {
-      headers: { "Cache-Control": "private, no-cache" },
-    });
+    // Recheck availability after an object upload, outage or binding rollback. The list itself changes only with a release.
+    const version = `"studio-${studio.graphVersion}-${buildLabel}-${direct ? "direct" : "search"}"`;
+    // A weak tag also survives compression at the edge.
+    const headers = { "Cache-Control": "private, no-cache", ETag: `W/${version}` };
+    if (request.headers.get("If-None-Match")?.includes(version)) return new Response(null, { status: 304, headers });
+    return Response.json({ ...studio, direct, jaysSourceFiles }, { headers });
   }
   return Response.json({ source: "AutoEq + Jay's Audio", checkedAt: autoEq.checkedAt,
     entries: [

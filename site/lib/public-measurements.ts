@@ -67,7 +67,8 @@ export async function fetchPublicCurve(url: string, normalize = true): Promise<P
 export async function importCatalogEntry(entry: CatalogMeasurement): Promise<HeadphoneMeasurement> {
   if (entry.studio) {
     const query = new URLSearchParams({ catalog: "peqdb-studio", version: entry.studio.version, row: String(entry.studio.row) });
-    const response = await fetch("/api/headphone-catalog?" + query);
+    const response = await fetch("/api/headphone-catalog?" + query)
+      .catch(() => { throw new Error("Couldn’t load this Studio measurement. Check your connection and try again."); });
     if (response.status === 409) throw new Error("The measurement index changed. Reload to choose the updated version.");
     if (response.status === 429) throw new Error("Too many measurements are loading right now. Try again in a minute.");
     if (response.status === 503) throw new Error("This measurement isn’t available right now. Try again later, or choose another one.");

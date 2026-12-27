@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
-import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
-const require = createRequire(import.meta.url), cache = new Map();
+import { mount } from './workflow-harness.mjs';
+const cache = new Map();
 let checks = 0;
 const check = (condition, message) => { assert.ok(condition, message); checks++; };
 function load(file) {
@@ -51,6 +50,7 @@ const routeCode = ts.transpileModule(fs.readFileSync('site/app/api/preference-ex
 const routeImports = {
   '@/lib/submission-ownership': { submissionContext:async () => ({ record:id => ({ ownership:id }) }) },
   '@/lib/autoeq-target-sources': { isSourceAutoEqTarget:id => id === 'source-fixture' },
+  'cloudflare:workers': { env:{ DB:{ prepare:() => ({ bind:id => ({ first:async () => id === 'fixture' ? { name:'Synthetic target', creator:'Synthetic lab' } : null }) }) } } },
   '@/db': { getDb:() => ({ insert:() => ({ values:row => row }), batch:async rows => exportsWritten.push(rows) }) },
   '@/db/schema': { preferenceExports:{} },
   '@/lib/fitter-settings': load('site/lib/fitter-settings.ts'),
@@ -89,9 +89,9 @@ for (const invalid of [{format:'txt',filename:'fixture.csv'},{format:'equalizera
   const response = await postExport({ ...baseExport, exportKind:'original-target', format:'txt', filename:'fixture.txt', contents:'test', curve:reference, ...invalid });
   check(response.status===400 && exportsWritten.length===4, 'Invalid and source-only curve exports do not write research records');
 }
-const jobs=[],stages=[],statuses=[],messages=[],fits=[];
+const jobs=[],stages=[],statuses=[],failures=[],messages=[],fits=[];
 const current={context:{sampleRate:48000,currentTime:0},output:{gain:{cancelScheduledValues(){},setValueAtTime(){}}},toneInput:{},toneGain:1};
-const state={playbackAllowed:{current:true},playbackIntent:{current:0},stagePreamp:(_filters,preamp)=>preamp,fitter:{method:"standard",bands:10},AbortController,Error,JSON,useCallback:fn=>fn,measurement:{points:raw},normalized:[[20,0],[20000,0]],filters:added,soundMode:'target',savedEq:undefined,eqOn:true,graph:{current},media:{current:{pause(){}}},previewGain:()=>1,applyOutput(){},setOutput:(graph,db)=>graph.output.gain.setValueAtTime(10**(db/20),0),replaceEqStage(_context,_input,_output,filters){stages.push(filters);return{};},safeGain(){},setFit:value=>fits.push(value),setPreparingEq:value=>statuses.push(value),setMessage:value=>messages.push(value),fitAutoEqAsync(_request,signal){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});jobs.push({promise,resolve,reject,signal});return promise;}};
+const state={playbackAllowed:{current:true},playbackIntent:{current:0},stagePreamp:(_filters,preamp)=>preamp,fitter:{method:"standard",bands:10},AbortController,Error,JSON,useCallback:fn=>fn,measurement:{points:raw},normalized:[[20,0],[20000,0]],filters:added,soundMode:'target',savedEq:undefined,eqOn:true,graph:{current},media:{current:{pause(){}}},previewGain:()=>1,applyOutput(){},setOutput:(graph,db)=>graph.output.gain.setValueAtTime(10**(db/20),0),replaceEqStage(_context,_input,_output,filters){stages.push(filters);return{};},safeGain(){},setFit:value=>fits.push(value),setPreparingEq:value=>statuses.push(value),setFitFailed:value=>failures.push(value),setMessage:value=>messages.push(value),fitAutoEqAsync(_request,signal){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});jobs.push({promise,resolve,reject,signal});return promise;}};
 const key=ast.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='previewFitKey');
 assert.ok(key);
 const prepare=vm.runInNewContext(ts.transpileModule(key.getText(ast)+';('+initializer+')',{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,state);
@@ -102,8 +102,8 @@ check(jobs[0].signal.aborted && stages.at(-1)===base,'Switching to saved EQ canc
 jobs[0].resolve([{filters:[{hz:500,gain:10,q:1}],preamp:-12}]);check(await pending===false && stages.at(-1)===base,'Late target result cannot overwrite a saved EQ');
 state.eqOn=false;await prepare(current);check(stages.at(-1).length===0,'EQ-off removes the complete base filter stage');
 state.savedEq=undefined;check(await prepare(current)===false&&!current.fitReady,'Deleted saved EQ stays muted until a valid baseline is selected');
-state.soundMode='target';state.eqOn=true;const failed=prepare(current);jobs.at(-1).reject(Error('Synthetic fit failure'));check(await failed===false && !current.fitReady && !statuses.at(-1),'Failed fit stays muted and ends its loading state');
-const retry=prepare(current);check(jobs.length===3,'A failed fit can be retried');jobs.at(-1).resolve([{filters:base,preamp:-8}]);check(await retry && current.fitReady,'Retried current fit becomes playable');
+state.soundMode='target';state.eqOn=true;const failed=prepare(current);jobs.at(-1).reject(Error('Synthetic fit failure'));check(await failed===false && !current.fitReady && !statuses.at(-1) && failures.at(-1),'Failed fit stays muted, ends its loading state and is remembered');
+const retry=prepare(current);check(jobs.length===3 && !failures.at(-1),'A failed fit can be retried, and is then no longer a failure');jobs.at(-1).resolve([{filters:base,preamp:-8}]);check(await retry && current.fitReady,'Retried current fit becomes playable');
 // Never present the old baseline as the newly selected fit while the worker is running.
 let pauses=0,muted=0;state.media.current.pause=()=>pauses++;current.output.gain.setValueAtTime=value=>{if(value===0)muted++;};current.playbackInitialized=true;
 state.fitter={method:'precise',bands:20};const replacement=prepare(current);check(pauses===1&&muted===1&&!state.playbackAllowed.current,'Refitting pauses the old baseline and cancels its pending playback');jobs.at(-1).resolve([{filters:base,preamp:-8}]);check(await replacement&&current.fitReady,'The replacement is ready for an explicit Play action');
@@ -112,10 +112,6 @@ const differentHeadphoneType=prepare(current);
 check(jobs.length===5 && !current.fitReady,'Changing only the headphone type invalidates the previous fit');
 jobs.at(-1).resolve([{filters:base,preamp:-8}]);
 check(await differentHeadphoneType && current.fitReady,'The fit for the new headphone type becomes playable');
-// Reuse the actual-page harness; shared component slots remain inspectable.
-const harness=fs.readFileSync('scripts/checks/application/check_main_workflows.mjs','utf8');
-const helper=harness.slice(harness.indexOf('const text='),harness.indexOf('class PlaybackTarget')).replaceAll('import.meta.url',JSON.stringify(new URL('./check_main_workflows.mjs',import.meta.url).href)).replace('focus(){},getBoundingClientRect', 'focus(){},select(){},scrollIntoView(){},getBoundingClientRect');
-const mount=vm.runInNewContext(helper+'\nmount',{fs,vm,ts,require,fileURLToPath,assert,console,URL,Blob,AbortController,TextEncoder,Date,JSON,URLSearchParams,queueMicrotask,Error});
 const measurementA={id:'headphone-a',name:'Headphone A',device:'Headphone A',type:'oe',points:[[20,5],[1000,0],[20000,3]]};
 const measurementB={id:'headphone-b',name:'Headphone B',device:'Headphone B',type:'ie',points:[[20,-5],[1000,0],[20000,-3]]};
 const linkedStored={...stored,measurementId:measurementA.id,headphone:measurementA.name};
@@ -375,9 +371,10 @@ tones.unmount();
 // Source selection and dynamics controls keep one playback state and real handlers.
 const audioMessages=[];
 const audioParam=()=>({value:0,cancelScheduledValues(){},setValueAtTime(){},linearRampToValueAtTime(){},setTargetAtTime(){}});
-const audioNode=()=>({connect(){},disconnect(){},frequency:audioParam(),gain:audioParam(),Q:audioParam()});
+const audioNode=()=>({connect(to){return to;},disconnect(){},frequency:audioParam(),gain:audioParam(),Q:audioParam()});
 class ControlsAudioContext extends EventTarget {
   state='running';sampleRate=48000;currentTime=0;destination={};audioWorklet={addModule:async()=>{}};
+  createDynamicsCompressor=()=>({...audioNode(),threshold:{},knee:{},ratio:{},attack:{},release:{}});
   createGain=audioNode;createBiquadFilter=audioNode;createMediaElementSource=audioNode;createAnalyser=audioNode;
   resume(){return Promise.resolve();}close(){this.state='closed';return Promise.resolve();}
 }
@@ -478,7 +475,7 @@ for(const [name,props] of [['A playlist',{picks:[]}],['A files-only picker',{fil
 // A browser can tune stock headphones from a clean start and carry the exact chain through save/download.
 const personalStore = new Map(), downloads = [];
 let approvedCatalog = [], catalogOk = true;
-const personalFetch = async url => ({ok:url !== "/api/targets" || catalogOk,json:async()=>url === "/api/targets" ? approvedCatalog : []});
+const personalFetch = async url => { const list = url.split('?')[0] === '/api/targets'; return {ok: !list || catalogOk, json: async () => list ? approvedCatalog : []}; };
 const storage = {getItem:key=>personalStore.get(key)??null,setItem:(key,value)=>personalStore.set(key,value),removeItem:key=>personalStore.delete(key)};
 const researchCopies = [];
 const personal = () => mount('site/app/preference-tuning/editor.tsx',{
@@ -511,7 +508,7 @@ const full=Array.from({length:30},(_,i)=>({...exact,id:'full-'+i}));personalStor
 panel().save.onSave();check(JSON.parse(personalStore.get(savedKey)).at(-1).id==='full-29','An exact save never evicts an older preset at capacity');
 mode().onMode('target');await settle(draft);
 const sample=Array.from({length:20},(_,i)=>[20*1000**(i/19),6-i/3].join(',')).join('\n');
-draft.find(n=>n.props?.['aria-label']==='Import a target CSV or TXT').props.onChange({currentTarget:{files:[{name:'fixture-tilt.csv',text:async()=>sample}]}});
+draft.find(n=>n.props?.['aria-label']==='Import a target CSV or TXT').props.onChange({currentTarget:{files:[new File([sample],'fixture-tilt.csv')]}});
 await settle(draft);const imported=selection().id;
 check(imported.startsWith('imported:'),'An imported curve gets a content identity');
 circle().onChange({bass:-2,ear:0,treble:1});draft.render();draft.unmount();draft=personal();await settle(draft);

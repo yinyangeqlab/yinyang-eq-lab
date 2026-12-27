@@ -1,12 +1,12 @@
 .tuning-baseline { border: 0; padding: 0; margin: 0; min-width: 0; }
-.tuning-baseline legend, .tuning-baseline-fields h3 { font-weight: 600; color: var(--yy-text); }
+.tuning-baseline legend, .tuning-baseline-fields :is(h2, h3) { font-weight: 600; color: var(--yy-text); }
 .tuning-baseline legend { padding: 0; margin-bottom: .6rem; }
 .tuning-baseline-modes { display: flex; gap: .5rem; flex-wrap: wrap; }
 .tuning-baseline-modes button { min-height: 44px; font: inherit; border: 1px solid var(--yy-line-strong); color: var(--yy-text); background: var(--yy-bg); border-radius: var(--yy-radius-sm); padding: .45rem .8rem; }
 .tuning-baseline-modes button { flex: 0 1 auto; }
 .tuning-baseline button[aria-pressed="true"] { border-color: var(--yy-accent); font-weight: 600; }
 .tuning-baseline-fields { display: grid; gap: .65rem; margin-top: 1rem; min-width: 0; }
-.tuning-baseline-fields h3 { margin: .5rem 0 0; font-size: 1rem; }
+.tuning-baseline-fields :is(h2, h3) { margin: .5rem 0 0; font-size: 1rem; }
 .tuning-baseline-fields small, .tuning-baseline-fields > p { font-size: .875rem; color: var(--yy-text-dim); }
 .tuning-baseline-fields .pt-target-input input { width: 100%; min-height: 44px; padding: .55rem 2.5rem .55rem .75rem; border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-sm); background: var(--yy-menu); color: var(--yy-text); font: inherit; }
 .tuning-baseline-fields .pt-target-trigger { color: var(--yy-text); }
@@ -45,10 +45,10 @@
   padding: 3px; border: 1px solid var(--yy-line-strong); border-radius: 12px;
 }
 :is(#tuning-page .qa-panel, .gt) .tuning-pair-sides[data-active] { border-color: var(--yy-text-dim); }
-:is(#tuning-page .qa-panel, .gt) .tuning-pair-upload [data-channel=left] { color: light-dark(#135a9b, #a0ceff); }
-:is(#tuning-page .qa-panel, .gt) .tuning-pair-upload [data-channel=right] { color: light-dark(#b62e41, #ff9aa6); }
+:is(#tuning-page .qa-panel, .gt) .tuning-pair-upload [data-channel=left] { color: var(--yy-mono-ink, light-dark(#135a9b, #a0ceff)); }
+:is(#tuning-page .qa-panel, .gt) .tuning-pair-upload [data-channel=right] { color: var(--yy-mono-ink, light-dark(#b62e41, #ff9aa6)); }
 :is(#tuning-page .qa-panel, .gt) .tuning-pair-upload [data-added] { border-color: currentColor; }
-:is(#tuning-page .qa-panel, .gt) .tuning-pair-upload :is(button:disabled, label:has(input:disabled)) { opacity: .55; cursor: default; }
+:is(#tuning-page .qa-panel, .gt) .tuning-pair-upload :is(button:disabled, label:has(input:disabled)) { opacity: 1; border-color: transparent; outline: 1px dashed var(--yy-line-strong); outline-offset: -1px; background: var(--yy-glass); color: var(--yy-text-dim); box-shadow: none; filter: none; cursor: not-allowed; }
 :is(#tuning-page .qa-panel, .gt) .tuning-pair-upload input:disabled { cursor: default; }
 /* An attached file stays readable after its button is locked. */
 :is(#tuning-page .qa-panel, .gt) .tuning-pair-upload .pt-btn[data-added] { opacity: 1; }
@@ -56,9 +56,18 @@
 :is(#tuning-page .qa-panel, .gt) .tuning-attached li { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 6px; align-items: start; margin: 0; }
 :is(#tuning-page .qa-panel, .gt) .tuning-attached svg { margin-top: 2px; }
 :is(#tuning-page .qa-panel, .gt) .tuning-attached span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; color: var(--yy-text); }
+:is(#tuning-page .qa-panel, .gt) .tuning-attached small { grid-column: 3; color: var(--yy-text-dim); }
 :is(#tuning-page .qa-panel, .gt) .tuning-pair-upload input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 :is(#tuning-page .qa-panel, .gt) .tuning-pair-upload .pt-btn:hover { background: var(--yy-glass-strong); border-color: var(--yy-text-dim); }
 .gt .tuning-baseline-fields h4 { margin: .25rem 0 0; font: 600 var(--yy-text-sm)/1.3 var(--yy-font); color: var(--yy-text-dim); }
-.gt .tuning-pair-upload .pt-link-button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--yy-accent); font: inherit; font-size: .875rem; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.gt .tuning-pair-upload .pt-link-button { min-height: 44px; padding: 0 var(--yy-space-3); border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-sm); background: var(--yy-glass); color: var(--yy-text); font: inherit; font-size: .875rem; cursor: pointer; }
+.gt .tuning-pair-upload .pt-link-button:hover { background: var(--yy-glass-strong); }
 :is(#tuning-page .qa-panel, .gt) .tuning-remove-files { grid-column: 1/-1; display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; padding: 12px; border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-sm); background: var(--yy-menu); }
 :is(#tuning-page .qa-panel, .gt) .tuning-remove-files p { flex: 1 1 100%; margin: 0; color: var(--yy-text); font-size: .875rem; line-height: 1.5; }
+
+/* High contrast colors of the system take every fill away. What is chosen gets the system's own fill. */
+@media (forced-colors: active) {
+  .tuning-baseline.tuning-baseline button[aria-pressed="true"], .gt :is(.gt-comparators, .gt-pair) .yy-button[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; box-shadow: none; }
+  :is(.tuning-baseline.tuning-baseline button[aria-pressed="true"], .gt :is(.gt-comparators, .gt-pair) .yy-button[aria-pressed="true"]) :is(span, small, b, strong, svg) { color: inherit; }
+  :is(.tuning-baseline.tuning-baseline button[aria-pressed="true"], .gt :is(.gt-comparators, .gt-pair) .yy-button[aria-pressed="true"]):focus-visible { outline-color: HighlightText; outline-offset: -4px; }
+}

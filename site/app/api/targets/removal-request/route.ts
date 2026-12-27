@@ -48,7 +48,7 @@ export async function POST(request: Request) {
   } catch (error) {
     const inputError = requestInputResponse(error);
     if (inputError) return inputError;
-    return Response.json({ error: error instanceof Error ? error.message : "Request failed." }, { status: 400 });
+    return Response.json({ error: "Your request could not be sent. Try again." }, { status: 503 });
   }
 }
 
@@ -71,6 +71,6 @@ export async function DELETE(request: Request) {
   } catch (error) {
     const inputError = requestInputResponse(error);
     if (inputError) return inputError;
-    return Response.json({ error: error instanceof Error ? error.message : "Cancel failed." }, { status: 400 });
+    return Response.json({ error: "Your request could not be cancelled. Try again." }, { status: 503 });
   }
 }

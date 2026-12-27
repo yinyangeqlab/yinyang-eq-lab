@@ -20,7 +20,8 @@ const legacyRevisions: Record<string,string> = {
   "MKII v2": labels["fefbaa8f-563f-4c1b-ace9-74b299afa2fe"],
 };
 export function targetDisplayName(id: string, savedName: string) {
-  const legacy = /^[\w-]+ target (MKII v2|MKII|MKI)$/.exec(savedName);
+  // Anyone can give a target an ending like MKII, so the old names count only where no ID was saved.
+  const legacy = id ? null : /^[\w-]+ target (MKII v2|MKII|MKI)$/.exec(savedName);
   return labels[id] ?? (legacy ? legacyRevisions[legacy[1]] : savedName);
 }
 export function targetLabelText(text: string) {

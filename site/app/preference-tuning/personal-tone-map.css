@@ -9,18 +9,30 @@
   position: relative; width: round(down, min(100%, 20rem), 2px); aspect-ratio: 1; border-radius: 50%; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; outline: none;
   background: var(--yy-tone-wheel-middle), var(--yy-tone-wheel);
 }
+/* Mono has no colors to show the directions, so a thin spoke leads to each word. */
+.pt-wheel-disc::before {
+  content: ""; position: absolute; inset: 0; background: var(--yy-mono-ground, none); pointer-events: none;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100' stroke='%23000' stroke-width='.4'%3E%3Cpath d='M0-12V-31M0 12V31M9.6-6 22-13.8M9.6 6 22 13.8M-9.6 6-22 13.8M-9.6-6-22-13.8'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 .pt-wheel-disc:active { cursor: grabbing; }
 .pt-wheel-disc:focus-visible { box-shadow: 0 0 0 3px var(--yy-bg), 0 0 0 6px var(--yy-accent); }
-.pt-wheel-word { position: absolute; transform: translate(-50%, -50%); color: #10141d; font: 600 var(--yy-text-sm) / 1 var(--yy-font); text-shadow: 0 0 5px rgb(255 255 255 / .45); pointer-events: none; }
+.pt-wheel-word { position: absolute; transform: translate(-50%, -50%); background: var(--yy-mono-ink, none); color: var(--yy-mono-ground, #10141d); font: 600 var(--yy-text-sm) / 1 var(--yy-font); text-shadow: var(--yy-mono-none, 0 0 5px rgb(255 255 255 / .45)); pointer-events: none; }
 .pt-wheel-word[data-near] { font-weight: 750; }
-.pt-wheel-dot { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; box-sizing: border-box; border: 5px solid #0b0d12; border-radius: 50%; background: #fff; box-shadow: 0 2px 10px rgb(0 0 0 / .45); pointer-events: none; }
+.pt-wheel-dot { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; box-sizing: border-box; border: 5px solid var(--yy-mono-ground, #0b0d12); border-radius: 50%; background: var(--yy-mono-ground, #fff); box-shadow: var(--yy-mono-none, 0 2px 10px rgb(0 0 0 / .45)); pointer-events: none; }
 /* On a marked target the dot opens into a ring, so the mark stays visible inside it. */
-.pt-wheel-dot[data-on-mark] { background: none; border-color: #fff; border-width: 4px; box-shadow: 0 0 0 2px #0b0d12, inset 0 0 0 2px #0b0d12; }
-.pt-wheel-mark { position: absolute; display: grid; width: 22px; height: 22px; margin: -11px 0 0 -11px; color: #10141d; pointer-events: none; }
+.pt-wheel-dot[data-on-mark] { background: var(--yy-mono-ink, none); border-color: var(--yy-mono-ground, #fff); border-width: 4px; box-shadow: var(--yy-mono-none, 0 0 0 2px #0b0d12, inset 0 0 0 2px #0b0d12); }
+.pt-wheel-mark { position: absolute; display: grid; width: 22px; height: 22px; margin: -11px 0 0 -11px; color: var(--yy-mono-ground, #10141d); pointer-events: none; }
+/* The signs in Mono: ink on the page, and the other way around on the disc and in the chosen button. */
+.pt-wheel [fill="#fff"] { fill: var(--yy-mono-ink, #fff); }
+.pt-wheel :is(.pt-wheel-mark, [aria-pressed="true"]) [fill="#fff"] { fill: var(--yy-mono-ground, #fff); }
+.pt-wheel [fill="#d8433f"] { fill: var(--yy-mono-ink, #d8433f); }
+.pt-wheel [fill="#2f6bd8"] { fill: var(--yy-mono-ground, #2f6bd8); }
+.pt-wheel [fill="#e8edf5"] { fill: var(--yy-mono-ink, #e8edf5); }
+.pt-wheel [stroke="#1b2130"] { stroke: var(--yy-mono-ground, #1b2130); }
 .pt-wheel-targets { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--yy-space-1); }
 .pt-wheel-targets button { display: inline-flex; align-items: center; gap: var(--yy-space-2); min-height: 38px; padding: 0 var(--yy-space-3) 0 var(--yy-space-2); border: 0; border-radius: var(--yy-radius-sm); background: none; color: var(--yy-text-dim); font: 600 var(--yy-text-sm) / 1.2 var(--yy-font); cursor: pointer; }
 .pt-wheel-targets button:hover { background: var(--yy-glass-strong); color: var(--yy-text); }
-.pt-wheel-targets button[aria-pressed="true"] { background: color-mix(in srgb, var(--yy-accent) 22%, transparent); color: var(--yy-text); }
+.pt-wheel-targets button[aria-pressed="true"] { background: var(--yy-mono-ink, color-mix(in srgb, var(--yy-accent) 22%, transparent)); color: var(--yy-mono-ground, var(--yy-text)); }
 .pt-wheel-targets svg { flex: none; width: 20px; height: 20px; }
 .pt-wheel-lift { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--yy-space-3); width: min(100%, 22rem); color: var(--yy-text-dim); font-size: var(--yy-text-md); }
 .pt-wheel-note { max-width: 24rem; color: var(--yy-text-dim); font-size: var(--yy-text-sm); line-height: 1.45; text-align: center; }
@@ -31,9 +43,9 @@
 .pt-wheel-gains { display: flex; justify-content: center; gap: var(--yy-space-6); margin: 0; font-size: var(--yy-text-sm); line-height: 1.3; text-align: center; }
 .pt-wheel-gains dt { font-weight: 600; }
 .pt-wheel-gains dd { margin: 0; color: var(--yy-text); font-variant-numeric: tabular-nums; }
-.pt-wheel-gains [data-part="bass"] dt { color: light-dark(#145f9d, #62b0ff); }
-.pt-wheel-gains [data-part="ear"] dt { color: light-dark(#8a5200, #ffb45e); }
-.pt-wheel-gains [data-part="treble"] dt { color: light-dark(#1f6b45, #6fe6b0); }
+.pt-wheel-gains [data-part="bass"] dt { color: var(--yy-mono-ink, light-dark(#145f9d, #62b0ff)); }
+.pt-wheel-gains [data-part="ear"] dt { color: var(--yy-mono-ink, light-dark(#8a5200, #ffb45e)); }
+.pt-wheel-gains [data-part="treble"] dt { color: var(--yy-mono-ink, light-dark(#1f6b45, #6fe6b0)); }
 @media (max-width: 40rem) {
   .pt-wheel { grid-template: "disc words" auto "disc targets" 1fr "gains gains" auto "lift lift" auto / minmax(0, min(50%, 10rem)) minmax(0, 1fr); gap: var(--yy-space-2) var(--yy-space-3); align-items: start; }
   .pt-wheel-disc { grid-area: disc; width: 100%; }
@@ -60,4 +72,11 @@
   .pt-wheel-note { text-align: start; }
   .pt-wheel-gains { grid-area: gains; justify-self: center; }
   .pt-wheel-lift { grid-area: lift; justify-self: center; }
+}
+
+/* High contrast colors of the system take every fill away. What is chosen gets the system's own fill. */
+@media (forced-colors: active) {
+  .pt-wheel-targets.pt-wheel-targets button[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; box-shadow: none; }
+  :is(.pt-wheel-targets.pt-wheel-targets button[aria-pressed="true"]) :is(span, small, b, strong, svg) { color: inherit; }
+  :is(.pt-wheel-targets.pt-wheel-targets button[aria-pressed="true"]):focus-visible { outline-color: HighlightText; outline-offset: -4px; }
 }

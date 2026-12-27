@@ -5,11 +5,13 @@ import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import HeadphonePicker from "@/components/headphone-picker";
 import AutoEqCurveStatus from "@/components/autoeq-curve-status";
 import { importCatalogEntry } from "@/lib/public-measurements";
-import { parseCurve, type Point } from "@/lib/curves";
+import { at } from "@/lib/channel-balance";
+import { curveSideNote, parseCurve, type Point } from "@/lib/curves";
+import { fileText } from "@/lib/file-text";
 import type { HeadphoneMeasurement } from "@/lib/measurement";
 import { navigateFresh } from "@/lib/browser-navigation";
-import { removeSavedMeasurement } from "@/lib/saved-measurements";
-import { pairedMeasurement, singleMeasurement } from "@/lib/file-measurement";
+import { readSavedMeasurements, removeSavedMeasurement } from "@/lib/saved-measurements";
+import { pairedMeasurement, sideLevels, singleMeasurement } from "@/lib/file-measurement";
 import { currentSetup, importedTargetId, sameHeadphone, setupChanges, setupNames, setupSeen, shareSetup, type SetupTool } from "@/lib/shared-setup";
 import { isSourceAutoEqTarget } from "@/lib/autoeq-target-sources";
 import { useAutoEqSourceCurves } from "@/lib/use-autoeq-source-curves";
@@ -37,11 +39,14 @@ export default function TuningBaselinePicker({ value, onChange, disabled, restor
 
 async function readCurveFile(file: File, normalize = true) {
   if (file.size > 4_000_000) throw Error("Choose a CSV or TXT file smaller than 4 MB.");
-  return parseCurve(await file.text(), normalize);
+  const text = await fileText(file);
+  return { points: parseCurve(text, normalize, true), note: curveSideNote(text) };
 }
 
 type Side = "left" | "right";
 type PairFiles = Partial<Record<Side, File>>;
+/** What to know about a file, such as a column that is not used, and about the levels of a pair. */
+type FileNotes = Partial<Record<Side | "single" | "levels", string>>;
 type MeasurementSource = "search" | "single" | "pair";
 
 function browserStorage() {
@@ -55,8 +60,7 @@ export function findSavedMeasurement(id: string | undefined) {
 
 function savedMeasurements(): HeadphoneMeasurement[] {
   try {
-    const rows: unknown = JSON.parse(browserStorage()?.getItem("target-lab-measurements") || "[]");
-    return Array.isArray(rows) ? rows.filter(row => row && typeof row.id === "string" && (row.type === "ie" || row.type === "oe") && row.points?.length > 1) : [];
+    return readSavedMeasurements().filter(row => row.type === "ie" || row.type === "oe");
   } catch { return []; }
 }
 
@@ -77,6 +81,8 @@ export function TargetSetup({ ranking, value, onChange, disabled, restoreTargetI
   const [fileError, setFileError] = useState("");
   const [sides, setSides] = useState<PairFiles>({});
   const sideFiles = useRef<PairFiles>({});
+  const [fileNotes, setFileNotes] = useState<FileNotes>({});
+  const [targetNote, setTargetNote] = useState<{ id: string; note?: string }>();
   const [measurementSource, setMeasurementSource] = useState<MeasurementSource | null>(value.measurement ? "search" : null);
   const activeSource = useRef(measurementSource);
   /** The uploaded measurement the listener was asked about removing. Any other one needs its own answer. */
@@ -157,6 +163,7 @@ export function TargetSetup({ ranking, value, onChange, disabled, restoreTargetI
   function cancelPair() {
     measureRequest.current++;
     setPairFiles({});
+    setFileNotes({});
     setFileError("");
   }
   function chooseMeasurement(row: HeadphoneMeasurement | null) {
@@ -183,14 +190,15 @@ export function TargetSetup({ ranking, value, onChange, disabled, restoreTargetI
     setRows(current => current.filter(row => row.id !== id));
     if (value.measurement?.id === id) chooseMeasurement(null);
   }
-  async function loadMeasurement(load: () => Promise<HeadphoneMeasurement>, catalog = false) {
-    const request = ++measureRequest.current;
+  async function loadMeasurement(load: (notes: FileNotes) => Promise<HeadphoneMeasurement>, catalog = false) {
+    const request = ++measureRequest.current, notes: FileNotes = {};
     setFileError("");
     try {
-      const row = await load();
+      const row = await load(notes);
       if (!mounted.current || request !== measureRequest.current) return;
       setPairFiles({});
       if (latest.current.disabled) return;
+      setFileNotes(notes);
       setRows(current => [row, ...current.filter(item => item.id !== row.id)]);
       setType(row.type);
       latest.current.onChange({ ...latest.current.value, measurement: row });
@@ -205,15 +213,18 @@ export function TargetSetup({ ranking, value, onChange, disabled, restoreTargetI
   }
   function importMeasurementFile(file: File) {
     if (!selectSource("single") || (pairedUpload && latest.current.value.measurement)) return;
-    void loadMeasurement(async () => {
-      return singleMeasurement(file.name, await readCurveFile(file), type);
+    void loadMeasurement(async notes => {
+      const { points, note } = await readCurveFile(file);
+      notes.single = note;
+      return singleMeasurement(file.name, points, type);
     });
   }
   function loadPair(left: File, right: File) {
     setPairFiles({ left, right });
-    return loadMeasurement(async () => {
+    return loadMeasurement(async notes => {
       const [l, r] = await Promise.all([readCurveFile(left, false), readCurveFile(right, false)]);
-      return pairedMeasurement({ name: left.name, points: l }, { name: right.name, points: r }, type);
+      notes.left = l.note; notes.right = r.note; notes.levels = sideLevels(at(l.points, 1000), at(r.points, 1000)).note;
+      return pairedMeasurement({ name: left.name, points: l.points }, { name: right.name, points: r.points }, type);
     });
   }
   async function addSide(side: Side, file: File) {
@@ -227,7 +238,8 @@ export function TargetSetup({ ranking, value, onChange, disabled, restoreTargetI
     setPairFiles(next);
     setFileError("");
     try {
-      await readCurveFile(file, false);
+      const { note } = await readCurveFile(file, false);
+      if (mounted.current && request === measureRequest.current) setFileNotes({ [side]: note });
       // One side is not a measurement yet, so an earlier one no longer counts and nothing can start from it.
       if (!pairedUpload && mounted.current && request === measureRequest.current && latest.current.value.measurement) latest.current.onChange({ ...latest.current.value, measurement: null });
     } catch (reason) {
@@ -239,16 +251,20 @@ export function TargetSetup({ ranking, value, onChange, disabled, restoreTargetI
   }
 
   async function importTarget(file: File) {
-    const request = ++targetRequest.current;
+    // While the file is read nothing can start with the earlier target. It comes back when the file is no use.
+    const request = ++targetRequest.current, before = targetId;
     setFileError(""); setTargetId(""); onChange({ ...value, target: null });
     try {
-      const points = await readCurveFile(file);
-      if (!mounted.current || request !== targetRequest.current || latest.current.disabled) return;
+      const { points, note } = await readCurveFile(file);
+      if (!mounted.current || request !== targetRequest.current) return;
+      if (latest.current.disabled) { setTargetId(before); return; }
       const target = { id: "tuning-file-" + crypto.randomUUID(), name: file.name.replace(/\.(csv|txt)$/i, ""), creator: "Your file", points, privateCopy: true };
       pickedTarget.current = target.id; setCarried("");
-      setFileTarget(target); setTargetId(target.id);
+      setFileTarget(target); setTargetId(target.id); setTargetNote({ id: target.id, note });
     } catch (reason) {
-      if (mounted.current && request === targetRequest.current) setFileError(reason instanceof Error ? reason.message : "Could not read the target.");
+      if (!mounted.current || request !== targetRequest.current) return;
+      setTargetId(before);
+      setFileError(reason instanceof Error ? reason.message : "Could not read the target.");
     }
   }
 
@@ -267,9 +283,9 @@ export function TargetSetup({ ranking, value, onChange, disabled, restoreTargetI
   const sourceLocked = (source: MeasurementSource) => pairedUpload && !!measurementSource && measurementSource !== source;
   const needsMeasurement = !value.measurement || !!(sides.left || sides.right);
   function step(number: number, title: string, active: boolean) {
-    return <h3 className="qa-step" aria-current={active ? "step" : undefined}>
+    return <h2 className="qa-step" aria-current={active ? "step" : undefined}>
       <span>{number}</span>{title}
-    </h3>;
+    </h2>;
   }
   return <div className="tuning-baseline-fields" inert={disabled}>
     {carried && <p className="tuning-carried" role="status">Using {carried}.</p>}
@@ -282,8 +298,16 @@ export function TargetSetup({ ranking, value, onChange, disabled, restoreTargetI
         onImport={async entry => {
           if (!selectSource("search")) return;
           cancelPair();
+          const before = value.measurement;
           if (pairedUpload) onChange({ ...value, measurement: null });
-          await loadMeasurement(() => importCatalogEntry(entry), true);
+          try { await loadMeasurement(() => importCatalogEntry(entry), true); } catch (reason) {
+            // The headphones could not be loaded and nothing else was chosen, so the earlier ones stay.
+            if (before && !latest.current.value.measurement) {
+              setSource("search");
+              latest.current.onChange({ ...latest.current.value, measurement: before });
+            }
+            throw reason;
+          }
         }}
         onEdit={() => navigateFresh("/shootout?tab=measurements")} canEdit={row => savedMeasurements().some(saved => saved.id === row.id)}
         onDelete={removeMeasurement}/>
@@ -310,7 +334,8 @@ export function TargetSetup({ ranking, value, onChange, disabled, restoreTargetI
         </label>)}
       </div>
       {attachedRows.length > 0 && <ul className="tuning-attached" aria-label="Attached files">{attachedRows.map(([key, label]) => <li key={key} data-channel={key === "single" ? undefined : key}>
-        <Check size={16} aria-hidden="true"/><b>{label}</b><span title={attached[key]}>{attached[key]}</span></li>)}</ul>}
+        <Check size={16} aria-hidden="true"/><b>{label}</b><span title={attached[key]}>{attached[key]}</span>{fileNotes[key] && <small role="status">{fileNotes[key]}</small>}</li>)}</ul>}
+      {ownPair && fileNotes.levels && <small role="status">{fileNotes.levels}</small>}
       {(sides.left || sides.right) && <>
         <small role="status">{sides.left && sides.right ? "Reading both measurement files…" : sides.left ? "Left file attached. Now add the Right file." : "Right file attached. Now add the Left file."}</small>
         <button type="button" className="pt-link-button" onClick={() => chooseMeasurement(null)}>Cancel paired upload</button>
@@ -334,6 +359,7 @@ export function TargetSetup({ ranking, value, onChange, disabled, restoreTargetI
     <label className="tuning-curve-file"><Upload size={16} aria-hidden="true"/>Import target <input type="file" accept=".txt,.csv,text/plain,text/csv" onChange={event => {
       const file = event.target.files?.[0]; event.target.value = ""; if (file) void importTarget(file);
     }}/></label>
+    {targetNote?.note && targetNote.id === targetId && <p role="status">{targetNote.note}</p>}
     {fileError && <p className="tuning-import-error" role="alert">{fileError}</p>}
   </div>;
 }

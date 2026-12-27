@@ -7,6 +7,8 @@ import DataChoicesEditor from "@/components/data-choices-editor";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pencil, Plus, X } from "lucide-react";
 import { parseCurve } from "@/lib/curves";
+import { sideLevels } from "@/lib/file-measurement";
+import { fileText } from "@/lib/file-text";
 import { isImportedMeasurement, type HeadphoneMeasurement } from "@/lib/measurement";
 import { measurementResponses, type MeasurementUploadMode } from "@/lib/measurement-upload";
 import { at } from "@/lib/channel-balance";
@@ -62,6 +64,9 @@ export default function MeasurementManager({
   const [removing,setRemoving]=useState<HeadphoneMeasurement|null>(null);
   const [editorOpen, setEditorOpen] = useState(!!editId || !embedded && !rows.length);
   const [removed, setRemoved] = useState<Attachment[]>([]);
+  /** What to know about the levels of the two files chosen for a pair. */
+  const [pairNote, setPairNote] = useState<string>();
+  const pairRequest = useRef(0);
   const isRemoved = (kind: Attachment) => removed.includes(kind);
   function beginEdit(row: HeadphoneMeasurement | null) {
     setUploadMode(row ? "keep" : "paired");
@@ -70,31 +75,49 @@ export default function MeasurementManager({
     setReview(null);
     setEditing(row);
     setRemoved([]);
+    pairRequest.current++; setPairNote(undefined);
     setError("");
     setContribute(false);
     setContributionStatus("");
+  }
+  /** The levels for the channel match once a side has a new file: its own beside the saved one of the other side. */
+  function newSideLevels(leftText?: string, rightText?: string) {
+    const level = (kind: "left" | "right", text: string | undefined, saved: number | undefined) => text !== undefined ? at(parseCurve(text, false), 1000) : isRemoved(kind) ? undefined : saved;
+    return sideLevels(level("left", leftText, editing?.leftLevelDb), level("right", rightText, editing?.rightLevelDb));
+  }
+  async function comparePair() {
+    invalidateApproval();
+    const request = ++pairRequest.current, data = formRef.current && new FormData(formRef.current);
+    setPairNote(undefined);
+    const [left, right] = await Promise.all(["leftFile", "rightFile"].map(name => {
+      const file = data?.get(name);
+      return file instanceof File && file.name && file.size <= 4_000_000 ? fileText(file) : undefined;
+    })).catch(() => []);
+    if (request !== pairRequest.current || left === undefined && right === undefined) return;
+    // A file that cannot be read is explained when the measurement is saved.
+    try { setPairNote(newSideLevels(left, right).note); } catch { /* No levels to compare. */ }
   }
   async function saveFromForm(form: HTMLFormElement) {
     const data = new FormData(form);
     const file = data.get("file"), leftFile = data.get("leftFile"), rightFile = data.get("rightFile"), presetFile = data.get("channelMatchFile");
     for (const attachment of [file, leftFile, rightFile]) if (attachment instanceof File && attachment.size > 4_000_000) throw new Error("Measurement file exceeds 4 MB.");
     if (presetFile instanceof File && presetFile.size > 200_000) throw new Error("Preset file exceeds 200 KB.");
-    const primaryText = file instanceof File && file.size ? await file.text() : undefined;
-    const leftText = leftFile instanceof File && leftFile.size ? await leftFile.text() : undefined;
-    const rightText = rightFile instanceof File && rightFile.size ? await rightFile.text() : undefined;
-    const presetText = presetFile instanceof File && presetFile.size ? await presetFile.text() : undefined;
+    // A field nobody used holds a file without a name. A chosen file is always read, so an empty one is refused with a reason.
+    const chosenText = async (value: FormDataEntryValue | null) => value instanceof File && value.name ? fileText(value) : undefined;
+    const primaryText = await chosenText(file), leftText = await chosenText(leftFile), rightText = await chosenText(rightFile), presetText = await chosenText(presetFile);
+    const responseChanged = primaryText !== undefined || leftText !== undefined || rightText !== undefined || removed.some(kind => kind !== "preset");
     const oldSingle = editing?.singlePoints ?? (editing && !editing.leftPoints && !editing.rightPoints ? editing.points : undefined);
-    const single = primaryText ? parseCurve(primaryText) : isRemoved("single") || uploadMode === "paired" ? undefined : oldSingle;
-    const left = leftText ? parseCurve(leftText) : isRemoved("left") || uploadMode === "shared" ? undefined : editing?.leftPoints;
-    const right = rightText ? parseCurve(rightText) : isRemoved("right") || uploadMode === "shared" ? undefined : editing?.rightPoints;
+    const single = primaryText !== undefined ? parseCurve(primaryText, true, true) : isRemoved("single") || uploadMode === "paired" ? undefined : oldSingle;
+    const left = leftText !== undefined ? parseCurve(leftText, true, true) : isRemoved("left") || uploadMode === "shared" ? undefined : editing?.leftPoints;
+    const right = rightText !== undefined ? parseCurve(rightText, true, true) : isRemoved("right") || uploadMode === "shared" ? undefined : editing?.rightPoints;
     const { singlePoints, leftPoints, rightPoints, points } = measurementResponses(
       uploadMode,
       single,
       left,
       right,
-      Boolean(primaryText || leftText || rightText || removed.some(kind => kind !== "preset"))
+      responseChanged
     );
-    const channelMatchPreset = presetText
+    const channelMatchPreset = presetText !== undefined
       ? parseChannelMatchPreset(presetText)
       : isRemoved("preset") ? undefined : editing?.channelMatchPreset;
     const requestedMode = data.get("channelMatchMode") === "custom" ? "custom" : "auto";
@@ -102,30 +125,34 @@ export default function MeasurementManager({
       "Attach a two-channel CH: 0 / CH: 1 preset or choose automatic matching."
     );
     const channelMatchMode = requestedMode === "custom" && channelMatchPreset ? "custom" : "auto";
+    const { leftLevelDb, rightLevelDb } = leftText !== undefined || rightText !== undefined ? newSideLevels(leftText, rightText)
+      : { leftLevelDb: isRemoved("left") ? undefined : editing?.leftLevelDb, rightLevelDb: isRemoved("right") ? undefined : editing?.rightLevelDb };
+    const device = String(data.get("device") ?? "").trim(), notes = String(data.get("notes") ?? "").trim(), source = String(data.get("source") ?? "").trim();
+    // With another response or another model it is the listener's own, and nobody else is named as its source.
+    const imported = !!editing && isImportedMeasurement(editing), ownNow = imported && (responseChanged || device !== editing.device);
     const row: HeadphoneMeasurement = {
       id: editing && (!adminTestOnly || editing.adminTestOnly) ? editing.id : crypto.randomUUID(),
         name: String(data.get("name") ?? "").trim(),
-        device: String(data.get("device") ?? "").trim(),
+        device,
       type: data.get("type") === "oe" ? "oe" : "ie", rig: String(data.get("rig") ?? "").trim(),
-      fit: String(data.get("fit") ?? "").trim(), notes: String(data.get("notes") ?? "").trim(),
-      source: String(data.get("source") ?? "").trim(),
+      fit: String(data.get("fit") ?? "").trim(), notes: imported && responseChanged ? notes.replace(/^Imported from (?:(?!\. ).)+(?:\n|$)/i, "") : notes,
+      source: imported && responseChanged && source === editing.source ? "" : source,
       companionOrigin: editing?.companionOrigin,
-      origin: editing?.origin ?? (editing && isImportedMeasurement(editing) ? "imported" : "upload"),
+      origin: ownNow ? "upload" : editing?.origin ?? (imported ? "imported" : "upload"),
       driverType: String(data.get("driverType") ?? "").trim(),
       nozzleDiameterMm: data.get("nozzleDiameterMm") ? Number(data.get("nozzleDiameterMm")) : undefined,
       points,
       singlePoints, leftPoints, rightPoints,
       responseFileName: !singlePoints
         ? undefined
-        : primaryText ? (file as File).name : isRemoved("single") ? undefined : editing?.responseFileName,
-      leftFileName: !leftPoints ? undefined : leftText ? (leftFile as File).name : isRemoved("left") ? undefined : editing?.leftFileName,
+        : primaryText !== undefined ? (file as File).name : isRemoved("single") ? undefined : editing?.responseFileName,
+      leftFileName: !leftPoints ? undefined : leftText !== undefined ? (leftFile as File).name : isRemoved("left") ? undefined : editing?.leftFileName,
       rightFileName: !rightPoints
         ? undefined
-        : rightText ? (rightFile as File).name : isRemoved("right") ? undefined : editing?.rightFileName,
-      channelMatchFileName: presetText ? (presetFile as File).name : isRemoved("preset") ? undefined : editing?.channelMatchFileName,
+        : rightText !== undefined ? (rightFile as File).name : isRemoved("right") ? undefined : editing?.rightFileName,
+      channelMatchFileName: presetText !== undefined ? (presetFile as File).name : isRemoved("preset") ? undefined : editing?.channelMatchFileName,
       channelMatchMode, channelMatchPreset, hideAutomaticChannelMatch: editing?.hideAutomaticChannelMatch,
-      leftLevelDb: leftText ? at(parseCurve(leftText, false), 1000) : isRemoved("left") ? undefined : editing?.leftLevelDb,
-      rightLevelDb: rightText ? at(parseCurve(rightText, false), 1000) : isRemoved("right") ? undefined : editing?.rightLevelDb,
+      leftLevelDb, rightLevelDb,
       researchContributionId: editing?.researchContributionId,
       adminTestOnly:adminTestOnly||editing?.adminTestOnly===true,createdAt: editing?.createdAt ?? Date.now(),
     };
@@ -147,8 +174,6 @@ export default function MeasurementManager({
           "type",
           "rig",
           "fit",
-          "notes",
-          "source",
           "driverType",
           "nozzleDiameterMm",
           "rights",
@@ -159,6 +184,9 @@ export default function MeasurementManager({
           const value = data.get(key);
           if (value !== null) contribution.set(key, value);
         }
+        // As they are saved: without the catalog’s credit and link when the file is the listener’s own.
+        contribution.set("notes", row.notes);
+        contribution.set("source", row.source);
         contribution.set("contributorId", contributorId);
         contribution.set("localId", row.id);
         contribution.set("voteDataNoticeVersion", VOTE_DATA_NOTICE_VERSION);
@@ -364,15 +392,16 @@ export default function MeasurementManager({
           name="leftFile"
           label="Left channel CSV / TXT"
           disabled={uploadMode !== "paired"}
-          onPicked={invalidateApproval}
+          onPicked={() => void comparePair()}
         />
         <MeasurementFileDrop
           name="rightFile"
           label="Right channel CSV / TXT"
           disabled={uploadMode !== "paired"}
-          onPicked={invalidateApproval}
+          onPicked={() => void comparePair()}
         />
       </div>
+      {pairNote && uploadMode === "paired" && <p role="status">{pairNote}</p>}
       <MeasurementFileDrop
         name="file"
         label="Single shared response · alternative"
@@ -436,15 +465,15 @@ export default function MeasurementManager({
     </div>
     {embedded ? <>
       <section id="collection-measurement-editor" hidden={!editorOpen} aria-labelledby="collection-measurement-editor-title">
-        <h3 id="collection-measurement-editor-title" ref={editorHeading} tabIndex={-1}>
+        <h2 id="collection-measurement-editor-title" ref={editorHeading} tabIndex={-1}>
           {editing ? `Edit ${editing.name}` : "Add a Headphone Measurement"}
-        </h3>
+        </h2>
         {intro}
         {form}
       </section>
       <section id="saved-measurements" className="measurement-collection" aria-labelledby="saved-measurements-title">
         <div className="measurement-list-heading">
-          <h3 id="saved-measurements-title" ref={listHeading} tabIndex={-1}>Measurements</h3>
+          <h2 id="saved-measurements-title" ref={listHeading} tabIndex={-1}>Measurements</h2>
           {sourceFilter}
         </div>
         {!!rows.length

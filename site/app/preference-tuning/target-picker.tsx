@@ -10,8 +10,9 @@ import "./target-picker.css";
 
 type TargetOption = { submittedBy?: string; id: string; name: string; creator: string; rank?: number; privateCopy?: boolean };
 const sorts = { name: "A–Z", reverse: "Z–A", personal: "Personal ranking", rank: "Community ranking" };
+const UNAVAILABLE = "Ranking unavailable. Showing A–Z.";
 type SortOrder = keyof typeof sorts;
-export type TargetRanking = { rows: { id: string; rank: number }[]; earlier: boolean };
+export type TargetRanking = { rows: { id: string; rank: number }[]; earlier: boolean; /** It could not be loaded. */ failed?: boolean };
 type PersonalRanks = ReturnType<typeof import("@/lib/companion-personal-ranks").companionPersonalRankings>;
 
 
@@ -54,7 +55,7 @@ export default function TuningTargetPicker({ targets, selected, onSelect, inputI
         if (!job.signal.aborted) setError("");
       } catch {
         if (!job.signal.aborted) {
-          setError("Ranking unavailable. Showing A–Z.");
+          setError(UNAVAILABLE);
           setPersonal([]); setCommunity(undefined);
         }
       } finally { if (!job.signal.aborted) setLoading(false); }
@@ -76,7 +77,7 @@ export default function TuningTargetPicker({ targets, selected, onSelect, inputI
   }, [sort, source, targets, run]);
   const targetLabel = (row: TargetOption) => ranks.get(row.id) !== undefined ? `#${ranks.get(row.id)} · ${row.name}` : row.name;
   const ranked = sort === "rank" || sort === "personal";
-  const status = !ranked ? "" : loading ? "Loading ranking…" : error ||
+  const status = !ranked ? "" : loading ? "Loading ranking…" : error || (sort === "rank" && source?.failed ? UNAVAILABLE : "") ||
     (!targets.some(row => ranks.get(row.id)) ? (sort === "personal" ? "No saved tournament matches. Showing A–Z." : "No community ranks yet. Showing A–Z.")
       : sort === "personal" ? "Personal · " + run?.label : source?.earlier ? "Earlier community ranking" : "Community ranking");
   const [open, setOpen] = useState(false);

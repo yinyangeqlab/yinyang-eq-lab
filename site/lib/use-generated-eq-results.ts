@@ -57,13 +57,7 @@ export function useGeneratedEqResults(scope: ResultsScope, inputKey: string, pri
     setResult({ key: inputKey, variants, saved });
   }
 
-  function clear() {
-    focusPending.current = false;
-    setResult(null);
-    try { localStorage.removeItem(storageKey); } catch { /* The in-memory results are cleared. */ }
-  }
-
-  return { result, current, heading, save, clear };
+  return { result, current, heading, save };
 }
 
 export const MAX_MAIN_EQ_BANDS = Math.max(...FIT_BANDS);

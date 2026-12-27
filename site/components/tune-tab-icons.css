@@ -1,6 +1,6 @@
 /* Icons for the Tune pages, in bright colors for bass, ear gain and treble. */
 .tune-icon {
-  --ti-bass: #65c9ff; --ti-ear: #b3a0ff; --ti-treble: #8ee6d4; --ti-warm: #ffb45e; --ti-a: #f56d78;
+  --ti-bass: var(--yy-mono-words, #65c9ff); --ti-ear: var(--yy-mono-words, #b3a0ff); --ti-treble: var(--yy-mono-words, #8ee6d4); --ti-warm: var(--yy-mono-words, #ffb45e); --ti-a: var(--yy-mono-words, #f56d78);
   flex: none; overflow: visible; opacity: .82; transition: opacity var(--yy-fast) var(--yy-ease);
 }
 html[data-site-theme="light"] .tune-icon { --ti-bass: #145f9d; --ti-ear: #65429b; --ti-treble: #0f7a66; --ti-warm: #a14922; --ti-a: #c23a4c; }
@@ -15,6 +15,9 @@ a:is(:hover, :focus-visible, [aria-current="page"]) > .tune-icon { opacity: 1; }
 .tune-icon-mark { stroke: var(--ti-warm); stroke-width: 2.4; transform-origin: 19px 4.8px; }
 .tune-icon-plane { fill: var(--ti-treble); transform: translate(9.7px, 14.9px) rotate(90deg); }
 .tune-icon-lens { stroke: var(--ti-warm); }
+/* Mono has no half-bright parts: the quieter lines are thin instead. */
+[data-site-theme="mono"] :is(.tune-icon, .tune-icon-rest, .tune-icon-trail) { opacity: 1; }
+[data-site-theme="mono"] .tune-icon-rest { stroke-width: 1; }
 
 @media (prefers-reduced-motion: no-preference) {
   /* Twice on the page you are on, then still (under five seconds in all). */
@@ -40,3 +43,7 @@ a:is(:hover, :focus-visible, [aria-current="page"]) > .tune-icon { opacity: 1; }
 /* A jagged line settles onto the target, then the spark answers. Both paths hold the same commands, so they blend. */
 @keyframes ti-snap { 0%, 12% { d: path("M2 11c5 12 4-14 10 3s6-12 10 5"); stroke: var(--ti-a); } 55%, 88% { d: path("M2 16c5 0 5-8 10-8s5 8 10 8"); stroke: var(--ti-treble); } 100% { d: path("M2 11c5 12 4-14 10 3s6-12 10 5"); stroke: var(--ti-a); } }
 @keyframes ti-spark { 0%, 45% { transform: scale(0); } 62% { transform: scale(1.35) rotate(45deg); } 74%, 92% { transform: scale(1); } 100% { transform: scale(0); } }
+/* Windows high contrast: every part in the color of the words, on the highlight of the current page too. */
+@media (forced-colors: active) {
+  .tune-icon, .tune-icon * { --ti-bass: currentColor !important; --ti-ear: currentColor !important; --ti-treble: currentColor !important; --ti-warm: currentColor !important; --ti-a: currentColor !important; }
+}
