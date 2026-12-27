@@ -3,7 +3,7 @@
 // showed a stray shape inside Listen sheets, and page text showed through the top bar.
 // Source and synthetic values only; no network, account or production data.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 function load(file,globals={}){const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,require:()=>({}),...globals});return exports;}
@@ -38,11 +38,15 @@ assert.match(sheet,/localStorage\.getItem\(PERSONAL_SHARE_ASKED\) !== "1"/);
 assert.match(sheet,/localStorage\.setItem\(PERSONAL_SHARE_ASKED, "1"\)/);
 assert.ok(!/"yinyang-personal-share-asked"/.test(sheet)&&!/yinyang-personal-share-asked/.test(editor),'one definition of the key');
 
-// 3. Inside Listen sheets the old overlay shape is hidden and the chosen type is marked on its button.
+// 3. The old overlay shape is drawn nowhere, and the chosen type is marked on its button.
 const css=readFileSync('site/components/listen/listen.css','utf8');
-assert.match(css,/\.yy-legacy \.headphone-type-active-shape \{ display: none; \}/);
+for(const file of readdirSync('site',{recursive:true}).filter(name=>/\.tsx?$/.test(name)&&!name.includes('node_modules')))
+  assert.ok(!readFileSync(`site/${file}`,'utf8').includes('headphone-type-active-shape'),`${file} draws the old overlay shape`);
 assert.match(css,/\.yy-legacy \.headphone-type-switch button\[aria-pressed="true"\] \{[^}]*background:/);
 assert.match(css,/\.yy-legacy \.headphone-type-switch button:focus-visible \{[^}]*var\(--yy-focus\)/);
+// High contrast mode drops shadows, so the focus ring also needs an outline there.
+for(const [file,control] of [['listen.css','.yy-legacy .headphone-type-switch button'],['listen-chooser.css','.yy-modes .yy-mode']])
+  assert.ok(readFileSync(`site/components/listen/${file}`,'utf8').includes(`${control}:focus-visible { outline: 2px solid transparent;`),`${control} shows its focus in high contrast mode`);
 const picker=readFileSync('site/components/headphone-picker.tsx','utf8');
 assert.match(picker,/data-headphone-type="ie"[^>]*aria-pressed=\{headphoneType === "ie"\}/);assert.match(picker,/data-headphone-type="oe"[^>]*aria-pressed=\{headphoneType === "oe"\}/);
 
@@ -50,4 +54,20 @@ assert.match(picker,/data-headphone-type="ie"[^>]*aria-pressed=\{headphoneType =
 const bar=/\.yy-bar \{[^}]*\}/.exec(readFileSync('site/components/app-shell.css','utf8'))?.[0]??'';
 assert.match(bar,/position: sticky; top: 0;/);assert.match(bar,/background: var\(--yy-bg\);/);
 assert.ok(!/transparent|backdrop-filter|rgba?\(|\/ ?0?\.\d/.test(bar.replace(/\/\*[\s\S]*?\*\//g,'')),'no see-through top bar');
-console.log('Listen test fixes: passage start counting, Personal question after a saved form, headphone type switch and top bar passed.');
+// 5. While the server asks for a wait, Try again keeps the focus: a disabled button could not take it. A press then does nothing.
+const retry=/<Button [^\n]*ref=\{retryPairButton\}[^\n]*/.exec(readFileSync('site/components/listen/blind-open-listen.tsx','utf8'))?.[0]??'';
+assert.match(retry,/ aria-disabled=\{pairWait > 0\} onClick=\{\(\) => \{ if \(pairWait <= 0\) retryPair\(\); \}\}>/);assert.doesNotMatch(retry,/ disabled=/);
+
+// 6. No side signal before the vote: a sound without its name has no level meter, only the clipping warning. Named sounds keep the meter.
+{
+  const parts={};vm.runInNewContext(ts.transpileModule(readFileSync('site/components/listen/listen-parts.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React}}).outputText,{exports:parts,require:()=>({}),React:{createElement:(type,props,...children)=>({type,props:props??{},children:children.flat()})}});
+  const find=(node,match)=>!node||typeof node!=='object'?[]:Array.isArray(node)?node.flatMap(item=>find(item,match)):[...(match(node)?[node]:[]),...find(node.children,match)];
+  for(const [names,shown] of [[['A','B'],0],[['Bass','Bright'],2]]){
+    const tiles=parts.SoundTiles({tiles:names.map(name=>({name})),active:0,playing:true,onListen(){}});
+    assert.equal(find(tiles,node=>'data-meter' in node.props).length,2);assert.equal(find(tiles,node=>'data-clip' in node.props).length,2,'The clipping warning is always there');
+    assert.equal(find(tiles,node=>node.props.role==='meter').length,shown);assert.equal(find(tiles,node=>'data-level-fill' in node.props).length,shown);
+  }
+  assert.match(css,/\.yy-meter:not\(\[role\]\) \{ background: none; \}/);
+  assert.doesNotMatch(/\.yy-meter \{[^}]*\}/.exec(css)[0],/overflow/,'The warning sits above the thin bar, so the bar must not cut it off');
+}
+console.log('Listen test fixes: passage start counting, Personal question after a saved form, headphone type switch, top bar, Try again and hidden levels passed.');

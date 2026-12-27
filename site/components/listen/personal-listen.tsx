@@ -1,8 +1,7 @@
 "use client";
-// Personal on the Listen screen. All behaviour comes from usePersonalSession, the same hook the old
-// /shootout/personal page uses; this file only draws it.
+// Personal on the Listen screen. All behaviour comes from usePersonalSession; this file only draws it.
 import ShootoutSongList from "@/components/shootout-song-list";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Headphones } from "lucide-react";
 import AutoEqCurveStatus from "@/components/autoeq-curve-status";
 import BeforeYouListen from "@/components/before-you-listen";
@@ -20,11 +19,11 @@ import { musicDisplayTitle } from "@/lib/music-display";
 import { useOwnMusic } from "@/lib/use-own-music";
 import { personalSharingSummary } from "@/lib/personal-contribution-status";
 import { LOUDNESS_TARGETS, loudnessTargetHint, loudnessTargetText, type PersonalPlayback } from "@/lib/personal-playback";
-import { PERSONAL_KEY, exportPersonalRuns, usesJointFit, type PersonalMusic } from "@/lib/personal-shootout";
+import { PERSONAL_KEY, checkpointFinalists, exportedRun, exportPersonalRuns, usesJointFit, type PersonalMusic, type PersonalRun } from "@/lib/personal-shootout";
 import { retainedSongFor } from "@/lib/personal-start-status";
 import { Button, Chip, Row, Select, Sheet, Switch } from "@/components/kit";
 import ListenDeck from "./listen-deck";
-import { Ballot, CommunityInvite, focusLost, ListenFrame, SheetGroup, SoundTiles, StageNote } from "./listen-parts";
+import { Ballot, CommunityInvite, focusLost, HiddenPairStatus, ListenFrame, SheetGroup, SoundTiles, StageNote } from "./listen-parts";
 
 export default function PersonalListen() {
   const {
@@ -41,6 +40,9 @@ export default function PersonalListen() {
     canChoose,
     changePassageRequirement,
     changePool,
+    checkProgress,
+    checksFinished,
+    checksMusicNote,
     chooseMusic,
     choosePlayback,
     communityChanged,
@@ -48,17 +50,22 @@ export default function PersonalListen() {
     confirmFinalists,
     consent,
     continueAfterChoice,
+    continueRun,
     currentFavorite,
+    deleteMeasurement,
     done,
-    eligible,
     error,
     excludedRecordings,
     exploreMore,
+    exportable,
     exportId,
     finalistReadiness,
+    finalistsNeedSongs,
     headphoneType,
     importMeasurement,
     includedRecordings,
+    interrupted,
+    leftOut,
     listenSide,
     listeningReminder,
     localOnly,
@@ -71,9 +78,9 @@ export default function PersonalListen() {
     musicReady,
     notice,
     now,
-    onMusicPlayback,
     pair,
     pairSources,
+    retryPairSources,
     pairToken,
     passageHistory,
     passageRequired,
@@ -103,7 +110,6 @@ export default function PersonalListen() {
     setExportTargetId,
     setHeadphoneType,
     setListenSide,
-    setMeasurements,
     setMusicChooserOpen,
     setNotice,
     setPractice,
@@ -125,7 +131,8 @@ export default function PersonalListen() {
     updateHeard,
     uploadMatchingPreset,
     uploadedSong,
-    voteHold
+    voteHold,
+    waitingRun
   } = usePersonalSession();
   const root = useRef<HTMLElement>(null);
   /** Setup opens at the part asked for. "card" leaves out what the start screen already shows. */
@@ -135,6 +142,16 @@ export default function PersonalListen() {
   const ownMusic = useOwnMusic();
   const [playing, setPlaying] = useState(false);
   const [exportMessage, setExportMessage] = useState<{ text: string; ok?: boolean; recovery?: string } | null>(null);
+  /** Why one saved run could not go on, and what that was checked with. The reason holds for that run until any of it changes. */
+  const [stuck, setStuck] = useState<{ context: string; reason: string; checked: readonly unknown[] } | null>(null);
+  const checkedWith = [measurements, targets, localTargets, adminTesting];
+  const whyStuck = (saved: PersonalRun) => stuck?.context === saved.context
+    && stuck.checked.every((value, index) => value === checkedWith[index]) ? stuck.reason : "";
+  async function goOn(saved: PersonalRun) {
+    const reason = await continueRun(saved);
+    setStuck(reason ? { context: saved.context, reason, checked: checkedWith } : null);
+    if (!reason) setSetup(old => ({ ...old, open: false }));
+  }
   const recoveryFile = "personal-tournament-RECOVERY-damaged-data.txt";
   function exportAll() {
     const file = exportPersonalRuns(() => localStorage.getItem(PERSONAL_KEY));
@@ -154,11 +171,30 @@ export default function PersonalListen() {
     part?.focus({ preventScroll: true });
   }, [setup]);
 
-  const contribution = personalSharingSummary(sharing, communitySharing, { testOnly: adminTesting, practice });
+  const comparisons = (saved: PersonalRun) => {
+    const count = saved.choices.filter(choice => choice.result !== "skip").length;
+    return `${count} ${count === 1 ? "comparison" : "comparisons"}`;
+  };
+  const named = (saved: PersonalRun) => `${saved.label}, ${comparisons(saved)}`;
+  const contribution = personalSharingSummary(sharing, communitySharing, { testOnly: adminTesting, practice, localOnly });
   const sharingLabels = <span className="yy-sharing-labels">{contribution.parts.map(part => <span key={part}>{part}</span>)}</span>;
   const duel = !!run && !reviewing && !results && !!pair && playbackReady;
+  const savedChoice = !reviewing ? "" : reviewing.result === "tie" ? "Tie Saved" : `Preferred ${reviewing.result.toUpperCase()} · saved`;
+  /** Read out once when voting opens and once when the choice is saved. Names stay out of it. */
+  const announcement = savedChoice || (duel && canChoose ? "Both sounds heard. You can vote now." : "");
+  const checksNeedSongs = !sampleRun && !!finalistReadiness?.ready && !checksFinished && finalistsNeedSongs;
+  // A target near the top that lost too often comes up less, and will not be among the finalists. Once the checks run, the finalists stay.
+  const leftOutOfChecks = finalistReadiness?.ready && run?.phase !== "confirm"
+    ? shortlist.filter(row => !finalistReadiness.ids.includes(row.id) && appearance.get(row.id)?.status === "rare").map(row => row.name) : [];
   const showResults = !!run && !reviewing && (results || !pair);
   const sessionDone = run ? Math.min(run.budget, Math.max(0, completed - (run.checkpoint - run.budget))) : 0;
+  /** Sets a target aside or restores it. Without a finalist the finished checks no longer hold, so ask first. */
+  function setAside(id: string, name: string, restore: boolean) {
+    if (!restore && run?.phase === "confirm" && run.finalists.includes(id) && !window.confirm(
+      `Set aside ${name}? It is one of your finalists, so the finalist checks end and their result goes away.${checkpointFinalists(run).includes(id) ? " Restore it before you continue listening to bring them back." : ""}`
+    )) return;
+    toggleTarget(id, restore);
+  }
   const exportRow = pool.find(row => row.id === exportId);
   const exportTarget = exportRow && resultSources.resolve(exportRow);
 
@@ -175,7 +211,10 @@ export default function PersonalListen() {
     changedSource.current = false;
     hadSheet.current = sheetOpen;
   }, [sheetOpen, musicChooserOpen, pairToken]);
-  const sourceRow = <Row label="Music From">
+  const sourceRow = <Row
+      label="Music From"
+      hint={checksMusicNote || undefined}
+    >
       <Select
         aria-label="Music source"
         value={music.mode}
@@ -268,6 +307,7 @@ export default function PersonalListen() {
       </p>}
     <SheetGroup id="setup-headphones" title="Headphones">
       <div className="yy-legacy shell">
+        {leftOut && <p role="status">{leftOut}</p>}
         <HeadphonePicker
           browseRequest={browseRequest}
           rows={measurements}
@@ -278,12 +318,7 @@ export default function PersonalListen() {
         onClear={() => selectMeasurement("")}
         onImport={importMeasurement}
       onUpload={() => navigateFresh("/shootout?tab=measurements")} onEdit={() => navigateFresh("/shootout?tab=measurements")}
-      onDelete={id => safely(() => {
-        const next = measurements.filter(row => row.id !== id);
-        localStorage.setItem("target-lab-measurements", JSON.stringify(next));
-        setMeasurements(next);
-        if (id === measurementId) selectMeasurement("");
-      })}
+      onDelete={deleteMeasurement}
       />
       </div>
       </SheetGroup>
@@ -310,23 +345,26 @@ export default function PersonalListen() {
         {researchStatus && <p role="status">{researchStatus}</p>}
       </SheetGroup>}
     <SheetGroup id="setup-runs" title={`Saved runs · ${runs.length}`}>
-      {runs.map(saved => <Row
-        key={saved.context}
+      {runs.map(saved => <Fragment key={saved.context}><Row
         label={saved.label}
-        hint={`${!usesJointFit(saved) ? "Archived · " : ""}${saved.choices.filter(choice => choice.result !== "skip").length} comparisons`}
+        hint={`${saved === run ? "Open now · " : !usesJointFit(saved) ? "Archived · " : ""}${comparisons(saved)} · ${saved.candidates.length} sounds`}
       >
-        <Button onClick={() => download("personal-tournament.json", saved)}>Export</Button>
+        {saved !== run && !sampleRun && usesJointFit(saved) && <Button aria-label={`Continue ${named(saved)}`} onClick={() => void goOn(saved)}>Continue</Button>}
+        <Button aria-label={`Export ${named(saved)}`} onClick={() => download("personal-tournament.json", exportedRun(saved))}>Export</Button>
         <Button
           weight="quiet"
+          aria-label={`Delete ${named(saved)}`}
           onClick={() => {
             if (window.confirm(
-              "Delete this personal run from this browser? This cannot be undone."
+              `Delete this personal run from this browser? This cannot be undone.\n\n${named(saved)}`
             )) safely(() => { save(runs.filter(row => row.context !== saved.context)); player.current?.stop(); });
           }}
         >
           Delete
         </Button>
-      </Row>)}
+      </Row>
+      {whyStuck(saved) && <p className="yy-message" data-tone="danger" role="status">{whyStuck(saved)}</p>}
+      </Fragment>)}
       <Row label="Everything Saved Here"><Button onClick={exportAll}>Export all</Button></Row>
       {exportMessage
         && <p className="yy-message" data-tone={exportMessage.ok ? undefined : "danger"} role="status">
@@ -398,8 +436,15 @@ export default function PersonalListen() {
   const panel = !run ? null : <>
     <h2>{done ? "Finalists Checked" : run.phase === "confirm" ? "Checking Finalists" : "Exploring"}</h2>
     <p className="yy-stat"><strong>{completed}</strong> saved · {tested.length} of {standings.length} heard</p>
-    <progress className="yy-progress" aria-label="Comparisons this session" max={run.budget} value={sessionDone}/>
-    <p className="yy-note">{sessionDone} of {run.budget} this session</p>
+    {checkProgress?.needed
+      ? <>
+        <progress className="yy-progress" aria-label="Finalist checks" max={checkProgress.needed} value={checkProgress.done}/>
+        <p className="yy-note">{checkProgress.done} of {checkProgress.needed} finalist checks</p>
+      </>
+      : <>
+        <progress className="yy-progress" aria-label="Comparisons this session" max={run.budget} value={sessionDone}/>
+        <p className="yy-note">{sessionDone} of {run.budget} this session</p>
+      </>}
     {now - startedAt >= 15 * 60000 && !results && <p className="yy-note" role="status">Time for a break. Progress is saved.</p>}
     {(duel || !sampleRun) && <div className="yy-actions">
       {duel && <Button onClick={() => advance("skip")}>Skip this pair</Button>}
@@ -419,11 +464,14 @@ export default function PersonalListen() {
 
   if (!ready || targetsLoading) return <ListenFrame mode="personal"><StageNote title="Loading…"/></ListenFrame>;
   return <>
+    <p className="sr-only" role="status">{announcement}</p>
     <ListenFrame mode="personal" summary={summary} panel={panel} settings={settings} rootRef={root} inert={listeningReminder.open}>
       {(error || storageError)
         && <p className="yy-message" data-tone="danger" role="alert">
           {storageError || error} {damagedRuns !== null && <Button weight="quiet" onClick={() => downloadText(recoveryFile, damagedRuns, "text/plain")}>Download recovery data</Button>} <Button weight="quiet" onClick={() => window.location.reload()}>Reload</Button>
         </p>}
+      {interrupted && <p className="yy-message" role="status">{interrupted}</p>}
+      {starter && leftOut && <p className="yy-message" role="status">{leftOut}</p>}
       {starter
         ? <StageNote
           title="Find the Sound You Like"
@@ -438,6 +486,14 @@ export default function PersonalListen() {
           </Button>}
         >
           <p>Two sounds at a time, names hidden. Your ranking builds as you choose.</p>
+          {waitingRun
+            && <Row
+              label="Unfinished Run"
+              hint={`${comparisons(waitingRun)} saved. It goes on with its own ${waitingRun.candidates.length} sounds; sounds added since are not in it.`}
+            >
+              <Button onClick={() => void goOn(waitingRun)}>Continue</Button>
+            </Row>}
+          {waitingRun && whyStuck(waitingRun) && <p className="yy-note" role="status">{whyStuck(waitingRun)}</p>}
           <div className="yy-start">
             <div>
               <Row label="Headphones" hint="The pair you are wearing">
@@ -468,13 +524,13 @@ export default function PersonalListen() {
             </Row>}
           {startBlock
             && <p id="yy-start-reason" data-reason={startBlock.kind} className="yy-note" role="status">
-              {startBlock.message} {startBlock.kind === "sharing-unavailable"
+              {startBlock.kind === "storage" ? "Progress cannot be saved in this browser." : startBlock.message} {startBlock.kind === "sharing-unavailable"
                 && <Button weight="quiet" onClick={() => window.dispatchEvent(new Event("yinyang-data-changed"))}>Check again</Button>}
             </p>}
         </StageNote>
         : reviewing && run
           ? <StageNote
-            title={reviewing.result === "tie" ? "Tie Saved" : `Preferred ${reviewing.result.toUpperCase()} · saved`}
+            title={savedChoice}
             actions={<Button weight="primary" ref={reviewButton} onClick={continueAfterChoice}>
               {run.paused || !pair ? "See results" : "Next pair"}
             </Button>}
@@ -491,8 +547,10 @@ export default function PersonalListen() {
           <div className="yy-legacy"><PersonalPodium run={run}/></div>
           <p className="yy-note" role="status">
             {currentFavorite
-              ? `Current favourite: ${currentFavorite.name}.`
-              : tested.length ? "No clear favourite yet." : "Compare a few pairs to build your ranking."} {finalistReadiness?.reason}
+              ? `Current favorite: ${currentFavorite.name}.`
+              : tested.length ? "No clear favorite yet." : "Compare a few pairs to build your ranking."} {checksFinished || (done && !finalistReadiness?.ready)
+                ? "Your finalist checks are finished."
+                : finalistReadiness?.reason}
           </p>
           <ol className="yy-results">
             {shortlist.map(row => <li key={row.id}>
@@ -504,15 +562,26 @@ export default function PersonalListen() {
           <div className="yy-actions">
             {results && !done && pair && <Button weight="primary" onClick={resumeListening}>Resume listening</Button>}
             <Button onClick={exploreMore}>{sampleRun ? "Back to my tournament" : `Explore ${run.budget} more`}</Button>
-            <Button disabled={!!sampleRun || !finalistReadiness?.ready} onClick={confirmFinalists}>
-              Check top {Math.min(3, shortlist.length)} on other music
+            <Button
+              disabled={!!sampleRun || !finalistReadiness?.ready || checksFinished}
+              aria-describedby={[checksNeedSongs && "yy-finalist-songs", leftOutOfChecks.length && "yy-finalist-left"].filter(Boolean).join(" ") || undefined}
+              onClick={confirmFinalists}
+            >
+              Check {finalistReadiness && finalistReadiness.ids.length > 1 ? `top ${finalistReadiness.ids.length}` : "finalists"} on {checksNeedSongs ? "random library songs" : "other music"}
             </Button>
           </div>
+          {checksNeedSongs && <p id="yy-finalist-songs" className="yy-note">
+            Finalist checks play each pair on two different songs, so one chosen song is not enough. They use random library
+            songs unless you choose more songs under Change setup.
+          </p>}
+          {leftOutOfChecks.length > 0 && <p id="yy-finalist-left" className="yy-note">
+            {leftOutOfChecks.join(" and ")} {leftOutOfChecks.length === 1 ? "is" : "are"} left out of the checks after losing too often.
+          </p>}
           {!sampleRun && tested.length > 0 && <CommunityInvite/>}
-          {measurement && !sampleRun && eligible.length > 0 && <details className="yy-more"><summary>Make EQ settings</summary>
+          {measurement && !sampleRun && exportable.length > 0 && <details className="yy-more"><summary>Make EQ settings</summary>
             <Row label="For">
               <Select aria-label="Make EQ settings for" value={exportId} onChange={event => setExportTargetId(event.target.value)}>
-                {eligible.filter(row => row.heard > 0).map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
+                {exportable.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
               </Select>
             </Row>
             <div className="yy-legacy shell">
@@ -527,10 +596,16 @@ export default function PersonalListen() {
               const out = run.excluded.includes(row.id)
                 || (appearance.size ? ["retired", "rare"].includes(appearance.get(row.id)?.status ?? "") : row.benched);
               return <Row key={row.id} label={row.name} hint={<PersonalAppearanceBar appearance={appearance.get(row.id)} name={row.name}/>}>
-              <Button disabled={!!sampleRun} onClick={() => toggleTarget(row.id, out)}>{out ? "Restore" : "Set aside"}</Button>
+              <Button
+                disabled={!!sampleRun}
+                aria-label={`${out ? "Restore" : "Set aside"} ${row.name}`}
+                onClick={() => setAside(row.id, row.name, out)}
+              >
+                {out ? "Restore" : "Set aside"}
+              </Button>
             </Row>; })}
           </details>
-          <Button weight="quiet" onClick={() => download("personal-tournament.json", run)}>Export this run</Button>
+          <Button weight="quiet" onClick={() => download("personal-tournament.json", exportedRun(run))}>Export this run</Button>
         </div>
         : run && !playbackReady
           ? <StageNote
@@ -542,7 +617,7 @@ export default function PersonalListen() {
         : null}
 
       {duel && pair && <div className="yy-play-area personal-duel">
-        {!pairSources.ready && <div className="yy-legacy"><AutoEqCurveStatus {...pairSources}/></div>}
+        {!pairSources.ready && <HiddenPairStatus ready={pairSources.ready} error={pairSources.error} retry={retryPairSources}/>}
         <SoundTiles
           active={listenSide}
           playing={playing}
@@ -561,7 +636,7 @@ export default function PersonalListen() {
           musicChooserOpen={musicChooserOpen}
             onMusicChooserOpenChange={open => setMusicChooserOpen(open && !setupOpen && !songsOpen)}
             passageHistory={passageHistory}
-          onPlaybackChange={value => { setPlaying(value); onMusicPlayback(value); }}
+          onPlaybackChange={setPlaying}
             beforePlayback={listeningReminder.request}
             retainedFile={retainedSongFor(music.mode, run?.phase, uploadedSong)}
             onFileChosen={setUploadedSong}
@@ -582,6 +657,7 @@ export default function PersonalListen() {
             onVote={advance}
           />}
           />
+        {checksMusicNote && <p className="yy-message" role="status">{checksMusicNote}</p>}
         {(notice || !musicReady) && <p className="yy-message" role="status">{!musicReady ? "Choose music to continue." : notice}</p>}
       </div>}
     </ListenFrame>
@@ -610,7 +686,7 @@ export default function PersonalListen() {
         />}
     </Sheet>
     {listeningReminder.open
-      && <BeforeYouListen personal skip={listeningReminder.skip} onSkipChange={listeningReminder.setSkip} onReady={listeningReminder.ready}
+      && <BeforeYouListen personal skip={listeningReminder.skip} onSkipChange={listeningReminder.setSkip} onReady={listeningReminder.ready} onCancel={listeningReminder.dismiss}
       onMeasurementChoice={measurement || sampleRun
         ? undefined
         : kind => {

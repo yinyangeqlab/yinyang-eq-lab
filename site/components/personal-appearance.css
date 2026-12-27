@@ -5,16 +5,16 @@
   width: 100%;
   max-width: 21rem;
   margin-block: 6px;
-  color: light-dark(#253f43, #d5e7e7);
-  --appearance-fill: light-dark(#64676d, #bcc1cc);
-  --appearance-track: light-dark(#d8e4e4, #3c5059);
+  color: var(--yy-mono-ink, light-dark(#253f43, #d5e7e7));
+  --appearance-fill: var(--yy-mono-ink, light-dark(#64676d, #bcc1cc));
+  --appearance-track: var(--yy-mono-grid, light-dark(#d8e4e4, #3c5059));
 }
 
 .personal-appearance[data-status="rare"],
 .personal-appearance[data-status="retired"],
 .personal-appearance[data-status="retained"],
 .personal-appearance[data-status="excluded"] {
-  --appearance-fill: light-dark(#a65427, #efad7f);
+  --appearance-fill: var(--yy-mono-ink, light-dark(#a65427, #efad7f));
 }
 
 .personal-appearance-label {
@@ -46,7 +46,7 @@
   z-index: 1;
   padding: 4px 6px;
   border-radius: 5px;
-  background: #163a43;
+  background: var(--yy-mono-ground, #163a43);
   color-scheme: dark;
   text-align: start;
 }

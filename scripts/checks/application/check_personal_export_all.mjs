@@ -22,12 +22,14 @@ legacy.choices = [{ pair: ['synthetic-0', 'synthetic-1'], result: 'tie', phase: 
 
 const store = value => () => value;
 function roundTrip(runs, label) {
-  const saved = JSON.stringify(runs);
+  // The file names every target, so the pair that is open for a hidden vote is the one thing left out.
+  const saved = JSON.stringify(runs), exported = runs.map(run => ({ ...run, pending: null }));
   const file = exportPersonalRuns(store(saved));
   assert.equal(file.kind, 'runs', label);
   assert.equal(typeof JSON.parse(file.text), 'object', `${label}: the file decodes to the array, not to a string`);
-  assert.deepEqual(parsePersonalRuns(file.text), runs, `${label}: parsePersonalRuns(fileText) reproduces the saved runs`);
-  assert.deepEqual(JSON.parse(file.text), JSON.parse(saved), `${label}: every saved field is kept`);
+  assert.deepEqual(parsePersonalRuns(file.text), exported, `${label}: parsePersonalRuns(fileText) reproduces the saved runs without their open pair`);
+  assert.deepEqual(JSON.parse(file.text), JSON.parse(JSON.stringify(exported)), `${label}: every other saved field is kept`);
+  assert.deepEqual(file.runs, runs, `${label}: the saved runs themselves are unchanged`);
   return file;
 }
 const results = {};
@@ -69,7 +71,7 @@ assert.equal(blocked.kind, 'unreadable'); assert.ok(!('text' in blocked)); asser
 const listen = fs.readFileSync('site/components/listen/personal-listen.tsx', 'utf8'), hook = fs.readFileSync('site/components/use-personal-session.tsx', 'utf8');
 assert.ok(!listen.includes('download("personal-tournament-all.json", localStorage.getItem(PERSONAL_KEY))'));
 assert.ok(listen.includes('exportPersonalRuns(() => localStorage.getItem(PERSONAL_KEY))') && listen.includes('downloadText("personal-tournament-all.json", file.text)'));
-assert.ok(listen.includes('download("personal-tournament.json", saved)'), 'single-run export unchanged');
+assert.ok(listen.includes('download("personal-tournament.json", exportedRun(saved))') && listen.includes('download("personal-tournament.json", exportedRun(run))'), 'a single run leaves out its open pair, too');
 assert.ok(listen.includes('{damagedRuns !== null && <Button weight="quiet" onClick={() => downloadText(recoveryFile, damagedRuns, "text/plain")}>Download recovery data</Button>}'), 'the error state offers the recovery download');
 assert.ok(listen.includes('"personal-tournament-RECOVERY-damaged-data.txt"'), 'recovery file is clearly labeled');
 assert.ok(hook.includes('exportPersonalRuns(() => localStorage.getItem(PERSONAL_KEY)); setDamagedRuns('));

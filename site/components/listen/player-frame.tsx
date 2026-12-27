@@ -38,7 +38,7 @@ export default function PlayerFrame({ lead, votes, time, volume, onVolume, onOpt
       <div className="yy-deck-lead">{lead}{votes}</div>
       <div className="yy-deck-levels">
         <span className="yy-deck-fact yy-deck-time">{time}</span>
-        <label className="yy-volume" title="Volume"><Volume2 size={18} aria-hidden="true"/><input type="range" aria-label="Volume" min={0} max={1} step={0.01} value={volume} onChange={event => onVolume(Number(event.target.value))}/></label>
+        <label className="yy-volume" title="Volume"><Volume2 size={18} aria-hidden="true"/><input type="range" aria-label="Volume" min={0} max={1} step={0.01} value={volume} aria-valuetext={`${Math.round(volume * 100)}%`} onChange={event => onVolume(Number(event.target.value))}/></label>
         <Button id={optionsId} className="yy-deck-options" aria-label="More" title="Volume check, hotkeys and more" aria-haspopup="dialog" onClick={onOptions}><Ellipsis size={18} aria-hidden="true"/><span>More</span></Button>
       </div>
     </div>

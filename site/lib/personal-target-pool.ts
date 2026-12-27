@@ -51,6 +51,12 @@ export function personalPool<T extends PoolTarget>(publicTargets: T[], localTarg
   return all.sort((a, b) => a.id.localeCompare(b.id));
 }
 
+/** The choice that gives a saved run its own targets again: "all" while they are still the whole default pool, otherwise a list of them. */
+export function savedPoolChoice(candidateIds: readonly string[], defaultTargets: readonly { id: string }[]): PoolChoice {
+  const ids = new Set(candidateIds);
+  return ids.size === defaultTargets.length && defaultTargets.every(target => ids.has(target.id)) ? { mode: "all" } : { mode: "custom", ids: [...candidateIds] };
+}
+
 /** True when a run must stay on this device: it includes a non-public target, or its pool is larger than the research endpoints accept. */
 export const poolHasLocalTargets = (candidateIds: readonly string[], publicIds: ReadonlySet<string>) => candidateIds.length > MAX_SHARED_POOL || candidateIds.some(id => !publicIds.has(id));
 

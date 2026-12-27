@@ -2,7 +2,7 @@
 // The Listen screen: one page for the three tests. The address says which one (/listen?mode=personal|blind|open).
 // Compare EQs, the fourth item in the switch, is its own page (app/eq-compare) in the same frame.
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "@/components/kit/theme.css";
 import "./listen.css";
 import { Button } from "@/components/kit";
@@ -13,7 +13,7 @@ import { ListenFrame, StageNote } from "./listen-parts";
 import PersonalListen from "./personal-listen";
 
 // This page opens without a browser session, but the tests need one (see listenSession for the states).
-type Session = "checking" | ListenSession;
+type Session = "checking" | "retrying" | ListenSession;
 
 function useSession(): [Session, () => void] {
   const [session, setSession] = useState<Session>("checking");
@@ -24,7 +24,7 @@ function useSession(): [Session, () => void] {
     void listenSession(fetch, { signal: controller.signal }).then(result => { if (!controller.signal.aborted) setSession(result); });
     return () => controller.abort();
   }, [attempt]);
-  return [session, () => { setSession("checking"); setAttempt(value => value + 1); }];
+  return [session, () => { if (session !== "retry") return; setSession("retrying"); setAttempt(value => value + 1); }];
 }
 
 /**
@@ -40,12 +40,18 @@ export default function ListenScreen() {
   const search = useSearchParams();
   const mode = listenModeFor(search.get("mode"));
   const [session, retry] = useSession();
+  const retried = useRef(false);
+  useEffect(() => {
+    // Try again is gone once it has worked. The chosen test in the switch above the player takes the focus.
+    if (retried.current && session !== "retrying" && session !== "retry" && document.activeElement === document.body) document.querySelector<HTMLElement>(".yy-listen .yy-segmented [aria-current]")?.focus();
+    retried.current = session === "retrying";
+  }, [session]);
   if (session === "checking") return <ListenLoading mode={mode}/>;
   if (session !== "ready") {
     const query = search.toString(), access = `/access?return_to=${encodeURIComponent(`/listen${query ? `?${query}` : ""}`)}`;
     return <ListenFrame mode={mode}>
-      {session === "retry" && <StageNote title="Couldn't Start Listening" actions={<Button weight="primary" onClick={retry}>Try again</Button>}>
-        <p>We couldn’t confirm your listening access. Your saved progress is safe. Check your connection or wait a moment, then try again.</p>
+      {(session === "retry" || session === "retrying") && <StageNote title="Couldn't Start Listening" actions={<Button weight="primary" aria-busy={session === "retrying"} onClick={retry}>{session === "retrying" ? "Loading…" : "Try again"}</Button>}>
+        <p role="alert">{session === "retrying" ? "Trying again…" : "We couldn’t confirm your listening access. Your saved progress is safe. Check your connection or wait a moment, then try again."}</p>
       </StageNote>}
       {session === "open" && <StageNote title="Start Listening">
         <p>Continue to start a session in this browser. It keeps your tests and data choices together.</p>

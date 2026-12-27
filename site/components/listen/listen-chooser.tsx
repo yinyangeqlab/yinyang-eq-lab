@@ -14,6 +14,12 @@ const cards: Record<ListenMode, { title: string; art: ListeningTool; pick: strin
   compare: { title: "A/B EQs", art: "tuning", pick: "You have EQ presets of your own to compare." },
 };
 
+/** Plays a card's drawing again once it has come to rest. Its parts start together, so they stay in step. */
+function replay({ currentTarget }: { currentTarget: HTMLElement }) {
+  const moves = currentTarget.getAnimations({ subtree: true }).filter(move => move instanceof CSSAnimation);
+  if (moves.every(move => move.playState === "finished")) for (const move of moves) move.play();
+}
+
 export default function ListenChooser() {
   return <main className="yy-modes">
     <header>
@@ -23,7 +29,7 @@ export default function ListenChooser() {
     <ul>
       {LISTEN_MODES.map(({ id, about }) => { const { title, art, pick } = cards[id]; return <li key={id}>
         {/* A plain link: each test loads fresh, as the switch above the player does. */}
-        <a className="yy-mode" href={listenHref(id)} aria-labelledby={`mode-${id}`} aria-describedby={`mode-${id}-about mode-${id}-pick`}>
+        <a className="yy-mode" href={listenHref(id)} onPointerEnter={replay} onFocus={replay} aria-labelledby={`mode-${id}`} aria-describedby={`mode-${id}-about mode-${id}-pick`}>
           <span className="yy-mode-art"><ToolIllustration tool={art}/></span>
           <span className="yy-mode-copy">
             <strong id={`mode-${id}`}>{title}</strong>

@@ -1,6 +1,6 @@
 "use client";
 // The parts the listening modes share: the frame with the mode switch, the two sound tiles and the ballot.
-import { useEffect, type ReactNode, type Ref } from "react";
+import { useEffect, useState, type ReactNode, type Ref } from "react";
 import { Check, Lock } from "lucide-react";
 import Curve from "@/components/target-curve";
 import { graphColor } from "@/lib/graph-theme";
@@ -56,15 +56,28 @@ export function CommunityInvite() {
   return <p className="yy-note"><a className="yy-link" href="/community-preferences">Try ten blind checks on your own headphones</a></p>;
 }
 
-/** A short message with one thing to do, shown in place of the player when a test cannot run yet. */
 /** Whether closing a sheet left the keyboard nowhere: on the page itself, or on a control inside the closed sheet. */
 export function focusLost() {
   const at = document.activeElement;
   return !at || at === document.body || !!at.closest("dialog:not([open])");
 }
 
+/** A short message with one thing to do, shown in place of the player when a test cannot run yet. Its heading can take the focus. */
 export function StageNote({ title, children, actions }: { title: string; children?: ReactNode; actions?: ReactNode }) {
-  return <Surface className="yy-stage-note"><h2>{title}</h2>{children}{actions && <div className="yy-actions">{actions}</div>}</Surface>;
+  return <Surface className="yy-stage-note"><h2 tabIndex={-1}>{title}</h2>{children}{actions && <div className="yy-actions">{actions}</div>}</Surface>;
+}
+
+/** How far the sounds of a hidden pair have loaded. It does not say where a curve comes from, because that would narrow down the pair. */
+export function HiddenPairStatus({ ready, error, retry, retryRef, loadingText = "Loading the sounds of this pair…", errorText = "The sounds of this pair could not be loaded. Check your connection and try again. If that does not help, come back later or use Open." }: {
+  ready: boolean; error: boolean; retry: () => void; retryRef?: Ref<HTMLButtonElement>; loadingText?: string; errorText?: string;
+}) {
+  // The button stays while it loads again, so the keyboard keeps its place.
+  const [retried, setRetried] = useState(false);
+  if (ready) return null;
+  return <div className="yy-pair-status">
+    <p role="status">{error ? errorText : loadingText}</p>
+    {(error || retried) && <Button ref={retryRef} aria-disabled={!error} onClick={() => { if (error) { setRetried(true); retry(); } }}>Try again</Button>}
+  </div>;
 }
 
 type TileInfo = { name: string; caption?: string; points?: Point[] };
@@ -82,7 +95,10 @@ export function SoundTiles({ tiles, active, playing, disabled, onListen }: { til
           {tile.name !== letter && <span className="yy-tile-name">{tile.name}</span>}
           {tile.caption && <small>{tile.caption}</small>}
         </button>
-        <div className="yy-meter" data-meter={index} role="meter" aria-label={`Clipping meter for Sound ${letter}`} aria-valuemin={-60} aria-valuemax={0} aria-valuenow={-60} aria-valuetext="Idle"><i data-level-fill/><span data-clip hidden>CLIP</span></div>
+        {/* The level could tell two hidden sounds apart, so without a name only the clipping warning is shown. */}
+        {tile.name === letter
+          ? <div className="yy-meter" data-meter={index}><span data-clip hidden>CLIP</span></div>
+          : <div className="yy-meter" data-meter={index} role="meter" aria-label={`Clipping meter for Sound ${letter}`} aria-valuemin={-60} aria-valuemax={0} aria-valuenow={-60} aria-valuetext="Idle"><i data-level-fill/><span data-clip hidden>CLIP</span></div>}
       </div>;
     })}
   </div>;

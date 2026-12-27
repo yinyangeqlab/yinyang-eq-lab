@@ -4,7 +4,7 @@ import ts from 'typescript';
 import { pageSource } from '../page-source.mjs';
 
 const parse = path => ts.createSourceFile(path, pageSource(path), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-const personal = parse('site/app/shootout/personal/page.tsx'), panel = ts.createSourceFile('music-panel.tsx', pageSource('site/components/music-panel.tsx'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX), shootout = parse('site/app/shootout/page.tsx');
+const personal = parse('site/app/shootout/personal/page.tsx'), panel = ts.createSourceFile('music-panel.tsx', pageSource('site/components/music-panel.tsx'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX), shootout = parse('site/app/shootout/page.tsx'), deck = parse('site/components/listen/listen-deck.tsx');
 function find(ast, predicate) { let found; function visit(n) { if (!found && predicate(n)) found = n; ts.forEachChild(n, visit); } visit(ast); assert.ok(found); return found; }
 const named = (ast, name) => find(ast, n => ts.isFunctionDeclaration(n) && n.name?.text === name).getText(ast);
 const effect = (ast, text) => find(ast, n => ts.isCallExpression(n) && n.expression.getText(ast) === 'useEffect' && n.arguments[0].getText(ast).includes(text)).arguments[0].getText(ast);
@@ -32,12 +32,19 @@ for (const scenario of ['non-music', 'music', 'closed', 'other-focus']) {
   state.pairToken = 'later'; vm.runInContext('restore()', state); assert.equal(focused, scenario === 'music' ? 1 : 0, 'restore must be one-shot');
   checks++;
 }
-const songAction = find(personal, n => ts.isJsxAttribute(n) && n.name.getText(personal) === 'songActions').initializer.expression;
-const songCondition = songAction.left.getText(personal);
+for (const scenario of ['source', 'closed', 'other-focus']) {
+  const focused = [], state = { musicChooserOpen: scenario === 'source', sheetOpen: scenario === 'source', hadSheet: { current: true }, changedSource: { current: scenario === 'source' }, focusLost: () => scenario !== 'other-focus',
+    document: { querySelector: () => ({ focus: () => focused.push('source menu') }) }, root: { current: { querySelector: () => ({ focus: () => focused.push('song button') }) } } };
+  context('const restore = ' + effect(personal, 'changedSource.current') + '; restore(); restore();', state);
+  assert.deepEqual(focused, { source: ['source menu'], closed: ['song button'], 'other-focus': [] }[scenario], 'A music change keeps the place of the keyboard, once'); checks++;
+}
+const constant = name => find(deck, n => ts.isVariableDeclaration(n) && n.name.getText(deck) === name).initializer.getText(deck);
+const personalMode = find(personal, n => ts.isJsxAttribute(n) && n.name.getText(personal) === 'testMode').initializer.expression.getText(personal);
 for (const [mode, ids, excluded, expected] of [['song', ['a'], [], false], ['playlist', ['a'], [], false], ['playlist', ['a', 'b'], [], true], ['playlist', ['a', 'b'], ['b'], false], ['upload', [], [], false], ['pool', [], [], true]]) {
-  const state = { music: { mode }, listeningPool: [{ url: 'a' }, { url: 'b' }], excludedRecordings: excluded, includedRecordings: mode === 'pool' ? undefined : ids };
-  context('const canChooseAnother = ' + songCondition + ';', state);
-  assert.equal(vm.runInContext('canChooseAnother', state), expected); checks++;
+  const state = { music: { mode }, curatedMusic: [{ url: 'a', duration: 60 }, { url: 'b', duration: 60 }], excludedRecordingIds: excluded, includedRecordingIds: mode === 'pool' ? undefined : ids,
+    levelMatchPassage: false, fixedReferenceProtocol: false, chooserOpen: true, openMusicSource: 'pool', samples: [], useCallback: run => run };
+  context(`const testMode = ${personalMode};` + ['canPlay', 'inSelection', 'fromLibrary', 'canShuffleSong'].map(name => `const ${name} = ${constant(name)};`).join(''), state);
+  assert.equal(vm.runInContext('canShuffleSong', state), expected); checks++;
 }
 for (const [revealed, busy, active, expected] of [[true, false, 'body', 1], [true, false, 'choice', 1], [true, true, 'body', 0], [false, false, 'body', 0], [true, false, 'other', 0]]) {
   let focused = 0; const body = {}, state = { revealed, busy, document: { body, activeElement: active === 'body' ? body : { closest: () => active === 'choice' } }, continueButton: { current: { focus: () => focused++ } } };

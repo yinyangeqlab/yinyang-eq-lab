@@ -18,16 +18,17 @@
 .yy-modes li { display: grid; min-width: 0; }
 .yy-modes .yy-mode { display: grid; grid-template-rows: auto 1fr; min-width: 0; overflow: hidden; border: 1px solid var(--yy-line); border-radius: var(--yy-radius-md); background: var(--yy-glass); color: inherit; text-decoration: none; }
 .yy-modes .yy-mode:hover { border-color: var(--yy-line-strong); background: var(--yy-glass-strong); }
-.yy-modes .yy-mode:focus-visible { outline: none; box-shadow: var(--yy-focus); }
+/* High contrast mode drops the ring and shows the outline instead. */
+.yy-modes .yy-mode:focus-visible { outline: 2px solid transparent; outline-offset: 2px; box-shadow: var(--yy-focus); }
 /* The drawings use fixed night colors, so they sit on a dark ground in every theme. */
-.yy-mode-art { display: grid; place-items: center; min-width: 0; padding: var(--yy-space-3); background: #0b161a; }
+.yy-mode-art { display: grid; place-items: center; min-width: 0; padding: var(--yy-space-3); background: var(--yy-mono-ground, #0b161a); }
 .yy-mode-art svg { display: block; width: 100%; height: clamp(110px, 19dvh, 180px); }
 .yy-mode-copy { display: flex; flex-direction: column; gap: var(--yy-space-1); min-width: 0; padding: var(--yy-space-3) var(--yy-space-4) var(--yy-space-4); }
 .yy-mode-copy strong { font-size: var(--yy-text-lg); font-weight: 700; line-height: 1.2; }
 .yy-mode-copy > span { text-wrap: pretty; }
 .yy-mode-copy small { margin-top: auto; padding-top: var(--yy-space-1); color: var(--yy-text-dim); font-size: var(--yy-text-sm); text-wrap: pretty; }
 .yy-mode-copy b { font-weight: 600; color: var(--yy-text); }
-[data-site-theme="mono"] .yy-mode-art { filter: grayscale(1); }
+[data-site-theme="mono"] .yy-mode-art { filter: grayscale(1) contrast(1.15); }
 @media (max-width: 600px) {
   .yy-modes ul { grid-template-columns: minmax(0, 1fr); gap: var(--yy-space-2); }
   .yy-modes .yy-mode { grid-template: auto / 7.25rem minmax(0, 1fr); }

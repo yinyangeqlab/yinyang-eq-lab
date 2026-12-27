@@ -26,9 +26,10 @@ for(const method of ['listenToSide','listenToPassage'])for(const reason of ['mea
 }
 function effect(path, marker){const ast=ts.createSourceFile(path,pageSource(path),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);let body;function visit(n){if(ts.isCallExpression(n)&&n.expression.getText(ast)==='useEffect'&&n.arguments[0].getText(ast).includes(marker))body=n.arguments[0].getText(ast);ts.forEachChild(n,visit);}visit(ast);assert.ok(body);return ts.transpileModule('const runEffect='+body+';runEffect();',{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;}
 const openFocus=effect('site/app/shootout/page.tsx','!nextComparisonFocusPending.current||revealed||!pair');
-for(const scenario of ['ready','other-focus','other-tab','waiting-pair','not-pending','revealed']){
- let focuses=0;const body={},state={pair:scenario==='waiting-pair'?null:['a','b'],revealed:scenario==='revealed',tab:scenario==='other-tab'?'profile':'shootout',nextComparisonFocusPending:{current:scenario!=='not-pending'},document:{body,activeElement:scenario==='other-focus'?{}:body},focusComparisonPlayback:()=>focuses++};vm.createContext(state);vm.runInContext(openFocus,state);
+for(const scenario of ['ready','other-focus','other-tab','waiting-pair','waiting-targets','waiting-curves','hidden','not-pending','revealed']){
+ let focuses=0;const body={},state={pair:scenario==='waiting-pair'?null:['a','b'],targetsState:scenario==='waiting-targets'?'retrying':'ready',sourceCurves:{ready:scenario!=='waiting-curves'},revealed:scenario==='revealed',tab:scenario==='other-tab'?'profile':'shootout',nextComparisonFocusPending:{current:scenario!=='not-pending'},document:{body,activeElement:scenario==='other-focus'?{}:body},focusComparisonPlayback:()=>shown&&!!++focuses};let shown=scenario!=='hidden';vm.createContext(state);vm.runInContext(openFocus,state);
  assert.equal(focuses,scenario==='ready'?1:0);
+ if(scenario==='waiting-curves'||scenario==='hidden'){shown=true;state.sourceCurves.ready=true;vm.runInContext('runEffect()',state);assert.equal(focuses,1,'the focus waits until the player is shown');}
  if(scenario==='waiting-pair'){state.pair=['b','c'];vm.runInContext('runEffect()',state);assert.equal(focuses,1,'wait for the next pair before consuming focus');}
  if(scenario==='ready'){vm.runInContext('runEffect()',state);assert.equal(focuses,1,'focus once only');}
  checks++;
@@ -48,7 +49,7 @@ for(const scenario of ['ready','card-fallback','other-focus','results','no-duel'
 }
 {
  const state={};vm.createContext(state);vm.runInContext(functions('site/lib/comparison-focus.ts',['focusComparisonPlayback']).replace(/^export /m,''),state);
- let options;assert.equal(state.focusComparisonPlayback({querySelector:()=>({focus:value=>{options=value}})}),true);assert.equal(options.preventScroll,true);checks++;
+ for(const hidden of [false,true]){let options;const page={activeElement:null},control={ownerDocument:page,focus(value){options=value;if(!hidden)page.activeElement=control;}};assert.equal(state.focusComparisonPlayback({querySelector:()=>control}),!hidden,'a hidden control takes no focus');assert.equal(options.preventScroll,true);checks++;}
  assert.equal(state.focusComparisonPlayback({querySelector:()=>null}),false);checks++;
 }
 {

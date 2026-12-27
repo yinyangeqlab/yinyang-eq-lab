@@ -178,8 +178,8 @@ export default function PersonalTargetPicker({
           </div>
         </fieldset>
         <p className="target-pool-note">
-          Comparisons that include a private target stay on this device: nothing from that run is sent to research or
-          community sharing, even if you opted in elsewhere.
+          Comparisons that include a private target or an AutoEq source curve stay on this device: nothing from that run
+          is sent to research or community sharing, even if you opted in elsewhere.
         </p>
       </>}
     </div>

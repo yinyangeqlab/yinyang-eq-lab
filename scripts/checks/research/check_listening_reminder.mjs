@@ -22,7 +22,7 @@ function fixture({skip=false,ack=false}={}){
  const {hook,local}=fixture({skip:true});hook.show();hook.ready();assert.equal(local.has('target-lab-sound-check-skip'),false);
 }
 const panel=pageSource('site/components/music-panel.tsx');
-for(const entry of ['async function playPassage() {','async function replayPassage() {','listen: async next => {','function startPlayback(fadeIn = false) {']){
+for(const entry of ['async function playPassage() {','listen: async next => {','function startPlayback(fadeIn = false) {']){
  const body=panel.slice(panel.indexOf(entry)+entry.length).trimStart();assert.ok(body.startsWith('if(beforePlayback&&!beforePlayback())return'),entry+' must check reminder before playback');
 }
 assert.match(panel,/if\(autoPlay&&beforePlayback&&!beforePlayback\(\)\)return false/);

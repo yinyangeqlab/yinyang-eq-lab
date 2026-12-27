@@ -99,6 +99,8 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(
     loop,
     loopAtSectionEnd,
     loudnessStatus,
+    measuringSong,
+    unevenSong,
     mediaRecovery,
     meta,
     musicChoices,
@@ -112,6 +114,7 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(
     passageRun,
     passageRunRef,
     passageTrackKey,
+    pauseMusic,
     playQueued,
     poolRankText,
     position,
@@ -122,6 +125,7 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(
     sampleStatus,
     samples,
     selectedPoolTrack,
+    setAnalysisWanted,
     setAudioReady,
     setCandidateUrl,
     setChooserOpen,
@@ -140,6 +144,7 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(
     shufflePassage,
     shuffleStatus,
     side,
+    songTooShort,
     sourceError,
     sourceKindRef,
     startInterval,
@@ -152,6 +157,8 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(
     waveformZoom
   } = useMusicEngine(props, ref, { surfaces });
   const [optionsOpen, setOptionsOpen] = useState(false);
+  useEffect(() => { setAnalysisWanted(optionsOpen); }, [optionsOpen, setAnalysisWanted]);
+  const tooLong = loudnessStatus.startsWith("Too long to measure"), noAnalysis = tooLong || loudnessStatus.startsWith("Audio analysis unavailable");
   const pageMusic = useOwnMusic(), own = ownMusic ?? pageMusic;
 
   const maxZoom = personalOnly ? 256 : 8;
@@ -220,8 +227,8 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(
   }
 
   /** One file added to an empty player is the song to hear, so it loads without a second press. */
-  async function addOwn(files: readonly File[]) {
-    const added = await own.add(files);
+  async function addOwn(files: readonly File[], loaded?: File) {
+    const added = await own.add(files, loaded);
     if (added.length === 1 && !file) pickSong({ id: "", file: added[0].file });
     return added;
   }
@@ -231,7 +238,7 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(
     : pair && onPassagePlay && !comparisonComplete && <>
         {personalOnly && passage
           ? <PassageTimeEditor
-            key={`${passageTrackKey}:${passage.start}:${passage.end}`}
+            key={passageTrackKey}
             passage={passage}
             duration={duration}
             disabled={!!passageRun}
@@ -247,7 +254,7 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(
           <Shuffle size={16} aria-hidden="true"/>
         </Button>
         <Button disabled={!passageRun && (!passage || !measurement || !passageReady)} aria-busy={preparingPassage}
-          onClick={() => { if (passageRun) { cancelPassage(); audioRef.current?.pause(); } else onPassagePlay(); }}>
+          onClick={() => { if (passageRun) { cancelPassage(); pauseMusic(); } else onPassagePlay(); }}>
           {passageRun
             ? <Square size={14} fill="currentColor" aria-hidden="true"/>
             : <Play size={14} fill="currentColor" aria-hidden="true"/>}
@@ -259,13 +266,15 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(
         </Button>
       </>;
 
-  const statusLine = sourceError || levelMatchError || fitNotice
+  const statusLine = sourceError || levelMatchError || songTooShort || fitNotice
+    || (measuringSong && "Measuring your song, so that A and B play equally loud…")
+    || unevenSong
     || (musicSaving ? "Saving your vote…" : musicVotesReady && musicVoteMessage)
     || (!file && !fromLibrary
       ? "Choose a song to begin."
       : levelMatchPassage
         ? "A and B are level-matched on this passage."
-        : fixedReferenceProtocol ? "Reference protocol · fixed 10-band EQ." : fitterLabel(fitter));
+        : tooLong ? loudnessStatus : fixedReferenceProtocol ? "Reference protocol · fixed 10-band EQ." : fitterLabel(fitter));
 
   return <section
     className="yy-deck"
@@ -284,7 +293,7 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(
         onZoom={setWaveformZoom}
         tools={tools}
         status={statusLine}
-        alert={!!(sourceError || levelMatchError)}
+        alert={!!(sourceError || levelMatchError || songTooShort)}
         ballot={ballot}
       lead={<>
         <PlayButton size="lg" className="yy-play" data-player-toggle playing={isPlaying} aria-keyshortcuts="Space"
@@ -325,8 +334,9 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(
           analysis={analysis ?? curatedPreview}
           sourceUrl={curatedMusic.find(track => track.url === candidateUrl)?.fileUrl}
           placeholder={file
-            ? (loudnessStatus.startsWith("Audio analysis unavailable") ? "Waveform unavailable" : "Reading the song…")
+            ? (noAnalysis ? "Waveform unavailable" : "Reading the song…")
             : "Press Play"}
+          failed={!!file && noAnalysis}
           position={position} duration={duration} passage={freeListening ? loop : pair ? passage : null} passageActive={!!passageRun}
           onPassageChange={freeListening || comparisonComplete ? undefined : changeSelectedPassage}
             onLoopChange={freeListening ? changeLoop : undefined}
@@ -400,7 +410,9 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(
             if (!mediaRecovery.current?.handleError()) setSourceError(
               audioRef.current?.error?.code === 2
                 ? "The audio connection was interrupted. Press Play to try again."
-                : "This browser could not play the selected audio format."
+                : sourceKindRef.current === "curated"
+                  ? "This song could not be loaded. Press Play to try again."
+                  : "This browser could not play the selected audio format."
             );
           }}
           onLoadedMetadata={() => {
@@ -517,7 +529,7 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(
                 : "—"}
             . Measured on the original file, before EQ.
           </p>
-          : <p>Play a song to analyse it on this device.</p>}
+          : <p>{!file ? "Choose a song to see its stats." : noAnalysis ? loudnessStatus : "Reading the song…"}</p>}
         <div className="yy-live">
           {[0, 1].map(branch => <p key={branch} data-live-branch={branch}>
             <strong>{branch ? "B" : "A"} after EQ</strong> · peak <b data-live="peak">—</b> · RMS <b data-live="rms">—</b> · crest <b data-live="crest">—</b>
@@ -534,7 +546,7 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(
       </ChoicesGroup>
     </Sheet>
     {testMode === "open" && settingsSlot
-      && createPortal(<Row label="Dynamics Slider" hint={duration ? "Compress or expand the song on its waveform" : "Load a song first"}>
+      && createPortal(<Row label="Dynamics Slider" hint={dynamicRangeUnavailable ? "Dynamics couldn’t load. The music plays without it." : duration ? "Compress or expand the song on its waveform" : "Load a song first"}>
       {Math.abs(dynamicRange) >= .0001 && <Button weight="quiet" onClick={() => updateDynamicRange(0)}>Reset</Button>}
       <Switch
         label="Dynamics Slider"

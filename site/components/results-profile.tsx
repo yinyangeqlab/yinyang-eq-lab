@@ -1,7 +1,7 @@
 "use client";
 
 import { targetDisplayName, trialDisplayLabels } from "@/lib/target-labels";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { HeadphoneMeasurement } from "@/lib/measurement";
 import { parsePersonalRuns, personalAppearance, personalStandings, PERSONAL_KEY, PERSONAL_RETIREMENT_RULE, PERSONAL_TOURNAMENT_SCHEDULER, type PersonalChoice, type PersonalRun } from "@/lib/personal-shootout";
 import PersonalAppearanceBar from "@/components/personal-appearance";
@@ -11,7 +11,7 @@ import { checkReliability } from "@/lib/preference-ranking";
 
 export type Trial = {
   id: string; adminTestOnly?:boolean; matchedPassageRequired?:boolean;matchedPassage?:boolean; serverTrialId?: string; sessionId?: string; result?: "a" | "b" | "tie"; catchTrial?: boolean; createdAt: number; pair: [string, string]; pairNames: [string, string]; winnerId: string;
-  winnerName: string; loserName: string; recorded: boolean; researchRecorded?: boolean; mode?: "blind" | "bring" | "open"; type: string;
+  winnerName: string; loserName: string; recorded: boolean; researchRecorded?: boolean; sent?: boolean; missingOnServer?: boolean; mode?: "blind" | "bring" | "open"; type: string;
   reasonSide?: "a" | "b"; reasonTags?: string[]; otherReason?: string;
   measurementId?: string; measurementName: string | null; device: string | null; rig: string | null;
   heardA: number; heardB: number; overlapSeconds: number; songTitle: string;
@@ -164,7 +164,7 @@ function TrialDetails({ entry, repeated, onDeleteBrowser }: {
       <p><b>Setup</b> · {entry.measurementLabel} · {run.label}</p>
       <p><b>Stage</b> · {choice.phase === "confirm" ? "Finalist check" : "Explore & compare"}</p>
       {choice.heardSeconds && <p><b>Listening</b> · A {choice.heardSeconds[0].toFixed(1)} s · B {choice.heardSeconds[1].toFixed(1)} s</p>}
-      <a href="/shootout/personal">Manage saved runs in Personal Tournament</a>
+      <a href="/listen?mode=personal">Manage saved runs in Personal Tournament</a>
     </div>;
   }
   const { trial } = entry;
@@ -200,7 +200,7 @@ function TrialDiagnostics({ entries, pairs }: { entries: Entry[]; pairs: Map<str
   const calibration = checkReliability(identical.filter(row => row.result === "tie").length, identical.length);
   return <details className="results-diagnostics">
     <summary>Comparison totals and repeated-setting checks</summary>
-    <p>{trials.length} saved trials · {trials.filter(row => row.recorded).length} ranking submissions · {trials.filter(row => !row.recorded && !row.researchRecorded).length} other saved trials.</p>
+    <p>{trials.length} saved trials · {trials.filter(row => row.recorded).length} ranking submissions · {trials.filter(row => !row.recorded && row.researchRecorded).length} saved for research · {trials.filter(row => !row.recorded && !row.researchRecorded).length} other saved trials.</p>
     <p>Repeated pair agreement · {agreement === null ? "—" : `${Math.round(agreement * 100)}%`}. This is the average majority choice rate for pairs tried more than once.</p>
     <p>Same-filter checks · {checks.length} · tie answers {rate === null ? "—" : `${Math.round(rate * 100)}%`} · accuracy SD {sd === null ? "—" : sd.toFixed(3)}.</p>
     <p>Identical-setting check summary · {identical.length ? `${Math.round(calibration.mean * 100)}% ± ${Math.round(calibration.sd * 100)} percentage points SD (${identical.length} checks; Beta(2, 2) prior)` : "No identical-setting checks yet"}.</p>
@@ -244,6 +244,8 @@ export default function ResultsProfile({ trials, measurements, onDeleteBrowser }
   const [date, setDate] = useState("");
   const [target, setTarget] = useState("");
   const [limit, setLimit] = useState(PAGE_SIZE);
+  // "Clear filters" goes away when it is pressed, so the first list takes the focus.
+  const filters = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function load() {
@@ -290,10 +292,10 @@ export default function ResultsProfile({ trials, measurements, onDeleteBrowser }
     <section className="private-list collection-results-panel" aria-label={mode === "personal" ? "Personal Tournament history" : "Trials and results"}>
       <header className="history-heading">
         <h2>{mode === "personal" ? "Tournament History" : "Trials"} · {shown.length}</h2>
-        <a href={mode === "personal" ? "/shootout/personal" : "/my-data"}>{mode === "personal" ? "Open Personal Tournament" : "Manage submitted data"}</a>
+        <a href={mode === "personal" ? "/listen?mode=personal" : "/my-data"}>{mode === "personal" ? "Open Personal Tournament" : "Manage submitted data"}</a>
       </header>
       {mode === "personal" && personal.error && <p role="alert">Saved tournament progress could not be read.</p>}
-      {modes.length > 0 || test ? <div className="collection-result-filters">
+      {modes.length > 0 || test ? <div className="collection-result-filters" ref={filters}>
         {mode === "trials" && <label>Shootout<select value={test} onChange={event => { setTest(event.currentTarget.value); setMeasurement(""); setDate(""); setTarget(""); setLimit(PAGE_SIZE); }}>
           <option value="">All Blind &amp; Open trials</option><option value="blind">Blind tests · Listening Pool</option><option value="bring">Blind tests · Own music</option><option value="open">Open Shootout</option>
         </select></label>}
@@ -307,7 +309,7 @@ export default function ResultsProfile({ trials, measurements, onDeleteBrowser }
         <label>Target<select value={activeTarget} onChange={event => { setTarget(event.currentTarget.value); setLimit(PAGE_SIZE); }}>
           <option value="">All targets</option>{[...targets].sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select></label>
-        {(test || measurement || target || date) && <button type="button" onClick={()=>{setTest("");setMeasurement("");setDate("");setTarget("");setLimit(PAGE_SIZE);}}>Clear filters</button>}
+        {(test || measurement || target || date) && <button type="button" onClick={()=>{setTest("");setMeasurement("");setDate("");setTarget("");setLimit(PAGE_SIZE);filters.current?.querySelector("select")?.focus();}}>Clear filters</button>}
       </div> : <nav className="collection-tools"><a href={mode === "personal" ? "/listen?mode=personal" : "/listen?mode=blind"}>Start listening</a></nav>}
       <p className="footnote" role="status">{shown.length ? `Showing ${Math.min(shown.length, limit)} of ${shown.length} ${shown.length === 1 ? "trial" : "trials"}` : "No saved trials in this view."}</p>
       {shown.slice(0, limit).map(entry => <details className="trial-row" key={entry.id}>

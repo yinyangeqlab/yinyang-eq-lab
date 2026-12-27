@@ -5,9 +5,9 @@ import { curveVersion } from "@/lib/curve-version";
 import { LISTENING_PROTOCOL, FREE_LISTENING_PROTOCOL, LEVEL_MATCHED_LISTENING_PROTOCOL, isRankedPassageProtocol, cleanPassageLevelMatch, matchedPassageContains } from "@/lib/listening-protocol";
 import { comparisonRecords } from "@/db/schema";
 import { submissionContext } from "@/lib/submission-ownership";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { listeningRuns, rankedTrials, targets } from "@/db/schema";
+import { listeningRuns, rankedTrials, submissionOwners, targets } from "@/db/schema";
 import { intervalStats, parseIntervals } from "@/lib/listening";
 import { readJsonObject, requestInputResponse } from "@/lib/request-json";
 import { VOTE_DATA_NOTICE_VERSION } from "@/lib/vote-data-notice";
@@ -47,9 +47,21 @@ export async function POST(request: Request) {
     if (!matchedPassageRequired && data.trialId) return reject("invalid_trial", 400, "Ranked trials require matched-passage playback.");
     let protocolVersion = matchedPassageRequired ? LISTENING_PROTOCOL : FREE_LISTENING_PROTOCOL;
     let issuedVersions: string[] | null=null;
+    const run = { testMode, headphoneType, targetAId, targetBId, trialId, result, intervals: JSON.stringify(intervals) };
+    const alreadySaved = () => reject("comparison_changed", 409, "This comparison was already saved with other details. Start a new comparison.");
+    // The page repeats a save when the first answer was lost. The run is stored once and answered the same way.
+    const savedEarlier = async () => {
+      const row = await db.select().from(listeningRuns).where(trialId ? eq(listeningRuns.trialId, trialId) : eq(listeningRuns.id, id)).get();
+      if (!row) return null;
+      const own = await db.select().from(submissionOwners).where(and(eq(submissionOwners.recordKind, "run"), eq(submissionOwners.recordId, row.id), eq(submissionOwners.subjectId, ownership.subjectId))).get();
+      if (!own || (Object.keys(run) as (keyof typeof run)[]).some(key => row[key] !== run[key])) return alreadySaved();
+      return Response.json({ ok: true, countedInFreeListening: JSON.parse(row.researchContext || "{}").freeListeningRanking === true });
+    };
     if (trialId !== null) {
       if (!uuid.test(trialId)) return reject("invalid_trial", 400, "Invalid ranked trial.");
       await ownership.requireTrial(trialId);
+      const earlier = await savedEarlier();
+      if (earlier) return earlier;
       const issued = await db.select().from(rankedTrials).where(eq(rankedTrials.id, trialId)).get();
       if (!issued || issued.voterId !== voterId || issued.testMode !== testMode || issued.sideA !== targetAId || issued.sideB !== targetBId) return reject("trial_mismatch", 409, "Ranked trial does not match this comparison.");
       if(issued.headphoneType!==headphoneType)return reject("headphone_category_changed", 409, "Headphone category changed. Start a new pairing.");
@@ -111,14 +123,19 @@ export async function POST(request: Request) {
     cleanContext.targetVersions = targetVersions;
     if((trialId && JSON.stringify(issuedVersions)!==JSON.stringify(cleanContext.targetVersions)) || JSON.stringify(context.targetVersions)!==JSON.stringify(cleanContext.targetVersions)) return reject("target_version_mismatch", 409, "Target curves changed or this page uses an older protocol. Refresh the page and start a new pairing.");
     stage = "save";
-    await db.batch([db.insert(listeningRuns).values({
-      id, voterId, testMode, headphoneType, targetAId, targetBId, trialId, protocolVersion, researchContext: JSON.stringify(cleanContext),
-      targetAName: String(data.targetAName ?? "").trim().slice(0, 80),
-      targetBName: String(data.targetBName ?? "").trim().slice(0, 80),
-      measurementId, result, intervals: JSON.stringify(intervals), ...stats,
-      songTitle: song("songTitle"), songArtist: song("songArtist"), songAlbum: song("songAlbum"), recordingId: song("recordingId", 80),
-      createdAt: Date.now(),
-    }), ownership.record(id), db.insert(comparisonRecords).values({recordKind:"run",recordId:id,comparisonId:trialId || id})]);
+    try {
+      await db.batch([db.insert(listeningRuns).values({
+        id, voterId, ...run, protocolVersion, researchContext: JSON.stringify(cleanContext),
+        targetAName: String(data.targetAName ?? "").trim().slice(0, 80),
+        targetBName: String(data.targetBName ?? "").trim().slice(0, 80),
+        measurementId, ...stats,
+        songTitle: song("songTitle"), songArtist: song("songArtist"), songAlbum: song("songAlbum"), recordingId: song("recordingId", 80),
+        createdAt: Date.now(),
+      }), ownership.record(id), db.insert(comparisonRecords).values({recordKind:"run",recordId:id,comparisonId:trialId || id})]);
+    } catch (error) {
+      if (!/UNIQUE constraint failed/.test(String(error)+String((error as {cause?:unknown})?.cause))) throw error;
+      return await savedEarlier() ?? alreadySaved();
+    }
     return Response.json({ ok: true, countedInFreeListening }, { status: 201 });
   } catch (error) {
     if(/erased or changed/.test(String(error)+String((error as {cause?:unknown})?.cause))) return reject("comparison_changed", 409, "This comparison was erased or changed while saving. Start a new comparison.");

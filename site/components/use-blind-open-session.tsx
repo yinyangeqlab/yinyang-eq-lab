@@ -30,13 +30,15 @@ import { moderationIndex } from "@/lib/moderation";
 import type {ConsentStudy} from "@/lib/consent-studies";
 
 import { deleteBrowserTrial } from "@/lib/browser-data";
+import { HEADPHONES_GONE, changeStoredRows, patchRow, putRow, removeRow, sameRows, storedRows, usableRows } from "@/lib/stored-rows";
 
 import { type Trial } from "@/components/results-profile";
 import { importCatalogEntry } from "@/lib/public-measurements";
-import { sharingAnswer, SHARING_ANSWERED } from "@/lib/sharing-choice";
+import { sharingAnswer, sharingDeclined, SHARING_ANSWERED } from "@/lib/sharing-choice";
 import { VOTE_DATA_NOTICE_VERSION } from "@/lib/vote-data-notice";
 import { ACTIVITY_MONITORING_NOTICE_VERSION } from "@/lib/activity-monitoring";
 import { LEVEL_MATCHED_LISTENING_PROTOCOL } from "@/lib/listening-protocol";
+import { scrollMotion } from "@/lib/reduced-motion";
 
 type Target = {
   headphoneType?:"ie"|"oe";
@@ -88,10 +90,50 @@ type Research = {
   categories: Record<"random" | "bring" | "all" | "curated" | "verified", Record<"ie" | "oe", Ranked[]>>
 };
 
+const NOT_SENT_AGAIN = "Nothing more is sent. Your choice is kept in this browser. The server may have received it before you turned sharing off.";
+const STORAGE_PROBLEM = "Browser storage is full or unavailable, so progress and results cannot be kept in this browser after you leave this page.";
 function browserVoterId() {
-  let id = localStorage.getItem("target-lab-voter");
-  if (!id) { id = crypto.randomUUID(); localStorage.setItem("target-lab-voter", id); }
-  return id;
+  try {
+    let id = localStorage.getItem("target-lab-voter");
+    if (!id) { id = crypto.randomUUID(); localStorage.setItem("target-lab-voter", id); }
+    return id;
+  } catch { throw new Error("Browser storage is full or unavailable."); }
+}
+const MEASUREMENTS_KEY = "target-lab-measurements", PRIVATE_TARGETS_KEY = "target-lab-private-targets";
+/** Why a pair was stopped from elsewhere. The listener still needs to read it when the next pair is there. */
+const PAIR_ANSWERED = "This pair was answered in another tab. Here is a new one.";
+const HEADPHONES_CHANGED = "Your headphones changed in another tab or through Sync, so this comparison was stopped.";
+/** What a listener hears of saved headphones. A name or a note can change during a comparison, this cannot. */
+const headphoneSound = (row: HeadphoneMeasurement) => JSON.stringify([
+  row.type, row.points, row.leftPoints, row.rightPoints, row.leftLevelDb, row.rightLevelDb, row.channelMatchMode, row.channelMatchPreset
+]);
+/** What the test and the rankings stored for the next visit. Empty if it is missing, damaged or blocked. */
+function storedPageState() {
+  try { return JSON.parse(localStorage.getItem("target-lab-page-state") || "{}") ?? {}; } catch { return {}; }
+}
+/** Blind and Open keep a test each. The stored state is the test shown last, and its `otherTest` is the one of the other page. */
+function storedTest(state: ReturnType<typeof storedPageState>, open: boolean) {
+  const { otherTest, ...shown } = state;
+  return [shown, otherTest].find(test => ["blind","bring","open"].includes(test?.testMode) && (test.testMode === "open") === open);
+}
+const NO_VOTER_ID = "Blind needs to save an ID in this browser, and the browser refused. Allow site data for this site or free some storage, then try again. Open works without it.";
+const NO_ANSWER = "The server did not answer. Check your connection, then try again.";
+type Sent = { ok: boolean; status: number; repeated: boolean; lost: boolean; answer: { error?: string; countedInFreeListening?: boolean } };
+/** Sends a finished comparison. Without an answer or after a server error the same request goes out once more, with the same
+ * ids, so nothing counts twice. A refusal is final. `lost` says that an answer is missing, so the server may have saved it. */
+async function sendComparison(path: string, body: object): Promise<Sent> {
+  const request = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  let lost = false;
+  for (let repeated = false; ; repeated = true) {
+    try {
+      const response = await fetch(path, { ...request, signal: AbortSignal.timeout(15_000) });
+      const answer = await response.json().catch((error: unknown) => { if (response.ok) throw error; return {}; }) as Sent["answer"];
+      if (response.ok || response.status < 500 || repeated) return { ok: response.ok, status: response.status, repeated, lost, answer };
+    } catch {
+      lost = true;
+      if (repeated) return { ok: false, status: 0, repeated, lost, answer: {} };
+    }
+  }
 }
 /** The agreement box ends in a reload; remember which test the person asked for so it starts without a second click. */
 const PENDING_START_KEY = "yinyang-pending-start";
@@ -149,20 +191,33 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
   const [lastActivity, setLastActivity] = useState(0);
   const lastActivityRef = useRef(0);
   const lastPersistedRef = useRef(0);
-  const lastHeardRef = useRef<[number,number]>([0,0]);
+  const lastHeardRef = useRef(0);
   const [sessionNow, setSessionNow] = useState(0);
+  const [storageProblem, setStorageProblem] = useState("");
+  /** Saves a value, or removes it with null. A browser that cannot save says so, and the page goes on. */
+  const keep = useCallback((key: string, value: string | null) => {
+    try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); return true; }
+    catch { setStorageProblem(STORAGE_PROBLEM); return false; }
+  }, []);
   const [targets, setTargets] = useState<Target[]>([]);
+  const [targetsState, setTargetsState] = useState<"loading" | "ready" | "failed" | "retrying">("loading");
   const [localTargets, setLocalTargets] = useState<Target[]>([]);
+  const savePrivate=useCallback((change:(rows:Target[])=>Target[])=>{
+    const rows=usableRows(changeStoredRows(PRIVATE_TARGETS_KEY,change));
+    setLocalTargets(current=>sameRows(current,rows));
+  },[]);
   const [targetEditorOpen, setTargetEditorOpen] = useState(false);
   const targetAddButtonRef = useRef<HTMLButtonElement>(null);
   const targetNameInputRef = useRef<HTMLInputElement>(null);
-  function openTargetEditor() {setTargetEditorOpen(true);window.requestAnimationFrame(()=>targetNameInputRef.current?.focus());}
+  function openTargetEditor() {setUploadProblem("");setTargetEditorOpen(true);window.requestAnimationFrame(()=>targetNameInputRef.current?.focus());}
   function closeTargetEditor() {setTargetEditorOpen(false);window.requestAnimationFrame(()=>targetAddButtonRef.current?.focus());}
 
   const [targetVisibility,setTargetVisibility]=useState<"private"|"public">("private");
   const [removalRequests,setRemovalRequests]=useState<{id:string;targetId:string;status:"pending"|"done"|"declined"}[]>([]);
   const [removedLocalTarget,setRemovedLocalTarget] = useState<Target|null>(null);
   const [measurements, setMeasurements] = useState<HeadphoneMeasurement[]>([]);
+  /** Headphones this browser had no room for. They stay on the page, and the next change that can be saved includes them. */
+  const unsavedMeasurements = useRef<HeadphoneMeasurement[]>([]);
   const [referenceSystem,setReferenceSystem]=useState("Unknown"),[submissionKind,setSubmissionKind]=useState<"target"|"device-eq">("target");
   const [measurementId, setMeasurementId] = useState("");
   const [measurementEditId, setMeasurementEditId] = useState<string | null>(null);
@@ -185,8 +240,20 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
   const [keepLocal, setKeepLocal] = useState(false);
   const canTest = sharedAdmin || keepLocal || submissionsEnabled && voteDataAccepted === true;
   const [choicesVersion, setChoicesVersion] = useState(0);
+  /** Whether the saved answer is known. A failed read is never taken for a yes or for a listener who was not asked yet. */
+  const [choicesState, setChoicesState] = useState<"ready" | "failed" | "retrying">("ready");
+  function retryChoices() {
+    if (choicesState !== "failed") return;
+    setChoicesState("retrying");
+    nextComparisonFocusPending.current=true;
+    setChoicesVersion(value => value + 1);
+  }
   useEffect(() => {
-    const reload = () => setChoicesVersion(value => value + 1);
+    const reload = () => {
+      // A no holds at once, also while the choices are read again or cannot be read.
+      if (sharingDeclined()) setKeepLocal(true);
+      setChoicesVersion(value => value + 1);
+    };
     window.addEventListener(SHARING_ANSWERED, reload);
     return () => window.removeEventListener(SHARING_ANSWERED, reload);
   }, []);
@@ -197,6 +264,8 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
 
     setDataChoicesError("");
     setReviewVoteData(false);
+    // The choices are read again. If they open the test, the button that led here goes away.
+    nextComparisonFocusPending.current=true;
   }
 
   function removeBrowserTrial(id: string) {
@@ -223,7 +292,7 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
   function requestSoundCheck(action: () => void, newTest=false) {
     if (newTest && !neverSoundPromptRef.current) {
       skipSoundPromptRef.current=false;
-      sessionStorage.removeItem("target-lab-sound-check-acknowledged");
+      try { sessionStorage.removeItem("target-lab-sound-check-acknowledged"); } catch { /* The reminder is shown either way. */ }
     }
     if (skipSoundPromptRef.current) { action(); return; }
     pendingSoundAction.current=action;
@@ -232,11 +301,9 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
   }
   function acknowledgeSoundCheck() {
     skipSoundPromptRef.current=true;
-    sessionStorage.setItem("target-lab-sound-check-acknowledged", "true");
-    if (dontShowSoundPrompt) {
-      neverSoundPromptRef.current=true;
-      localStorage.setItem("target-lab-sound-check-skip", "true");
-    } else {neverSoundPromptRef.current=false;localStorage.removeItem("target-lab-sound-check-skip");}
+    try { sessionStorage.setItem("target-lab-sound-check-acknowledged", "true"); } catch { /* The reminder comes back after a reload. */ }
+    neverSoundPromptRef.current=dontShowSoundPrompt;
+    keep("target-lab-sound-check-skip", dontShowSoundPrompt ? "true" : null);
     setSoundPrompt(false);
     const action=pendingSoundAction.current;
     pendingSoundAction.current=null;
@@ -278,7 +345,8 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
   const [heard, setHeard] = useState<[number, number]>([0, 0]);
   const [showCurves, setShowCurves] = useState(false);
   function toggleCurves() {
-    setShowCurves(current => { localStorage.setItem("target-lab-show-curves", String(!current)); return !current; });
+    setShowCurves(!showCurves);
+    keep("target-lab-show-curves", String(!showCurves));
   }
   const [rankQuery, setRankQuery] = useState("");
   const [rankMode, setRankMode] = useState<"random" | "bring" | "all" | "verified">("all");
@@ -295,8 +363,17 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
   const [selectedChoice,setSelectedChoice]=useState<number|null>(null);
   const continueButton=useRef<HTMLButtonElement>(null);
   const nextComparisonFocusPending=useRef(false);
+  /** Why no pair could be issued, and from when the server takes another request. `storage`: this browser kept no ID to ask with. */
+  const [pairProblem,setPairProblem]=useState<{text:string;retryAt:number;storage?:boolean}|null>(null);
+  const [pairRequest,setPairRequest]=useState(0);
+  const retryPairButton=useRef<HTMLButtonElement>(null);
+  const retryCurvesButton=useRef<HTMLButtonElement>(null);
   const [message, setMessage] = useState("");
+  /** Why the Add Target form refused a file. It is shown at its button; `message` is about the saved targets above it. */
+  const [uploadProblem, setUploadProblem] = useState("");
   const [busy, setBusy] = useState(false);
+  // Sends the choice of this round again, unchanged, after the server did not answer. It is gone with the next pair.
+  const [sendAgain, setSendAgain] = useState<(() => Promise<void>) | null>(null);
   useEffect(
     ()=>{
       if(revealed&&!busy
@@ -306,10 +383,8 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
     [revealed,busy]
   );
   useEffect(()=>{
-    if(!nextComparisonFocusPending.current||revealed||!pair)return;
-    nextComparisonFocusPending.current=false;
-    if(tab==="shootout"&&document.activeElement===document.body)focusComparisonPlayback(document);
-  },[pair,revealed,tab]);
+    if(pairProblem&&nextComparisonFocusPending.current&&document.activeElement===document.body)retryPairButton.current?.focus();
+  },[pairProblem]);
   const [name, setName] = useState("");
   const [creator, setCreator] = useState("");
   const [curveKind, setCurveKind] = useState<"original" | "preference">("original");
@@ -321,6 +396,7 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
   const resetFeedback=useCallback(
     ()=>{
       setResearchComparisonId(null);
+      setSendAgain(null);
       openFeedbackIdRef.current=crypto.randomUUID();
       setFeedbackNonce(value=>value+1);
       setDescribeOpen(false);
@@ -357,29 +433,42 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
     },
     [resetFeedback]
   );
-  const refresh=useCallback(async()=>{
+  // Only the page with the rankings passes a first tab. The Listen screen never shows them.
+  const showsRankings=!!initial;
+  /** `quiet` leaves the message on the page alone, for example that a choice was counted. */
+  const refresh=useCallback(async(quiet=false)=>{
     setResearchLoading(true);setResearchError("");
-    try {
-      const r = await fetch("/api/targets", { cache: "no-store" });
-      if (!r.ok) throw new Error("Could not load targets.");
-      const approved: Target[] = await r.json();
+    const load = async <T,>(path: string, problem = ""): Promise<T> => {
+      const response = await fetch(path, { cache: "no-store" });
+      if (!response.ok) throw new Error(problem);
+      return response.json();
+    };
+    const loadTargets = async () => {
+      // Not ?view=list: that list is sorted by name, and Open starts with the first two targets it gets.
+      const approved = await load<Target[]>("/api/targets", "Could not load targets.");
       setTargets([...approved, ...autoEqPickerTargets]);
-      setLocalTargets(current => {
-        const next=current.filter(t=>!approved.some(a=>a.id===t.submissionId));
-        if(next.length!==current.length)localStorage.setItem("target-lab-private-targets",JSON.stringify(next));
-        return next;
-      });
-      const suggestionsResponse = await fetch("/api/suggestions", { cache: "no-store" });
-      if (suggestionsResponse.ok) setSuggestions(await suggestionsResponse.json());
-      const researchResponse = await fetch("/api/research", { cache: "no-store" });
-      if (!researchResponse.ok) throw new Error("Research results could not be loaded. Your saved comparisons are unchanged.");
-      setResearch(await researchResponse.json());
+      setTargetsState("ready");
+      try { savePrivate(rows=>rows.filter(t=>!approved.some(a=>a.id===t?.submissionId))); } catch { /* Blocked storage holds no targets. */ }
+    };
+    void load<Suggestion[]>("/api/suggestions").then(setSuggestions).catch(() => { /* The page works without suggestions. */ });
+    try {
+      await Promise.all([
+        loadTargets().catch(error => { setTargetsState(current=>current==="ready"?current:"failed"); throw error; }),
+        showsRankings && load<Research>("/api/research", "Research results could not be loaded. Your saved comparisons are unchanged.").then(setResearch)
+      ]);
     }
     catch (e) {
-      setMessage(e instanceof Error ? e.message : "Could not load targets.");
+      if (!quiet) setMessage(e instanceof Error ? e.message : "Could not load targets.");
       setResearchError("We couldn’t load current research results. Try again; your saved comparisons are unchanged.");
     } finally {setResearchLoading(false);}
-  }, []);
+  }, [savePrivate, showsRankings]);
+  function retryTargets() {
+    if (targetsState !== "failed") return;
+    setTargetsState("retrying");
+    setMessage("");
+    nextComparisonFocusPending.current=true;
+    void refresh();
+  }
   useEffect(
     ()=>{
       const refreshErased=()=>{void refresh();};
@@ -389,8 +478,10 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
     [refresh]
   );
   useEffect(() => {
-    neverSoundPromptRef.current=localStorage.getItem("target-lab-sound-check-skip") === "true";
-    skipSoundPromptRef.current=neverSoundPromptRef.current || sessionStorage.getItem("target-lab-sound-check-acknowledged") === "true";
+    try {
+      neverSoundPromptRef.current=localStorage.getItem("target-lab-sound-check-skip") === "true";
+      skipSoundPromptRef.current=neverSoundPromptRef.current || sessionStorage.getItem("target-lab-sound-check-acknowledged") === "true";
+    } catch { /* Without storage the reminder is shown. */ }
     let live = true; const controller = new AbortController(); const timeout = window.setTimeout(()=>controller.abort(),10000);
     const initial = !choicesLoaded.current;
 
@@ -424,7 +515,7 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
 
       try { localStorage.setItem("yinyang-activity-monitoring", monitorAccepted ? "true" : "false"); } catch {}
       try { window.dispatchEvent(new Event("yinyang-monitoring-choice")); } catch {}
-      choicesLoaded.current=true;setVoteDataAccepted(accepted);
+      choicesLoaded.current=true;setVoteDataAccepted(accepted);setChoicesState("ready");
       if (!accepted && !declined && !privacy.sharedAdmin && !privacy.testOnly) {
         musicPanelRef.current?.stop();
         setPair(null);
@@ -437,7 +528,9 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
         if(initial||sharingAnswer(null)==="declined"){
           setSubmissionsEnabled(false);
           setVoteDataAccepted(false);
+          setResearchSharing(false);
           setKeepLocal(sharingAnswer(null)==="declined");
+          setChoicesState("failed");
         }
         setDataChoicesError("Your saved choices could not be refreshed. Close and reopen this window to retry, or open My Data.");
       })
@@ -446,8 +539,15 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
   }, [reviewVoteData, choicesVersion]);
   useEffect(
     () => {
+      let activity=Date.now();
+      const routeParams=new URLSearchParams(window.location.search);
+      const routeMode=(["blind","bring","open"] as const).find(mode=>mode===routeParams.get("mode"));
+      const kept=routeMode && storedTest(storedPageState(),routeMode==="open");
+      // The link to Blind always says "blind". It also leads back to a test with the listener's own music.
+      const resumed=routeMode==="blind" || kept?.testMode===routeMode ? kept : undefined;
       try {
-        const saved=JSON.parse(localStorage.getItem("target-lab-page-state") || "{}");
+        // Only the test comes from the resumed one. These four belong to the page and are the same for both.
+        const page=storedPageState(), {setupCollapsed,rankMode,rankType,headphoneType}=page, saved={...(resumed ?? page),setupCollapsed,rankMode,rankType,headphoneType};
         // eslint-disable-next-line react-hooks/set-state-in-effect -- Reconcile browser restoration, selected setup and comparison validity; these guarded updates settle after the transition.
         if(typeof saved.researchPassageRequired==="boolean")setResearchPassageRequired(saved.researchPassageRequired);
         if(typeof saved.openPassageRequired==="boolean")setOpenPassageRequired(saved.openPassageRequired);
@@ -457,79 +557,98 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
         if (isLoudnessTarget(saved.loudnessTarget)
           && (saved.loudnessTarget !== "-16" || saved.loudnessDefault === "max")) setLoudnessTarget(saved.loudnessTarget);
         if (localStorage.getItem("target-lab-ranking-layout-v2") && ["random","bring","all","verified"].includes(saved.rankMode)) setRankMode(saved.rankMode); else setRankMode("all");
-        localStorage.setItem("target-lab-ranking-layout-v2", "true");
+        keep("target-lab-ranking-layout-v2", "true");
         if (["ie","oe"].includes(saved.rankType)) setRankType(saved.rankType);
         if (["ie","oe"].includes(saved.headphoneType)) setHeadphoneType(saved.headphoneType);
-        const expired=saved.testMode!=="open" && saved.sessionFinished!==true && Array.isArray(saved.pair)
+        const expired=saved.testMode!=="open" && saved.sessionFinished!==true && saved.revealed!==true && Array.isArray(saved.pair)
           && (typeof saved.lastActiveAt!=="number" || Date.now()-saved.lastActiveAt>=600000 || saved.sessionExpired===true);
         setSessionId(typeof saved.sessionId==="string" && saved.sessionId ? saved.sessionId : crypto.randomUUID());
         setSessionFinished(saved.sessionFinished===true);
         if (expired) {setPair(null);setSessionExpired(true);} else if (Array.isArray(saved.pair) && saved.pair.length===2
           && saved.pair.every((id: unknown)=>typeof id==="string")
           && (saved.testMode==="open"
-            || (typeof saved.trialId==="string" && (saved.trialProtocol===LEVEL_MATCHED_LISTENING_PROTOCOL || saved.revealed===true)))) {
+            // A pair belongs to the headphones it was started with, as when they are changed on this page.
+            || (saved.measurementId===localStorage.getItem("target-lab-active-measurement")
+              && (typeof saved.trialId==="string" ? saved.trialProtocol===LEVEL_MATCHED_LISTENING_PROTOCOL || saved.revealed===true : saved.localPair===true)))) {
             setPair(saved.pair);
             setTrialId(typeof saved.trialId==="string"?saved.trialId:null);
+            setRevealed(saved.revealed===true);
+            if(saved.revealed===true && [0,1,2].includes(saved.selectedChoice))setSelectedChoice(saved.selectedChoice);
+            if(saved.revealed===true && typeof saved.researchComparisonId==="string")setResearchComparisonId(saved.researchComparisonId);
           }
-        setRevealed(!expired && saved.revealed===true);
-        const activity=typeof saved.lastActiveAt==="number"?saved.lastActiveAt:Date.now();
-        lastActivityRef.current=activity;
-        lastPersistedRef.current=activity;
-        setLastActivity(activity);
-        setSessionNow(Date.now());
-      } catch {}
-      try { setLocalTargets(JSON.parse(localStorage.getItem("target-lab-private-targets") || "[]")); } catch { setLocalTargets([]); }
-      try { setMeasurements(JSON.parse(localStorage.getItem("target-lab-measurements") || "[]")); } catch { setMeasurements([]); }
+        if(typeof saved.lastActiveAt==="number")activity=saved.lastActiveAt;
+      } catch { setSessionId(crypto.randomUUID()); }
+      lastActivityRef.current=activity;
+      lastPersistedRef.current=activity;
+      setLastActivity(activity);
+      setSessionNow(Date.now());
+      try { setLocalTargets(usableRows(storedRows<Target>(PRIVATE_TARGETS_KEY))); } catch { setLocalTargets([]); }
+      try { setMeasurements(usableRows(storedRows<HeadphoneMeasurement>(MEASUREMENTS_KEY))); } catch { setMeasurements([]); }
       try {
         const browserReviews = moderationIndex(JSON.parse(localStorage.getItem("target-lab-browser-reviews") || "[]"));
         setTrials((JSON.parse(localStorage.getItem("target-lab-trials") || "[]") as Trial[]).filter(row => browserReviews.get(`browser:${row.id}`)?.action !== "remove"));
       } catch { setTrials([]); }
-      setMeasurementId(localStorage.getItem("target-lab-active-measurement") || "");
-      setShowCurves(localStorage.getItem("target-lab-show-curves") === "true");
-      const routeParams=new URLSearchParams(window.location.search);
+      try {
+        setMeasurementId(localStorage.getItem("target-lab-active-measurement") || "");
+        setShowCurves(localStorage.getItem("target-lab-show-curves") === "true");
+      } catch { setStorageProblem(STORAGE_PROBLEM); }
       const routeTab=routeParams.get("tab");
       if(routeTab && ["shootout","rankings","music","upload","measurements","profile","eqs"].includes(routeTab))setTab(routeTab as Tab);
       if(routeTab==="measurements"&&window.location.hash==="#saved-measurements")setSavedScrollRequest(value=>value+1);
-      const routeMode=routeParams.get("mode");
-      if(routeMode && ["blind","bring","open"].includes(routeMode)){
-        let storedMode="";
-        try{storedMode=JSON.parse(localStorage.getItem("target-lab-page-state")||"{}").testMode;}catch{}
-        if(routeMode!==storedMode)beginTestMode(routeMode as "blind"|"bring"|"open");
+      if(routeMode){
+        if(!resumed)beginTestMode(routeMode);
         setTab("shootout");
       }
       setRestored(true);
       void refresh();
     },
-    [beginTestMode,refresh]
+    [beginTestMode,keep,refresh]
   );
+  const lastTestRef=useRef("");
   useEffect(
     () => {
-      if (restored) localStorage.setItem(
+      if (!restored) return;
+      const test = {
+        testMode,
+        researchPassageRequired,
+        openPassageRequired,
+        researchSource:lastResearchSource,
+        loudnessTarget,
+        loudnessDefault:"max",
+        pair,
+        trialId,
+        trialProtocol:trialId ? LEVEL_MATCHED_LISTENING_PROTOCOL : undefined,
+        localPair:testMode!=="open" && !!pair && !trialId,
+        measurementId,
+        revealed,
+        selectedChoice:revealed ? selectedChoice : undefined,
+        researchComparisonId:revealed ? researchComparisonId : undefined,
+        sessionExpired,
+        sessionId,
+        sessionFinished
+      };
+      const current = JSON.stringify(test), changed = !!lastTestRef.current && lastTestRef.current !== current;
+      lastTestRef.current = current;
+      // The rankings and saved items only hold a copy of the test. It can be older than the test in another tab,
+      // so they save it only after a change made there, such as other headphones.
+      const own = changed || window.location.pathname !== TAB_ROUTE, page = storedPageState(), stored = own ? null : page;
+      const kept = keep(
         "target-lab-page-state",
         JSON.stringify({
+          ...(stored ?? { ...test, otherTest: storedTest(page, testMode !== "open") }),
           tab,
-          testMode,
-          researchPassageRequired,
-          openPassageRequired,
-          researchSource:lastResearchSource,
           setupCollapsed,
-          loudnessTarget,
-          loudnessDefault:"max",
           rankMode,
           rankType:rankType==="all"?undefined:rankType,
           headphoneType,
-          pair,
-          trialId,
-          trialProtocol:trialId ? LEVEL_MATCHED_LISTENING_PROTOCOL : undefined,
-          revealed,
-          lastActiveAt:lastActivity,
-          sessionExpired,
-          sessionId,
-          sessionFinished
+          lastActiveAt:Math.max(lastActivity, stored?.lastActiveAt || 0)
         })
       );
+      // The older state would offer this pair again as unheard, after its names were shown.
+      if (!kept && own && revealed) keep("target-lab-page-state", null);
     },
     [
+      keep,
       restored,
       tab,
       testMode,
@@ -543,7 +662,10 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
       headphoneType,
       pair,
       trialId,
+      measurementId,
       revealed,
+      selectedChoice,
+      researchComparisonId,
       lastActivity,
       sessionExpired,
       sessionId,
@@ -560,14 +682,19 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
     [restored, tab]
   );
   useEffect(() => () => reportShownTab(null), []);
-  const touchBlind=useCallback(()=>{
-    if (testMode === "open" || sessionExpired || sessionFinished || !pair) return;
+  const touchBlind=useCallback((saveEvery=1000)=>{
+    // Only where the test is shown: a click on Leaderboards does not keep an unheard pair alive.
+    if (tab !== "shootout" || testMode === "open" || sessionExpired || sessionFinished || !pair) return;
     const now=Date.now();lastActivityRef.current=now;
-    if (now-lastPersistedRef.current>=1000) {lastPersistedRef.current=now;setLastActivity(now);}
-  },[testMode,sessionExpired,sessionFinished,pair]);
+    if (now-lastPersistedRef.current>=saveEvery) {lastPersistedRef.current=now;setLastActivity(now);}
+  },[tab,testMode,sessionExpired,sessionFinished,pair]);
   function handleHeard(next: [number,number]) {
-    const previous=lastHeardRef.current;lastHeardRef.current=next;setHeard(next);
-    if (next[0]+next[1]>previous[0]+previous[1]+.05) touchBlind();
+    const listened=musicPanelRef.current?.snapshot(), seconds=(listened?.heardA||0)+(listened?.heardB||0);
+    setHeard(next);
+    setCommonHeard(listened?.overlapSeconds||0);
+    // The player counts these seconds only while music plays, not muted and in a visible tab. Listening on is activity too.
+    if (seconds>lastHeardRef.current+.05) touchBlind(15_000);
+    lastHeardRef.current=seconds;
   }
   useEffect(() => {
     if (!restored) return;
@@ -575,13 +702,13 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
     window.addEventListener("pointerdown",activity);window.addEventListener("keydown",activity);
     const timer=window.setInterval(() => {
       const now=Date.now();setSessionNow(now);
-      if (testMode!=="open" && pair && !sessionExpired && !sessionFinished && now-lastActivityRef.current>=600000) {
+      if (tab==="shootout" && testMode!=="open" && pair && !revealed && !sessionExpired && !sessionFinished && now-lastActivityRef.current>=600000) {
         musicPanelRef.current?.stop();setSessionExpired(true);setPair(null);setHeard([0,0]);
         setMessage("Your unfinished blind pairing expired after 10 minutes without activity. Start a new test when ready.");
       }
     },1000);
     return () => {window.removeEventListener("pointerdown",activity);window.removeEventListener("keydown",activity);clearInterval(timer);};
-  },[restored,testMode,pair,revealed,sessionExpired,sessionFinished,touchBlind]);
+  },[restored,tab,testMode,pair,revealed,sessionExpired,sessionFinished,touchBlind]);
 
   function requireMeasurement() {
     if (selectedMeasurement) return true;
@@ -590,6 +717,8 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
   }
   function startNewBlindTest() { if (requireMeasurement()) requestSoundCheck(beginNewBlindTest,true); }
   function beginNewBlindTest() {
+    // The pressed button goes away, so the player takes the focus.
+    nextComparisonFocusPending.current=true;
     autoCollapseSetupRef.current=false;
     setSetupCollapsed(false);
     resetFeedback();
@@ -613,7 +742,7 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
     setPreviewMode(mode);
     setMessage("");
   }
-  function startTestMode(mode: "blind" | "bring" | "open") {
+  function startTestMode(mode: "blind" | "bring" | "open", focusPlayer=false) {
     if(busy)return;
     if (!canTest) {setMessage("");rememberPendingStart(mode);setReviewVoteData(true);return;}
     if (!selectedMeasurement) {
@@ -622,8 +751,16 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
       window.requestAnimationFrame(()=>document.querySelector<HTMLInputElement>(".headphone-search input")?.focus());
       return;
     }
-    requestSoundCheck(() => beginTestMode(mode),true);
+    requestSoundCheck(() => { beginTestMode(mode); nextComparisonFocusPending.current=focusPlayer; },true);
   }
+  function keepCurrentTest() {
+    setPreviewMode(null);
+    nextComparisonFocusPending.current=true;
+    // The pair is still the same, so only a player that is not ready yet has to wait for a change.
+    window.requestAnimationFrame(()=>{if(document.activeElement!==document.body||focusComparisonPlayback(document))nextComparisonFocusPending.current=false;});
+  }
+  /** Open in place of a Blind pair that cannot be issued. The pressed button goes away, so the player takes the focus. */
+  function openInstead() { startTestMode("open",true); }
 
   const sessionTrials=trials.filter(row=>row.mode===testMode && row.sessionId===sessionId);
   function finishBlindTest() {
@@ -631,6 +768,7 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
     musicPanelRef.current?.stop();
     setSessionFinished(true);
     setPair(null);
+    setRevealed(false);
     setTab("shootout");
     setMessage("");
   }
@@ -663,6 +801,17 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
   const openTargets = useMemo(() => allTargets, [allTargets]);
   const rankedTargets = useMemo(() => targets.filter(target => target.status === "approved"), [targets]);
   const sourceCurves = useAutoEqSourceCurves(tab === "shootout" ? pair ?? [] : []);
+  useEffect(()=>{
+    if(!nextComparisonFocusPending.current||revealed||!pair||targetsState!=="ready"||!sourceCurves.ready)return;
+    // While the player is hidden it cannot take the focus. Then this waits for the next change.
+    if(tab!=="shootout"||document.activeElement!==document.body||focusComparisonPlayback(document))nextComparisonFocusPending.current=false;
+  },[pair,revealed,tab,targetsState,sourceCurves.ready]);
+  // The pair's curves failed after Next pair, so the player that should take the focus is hidden. Its retry button takes it.
+  useEffect(()=>{
+    if(sourceCurves.error&&tab==="shootout"&&nextComparisonFocusPending.current&&document.activeElement===document.body)retryCurvesButton.current?.focus();
+  },[sourceCurves.error,tab]);
+  /** Loads the pair's curves again. The button goes away when they arrive, so the focus moves on to the player. */
+  const retrySourceCurves = () => { nextComparisonFocusPending.current = true; sourceCurves.retry(); };
   const playbackTargets = useMemo(
     () => allTargets.filter(row => pair?.includes(row.id)).map(sourceCurves.resolve),
     [allTargets, pair, sourceCurves]
@@ -681,43 +830,56 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
     window.addEventListener("storage",sync); return ()=>window.removeEventListener("storage",sync);
   }, []);
   function removePrivateTarget(row:Target){
-    try{savePrivate(localTargets.filter(t=>t.id!==row.id));setRemovedLocalTarget(row);}catch{setMessage("Could not remove the local copy. Your target was kept.");}
+    try{savePrivate(rows=>removeRow(rows,row.id));setRemovedLocalTarget(row);}catch{setMessage("Could not remove the local copy. Your target was kept.");}
   }
   function undoPrivateTargetRemoval(){
     if(!removedLocalTarget)return;
     try{
-      if(!localTargets.some(t=>t.id===removedLocalTarget.id))savePrivate([...localTargets,removedLocalTarget]);
+      savePrivate(rows=>rows.some(t=>t?.id===removedLocalTarget.id)?rows:[...rows,removedLocalTarget]);
       setRemovedLocalTarget(null);
     }catch{setMessage("Could not restore the local target. Try Undo again.");}
   }
-  function savePrivate(rows: Target[]) { localStorage.setItem("target-lab-private-targets", JSON.stringify(rows)); setLocalTargets(rows); }
-  function saveTrial(row: Trial) {
-    setTrials(current => {
-      const next = [...current.filter(item => item.id !== row.id), row];
+  /**
+   * False when this browser cannot keep the result. It then stays on the page only.
+   * `late`: the server's answer for a result that is stored already. One that was deleted meanwhile stays deleted.
+   */
+  function saveTrial(row: Trial, late = false) {
+    setTrials(current => late && !current.some(item => item.id === row.id) ? current : [...current.filter(item => item.id !== row.id), row]);
+    try {
       const stored = JSON.parse(localStorage.getItem("target-lab-trials") || "[]") as Trial[];
+      if (late && !stored.some(item => item.id === row.id)) return true;
       localStorage.setItem("target-lab-trials", JSON.stringify([...stored.filter(item => item.id !== row.id), row]));
-      return next;
-    });
+      return true;
+    } catch { setStorageProblem(STORAGE_PROBLEM); return false; }
   }
+  /** An unheard blind pair belongs to the headphones it was issued for, also while it waits behind Open. */
+  const dropWaitingPair=useCallback(()=>{
+    const page=storedPageState(), waiting=page.otherTest;
+    if(page.testMode==="open" && waiting?.pair && !waiting.revealed)keep("target-lab-page-state",JSON.stringify({...page,otherTest:{...waiting,pair:null,trialId:null}}));
+  },[keep]);
+  /** Ends the round. With `headphones`, because those changed, Open keeps the two targets the listener chose. */
   const clearCurrentPair=useCallback(
-    ()=>{
+    (headphones=false)=>{
       musicPanelRef.current?.stop();
       musicPanelRef.current?.reset();
-      setPair(null);
-      setTrialId(null);
+      if(!headphones||testMode!=="open"){
+        setPair(null);
+        setTrialId(null);
+      }
+      if(headphones)dropWaitingPair();
       setPickA("");
       setPickB("");
       setHeard([0,0]);
       setRevealed(false);
       resetFeedback();
     },
-    [resetFeedback]
+    [testMode,resetFeedback,dropWaitingPair]
   );
   function showSavedMeasurements() { setMeasurementEditId(null); setSavedScrollRequest(value => value + 1); changeSection("measurements"); }
   useEffect(
     () => {
       if (tab === "measurements" && savedScrollRequest) {
-        document.getElementById("saved-measurements")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        document.getElementById("saved-measurements")?.scrollIntoView({ behavior: scrollMotion(), block: "start" });
         // eslint-disable-next-line react-hooks/set-state-in-effect -- Reconcile browser restoration, selected setup and comparison validity; these guarded updates settle after the transition.
         setSavedScrollRequest(0);
       }
@@ -730,71 +892,133 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
     setHeadphoneType(chosen.type);
     setRankType(chosen.type);
     setMeasurementId(id);
-    localStorage.setItem("target-lab-active-measurement",id);
-    clearCurrentPair();
+    keep("target-lab-active-measurement",id);
+    clearCurrentPair(true);
     setMessage("");
   }
   function clearMeasurement() {
     setMeasurementId("");
-    localStorage.removeItem("target-lab-active-measurement");
-    clearCurrentPair();
+    keep("target-lab-active-measurement",null);
+    clearCurrentPair(true);
     setMessage("");
   }
   function chooseHeadphoneType(type: "ie" | "oe") {
     setHeadphoneType(type);
     setRankType(type);
     setMeasurementId("");
-    localStorage.removeItem("target-lab-active-measurement");
-    clearCurrentPair();
+    keep("target-lab-active-measurement",null);
+    clearCurrentPair(true);
+  }
+  /** A test goes on with headphones this browser cannot save. The forms of the other tabs get the error and keep what was typed. */
+  function saveMeasurements(change: (rows: HeadphoneMeasurement[]) => HeadphoneMeasurement[]) {
+    let rows: HeadphoneMeasurement[];
+    try {
+      rows = changeStoredRows(MEASUREMENTS_KEY, stored => change(unsavedMeasurements.current.reduce(putRow, stored)));
+      unsavedMeasurements.current = [];
+    } catch {
+      setStorageProblem(STORAGE_PROBLEM);
+      if (tab !== "shootout") throw new Error("Browser storage is full or unavailable, so this was not saved.");
+      rows = change(measurements);
+      unsavedMeasurements.current = rows.filter(row => unsavedMeasurements.current.includes(row) || !measurements.includes(row));
+    }
+    setMeasurements(current => sameRows(current, usableRows(rows)));
   }
   function addMeasurement(row: HeadphoneMeasurement) {
-    const next=[...measurements,row];
-    localStorage.setItem("target-lab-measurements",JSON.stringify(next));
-    setMeasurements(next);
+    saveMeasurements(rows=>putRow(rows,row));
     setHeadphoneType(row.type);
     setRankType(row.type);
     setMeasurementId(row.id);
-    localStorage.setItem("target-lab-active-measurement",row.id);
-    clearCurrentPair();
+    keep("target-lab-active-measurement",row.id);
+    clearCurrentPair(true);
   }
   function updateMeasurement(row: HeadphoneMeasurement) {
-    const next=measurements.map(item=>item.id===row.id?row:item);
-    localStorage.setItem("target-lab-measurements",JSON.stringify(next));
-    setMeasurements(next);
-    if(measurementId===row.id){setHeadphoneType(row.type);setRankType(row.type);clearCurrentPair();}
+    let gone=false;
+    saveMeasurements(rows=>{gone=!rows.some(item=>item?.id===row.id);return patchRow(rows,row.id,row);});
+    if(gone){
+      // The forms of the other tabs show the error and keep what was typed.
+      if(tab!=="shootout")throw new Error(HEADPHONES_GONE);
+      setMessage(HEADPHONES_GONE);
+      return;
+    }
+    if(measurementId===row.id){setHeadphoneType(row.type);setRankType(row.type);clearCurrentPair(true);}
   }
   function setAutomaticMatchVisibility(ids: string[], visible: boolean) {
     const selected = new Set(ids);
-    const stored = JSON.parse(localStorage.getItem("target-lab-measurements") || "[]") as HeadphoneMeasurement[];
-    const next = stored.map(row => selected.has(row.id) ? { ...row, hideAutomaticChannelMatch: visible ? undefined : true as const } : row);
-    localStorage.setItem("target-lab-measurements", JSON.stringify(next));
-    setMeasurements(next);
+    saveMeasurements(rows => rows.map(row => selected.has(row?.id) ? { ...row, hideAutomaticChannelMatch: visible ? undefined : true as const } : row));
   }
   function deleteMeasurement(id: string) {
-    const next=measurements.filter(item=>item.id!==id);
-    localStorage.setItem("target-lab-measurements",JSON.stringify(next));
-    setMeasurements(next);
+    saveMeasurements(rows=>removeRow(rows,id));
     if(measurementId===id){
       setMeasurementId("");
-      localStorage.removeItem("target-lab-active-measurement");
-      clearCurrentPair();
+      keep("target-lab-active-measurement",null);
+      clearCurrentPair(true);
       setMessage("Select another headphone measurement before starting a test.");
     }
   }
   async function importCatalogMeasurement(entry: CatalogMeasurement) {addMeasurement(await importCatalogEntry(entry));}
   const selectedMeasurement=measurements.find(m=>m.id===measurementId);
+  // The player starts a round over for other headphones. A new name or note, for example from Sync, does not make them others.
+  // An answered pair keeps the headphones it was heard with until the next one, so its result and a description stay.
+  const [playedMeasurement,setPlayedMeasurement]=useState(selectedMeasurement);
+  if(playedMeasurement!==selectedMeasurement&&!(revealed&&playedMeasurement)&&!(playedMeasurement&&selectedMeasurement&&playedMeasurement.id===selectedMeasurement.id
+    &&headphoneSound(playedMeasurement)===headphoneSound(selectedMeasurement)))setPlayedMeasurement(selectedMeasurement);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- Reconcile browser restoration, selected setup and comparison validity; these guarded updates settle after the transition.
   useEffect(() => { if (selectedMeasurement) setHeadphoneType(selectedMeasurement.type); }, [selectedMeasurement]);
   useEffect(
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Reconcile browser restoration, selected setup and comparison validity; these guarded updates settle after the transition.
-    () => { if (restored && !selectedMeasurement && pair) clearCurrentPair(); },
-    [restored, selectedMeasurement, pair, clearCurrentPair]
+    () => { if (restored && !playedMeasurement && pair && testMode !== "open") clearCurrentPair(); },
+    [restored, playedMeasurement, pair, testMode, clearCurrentPair]
   );
   useEffect(
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Reconcile browser restoration, selected setup and comparison validity; these guarded updates settle after the transition.
-    () => { if (restored && pair && pair.some(id => !testPool.some(target => target.id === id))) clearCurrentPair(); },
-    [restored, pair, testPool, clearCurrentPair]
+    () => {
+      if (!restored || !pair) return;
+      const missing = targetsState === "ready" && pair.some(id => !testPool.some(target => target.id === id));
+      // A pair this browser drew itself cannot be ranked. It is stale when sharing was turned on since it was stored.
+      const unranked = voteDataAccepted !== null && testMode !== "open" && passageRequired && !sharedAdmin && !keepLocal && !trialId && !revealed;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Reconcile browser restoration, selected setup and comparison validity; these guarded updates settle after the transition.
+      if (missing || unranked) clearCurrentPair();
+    },
+    [restored, pair, targetsState, testPool, voteDataAccepted, testMode, passageRequired, sharedAdmin, keepLocal, trialId, revealed, clearCurrentPair]
   );
+  // Two tabs can hold the same stored pair. Once one of them has shown its names, the other must not vote on it blind.
+  useEffect(() => {
+    if (tab !== "shootout" || testMode === "open" || !pair || revealed) return;
+    const answered = (event: StorageEvent) => {
+      if (event.key !== "target-lab-page-state") return;
+      try {
+        const other = JSON.parse(event.newValue || "{}");
+        if (other.revealed !== true || other.sessionId !== sessionId || !Array.isArray(other.pair) || other.pair.join() !== pair.join()) return;
+      } catch { return; }
+      clearCurrentPair();
+      setMessage(PAIR_ANSWERED);
+    };
+    window.addEventListener("storage", answered); return () => window.removeEventListener("storage", answered);
+  }, [tab, testMode, pair, revealed, sessionId, clearCurrentPair]);
+  // Other tabs report a changed list with a storage event, Sync in this tab with an event of its own.
+  useEffect(() => {
+    const follow = (event: Event) => {
+      const key = event instanceof StorageEvent ? event.key : null;
+      if (key !== null && key !== MEASUREMENTS_KEY && key !== PRIVATE_TARGETS_KEY) return;
+      let saved: HeadphoneMeasurement[], own: Target[];
+      try {
+        saved = usableRows(unsavedMeasurements.current.reduce(putRow, storedRows<HeadphoneMeasurement>(MEASUREMENTS_KEY)));
+        own = usableRows(storedRows<Target>(PRIVATE_TARGETS_KEY));
+      } catch { return; }
+      setLocalTargets(current => sameRows(current, own));
+      setMeasurements(current => sameRows(current, saved));
+      const before = measurements.find(row => row.id === measurementId), after = saved.find(row => row.id === measurementId);
+      if (!before || after && headphoneSound(after) === headphoneSound(before)) return;
+      dropWaitingPair();
+      if (tab !== "shootout" || !pair || revealed) return;
+      clearCurrentPair(true);
+      setMessage(HEADPHONES_CHANGED);
+    };
+    window.addEventListener("storage", follow); window.addEventListener("yinyang-data-changed", follow);
+    return () => { window.removeEventListener("storage", follow); window.removeEventListener("yinyang-data-changed", follow); };
+  }, [measurements, measurementId, tab, pair, revealed, clearCurrentPair, dropWaitingPair]);
+  // A stored pair is shown once its targets are here.
+  const shownPair = pair?.every(id => testPool.some(target => target.id === id)) ? pair : null;
+  const enoughTargets = testPool.length >= 2, hasMeasurement = !!selectedMeasurement;
   // A start clears the pair. When it lands together with a pair chosen here, only the new session shows that another is needed.
   const localPairSession = sharedAdmin || keepLocal || !passageRequired || testMode === "open" ? sessionId : null;
   useEffect(() => {
@@ -810,41 +1034,45 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
     }
     let cancelled = false;
     async function issue() {
+      let retryAt = 0, voterId: string;
+      try { voterId = browserVoterId(); } catch { setPairProblem({ text: NO_VOTER_ID, retryAt, storage: true }); return; }
       try {
         const response = await fetch("/api/trials",
           {
             method:"POST",
             headers:{"Content-Type":"application/json"},
             body:JSON.stringify({
-              voterId:browserVoterId(),
+              voterId,
               testMode,
               headphoneType,
               voteDataNoticeVersion:VOTE_DATA_NOTICE_VERSION,
               autoEqCatalog:autoEqCatalogId
-            })
+            }),
+            signal:AbortSignal.timeout(15_000)
           }
-        );
-        const result = await response.json() as { trialId?: string; pair?: [string,string]; protocolVersion?: string; error?: string };
+        ).catch(() => { throw new Error(NO_ANSWER); });
+        const result = await response.json().catch(() => ({})) as { trialId?: string; pair?: [string,string]; protocolVersion?: string; error?: string };
         if (cancelled) return;
-        if (response.status === 429) {
-          setMessage("Thanks for listening! You’ve reached a temporary submission limit. Please come back again later.");
-          return;
-        }
+        const wait = response.ok ? 0 : Number(response.headers.get("Retry-After"));
+        if (wait > 0) retryAt = Date.now() + 1000 * wait;
         if (!response.ok || !result.trialId || !Array.isArray(result.pair)
           || result.pair.length !== 2) throw new Error(result.error ?? "Could not start a ranked pairing.");
         if (result.protocolVersion !== LEVEL_MATCHED_LISTENING_PROTOCOL) throw new Error("Could not start a pairing with the selected listening protocol.");
-        setTrialId(result.trialId); setPair(result.pair); setMessage("");
-      } catch (error) { if (!cancelled) setMessage(error instanceof Error ? error.message : "Could not start a ranked pairing."); }
+        setTrialId(result.trialId); setPair(result.pair);
+        setMessage(current => current === PAIR_ANSWERED || current === HEADPHONES_CHANGED ? current : "");
+      } catch (error) { if (!cancelled) setPairProblem({ text: error instanceof Error ? error.message : "Could not start a ranked pairing.", retryAt }); }
     }
     void issue();
-    return () => { cancelled = true; };
+    return () => { cancelled = true; setPairProblem(null); };
   },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- A refreshed target list or an edited measurement must not ask the server for a second pair.
     [
       tab,
       restored,
-      selectedMeasurement,
-      testPool,
+      hasMeasurement,
+      enoughTargets,
       pair,
+      pairRequest,
       testMode,
       headphoneType,
       sessionExpired,
@@ -853,10 +1081,14 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
       keepLocal,
       passageRequired,
       sharedAdmin,
-      openTargets,
       localPairSession
     ]
   );
+  function retryPair() {
+    nextComparisonFocusPending.current=true;
+    setMessage("");
+    setPairRequest(value=>value+1);
+  }
   function nextPair() {
     if(sessionExpired||sessionFinished||!requireMeasurement())return;
     if(testMode==="open"){advancePair();return;}
@@ -939,16 +1171,9 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
     await musicPanelRef.current?.playPassage();
   }
 
-  useEffect(
-    ()=>{
-      const timer=window.setInterval(()=>setCommonHeard(musicPanelRef.current?.snapshot()?.overlapSeconds||0),250);
-      return ()=>clearInterval(timer);
-    },
-    []
-  );
   const passageQualified=heard[0]>=5&&heard[1]>=5&&commonHeard>=5;
   const voteHold = !sourceCurves.ready
-    ? sourceCurves.error ? "Retry loading the target curves to vote." : "Loading the target curves…"
+    ? sourceCurves.error ? "Load the sounds again to vote." : "Loading the sounds…"
     : passageRequired && testMode !== "open" && !sharedAdmin && !keepLocal && !trialId ? "Preparing the next blind comparison…" : undefined;
   const voteLocked = !!voteHold || (passageRequired && !passageQualified);
   async function vote(i: number) {
@@ -969,12 +1194,19 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
       return;
     }
     const selected = pair.map(id => playbackTargets.find(t => t.id === id));
-    const context=musicPanelRef.current?.finish();
+    const played=musicPanelRef.current?.finish();
+    // Without permission for song details, nothing that names the song or its file is sent. The result in this browser keeps the title.
+    const context=played&&!played.consent
+      ? {...played,songTitle:undefined,songArtist:undefined,songAlbum:undefined,recordingId:undefined,sha256:undefined,audioFormat:undefined,sampleRate:undefined,bitrate:undefined,duration:undefined}
+      : played;
     if (levelMatchPassage && !context?.passageLevelMatch) {
       setMessage("Play both sides of the level-matched passage before voting.");
       return;
     }
-    const completedRunId = testMode === "open" ? openFeedbackId() : crypto.randomUUID();
+    const feedbackId = openFeedbackId(), completedRunId = testMode === "open" ? feedbackId : crypto.randomUUID();
+    // Open's targets and the headphones can change while an answer is on its way. It is only shown under the pair it is about.
+    const round = openFeedbackIdRef.current, sameRound = () => openFeedbackIdRef.current === round;
+    const report = (text: string) => { if (sameRound()) setMessage(text); };
     const catchTrial=pair[0]===pair[1];const eqFits=context?.eqFits ?? [];
     const trial = (recorded: boolean, researchRecorded = false): Trial => ({
       id:completedRunId,
@@ -1005,175 +1237,188 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
       heardA:context?.heardA||0,
       heardB:context?.heardB||0,
       overlapSeconds:context?.overlapSeconds||0,
-      songTitle:context?.songTitle||"",
+      songTitle:played?.songTitle||"",
       eqFits
     });
     // Completing a comparison and publishing a ranked vote are separate outcomes.
     // Keep the answer and reveal the targets even when either write is unavailable.
-    saveTrial(trial(false));
+    const kept = saveTrial(trial(false)), place = kept ? "My results" : "this page only";
     setSelectedChoice(i);setRevealed(true);
     if(sharedAdmin){
-      saveAdminTestRecord("comparison",trial(false));
-      setMessage("Private test only · saved in this browser. No research or public-ranking submission was made.");
+      try { saveAdminTestRecord("comparison",trial(false)); } catch { setStorageProblem(STORAGE_PROBLEM); }
+      setMessage(`Private test only · saved ${kept ? "in this browser" : "to this page only"}. No research or public-ranking submission was made.`);
       return;
     }
-    if (keepLocal) { setMessage("Saved in this browser only. Nothing was shared."); return; }
+    if (keepLocal) { setMessage(`Saved ${kept ? "in this browser only" : "to this page only"}. Nothing was shared.`); return; }
     if (testMode === "open" && selected.some(target => target?.status !== "approved")) {
       setMessage(
-        "Private-target comparison saved only to My results in this browser. It was not submitted to owner research or public rankings."
+        `Private-target comparison saved ${kept ? "only to My results in this browser" : "to this page only"}. It was not submitted to owner research or public rankings.`
       );
       return;
     }
 
-    let countedInFreeListening = false;
-    setBusy(true);
-    try {
-      const runResponse = await fetch("/api/listening-runs",
-        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
-        id: completedRunId,
-          voterId: browserVoterId(),
-          trialId: testMode === "open" || !passageRequired ? null : trialId,
-          testMode,
-          headphoneType,
-        targetAId: pair[0], targetBId: pair[1], targetAName: selected[0]?.name ?? "", targetBName: selected[1]?.name ?? "",
-        measurementId: selectedMeasurement?.id ?? null, result: i === 2 ? "tie" : i === 0 ? "a" : "b",
-        intervals: context?.intervals ?? [],
-          matchedPassageRequired:passageRequired,
-          rankFreeListening:!passageRequired && testMode!=="open",
-        researchContext:{targetVersions:await Promise.all(selected.map(t=>t?curveVersion(t.points):null)),rig:selectedMeasurement?.rig,measurementType:selectedMeasurement?.type,measurementName:selectedMeasurement?.name,measurementDevice:selectedMeasurement?.device,eqFits,passageLevelMatch:context?.passageLevelMatch,normalizationStatus:context?.normalizationStatus,loudnessTarget:context?.loudnessTarget,recordingId:context?.recordingId,ownDownvoteSkips:context?.ownDownvoteSkips,songChoice:context?.songChoice,
-          sha256:context?.sha256,
-          audioFormat:context?.audioFormat,
-          sampleRate:context?.sampleRate,
-          bitrate:context?.bitrate,
-          duration:context?.duration
-        },
-        shareSong: context?.consent === true,
-          songTitle: context?.songTitle,
-          songArtist: context?.songArtist,
-          songAlbum: context?.songAlbum,
-          recordingId: context?.recordingId,
-        voteDataNoticeVersion: VOTE_DATA_NOTICE_VERSION,
-      }) });
-      const saved = await runResponse.json() as { error?: string; countedInFreeListening?: boolean };
-      if (!runResponse.ok) throw new Error(saved.error ?? "Listening record could not be saved.");
-      countedInFreeListening = saved.countedInFreeListening === true;
-      setResearchComparisonId(completedRunId);
-      saveTrial(trial(false, true));
-    } catch (error) {
-      setBusy(false);
-        setMessage(
-          `Comparison saved to My results in this browser. Research submission failed: ${error instanceof Error ? error.message : "Listening record could not be saved."}`
-        );
-        return;
-    }
-    setBusy(false);
-    if (!passageRequired && testMode === "open") {
-      setMessage("Open comparison saved to My results and private owner research.");
-      return;
-    }
-    if (!passageRequired) {
-      setMessage(countedInFreeListening
-        ? "Comparison saved to My results and counted toward the Free Listening ranking."
-        : "Free-listening comparison saved to My results and research.");
-      if (countedInFreeListening) await refresh();
-      return;
-    }
-    if (testMode === "open") {
-      if (selected.every(target => target?.status === "approved")) {
-        try {
-          const response=await fetch("/api/comparison-choices",
-            {
-              method:"POST",
-              headers:{"Content-Type":"application/json"},
-              body:JSON.stringify({
-                comparisonId:completedRunId,
-                participantId:browserVoterId(),
-                testMode:"open",
-                headphoneType,
-                targetAId:pair[0],
-                targetBId:pair[1],
-                result:i===2?"tie":i===0?"a":"b",
-                shareSong:context?.consent===true,
-                songTitle:context?.songTitle,
-                songArtist:context?.songArtist,
-                songAlbum:context?.songAlbum,
-                voteDataNoticeVersion:VOTE_DATA_NOTICE_VERSION
-              })
-            }
-          );
-          setMessage(
-            response.ok
-              ? "Open comparison saved to My results and private owner research. Public rankings are unchanged."
-              : "Open comparison saved to My results; private research submission could not be saved."
-          );
-        } catch { setMessage("Open comparison saved to My results; private research submission could not be saved."); }
-      } else setMessage("Private-target comparison saved only to My results in this browser.");
-      return;
-    }
-    if (selected.some(t => t?.status !== "approved") || i === 2 || catchTrial) {
-      setMessage(
-        catchTrial
-          ? `Same-filter check saved. ${i === 2 ? "Tie was the expected answer." : "Your answer is kept as a diagnostic; it does not weight your other preferences."}`
-          : i === 2
-            ? "Tie saved to My results and counted on the leaderboard as half a preference for each target."
-            : "Private-target comparison saved to My results."
-      );
-      await refresh();
-      return;
-    }
-    setBusy(true); setMessage("");
-    const voterId = browserVoterId();
-    try {
-    const r = await fetch("/api/votes",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          winnerId: pair[i],
-          loserId: pair[1-i],
-          voterId,
-          trialId,
-          testMode,
-          headphoneType,
-          reasonSide:"a",
-          reasonTags:[],
-          otherReason:"",
-          ...(testMode === "blind"
-            ? {
-              songTitle: context?.songTitle,
-              songArtist: context?.songArtist,
-              songAlbum: context?.songAlbum,
-              recordingId: context?.recordingId
-            }
-            : context?.consent ? context : {}),
+    const ranked = passageRequired && testMode !== "open" && i !== 2 && !catchTrial && selected.every(target => target?.status === "approved");
+    const participantId = () => voter ??= browserVoterId();
+    let voter: string | undefined, runBody: object | undefined, run: Sent | undefined, voteUnanswered = false;
+    /** Nothing answered, or the server failed. A refusal is an answer, so the same request would only be refused again. */
+    const unanswered = (sent: Sent) => !sent.ok && (sent.status === 0 || sent.status >= 500);
+    /** 503 comes from the site itself, for example during maintenance, and says why. */
+    const unconfirmed = (sent: Sent) => sent.status === 503 && sent.answer.error
+      ? `${sent.answer.error} Your choice may not have been counted yet. Send it again later.`
+      : "The server could not confirm it, so your choice may not have been counted yet. Check your connection, then send it again.";
+    const deliver = async (again: boolean) => {
+      const lost = await submit(again);
+      // While it is sent the button stays, so the keyboard keeps its place.
+      if (sameRound()) setSendAgain(lost ? () => () => deliver(true) : null);
+    };
+    /** Sends what the server has not confirmed. True if there was no answer, so that the listener can send it again. */
+    const submit = async (again: boolean): Promise<boolean | void> => {
+      if (again) setMessage("");
+      setBusy(true);
+      // If the answer is lost, Sync has to know that the server may hold this result.
+      if (!run?.ok) saveTrial({ ...trial(false), sent: true }, kept);
+      try {
+        if (!run?.ok) run = await sendComparison("/api/listening-runs", runBody ??= {
+          id: completedRunId,
+            voterId: participantId(),
+            trialId: testMode === "open" || !passageRequired ? null : trialId,
+            testMode,
+            headphoneType,
+          targetAId: pair[0], targetBId: pair[1], targetAName: selected[0]?.name ?? "", targetBName: selected[1]?.name ?? "",
+          measurementId: selectedMeasurement?.id ?? null, result: i === 2 ? "tie" : i === 0 ? "a" : "b",
           intervals: context?.intervals ?? [],
-          heardA: context?.heardA,
-          heardB: context?.heardB,
-          voteDataNoticeVersion:VOTE_DATA_NOTICE_VERSION
-        })
-      }
-    );
-    const result = await r.json() as { error?: string };
-    if (!r.ok) {
-      setMessage(`Comparison saved to My results. Public ranking unchanged: ${result.error ?? "Vote failed."}`);
-      return;
-    }
-    saveTrial(trial(true, true));
-    setMessage("Comparison counted toward the leaderboard and saved to My results.");
-    await refresh();
-    } catch {
-      setMessage(
-        "Comparison saved to My results. Could not confirm the public ranking submission; check your connection before continuing."
-      );
-    } finally {
+            matchedPassageRequired:passageRequired,
+            rankFreeListening:!passageRequired && testMode!=="open",
+          researchContext:{targetVersions:await Promise.all(selected.map(t=>t?curveVersion(t.points):null)),rig:selectedMeasurement?.rig,measurementType:selectedMeasurement?.type,measurementName:selectedMeasurement?.name,measurementDevice:selectedMeasurement?.device,eqFits,passageLevelMatch:context?.passageLevelMatch,normalizationStatus:context?.normalizationStatus,loudnessTarget:context?.loudnessTarget,recordingId:context?.recordingId,ownDownvoteSkips:context?.ownDownvoteSkips,songChoice:context?.songChoice,
+            sha256:context?.sha256,
+            audioFormat:context?.audioFormat,
+            sampleRate:context?.sampleRate,
+            bitrate:context?.bitrate,
+            duration:context?.duration
+          },
+          shareSong: context?.consent === true,
+            songTitle: context?.songTitle,
+            songArtist: context?.songArtist,
+            songAlbum: context?.songAlbum,
+            recordingId: context?.recordingId,
+          voteDataNoticeVersion: VOTE_DATA_NOTICE_VERSION,
+        });
+      } catch (error) { run = { ok: false, status: 400, repeated: false, lost: false, answer: { error: error instanceof Error ? error.message : undefined } }; }
+      const runProblem = `Comparison saved to ${kept ? "My results in this browser" : place}. ${unanswered(run)
+        ? unconfirmed(run)
+        : `Research submission failed: ${run.answer.error ?? "Listening record could not be saved."}`}`;
+      if (run.ok) {
+        if (sameRound()) setResearchComparisonId(completedRunId);
+        saveTrial(trial(false, true), kept);
+      // Refused at the first try: it never arrived.
+      } else if (!again && !run.repeated && !unanswered(run)) saveTrial(trial(false), kept);
       setBusy(false);
-    }
+      // A server error does not say whether the record was saved. The vote settles it: it is refused without the record.
+      if (!run.ok && !(ranked && run.status >= 500)) { report(runProblem); return unanswered(run); }
+      if (!passageRequired && testMode === "open") {
+        report(`Open comparison saved to ${place} and private owner research.`);
+        return;
+      }
+      if (!passageRequired) {
+        report(run.answer.countedInFreeListening
+          ? `Comparison saved to ${place} and counted toward the Free Listening ranking.`
+          : `Free-listening comparison saved to ${place} and research.`);
+        if (run.answer.countedInFreeListening) void refresh(true);
+        return;
+      }
+      if (testMode === "open") {
+        if (selected.every(target => target?.status === "approved")) {
+          setBusy(true); report("");
+          try {
+            const sent=await sendComparison("/api/comparison-choices",{
+              comparisonId:completedRunId,
+              participantId:participantId(),
+              testMode:"open",
+              headphoneType,
+              targetAId:pair[0],
+              targetBId:pair[1],
+              result:i===2?"tie":i===0?"a":"b",
+              shareSong:context?.consent===true,
+              songTitle:context?.songTitle,
+              songArtist:context?.songArtist,
+              songAlbum:context?.songAlbum,
+              voteDataNoticeVersion:VOTE_DATA_NOTICE_VERSION
+            });
+            report(
+              sent.ok || (again || sent.repeated) && sent.status === 409 && sent.answer.error?.includes("already saved")
+                ? `Open comparison saved to ${place} and private owner research. Public rankings are unchanged.`
+                : `Open comparison saved to ${place}; private research submission could not be saved.${unanswered(sent) ? " Check your connection, then send it again." : ""}`
+            );
+            return unanswered(sent);
+          } catch { report(`Open comparison saved to ${place}; private research submission could not be saved.`); }
+          finally { setBusy(false); }
+        } else report(`Private-target comparison saved ${kept ? "only to My results in this browser" : "to this page only"}.`);
+        return;
+      }
+      if (selected.some(t => t?.status !== "approved") || i === 2 || catchTrial) {
+        report(
+          catchTrial
+            ? `Same-filter check saved. ${i === 2 ? "Tie was the expected answer." : "Your answer is kept as a diagnostic; it does not weight your other preferences."}`
+            : i === 2
+              ? `Tie saved to ${place} and counted on the leaderboard as half a preference for each target.`
+              : `Private-target comparison saved to ${place}.`
+        );
+        void refresh(true);
+        return;
+      }
+      setBusy(true); report("");
+      try {
+      const voterId = participantId();
+      const sent = await sendComparison("/api/votes",
+        {
+            winnerId: pair[i],
+            loserId: pair[1-i],
+            voterId,
+            trialId,
+            testMode,
+            headphoneType,
+            reasonSide:"a",
+            reasonTags:[],
+            otherReason:"",
+            ...(testMode === "blind"
+              ? {
+                songTitle: context?.songTitle,
+                songArtist: context?.songArtist,
+                songAlbum: context?.songAlbum,
+                recordingId: context?.recordingId
+              }
+              : context?.consent ? context : {}),
+            intervals: context?.intervals ?? [],
+            heardA: context?.heardA,
+            heardB: context?.heardB,
+            voteDataNoticeVersion:VOTE_DATA_NOTICE_VERSION
+        }
+      );
+      // "Already submitted" after an earlier vote of this round had no answer means that it was saved and only its answer was missing.
+      if (!sent.ok && !((voteUnanswered || sent.repeated) && sent.status === 409 && sent.answer.error?.includes("already been submitted"))) {
+        voteUnanswered ||= unanswered(sent);
+        // Without its listening record a vote is refused. Sending both again helps then. Any other refusal is final.
+        const recordMissing = !run.ok && sent.status === 409 && !!sent.answer.error?.includes("listening record is required");
+        report(recordMissing ? runProblem : unanswered(sent)
+          ? `Comparison saved to ${place}. ${unconfirmed(sent)}`
+          : `Comparison saved to ${place}. Public ranking unchanged: ${sent.answer.error ?? "Vote failed."}`);
+        return unanswered(sent) || recordMissing;
+      }
+      if (sameRound()) setResearchComparisonId(completedRunId);
+      saveTrial(trial(true, true), kept);
+      report(`Comparison counted toward the leaderboard and saved to ${place}.`);
+      void refresh(true);
+      } finally {
+        setBusy(false);
+      }
+    };
+    await deliver(false);
   }
   async function upload(e: React.FormEvent) {
-    e.preventDefault(); setMessage("");
+    e.preventDefault(); setMessage(""); setUploadProblem("");
     try {
       if (screenTargetName(name).blocked) throw Error("Choose a target name without profanity or abusive language.");
-      const points = parseCurve(csv);
+      const points = parseCurve(csv, true, true);
       const matches = compareTargets(name, points, allTargets);
       if (curveKind === "preference"
         && !targets.some(target => target.id === parentTargetId)) throw Error("Select the available target your preference curve is based on.");
@@ -1198,9 +1443,8 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
       if (!row.name || !row.creator) throw Error("Name and creator are required.");
       const reference = allTargets[0];
       if(sharedAdmin)saveAdminTestRecord("target",row);
-      const saved=[...localTargets, row];
-      savePrivate(saved);
-      if(row.visibility==="public")void submitTarget(row,saved);
+      savePrivate(rows=>[...rows,row]);
+      if(row.visibility==="public")void submitTarget(row);
       beginTestMode("open");
       if (reference) applyOpenPair([row.id, reference.id]);
       setName("");
@@ -1218,9 +1462,9 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
             ? `Private target ready. Possible ${matches.map(x => `${x.kind} with ${x.name}`).join("; ")}. Owner review is required for rankings.`
             : "Private target ready for Open comparison. Owner review is required for rankings."
       );
-    } catch(error) {setMessage(error instanceof Error ? error.message : "Upload failed.");}
+    } catch(error) {setUploadProblem(error instanceof Error ? error.message : "Upload failed.");}
   }
-  async function submitTarget(row: Target, base: Target[] = localTargets) {
+  async function submitTarget(row: Target) {
     if(sharedAdmin){
       saveAdminTestRecord("target",row);
       setMessage("Admin test target saved privately. It was not submitted for public approval.");
@@ -1256,7 +1500,7 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
         }
       );
       const result=await r.json() as { error?: string; id?: string };if(!r.ok || !result.id)throw Error(result.error||"Submission failed.");
-      savePrivate(base.map(t=>t.id===row.id?{...t,status:"pending",visibility:"public",submissionId:result.id}:t));
+      savePrivate(rows=>patchRow(rows,row.id,{status:"pending",visibility:"public",submissionId:result.id}));
       setMessage("Submitted for owner review. No votes on this curve are collected until approval.");
     } catch(error) {setMessage(error instanceof Error?error.message:"Submission failed.");} finally {setBusy(false);}
   }
@@ -1269,15 +1513,9 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
       const rows = result.requests ?? [];
       setRemovalRequests(rows);
       const removed = new Set(rows.filter(row => row.status === "done").map(row => row.targetId));
-      let current: Target[] = [];
-      try {
-        const saved = JSON.parse(localStorage.getItem("target-lab-private-targets") || "[]");
-        if (Array.isArray(saved)) current = saved as Target[];
-      } catch { current = []; }
-      if (current.some(t => t.status === "pending" && t.submissionId && removed.has(t.submissionId)))
-        savePrivate(current.map(t => t.status === "pending" && t.submissionId && removed.has(t.submissionId)
-          ? { ...t, status: "local", visibility: "private", submissionId: undefined }
-          : t));
+      savePrivate(saved => saved.map(t => t?.status === "pending" && t.submissionId && removed.has(t.submissionId)
+        ? { ...t, status: "local", visibility: "private", submissionId: undefined }
+        : t));
     } catch { /* The list is a convenience; the buttons still work without it. */ }
   }
   async function requestRemoval(row: Target) {
@@ -1322,7 +1560,7 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
       );
       const result = await r.json().catch(() => ({})) as { error?: string };
       if (!r.ok) throw Error(result.error || "Withdrawal failed.");
-      savePrivate(localTargets.map(t => t.id === row.id ? { ...t, status: "local", visibility: "private", submissionId: undefined } : t));
+      savePrivate(rows => patchRow(rows, row.id, { status: "local", visibility: "private", submissionId: undefined }));
       setMessage("Submission withdrawn. The target is private again and was removed from the owner's review queue.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Withdrawal failed."); } finally { setBusy(false); }
   }
@@ -1353,6 +1591,7 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
     changeSection,
     changeTestMode,
     checkRate,
+    choicesState,
     checkSd,
     chooseHeadphoneType,
     chooseMeasurement,
@@ -1379,6 +1618,7 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
     headphoneType,
     heard,
     importCatalogMeasurement,
+    keepCurrentTest,
     lastActivity,
     lastResearchSource,
     levelMatchPassage,
@@ -1391,7 +1631,8 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
     measurementEditorOpened,
     measurementId,
     measurements,
-    message,
+    // A no holds for a choice that was not confirmed yet, too: it is not offered for sending any more.
+    message: keepLocal && sendAgain ? NOT_SENT_AGAIN : message,
     modePreview,
     musicPanelRef,
     musicPlaying,
@@ -1403,8 +1644,11 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
     onMusicPlayback,
     openFeedbackId,
     openTargetEditor,
+    openInstead,
     openTargets,
-    pair,
+    pair: shownPair,
+    pairProblem,
+    pairRequest,
     parentTargetId,
     passageQualified,
     passageRequired,
@@ -1412,6 +1656,7 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
     pickA,
     pickB,
     playbackTargets,
+    playedMeasurement,
     poolCountDetail,
     previewMode,
     randomizeAndCompare,
@@ -1434,6 +1679,10 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
     researchError,
     researchLoading,
     researchSharing,
+    retryChoices,
+    retryPair,
+    retryPairButton,
+    retryTargets,
     revealed,
     reviewVoteData,
     selectedChoice,
@@ -1458,6 +1707,8 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
     setLoudnessTarget,
     setMeasurementEditId,
     setMessage,
+    setUploadProblem,
+    uploadProblem,
     setMusicSourceReady,
     setName,
     setParentTargetId,
@@ -1481,8 +1732,12 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
     showSavedMeasurements,
     soundPrompt,
     sourceCurves,
+    retrySourceCurves,
+    retryCurvesButton,
+    sendAgain: !keepLocal && sendAgain && (() => { touchBlind(); void sendAgain(); }),
     startNewBlindTest,
     startTestMode,
+    storageProblem,
     submissionKind,
     submissionsEnabled,
     submitTarget,
@@ -1494,6 +1749,7 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
     targetNameInputRef,
     targetVisibility,
     targets,
+    targetsState,
     testMode,
     testPool,
     toggleCurves,

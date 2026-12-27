@@ -6,16 +6,19 @@ import "./personal-theme-picker.css";
 /** Same saved setting as the Results theme menu, so a choice made here is the look of the finished tournament. */
 const THEME_KEY = "target-lab-personal-podium-theme-v1";
 const THEME_EVENT = "yinyang-podium-theme";
-type Theme = "sport" | "game" | "grove";
-const THEMES: { id: Theme; name: string; note: string }[] = [
+export type PodiumTheme = "sport" | "game" | "grove";
+const THEMES: { id: PodiumTheme; name: string; note: string }[] = [
   { id: "sport", name: "Field Day", note: "Medals and a trophy on a race track" },
   { id: "game", name: "Retro Arcade", note: "A high-score board for your favorites" },
   { id: "grove", name: "Low-Poly Grove", note: "Faceted fruit on a calm hillside" },
 ];
 
-const readTheme = (): Theme => { try { const saved = localStorage.getItem(THEME_KEY); return saved === "game" || saved === "grove" ? saved : "sport"; } catch { return "sport"; } };
+/** The look for this page when the browser could not save it. */
+let unsaved: PodiumTheme | null = null;
+const readTheme = (): PodiumTheme => { if (unsaved) return unsaved; try { const saved = localStorage.getItem(THEME_KEY); return saved === "game" || saved === "grove" ? saved : "sport"; } catch { return "sport"; } };
 const subscribe = (listener: () => void) => { window.addEventListener("storage", listener); window.addEventListener(THEME_EVENT, listener); return () => { window.removeEventListener("storage", listener); window.removeEventListener(THEME_EVENT, listener); }; };
-function chooseTheme(next: Theme) { try { localStorage.setItem(THEME_KEY, next); } catch { /* Cosmetic preference only. */ } window.dispatchEvent(new Event(THEME_EVENT)); }
+export function choosePodiumTheme(next: PodiumTheme) { try { localStorage.setItem(THEME_KEY, next); unsaved = null; } catch { unsaved = next; } window.dispatchEvent(new Event(THEME_EVENT)); }
+export const usePodiumTheme = () => useSyncExternalStore(subscribe, readTheme, () => "sport" as PodiumTheme);
 
 export function FieldDayArt() {
   return <svg viewBox="0 0 240 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
@@ -83,17 +86,17 @@ export function GroveArt() {
   </svg>;
 }
 
-const ART: Record<Theme, () => React.ReactElement> = { sport: FieldDayArt, game: RetroArcadeArt, grove: GroveArt };
+const ART: Record<PodiumTheme, () => React.ReactElement> = { sport: FieldDayArt, game: RetroArcadeArt, grove: GroveArt };
 
 export default function PersonalThemePicker() {
-  const theme = useSyncExternalStore(subscribe, readTheme, () => "sport" as Theme);
+  const theme = usePodiumTheme();
   return <fieldset className="theme-picker">
     <legend>Choose how your results will look</legend>
     <div className="theme-picker-grid">
       {THEMES.map(({ id, name, note }) => {
         const Art = ART[id];
         return <label key={id} className="theme-tile" data-theme={id}>
-          <input type="radio" name="personal-results-theme" value={id} checked={theme === id} onChange={() => chooseTheme(id)}/>
+          <input type="radio" name="personal-results-theme" value={id} checked={theme === id} onChange={() => choosePodiumTheme(id)}/>
           <span className="theme-tile-art"><Art/></span>
           <span className="theme-tile-caption"><strong>{name}</strong><span>{note}</span></span>
           <span className="theme-tile-ring" aria-hidden="true"/>

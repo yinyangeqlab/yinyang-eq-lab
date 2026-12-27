@@ -21,7 +21,7 @@ function visit(node) {
 }
 visit(ast);
 assert.ok(finishVisibility, "Results button must exist");
-const code = ts.transpileModule(["vote", "saveTrial", "finishBlindTest", "resetFeedback"].map(name => handlers.get(name)).join("\n"), {
+const code = ts.transpileModule(["sendComparison", "vote", "saveTrial", "finishBlindTest", "resetFeedback"].map(name => handlers.get(name)).join("\n"), {
   compilerOptions: { target: ts.ScriptTarget.ES2022 },
 }).outputText;
 function harness({ mode = "blind", voteStatus = 200, runStatus = 201, failure,passageRequired=true,sharedAdmin=false } = {}) {
@@ -35,13 +35,14 @@ function harness({ mode = "blind", voteStatus = 200, runStatus = 201, failure,pa
     allTargets: [{ id: "a", name: "Alpha", status: "approved", points: [[20, 1]] }, { id: "b", name: "Beta", status: "approved", points: [[20, 2]] }],
     requireMeasurement: () => true, touchBlind() {}, browserVoterId: () => "voter", openFeedbackId: () => "feedback",
     canTest:true, keepLocal:false, setReviewVoteData:value=>{state.reviewVoteData=value;}, submissionsEnabled: true, openFeedbackId: () => "local-open-id", VOTE_DATA_NOTICE_VERSION: "test", crypto: webcrypto,
+    AbortSignal,
     curveVersion:async points=>JSON.stringify(points),
     fitAutoEq: (_measurement, points) => ({ filters: [{ hz: 100, q: 1, gain: points[0][1] }], rms: 1, preamp: -1 }),
     musicPanelRef: { current: { heard: () => [6, 6], snapshot:()=>({overlapSeconds:6}), isHashing: () => false, finish: () => ({ heardA: 6, heardB: 6, intervals: [] }), stop() {} } },
     localStorage: { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) },
     setTrials: update => { state.trials = typeof update === "function" ? update(state.trials) : update; },
     setRevealed: value => { state.revealed = value; }, setBusy: value => { state.busy = value; },
-    setMessage: value => { state.message = value; }, setSessionFinished: value => { state.sessionFinished = value; },
+    setMessage: value => { state.message = value; }, setSendAgain: value => { state.sendAgain = typeof value === "function" ? value() : value; }, setSessionFinished: value => { state.sessionFinished = value; },
     setPair: value => { state.pair = value; }, setTab: value => { state.tab = value; }, refresh: async () => {},
     fetch: async (url, request) => {
       calls.push(url);
@@ -50,7 +51,7 @@ function harness({ mode = "blind", voteStatus = 200, runStatus = 201, failure,pa
       assert.equal(state.trials.length, 1);
       if (failure === url) throw new Error("Offline");
       const status = url === "/api/votes" ? voteStatus : runStatus;
-      return { ok: status < 400, json: async () => {
+      return { ok: status < 400, status, json: async () => {
         if (failure === "json" && url === "/api/votes") throw new SyntaxError("Invalid JSON");
         if (url === "/api/listening-runs" && status === 201) {
           const body = JSON.parse(request.body);
@@ -67,7 +68,7 @@ function harness({ mode = "blind", voteStatus = 200, runStatus = 201, failure,pa
   return { state, context, stored, calls };
 }
 for (const mode of ["blind", "bring"]) {
-  for (const scenario of [{}, { voteStatus: 429 }, { voteStatus: 409 }, { voteStatus: 500 }, { failure: "/api/votes" }, { failure: "json" }, { runStatus: 500 }, { failure: "/api/listening-runs" }]) {
+  for (const scenario of [{}, { voteStatus: 429 }, { voteStatus: 409 }, { voteStatus: 500 }, { failure: "/api/votes" }, { failure: "json" }, { runStatus: 500, voteStatus: 409 }, { failure: "/api/listening-runs" }]) {
     const { state, context, stored } = harness({ mode, ...scenario });
     await vm.runInContext("vote(0)", context);
     assert.equal(state.selectedChoice, 0, "The completed answer stays selected even if submission fails");
@@ -81,12 +82,82 @@ for (const mode of ["blind", "bring"]) {
     if (Object.keys(scenario).length) assert.match(state.message, /saved to My results/);
   }
 }
+// One of the two answers is missing or a server error. The same request goes out once more, and the server's records decide what counts.
+for (const [label, answers, sent, counted, message] of [
+  ["lost answer to the record", ["lost", 201, 200], "run run vote", true, /counted toward the leaderboard/],
+  ["record saved, its repeat refused by a server error", ["lost", 500, 200], "run run vote", true, /counted toward the leaderboard/],
+  ["record never saved", [500, 500, "no record"], "run run vote", false, /may not have been counted yet/],
+  ["record not confirmed, vote refused for good", ["lost", 500, 404], "run run vote", false, /Public ranking unchanged: Refused\./],
+  ["maintenance", [201, 503, 503], "run vote vote", false, /Refused\. Your choice may not have been counted yet\. Send it again later\./],
+  ["no answer at all", ["lost", "lost"], "run run", false, /may not have been counted yet/],
+  ["lost answer to the vote", [201, "lost", "used"], "run vote vote", true, /counted toward the leaderboard/],
+  ["vote refused the first time", [201, "used"], "run vote", false, /Public ranking unchanged/],
+  ["vote never confirmed", [201, "lost", "lost"], "run vote vote", false, /may not have been counted yet/],
+  ["limit reached for the record", [429], "run", false, /Research submission failed/],
+  ["limit reached for the vote", [201, 429], "run vote", false, /Public ranking unchanged/],
+]) {
+  const { state, context } = harness(), requests = [], plan = [...answers];
+  state.fetch = async (url, request) => {
+    assert.ok(request.signal instanceof AbortSignal, `${label}: a request has a time limit`);
+    requests.push([url === "/api/votes" ? "vote" : "run", request.body]);
+    if (url === "/api/listening-runs") assert.equal(state.trials[0].sent, true, `${label}: the result says that it is on its way`);
+    const answer = plan.shift();
+    if (answer === "lost") throw new TypeError("Failed to fetch");
+    const status = typeof answer === "string" ? 409 : answer;
+    return { ok: status < 400, status, json: async () => ({ error: answer === "used" ? "This trial has already been submitted." : answer === "no record" ? "A matching completed listening record is required before a ranked vote." : "Refused." }) };
+  };
+  await vm.runInContext("vote(0)", context);
+  assert.equal(requests.map(([kind]) => kind).join(" "), sent, label);
+  for (const kind of ["run", "vote"]) assert.ok(new Set(requests.filter(row => row[0] === kind).map(row => row[1])).size <= 1, `${label}: a repeat is the same request`);
+  assert.equal(state.trials.length, 1, label);
+  assert.equal(state.trials[0].recorded, counted, label);
+  // Sync asks the listener about a result that may have arrived. A refused one never did, and a confirmed one is known.
+  const confirmed = counted || answers.slice(0, 2).includes(201), refused = answers[0] === 429;
+  assert.equal(!!state.trials[0].sent, !confirmed && !refused, `${label}: only an unanswered result stays marked as sent`);
+  assert.equal(state.busy, false, `${label}: Next pair can be used`);
+  assert.match(state.message, message, label);
+  // The listener can send it again exactly when the page says that it may not have been counted. Then the server answers.
+  assert.equal(!!state.sendAgain, /may not have been counted yet/.test(state.message), `${label}: Send again`);
+  if (!state.sendAgain) continue;
+  const recordKnown = answers[0] === 201; requests.length = 0;
+  plan.push(...recordKnown ? ["used"] : [201, 200]);
+  await state.sendAgain();
+  assert.equal(requests.map(([kind]) => kind).join(" "), recordKnown ? "vote" : "run vote", `${label}: sent again`);
+  assert.equal(state.sendAgain, null, label);
+  assert.equal(state.trials.length, 1, `${label}: still one result`);
+  assert.equal(state.trials[0].recorded, true, label);
+  assert.equal(state.busy, false, label);
+  assert.match(state.message, /counted toward the leaderboard/, label);
+}
+// The same pair was answered in another window: this choice was never counted, also after it was sent again.
+{
+  const { state, context } = harness(), plan = [500, 500, "no record", 201, "used"];
+  state.fetch = async () => { const answer = plan.shift(), status = typeof answer === "string" ? 409 : answer; return { ok: status < 400, status, json: async () => ({ error: answer === "used" ? "This trial has already been submitted." : answer === "no record" ? "A matching completed listening record is required before a ranked vote." : "Refused." }) }; };
+  await vm.runInContext("vote(0)", context); await state.sendAgain();
+  assert.equal(plan.length, 0); assert.equal(state.trials[0].recorded, false, "The vote from the other window is not taken for this one");
+  assert.match(state.message, /Public ranking unchanged/); assert.equal(state.sendAgain, null);
+}
+// A result that was deleted before it was sent again stays deleted, on the page and in the browser.
+{
+  const { state, context, stored } = harness(), plan = [201, "lost", "lost", 200];
+  state.fetch = async () => { const answer = plan.shift(); if (answer === "lost") throw new TypeError("Failed to fetch"); return { ok: true, status: answer, json: async () => ({}) }; };
+  await vm.runInContext("vote(0)", context); state.trials = []; stored.set("target-lab-trials", "[]"); await state.sendAgain();
+  assert.match(state.message, /counted toward the leaderboard/); assert.equal(state.trials.length, 0); assert.equal(stored.get("target-lab-trials"), "[]");
+}
+// Next pair does not wait for the refreshed target list.
+for (const choice of [0, 2]) {
+  const waiting = harness(); let quiet;
+  waiting.state.refresh = value => { quiet = value; return new Promise(() => {}); };
+  await vm.runInContext(`vote(${choice})`, waiting.context);
+  assert.equal(quiet, true, "A failed refresh keeps the message about the choice");
+  assert.equal(waiting.state.busy, false);
+}
 // Reproduce a seventh result after six ranked submissions, and finishing from
 // the next unanswered pairing. Previous trials must remain in the same session.
 const seventh = harness({ voteStatus: 429 });
 const previous = Array.from({ length: 6 }, (_, index) => ({ id: `old-${index}`, sessionId: "session", recorded: true, mode: "blind", pair: ["other-a", "other-b"] }));
 seventh.state.trials = previous;
-seventh.state.fetch = async url => ({ ok: url !== "/api/votes", json: async () => ({ error: "Submission limit reached." }) });
+seventh.state.fetch = async url => ({ ok: url !== "/api/votes", status: url !== "/api/votes" ? 201 : 429, json: async () => ({ error: "Submission limit reached." }) });
 await vm.runInContext("vote(1)", seventh.context);
 assert.equal(seventh.state.trials.length, 7);
 assert.equal(seventh.state.revealed, true);
@@ -98,10 +169,16 @@ vm.runInContext("finishBlindTest()", seventh.context);
 assert.equal(seventh.state.sessionFinished, true);
 assert.equal(seventh.state.pair, null);
 for (const choice of [0, 1, 2]) {
-  const { state, context } = harness();
+  const { state, context } = harness(), answer = state.fetch, sent = new Map();
+  state.fetch = (url, request) => { sent.set(url, JSON.parse(request.body)); return answer(url, request); };
   await vm.runInContext(`vote(${choice})`, context);
   assert.equal(state.revealed, true);
   assert.equal(state.trials[0].result, ["a", "b", "tie"][choice]);
+  // Each side keeps its own target in the listening record, in the vote and in the saved result.
+  const run = sent.get("/api/listening-runs"), ranked = sent.get("/api/votes"), kept = state.trials[0];
+  assert.deepEqual([run.targetAId, run.targetBId, run.targetAName, run.targetBName, run.result], ["a", "b", "Alpha", "Beta", ["a", "b", "tie"][choice]]);
+  assert.deepEqual(ranked && [ranked.winnerId, ranked.loserId], [["a", "b"], ["b", "a"], undefined][choice]);
+  assert.deepEqual([[...kept.pairNames], kept.winnerName, kept.loserName], [["Alpha", "Beta"], ["Alpha", "Beta", "Tie"][choice], ["Beta", "Alpha", ""][choice]]);
 }
 const repeat = harness();
 repeat.state.trials = [{ id: 'earlier', mode: 'blind', pair: ['a','b'], recorded: true, winnerId: 'a' }];
@@ -117,13 +194,27 @@ locked.state.musicPanelRef.current.heard = () => [4, 6];
 await vm.runInContext("vote(0)", locked.context);
 assert.equal(locked.state.revealed, false, "Listening requirement remains enforced");
 assert.equal(locked.state.trials.length, 0);
-console.log("Blind completion verified: seventh-vote rate limit, failed writes, A/B/tie reveals, single saved answer, listening gate, and results on the next pairing.");
+console.log("Blind completion verified: seventh-vote rate limit, failed and lost writes, A/B/tie reveals, single saved answer, listening gate, and results on the next pairing.");
 
 const archived = harness();
 archived.stored.set("target-lab-trials", JSON.stringify([{id:"archived",recorded:false}]));
 vm.runInContext('saveTrial({id:"new",recorded:false})', archived.context);
 assert.deepEqual(JSON.parse(archived.stored.get("target-lab-trials")).map(row=>row.id), ["archived","new"]);
 console.log("New trial saves preserve archived browser records for restoration.");
+
+for (const mode of ["blind", "open"]) {
+  const full = harness({ mode });
+  Object.assign(full.state, { STORAGE_PROBLEM: "Storage problem", setStorageProblem: value => { full.state.storageProblem = value; } });
+  full.state.localStorage.setItem = () => { throw new Error("Quota exceeded"); };
+  await vm.runInContext("vote(0)", full.context);
+  assert.equal(full.state.revealed, true, `${mode}: the result is shown with full storage`);
+  assert.equal(full.state.trials.length, 1, `${mode}: the result stays on the page`);
+  assert.equal(full.calls.length, 2, `${mode}: the choice is still sent`);
+  assert.equal(full.state.storageProblem, "Storage problem", `${mode}: the listener is told`);
+  assert.match(full.state.message, /this page only/);
+  assert.doesNotMatch(full.state.message, /My results/, "Nothing claims a copy that was not kept");
+}
+console.log("Full browser storage keeps the result on the page and says so.");
 
 const practice = harness({mode:"open"}); practice.state.canTest = false;
 await vm.runInContext('vote(0)',practice.context);
@@ -155,3 +246,10 @@ for(const mode of ["blind","bring","open"]){const h=harness({mode,sharedAdmin:tr
 console.log("PASS admin comparisons in every mode remain private even with matched listening and no server trial.");
 
 const feedbackReset=harness();feedbackReset.state.researchComparisonId="old-run";vm.runInContext("resetFeedback()",feedbackReset.context);assert.equal(feedbackReset.state.researchComparisonId,null);assert.notEqual(feedbackReset.state.openFeedbackIdRef.current,"old");console.log("PASS a new comparison clears its prior research ID and feedback key.");
+
+// The shared listening time comes with every report of the player, so no timer has to ask for it while nothing plays.
+{const seen=[];let shared=6;const heard=vm.createContext({lastHeardRef:{current:[0,0]},touchBlind(){},setHeard:value=>seen.push([...value]),setCommonHeard:value=>seen.push(value),musicPanelRef:{current:{snapshot:()=>({overlapSeconds:shared})}}});
+vm.runInContext(ts.transpile(handlers.get("handleHeard"),{target:ts.ScriptTarget.ES2022}),heard);
+vm.runInContext("handleHeard([6,6])",heard);shared=0;vm.runInContext("handleHeard([0,0])",heard);heard.musicPanelRef.current=null;vm.runInContext("handleHeard([0,0])",heard);
+assert.deepEqual(seen,[[6,6],6,[0,0],0,[0,0],0],"A reset clears the shared time at once, so an old one cannot unlock a vote");}
+console.log("PASS the shared listening time follows every report of the player, also after a reset.");

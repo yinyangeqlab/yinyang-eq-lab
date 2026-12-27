@@ -53,12 +53,13 @@
 /* Side panel buttons share one width, so a longer label never makes its button look more important. */
 .yy-panel .yy-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
 .yy-panel h2 { font-size: var(--yy-text-md); }
-@media (min-width: 640px) and (max-width: 959.98px) {
+@media (min-width: 640px) and (max-width: 59.99em) {
   /* Below the player there is room for both side by side. */
   .yy-panel:has(> .yy-panel-part + .yy-settings) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--yy-space-6); }
   .yy-settings:not(:first-child) { padding-top: 0; border-top: 0; }
 }
-@media (min-width: 960px) {
+/* In em, so that large browser text keeps the player wide enough. */
+@media (min-width: 60em) {
   .yy-listen-body[data-has-panel] { grid-template-columns: minmax(0, 1fr) 19rem; }
 }
 
@@ -72,15 +73,21 @@
    clear on the tinted selected tile. */
 .yy-tile-curve { position: absolute; inset: 3.5rem var(--yy-space-3) var(--yy-space-6); place-self: stretch; pointer-events: none; }
 .yy-tile-curve svg { width: 100%; height: 100%; border: 0; border-radius: var(--yy-radius-md); background: color-mix(in srgb, var(--yy-bg) 62%, transparent); }
+/* Black and white: in the color of the words on the pad. A solid, B dashed. */
+[data-site-theme="mono"] .yy-tile-curve :is(line, path) { stroke: currentColor; }
+[data-site-theme="mono"] .yy-tile-curve :is(circle, text) { fill: currentColor; stroke: none; }
+[data-site-theme="mono"] .yy-tile[data-tone="b"] .yy-tile-curve path { stroke-dasharray: 16 9; stroke-linecap: butt; }
 .yy-tile-letter { position: relative; grid-row: 1 / span 2; align-self: center; font-size: 2rem; font-weight: 700; line-height: 1; }
 .yy-sound[data-tone="a"] .yy-tile-letter { color: var(--yy-a-text); }
 .yy-sound[data-tone="b"] .yy-tile-letter { color: var(--yy-b-text); }
 .yy-tile-name { position: relative; align-self: end; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--yy-text-md); font-weight: 600; line-height: 1.3; }
 .yy-sound .yy-tile small { position: relative; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .yy-sound[data-live] .yy-tile { box-shadow: 0 0 0 1px currentColor inset; }
-.yy-meter { position: absolute; left: var(--yy-space-4); right: var(--yy-space-4); bottom: 8px; height: 3px; border-radius: 2px; background: var(--yy-line); overflow: hidden; pointer-events: none; }
-.yy-meter i { display: block; height: 100%; width: var(--level, 0%); background: var(--yy-text-dim); }
-.yy-meter[data-level="near"] i { background: #e9b466; }
+.yy-meter { position: absolute; left: var(--yy-space-4); right: var(--yy-space-4); bottom: 8px; height: 3px; border-radius: 2px; background: var(--yy-line); pointer-events: none; }
+/* Hidden sounds: only the clipping warning. */
+.yy-meter:not([role]) { background: none; }
+.yy-meter i { display: block; height: 100%; border-radius: inherit; width: var(--level, 0%); background: var(--yy-text-dim); }
+.yy-meter[data-level="near"] i { background: var(--yy-mono-ink, #e9b466); }
 .yy-meter[data-level="clip"] i { background: var(--yy-danger); }
 .yy-meter [data-clip] { position: absolute; right: 0; top: -1.4rem; color: var(--yy-danger); font: 700 var(--yy-text-xs) / 1 var(--yy-font); }
 
@@ -137,7 +144,7 @@
 .yy-wave-zoom button { display: grid; place-items: center; width: 36px; height: 34px; padding: 0; border: 0; border-radius: var(--yy-radius-pill); background: transparent; color: var(--yy-text); cursor: pointer; }
 .yy-wave-zoom button:hover:not(:disabled) { background: var(--yy-glass-strong); }
 .yy-wave-zoom button:focus-visible { outline: none; box-shadow: var(--yy-focus); }
-.yy-wave-zoom button:disabled { opacity: 0.4; cursor: not-allowed; }
+.yy-wave-zoom button:disabled { opacity: 1; outline: 1px dashed var(--yy-line); outline-offset: -1px; background: var(--yy-glass); color: var(--yy-text-dim); cursor: not-allowed; }
 .yy-wave-zoom output { min-width: 2.25rem; color: var(--yy-text-dim); font: 600 var(--yy-text-xs) / 1 var(--yy-font); font-variant-numeric: tabular-nums; text-align: center; }
 @media (pointer: coarse) { .yy-wave-zoom button { width: var(--yy-control); height: var(--yy-control); } }
 .yy-deck-status, .yy-message, .yy-note, .yy-ballot-reason { color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
@@ -166,13 +173,20 @@
 .yy-stage-note:has(> .yy-start) .yy-row > span:first-child:not(:last-child) { flex: 1 1 0; min-width: 8rem; }
 .yy-start > div > .yy-row:last-child { border-bottom: 1px solid var(--yy-line); }
 .yy-stage-note .yy-row-end { flex: 0 1 auto; min-width: 0; }
+/* It keeps the focus while the listener has to wait. */
+.yy-stage-note .yy-button[aria-disabled="true"] { border: 1px dashed var(--yy-line); background: var(--yy-glass); color: var(--yy-text-dim); filter: none; transform: none; cursor: not-allowed; }
+.yy-stage-note .yy-button[aria-disabled="true"]:not(:focus-visible) { box-shadow: none; }
 .yy-stage-note .yy-row-end > .yy-button, .yy-sheet .yy-row-end > .yy-button { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .yy-actions { display: flex; flex-wrap: wrap; gap: var(--yy-space-2); }
 .yy-stat strong { font-size: var(--yy-text-xl); font-weight: 700; margin-right: var(--yy-space-1); }
 .yy-field { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); align-items: center; gap: var(--yy-space-2); font-weight: 700; }
 .yy-field .yy-select { width: 100%; }
 .yy-link { color: var(--yy-accent); font-size: var(--yy-text-sm); text-underline-offset: 0.2em; border-radius: 4px; }
-.yy-progress { width: 100%; height: 6px; accent-color: var(--yy-accent); }
+.yy-progress { width: 100%; height: 6px; appearance: none; border: 0; background: var(--yy-line); }
+.yy-progress::-webkit-progress-bar { background: var(--yy-line); }
+.yy-progress::-webkit-progress-value { background: var(--yy-accent); }
+.yy-progress::-moz-progress-bar { background: var(--yy-accent); }
+@media (forced-colors: active) { .yy-progress { appearance: auto; } }
 .yy-results { display: grid; gap: var(--yy-space-2); padding: 0; list-style: none; }
 .yy-results li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--yy-space-1) var(--yy-space-3); padding: var(--yy-space-2) 0; border-top: 1px solid var(--yy-line); }
 .yy-results span { color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
@@ -210,10 +224,6 @@
 .yy-panel-part > .yy-link { display: inline-flex; align-items: center; min-height: 44px; }
 .yy-setup .theme-picker legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .yy-setup .yy-group { scroll-margin-top: var(--yy-space-4); }
-.yy-picklist { display: grid; gap: 2px; max-height: 14rem; overflow: auto; border: 1px solid var(--yy-line); border-radius: var(--yy-radius-md); padding: var(--yy-space-1); }
-.yy-picklist button { display: flex; justify-content: space-between; gap: var(--yy-space-3); min-height: var(--yy-control); align-items: center; padding: 0 var(--yy-space-3); border: 0; border-radius: var(--yy-radius-sm); background: transparent; color: var(--yy-text); font: 500 var(--yy-text-sm) / 1.2 var(--yy-font); text-align: left; cursor: pointer; }
-.yy-picklist button small { color: var(--yy-text-dim); }
-.yy-picklist button[aria-pressed="true"] { background: var(--yy-glass-strong); font-weight: 700; }
 .yy-sheet .yy-row { flex-wrap: wrap; row-gap: var(--yy-space-1); padding-inline: 0; }
 .yy-sheet .yy-row-end { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .yy-sheet .yy-select { min-width: 0; max-width: min(100%, 16rem); }
@@ -223,13 +233,19 @@
 .yy-sheet .yy-segmented button { padding-inline: var(--yy-space-3); }
 /* Older parts shown inside a sheet until they are rebuilt keep their own look, on a plain background. */
 .yy-legacy.shell { min-height: 0; padding: 0; background: none; }
+/* The description panel stays dark in Light, so its text does not follow the theme. */
+.yy-legacy.shell .describe-panel p { color: inherit; }
+.yy-legacy.shell .describe-message { margin-top: var(--yy-space-3); }
+/* Submit keeps the focus while a description is sent and after it. */
+.yy-legacy.shell .describe-submit[aria-disabled="true"] { border: 1px dashed currentColor; background: transparent; color: inherit; cursor: not-allowed; }
+.yy-legacy.shell .describe-submit[aria-disabled="true"]:hover { box-shadow: none; }
 /* The old page drew the chosen headphone type with an SVG shape laid over the switch. Here nothing positions that shape,
    so it showed as a stray pill above the buttons. Mark the chosen type on its button instead. */
-.yy-legacy .headphone-type-active-shape { display: none; }
 .yy-legacy .headphone-type-switch { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--yy-line); border-radius: var(--yy-radius-pill); background: var(--yy-glass); }
 .yy-legacy .headphone-type-switch button { display: inline-flex; align-items: center; gap: 0; min-height: calc(var(--yy-control) - 8px); padding: 0 var(--yy-space-4); border: 0; border-radius: var(--yy-radius-pill); background: transparent; box-shadow: none; color: var(--yy-text-dim); font: 600 var(--yy-text-sm) / 1 var(--yy-font); white-space: nowrap; cursor: pointer; }
-.yy-legacy .headphone-type-switch button[aria-pressed="true"] { background: var(--yy-glass-strong); color: var(--yy-text); box-shadow: inset 0 0 0 1px var(--yy-line-strong); }
-.yy-legacy .headphone-type-switch button:focus-visible { outline: none; box-shadow: var(--yy-focus); }
+.yy-legacy .headphone-type-switch button[aria-pressed="true"] { background: var(--yy-mono-ink, var(--yy-glass-strong)); color: var(--yy-mono-ground, var(--yy-text)); box-shadow: inset 0 0 0 1px var(--yy-line-strong); }
+/* High contrast mode drops the ring and shows the outline instead. */
+.yy-legacy .headphone-type-switch button:focus-visible { outline: 2px solid transparent; outline-offset: 2px; box-shadow: var(--yy-focus); }
 
 /* Phones: keep A, B, Play and the ballot on one screen, including short ones. */
 @media (max-width: 600px) {
@@ -269,9 +285,23 @@
   .yy-listen-head .yy-segmented a { padding-inline: 0; }
   .yy-ballot { grid-template-columns: minmax(0, 1fr); }
 }
+/* Large text: the letter stands above a name that may wrap, so that two names never look the same. */
+.yy-sound { container-type: inline-size; }
+@container (max-width: 9rem) {
+  .yy-sound .yy-tile { grid-template-columns: minmax(0, 1fr); padding-inline: var(--yy-space-2); }
+  .yy-tile-letter { grid-row: auto; }
+  .yy-tile-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; overflow-wrap: break-word; }
+}
+/* The song's name keeps its room, and the time and volume go below when both do not fit. */
+@media (min-width: 601px) { .yy-deck-top { flex-wrap: wrap; } .yy-deck-lead { flex: 1 1 18rem; } }
 @media (max-height: 700px) {
   .yy-listen { --tile-height: 112px; }
   .yy-ballot .yy-button { min-height: 48px; }
 }
 /* The waveform runs edge to edge in the card; its level key keeps the card's inset. */
 .yy-deck .track-waveform[data-levels] .waveform-level-key { padding-inline: var(--yy-space-3); }
+
+/* A button that waits for an answer keeps its place and the focus. */
+.yy-pair-status { display: grid; gap: 12px; justify-items: start; }
+.yy-pair-status p { margin: 0; }
+.yy-pair-status .yy-button[aria-disabled="true"] { border: 1px dashed currentColor; color: var(--yy-text-faint); cursor: wait; }

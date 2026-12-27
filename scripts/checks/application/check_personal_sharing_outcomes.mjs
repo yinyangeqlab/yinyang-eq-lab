@@ -116,10 +116,21 @@ for (const order of [['research', 'community'], ['community', 'research']]) {
   h.requests[2].resolve(json({ ok: true })); await second; assert.equal(text(h.outcome), 'Choice saved on this device. Private research: saved.');
   assert.equal(settleSubmission(null, 11, 'research', { state: 'failed', reason: 'x' }), null, 'after a withdrawal clears the outcome, late responses add nothing');
 }
+// The session keeps the run beside its outcome: a late answer for an earlier run changes neither.
+{
+  const source = fs.readFileSync('site/components/use-personal-session.tsx', 'utf8'), tree = ts.createSourceFile('session.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX); let code;
+  (function visit(node) { if (ts.isVariableDeclaration(node) && node.name.getText(tree) === 'report') code = node.initializer.getText(tree); ts.forEachChild(node, visit); })(tree); assert.ok(code, 'the session reports outcomes');
+  const js = ts.transpileModule('(context,setSubmission)=>' + code, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, h = harness(); let kept = null;
+  const report = context => vm.runInNewContext(js)(context, change => { kept = change(kept); });
+  const first = send(20, targetsFor(on('r'), off, versions), {}, h.fetch, report('run A'), () => 'id'); await tick();
+  const second = send(21, targetsFor(on('r'), off, versions), {}, h.fetch, report('run B'), () => 'id'); await tick();
+  h.requests[1].resolve(json({ ok: true })); await second; const shown = kept; h.requests[0].resolve(json({ ok: true })); await first;
+  assert.equal(kept, shown); assert.equal(kept.context, 'run B'); assert.equal(text(kept.outcome), 'Choice saved on this device. Private research: saved.');
+}
 
 // 6. The Listen screen and the session hook use these paths.
 const listen = fs.readFileSync('site/components/listen/personal-listen.tsx', 'utf8'), hook = fs.readFileSync('site/components/use-personal-session.tsx', 'utf8');
-assert.ok(listen.includes('personalSharingSummary(sharing, communitySharing, { testOnly: adminTesting, practice })'));
+assert.ok(listen.includes('personalSharingSummary(sharing, communitySharing, { testOnly: adminTesting, practice, localOnly })'));
 assert.ok(!listen.includes('contribution.kind === "off" ? "off" : "on"'), 'the old two-state summary is gone');
 assert.ok(listen.includes('<Row className="yy-sharing-row" label="Sharing" hint={contribution.text}>'), 'the start screen states what sharing currently does, from the first paint');
 assert.equal((hook.match(/sendPersonalSubmissions\(/g) || []).length, 1); assert.ok(hook.includes('personalSubmissionTargets(sharing,communitySharing,'));
@@ -129,6 +140,7 @@ const consent = fs.readFileSync('site/components/consent-sheet.tsx', 'utf8');
 const choices = fs.readFileSync('site/components/comparison-data-settings.tsx', 'utf8');
 assert.match(hook, /Sharing future choices for private research and Community summaries is optional/);
 assert.match(consent, /<DataChoicesEditor forceReview context=\{context\}/);
-assert.match(choices, /Votes stay private\. Reviewed group summaries may be public\./);
+assert.match(choices, /<small>\{DATA_CHOICES\.personalResults\.hint\}<\/small>/);
+assert.match(fs.readFileSync('site/lib/data-choices.ts', 'utf8'), /Votes stay private\. Reviewed group summaries may be public\./);
 assert.match(choices, /onPersonalResearchChange\(event.target.checked\);props.onCommunityChange\(event.target.checked\)/);
 console.log('PASS Personal sharing: summary for neither/private/community/both, loading, failed lookup, practice, private test and sample; per-destination outcomes in both completion orders; stale choice and withdrawal ignored; requests checked.');

@@ -34,6 +34,4 @@ for (const canParticipate of [true, false]) {
   }
 }
 
-// Exercise the shared editor's request and navigation behavior.
-await import('../access-and-data/check_unified_consent_flow.mjs');
 console.log('PASS actual participation gate: viewing, data management, and independent ranked practice consent remain available; research writes require agreement.');

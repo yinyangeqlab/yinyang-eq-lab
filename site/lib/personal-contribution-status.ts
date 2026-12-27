@@ -6,17 +6,6 @@ export type PersonalSharingState = {
   testOnly?:boolean;
   ownerProfile?:boolean;
 };
-export function personalContributionStatus(sharing:PersonalSharingState, options:{testOnly?:boolean|null;practice?:boolean;sample?:boolean}={}) {
-  if(options.sample)return {kind:"sample",text:"Simulated results · your saved tournament is unchanged."} as const;
-  if(options.testOnly||sharing.testOnly)return {kind:"test",text:"Private Test Mode · test choices stay on this device and do not contribute to research or community rankings."} as const;
-  if(options.practice)return {kind:"practice",text:"Practice · choices are not saved or contributed."} as const;
-  if(sharing.state==="unavailable")return {kind:"unavailable",text:"Private research sharing could not be verified. This option will not send choices until its setting is checked. Community Preferences has a separate setting."} as const;
-  if(sharing.state!=="ready")return {kind:"checking",text:"Checking private research sharing…"} as const;
-  if(sharing.enabled&&!sharing.token)return {kind:"unavailable",text:"Private research sharing could not be verified. This option will not send choices until its setting is checked. Community Preferences has a separate setting."} as const;
-  if(sharing.enabled&&sharing.token)return {kind:"on",text:"Private research sharing is on · future choices contribute to admin-only project research. Your personal progress is also saved in this browser."} as const;
-  return {kind:"off",text:sharing.ownerProfile?"Private research sharing is off · local progress and the private account journal remain available. Community Preferences has a separate setting.":"Private research sharing is off · local progress remains saved. Community Preferences, Sync and export have separate controls."} as const;
-}
-
 /** One destination's permission as the Setup summary names it. */
 export type SharingPermissionLabel = "checking"|"unavailable"|"on"|"off";
 function permissionLabel(choice:PersonalSharingState):SharingPermissionLabel {
@@ -29,14 +18,15 @@ const permissionWord:Record<SharingPermissionLabel,string>={checking:"checking�
 
 /**
  * The Setup summary built from the two actual permissions. Private research and Community are named
- * whenever their states differ; practice, private test and sample runs say so instead, because nothing
- * from them is sent whatever the permissions say.
+ * whenever their states differ; practice, private test and sample runs, and runs with private or AutoEq
+ * targets, say so instead, because nothing from them is sent whatever the permissions say.
  */
-export function personalSharingSummary(research:PersonalSharingState, community:PersonalSharingState, options:{testOnly?:boolean|null;practice?:boolean;sample?:boolean}={}) {
+export function personalSharingSummary(research:PersonalSharingState, community:PersonalSharingState, options:{testOnly?:boolean|null;practice?:boolean;sample?:boolean;localOnly?:boolean}={}) {
   const testOnly=!!(options.testOnly||research.testOnly||community.testOnly);
   if(options.sample)return {kind:"sample",parts:["Sample results"],text:"Simulated results · nothing is saved or sent."} as const;
   if(testOnly)return {kind:"test",parts:["Private test"],text:"Private test · choices stay on this device and are not sent to Private research or Community."} as const;
   if(options.practice)return {kind:"practice",parts:["Practice"],text:"Practice · the next choice is not saved or sent."} as const;
+  if(options.localOnly)return {kind:"local",parts:["Stays on this device"],text:"Choices stay on this device because of its targets: private and AutoEq targets are not sent to Private research or Community."} as const;
   const r=permissionLabel(research),c=permissionLabel(community);
   const parts=r===c?[`Private research and Community ${permissionWord[r]}`]:[`Private research ${permissionWord[r]}`,`Community ${permissionWord[c]}`];
   const kind=r==="checking"||c==="checking"?"checking":r==="on"&&c==="on"?"both":r==="on"&&c!=="on"?"research":c==="on"?"community":r==="unavailable"||c==="unavailable"?"unavailable":"off";

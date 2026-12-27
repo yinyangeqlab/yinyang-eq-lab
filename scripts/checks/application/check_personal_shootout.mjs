@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import vm from 'node:vm';import ts from 'typescript';import{parseCurve}from'../../../site/lib/curves.ts';
-import {checkpointPersonalRun,createPersonalRun,nextPersonalPair,recordPersonalChoice,personalStandings,personalFavorite,parsePersonalRuns,confirmationComplete,confirmationEvidence,personalFinalistReadiness,personalAppearance,targetFamily,usesJointFit,MAX_PERSONAL_SETUPS,PERSONAL_KEY,PERSONAL_TOURNAMENT_SCHEDULER} from '../../../site/lib/personal-shootout.ts';
+import {checkpointPersonalRun,confirmationProgress,finalistsChecked,personalPlaces,personalPodium,toggledRun,createPersonalRun,nextPersonalPair,recordPersonalChoice,personalStandings,personalFavorite,parsePersonalRuns,confirmationComplete,confirmationEvidence,personalFinalistReadiness,personalAppearance,personalRotation,targetFamily,usesJointFit,MAX_PERSONAL_SETUPS,PERSONAL_KEY,PERSONAL_TOURNAMENT_SCHEDULER} from '../../../site/lib/personal-shootout.ts';
 import {captureSyncPayload,replaceSyncStorage} from '../../../site/lib/browser-sync.mjs';
 import { pageSource } from '../page-source.mjs';
 let checks=0;const check=(description,action)=>{action();checks++;console.log('PASS',description);};
@@ -120,7 +120,7 @@ check('Known variants share a family; unrelated curves remain separate',()=>{ass
 class Storage{constructor(values={}){this.values=new Map(Object.entries(values));}get length(){return this.values.size;}key(i){return [...this.values.keys()][i]??null;}getItem(k){return this.values.get(k)??null;}setItem(k,v){this.values.set(k,v);}removeItem(k){this.values.delete(k);}}
 check('Explicit Sync carries personal progress without creating research votes',()=>{const src=new Storage({'target-lab-voter':'11111111-1111-4111-8111-111111111111',[PERSONAL_KEY]:JSON.stringify([initial()])});const payload=captureSyncPayload(src),dest=new Storage();replaceSyncStorage(dest,payload);assert.equal(dest.getItem(PERSONAL_KEY),src.getItem(PERSONAL_KEY));assert.equal(dest.getItem('target-lab-trials'),null);});
 check('Personal comparisons stay separate from public votes; song ratings use their own handler',()=>{const page=pageSource('site/app/shootout/personal/page.tsx'),player=pageSource('site/components/music-panel.tsx');assert.ok(!/\/api\/(votes|trials|listening-runs|open-choices|feedback)/.test(page));assert.ok(page.includes('personalOnly'));assert.ok(player.includes('async function voteForMusic('));assert.ok(player.includes('Private test ratings stay in this browser'));assert.ok(!player.includes('{!personalOnly && <div className="shootout-music-vote"'));});
-check('Actual-page sample results include bronze and history without modifying candidates',()=>{const exports={};vm.runInNewContext(ts.transpileModule(readFileSync('site/lib/personal-example.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{exports,require:()=>({checkpointPersonalRun,createPersonalRun,PERSONAL_TOURNAMENT_SCHEDULER,recordPersonalChoice})});const before=JSON.stringify(candidates);const sample=exports.createPersonalExample(candidates,1792350000000);assert.equal(sample.candidates.length,12);assert.equal(personalStandings(sample).filter(row=>row.heard>0).length,12);assert.equal(confirmationComplete(sample),true);assert.equal(sample.pending,null);assert.equal(sample.paused,true);assert.ok(sample.history.length>=5);assert.ok([...personalAppearance(sample).values()].some(row => row.status === 'retired'));assert.equal(JSON.stringify(candidates),before);const page=pageSource('site/app/shootout/personal/page.tsx');assert.ok(page.includes('if (sampleRun) throw Error('));assert.ok(page.includes('window.location.hostname'));assert.ok(page.includes('pool.every(target=>target.name.startsWith("Preview synthetic"))'));assert.ok(page.includes('!sampleRun && <PersonalResearchSharing'));});
+check('Actual-page sample results include bronze and history without modifying candidates',()=>{const exports={};vm.runInNewContext(ts.transpileModule(readFileSync('site/lib/personal-example.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{exports,require:()=>({checkpointPersonalRun,createPersonalRun,PERSONAL_TOURNAMENT_SCHEDULER,recordPersonalChoice})});const before=JSON.stringify(candidates);const sample=exports.createPersonalExample(candidates,1792350000000);assert.equal(sample.candidates.length,12);assert.equal(personalStandings(sample).filter(row=>row.heard>0).length,12);assert.equal(confirmationComplete(sample),true);assert.equal(sample.pending,null);assert.equal(sample.paused,true);assert.ok(sample.history.length>=5);assert.ok([...personalAppearance(sample).values()].some(row => row.status === 'retired'));assert.equal(JSON.stringify(candidates),before);const page=pageSource('site/app/shootout/personal/page.tsx');assert.ok(page.includes('if (sampleRun) throw Error('));assert.ok(page.includes('window.location.hostname'));assert.ok(page.includes('pool.every(target=>target.name.startsWith("Preview synthetic"))'));assert.match(page,/\{!sampleRun\s*&& <SheetGroup title="Sharing"[^]*?<PersonalResearchSharing [^]*?<\/SheetGroup>\}/);});
 check('Progressive discovery compares contenders before full coverage instead of producing disconnected 1/1 winners',()=>{
  const pool=Array.from({length:60},(_,i)=>({id:`x${i}`,name:`X${i}`,family:`f${i}`}));let run=createPersonalRun('new','New',pool);const random=rng(7823);
  for(let i=0;i<20;i++){run.pending=nextPersonalPair(run,random);const [a,b]=run.pending.map(id=>Number(id.slice(1)));run=choose(run,a<b?'a':'b',`song${i}`);}
@@ -131,6 +131,75 @@ check('Twelve-target progressive runs cover the pool and revisit likely leaders;
  for(let i=0;i<40;i++){run.pending=nextPersonalPair(run,random);const [a,b]=run.pending.map(id=>Number(id.slice(1)));run=choose(run,a<b?'a':'b',`song${i}`);}
  const rows=personalStandings(run);assert.equal(rows.filter(r=>r.heard>0).length,12);assert.equal(rows[0].id,'t0');assert.ok(rows[0].heard>5);assert.equal(personalFavorite(run),null);
  let tied=createPersonalRun('tied','Tied',candidates);for(let i=0;i<40;i++){tied.pending=nextPersonalPair(tied,random);tied=choose(tied,'tie',`song${i}`);}assert.equal(personalFavorite(tied),null);assert.equal(personalFinalistReadiness(tied).ready,false);
+});
+/** The page's own functions, with a made-up page around them. `state.saved` is the run it stored last. */
+function sessionFunctions(names,state){
+ const ast=ts.createSourceFile('session.tsx',pageSource('site/app/shootout/personal/page.tsx'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX),found=[];
+ const visit=n=>{if(ts.isFunctionDeclaration(n)&&names.includes(n.name?.text))found.push(n.getText(ast));ts.forEachChild(n,visit);};visit(ast);assert.equal(found.length,names.length);
+ const nothing=()=>{},page={safely:action=>action(),update:run=>{page.saved=run;},player:{current:{stop:nothing}},viewFocusPending:{},nextComparisonFocusPending:{},emptyPair:[0,0],setResults:nothing,setStartedAt:nothing,setReviewedChoice:nothing,setHeard:nothing,setNotice:text=>{page.notice=text;},
+  completed:state.run?.choices.filter(c=>c.result!=='skip').length,personalFinalistReadiness,nextPersonalPair,personalRotation,finalistsChecked,checkpointPersonalRun,submissionChoice:{current:0},setSubmission:nothing,...state};
+ vm.createContext(page);vm.runInContext(ts.transpileModule(found.join('\n'),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,page);return page;
+}
+/** Twenty choices of four targets, the lower number always preferred, paused for the results. */
+function pausedRun(){let run=tournament(4);const random=rng(77);for(let i=0;i<20;i++){run.pending=nextPersonalPair(run,random);const [a,b]=run.pending.map(id=>Number(id.slice(1)));run=choose(run,a<b?'a':'b',`song${i}`);}run.pending=nextPersonalPair(run,random);return checkpointPersonalRun({...run,paused:true});}
+check('Finalist checks go on past a reached checkpoint, on more than one song',()=>{
+ const run={...pausedRun(),music:{mode:'song',ids:['song-1']}};assert.equal(personalFinalistReadiness(run).ready,true);
+ const page=sessionFunctions(['confirmFinalists'],{run,finalistsNeedSongs:true});page.confirmFinalists();
+ assert.equal(page.saved.phase,'confirm');assert.equal(page.saved.checkpoint,40);assert.equal(JSON.stringify(page.saved.music),'{"mode":"pool","ids":[]}');parsePersonalRuns(JSON.stringify([page.saved]));
+ const early=sessionFunctions(['confirmFinalists'],{run:{...run,checkpoint:40},finalistsNeedSongs:false});early.confirmFinalists();assert.equal(early.saved.checkpoint,40);assert.equal(early.saved.music,run.music);
+});
+check('Undo keeps the finalist checks unless it removes a choice from before them, and shows the pair again',()=>{
+ const start=sessionFunctions(['confirmFinalists'],{run:pausedRun(),finalistsNeedSongs:false});start.confirmFinalists();
+ const checking=JSON.parse(JSON.stringify(start.saved)),voted={...choose(checking,'b','song-x'),paused:true};
+ const undo=sessionFunctions(['undoChoice'],{run:voted});undo.undoChoice();
+ assert.equal(undo.saved.phase,'confirm');assert.equal(undo.saved.finalists.join(),checking.finalists.join());assert.equal([...undo.saved.pending].sort().join(),[...checking.pending].sort().join());assert.equal(undo.saved.paused,false);assert.equal(undo.saved.choices.length,20);
+ const back=sessionFunctions(['undoChoice'],{run:checking});back.undoChoice();assert.equal(back.saved.phase,'explore');assert.equal(back.saved.finalists.length,0);assert.match(back.notice,/finalist checks have ended/);
+ const paused=sessionFunctions(['undoChoice'],{run:pausedRun()});paused.undoChoice();assert.equal(paused.saved.paused,false);assert.equal(paused.saved.choices.length,19);assert.doesNotMatch(paused.notice,/finalist/);
+});
+check('Undo draws the sides again, because the results may have named them in order',()=>{
+ const orders=new Set();for(let i=0;i<60;i++){const undo=sessionFunctions(['undoChoice'],{run:pausedRun()});undo.undoChoice();orders.add(undo.saved.pending.join());}
+ assert.deepEqual([...orders].sort(),[pausedRun().choices.at(-1).pair,[...pausedRun().choices.at(-1).pair].reverse()].map(pair=>pair.join()).sort());
+});
+check('A vote ends the start note; a full storage says that the choice was not saved, and it can be made again',()=>{
+ const run=tournament(4);run.pending=nextPersonalPair(run,rng(5));const kept=JSON.stringify([run]),none=()=>{};let full=true,finished=0;
+ const page=sessionFunctions(['store','save','update','advance'],{run,runs:[run],pair:run.pending,music:{mode:'pool',ids:[]},notice:'Your run is saved.',saving:{current:false},
+  localStorage:{value:kept,getItem(){return this.value;},setItem(key,value){if(full)throw new DOMException('Setting the value exceeded the quota.','QuotaExceededError');this.value=value;}},storageSnapshot:{current:kept},
+  player:{current:{snapshot:()=>({heardA:6,heardB:6,overlapSeconds:6,intervals:[],recordingId:'song-one'}),finish(){finished++;}}},recordingFamily:id=>id,recordPersonalChoice,parsePersonalRuns,confirmationComplete,checkpointPersonalRun,
+  PERSONAL_KEY,PERSONAL_TOURNAMENT_SCHEDULER,sharing:{},reviewing:null,practice:false,passageRequired:false,sampleRun:null,storageError:'',localOnly:true,setRuns:none,setError:none,setInterrupted:none});
+ assert.throws(()=>page.advance('a'),error=>/out of storage, so your choice was not saved\. To free space, .*My Data/.test(error.message)&&!/quota/i.test(error.message));
+ assert.equal(page.localStorage.value,kept);assert.equal(finished,0,'The music goes on, so the choice can be made again');assert.equal(page.saving.current,false);
+ full=false;page.advance('a');assert.equal(parsePersonalRuns(page.localStorage.value)[0].choices.length,1);assert.equal(page.notice,'');
+});
+/** A finished run of four targets as an earlier version saved it: a target without finalist checks has a higher score than a finalist. */
+const savedText=readFileSync('scripts/checks/application/personal-saved-run.json','utf8'),savedRun=()=>JSON.parse(savedText);
+check('A finished run of an earlier version opens unchanged, and its finalists hold the medals and the first places',()=>{
+ const run=savedRun();assert.deepEqual(parsePersonalRuns(`[${savedText}]`)[0],run);assert.equal(personalFavorite(run),'check-warm');assert.equal(checkpointPersonalRun(run),run);assert.equal(nextPersonalPair(run),null);
+ assert.deepEqual(personalStandings(run).map(row=>row.id),['check-warm','check-deep','check-bass','check-presence']);
+ assert.deepEqual(personalPodium(run).map(row=>row.id),['check-warm','check-deep','check-presence']);
+ assert.deepEqual([...personalPlaces(run)],[['check-warm',1],['check-deep',2],['check-presence',3],['check-bass',4]]);
+ assert.deepEqual([...personalPlaces({...run,phase:'explore',finalists:[]})],[['check-warm',1],['check-deep',2],['check-bass',3],['check-presence',4]],'Before the checks the score alone counts.');
+ assert.deepEqual(confirmationProgress(run),{done:6,needed:6});
+});
+check('Targets that tie exactly share a place',()=>{let r=initial();r.pending=['t0','t1'];r=choose(r,'tie');assert.deepEqual([...personalPlaces(r).values()],[1,1]);r.pending=['t0','t2'];r=choose(r,'a');assert.equal(new Set(personalPlaces(r).values()).has(1),true);assert.equal(personalPlaces(r).size,3);});
+check('Setting a target aside ends the finalist checks only for a finalist, and Restore brings them back',()=>{
+ const run=savedRun(),out=toggledRun(run,'check-bass',false);assert.deepEqual([out.phase,out.finalists,out.excluded,personalFavorite(out)],['confirm',run.finalists,['check-bass'],'check-warm']);assert.deepEqual(toggledRun(out,'check-bass',true).finalists,run.finalists);
+ const ended=toggledRun(run,'check-deep',false);assert.deepEqual([ended.phase,ended.finalists,ended.paused],['explore',[],true]);assert.ok(ended.pending&&!ended.pending.includes('check-deep'));
+ const [reloaded]=parsePersonalRuns(JSON.stringify([ended])),back=toggledRun(reloaded,'check-deep',true);assert.deepEqual([back.phase,back.finalists,back.pending,personalFavorite(back)],['confirm',run.finalists,null,'check-warm']);assert.deepEqual(back.choices,run.choices);
+ const two=toggledRun(ended,'check-warm',false);assert.equal(toggledRun(two,'check-deep',true).phase,'explore','All finalists have to be back.');assert.equal(toggledRun(toggledRun(two,'check-deep',true),'check-warm',true).phase,'confirm');
+ const later=toggledRun(choose({...ended,paused:false}),'check-deep',true);assert.deepEqual([later.phase,later.finalists],['explore',[]],'A choice made since counts, so the old result does not come back.');
+ const explored=checkpointPersonalRun({...run,phase:'explore',finalists:[],paused:true}),kept=toggledRun(toggledRun(explored,'check-deep',false),'check-deep',true);assert.deepEqual([kept.phase,kept.finalists,kept.excluded],['explore',[],[]],'Checks the listener left to explore stay ended.');assert.ok(kept.pending);
+ assert.throws(()=>toggledRun(two,'check-bass',false),/at least two targets/);
+});
+check('Finished finalist checks are left alone, and checks that are complete from before show their result at once',()=>{
+ const run=savedRun();run.pending=['check-presence','check-bass'];let again=choose(run,'a','song-x');again.pending=['check-presence','check-bass'];again=checkpointPersonalRun({...choose(again,'a','song-y'),pending:null});
+ assert.equal(finalistsChecked(again),true);const page=sessionFunctions(['confirmFinalists'],{run:again,finalistsNeedSongs:true});page.confirmFinalists();assert.equal(page.saved,undefined);
+ const open=sessionFunctions(['confirmFinalists'],{run:{...again,phase:'explore',finalists:[],pending:['check-bass','check-warm']},finalistsNeedSongs:false});open.confirmFinalists();
+ assert.deepEqual([open.saved.phase,open.saved.pending,open.saved.paused,personalFavorite(open.saved)],['confirm',null,true,'check-warm']);
+});
+check('Counts are worded for one and for several, and a full run says how to go on',()=>{
+ const run=pausedRun(),more=count=>({...run,candidates:[...run.candidates,...Array.from({length:count},(_,i)=>({id:`n${i}`,name:`New ${i}`,family:`n${i}`}))]});
+ assert.match(personalFinalistReadiness(more(1)).reason,/^1 target in this pool is still unheard/);assert.match(personalFinalistReadiness(more(2)).reason,/^2 targets in this pool are still unheard/);
+ const full={...run,choices:Array.from({length:500},()=>run.choices[0])};assert.throws(()=>choose(full),/500 comparisons\. Export it, then delete it under Change setup, Saved runs/);
 });
 // Seeded synthetic evaluation, not human accuracy validation. Compare equal
 // observation budgets. No selection or thresholds are tuned to these trials.

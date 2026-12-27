@@ -169,6 +169,22 @@ export function personalRotation(run: PersonalRun, rows = personalStandings(run)
   const appearance = personalAppearance(run, rows);
   return rows.filter(row => !run.excluded.includes(row.id) && appearance.get(row.id)?.status !== "retired");
 }
+/** The podium, best first: the finalists while they are checked and after, before that the leaders of the rotation. */
+export function personalPodium(run: PersonalRun, rows = personalStandings(run)) {
+  const available = run.phase === "confirm" ? rows.filter(row => !run.excluded.includes(row.id)) : personalRotation(run, rows);
+  return available.filter(row => row.heard > 0 && (!run.schedulerVersion || run.phase !== "confirm" || run.finalists.includes(row.id))).slice(0, 3);
+}
+/** The place of every heard target that is not set aside. The podium comes first: finalist checks decide it, also against a higher score. */
+export function personalPlaces(run: PersonalRun, rows = personalStandings(run)) {
+  const podium = personalPodium(run, rows), checked = run.phase === "confirm" && !!run.schedulerVersion;
+  const heard = rows.filter(row => row.heard > 0 && !run.excluded.includes(row.id)), places = new Map<string, number>();
+  for (const group of checked ? [podium, heard.filter(row => !podium.includes(row))] : [heard]) {
+    const before = places.size;
+    // Exact ties share a place.
+    for (const row of group) places.set(row.id, before + group.findIndex(other => Math.abs(other.score - row.score) < 1e-8) + 1);
+  }
+  return places;
+}
 export function confirmationEvidence(run: PersonalRun, pair: string[]) {
   return new Set(run.choices.filter(c => c.phase === "confirm" && c.result !== "skip"
     && (c.matchedPassage !== false
@@ -221,12 +237,35 @@ export function checkpointPersonalRun(run: PersonalRun): PersonalRun {
   if (history.length >= 1000) throw Error("Checkpoint history is full. Export this run before starting a new one.");
   return { ...run, history: [...history,snapshot] };
 }
-export function confirmationComplete(run: PersonalRun) {
-  if (run.phase !== "confirm" || run.finalists.length < 2) return false;
+/** How many finalist checks count so far, and how many are needed: every pair on two different recordings. */
+export function confirmationProgress(run: PersonalRun) {
+  let done = 0, needed = 0;
   for (let i = 0; i < run.finalists.length; i++) for (let j = i + 1; j < run.finalists.length; j++) {
-    if (confirmationEvidence(run, [run.finalists[i], run.finalists[j]]).size < 2) return false;
+    done += Math.min(2, confirmationEvidence(run, [run.finalists[i], run.finalists[j]]).size);
+    needed += 2;
   }
-  return true;
+  return { done, needed };
+}
+export function confirmationComplete(run: PersonalRun) {
+  const { done, needed } = confirmationProgress(run);
+  return run.phase === "confirm" && needed > 0 && done === needed;
+}
+/** The finalists of the checks, as long as the listener neither made a choice nor went on exploring since. */
+export function checkpointFinalists(run: PersonalRun) {
+  if (run.schedulerVersion !== PERSONAL_TOURNAMENT_SCHEDULER) return [];
+  const last = run.history?.at(-1);
+  return last?.phase === "confirm" && last.choices === run.choices.length ? last.leaders.map(row => row.id) : [];
+}
+/** Sets a target aside or restores it, from the results, which stay open. The finalist checks end only when a finalist is set aside, and come back with it. */
+export function toggledRun(run: PersonalRun, id: string, restore: boolean): PersonalRun {
+  const excluded = restore ? run.excluded.filter(value => value !== id) : [...new Set([...run.excluded, id])];
+  if (run.candidates.length - excluded.length < 2) throw Error("Keep at least two targets available.");
+  const next = { ...run, excluded, restored: restore ? [...new Set([...run.restored, id])] : run.restored, paused: true, updatedAt: Date.now() };
+  if (run.phase === "confirm" && (restore || !run.finalists.includes(id))) return next;
+  const finalists = restore && run.excluded.includes(id) ? checkpointFinalists(run) : [];
+  const back = finalists.length > 1 && finalists.includes(id) && !finalists.some(value => excluded.includes(value));
+  const changed: PersonalRun = { ...next, phase: back ? "confirm" : "explore", finalists: back ? finalists : [] };
+  return { ...changed, pending: nextPersonalPair(changed) };
 }
 export function nextPersonalPair(run: PersonalRun, random = Math.random): [string, string] | null {
   const rows = personalStandings(run).filter(row => !run.excluded.includes(row.id));
@@ -350,7 +389,7 @@ export function personalFinalistReadiness(run:PersonalRun) {
   if (!run.schedulerVersion) return {ready:shortlist.length>=2,reason:"",ids:shortlist.map(row=>row.id)};
   const unseen=rows.filter(row=>row.heard===0).length;
   const result=(ready:boolean,reason:string)=>({ready,reason,ids:shortlist.map(row=>row.id)});
-  if(unseen)return result(false,`${unseen} targets in this pool are still unheard. Your ranking may change as you try more settings.`);
+  if(unseen)return result(false,`${unseen} ${unseen===1?"target in this pool is":"targets in this pool are"} still unheard. Your ranking may change as you try more settings.`);
   const minimumOpponents=Math.min(2,rows.length-1);
   if(shortlist.length<2
     ||shortlist.some(row=>row.heard<3||row.opponents.size<minimumOpponents))return result(
@@ -364,6 +403,11 @@ export function personalFinalistReadiness(run:PersonalRun) {
   );
   return result(true,"Ready to compare the leading targets on different songs.");
 }
+/** Whether the finalist checks are finished and would now start again with the same targets. */
+export function finalistsChecked(run: PersonalRun) {
+  const { ids } = personalFinalistReadiness(run);
+  return confirmationComplete(run) && ids.length === run.finalists.length && ids.every(id => run.finalists.includes(id));
+}
 
 function validPersonalAppearance(value: PersonalAppearance | undefined) {
   return value === undefined
@@ -374,7 +418,7 @@ function validPersonalAppearance(value: PersonalAppearance | undefined) {
 export function recordPersonalChoice(run: PersonalRun, choice: PersonalChoice): PersonalRun {
   if (!run.pending || pairKey(run.pending) !== pairKey(choice.pair)
     || run.pending[0] !== choice.pair[0]) throw Error("This matchup has changed. Please listen again.");
-  if (run.choices.length >= 500) throw Error("This run has reached 500 comparisons. Export it, then start a new run.");
+  if (run.choices.length >= 500) throw Error("This run has reached 500 comparisons. Export it, then delete it under Change setup, Saved runs, to start again.");
   return { ...run, choices: [...run.choices, choice], pending: null, updatedAt: Date.now() };
 }
 export function parsePersonalRuns(raw: string | null): PersonalRun[] {
@@ -460,6 +504,8 @@ export type PersonalRunsExport =
   | { kind: "runs"; text: string; runs: PersonalRun[] }
   | { kind: "damaged"; text: string; message: string }
   | { kind: "unreadable"; message: string };
+/** A run as it is exported. The open pair stays out, because the file names every target and would say which is A. */
+export const exportedRun = (run: PersonalRun): PersonalRun => ({ ...run, pending: null });
 /**
  * Builds the Export all file from browser storage. The file is the saved array written once, so
  * `parsePersonalRuns(fileText)` reads it back directly; a missing entry exports as `[]`. Damaged content is
@@ -475,7 +521,7 @@ export function exportPersonalRuns(read: () => string | null): PersonalRunsExpor
   }
   try {
     const runs = parsePersonalRuns(raw);
-    return { kind: "runs", text: JSON.stringify(runs, null, 2), runs };
+    return { kind: "runs", text: JSON.stringify(runs.map(exportedRun), null, 2), runs };
   } catch (cause) {
     const reason = cause instanceof SyntaxError
       ? "it is not valid JSON"
