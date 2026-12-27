@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 /**
  * Decorative 3D devices for the welcome flights.
@@ -372,31 +372,29 @@ export function createWallpaperFlightPainter(surface: HTMLCanvasElement, kind: F
 }
 
 /**
- * Paints one device into a square canvas that covers the flight art box.
- * The model clock only advances while `running` is true, so the device holds
- * its pose whenever the parent pauses the rest of the flight art.
+ * The clock of one canvas in the flight art, `tall` times as high as it is wide.
+ * `prepare` returns what draws it, given the seconds since the last drawing.
+ * The clock only advances while `running` is true, so the drawing holds its pose
+ * whenever the parent pauses the rest of the flight art.
  */
-export function FlightModel({ kind, running }: { kind: FlightModelKind; running: boolean }) {
+export function useFlightCanvas(running: boolean, prepare: (surface: HTMLCanvasElement) => ((seconds: number) => void) | null, tall = 1) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const live = useRef(running);
   const wake = useRef<() => void>(() => {});
   useEffect(() => {
     const surface = canvas.current;
     if (!surface) return;
-    const painter = createModelPainter(surface, kind);
-    if (!painter) return;
-    const motion = globeMotion(painter.model);
+    const draw = prepare(surface);
+    if (!draw) return;
     let frame = 0, last = 0;
-    const draw = () => painter.paint(motion.pose);
     const step = (now: number) => {
       frame = 0;
       if (!live.current) return;
       const gap = now - last;
       if (gap >= frameGap) {
         // A stalled tab resumes from where it was rather than jumping ahead.
-        motion.advance(Math.min(gap, 4 * frameGap) / 1000);
+        draw(Math.min(gap, 4 * frameGap) / 1000);
         last = now;
-        draw();
       }
       frame = requestAnimationFrame(step);
     };
@@ -412,9 +410,9 @@ export function FlightModel({ kind, running }: { kind: FlightModelKind; running:
     const fit = () => {
       // Layout size ignores the parent's depth scaling, so allow a little extra.
       const density = Math.min(window.devicePixelRatio || 1, 3);
-      const size = Math.max(48, Math.min(largestCanvas, Math.round(surface.clientWidth * density * 1.1)));
-      if (surface.width !== size || surface.height !== size) { surface.width = size; surface.height = size; }
-      draw();
+      const size = Math.max(48, Math.min(largestCanvas, Math.round(surface.clientWidth * density * 1.1))), height = Math.round(size * tall);
+      if (surface.width !== size || surface.height !== height) { surface.width = size; surface.height = height; }
+      draw(0);
     };
     const observer = new ResizeObserver(fit);
     observer.observe(surface);
@@ -427,7 +425,19 @@ export function FlightModel({ kind, running }: { kind: FlightModelKind; running:
       frame = 0;
       wake.current = () => {};
     };
-  }, [kind]);
+  }, [prepare, tall]);
   useEffect(() => { live.current = running; wake.current(); }, [running]);
+  return canvas;
+}
+
+/** Paints one device into a square canvas that covers the flight art box. */
+export function FlightModel({ kind, running }: { kind: FlightModelKind; running: boolean }) {
+  const prepare = useCallback((surface: HTMLCanvasElement) => {
+    const painter = createModelPainter(surface, kind);
+    if (!painter) return null;
+    const motion = globeMotion(painter.model);
+    return (seconds: number) => { motion.advance(seconds); painter.paint(motion.pose); };
+  }, [kind]);
+  const canvas = useFlightCanvas(running, prepare);
   return <canvas ref={canvas} className="welcome-flight-model" aria-hidden="true" />;
 }

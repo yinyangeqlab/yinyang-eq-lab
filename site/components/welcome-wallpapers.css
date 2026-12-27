@@ -1,0 +1,5 @@
+/* The gallery's own heading. The shared section heading is sized for a homepage. */
+#first-listen-home .welcome-section-head h2.wallpaper-title { margin: 0 0 8px; color: var(--yy-text); font-size: clamp(1.25rem, 1.1rem + .8vw, 1.6rem); font-weight: 600; line-height: 1.2; letter-spacing: -.02em; }
+/* Only Mono shows the previews in gray. */
+html:not([data-site-theme="mono"]) .wallpaper-color-note { display: none; }
+.wallpaper-retry { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }

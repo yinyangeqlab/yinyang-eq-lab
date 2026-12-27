@@ -1,13 +1,13 @@
 @font-face{font-family:Barlow;src:url(/sample-assets/Barlow-Regular.ttf) format("truetype");font-weight:400;font-display:swap}
 @font-face{font-family:Barlow;src:url(/sample-assets/Barlow-SemiBold.ttf) format("truetype");font-weight:600 800;font-display:swap}
-#first-listen-home{color-scheme:dark;--base:#070e12;--surface:#112029;--rule:#2c3d45;--fg:#edf7f5;--soft:#b2c4c9;--mint:#d3d8e2;font-family:Barlow,Arial,sans-serif;color:var(--fg);background:var(--base)}
+#first-listen-home{color-scheme:dark;--base:var(--yy-mono-ground, #070e12);--surface:var(--yy-mono-ground, #112029);--rule:var(--yy-mono-line, #2c3d45);--fg:var(--yy-mono-ink, #edf7f5);--soft:var(--yy-mono-dim, #b2c4c9);--mint:var(--yy-mono-ink, #d3d8e2);font-family:Barlow,Arial,sans-serif;color:var(--fg);background:var(--base)}
 #first-listen-home *{box-sizing:border-box}
 #first-listen-home h1,#first-listen-home h2,#first-listen-home h3,#first-listen-home p{margin:0}
 #first-listen-home a{color:inherit;text-decoration:none}
 #first-listen-home button,#first-listen-home input{font:inherit}
 #first-listen-home button,#first-listen-home a,#first-listen-home input{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #first-listen-home button{cursor:pointer}
-#first-listen-home :focus-visible{outline:3px solid #e6eaf1;outline-offset:4px}
+#first-listen-home :focus-visible{outline:3px solid var(--yy-mono-ink, #e6eaf1);outline-offset:4px}
 #first-listen-home .frame { width: min(calc(100% - clamp(32px, 7cqw, 96px)), 1280px); margin-inline: auto; }
 @container first-listen (max-width: 380px) { #first-listen-home .frame { width: calc(100% - 32px); } }
 #first-listen-home {
@@ -29,8 +29,6 @@
 #first-listen-home .wallpaper-summary-copy strong { font-size:clamp(20px,2.3cqw,30px); line-height:1.1; font-weight:600; }
 #first-listen-home .wallpaper-summary-copy span { font-size:16px; line-height:1.4; color:var(--soft); }
 #first-listen-home .welcome-wallpapers { padding:20px 0 28px; }
-#first-listen-home .welcome-wallpapers select, #first-listen-home .welcome-wallpapers :is(option,optgroup) { color-scheme:dark; background:#112129; color:#eaf6f4; }
-#first-listen-home .welcome-wallpaper-usage a { text-decoration:underline; }
 @container first-listen (max-width:620px) {
   #first-listen-home .welcome-wallpaper-toggle { grid-template-columns:76px 1fr 16px; gap:12px; }
   #first-listen-home .wallpaper-swatch { aspect-ratio:1; }
@@ -61,11 +59,12 @@
 #first-listen-home .home-companion h2 { grid-area:title; font-size:clamp(1.4rem,2.5cqw,2rem); line-height:1.15; text-wrap:balance; }
 #first-listen-home .home-companion p { margin:0; color:var(--soft); line-height:1.45; }
 #first-listen-home .home-companion-copy { grid-area:copy; max-width:63ch; }
-#first-listen-home .home-companion-actions { grid-area:actions; display:flex; flex-wrap:wrap; align-items:center; gap:2px 18px; margin-top:5px; }
+#first-listen-home .home-companion-actions { grid-area:actions; display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; margin-top:5px; }
 #first-listen-home .home-companion-actions a { display:inline-flex; align-items:center; min-height:44px; max-width:100%; font-weight:600; }
-#first-listen-home .home-manager-download { padding:.6em 1em; border-radius:6px; background:var(--mint); color:#0a2529; text-decoration:none; }
-#first-listen-home .home-manager-download:hover { background:#eff3fa; }
-#first-listen-home .companion-more { color:var(--mint); text-underline-offset:.24em; text-decoration:underline; }
+#first-listen-home .home-manager-download { padding:.6em 1em; border-radius:6px; background:var(--mint); color:var(--yy-mono-ink, #0a2529); text-decoration:none; }
+#first-listen-home .home-manager-download:hover { background:var(--yy-mono-wash, #eff3fa); }
+#first-listen-home .companion-more { padding:.6em 1em; border:1px solid var(--yy-line-strong); border-radius:6px; color:var(--mint); }
+#first-listen-home :is(.companion-more:hover, .welcome-wallpaper-toggle:hover .wallpaper-toggle-action) { border-color:currentColor; background:color-mix(in srgb, currentColor 9%, transparent); color:var(--fg); }
 #first-listen-home .home-companion-hint { grid-area:hint; font-size:.92rem; }
 @container first-listen (max-width:800px) {
   #first-listen-home .home-companion { grid-template-areas:"title apps" "copy apps" "actions actions" "hint hint"; }
@@ -77,23 +76,25 @@
 
 /* The Android download is an outline button so the listening tools lead. */
 #first-listen-home .home-manager-download {
-  border: 1px solid #a9aeb8;
+  border: 1px solid var(--yy-mono-ink, #a9aeb8);
   background: transparent;
   color: var(--mint);
 }
-#first-listen-home .home-manager-download:hover { background: #272a30; color: #eff3fa; }
+#first-listen-home .home-manager-download:hover { background: var(--yy-mono-wash, #272a30); color: var(--yy-mono-ink, #eff3fa); }
 
 /* The wallpaper row names its action beside the chevron. */
 #first-listen-home .wallpaper-toggle-action {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  padding: .5em 1em;
+  border: 1px solid var(--yy-line-strong);
+  border-radius: 6px;
   color: var(--mint);
   font-size: 16px;
   font-weight: 600;
   white-space: nowrap;
 }
-#first-listen-home .welcome-wallpaper-toggle:hover .wallpaper-toggle-action span { text-decoration: underline; text-underline-offset: .22em; }
 @container first-listen (max-width: 620px) {
   #first-listen-home .welcome-wallpaper-toggle { grid-template-columns: 62px minmax(0, 1fr); }
   #first-listen-home .welcome-wallpaper-toggle > .wallpaper-toggle-action { grid-column: 1 / -1; grid-row: 3; justify-self: start; }
@@ -112,7 +113,6 @@
 [data-site-theme="light"] #first-listen-home :focus-visible { outline-color: #3e4859; }
 [data-site-theme="light"] #first-listen-home .home-manager-download { border-color: var(--site-light-accent); }
 [data-site-theme="light"] #first-listen-home .home-manager-download:hover { background: var(--site-light-hover); color: #3c3f47; }
-[data-site-theme="light"] #first-listen-home .welcome-wallpapers :is(select, option, optgroup) { color-scheme: light; background: var(--site-light-surface); color: var(--site-light-ink); }
 
 /* Miscellaneous page: the Android apps and wallpapers, on the homepage's styles. */
 #first-listen-home.misc-page { padding-block: clamp(20px, 3cqw, 40px) 28px; }
@@ -125,18 +125,19 @@
    width (no scrollbar gutter, no sideways scroll) at every zoom level.
    --bar matches the bar in app-shell.css: 56px (48px with the phone tabs) and its 1px border. */
 #first-listen-home.home-page {
-  --night: #070e12;
+  --night: var(--yy-mono-ground, #070e12);
   --bar: 57px;
   --tabs: 0px;
   --view-h: calc(100svh / var(--display-scale, 1) - var(--bar) - var(--tabs));
   --vh: calc(1svh / var(--display-scale, 1));
   --pin-h: calc(100lvh / var(--display-scale, 1) - var(--bar));
   /* Sizes on the first screen. They follow the window's height as well as its width, so the artwork always has room. */
-  --h1: clamp(42px, min(5cqw, 7.6 * var(--vh)), 116px);
-  --lead: clamp(17px, min(1.45cqw, 2.7 * var(--vh)), 34px);
+  --h1: clamp(min(2.625rem, 13cqw), min(5cqw, 7.6 * var(--vh)), 116px);
+  --lead: clamp(1.0625rem, min(1.45cqw, 2.7 * var(--vh)), 2.125rem);
   --pad: clamp(14px, 1.25cqw, 24px);
-  --sample-text: clamp(16px, min(1.05cqw, 2.2 * var(--vh)), 24px);
-  --button-h: 60px;
+  --sample-text: clamp(1rem, min(1.05cqw, 2.2 * var(--vh)), 1.5rem);
+  /* A sound button's label, name, padding and border, so it doesn't grow when the name appears. */
+  --button-h: max(60px, 2.43 * var(--sample-text) + 18px);
   --toggle-h: 36px;
   /* The least height between the headline and the player, where the yin-yang rises. */
   --art-room: clamp(146px, 20 * var(--vh), 420px);
@@ -149,8 +150,12 @@
   background: var(--night);
 }
 @media (width < 45em) { #first-listen-home.home-page { --bar: 49px; --tabs: calc(56px + env(safe-area-inset-bottom)); } }
-/* Phones: tighter edges and a smaller gap for the artwork, so the whole player fits above the strip. */
-@media (width < 37.5em) { #first-listen-home.home-page { --art-room: clamp(122px, 17 * var(--vh), 320px); --peek: clamp(62px, 10 * var(--vh), 98px); } }
+/* Phones: tighter edges, taller sound buttons for a name on two lines, and a smaller gap for the artwork, so the whole
+   player fits above the strip. */
+@media (width < 37.5em) { #first-listen-home.home-page { --button-h: 74px; --art-room: clamp(108px, 17 * var(--vh) - 14px, 306px); --peek: clamp(62px, 10 * var(--vh), 98px); } }
+/* Very short windows (a small phone, a laptop at 200% zoom): the artwork gives up most of its room, so Play is in view. */
+@media (height < 37em) { #first-listen-home.home-page { --art-room: 60px; } }
+@media (height < 30em) { #first-listen-home.home-page { --art-room: 40px; } }
 @media (pointer: coarse) { #first-listen-home.home-page { --toggle-h: 44px; } }
 
 #first-listen-home .scene-track { position: absolute; inset: 0; z-index: 0; }
@@ -164,17 +169,18 @@
 #first-listen-home .night-scene .welcome-landscape-flights { clip-path: none; mask-image: none; }
 /* With reduced motion the picture scrolls away with the page instead of staying behind it. */
 @media (prefers-reduced-motion: reduce) { #first-listen-home .scene-pin { position: relative; top: 0; } }
+:root[data-motion=reduced] #first-listen-home .scene-pin { position: relative; top: 0; }
 
 /* First screen: the headline, the yin-yang, the player on the water and, along the bottom edge of the window, the line that leads
    to the panels. The first row peeks out below the strip when space permits.
    This is the night palette; the light theme's daylight one is at the end of this file. */
 #first-listen-home .first {
-  --fg: #edf7f5; --soft: #b2c4c9; --rule: #2c3d45; --mint: #d3d8e2; --base: #03070a;
+  --fg: var(--yy-mono-ink, #edf7f5); --soft: var(--yy-mono-dim, #b2c4c9); --rule: var(--yy-mono-line, #2c3d45); --mint: var(--yy-mono-ink, #d3d8e2); --base: var(--yy-mono-ground, #03070a);
   /* The mountains' red and blue, deep enough for white text. */
-  --sound-a: #b53d4e;
-  --sound-b: #355fb0;
+  --sound-a: var(--yy-mono-ground, #b53d4e);
+  --sound-b: var(--yy-mono-ground, #355fb0);
   /* The Play button's light circle. */
-  --yy-text: #f1f3f7; --yy-bg: #090b10; --yy-accent: #cdd2dd;
+  --yy-text: var(--yy-mono-ink, #f1f3f7); --yy-bg: var(--yy-mono-ground, #090b10); --yy-accent: var(--yy-mono-ink, #cdd2dd);
   position: relative;
   z-index: 1;
   display: grid;
@@ -194,20 +200,22 @@
   position: relative;
   isolation: isolate;
   text-align: center;
-  text-shadow: 0 0 2px #03070a, 0 1px 3px #03070a, 0 0 16px rgb(3 7 10 / .9);
+  text-shadow: var(--yy-mono-none, 0 0 2px #03070a, 0 1px 3px #03070a, 0 0 16px rgb(3 7 10 / .9));
 }
 #first-listen-home .intro::before {
   content: "";
   position: absolute;
   inset: -22% -2% -34%;
   z-index: -1;
-  background: radial-gradient(closest-side, rgb(3 7 10 / .66), rgb(3 7 10 / .5) 42%, rgb(3 7 10 / .2) 74%, transparent);
+  background: var(--yy-mono-ground, radial-gradient(closest-side, rgb(3 7 10 / .66), rgb(3 7 10 / .5) 42%, rgb(3 7 10 / .2) 74%, transparent));
   pointer-events: none;
 }
 [data-site-theme="light"] #first-listen-home .intro::before { background: radial-gradient(closest-side, rgb(255 255 255 / .62), rgb(255 255 255 / .46) 42%, rgb(255 255 255 / .18) 74%, transparent); }
+/* In a very short window the yin-yang rises behind the sentence, and its silent half is dark. */
+@media (height < 37em) { [data-site-theme="light"] #first-listen-home .intro::before { background: radial-gradient(closest-side, rgb(255 255 255 / .74) 66%, rgb(255 255 255 / .4) 84%, transparent); } }
 #first-listen-home .intro :is(h1, .lead) { text-shadow: inherit; }
 #first-listen-home .intro h1 { font-size: var(--h1); font-weight: 600; letter-spacing: -.02em; line-height: 1.02; text-wrap: balance; }
-#first-listen-home .lead { max-width: 34em; margin: 12px auto 0; color: #dde2e0; font-size: var(--lead); line-height: 1.4; text-wrap: balance; }
+#first-listen-home .lead { max-width: 34em; margin: 12px auto 0; color: var(--yy-mono-ink, #dde2e0); font-size: var(--lead); line-height: 1.4; text-wrap: balance; }
 
 /* The player keeps the proportions of a player: the full width of a phone, then a compact panel that grows again
    only on ultrawide and 4K screens. */
@@ -217,16 +225,16 @@
   flex-direction: column;
   width: min(100%, clamp(600px, 54cqw, 860px));
   padding: var(--pad);
-  border: 1px solid #2b343b;
+  border: 1px solid var(--yy-mono-line, #2b343b);
   border-radius: 10px;
-  background: #0d1318;
+  background: var(--yy-mono-ground, #0d1318);
 }
 @container first-listen (min-width: 2000px) { #first-listen-home .player.stage { width: clamp(920px, 48cqw, 1120px); } }
 /* Heading and note on the left; "Show what changed" keeps its place on the right until the first choice.
    The two sound buttons are the only filled controls here besides Play. The other two are quiet outlined buttons. */
 #first-listen-home .sample-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; margin-bottom: 14px; }
 #first-listen-home .sample-head h2 { font-size: calc(1.36 * var(--sample-text)); font-weight: 600; line-height: 1.2; letter-spacing: -.005em; }
-#first-listen-home .sample-head p { margin-top: 3px; color: #b8c1c4; font-size: var(--sample-text); line-height: 1.35; }
+#first-listen-home .sample-head p { margin-top: 3px; color: var(--yy-mono-dim, #b8c1c4); font-size: var(--sample-text); line-height: 1.35; }
 #first-listen-home .sample-head h2 { grid-area: 1 / 1; }
 #first-listen-home .sample-head p { grid-area: 2 / 1; }
 #first-listen-home .sample-reveal-toggle { grid-area: 1 / 2 / span 2; }
@@ -235,7 +243,9 @@
   #first-listen-home .sample-head { grid-template-columns: minmax(0, 1fr); }
   #first-listen-home .sample-head :is(p, .sample-reveal-toggle) { grid-area: 2 / 1; }
   #first-listen-home .sample-reveal-toggle { justify-self: start; }
-  #first-listen-home .sample-head:has(.sample-reveal-toggle:not([hidden])) p { visibility: hidden; }
+  #first-listen-home .sample-head:has(.sample-reveal-toggle:not([hidden])) p:not(#sample-status) { visibility: hidden; }
+  /* The button has the hint's place, so a failure goes below it. */
+  #first-listen-home .sample-head:has(.sample-reveal-toggle:not([hidden])) #sample-status:not(.sr-only) { grid-area: 3 / 1; }
 }
 #first-listen-home .channels { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 #first-listen-home .channels button {
@@ -250,24 +260,25 @@
   filter: none;
   box-shadow: none;
   transition: none;
-  color: #fff;
+  color: var(--yy-mono-ink, #fff);
   font-size: calc(1.2 * var(--sample-text));
   font-weight: 600;
   line-height: 1.15;
 }
-/* The EQ's name takes no room until the button has been pressed. The button is tall enough for both lines from the
-   start, so nothing moves when the name appears. */
+/* The EQ's name takes no room until the button has been pressed. The button is tall enough for it from the start (on a
+   phone the name takes two lines), so nothing moves when the name appears. */
 #first-listen-home .channels .side-eq { display: none; font-size: calc(.875 * var(--sample-text)); line-height: 1.2; }
 #first-listen-home .channels .side-eq span { white-space: nowrap; }
 #first-listen-home .channels [data-named] { align-content: center; row-gap: 2px; }
 #first-listen-home .channels [data-named] .side-eq { display: block; }
 #first-listen-home .channels [data-side="B"] { --channel-fill: var(--sound-b); }
-#first-listen-home .channels button[data-sounding] { border-color: rgb(237 247 245 / .75); }
+/* The sound that is on has a frame of two lines, one light and one dark, so it shows on either color. */
+#first-listen-home .channels button[data-sounding] { border-color: color-mix(in srgb, var(--fg) 75%, transparent); box-shadow: inset 0 0 0 2px var(--base); }
 #first-listen-home .channels button[aria-pressed="true"],
 #first-listen-home .channels button:active {
-  background: color-mix(in srgb, var(--channel-fill) 76%, #111921);
+  background: var(--yy-mono-ink, color-mix(in srgb, var(--channel-fill) 76%, #111921));
   border-color: var(--fg);
-  color: white;
+  color: var(--yy-mono-ground, white);
   transform: none;
 }
 /* Before the first press of Play, only Play glows. The sound buttons wait in a deeper shade of their own color, so they
@@ -275,11 +286,13 @@
 #first-listen-home .player.stage :is(.sample-head, .channels, .track) { transition: opacity .35s ease; }
 #first-listen-home .player[data-locked] :is(.sample-head, .track) { opacity: .78; }
 #first-listen-home .player[data-locked] .rail { cursor: not-allowed; }
-#first-listen-home .channels button:disabled { background: color-mix(in srgb, var(--channel-fill) 52%, #0d1318); color: #e3e9ea; opacity: 1; cursor: not-allowed; }
+#first-listen-home .channels button:disabled { background: var(--yy-mono-ground, color-mix(in srgb, var(--channel-fill) 52%, #0d1318)); color: var(--yy-mono-faint, #e3e9ea); opacity: 1; cursor: not-allowed; }
 /* The glow keeps its own mint, like the northern lights behind it. It does not follow the accent color. */
-#first-listen-home .player[data-locked] #transport { box-shadow: 0 0 0 4px rgb(158 233 223 / .4), 0 0 26px 6px rgb(158 233 223 / .5); }
+#first-listen-home .player[data-locked] #transport { box-shadow: var(--yy-mono-none, 0 0 0 4px rgb(158 233 223 / .4), 0 0 26px 6px rgb(158 233 223 / .5)); }
 @media (prefers-reduced-motion: reduce) { #first-listen-home .player.stage :is(.sample-head, .channels, .track) { transition: none; } }
-#first-listen-home #sample-status:not(.sr-only) { margin-bottom: 10px; color: #ffcdaf; font-size: var(--sample-text); }
+/* A failure takes the place of the hint, so Play and the sound buttons stay where they are. */
+#first-listen-home .sample-head #sample-status:not(.sr-only) { grid-area: 2 / 1; color: var(--yy-mono-ink, #ffcdaf); }
+#first-listen-home .sample-head:has(#sample-status:not(.sr-only)) p:not(#sample-status) { visibility: hidden; }
 /* Play and the position bar sit right under the sound buttons. What is playing follows: the song's name, who made it and
    the small print. */
 #first-listen-home .now-playing { display: flex; align-items: center; gap: 16px; margin-top: 12px; }
@@ -293,25 +306,41 @@
 }
 @media (width < 37.5em) { #first-listen-home .track { grid-template: "rail time" auto "song song" auto "artist artist" auto "license license" auto / minmax(0, 1fr) auto; } #first-listen-home .license.license { justify-self: start; } }
 #first-listen-home .song { grid-area: song; font-size: calc(1.25 * var(--sample-text)); font-weight: 600; line-height: 1.25; }
-#first-listen-home .artist { grid-area: artist; color: #c8cfd1; font-size: var(--sample-text); }
-#first-listen-home .license { grid-area: license; justify-self: end; color: #a0abaf; font-size: calc(.875 * var(--sample-text)); }
-#first-listen-home :is(.song, .license) a { text-decoration: underline; text-decoration-color: rgb(200 207 209 / .4); text-decoration-thickness: 1px; text-underline-offset: .2em; }
-#first-listen-home :is(.song, .license) a:hover { color: var(--fg); text-decoration-color: currentColor; }
+#first-listen-home .artist { grid-area: artist; color: var(--yy-mono-dim, #c8cfd1); font-size: var(--sample-text); }
+#first-listen-home .license { grid-area: license; justify-self: end; color: var(--yy-mono-dim, #a0abaf); font-size: calc(.875 * var(--sample-text)); }
+/* A link inside a line of text stands out by its weight and color, without an underline. */
+#first-listen-home .license a { color: var(--fg); font-weight: 600; }
+#first-listen-home :is(.song, .license) a:hover { color: var(--mint); }
 /* #transport is the shared PlayButton circle (components/play-button.css); only its CSS-drawn icon is set here. */
 #first-listen-home .play-icon { display: inline-block; width: 0; height: 0; border-block: 10px solid transparent; border-left: 16px solid currentColor; transform: translateX(2px); }
 #first-listen-home #transport[data-playing] .play-icon { width: 17px; height: 20px; border: 0; border-inline: 5px solid currentColor; transform: none; }
-/* The bar is slim; the strip you can press and drag is taller. */
+/* While the sample loads, a ring turns around Play and "Loading…" takes the place of the time. audio.js shows both after a
+   short wait. A press that came before the page was ready shows them at once (public/theme-init.js). Play itself stays bright:
+   dimmed like other busy ones (play-button.css), it would flicker at every quick start. */
+#first-listen-home #transport { position: relative; opacity: 1; }
+#first-listen-home .player:is([data-loading], [data-early-play] *) #transport::after { content: ""; position: absolute; inset: -7px; border: 3px solid var(--yy-text); border-top-color: transparent; border-radius: 50%; }
+#first-listen-home .player:is([data-loading], [data-early-play] *) .time > *,
+#first-listen-home .time > .time-loading { visibility: hidden; }
+#first-listen-home .player:is([data-loading], [data-early-play] *) .time > .time-loading { visibility: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion=reduced]) #first-listen-home .player:is([data-loading], [data-early-play] *) #transport::after { animation: home-loading 1s linear infinite; }
+}
+@keyframes home-loading { to { transform: rotate(1turn); } }
+/* The bar is slim; the strip you can press and drag is taller. The dot is the visible end of a box as wide as the bar, so audio.js can
+   move it with a transform alone. */
 #first-listen-home .rail { grid-area: rail; align-self: center; position: relative; min-width: 0; height: 28px; margin-top: -4px; border-radius: 6px; cursor: pointer; touch-action: pan-y; }
-#first-listen-home .rail-bar { position: absolute; inset: calc(50% - 2.5px) 0 auto; height: 5px; overflow: hidden; border-radius: 3px; background: #2b343b; }
-#first-listen-home .rail:has(:focus-visible) .rail-bar { outline: 3px solid #e6eaf1; outline-offset: 3px; }
-#first-listen-home .rail-bar i { display: block; height: 100%; background: #e6e4dc; transform: scaleX(var(--played, 0)); transform-origin: left; }
+#first-listen-home .rail-bar { position: absolute; inset: calc(50% - 2.5px) 0 auto; height: 5px; border-radius: 3px; background: var(--yy-mono-ground, #66737b); }
+#first-listen-home .rail-bar::after { content: ""; position: absolute; top: 50%; left: 6px; width: 100%; height: 12px; clip-path: circle(6px at calc(100% - 6px)); background: var(--yy-mono-ink, #e6e4dc); translate: 0 -50%; transform: translateX(calc((var(--played, 0) - 1) * 100%)); }
+#first-listen-home .rail:has(:focus-visible) .rail-bar { outline: 3px solid var(--yy-mono-ink, #e6eaf1); outline-offset: 6px; }
+#first-listen-home .rail-bar i { display: block; height: 100%; border-radius: inherit; background: var(--yy-mono-ink, #e6e4dc); transform: scaleX(var(--played, 0)); transform-origin: left; }
 #first-listen-home .rail input { position: absolute; inset: 0; width: 100%; height: 100%; appearance: none; margin: 0; opacity: 0; pointer-events: none; }
 /* The part that repeats. Its ends can be dragged. */
-#first-listen-home .rail-loop { position: absolute; inset-block: 4px; border-radius: 4px; background: rgb(217 222 232 / .24); box-shadow: inset 0 0 0 1px rgb(217 222 232 / .8); cursor: grab; touch-action: none; }
+#first-listen-home .rail-loop { position: absolute; inset-block: 4px; border-radius: 4px; background: var(--yy-mono-none, rgb(217 222 232 / .24)); box-shadow: var(--yy-mono-none, inset 0 0 0 1px rgb(217 222 232 / .8)); cursor: grab; touch-action: none; }
 #first-listen-home .rail-loop[hidden] { display: none; }
 #first-listen-home .rail-loop i { position: absolute; inset-block: 0; left: -8px; width: 16px; cursor: ew-resize; }
 #first-listen-home .rail-loop i[data-edge="end"] { left: auto; right: -8px; }
-#first-listen-home .time { grid-area: time; align-self: center; justify-self: end; margin-top: -4px; color: #c8cfd1; font-size: var(--sample-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#first-listen-home .time { grid-area: time; display: grid; align-self: center; justify-self: end; margin-top: -4px; color: var(--yy-mono-dim, #c8cfd1); font-size: var(--sample-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#first-listen-home .time > * { grid-area: 1 / 1; justify-self: end; }
 /* Two quiet buttons: a thin outline, no fill and no underline, so Prefer A and Prefer B stay the obvious choice. They
    answer the pointer with a light fill instead of the ring and glow other buttons get. */
 #first-listen-home :is(.sample-reveal-toggle, .sample-next) {
@@ -319,23 +348,26 @@
   align-items: center;
   min-height: var(--toggle-h);
   padding: 4px 14px;
-  border: 1px solid rgb(200 207 209 / .3);
+  border: 1px solid var(--yy-mono-line, rgb(200 207 209 / .3));
   border-radius: 8px;
   background: none;
-  color: #dde2e0;
+  color: var(--yy-mono-ink, #dde2e0);
   font-size: var(--sample-text);
   font-weight: 500;
   line-height: 1.2;
   text-decoration: none;
 }
-#first-listen-home :is(.sample-reveal-toggle, .sample-next):hover { border-color: rgb(200 207 209 / .5); background: rgb(200 207 209 / .1); color: var(--fg); box-shadow: none; filter: none; }
+#first-listen-home :is(.sample-reveal-toggle, .sample-next):hover { border-color: var(--yy-mono-line, rgb(200 207 209 / .5)); background: var(--yy-mono-none, rgb(200 207 209 / .1)); color: var(--fg); box-shadow: none; filter: none; }
 /* Hidden, it still holds its place, so the sound buttons don't move under the pointer when it appears. */
 #first-listen-home .sample-reveal-toggle[hidden] { display: inline-flex; visibility: hidden; }
-/* It opens at the top of the player, which grows upwards over the artwork, so nothing moves under the pointer. */
-#first-listen-home .sample-reveal { order: -1; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid #2b343b; }
-#first-listen-home .first-copy:has(.sample-reveal:not([hidden])) { --art-room: 96px; }
+/* It opens at the top of the player, which grows upwards over the artwork, so nothing moves under the pointer. Where
+   there is no room above, audio.js scrolls the page along. */
+#first-listen-home .sample-reveal { order: -1; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--yy-mono-line, #2b343b); }
+@media (height >= 37em) { #first-listen-home .first-copy:has(.sample-reveal:not([hidden])) { --art-room: 96px; } }
+/* Clear of the top bar when audio.js scrolls to it. Up to 800px, alpha.css leaves that room on every page. */
+@media (width > 800px) { #first-listen-home .sample-reveal { scroll-margin-top: calc(var(--bar) + 8px); } }
 @media (width >= 37.5em) { #first-listen-home .sample-reveal:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 20px; } }
-#first-listen-home .sample-reveal p { max-width: 64ch; color: #d5e1e4; font-size: calc(1.05 * var(--sample-text)); line-height: 1.45; }
+#first-listen-home .sample-reveal p { max-width: 64ch; color: var(--yy-mono-ink, #d5e1e4); font-size: calc(1.05 * var(--sample-text)); line-height: 1.45; }
 @media (width < 37.5em) { #first-listen-home .sample-next { margin-top: 10px; } }
 
 /* Artwork controls: two small icons in the artwork's corner (flying carpets, pause), faint until you
@@ -360,12 +392,12 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgb(4 10 14 / .5);
-  color: #f3fbfa;
+  background: var(--yy-mono-ground, rgb(4 10 14 / .5));
+  color: var(--yy-mono-ink, #f3fbfa);
 }
 #first-listen-home .scene-corner button svg { width: 15px; height: 15px; }
-#first-listen-home .scene-corner button:is(:hover, :focus-visible):enabled { background: rgb(4 10 14 / .8); }
-#first-listen-home .scene-corner button[aria-pressed="true"] { color: #e6eaf1; }
+#first-listen-home .scene-corner button:is(:hover, :focus-visible):enabled { background: var(--yy-mono-wash, rgb(4 10 14 / .8)); }
+#first-listen-home .scene-corner button[aria-pressed="true"] { color: var(--yy-mono-ink, #e6eaf1); }
 #first-listen-home .scene-corner button:disabled { opacity: .45; cursor: default; }
 /* On a phone the headline reaches that corner, so they sit at the water's edge, just above the player. */
 @media (width < 37.5em) { #first-listen-home .scene-corner { position: relative; inset: auto; grid-area: 2 / 1; align-self: end; justify-self: end; margin: -40px 0 6px; } #first-listen-home .first-copy:has(.sample-reveal:not([hidden])) .scene-corner { visibility: hidden; } }
@@ -380,10 +412,11 @@
 #first-listen-home .home-next {
   position: relative;
   z-index: 2;
-  height: var(--next-h);
-  border-top: 1px solid rgb(237 247 245 / .16);
-  background: rgb(5 10 14 / .92);
-  font-size: clamp(20px, min(1.7cqw, 4.2 * var(--vh)), 44px);
+  display: grid;
+  min-height: var(--next-h);
+  border-top: 1px solid var(--yy-mono-line, rgb(237 247 245 / .16));
+  background: var(--yy-mono-ground, rgb(5 10 14 / .92));
+  font-size: clamp(1.25rem, min(1.7cqw, 4.2 * var(--vh)), 2.75rem);
   font-weight: 600;
   line-height: 1.1;
   letter-spacing: -.015em;
@@ -393,21 +426,10 @@
   /* Tabbing to a control scrolls it clear of the strip. */
   #first-listen-home .first :is(a, button, input) { scroll-margin-bottom: calc(var(--next-h) + var(--tabs) + 12px); }
 }
-#first-listen-home .home-next a { display: flex; align-items: center; justify-content: center; gap: .45em; height: 100%; color: #edf7f5; }
-#first-listen-home .home-next a:hover { color: #d3d8e2; }
-#first-listen-home .home-next a:focus-visible { outline-color: #e6eaf1; outline-offset: -5px; }
-#first-listen-home .home-next svg { width: 1.1em; height: 1.1em; color: #d3d8e2; }
+#first-listen-home .home-next a { display: flex; align-items: center; justify-content: center; gap: .45em; color: var(--yy-mono-ink, #edf7f5); }
+#first-listen-home .home-next a:hover { color: var(--yy-mono-ink, #d3d8e2); }
+#first-listen-home .home-next a:focus-visible { outline-color: var(--yy-mono-ink, #e6eaf1); outline-offset: -5px; }
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion=reduced]) #first-listen-home .home-next svg { animation: home-next-nudge 5.6s ease-in-out .7s infinite; }
-}
-@keyframes home-next-nudge {
-  0%, 26%, 100% { transform: translateY(0); }
-  12% { transform: translateY(.22em); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion=reduced]) #first-listen-home .first:has(#sample:not([data-locked]) #transport:not([data-playing])) + .home-next svg {
-    animation-name: home-next-after-listen;
-  }
   @supports (animation-timeline: scroll(root block)) {
     :root:not([data-motion=reduced]) #first-listen-home .player.stage {
       transform-origin: top center;
@@ -422,10 +444,6 @@
     }
   }
 }
-@keyframes home-next-after-listen {
-  0%, 22%, 100% { transform: translateY(0); }
-  11% { transform: translateY(.29em); }
-}
 @keyframes home-player-recede { to { transform: scale(.955); } }
 @keyframes home-panels-rise { from { transform: translateY(8px); } to { transform: translateY(0); } }
 
@@ -435,14 +453,14 @@
   --gutter: clamp(12px, 2.4cqw, 64px);
   --gap: clamp(12px, 1.3cqw, 28px);
   --veil: 7 10 17;
-  --pane: rgb(14 18 29 / .68);
-  --edge: rgb(255 255 255 / .23);
-  --copy: #e3e7f0;
+  --pane: var(--yy-mono-ground, rgb(14 18 29 / .68));
+  --edge: var(--yy-mono-line, rgb(255 255 255 / .23));
+  --copy: var(--yy-mono-ink, #e3e7f0);
   position: relative;
   z-index: 1;
   padding: var(--gap) var(--gutter) var(--gutter);
   scroll-margin-top: calc(var(--bar) + var(--next-h));
-  background: linear-gradient(rgb(var(--veil) / .9), rgb(var(--veil) / .34) 22%, rgb(var(--veil) / .34) 80%, rgb(var(--veil) / .68));
+  background: var(--yy-mono-none, linear-gradient(rgb(var(--veil) / .9), rgb(var(--veil) / .34) 22%, rgb(var(--veil) / .34) 80%, rgb(var(--veil) / .68)));
 }
 #first-listen-home .home-offers:focus { outline: none; }
 #first-listen-home .offers {
@@ -466,8 +484,8 @@
   border: 1px solid var(--edge);
   border-radius: clamp(16px, 1.4cqw, 28px);
   color: var(--yy-text);
-  background: linear-gradient(125deg, rgb(255 255 255 / .09), transparent 60%), var(--pane);
-  box-shadow: inset 0 1px rgb(255 255 255 / .14), 0 8px 28px rgb(0 0 0 / .09);
+  background: var(--yy-mono-ground, linear-gradient(125deg, rgb(255 255 255 / .09), transparent 60%), var(--pane));
+  box-shadow: var(--yy-mono-none, inset 0 1px rgb(255 255 255 / .14), 0 8px 28px rgb(0 0 0 / .09));
   -webkit-backdrop-filter: blur(22px) saturate(.8);
   backdrop-filter: blur(22px) saturate(.8);
   transition: border-color .15s ease, background-color .15s ease;
@@ -533,12 +551,13 @@
   width: 44%;
   object-position: top;
   border-radius: clamp(3px, 4cqw, 12px);
-  box-shadow: 0 3px 8px #0004;
+  box-shadow: var(--yy-mono-none, 0 3px 8px #0004);
 }
 #first-listen-home .offer-phones img:first-child { z-index: 2; }
 #first-listen-home .offer-phones img:nth-child(2) { transform: translateX(-68%) scale(.8); }
 #first-listen-home .offer-phones img:nth-child(3) { transform: translateX(68%) scale(.8); }
-[data-site-theme="mono"] #first-listen-home .offer-media { filter: grayscale(1); }
+/* Photos get the same from the shared rule for pictures (kit/theme.css). */
+[data-site-theme="mono"] #first-listen-home .offer-media svg { filter: grayscale(1) contrast(1.15); }
 
 /* The ballot and curtain precede the three personal podiums. The guide
    and phones each have three frames. Pause all of them with the scene. */
@@ -558,6 +577,9 @@
   #first-listen-home .offer-slides > :nth-child(5) { --slot: -1; }
   #first-listen-home [data-photo-first] .offer-slides img:nth-child(2) { --slot: -1; }
   #first-listen-home [data-photo-first] .offer-slides img:nth-child(3) { --slot: -2; }
+  /* A drawing rests while its slide is hidden, where it would cost as much as on view. home-content.tsx sets data-slide. */
+  #first-listen-home .offer-slides:not([data-slide="0"]) > :nth-child(1) > *,
+  #first-listen-home .offer-slides:not([data-slide="1"]) > :nth-child(2) > * { --tool-play-state: paused; }
 }
 @keyframes compare-fade {
   0%, 17%, 100% { opacity: 1; }
@@ -618,7 +640,8 @@
 #first-listen-home .eq-art { height: clamp(86px, min(7.5cqw, 12svh), 160px); margin-left: var(--inset); display: grid; place-items: center; }
 #first-listen-home .eq-art svg { height: 100%; width: 100%; }
 #first-listen-home .fit-art { max-width: 280px; }
-[data-site-theme=mono] #first-listen-home .fit-art { filter:grayscale(1) }
+/* In black and white the fit is one grey line, so the dots of the target stay visible on it. */
+[data-site-theme="mono"] #first-listen-home :is(.fit-measured, .fit-trace) { stroke: var(--yy-line); }
 #first-listen-home #fit-example {
   display: block; margin-top: .45em; font: 500 clamp(.875rem, 1cqw, 1.25rem)/1.4 Barlow, sans-serif;
   font-variant-numeric: tabular-nums; color: var(--copy); text-wrap: pretty;
@@ -635,17 +658,18 @@
 }
 #first-listen-home .eq-wheel::after {
   content: ""; position: absolute; left: 43%; top: 43%; width: 14%; height: 14%; box-sizing: border-box; transform: translate(-155%, 90%);
-  background: #131722; border: 2px solid white; border-radius: 50%; box-shadow: 0 1px 4px #0006;
+  background: var(--yy-mono-ground, #131722); border: 2px solid var(--yy-mono-ink, white); border-radius: 50%; box-shadow: var(--yy-mono-none, 0 1px 4px #0006);
 }
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion=reduced]) #first-listen-home .eq-wheel::after {
     animation: guided-wheel-move 12s cubic-bezier(.42,0,.32,1) infinite;
     animation-play-state: var(--tool-play-state, paused);
   }
-  :root:not([data-motion=reduced]) #first-listen-home .fit-trace {
+  :root:not([data-motion=reduced]) #first-listen-home :is(.fit-measured, .fit-trace) {
     animation: match-target 7s ease-in-out infinite;
     animation-play-state: var(--tool-play-state, paused);
   }
+  :root:not([data-motion=reduced]) #first-listen-home .fit-measured { animation-name: leave-measured; }
 }
 /* Offsets are relative to the 14% dot. A 300% offset reaches the rim.
    The diagonal crossings pass through neutral between opposite tones. */
@@ -658,13 +682,16 @@
   65% { transform: translate(235%, 175%); }
   84% { transform: translate(-220%, -195%); }
 }
-/* Morph the measured response onto the fitted response. The SVG defaults
-   to the finished fit when motion is off or path animation is unavailable. */
-@keyframes match-target {
-  0%, 14%, 100% { d:path("M4 21.94C6.67 21.90 9.33 21.83 12 21.94C14.67 22.04 17.33 22.29 20 22.67C22.67 23.05 25.33 23.55 28 24.15C30.67 24.74 33.33 25.42 36 26.15C38.67 26.88 41.33 27.66 44 28.43C46.67 29.21 49.33 29.97 52 30.68C54.67 31.38 57.33 32.05 60 32.63C62.67 33.21 65.33 33.72 68 34.15C70.67 34.57 73.33 34.91 76 35.16C78.67 35.41 81.33 35.57 84 35.65C86.67 35.73 89.33 35.75 92 35.53C94.67 35.32 97.33 34.85 100 33.57C101.33 32.93 102.67 32.11 104 31.21C105.33 30.31 106.67 29.36 108 28.46C109.33 27.55 110.67 26.69 112 25.79C113.33 24.90 114.67 23.96 116 22.99C117.33 22.01 118.67 21.00 120 20.17C121.33 19.33 122.67 18.71 124 18.40C125.33 18.09 126.67 18.09 128 18.11C129.33 18.13 130.67 18.14 132 17.91C133.33 17.68 134.67 17.18 136 16.85C137.33 16.52 138.67 16.49 140 17.55C141.33 18.62 142.67 20.84 144 23.06C145.33 25.29 146.67 27.37 148 28.11C149.33 28.85 150.67 28.03 152 26.98C153.33 25.92 154.67 25.40 156 27.02C157.33 28.65 158.67 31.49 160 32.81C161.33 34.13 162.67 34.51 164 37.40C165.33 40.30 166.67 45.27 168 48.96C169.33 52.65 170.67 55.61 172 58.50C173.33 61.38 174.67 63.70 176 65.23"); }
-  48%, 83% { d:path("M4 15.25C6.67 15.39 9.33 15.79 12 16.42C14.67 17.05 17.33 17.90 20 19.00C22.67 20.11 25.33 21.49 28 23.00C30.67 24.50 33.33 26.11 36 27.59C38.67 29.06 41.33 30.39 44 31.40C46.67 32.42 49.33 33.12 52 33.60C54.67 34.07 57.33 34.29 60 34.40C62.67 34.50 65.33 34.51 68 34.48C70.67 34.45 73.33 34.47 76 34.44C78.67 34.41 81.33 34.04 84 33.74C86.67 33.45 89.33 33.29 92 33.39C94.67 33.49 97.33 34.15 100 34.68C101.33 34.94 102.67 35.11 104 34.91C105.33 34.72 106.67 34.16 108 33.20C109.33 32.25 110.67 30.92 112 29.33C113.33 27.73 114.67 25.86 116 23.90C117.33 21.94 118.67 19.88 120 17.85C121.33 15.82 122.67 13.81 124 12.23C125.33 10.66 126.67 9.56 128 8.96C129.33 8.35 130.67 8.20 132 8.25C133.33 8.31 134.67 8.56 136 8.83C137.33 9.10 138.67 9.38 140 9.56C141.33 9.75 142.67 9.83 144 9.83C145.33 9.82 146.67 9.74 148 9.63C149.33 9.52 150.67 9.38 152 9.48C153.33 9.58 154.67 9.94 156 10.52C157.33 11.10 158.67 11.85 160 12.72C161.33 13.59 162.67 14.60 164 15.69C165.33 16.78 166.67 17.94 168 19.09C169.33 20.25 170.67 21.46 172 22.49C173.33 23.53 174.67 24.32 176 24.80"); }
+/* The measured response fades into the fitted one. Drawing the steps between them would keep the processor busy. Without
+   motion only the finished fit shows. */
+#first-listen-home .fit-measured { opacity: 0; }
+@keyframes match-target { 0%, 14%, 100% { opacity: 0; } 48%, 83% { opacity: 1; } }
+@keyframes leave-measured { 0%, 14%, 100% { opacity: 1; } 48%, 83% { opacity: 0; } }
+/* In black and white the wheel is a plain disc with one spoke for each of its six directions. */
+[data-site-theme=mono] #first-listen-home .eq-wheel {
+  --spoke: transparent calc(50% - 1px), var(--yy-bg) calc(50% - .5px) calc(50% + .5px), transparent calc(50% + 1px);
+  background: linear-gradient(30deg, var(--spoke)), linear-gradient(90deg, var(--spoke)), linear-gradient(150deg, var(--spoke)), var(--yy-text);
 }
-[data-site-theme=mono] #first-listen-home .eq-wheel { filter: grayscale(1); }
 /* The correction curve has fine detail, so it takes the full width where the panel is narrow. */
 @container first-listen (width < 1040px) {
   #first-listen-home .eq-paths a:first-child { grid-template: auto auto / minmax(0, 1fr); gap: .5rem; padding-block: 6px 16px; text-align: center; }
@@ -682,7 +709,7 @@
   #first-listen-home .eq-paths p { margin-inline: auto; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  #first-listen-home .offers .offer { background: var(--yy-menu); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  #first-listen-home .offers .offer { background: var(--yy-menu); backdrop-filter: none; }
 }
 
 /* ---- Light theme: the same coast by day (night-scene.ts paints it), with dark type and white panels. ---- */
@@ -698,15 +725,15 @@
 [data-site-theme="light"] #first-listen-home .player.stage { border-color: var(--site-light-line); background: var(--site-light-surface); }
 [data-site-theme="light"] #first-listen-home .sample-head p,
 [data-site-theme="light"] #first-listen-home :is(.artist, .time, .license) { color: var(--site-light-muted); }
-[data-site-theme="light"] #first-listen-home :is(.song, .license) a { text-decoration-color: rgb(74 82 98 / .45); }
-[data-site-theme="light"] #first-listen-home .channels button[data-sounding] { border-color: rgb(19 23 34 / .6); }
 [data-site-theme="light"] #first-listen-home .channels button:is([aria-pressed="true"], :active) { background: color-mix(in srgb, var(--channel-fill) 82%, #000); }
 [data-site-theme="light"] #first-listen-home .channels button:disabled { background: color-mix(in srgb, var(--channel-fill) 24%, #fff); color: #303949; }
+[data-site-theme="light"] #first-listen-home .player[data-locked] :is(.sample-head, .track) { opacity: .86; }
 [data-site-theme="light"] #first-listen-home .player[data-locked] #transport { box-shadow: 0 0 0 4px rgb(15 122 102 / .3), 0 0 22px 5px rgb(15 122 102 / .3); }
-[data-site-theme="light"] #first-listen-home #sample-status:not(.sr-only) { color: #8a3d0a; }
-[data-site-theme="light"] #first-listen-home .rail-bar { background: #d5dae2; }
+[data-site-theme="light"] #first-listen-home .sample-head #sample-status:not(.sr-only) { color: #8a3d0a; }
+[data-site-theme="light"] #first-listen-home .rail-bar { background: #858d9b; }
 [data-site-theme="light"] #first-listen-home .rail:has(:focus-visible) .rail-bar { outline-color: #3e4859; }
-[data-site-theme="light"] #first-listen-home .rail-bar i { background: #131722; }
+[data-site-theme="light"] #first-listen-home .rail-bar i,
+[data-site-theme="light"] #first-listen-home .rail-bar::after { background: #131722; }
 [data-site-theme="light"] #first-listen-home .rail-loop { background: rgb(62 72 89 / .16); box-shadow: inset 0 0 0 1px rgb(62 72 89 / .75); }
 [data-site-theme="light"] #first-listen-home :is(.sample-reveal-toggle, .sample-next) { border-color: rgb(74 82 98 / .35); color: #3b4049; }
 [data-site-theme="light"] #first-listen-home :is(.sample-reveal-toggle, .sample-next):hover { border-color: rgb(74 82 98 / .55); background: rgb(74 82 98 / .08); color: var(--site-light-ink); }
@@ -717,7 +744,7 @@
 [data-site-theme="light"] #first-listen-home .scene-corner button[aria-pressed="true"] { color: #3e4859; }
 [data-site-theme="light"] #first-listen-home .home-next { border-top-color: rgb(16 24 40 / .14); background: rgb(243 245 248 / .94); }
 [data-site-theme="light"] #first-listen-home .home-next a { color: var(--site-light-ink); }
-[data-site-theme="light"] #first-listen-home .home-next :is(a:hover, svg) { color: var(--site-light-accent); }
+[data-site-theme="light"] #first-listen-home .home-next a:hover { color: var(--site-light-accent); }
 [data-site-theme="light"] #first-listen-home .home-next a:focus-visible { outline-color: #3e4859; }
 [data-site-theme="light"] #first-listen-home .home-offers {
   --veil: 243 245 248;
@@ -726,16 +753,56 @@
   --copy: #303949;
 }
 [data-site-theme="light"] #first-listen-home .offer-media img { border-color: var(--site-light-line); }
-[data-site-theme="mono"] #first-listen-home .home-offers {
-  --veil: 0 0 0;
-  --pane: rgb(12 12 12 / .74);
-  --edge: rgb(255 255 255 / .36);
-  --copy: #eee;
-}
-/* ---- Black and white: Sound A is the light half of the yin-yang and Sound B the dark one. ---- */
-[data-site-theme="mono"] #first-listen-home .first { --sound-a: #d9d9d9; --sound-b: #3d3d3d; }
-[data-site-theme="mono"] #first-listen-home .channels [data-side="A"]:enabled { color: #111; }
-[data-site-theme="mono"] #first-listen-home .channels [data-side="B"]:enabled { border-color: #8a8a8a; }
-[data-site-theme="mono"] #first-listen-home .channels button:enabled:is([data-sounding], [aria-pressed="true"], :active) { border-color: #fff; }
-[data-site-theme="mono"] #first-listen-home .channels button:disabled { background: #1a1a1a; color: #c4c4c4; }
+/* ---- Black and white, on a black or a white ground. Only the site's own tokens, so one set of rules serves both. ---- */
+[data-site-theme="mono"] #first-listen-home { color-scheme: inherit; }
+[data-site-theme="mono"] #first-listen-home.home-page { --night: var(--yy-bg); }
+[data-site-theme="mono"] #first-listen-home :focus-visible { outline-color: var(--yy-accent); }
+[data-site-theme="mono"] #first-listen-home .first { --fg: var(--yy-text); --base: var(--yy-bg); --yy-text: inherit; --yy-bg: inherit; --yy-accent: inherit; color-scheme: inherit; }
+[data-site-theme="mono"] #first-listen-home .intro { text-shadow: 0 0 2px var(--yy-bg), 0 1px 3px var(--yy-bg), 0 0 16px var(--yy-bg); }
+[data-site-theme="mono"] #first-listen-home .intro::before { background: var(--yy-bg); mask: radial-gradient(closest-side, rgb(0 0 0 / .66), rgb(0 0 0 / .5) 42%, rgb(0 0 0 / .2) 74%, transparent); }
+[data-site-theme="mono"] #first-listen-home .lead { color: var(--yy-text); }
+[data-site-theme="mono"] #first-listen-home .player.stage { border-color: var(--yy-line); background: var(--yy-bg); }
 [data-site-theme="mono"] #first-listen-home .player[data-locked] :is(.sample-head, .track) { opacity: 1; }
+[data-site-theme="mono"] #first-listen-home .player[data-locked] #transport { box-shadow: none; }
+[data-site-theme="mono"] #first-listen-home :is(.sample-head p, .sample-reveal p, .artist, .time, .license) { color: var(--yy-text-dim); }
+[data-site-theme="mono"] #first-listen-home :is(.song, .license) a:hover { background: var(--yy-glass-strong); color: var(--yy-text); }
+[data-site-theme="mono"] #first-listen-home .sample-head #sample-status:not(.sr-only) { color: var(--yy-text); font-weight: 700; }
+/* Both sounds rest alike. Only the one that plays or is pressed turns around, like every selected item in this theme. */
+[data-site-theme="mono"] #first-listen-home .channels button { padding: 7px 12px; border: 1px solid var(--yy-line-strong); background: var(--yy-bg); color: var(--yy-text); }
+[data-site-theme="mono"] #first-listen-home .channels button:is([data-sounding], [aria-pressed="true"], :active) { border-color: var(--yy-accent); background: var(--yy-accent); color: var(--yy-accent-ink); }
+[data-site-theme="mono"] #first-listen-home .channels button:disabled { border-style: dashed; color: var(--yy-text-faint); }
+[data-site-theme="mono"] #first-listen-home .rail-bar { background: var(--yy-bg); box-shadow: inset 0 0 0 1px var(--yy-line-strong); }
+[data-site-theme="mono"] #first-listen-home .rail:has(:focus-visible) .rail-bar { outline-color: var(--yy-accent); }
+[data-site-theme="mono"] #first-listen-home .rail-bar i,
+[data-site-theme="mono"] #first-listen-home .rail-bar::after { background: var(--yy-text); }
+[data-site-theme="mono"] #first-listen-home .rail-loop { background: none; box-shadow: inset 0 0 0 1px var(--yy-line-strong); }
+[data-site-theme="mono"] #first-listen-home :is(.sample-reveal-toggle, .sample-next) { border-color: var(--yy-line-strong); color: var(--yy-text); }
+[data-site-theme="mono"] #first-listen-home :is(.sample-reveal-toggle, .sample-next):hover { background: var(--yy-glass-strong); }
+[data-site-theme="mono"] #first-listen-home .sample-reveal { border-bottom-color: var(--yy-line); }
+[data-site-theme="mono"] #first-listen-home .scene-corner button { background: var(--yy-bg); color: var(--yy-text); }
+[data-site-theme="mono"] #first-listen-home .scene-corner button:is(:hover, :focus-visible):enabled { background: var(--yy-glass-strong); }
+[data-site-theme="mono"] #first-listen-home .scene-corner { opacity: 1; }
+[data-site-theme="mono"] #first-listen-home .scene-corner button[aria-pressed="true"]:enabled { background: var(--yy-accent); color: var(--yy-accent-ink); }
+[data-site-theme="mono"] #first-listen-home .scene-corner button:disabled { border: 1px dashed var(--yy-line); color: var(--yy-text-faint); opacity: 1; }
+[data-site-theme="mono"] #first-listen-home .home-next { border-top-color: var(--yy-line); background: var(--yy-bg); }
+[data-site-theme="mono"] #first-listen-home .home-next a { color: var(--yy-text); outline-color: var(--yy-accent); }
+[data-site-theme="mono"] #first-listen-home .home-next a:hover { background: var(--yy-glass-strong); }
+[data-site-theme="mono"] #first-listen-home .home-offers {
+  --pane: var(--yy-bg);
+  --edge: var(--yy-line);
+  --copy: var(--yy-text);
+  background: color-mix(in srgb, var(--yy-bg) 34%, transparent);
+}
+[data-site-theme="mono"] #first-listen-home .offer { background: var(--pane); box-shadow: none; backdrop-filter: none; }
+
+/* High contrast mode replaces backgrounds and shadows, so the sounding button, the bar and the loop are drawn with borders. */
+@media (forced-colors: active) {
+  #first-listen-home .channels button[data-sounding][data-sounding][data-sounding] { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; box-shadow: none; }
+  #first-listen-home .rail-bar { border: 1px solid CanvasText; }
+  #first-listen-home .rail-bar i { box-sizing: border-box; border-top: 5px solid CanvasText; }
+  #first-listen-home .rail-bar::after { box-sizing: border-box; border: 6px solid CanvasText; }
+  #first-listen-home .rail-loop { border: 2px solid Highlight; }
+  #first-listen-home #transport { border: 1px solid ButtonText; }
+  /* The triangle is made of transparent borders, which are painted here. */
+  #first-listen-home #transport:not([data-playing]) .play-icon { width: 16px; height: 20px; border: 0; background: ButtonText; clip-path: polygon(0 0, 100% 50%, 0 100%); forced-color-adjust: none; }
+}

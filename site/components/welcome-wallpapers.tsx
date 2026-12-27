@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ChevronDown, Download, Play } from "lucide-react";
 import { buildLabel } from "@/lib/release-info";
+import "@/components/kit/kit.css";
+import "./welcome-wallpapers.css";
 import { offlineWallpaperFilename, wallpaperDirectory, wallpaperFilename, wallpaperFormats, wallpaperLayouts, wallpaperManifest, wallpaperEditions, wallpaperScenesFor, wallpaperUsagePath, type WallpaperEdition } from "@/lib/welcome-wallpapers";
 
 type WallpaperScene = ReturnType<typeof wallpaperScenesFor>[number];
@@ -39,9 +41,9 @@ function wallpaperUrl(name: string) {
 
 function WallpaperPreview({ scene, size }: { scene: WallpaperScene; size: WallpaperSize }) {
   const [format, setFormat] = useState<"webm" | "mp4" | "unavailable" | null>(null);
-  const player = useRef<HTMLVideoElement>(null);
+  const player = useRef<HTMLVideoElement>(null), opener = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    player.current?.focus({ preventScroll: true });
+    if (format) (player.current ?? opener.current)?.focus({ preventScroll: true });
   }, [format]);
   const poster = wallpaperUrl(wallpaperFilename(scene.id, size.id, "jpg"));
   if (format === "webm" || format === "mp4") return <video
@@ -55,7 +57,7 @@ function WallpaperPreview({ scene, size }: { scene: WallpaperScene; size: Wallpa
   />;
 
   return <>
-    <button type="button" className="welcome-wallpaper-preview"
+    <button ref={opener} type="button" className="welcome-wallpaper-preview"
       aria-label={`Preview animation · ${scene.title}`} onClick={() => setFormat("webm")}>
       {/* eslint-disable-next-line @next/next/no-img-element -- This prepared poster is also the 1080p download. */}
       <img src={poster} alt="" width={size.width} height={size.height} loading="lazy" decoding="async"/>
@@ -92,7 +94,7 @@ function WallpaperDownload({ scene, layout, sizes }: { scene: WallpaperScene; la
 }
 
 export function WallpaperGallery() {
-  const [sizes, setSizes] = useState<Record<string, number> | null>();
+  const [sizes, setSizes] = useState<Record<string, number> | null>(), [attempt, setAttempt] = useState(0);
   const [layoutId, setLayoutId] = useState<string>(desktopLayout.id);
   const [artwork, setArtwork] = useState<WallpaperEdition["artwork"]>("original");
   const [showSymbol, setShowSymbol] = useState(true);
@@ -107,7 +109,7 @@ export function WallpaperGallery() {
       })
       .catch(() => { if (!abort.signal.aborted) setSizes(null); });
     return () => abort.abort();
-  }, []);
+  }, [attempt]);
   const availableLayouts = wallpaperLayouts.filter(layout => sizes && hasDownloads(layout, sizes));
   const layout = availableLayouts.find(layout => layout.id === layoutId) ?? desktopLayout;
   const editions = sizes ? wallpaperEditions.filter(item => hasDownloads(layout, sizes, item)) : [];
@@ -117,13 +119,17 @@ export function WallpaperGallery() {
 
   return <section className="welcome-wallpapers" aria-labelledby="legacy-wallpapers-title">
     <div className="welcome-section-head">
-      <h3 id="legacy-wallpapers-title">Legacy Wallpaper Downloads</h3>
+      <h2 id="legacy-wallpapers-title" className="wallpaper-title">Legacy Wallpaper Downloads</h2>
       <p className="welcome-wallpaper-usage">
         <a href={wallpaperUsagePath}>Personal use only</a>. Use in products, services, or advertising requires written permission.
       </p>
+      <p className="wallpaper-color-note">Downloads are in color.</p>
     </div>
     {sizes === undefined && <p role="status">Loading wallpapers…</p>}
-    {sizes === null && <p role="status">Wallpaper downloads are unavailable in this build.</p>}
+    {sizes === null && <div className="wallpaper-retry">
+      <p role="alert">The wallpapers could not be loaded.</p>
+      <button type="button" className="yy-button" onClick={() => { setSizes(undefined); setAttempt(attempt + 1); }}>Try again</button>
+    </div>}
     {sizes && <>
       <div className="welcome-wallpaper-options">
       {availableLayouts.length > 1 && <label className="welcome-wallpaper-layout">
@@ -148,7 +154,7 @@ export function WallpaperGallery() {
       <div className="welcome-wallpaper-grid"
         style={{ "--wallpaper-preview-ratio": previewSize.width / previewSize.height } as CSSProperties}>
         {wallpaperScenesFor(edition).map(scene => <article key={scene.title} className="welcome-wallpaper-card">
-          <h4>{scene.title}</h4>
+          <h4 aria-level={3}>{scene.title}</h4>
           <WallpaperPreview key={scene.id + previewSize.id} scene={scene} size={previewSize}/>
           <WallpaperDownload scene={scene} layout={layout} sizes={sizes}/>
         </article>)}

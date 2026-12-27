@@ -3,7 +3,7 @@ import { LIVE_BANDS, liveLevels } from './live-levels.js';
 import { LOOP_BOUNDS, insideLoop } from '../../lib/playback-loop';
 import { adjustResizablePassage, draggedPassage } from '../../lib/comparison-passage';
 
-// The choice unlocks when Play is first pressed, so nobody picks a sound before hearing one. A sound is only
+// The choice unlocks when the music first starts, so nobody picks a sound before hearing one. A sound is only
 // A or B until its button has been pressed. Then the button and the announcements name its EQ.
 const sideNames = { A: 'more bass, less treble', B: 'less bass, more treble' };
 
@@ -32,11 +32,13 @@ export function mountSample(root) {
   const named = new Set();
   let revealJustUnlocked = false, choiceJustUnlocked = false;
   let selected = null;
-  let context, output, decoded, startedAt = 0, offset = 0, ticket = 0, frame = 0;
-  let voices = [];
-  let pending = false;
-  // The part that repeats, or null for the whole clip, and the part being dragged out now.
-  let loop = null, press = null;
+  let context, output, decoded, download, startedAt = 0, offset = 0, ticket = 0, frame = 0;
+  let voices = [], buffers = [];
+  let pending = false, pressedAt = -Infinity, wait = 0;
+  // The part that repeats, or null for the whole clip, the one last announced, and the part being dragged out now.
+  let loop = null, announcedLoop = null, press = null;
+  // The moment the clock and the slider last showed, and the animations that move the bar.
+  let painted = 0, barMoves = [];
   const active = () => voices.length > 0;
   const repeating = () => loop ?? { start: 0, end: length };
   const current = () => {
@@ -50,29 +52,53 @@ export function mountSample(root) {
     transport.setAttribute('aria-label', label);
     transport.title = label;
     transport.toggleAttribute('data-playing', active());
+    transport.setAttribute('aria-busy', String(pending));
+    if (!pending) { clearTimeout(wait); desk.removeAttribute('data-loading'); }
     for (const button of buttons) {
       const chosen = selected === button.dataset.side;
-      // Playing is not choosing: the sound that is on gets a mark, and only a pressed button counts as the choice.
-      button.toggleAttribute('data-sounding', chosen);
+      // Playing is not choosing: the sound that is on gets a mark, once it can be heard, and only a pressed button counts as the choice.
+      button.toggleAttribute('data-sounding', chosen && !button.disabled);
       button.setAttribute('aria-pressed', String(chosen && named.has(button.dataset.side)));
       button.toggleAttribute('data-named', named.has(button.dataset.side));
     }
+    const seconds = t => Number(t.toFixed(1));
+    const loopNews = loop === announcedLoop ? '' : loop ? ' Looping ' + seconds(loop.start) + ' to ' + seconds(loop.end) + ' seconds.' : ' Loop off.';
     status.classList.toggle('sr-only', !errorMessage);
     status.textContent = errorMessage ?? ((active() ? 'Playing ' + (named.has(selected) ? 'with ' + sideNames[selected] : 'sound ' + selected) + '.'
-      : pending ? 'Loading preview.' : selected ? 'Preview paused.' : '')
+      : pending ? 'Loading preview.' : selected ? 'Preview paused.' : '') + loopNews
       + (choiceJustUnlocked && active() ? ' You can now choose Prefer A or Prefer B.' : '')
       + (revealJustUnlocked ? ' Show what changed is above the sound buttons.' : ''));
     revealJustUnlocked = false;
+    if (!pending) announcedLoop = loop;
     if (active()) choiceJustUnlocked = false;
   }
   function paint() {
-    const t = current();
+    const t = painted = current();
     const seconds = Math.floor(t);
     const label = '0:' + String(seconds).padStart(2, '0');
     if (clock.textContent !== label) clock.textContent = label;
     seek.value = String(t);
-    seek.setAttribute('aria-valuetext', seconds + ' of ' + Math.round(length) + ' seconds');
+    const place = seconds + ' of ' + Math.round(length) + ' seconds';
+    if (seek.getAttribute('aria-valuetext') !== place) seek.setAttribute('aria-valuetext', place);
+  }
+  /** Puts the bar at the playhead. While the sample plays, the browser then moves it by itself, which costs far less than a new style in every frame. */
+  function placeBar() {
+    const t = current(), { start, end } = repeating();
     bar.style.setProperty('--played', String(Math.min(1, t / length)));
+    for (const move of barMoves) move.cancel();
+    barMoves = active() ? [
+      [bar.firstElementChild, at => `scaleX(${at / length})`],
+      [bar, at => `translateX(${100 * (at / length - 1)}%)`, '::after'],
+    ].map(([element, shape, pseudoElement]) => {
+      const move = element.animate({ transform: [shape(start), shape(end)] }, { duration: 1000 * (end - start), iterations: Infinity, pseudoElement });
+      move.currentTime = 1000 * (t - start);
+      return move;
+    }) : [];
+  }
+  // The bar runs on the browser's clock and the music on the sound engine's, which can stand still for a moment.
+  function barIsOff() {
+    const { start, end } = repeating();
+    return Math.abs(start + barMoves[0].currentTime / 1000 % (end - start) - current()) > .1;
   }
   function paintLoop() {
     const shown = press?.range ?? loop;
@@ -88,11 +114,14 @@ export function mountSample(root) {
     loop = next;
     paintLoop();
     if (insideLoop(loop, t) !== t) { seekTo(t); return; }
-    if (!active()) return;
-    offset = t;
-    startedAt = context.currentTime;
-    const { start, end } = repeating();
-    for (const { source } of voices) { source.loopStart = start; source.loopEnd = end; }
+    if (active()) {
+      offset = t;
+      startedAt = context.currentTime;
+      const { start, end } = repeating();
+      for (const { source } of voices) { source.loopStart = start; source.loopEnd = end; }
+      placeBar();
+    }
+    renderControls();
   }
   // Publish the side playing, its per-band excitement and its kick for the artwork's ridge lines.
   // Returns whether anything is still lit, so the levels can settle after playback stops.
@@ -142,18 +171,48 @@ export function mountSample(root) {
   }
   function tick(now = performance.now()) {
     updateLevels(now);
-    paint();
+    if (Math.floor(current() * 4) !== Math.floor(painted * 4)) paint();
+    if (barIsOff()) placeBar();
     if (active()) frame = requestAnimationFrame(tick);
   }
+  /** Both files. A connection that sends nothing for 20 seconds has stopped; a slow one may take as long as it needs. */
   function load() {
-    if (!decoded) {
-      decoded = Promise.all(sides.map(async side => {
-        const response = await fetch('/sample-assets/' + side.toLowerCase() + '.flac?v=' + sampleWaveform.version, {signal: listeners.signal});
-        if (!response.ok) throw Error('Sample unavailable');
-        return context.decodeAudioData(await response.arrayBuffer());
-      })).catch(error => { decoded = null; throw error; });
-    }
-    return decoded;
+    if (decoded) return decoded;
+    const request = download = new AbortController();
+    let quiet, left = sides.length;
+    const arrived = () => { clearTimeout(quiet); if (left) quiet = setTimeout(() => request.abort(), 20000); };
+    arrived();
+    const loading = decoded = Promise.all(sides.map(async side => {
+      const response = await fetch('/sample-assets/' + side.toLowerCase() + '.flac?v=' + sampleWaveform.version, {signal: request.signal});
+      if (!response.ok) throw Error('Sample unavailable');
+      const parts = [], reader = response.body.getReader();
+      for (let part; !(part = await reader.read()).done;) { arrived(); parts.push(part.value); }
+      left--; arrived();
+      return context.decodeAudioData(await new Blob(parts).arrayBuffer());
+    })).catch(error => {
+      clearTimeout(quiet);
+      if (decoded === loading) decoded = null;
+      throw error;
+    });
+    return loading;
+  }
+  /** Ends a download that is still running, so that the next press really asks again. */
+  function stopLoading() { if (!buffers.length) { decoded = null; download?.abort(); } }
+  function startVoices() {
+    startedAt = context.currentTime;
+    voices = buffers.map((buffer, i) => {
+      const source = context.createBufferSource(), gain = context.createGain();
+      source.buffer = buffer;
+      // The whole clip is cut to a whole number of bars, so it repeats seamlessly.
+      source.loop = true;
+      source.loopStart = repeating().start;
+      source.loopEnd = repeating().end;
+      gain.gain.value = 0;
+      gain.gain.setTargetAtTime(sides[i] === selected ? 1 : 0, startedAt, .004);
+      source.connect(gain); gain.connect(output);
+      source.start(startedAt, offset);
+      return { source, gain };
+    });
   }
   function stopVoices() {
     if (!active()) return;
@@ -173,13 +232,16 @@ export function mountSample(root) {
     pending = false;
     stopVoices();
     renderControls();
-    paint();
+    paint(); placeBar();
     settleLevels();
   }
   // Let the ridge lines fade back to their resting light after playback stops.
   function settleLevels() {
-    let frames = 0;
-    const step = now => { if (!active() && updateLevels(now) && ++frames < 90) requestAnimationFrame(step); };
+    let started;
+    const step = now => {
+      started ??= now;
+      if (!active() && updateLevels(now) && now - started < 2000) requestAnimationFrame(step);
+    };
     requestAnimationFrame(step);
   }
   function unlock() {
@@ -190,10 +252,12 @@ export function mountSample(root) {
   }
   async function play() {
     if (pending || active()) return;
-    unlock();
     const request = ++ticket;
     pending = true;
     selected ??= 'A';
+    // Sound usually starts at once, so only a longer wait is shown.
+    clearTimeout(wait);
+    wait = setTimeout(() => desk.setAttribute('data-loading', ''), 300);
     renderControls();
     try {
       context ??= new AudioContext();
@@ -207,25 +271,14 @@ export function mountSample(root) {
         spectrum = new Uint8Array(analyser.frequencyBinCount);
         output.connect(analyser);
       }
-      const [, buffers] = await Promise.all([context.resume(), load()]);
+      const [, loaded] = await Promise.all([context.resume(), load()]);
       if (request !== ticket) return;
+      buffers = loaded;
       length = buffers[0].duration;
-      startedAt = context.currentTime;
-      voices = buffers.map((buffer, i) => {
-        const source = context.createBufferSource(), gain = context.createGain();
-        source.buffer = buffer;
-        // The whole clip is cut to a whole number of bars, so it repeats seamlessly.
-        source.loop = true;
-        source.loopStart = repeating().start;
-        source.loopEnd = repeating().end;
-        gain.gain.value = 0;
-        gain.gain.setTargetAtTime(sides[i] === selected ? 1 : 0, startedAt, .004);
-        source.connect(gain); gain.connect(output);
-        source.start(startedAt, offset);
-        return { source, gain };
-      });
+      startVoices();
+      unlock();
       pending = false;
-      renderControls(); tick();
+      renderControls(); paint(); placeBar(); tick();
     } catch {
       if (request !== ticket) return;
       pause();
@@ -246,22 +299,44 @@ export function mountSample(root) {
     });
     renderControls(); paint();
   }
+  /** Moves the playhead. The slider tells a screen reader its new place, so only a changed loop is announced. */
   function seekTo(t) {
-    const resume = active() || pending;
-    pause();
+    const resume = active();
+    stopVoices();
     offset = Math.max(0, Math.min(length - .01, insideLoop(loop, t)));
-    paint();
-    if (resume) void play();
+    if (resume) startVoices();
+    paint(); placeBar();
+    if (resume) tick();
+    if (loop !== announcedLoop) renderControls();
+  }
+  function pressPlay() {
+    pressedAt = performance.now();
+    void play();
   }
   const options = {signal: listeners.signal};
   revealToggle?.addEventListener('click', () => {
-    const open = reveal.hidden;
+    const open = reveal.hidden, before = revealToggle.getBoundingClientRect().top;
     reveal.hidden = !open;
     revealToggle.setAttribute('aria-expanded', String(open));
     revealToggle.textContent = open ? 'Hide what changed' : 'Show what changed';
+    // Where the player has no room to grow upwards, the page scrolls along, so nothing moves under the pointer. On a very small
+    // screen the text itself comes first. Scrolling also shrinks the player a little (home.css), which shows in the next frame.
+    const hold = () => {
+      window.scrollBy({ top: revealToggle.getBoundingClientRect().top - before, behavior: 'instant' });
+      if (open) reveal.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    };
+    hold();
+    requestAnimationFrame(hold);
   }, options);
   buttons.forEach(button => button.addEventListener('click', () => choose(button.dataset.side), options));
-  transport.addEventListener('click', () => active() || pending ? pause() : void play(), options);
+  transport.addEventListener('click', () => {
+    // While the sample is locked, public/theme-init.js notes this press too.
+    delete document.documentElement.dataset.earlyPlay;
+    if (!active() && !pending) pressPlay();
+    // The second half of a double click must not stop what the first one started.
+    else if (performance.now() - pressedAt > 600) { if (pending) stopLoading(); pause(); }
+  }, options);
+  seek.addEventListener('focus', paint, options);
   seek.addEventListener('input', () => seekTo(Number(seek.value)), options);
   // The same gesture as every other player: a click moves the playhead, holding and dragging chooses the part to loop,
   // and a loop can be moved or resized by dragging it or its ends. There is no Loop button here, so a click also ends the loop.
@@ -289,15 +364,33 @@ export function mountSample(root) {
     paintLoop();
   }, options);
   seek.addEventListener('keydown', event => {
-    if (['ArrowRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft'].includes(event.key)) {
+    if (['ArrowRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft'].includes(event.key) && !event.altKey && !event.ctrlKey && !event.metaKey) {
       event.preventDefault();
       seekTo(current() + (['ArrowRight', 'ArrowUp'].includes(event.key) ? 1 : -1));
+    } else if (['[', ']'].includes(event.key) && !event.metaKey && (!event.ctrlKey || event.altKey)) {
+      // The loop by keyboard: it starts or ends at the playhead, and Escape ends it. With Ctrl or Command the brackets are the
+      // browser's Back and Forward; Ctrl with Alt is AltGr, which many keyboards need to type them.
+      event.preventDefault();
+      const { start, end } = repeating();
+      setLoop(event.key === '[' ? draggedPassage(current(), end, length, LOOP_BOUNDS) : draggedPassage(start, current(), length, LOOP_BOUNDS));
+    } else if (event.key === 'Escape' && loop) {
+      event.preventDefault();
+      setLoop(null);
     }
   }, options);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }, options);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && (active() || pending)) pause(); }, options);
   window.addEventListener('pagehide', pause, options);
+  // Play was pressed before this script was ready; public/theme-init.js left a note. Some browsers only allow sound while they
+  // handle a press. There this one comes too late, so ask for another.
+  if ('earlyPlay' in document.documentElement.dataset) {
+    delete document.documentElement.dataset.earlyPlay;
+    pressPlay();
+    if (document.hidden) pause();
+    setTimeout(() => { if (pending && context?.state === 'suspended') { pause(); renderControls('Press Play to hear the sample.'); } }, 1000);
+  }
   return () => {
     listeners.abort();
+    stopLoading();
     pause();
     // The levels outlive this desk, so leave the artwork at rest.
     Object.assign(liveLevels, { left: 0, right: 0, kick: 0, kickAt: 0 });

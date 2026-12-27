@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createLandscapeRenderer, type LandscapeAudio } from "@/lib/welcome-landscape";
 import { createWelcomeFlight } from "@/lib/welcome-flight-path";
 import { buildLabel } from "@/lib/release-info";
-import { FlightModel } from "./welcome-flight-model";
+import { FlightModel, useFlightCanvas, type FlightModelKind } from "./welcome-flight-model";
 
 const defaultFlightArtwork = {
   headphones: `/welcome-headphone-carpet.webp?v=${buildLabel}`,
@@ -28,26 +28,79 @@ function clothLift(x: number, turn: number) {
 }
 
 const stripWidth = 5;
-const turns = Array.from({ length: 49 }, (_, frame) => frame * 2 * Math.PI / 48);
-// Stretch about the device's contact line. The front point and its tassel
-// travel farther than the supported back edge, as parts of one piece of cloth.
-const frontWave = turns.map(t => `1 ${(1 + .115 * Math.sin(t - .85) + .035 * Math.sin(2 * t + .45)).toFixed(4)}`).join(";");
-const carpetSlices = Array.from({ length: 100 / stripWidth }, (_, i) => {
-  const left = i * stripWidth;
-  const lift: string[] = [];
-  const skew: string[] = [];
-  for (const turn of turns) {
-    const start = clothLift(left, turn);
-    const slope = (clothLift(left + stripWidth, turn) - start) / stripWidth;
-    lift.push(`0 ${(start - left * slope).toFixed(3)}`);
-    skew.push((Math.atan(slope) * 180 / Math.PI).toFixed(3));
-  }
-  return { left, lift: lift.join(";"), skew: skew.join(";") };
-});
+// The rows of the 100-unit art box that the waving cloth and its tassels reach.
+const rugTop = 50, rugTall = 54;
+// contactY is the line the device rests on, and the rug's artwork fades in between the two rows of fade.
+// The two rugs use different lengths (in seconds) and start points so they never match.
+export const rugs = {
+  headphones: { contactY: 73, fade: [73, 76], period: 4.8, start: 0 },
+  iems: { contactY: 65, fade: [64, 68], period: 5.5, start: 1.9 },
+};
+
+/** Draws a rug at any turn of its wave (one wave is 2π) into a canvas over those rows. The artwork holds the device too. */
+export function createRugPainter(surface: HTMLCanvasElement, kind: FlightModelKind, artwork: HTMLImageElement) {
+  const context = surface.getContext("2d");
+  const cloth = document.createElement("canvas"), cut = cloth.getContext("2d");
+  if (!context || !cut) return null;
+  const { contactY, fade } = rugs[kind];
+  // The cloth alone, once for each size: twice as fine as the drawing, so it stays clean as it moves.
+  const cutOut = (width: number) => {
+    const scale = width / 100;
+    cloth.width = width; cloth.height = Math.round(rugTall * scale);
+    cut.setTransform(scale, 0, 0, scale, 0, -rugTop * scale);
+    cut.imageSmoothingQuality = "high";
+    cut.drawImage(artwork, 0, 0, 100, 100);
+    const edge = cut.createLinearGradient(0, fade[0], 0, fade[1]);
+    edge.addColorStop(0, "transparent"); edge.addColorStop(1, "black");
+    cut.globalCompositeOperation = "destination-in";
+    cut.fillStyle = edge; cut.fillRect(0, rugTop, 100, rugTall);
+  };
+  return (turn: number) => {
+    const scale = surface.width / 100;
+    if (cloth.width !== 2 * surface.width) cutOut(2 * surface.width);
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.clearRect(0, 0, surface.width, surface.height);
+    // Stretch about the device's contact line. The front point and its tassel
+    // travel farther than the supported back edge, as parts of one piece of cloth.
+    const front = 1 + .115 * Math.sin(turn - .85) + .035 * Math.sin(2 * turn + .45);
+    for (let left = 0; left < 100; left += stripWidth) {
+      const lift = clothLift(left, turn), slope = (clothLift(left + stripWidth, turn) - lift) / stripWidth;
+      // Overlap adjoining strips slightly so the fabric has no seams.
+      const from = Math.max(0, left - .3), width = Math.min(100, left + stripWidth + .3) - from;
+      context.setTransform(scale, scale * front * slope, 0, scale * front, 0, scale * (contactY + front * (lift - left * slope - contactY) - rugTop));
+      context.drawImage(cloth, 2 * scale * from, 0, 2 * scale * width, cloth.height, from, rugTop, width, rugTall);
+    }
+  };
+}
+
+function FlightRug({ kind, running, image }: { kind: FlightModelKind; running: boolean; image: string }) {
+  const [artwork, setArtwork] = useState<HTMLImageElement | null>(null);
+  useEffect(() => {
+    let wanted = true;
+    const picture = new Image();
+    picture.src = image;
+    picture.decode().then(() => { if (wanted) setArtwork(picture); }, () => {});
+    return () => { wanted = false; };
+  }, [image]);
+  const prepare = useCallback((surface: HTMLCanvasElement) => {
+    const paint = artwork && createRugPainter(surface, kind, artwork);
+    if (!paint) return null;
+    const { period, start } = rugs[kind];
+    let time = start;
+    return (seconds: number) => { time += seconds; paint(2 * Math.PI * time / period); };
+  }, [kind, artwork]);
+  const canvas = useFlightCanvas(running, prepare, rugTall / 100);
+  // The box is the whole art box, so the rug tilts about the point under the device.
+  return <div className="welcome-flight-art welcome-flight-rug" style={{ position: "relative", aspectRatio: 1 }}>
+    <canvas ref={canvas} className="welcome-carpet-art" aria-hidden="true"
+      style={{ position: "absolute", top: `${rugTop}%`, left: 0, width: "100%", height: `${rugTall}%` }} />
+  </div>;
+}
 
 /**
  * A clear bubble around the device, ending just above the rug. The tint is
- * radially even, so only the rim and reflections turn, about the fixed centre.
+ * radially even, so only the rim and reflections seem to turn. The whole bubble
+ * does, about its fixed centre: that way it is painted once, not in every frame.
  */
 function FlightBubble({ id, headphones }: { id: string; headphones: boolean }) {
   const uid = `flight-bubble-${id.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
@@ -79,7 +132,7 @@ function FlightBubble({ id, headphones }: { id: string; headphones: boolean }) {
       </linearGradient>
     </defs>
     <circle cx={cx} cy={cy} r={r} fill={`url(#${uid}-body)`} />
-    <g className="welcome-bubble-shine">
+    <g>
       <circle cx={cx} cy={cy} r={r - 0.3} fill="none" stroke={`url(#${uid}-rim)`} strokeWidth="0.6" />
       {/* Highlight arc hugging the rim, plus a tiny dot. */}
       <path d={`M ${cx - r * 0.74} ${cy - r * 0.4} A ${r * 0.84} ${r * 0.84} 0 0 1 ${cx - r * 0.4} ${cy - r * 0.74}`}
@@ -92,54 +145,17 @@ function FlightBubble({ id, headphones }: { id: string; headphones: boolean }) {
   </g>;
 }
 
-function FlyingArtwork({ kind, moving, image }: { kind: "headphones" | "iems"; moving: boolean; image: string }) {
+function FlyingArtwork({ kind, moving, image }: { kind: FlightModelKind; moving: boolean; image: string }) {
   const id = useId();
-  const headphones = kind === "headphones";
-  const rugFade = `${id}-rug-fade`;
-  const rugMask = `${id}-rug-mask`;
-  const carpet = `${id}-carpet`;
-  const contactY = headphones ? 73 : 65;
-  // The two rugs use different lengths and start points so they never match.
-  const clothTiming = { dur: headphones ? "4.8s" : "5.5s", begin: headphones ? "0s" : "-1.9s", repeatCount: "indefinite" };
   return <>
-   <svg className="welcome-flight-art" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-    <defs>
-      <linearGradient id={rugFade} x1="0" x2="0" y1="0" y2="1">
-        <stop offset={headphones ? ".73" : ".64"} stopColor="white" stopOpacity="0" />
-        <stop offset={headphones ? ".76" : ".68"} stopColor="white" />
-      </linearGradient>
-      <mask id={rugMask} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
-        <rect width="100" height="100" fill={`url(#${rugFade})`} />
-      </mask>
-      <image id={carpet} className="welcome-carpet-art" href={image}
-        width="100" height="100" mask={`url(#${rugMask})`} />
-      {carpetSlices.map(slice => <clipPath key={slice.left} id={`${carpet}-${slice.left}`}>
-        {/* Overlap adjoining strips slightly so the fabric has no seams. */}
-        <rect x={slice.left - .3} width={stripWidth + .6} height="100" />
-      </clipPath>)}
-    </defs>
-    <g className="welcome-flight-rug">
-      <g transform={`translate(0 ${contactY})`}>
-        <g className="welcome-front-wave">
-          <animateTransform attributeName="transform" type="scale" values={frontWave} {...clothTiming} />
-          <g transform={`translate(0 ${-contactY})`}>
-            {carpetSlices.map(slice => <g key={slice.left} className="welcome-carpet-slice">
-              <animateTransform attributeName="transform" type="translate" values={slice.lift} {...clothTiming} />
-              <animateTransform attributeName="transform" type="skewY" values={slice.skew} additive="sum" {...clothTiming} />
-              <use href={`#${carpet}`} clipPath={`url(#${carpet}-${slice.left})`} />
-            </g>)}
-          </g>
-        </g>
-      </g>
-    </g>
-   </svg>
+   <FlightRug kind={kind} running={moving} image={image} />
    {/* The device canvas and its bubble share one HTML layer over the art box,
        so the canvas never sits inside SVG and both bob together. The device
        turns on the canvas clock and the bubble's reflections on a slower CSS loop. */}
    <div className="welcome-device-sail">
      <FlightModel kind={kind} running={moving} />
-     <svg className="welcome-flight-bubble" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-       <FlightBubble id={id} headphones={headphones} />
+     <svg className="welcome-flight-bubble welcome-bubble-shine" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+       <FlightBubble id={id} headphones={kind === "headphones"} />
      </svg>
    </div>
   </>;
@@ -153,7 +169,6 @@ export function WelcomeFlights({ running, artwork = defaultFlightArtwork }: { ru
     const layer = flightLayer.current;
     if (!layer) return;
     const props = layer.querySelectorAll<HTMLElement>(".welcome-landscape-prop");
-    const artwork = layer.querySelectorAll<SVGSVGElement>(".welcome-flight-art");
     const tracks = Array.from(props, prop => {
       const headphones = prop.classList.contains("welcome-landscape-headphones");
       let animation: Animation | undefined;
@@ -189,10 +204,6 @@ export function WelcomeFlights({ running, artwork = defaultFlightArtwork }: { ru
     syncFlights.current = () => {
       const playing = active.current;
       tracks.forEach(track => track.sync(playing));
-      for (const svg of artwork) {
-        if (playing) svg.unpauseAnimations();
-        else svg.pauseAnimations();
-      }
     };
     syncFlights.current();
     return () => {
@@ -219,17 +230,14 @@ export default function WelcomeLandscape({
   running,
   showFlights,
   artwork = defaultArtwork,
-  preserveStillSky = false,
-  panorama = false,
   audio
 }: {
-  running: boolean; showFlights: boolean; artwork?: typeof defaultArtwork; preserveStillSky?: boolean; panorama?: boolean;
+  running: boolean; showFlights: boolean; artwork?: typeof defaultArtwork;
   /** Live levels from the homepage A/B preview; the ridge lines light up with the music. */
   audio?: LandscapeAudio;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const still = useRef<HTMLImageElement>(null);
   const active = useRef(running);
   const syncMotion = useRef<() => void>(() => {});
   const [revision, setRevision] = useState(0);
@@ -239,11 +247,8 @@ export default function WelcomeLandscape({
     if (!host.current || !canvas.current) return;
     const container = host.current, surface = canvas.current;
     const picture = new Image();
-    const stillSky = preserveStillSky && !panorama ? still.current ?? undefined : undefined;
     const ready = (value: boolean) => { container.dataset.rendered = String(value); };
     const engine = createLandscapeRenderer(surface, picture, ready, {
-      stillSky,
-      panorama,
       audio,
       getArtworkAnchor: () => {
         const percent = Number.parseFloat(getComputedStyle(container).getPropertyValue("--welcome-art-anchor"));
@@ -265,13 +270,11 @@ export default function WelcomeLandscape({
     const lost = (event: Event) => { event.preventDefault(); ready(false); engine?.setRunning(false); };
     const restored = () => setRevision(value => value + 1);
     const observer = new ResizeObserver(() => engine?.resize()); observer.observe(surface);
-    picture.addEventListener("load", load); stillSky?.addEventListener("load", load);
+    picture.addEventListener("load", load);
     surface.addEventListener("webglcontextlost", lost); surface.addEventListener("webglcontextrestored", restored);
     reduced.addEventListener("change", preference); document.addEventListener("visibilitychange", preference);
     if (engine) {
-      picture.src = panorama
-        ? new URL("./first-listen/landscape-panorama.webp", import.meta.url).href
-        : artwork.texture;
+      picture.src = artwork.texture;
     }
     load();
     return () => {
@@ -279,7 +282,6 @@ export default function WelcomeLandscape({
       visibility.disconnect();
       syncMotion.current = () => {};
       picture.removeEventListener("load", load);
-      stillSky?.removeEventListener("load", load);
       surface.removeEventListener("webglcontextlost", lost);
       surface.removeEventListener("webglcontextrestored", restored);
       reduced.removeEventListener("change", preference);
@@ -288,11 +290,11 @@ export default function WelcomeLandscape({
       container.dataset.animating = "false";
       setArtMoving(false);
     };
-  }, [revision, artwork.texture, artwork.still, preserveStillSky, panorama, audio]);
+  }, [revision, artwork.texture, audio]);
   useEffect(() => { active.current = running; syncMotion.current(); }, [running]);
-  return <div ref={host} className="welcome-art" data-animating="false" data-panorama={panorama || undefined} aria-hidden="true">
+  return <div ref={host} className="welcome-art" data-animating="false" aria-hidden="true">
     {/* eslint-disable-next-line @next/next/no-img-element -- The decorative fallback follows the static artwork pipeline. */}
-    <img ref={still} className="welcome-landscape-image" src={artwork.still} alt="" />
+    <img className="welcome-landscape-image" src={artwork.still} alt="" />
     <canvas ref={canvas} className="welcome-landscape-canvas" aria-hidden="true" />
     {showFlights && <WelcomeFlights running={artMoving} artwork={artwork.flights}/>}
   </div>;

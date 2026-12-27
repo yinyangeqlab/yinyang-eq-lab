@@ -1,6 +1,6 @@
 /** Browser entry point for the offline renderer. It is never routed by the app. */
 import { createRoot } from "react-dom/client";
-import { WelcomeFlights } from "../../site/components/welcome-landscape";
+import { createRugPainter, rugs, WelcomeFlights } from "../../site/components/welcome-landscape";
 import { createWallpaperFlightPainter } from "../../site/components/welcome-flight-model";
 import { createWelcomeFlight } from "../../site/lib/welcome-flight-path";
 import { createLandscapeRenderer, LANDSCAPE_CYCLE_SECONDS } from "../../site/lib/welcome-landscape";
@@ -44,11 +44,15 @@ async function mount() {
 
   createRoot(stage).render(<div className="welcome-art"><WelcomeFlights running={false}/></div>);
   const rigs = await waitForFlights();
-  await Promise.all(Array.from(stage.querySelectorAll<SVGImageElement>("image"), element => {
+  const load = async (name: string) => {
     const image = new Image();
-    image.src = element.href.baseVal;
-    return image.decode();
-  }));
+    image.src = `/welcome-${name}-carpet.webp`;
+    await image.decode();
+    return image;
+  };
+  const artwork = { headphones: await load("headphone"), iems: await load("iem") };
+  // The page paints its own canvases once they have their size.
+  await nextFrame();
   await nextFrame();
 
   const tracks = Array.from(rigs, rig => {
@@ -58,18 +62,16 @@ async function mount() {
     const { keyframes } = createWelcomeFlight(headphones, false, () => .5);
     const flight = rig.animate(keyframes, { duration: 1000, fill: "both" });
     flight.pause();
-    const canvas = rig.querySelector<HTMLCanvasElement>("canvas")!;
-    const paintDevice = createWallpaperFlightPainter(canvas, kind);
-    const rug = rig.querySelector<SVGSVGElement>(".welcome-flight-art")!;
-    rug.pauseAnimations();
-    const clothPeriod = headphones ? 3.8 : 4.7;
+    const paintDevice = createWallpaperFlightPainter(rig.querySelector<HTMLCanvasElement>(".welcome-flight-model")!, kind);
+    const paintRug = createRugPainter(rig.querySelector<HTMLCanvasElement>(".welcome-carpet-art")!, kind, artwork[kind]);
+    if (!paintRug) throw Error("Flight canvas unavailable");
     const animations = rig.getAnimations({ subtree: true }).filter(animation => animation !== flight);
     animations.forEach(animation => animation.pause());
 
     return (seconds: number) => {
       const progress = seconds / flightSeconds;
       flight.currentTime = 1000 * ((progress + (headphones ? .24 : .27)) % 1);
-      rug.setCurrentTime(progress * Math.round(flightSeconds / clothPeriod) * clothPeriod);
+      paintRug(2 * Math.PI * progress * Math.round(flightSeconds / rugs[kind].period));
       for (const animation of animations) {
         const duration = Number(animation.effect?.getTiming().duration);
         if (duration > 0) animation.currentTime = progress * Math.max(1, Math.round(flightSeconds * 1000 / duration)) * duration;

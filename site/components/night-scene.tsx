@@ -7,18 +7,27 @@ import "./night-scene.css";
 
 type Place = { clip: string; flights: { left: number; top: number; width: number; height: number }; orb: string };
 
+// How the scene is painted: 1 by day, 2 in black and white, 3 both, for black type on a white page.
+const LOOKS = ["dark", "light", "mono", "mono-white"];
+const wantedLook = () => {
+  const { siteTheme, monoGround } = document.documentElement.dataset;
+  return siteTheme === "light" ? 1 : siteTheme !== "mono" ? 0 : monoGround === "white" ? 3 : 2;
+};
+
 /**
  * The site's artwork: painted mountains, a yin-yang and an aurora over water. On the homepage they follow the A/B preview.
  * It stands behind the first screen (`hero`) and is arranged around it: the yin-yang fills the gap below the headline, and
  * the waterline sits just above the player. Without a player it sits near the bottom of the picture.
  */
-export default function NightScene({ hero, moving, covered, showFlights, audio }: {
+export default function NightScene({ hero, moving, covered, showFlights, audio, onState }: {
   hero: RefObject<HTMLElement | null>;
   moving: boolean;
   /** Scrolled out of sight: stop all work. */
   covered: boolean;
   showFlights: boolean;
   audio: NightSceneAudio;
+  /** "live" once the scene is drawn, "still" while its picture stands in. Carpets only fly in the live one. */
+  onState?: (state: "live" | "still") => void;
 }) {
   const host = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | null>(null), state = useRef({ moving, covered });
@@ -44,6 +53,8 @@ export default function NightScene({ hero, moving, covered, showFlights, audio }
   }, [moving, canDraw]);
   const [revision, setRevision] = useState(0);
   const [place, setPlace] = useState<Place | null>(null);
+  const live = place !== null;
+  useEffect(() => { onState?.(live ? "live" : "still"); }, [live, onState]);
 
   useEffect(() => {
     if (!canDraw) return;
@@ -65,8 +76,7 @@ export default function NightScene({ hero, moving, covered, showFlights, audio }
       const horizon = Math.min(height - 40, above - room * .13);
       // Low enough that the skyline stays a rolling curve on a narrow screen.
       const rise = Math.min(horizon * .78, width * .42, Math.max(100, room * (width < 960 ? .93 : 1.12)));
-      const theme = document.documentElement.dataset.siteTheme, look = theme === "light" ? 1 : theme === "mono" ? 2 : 0;
-      return { width, height, horizon, cx: width / 2, cy: horizon - radius * .7, radius, rise, look, ratio: (window.devicePixelRatio || 1) * zoom };
+      return { width, height, horizon, cx: width / 2, cy: horizon - radius * .7, radius, rise, look: wantedLook(), ratio: (window.devicePixelRatio || 1) * zoom };
     };
     const fail = () => { container.dataset.state = "still"; setPlace(null); };
     const scene = createNightScene(surface, {
@@ -74,7 +84,7 @@ export default function NightScene({ hero, moving, covered, showFlights, audio }
       onReady: ready => {
         if (!ready) { fail(); return; }
         const { width, horizon, cx, cy, radius, look } = ready.layout;
-        container.dataset.look = look === 1 ? "light" : look === 2 ? "mono" : "dark";
+        container.dataset.look = LOOKS[look];
         container.dataset.state = "live";
         // The carpets fly over a plate twice as wide as it is tall, whose middle is the waterline.
         const plate = Math.max(width, Math.min(4 * horizon, 1.5 * width)), left = (width - plate) / 2, skyTop = horizon - plate / 4;
@@ -95,11 +105,10 @@ export default function NightScene({ hero, moving, covered, showFlights, audio }
     for (const element of [container, intro, head]) if (element) sizes.observe(element);
     const themes = new MutationObserver(() => {
       // The previous painting can sit behind the opposite text color while the new one is prepared.
-      const theme = document.documentElement.dataset.siteTheme ?? "dark";
-      if (container.dataset.look !== theme) container.dataset.state = "still";
+      if (container.dataset.look !== LOOKS[wantedLook()]) container.dataset.state = "still";
       scene.relayout();
     });
-    themes.observe(document.documentElement, { attributes: true, attributeFilter: ["data-site-theme"] });
+    themes.observe(document.documentElement, { attributes: true, attributeFilter: ["data-site-theme", "data-mono-ground"] });
     const lost = (event: Event) => { event.preventDefault(); fail(); scene.setMode("off"); };
     const restored = () => setRevision(value => value + 1);
     surface.addEventListener("webglcontextlost", lost); surface.addEventListener("webglcontextrestored", restored);

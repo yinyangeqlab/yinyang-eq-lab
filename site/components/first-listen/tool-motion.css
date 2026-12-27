@@ -4,11 +4,18 @@
 
 @media (prefers-reduced-motion:no-preference) {
   html:not([data-motion="reduced"]) .destination-art :is(.rank-piece,.eq-low-lobe,.eq-high-lobe,.eq-low-point,.eq-high-point,.stage-curtain,.cast-ballot) {
-    animation: var(--tool-animation) var(--period) cubic-bezier(.42,0,.27,1) var(--offset,0s) infinite both;
+    animation: var(--tool-animation) var(--period) cubic-bezier(.42,0,.27,1) var(--offset,0s) var(--tool-rounds,infinite) both;
     animation-play-state:var(--tool-play-state,paused);
   }
   #listening-tools[data-playing] { --tool-play-state:running; }
 }
+/* On Choose a Comparison the drawings end after about 20 seconds. Each count stops at a resting place: the three targets
+   in their own rows, the curtain open, both ballots in view. */
+.yy-modes .target-a { --tool-rounds:4; }
+.yy-modes :is(.target-b,.target-c,.eq-low-lobe,.eq-high-lobe,.eq-low-point,.eq-high-point) { --tool-rounds:2; }
+.yy-modes .stage-curtain { --tool-rounds:2.5; }
+.yy-modes .cast-ballot { --tool-rounds:2.36; }
+
 .target-a { --tool-animation:target-a; --period:4.8s; }
 .target-b { --tool-animation:target-b; --period:9.6s; }
 .target-c { --tool-animation:target-c; --period:9.6s; }

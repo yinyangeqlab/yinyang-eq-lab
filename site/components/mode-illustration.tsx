@@ -7,12 +7,12 @@ export default function ModeIllustration({ kind, compact = false }: { kind: Mode
   return <span className={`mode-illustration mode-illustration--${kind}${compact ? " mode-illustration--compact" : ""}`} aria-hidden="true">
     <svg viewBox="0 0 160 120" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
       {kind === "eq" ? <>
-        <circle cx="80" cy="60" r="46" stroke="#a3c5d2" opacity=".2"/>
+        <circle cx="80" cy="60" r="46" className="mode-art-eq-ring"/>
         <g className="mode-art-eq-swirl">
-          <circle cx="80" cy="60" r="36" fill="#4dbaff" stroke="#acdcec"/>
-          <path d="M80 24a36 36 0 0 0 0 72 18 18 0 0 1 0-36 18 18 0 0 0 0-36Z" fill="#ff627b" stroke="none"/>
-          <circle cx="80" cy="42" r="5" fill="#4dbaff" stroke="none"/>
-          <circle cx="80" cy="78" r="5" fill="#ff627b" stroke="none"/>
+          <circle cx="80" cy="60" r="36" className="mode-art-eq-b"/>
+          {/* The dot in this half is a hole that shows the other half. */}
+          <path d="M80 24a36 36 0 0 0 0 72 18 18 0 0 1 0-36 18 18 0 0 0 0-36ZM75 42a5 5 0 0 0 10 0 5 5 0 0 0-10 0Z" fillRule="evenodd" className="mode-art-eq-a"/>
+          <circle cx="80" cy="78" r="5" className="mode-art-eq-a"/>
         </g>
       </> : kind === "personal" ? <>
         <circle className="mode-art-orbit-guide" cx="80" cy="60" r="48"/>

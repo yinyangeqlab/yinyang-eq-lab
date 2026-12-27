@@ -24,7 +24,7 @@
 }
 .alpha-route-content :is(.terms-page:where(:not(.iem-measurement-guide)),.reference-document,.my-data:not(.alpha-account)) p {max-width:73ch}
 .alpha-route-content .reference-document {line-height:1.6}
-.alpha-route-content .reference-document h2 {font-size:clamp(20px,2.2vw,28px);padding-top:20px;border-top:1px solid var(--reading-rule);margin:24px 0 8px}
+.alpha-route-content .reference-document h2 {font-size:clamp(1.25rem,2.2vw,1.75rem);padding-top:20px;border-top:1px solid var(--reading-rule);margin:24px 0 8px}
 .alpha-route-content .reference-document p {margin:7px 0 12px}
 .alpha-route-content .reference-document a {text-underline-offset:.2em}
 .alpha-route-content :is(.terms-page,.alpha-account,.personal-shootout,.library-page,.alpha-tuning,.ear-tool,.owner-research) :is(h2,h3,fieldset,section),
@@ -33,7 +33,7 @@
   box-shadow:none;border:0;border-top:1px solid var(--reading-rule);border-radius:0;
   background:transparent;padding:clamp(16px,2.3vw,25px) 0 0;margin-top:clamp(20px,3vw,36px);
 }
-.alpha-route-content .my-data:not(.alpha-account)>nav {margin:20px 0;gap:12px 22px}
+.alpha-route-content .my-data:not(.alpha-account)>nav {display:flex;flex-wrap:wrap;margin:20px 0;gap:12px 22px}
 .alpha-route-content .terms-page:where(:not(.iem-measurement-guide)) header>p {font-size:clamp(16px,1.45vw,19px);line-height:1.5}
 .alpha-route-content .glossary-index .terms-search {max-width:42rem}
 .alpha-route-content .glossary-index dl {display:block;border-top:1px solid var(--reading-rule)}

@@ -158,17 +158,18 @@ vec3 disc(vec2 m, float aa) {
  red = mix(red, 0., smoothstep(aa, -aa, low-R*.5)*step(0., m.y));
  red = mix(red, 0., smoothstep(aa, -aa, top-R*.15));
  red = mix(red, 1., smoothstep(aa, -aa, low-R*.15));
- vec3 b = mix(vec3(.150, .325, .740), mix(vec3(.17), vec3(.10), lit*share.y), mono), a = mix(vec3(.745, .155, .225), vec3(.86), mono);
- // In black and white A stays the lighter half: the resting side only moves towards grey.
- vec3 rest = mix(BLACK, vec3(.36), mono);
- float fully = mix(1., .75, mono);
- vec3 c = mix(mix(b, rest, lit*share.x*fully)*(1.+lit*share.y*kick*.1), mix(a, rest, lit*share.y*fully)*(1.+lit*share.x*kick*.1), red);
+ vec3 b = mix(vec3(.150, .325, .740), vec3(0.), mono), a = mix(vec3(.745, .155, .225), vec3(1.), mono);
+ // In black and white B is always black, and A only rests a little darker, so A stays the lighter half.
+ vec3 restB = mix(BLACK, vec3(0.), mono), restA = mix(BLACK, vec3(.75), mono);
+ vec3 c = mix(mix(b, restB, lit*share.x)*(1.+lit*share.y*kick*.1), mix(a, restA, lit*share.y)*(1.+lit*share.x*kick*.1), red);
  // Flat and painted: a slow wash of light from top to bottom and a trace of brushwork.
  vec2 n = m/R;
  float edge = length(n);
  c *= (1.10-.20*(n.y*.8+n.x*.18))*(1.-.10*edge*edge-.08*pow(sat(edge), 6.));
- // A dark hairline closes the edge.
- return c*(1.-.34*smoothstep(1.-max(1.7, R*.013)/R, 1.-.3/R, edge));
+ // A dark hairline closes the edge. By day in black and white it is a black line: nothing else parts the white half from
+ // the white sky.
+ vec3 line = mix(vec3(max(1.7, R*.013), .3, .34), vec3(max(3., R*.024), 1.4, 1.), day*mono);
+ return c*(1.-line.z*smoothstep(1.-line.x/R, 1.-line.y/R, edge));
 }
 vec3 northern(vec2 p) {
  vec2 at = vec2(p.x/size.x, 1.-p.y/horizon);
@@ -216,7 +217,8 @@ vec3 aura(vec2 p, out float up) {
  float side = smoothstep(cx-R*.9, cx+R*.9, p.x), e = energy(U), d = max(0., up)/rise;
  float flow = .55+.75*paint(vec2(U*4.2+d*2.4, d*3.4-clock*.80))*(1.+.30*paint(vec2(U*9.+d*3., d*6.-clock*1.5)));
  float power = mix(.07, on*(.34+.58*e+.30*kick), lit);
- vec3 hue = mix(mix(vec3(1., .13, .19), vec3(.10, .44, 1.), side), vec3(.46), mono);
+ // The daylight scene keeps the colors in black and white too: they come out dark, which shows on a pale sky.
+ vec3 hue = mix(mix(vec3(1., .13, .19), vec3(.10, .44, 1.), side), vec3(.46), mono*(1.-day));
  power *= mix(1., .74, lit);
  return hue*power*(.62*exp(-d*24.)+.60*exp(-d*6.2)*flow+.16*exp(-d*2.4));
 }
@@ -278,9 +280,10 @@ vec3 view(vec2 p, vec4 r, float aa) {
   float away = max(0., length(p-vec2(cx, cy))-R)/R;
   c += mix(RED*(1.-lit*share.y*.7), BLUE*(1.-lit*share.x*.7), smoothstep(-R*.8, R*.8, p.x-cx))*(.20*exp(-away*4.6)+.085*exp(-away*1.35))*(1.-day);
  }
- // Far away: a breath of sky lies over it, thicker towards the horizon.
- if (o>0.)c = mix(c, mix(disc(p-vec2(cx, cy), aa), mix(vec3(.13, .17, .29), vec3(.95, .95, .94), day), mix(.0, .05, day)+mix(.30, .36, day)*smoothstep(horizon-R*.62, horizon, p.y)), o);
- float haze = exp(-(horizon-p.y)/(horizon*.055))*.8;
+ // Far away: a breath of sky lies over it, thicker towards the horizon. A white one would turn the black half grey.
+ float clear = day*mono*.85;
+ if (o>0.)c = mix(c, mix(disc(p-vec2(cx, cy), aa), mix(vec3(.13, .17, .29), vec3(.95, .95, .94), day), (mix(.0, .05, day)+mix(.30, .36, day)*smoothstep(horizon-R*.62, horizon, p.y))*(1.-clear)), o);
+ float haze = exp(-(horizon-p.y)/(horizon*.055))*.8*(1.-o*clear);
  c = mix(c+vec3(.05, .12, .13)*haze, mix(c, vec3(.985, .975, .955), haze*.7), day);
  float up; vec3 glow = aura(p, up)*(1.-o);
  // By night the aura is light in the air; by day it tints the sky. On the land it lights the snow below the skyline.
@@ -599,7 +602,8 @@ export function createNightScene(canvas: HTMLCanvasElement, { audio, getLayout, 
       gl.uniform2f(at.scene.size, size.width, size.height); gl.uniform1f(at.scene.horizon, size.horizon);
       gl.uniform1f(at.scene.cx, size.cx); gl.uniform1f(at.scene.cy, size.cy); gl.uniform1f(at.scene.R, size.radius);
       gl.uniform1f(at.scene.rise, size.rise); gl.uniform1f(at.scene.tall, paint.tall);
-      gl.uniform1f(at.scene.day, size.look === 1 ? 1 : 0); gl.uniform1f(at.scene.mono, size.look === 2 ? 1 : 0);
+      // look adds up: 1 by day, 2 in black and white.
+      gl.uniform1f(at.scene.day, size.look & 1); gl.uniform1f(at.scene.mono, size.look >> 1);
       fit(); draw(); seen = 0; schedule();
       onReady({ layout: size, paint });
     };
@@ -619,7 +623,7 @@ export function createNightScene(canvas: HTMLCanvasElement, { audio, getLayout, 
     };
     // The pictures are downloaded once. Only the latest size is painted when they arrive.
     const mine = ++turn, current = () => mine === turn && !disposed;
-    const arrived = (mountains: Mountains) => { if (current()) { steps = paintNightScene(size, scale, mountains); work(); } };
+    const arrived = (mountains: Mountains) => { if (current()) { steps = paintNightScene({ ...size, look: size.look & 1 }, scale, mountains); work(); } };
     loadMountains().then(arrived, () => { if (current()) onReady(null); });
   };
 

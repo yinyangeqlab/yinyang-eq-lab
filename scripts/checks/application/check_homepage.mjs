@@ -3,13 +3,16 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { existsSync, readFileSync } from "node:fs";
+import { elements, has, pixels, styleOf, styleRules } from "../source-reader.mjs";
 const read = file => readFileSync(new URL(`../../../site/${file}`, import.meta.url), "utf8");
 const home = read("app/home-content.tsx"), css = read("components/first-listen/home.css"), audio = read("components/first-listen/audio.js");
 const shell = read("components/app-shell.css"), shellSource = read("components/app-shell.tsx");
 
 // The artwork is pinned under the top bar, so both sides must use the same bar height (plus its 1px border).
-assert.match(shell, /\.yy-bar-row \{[^}]*min-height: 56px/); assert.match(css, /--bar: 57px;/);
-assert.match(shell, /@media \(width < 45em\) \{[\s\S]*?\.yy-bar-row \{ min-height: 48px; \}/); assert.match(css, /@media \(width < 45em\) \{[^}]*--bar: 49px;/);
+for (const [inside, height] of [["", 56], ["@media (width < 45em)", 48]]) {
+  const bar = styleRules(css).filter(rule => rule.inside === inside && "--bar" in rule.values).at(-1);
+  assert.equal(pixels(styleOf(shell, ".yy-bar-row", inside)["min-height"]), height); assert.equal(pixels(bar?.values["--bar"]), height + 1, `the artwork starts under the bar ${inside}`);
+}
 // The scene arranges itself around the first screen, so the parts it measures must exist under those names.
 const scene = read("components/night-scene.tsx"), engine = read("lib/night-scene.ts"), levels = read("components/first-listen/live-levels.js");
 const measured = [...scene.matchAll(/querySelector\("\.([\w-]+)"\)/g)].map(match => match[1]);
@@ -36,17 +39,22 @@ for (const side of ["a", "b"]) {
 // Without WebGL 2 the page shows a still of the scene.
 assert.match(scene, /dataset\.state = "still"/);
 const stills = [...read("components/night-scene.css").matchAll(/url\("\.\/(first-listen\/[\w-]+\.webp)"\)/g)].map(match => match[1]);
-assert.deepEqual(stills.map(name => name.split("/")[1]), ["night-scene.webp", "day-scene.webp", "night-scene-phone.webp", "day-scene-phone.webp"]);
+const looks = ["night-scene", "day-scene", "mono-scene", "mono-day-scene"];
+assert.deepEqual(stills.map(name => name.split("/")[1]), [...looks.map(name => `${name}.webp`), ...looks.map(name => `${name}-phone.webp`)]);
 for (const name of stills) assert.ok(existsSync(new URL(`../../../site/components/${name}`, import.meta.url)), `missing ${name}`);
 
-// Play first, then choose: the controls start locked and play() unlocks them.
+// Play first, then choose: the controls start locked, and only the first sound unlocks them.
 assert.match(home, /id="sample" data-locked=""/);
-for (const control of [/data-side="A" aria-pressed="false" disabled/, /data-side="B" aria-pressed="false" disabled/, /id="seek"[^\n]*disabled/]) assert.match(home, control);
-assert.match(audio, /async function play\(\) \{\s*if \(pending \|\| active\(\)\) return;\s*unlock\(\);/);
+for (const side of ["A", "B"]) assert.ok(elements(home, "button").some(element => has(element, { "data-side": side, "aria-pressed": "false", disabled: true })), `sound ${side} starts locked`);
+assert.ok(elements(home, "input").some(element => has(element, { id: "seek", disabled: true })));
+assert.match(audio, /async function play\(\) \{\s*if \(pending \|\| active\(\)\) return;/);
+assert.match(audio, /\n      startVoices\(\);\n      unlock\(\);\n/); assert.equal(audio.match(/\bunlock\(\);/g).length, 1, "nothing else unlocks the choice");
+// The carpets fly only in the live scene, so their button is there only then.
+assert.match(home, /\{scene === "live" && <button type="button" disabled=\{!running\} aria-pressed=\{flights\}/);
 // The sample loops like every other player: a drag chooses the part with the shared rules, and it changes once, when the drag ends.
 assert.ok(!home.includes("sample-loop"), "the homepage sample has no Loop button (owner, 2026-12-23)");
 assert.match(audio, /else if \(type === 'pointerup'\) \{ loop = null; seekTo\(from\); \}/, "a click ends a dragged loop");
-assert.match(home, /className="rail-loop" aria-hidden="true" hidden/);
+assert.ok(["span", "i", "div", "b"].flatMap(name => elements(home, name)).some(element => has(element, { className: "rail-loop", "aria-hidden": "true", hidden: true })));
 assert.match(audio, /import \{ LOOP_BOUNDS, insideLoop \} from '\.\.\/\.\.\/lib\/playback-loop'/);
 assert.match(audio, /if \(type === 'pointerup' && range\) setLoop\(range\);/);
 // A is the bass tilt and B the treble tilt (scripts/build/first-listen-excerpt.py). The button and the announcement agree.
@@ -58,11 +66,11 @@ for (const side of ["A", "B"]) assert.equal(announced(side), label(side).replace
 // The EQ panel has two independent links. Compare opens the four cards that explain each comparison (owner, 2026-12-23).
 assert.match(home, /id: "find", title: "Compare EQ Targets", href: "\/listen"/);
 assert.match(home, /href: "\/preference-tuning\/quick"/);
-assert.match(home, /href="\/preference-tuning\/guided" aria-labelledby="offer-guided"/);
+assert.ok(elements(home, "a").some(element => has(element, { href: "/preference-tuning/guided", "aria-labelledby": "offer-guided" })));
 assert.ok(!home.includes("ArrowRight"));
 assert.match(home, /<li key=\{id\}>\s*<a className="offer"[^>]*href=\{href\} aria-labelledby=/);
 assert.ok(!home.includes("offer-link"), "no separate link text inside a panel");
-assert.match(home, /<h2 className="home-next"><a id="home-offers-title" href="#home-offers"/);
+assert.match(home, /<h2 className="home-next">\s*<a /); assert.ok(elements(home, "a").some(element => has(element, { id: "home-offers-title", href: "#home-offers" })));
 assert.match(css, /min-height: calc\(var\(--view-h\) - var\(--next-h\) - var\(--peek\)\);/);
 assert.match(css, /:root:not\(\[data-motion=reduced\]\) #first-listen-home \.offers \{\s*animation: home-panels-rise/);
 assert.match(engine, /moving && lit && audio.kickAt/);
@@ -85,10 +93,13 @@ assert.ok(read("app/shortcuts/page.tsx").includes('id="report-or-request"'), "th
 
 // The A/B buttons lead. The note and the tournament are quiet outlined buttons, the scrubber comes straight after them, and an EQ is
 // named on its button only once it has been chosen, so the first choice is by ear.
-assert.match(css, /#first-listen-home :is\(\.sample-reveal-toggle, \.sample-next\) \{[^}]*border: 1px solid[^}]*background: none;[^}]*text-decoration: none;/, "both are outlined, with no fill and no underline");
-assert.match(css, /#first-listen-home :is\(\.sample-reveal-toggle, \.sample-next\):hover \{[^}]*box-shadow: none; filter: none;/, "they get no ring or glow on hover");
+const quiet = styleOf(css, "#first-listen-home :is(.sample-reveal-toggle, .sample-next)"), pointed = styleOf(css, "#first-listen-home :is(.sample-reveal-toggle, .sample-next):hover");
+assert.match(quiet.border, /^1px solid/); assert.deepEqual([quiet.background, quiet["text-decoration"]], ["none", "none"], "both are outlined, with no fill and no underline");
+assert.deepEqual([pointed["box-shadow"], pointed.filter], ["none", "none"], "they get no ring or glow on hover");
 assert.ok(!/\.sample-(?:next|reveal-toggle)[^{]*\{[^}]*text-decoration[^:]*:\s*underline/.test(css), "neither is underlined");
 assert.ok(home.indexOf('className="channels') < home.indexOf('className="rail"') && home.indexOf('className="rail"') < home.indexOf('className="song'), "choices, then scrubber, then credits");
 // The fit example reads as sentences wherever the lines break, and to a screen reader.
 assert.match(home, /<strong>0\.006 dB from target<\/strong>\. Thanks to/);
+// What the number means and whose measurement it is can be read without a pointer.
+assert.match(home, /<small id="fit-example">[\s\S]*?<span>Weighted RMS error before device rounding\. Measurement: Hi End Portable, via AutoEq\.<\/span>\s*<\/small>/);
 console.log("Homepage passed: pinned artwork sizes, scene measurements, mountain pictures and music bands, play-first choice, EQ names, direct links for both EQ paths, next-section strip, centred sections, one Settings menu and no build labels.");
