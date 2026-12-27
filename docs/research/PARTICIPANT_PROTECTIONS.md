@@ -4,10 +4,10 @@ YinYang EQ is an independent project. It is not run by a university, a company r
 
 ## What the site does now
 
-- **Agreement comes first.** Comparisons are collected only from people who agree. Every listening and EQ tool also works without agreeing.
+- **Agreement comes first.** Research comparisons are collected only from people who agree. Every listening and EQ tool also works without agreeing. Friends who answer a shared shootout need no account, and their answers are stored without an identity.
 - **Optional parts are separate.** Activity monitoring, extra song details, Personal results and Sync have their own controls.
 - **People can stop at any time.** [My Data](https://yinyangeq.com/my-data) stops future collection and keeps the tools available. Earlier submissions can be deleted there one at a time or all together, with no reason asked.
-- **Data has a limited use.** Results are used for rankings, validation and project research. Participant data isn't sold or used for advertising. Individual records are visible only to the site's administrator and are not published.
+- **Data has a limited use.** Results are used for rankings, validation and project research. Participant data isn't sold or used for advertising. Individual research records are visible only to the site's administrator and are not published. Two things are visible to others because someone chose it: an entry in the ranked listening challenge, and the anonymous answers to a shared shootout, which its creator sees.
 - **Local audio stays local.** Music chosen from a listener's device is not uploaded.
 - **Listening starts quietly.** The site asks people to start with the volume low, raise it slowly, take breaks, and stop if they notice ringing or discomfort. The hearing exercises add a warning for people with tinnitus, sound sensitivity or a higher risk of hearing damage.
 - **Limits are stated.** Rankings are labeled exploratory. Community results stay unpublished until the [validation protocol](COMMUNITY_VALIDATION_PROTOCOL_2026-10-19.md) is met.

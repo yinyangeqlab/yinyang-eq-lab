@@ -1,0 +1,24 @@
+/* The data agreement in the shared sheet. Its heading and its buttons stay in view while the text between them scrolls. */
+.agreement-sheet { display:contents; }
+.agreement-sheet .yy-sheet {
+  --pad:clamp(1rem,3vw,1.55rem);
+  flex-direction:column; box-sizing:border-box; overflow:hidden; margin:auto; padding:0;
+  width:min(37rem,calc(100vw / var(--display-scale,1) - 22px)); max-width:100%;
+  max-height:calc(100dvh / var(--display-scale,1) - 30px);
+  border-color:var(--yy-line-strong); border-radius:22px;
+}
+.agreement-sheet .yy-sheet[open] { display:flex; }
+.agreement-sheet .yy-sheet::backdrop { background:var(--yy-mono-veil, rgb(4 6 10 / .67)); backdrop-filter:none; }
+.agreement-sheet .yy-sheet-head { flex:none; gap:.5rem; margin:0; padding:var(--pad) var(--pad) .45rem; }
+.agreement-sheet .yy-sheet-head h2 { font:650 clamp(1.35rem,4vw,1.62rem)/1.15 var(--yy-font); letter-spacing:-.015em; text-wrap:balance; }
+/* It takes the focus so that it is read first. It is not a control. */
+.agreement-sheet .yy-sheet .yy-sheet-head h2:focus-visible { outline:none; }
+.agreement-sheet .yy-sheet-close { flex:none; width:40px; height:40px; background:var(--yy-glass); }
+.agreement-sheet .vote-data-dialog.comparison-data-settings {
+  min-height:0; width:auto; max-width:none; max-height:none; background:none; border:0; border-radius:0; box-shadow:none;
+}
+/* In rem, because large text leaves as little room as a low window. The whole sheet scrolls then, buttons included. */
+@media(max-height:28.75rem) {
+  .agreement-sheet .yy-sheet { overflow:auto; }
+  .agreement-sheet .vote-data-dialog.comparison-data-settings { flex:none; overflow:visible; }
+}

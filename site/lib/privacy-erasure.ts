@@ -161,6 +161,8 @@ export async function eraseData(subjectId: string | null, selection?: { kind: st
     scopeOwner
   );
   if(scopeOwner&&selection&&selection.kind!=="music"){
+    // Keep the account generation before the colon on selective deletions.
+    // Full deletion replaces the entire epoch, even if another browser refills the account.
     // Erase only rows tied to the exact reviewed graph. Rotate the epoch so
     // offline devices cannot reintroduce the erased values from an old base.
     add("DELETE FROM account_sync_versions WHERE subject_id=? AND committed_at IS NULL",scopeOwner);
@@ -194,12 +196,12 @@ export async function eraseData(subjectId: string | null, selection?: { kind: st
       );
     }
     add(
-      "UPDATE owner_account_sync SET initialized=1,epoch=lower(hex(randomblob(16))),revision=revision+1,updated_at=? WHERE profile_slug IN(SELECT slug FROM owner_public_profiles WHERE subject_id=?)",
+      "UPDATE owner_account_sync SET initialized=1,epoch=substr(epoch,1,instr(epoch||':',':')-1)||':'||lower(hex(randomblob(16))),revision=revision+1,updated_at=? WHERE profile_slug IN(SELECT slug FROM owner_public_profiles WHERE subject_id=?)",
       Date.now(),
       scopeOwner
     );
     add(
-      "UPDATE account_browser_sync SET initialized=1,epoch=lower(hex(randomblob(16))),revision=revision+1,updated_at=? WHERE subject_id=?",
+      "UPDATE account_browser_sync SET initialized=1,epoch=substr(epoch,1,instr(epoch||':',':')-1)||':'||lower(hex(randomblob(16))),revision=revision+1,updated_at=? WHERE subject_id=?",
       Date.now(),
       scopeOwner
     );
@@ -217,7 +219,7 @@ export async function eraseData(subjectId: string | null, selection?: { kind: st
   );
   tally("measurement_file_chunk");
   add(
-    "DELETE FROM moderation_events WHERE EXISTS (SELECT 1 FROM privacy_erasure_scope s WHERE s.record_kind=moderation_events.record_kind AND s.record_id=moderation_events.record_id)"
+    "DELETE FROM moderation_events WHERE (record_kind,record_id) IN (SELECT record_kind,record_id FROM privacy_erasure_scope)"
   );
   tally("admin_note");
   add(
@@ -243,10 +245,10 @@ export async function eraseData(subjectId: string | null, selection?: { kind: st
     "DELETE FROM ranked_pair_claims WHERE trial_id IN (SELECT record_id FROM privacy_erasure_scope WHERE record_kind='trial' OR record_kind='vote')"
   );
   add(
-    "DELETE FROM comparison_records WHERE EXISTS (SELECT 1 FROM privacy_erasure_scope s WHERE s.record_kind=comparison_records.record_kind AND s.record_id=comparison_records.record_id)"
+    "DELETE FROM comparison_records WHERE (record_kind,record_id) IN (SELECT record_kind,record_id FROM privacy_erasure_scope)"
   );
   add(
-    "DELETE FROM submission_owners WHERE EXISTS (SELECT 1 FROM privacy_erasure_scope s WHERE s.record_kind=submission_owners.record_kind AND s.record_id=submission_owners.record_id)"
+    "DELETE FROM submission_owners WHERE (record_kind,record_id) IN (SELECT record_kind,record_id FROM privacy_erasure_scope)"
   );
   add("DELETE FROM privacy_erasure_scope");
   if (!selection) {

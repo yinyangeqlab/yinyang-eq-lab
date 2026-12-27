@@ -1,13 +1,16 @@
 "use client";
 import "./comparison-data-settings.css";
+import "./agreement-sheet.css";
 import { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { Sheet } from "@/components/kit";
 import { listenerNicknameError, NICKNAME_BRAND_RULE } from "@/lib/listener-nickname";
 import {ACCOUNT_SYNC_NOTICE} from '@/lib/account-sync-notice.mjs';
 import {PERSONAL_SHARING_NOTICE} from '@/lib/personal-sharing-notice';
 import {GUIDED_RESEARCH_NOTICE} from '@/lib/guided-research-notice';
 import {SAVED_EQ_NOTICE} from '@/lib/saved-eq-notice';
+import {DATA_CHOICES} from '@/lib/data-choices';
 import type {ConsentStudy} from '@/lib/consent-studies';
+import { scrollMotion } from "@/lib/reduced-motion";
 export type FileConsent={
   files:string[];
   contribute:boolean;
@@ -18,6 +21,7 @@ export type FileConsent={
 type Props = {
   publicUsername?:string;
   onPublicUsernameChange?:(value:string)=>void;
+  savedPublicUsername?:string;
   onRetry?:()=>void;
   context?:string;
   consentTestOnly?:boolean;
@@ -53,6 +57,13 @@ type Props = {
   onActivityMonitoringChange:(value:boolean)=>void;
   onSave:()=>void
 };
+/** The heading takes the focus when the form opens or loads again, so that it is read first and no button is chosen yet. */
+function focusHeading(content: HTMLElement | null) {
+  const heading = content?.closest("dialog")?.querySelector("h2");
+  if (!heading) return;
+  heading.tabIndex = -1;
+  heading.focus({preventScroll:true});
+}
 export default function ComparisonDataSettings(props: Props) {
  const personalBox=useRef<HTMLInputElement>(null);
  // Enable all is the highlighted button until a choice is made. Then it is Confirm, whichever way the choices went.
@@ -60,25 +71,32 @@ export default function ComparisonDataSettings(props: Props) {
    const partial=props.personalResearch!==props.community;
    useEffect(()=>{if(personalBox.current)personalBox.current.indeterminate=partial;},[partial]);
  const nicknameIssue=listenerNicknameError(props.nickname);
+ // A refused name opens its section. The section stays open while the name is corrected.
+ const [nicknameOpen,setNicknameOpen]=useState(false);
  const closeDisabled = props.closeDisabled ?? props.busy;
  const saveUnavailable = props.busy || props.loadFailed;
  const needsFileRights = props.submit && !!props.fileConsent?.contribute && !props.fileConsent.rights;
- const dialog = useRef<HTMLElement>(null);
+ const content = useRef<HTMLDivElement>(null), loadedOnce = useRef(false);
  const copy = useRef<HTMLDivElement>(null), choices = useRef<HTMLUListElement>(null);
  const restricted = !!props.consentTestOnly;
  const off = props.busy || !props.submit;
  const studyList = (props.studies || []).filter(study => study.opted_in || (!study.sealed && !props.protectedAccount));
  // Every choice that is on, named beside Confirm, so a switch scrolled out of view is never saved unseen.
  const switchedOn = [
-   props.submit && "Participation",
-   props.activityMonitoring && "Live Activity Monitoring (the admin sees your account, pages, tests and times)",
-   props.shareMusic && "Song Details",
-   (props.personalResearch || props.community) && "Personal Test Results",
-   props.syncEnabled && "Private Sync",
+   props.submit && DATA_CHOICES.participation.name,
+   props.activityMonitoring && DATA_CHOICES.monitoring.name + " (the admin sees your account, pages, tests and times)",
+   props.shareMusic && DATA_CHOICES.songDetails.name,
+   (props.personalResearch || props.community) && DATA_CHOICES.personalResults.name,
+   props.syncEnabled && DATA_CHOICES.privateSync.name,
    studyList.some(study => !study.sealed && (props.historical?.[study.id] ?? study.opted_in === 1)) && "Earlier Comparisons"
  ].filter(name => typeof name === "string");
  const withdrawing = props.returning && !props.submit;
- const blocked = saveUnavailable || needsFileRights || !!nicknameIssue || (props.returning && !props.changed);
+ const saving = props.busy && !props.loading;
+ // The public username is saved with the choices, also when every one of them is off.
+ const typedName = (props.publicUsername ?? "").trim(), nameChanged = typedName !== (props.savedPublicUsername ?? "");
+ const nameNote = !nameChanged ? "" : typedName ? "Confirm also saves your public username." : "Confirm also removes your public username.";
+ // A name that is not allowed never holds up someone who stops sharing.
+ const blocked = saveUnavailable || needsFileRights || (!!nicknameIssue && !withdrawing) || (props.returning && !props.changed);
  function participate(value: boolean) {
    props.onSubmitChange(value);
    if (value) return;
@@ -105,10 +123,9 @@ export default function ComparisonDataSettings(props: Props) {
    }
    // Bring the switches into view, so the change is seen on a small screen too.
    if (!copy.current || !choices.current) return;
-   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduced";
-   copy.current.scrollTo({top: choices.current.offsetTop - copy.current.offsetTop, behavior: calm ? "auto" : "smooth"});
+   copy.current.scrollTo({top: choices.current.offsetTop - copy.current.offsetTop, behavior: scrollMotion()});
  }
- function option(label:string,hint:string,checked:boolean,change:(value:boolean)=>void,disabled=off,key=label) {
+ function option({name:label,hint}:{name:string;hint:string},checked:boolean,change:(value:boolean)=>void,disabled=off,key=label) {
    return <li key={key}><label className="agreement-option">
      <span><strong>{label}</strong><small>{hint}</small></span>
      <input
@@ -121,26 +138,18 @@ export default function ComparisonDataSettings(props: Props) {
      />
    </label></li>;
  }
+ useEffect(()=>{focusHeading(content.current);},[]);
+ // Loading again replaces the form and its focused control: after a refused save, or after Try loading again.
  useEffect(()=>{
-   const previous = document.activeElement;
-   dialog.current?.focus({preventScroll:true});
-   return ()=>{if(previous instanceof HTMLElement && previous.isConnected)previous.focus({preventScroll:true});};
- },[]);
- return <div className="vote-data-backdrop"><section ref={dialog} tabIndex={-1} onKeyDown={event=>{
-   if(event.key === "Escape" && !closeDisabled) { event.preventDefault(); event.stopPropagation(); props.onClose(); return; }
-   if(event.key!=="Tab")return;
-   const elements=Array.from(
-     dialog.current?.querySelectorAll<HTMLElement>('input:not([disabled]),button:not([disabled]),a[href],summary') || []
-   )
-     .filter(element=>element.getClientRects().length>0);
-   const first=elements[0],last=elements[elements.length-1];
-   if(event.shiftKey && (document.activeElement===first || document.activeElement===dialog.current)){event.preventDefault();last?.focus();}
-   else if(!event.shiftKey && document.activeElement===last){event.preventDefault();first?.focus();}
- }} className="vote-data-dialog comparison-data-settings" role="dialog" aria-modal="true" aria-labelledby="vote-data-title">
- <div className="agreement-header">
-   <div><h2 id="vote-data-title">{props.returning ? "Data Agreement & Sharing" : "Please Take a Moment to Read Before We Begin"}</h2></div>
-   <button type="button" className="agreement-close" aria-label={props.returning ? "Close data agreement without saving" : "Leave without saving"} disabled={closeDisabled} onClick={props.onClose}><X size={20} strokeWidth={1.8} aria-hidden="true" /></button>
- </div>
+   if (!props.loading) loadedOnce.current = true;
+   else if (loadedOnce.current) focusHeading(content.current);
+ },[props.loading]);
+ // A press beside the form does nothing, so choices that are not saved yet are not lost by accident.
+ return <div className="agreement-sheet" onClickCapture={event=>{if(event.target instanceof HTMLDialogElement)event.stopPropagation();}}>
+ <Sheet open title={props.returning ? "Data Agreement & Sharing" : "Please Take a Moment to Read Before We Begin"}
+   onClose={()=>{if(!closeDisabled)props.onClose();}} closeDisabled={closeDisabled}
+   closeLabel={props.returning ? "Close data agreement without saving" : "Leave without saving"}>
+ <div className="vote-data-dialog comparison-data-settings" ref={content}>
  <div className="agreement-copy" ref={copy}>
   {props.loading ? <p role="status">Loading your choices…</p> : props.loadFailed ?
     <button type="button" onClick={props.onRetry}>Try loading again</button> : <>
@@ -172,35 +181,33 @@ export default function ComparisonDataSettings(props: Props) {
     </li>
   </ul>
   <ul className="agreement-list" ref={choices}>
-    {option("Participation", "Share test results and ratings.", props.submit, participate, props.busy)}
+    {option(DATA_CHOICES.participation, props.submit, participate, props.busy)}
   </ul>
   <h3>Optional</h3>
   {!props.submit && <p>These need Participation{props.onSyncChange && !restricted ? ", except Private Sync" : ""}.</p>}
   <ul className="agreement-list">
     {option(
-      "Live Activity Monitoring",
       props.protectedAccount
-        ? "Admin sees your account, pages, tests and times indefinitely."
-        : "Admin sees your account, pages, tests and times for 30 days.",
+        ? {...DATA_CHOICES.monitoring, hint: "Admin sees your account, pages, tests and times indefinitely."}
+        : DATA_CHOICES.monitoring,
       props.activityMonitoring,
       props.onActivityMonitoringChange,
       off || restricted
     )}
-    {option("Song Details", "Share tags and a file fingerprint. Audio stays on your device.", props.shareMusic, props.onMusicChange)}
+    {option(DATA_CHOICES.songDetails, props.shareMusic, props.onMusicChange)}
     <li><label className="agreement-option">
-      <span><strong>Personal Test Results</strong><small>Votes stay private. Reviewed group summaries may be public.</small></span>
+      <span><strong>{DATA_CHOICES.personalResults.name}</strong><small>{DATA_CHOICES.personalResults.hint}</small></span>
       <input
         ref={personalBox}
         type="checkbox"
-        aria-label="Personal Test Results"
+        aria-label={DATA_CHOICES.personalResults.name}
         aria-checked={partial?'mixed':props.personalResearch&&props.community}
         checked={props.personalResearch&&props.community} disabled={off||restricted}
         onChange={event=>{setChosen(true);props.onPersonalResearchChange(event.target.checked);props.onCommunityChange(event.target.checked);}}/>
     </label>{partial&&<p role="status">Partly enabled. Leave unchanged to keep your choices, or toggle both uses together.</p>}</li>
     {props.onSyncChange
       && option(
-        "Private Sync",
-        "Save a server copy for your approved devices.",
+        DATA_CHOICES.privateSync,
         !!props.syncEnabled,
         props.onSyncChange,
         props.busy || restricted
@@ -209,9 +216,9 @@ export default function ComparisonDataSettings(props: Props) {
   {!!studyList.length && !restricted && <>
     <h3>Earlier Comparisons</h3>
     <p>Only these studies can use earlier answers. Sealed group results remain after deletion.</p>
-    <ul className="agreement-list">{studyList.map(study=>option(study.title,
-      study.mode+" · "+study.headphone_type+" · "
-        +(study.sealed?"Already sealed":"Review until at least "+new Date(study.seal_after).toLocaleDateString()),
+    <ul className="agreement-list">{studyList.map(study=>option({name:study.title,
+      hint:study.mode+" · "+study.headphone_type+" · "
+        +(study.sealed?"Already sealed":"Review until at least "+new Date(study.seal_after).toLocaleDateString())},
       props.historical?.[study.id]??study.opted_in===1,value=>props.onHistoricalChange?.(study.id,value),off,study.id))}</ul>
   </>}
  {props.fileConsent
@@ -249,7 +256,7 @@ export default function ComparisonDataSettings(props: Props) {
          </span>
        </label>}
    </section>}
-  {!props.sharedAdmin && !restricted && <details className="agreement-details" open={!!nicknameIssue || undefined}>
+  {!props.sharedAdmin && !restricted && <details className="agreement-details" open={nicknameOpen || !!nicknameIssue} onToggle={event=>setNicknameOpen(event.currentTarget.open)}>
     <summary>Private nickname</summary>
      <div className="agreement-nickname">
    <label htmlFor="agreement-nickname"><strong>Listener nickname (optional)</strong></label>
@@ -273,7 +280,7 @@ export default function ComparisonDataSettings(props: Props) {
  <p>{PERSONAL_SHARING_NOTICE}</p>
  <p>{ACCOUNT_SYNC_NOTICE}</p>
    <p>
-     Personal research sharing covers private project analysis and Community group summaries. This is optional. You can
+     {DATA_CHOICES.personalResults.name} covers private project analysis and Community group summaries. This is optional. You can
      turn it off above. New kinds of collection or changed notices require a new review. Historical-study permissions
      are listed above; this choice does not approve unspecified studies or public profile publication.
    </p>
@@ -283,16 +290,18 @@ export default function ComparisonDataSettings(props: Props) {
      explicitly linked through Sync share it; public rankings never show it.
    </p>
  <p>
-   Activity monitoring is separate from comparison-data participation. If you include monitoring, the admin can see your
+   {DATA_CHOICES.monitoring.name} is separate from {DATA_CHOICES.participation.name}. If you include monitoring, the admin can see your
    account label or optional nickname, pages and Tournament tabs visited, test mode, when a test is active, and event
-   times. We record page visits and a 30-second active-page heartbeat. Ordinary activity entries are kept for 30 days,
-   then removed the next time the monitoring service runs. The protected YinYangEQ account history is retained
-   indefinitely and excluded from routine cleanup. This does not record typed text, form contents, keystrokes, audio,
-   your wider browser history, IP addresses, or device fingerprints. You can turn it off in My Data; turning it off
-   deletes ordinary activity logs and stops new collection; protected YinYangEQ history is retained.
+   times. We record page visits and a 30-second active-page heartbeat. {props.protectedAccount
+     ? "The protected YinYangEQ account history is retained indefinitely and excluded from routine cleanup."
+     : "Entries are kept for 30 days, then removed the next time the monitoring service runs."} This does not record
+   typed text, form contents, keystrokes, audio, your wider browser history, IP addresses, or device fingerprints. You
+   can turn it off in My Data. That stops new collection {props.protectedAccount
+     ? "and keeps the history."
+     : "and deletes your activity logs."}
  </p>
  <p>
-   Optional music sharing includes song tags and a file fingerprint from music you choose. Turn it off and save to stop
+   {DATA_CHOICES.songDetails.name} includes song tags and a file fingerprint from music you choose. Turn it off and save to stop
    sharing these details with future comparisons. Audio files stay on your device.
  </p>
  <p>
@@ -358,11 +367,15 @@ export default function ComparisonDataSettings(props: Props) {
   {props.error && <p className="agreement-error" role="alert">{props.error}</p>}
   {needsFileRights && <p id="agreement-file-help">Confirm your file rights or turn off contribution.</p>}
   {withdrawing
-    && <p id="agreement-withdraw-help">Every tool keeps working. New results stay in this browser. Existing records stay until deleted.</p>}
+    && <p id="agreement-withdraw-help">
+      Every tool keeps working. {props.syncEnabled
+        ? "New results are no longer shared for research. Private Sync still keeps a copy on the server; you can turn it off above."
+        : "New results stay in this browser."} Existing records stay until deleted.
+    </p>}
   {!props.loading && !props.loadFailed && <p id="agreement-confirm-help" role="status">
     {switchedOn.length
       ? "When you confirm, these are on: " + new Intl.ListFormat("en").format(switchedOn) + "."
-      : withdrawing ? "" : "Everything is off. Confirm keeps your results and ratings only for you."}
+      : withdrawing ? nameNote : nameNote ? "Everything is off. " + nameNote : "Everything is off. Confirm keeps your results and ratings only for you."}
     {restricted && " This test account can’t turn on the other choices."}
   </p>}
   {props.loadFailed
@@ -378,8 +391,9 @@ export default function ComparisonDataSettings(props: Props) {
         </>}
       <button type="button" className={chosen || props.fileConsent ? "vote-data-continue" : undefined}
         aria-describedby={withdrawing ? 'agreement-withdraw-help' : needsFileRights ? 'agreement-file-help' : 'agreement-confirm-help'}
-        disabled={blocked} onClick={()=>props.onSave()}>{props.busy && !props.loading ? "Saving…" : "Confirm"}</button>
+        disabled={blocked && !saving} aria-disabled={saving || undefined}
+        onClick={()=>{if(!saving)props.onSave();}}>{saving ? "Saving…" : "Confirm"}</button>
     </div>}
  </footer>
- </section></div>;
+ </div></Sheet></div>;
 }

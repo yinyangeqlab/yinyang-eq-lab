@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import { listenerNicknameError, NICKNAME_BRAND_RULE } from "@/lib/listener-nickname";
+import { saveError } from "@/lib/request-error";
 export default function ListenerNicknamePanel({initialNickname,sharedAdmin=false}:{initialNickname:string;sharedAdmin?:boolean}) {
  const [saved,setSaved]=useState(initialNickname),[value,setValue]=useState(initialNickname),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState("");
  const nicknameIssue=listenerNicknameError(value);
@@ -38,10 +39,10 @@ export default function ListenerNicknamePanel({initialNickname,sharedAdmin=false
      setMessage(
        d.nickname?"Nickname saved for this account and its linked browsers.":"Nickname removed from this account and its linked browsers."
      );
-   }catch(e){setError(e instanceof Error?e.message:"Nickname could not be saved.");}finally{setBusy(false);}
+   }catch(e){setError(saveError(e,"Nickname could not be saved.","your nickname"));}finally{setBusy(false);}
  }
  return <section aria-labelledby="nickname-heading">
-   <h2 id="nickname-heading">Listener Nickname (Optional)</h2>
+   <h3 id="nickname-heading">Listener Nickname (Optional)</h3>
    <p>
      Choose a nickname so the site administrator can recognise your submissions across browsers you link through Sync.
      Avoid your real name or email address. Your nickname will not appear in public rankings.

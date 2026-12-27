@@ -3,11 +3,12 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 import * as nickname from '../../../site/lib/listener-nickname.ts';
+import * as names from '../../../site/lib/data-choices.ts';
 let index=0;const state=[];
 const saves=[];
 const props={syncEnabled:false,onSyncChange:value=>{props.syncEnabled=value;},savedActivityMonitoring:false,loadFailed:false,nickname:'',sharedAdmin:false,loading:false,submit:false,shareMusic:false,activityMonitoring:false,personalResearch:false,community:false,busy:false,error:'',returning:false,changed:true,onNicknameChange:value=>{props.nickname=value;},onClose:()=>{},onSubmitChange:value=>{props.submit=value;},onMusicChange:value=>{props.shareMusic=value;},onActivityMonitoringChange:value=>{props.activityMonitoring=value;},onPersonalResearchChange:value=>{props.personalResearch=value;},onCommunityChange:value=>{props.community=value;},onSave:preset=>{saves.push(preset);}};
 const jsx=(type,props)=>({type,props:props||{}});
-const deps={'react':{useEffect:()=>{},useRef:()=>({current:null}),useState:initial=>{const i=index++;return[state[i]??initial,value=>{state[i]=value;}];}},'react/jsx-runtime':{jsx,jsxs:jsx,Fragment:Symbol.for('fragment')},'lucide-react':{X:()=>null},'@/lib/listener-nickname':nickname,'@/lib/account-sync-notice.mjs':{ACCOUNT_SYNC_NOTICE:'Synthetic sync notice'},'@/lib/personal-sharing-notice':{PERSONAL_SHARING_NOTICE:'Synthetic combined notice'},'@/lib/guided-research-notice':{GUIDED_RESEARCH_NOTICE:'Synthetic Guided notice'},'@/lib/saved-eq-notice':{SAVED_EQ_NOTICE:'Synthetic saved EQ notice'},'./comparison-data-settings.css':{}};
+const deps={'react':{useEffect:()=>{},useLayoutEffect:()=>{},useRef:()=>({current:null}),useState:initial=>{const i=index++;return[state[i]??initial,value=>{state[i]=value;}];}},'react/jsx-runtime':{jsx,jsxs:jsx,Fragment:Symbol.for('fragment')},'@/components/kit':{Sheet:'Sheet'},'@/lib/listener-nickname':nickname,'@/lib/data-choices':names,'@/lib/reduced-motion':{scrollMotion:()=>'auto'},'@/lib/account-sync-notice.mjs':{ACCOUNT_SYNC_NOTICE:'Synthetic sync notice'},'@/lib/personal-sharing-notice':{PERSONAL_SHARING_NOTICE:'Synthetic combined notice'},'@/lib/guided-research-notice':{GUIDED_RESEARCH_NOTICE:'Synthetic Guided notice'},'@/lib/saved-eq-notice':{SAVED_EQ_NOTICE:'Synthetic saved EQ notice'},'./comparison-data-settings.css':{},'./agreement-sheet.css':{}};
 const context={exports:{},require:name=>{assert.ok(name in deps,name);return deps[name];}};
 vm.runInNewContext(ts.transpileModule(readFileSync('site/components/comparison-data-settings.tsx','utf8'),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,context);
 const render=()=>{index=0;return context.exports.default(props);};
@@ -56,12 +57,18 @@ props.changed=true;field(root,'Participation').props.onChange({target:{checked:f
 assert.deepEqual([props.submit,props.shareMusic,props.activityMonitoring,props.personalResearch,props.community],[false,false,false,false,false]);
 assert.equal(props.syncEnabled,true,'Independent private sync survives withdrawal');
 assert.match(help(render()),/these are on: Private Sync\./);
-let closes=0;props.onClose=()=>{closes++;};const exit=root=>nodes(root).find(({node})=>node.props.className==='agreement-close').node;
-props.busy=true;props.loading=true;props.closeDisabled=false;root=render();assert.equal(exit(root).props.disabled,false,'Exit remains usable while choices load');exit(root).props.onClick();nodes(root).find(({node})=>node.props.role==='dialog').node.props.onKeyDown({key:'Escape',preventDefault(){},stopPropagation(){}});assert.equal(closes,2,'Button and Escape use the same close action');
+const withdrawal=root=>text(nodes(root).find(({node})=>node.props.id==='agreement-withdraw-help')?.node);
+assert.match(withdrawal(render()),/^Every tool keeps working\. New results are no longer shared for research\. Private Sync still keeps a copy on the server/);assert.doesNotMatch(withdrawal(render()),/stay in this browser/);
+props.syncEnabled=false;assert.match(withdrawal(render()),/^Every tool keeps working\. New results stay in this browser\./);props.syncEnabled=true;
+let closes=0;props.onClose=()=>{closes++;};const sheet=root=>nodes(root).find(({node})=>node.type==='Sheet').node.props;
+props.busy=true;props.loading=true;props.closeDisabled=false;root=render();assert.equal(sheet(root).open,true);assert.equal(sheet(root).closeDisabled,false,'Exit remains usable while choices load');sheet(root).onClose();assert.equal(closes,1,'The sheet asks the same way for its button and for Escape');
+assert.deepEqual([[false,'Please Take a Moment to Read Before We Begin','Leave without saving'],[true,'Data Agreement & Sharing','Close data agreement without saving']].map(([returning,...names])=>{const saved=props.returning;props.returning=returning;const {title,closeLabel}=sheet(render());props.returning=saved;return[title,closeLabel].join()===names.join();}),[true,true],'The heading and the close button say what they said before');
 for(const label of ['Enable all','Disable all','Confirm'])assert.equal(button(root,label).props.disabled,true,label+' waits for the saved choices');
 assert.ok(text(root).includes('Loading your choices…'),'Initial loading never claims a save is in progress');
-props.closeDisabled=true;props.loading=false;root=render();assert.equal(exit(root).props.disabled,true,'Exit is disabled only during a consent write');nodes(root).find(({node})=>node.props.role==='dialog').node.props.onKeyDown({key:'Escape',preventDefault(){},stopPropagation(){}});assert.equal(closes,2);
-assert.equal(button(root,'Saving…').props.disabled,true);
+props.closeDisabled=true;props.loading=false;root=render();assert.equal(sheet(root).closeDisabled,true,'Exit is disabled only during a consent write');sheet(root).onClose();assert.equal(closes,1,'Nor does Escape leave then');
+// Confirm keeps the keyboard focus while it saves, so it is not disabled, and a second press does nothing.
+assert.equal(button(root,'Saving…').props.disabled,false);assert.equal(button(root,'Saving…').props['aria-disabled'],true);
+{const before=saves.length;button(root,'Saving…').props.onClick();assert.equal(saves.length,before);}
 props.busy=false;props.loadFailed=true;root=render();assert.deepEqual(labels(root),[],'Unknown choices cannot be changed');
 let declines=0;props.onDecline=()=>{declines++;};root=render();assert.deepEqual(labels(root),['Continue without sharing']);button(root,'Continue without sharing').props.onClick();assert.equal(declines,1);
 // Files need their own rights confirmation, so a file review has no Enable all.
@@ -73,4 +80,28 @@ Object.assign(props,{fileConsent:undefined,consentTestOnly:true,returning:false,
 button(render(),'Enable all').props.onClick();root=render();
 assert.deepEqual([props.submit,props.shareMusic,props.activityMonitoring,props.personalResearch,props.community,props.syncEnabled],[true,true,false,false,false,false]);assert.deepEqual(props.historical,{});
 assert.match(help(root),/This test account can’t turn on the other choices\./);
+// Every switch shows its own choice and changes only that one.
+{
+ const calls=[],log=name=>(...args)=>{calls.push([name,...args]);};
+ const quiet={submit:true,returning:true,changed:false,loading:false,busy:false,loadFailed:false,fileConsent:undefined,consentTestOnly:false,sharedAdmin:false,activityMonitoring:false,shareMusic:false,personalResearch:false,community:false,syncEnabled:false,historical:{},nickname:'',publicUsername:'',savedPublicUsername:''};
+ Object.assign(props,quiet,{onNicknameChange:log('nickname'),onPublicUsernameChange:log('publicUsername'),onSubmitChange:log('submit'),onMusicChange:log('shareMusic'),onActivityMonitoringChange:log('activityMonitoring'),onPersonalResearchChange:log('personalResearch'),onCommunityChange:log('community'),onSyncChange:log('syncEnabled'),onHistoricalChange:log('study'),onRetry:log('retry')});
+ props.studies=['one','two','shut'].map(id=>({id,title:'Study '+id,sealed:id==='shut'?1:0,opted_in:0,mode:'blind',headphone_type:'ie',seal_after:0}));
+ const studyFields=root=>nodes(root).filter(({node})=>node.type==='input'&&String(node.props['aria-label']??'').startsWith('Study ')).map(({node})=>node.props['aria-label']);
+ for(const [label,...keys] of [['Live Activity Monitoring','activityMonitoring'],['Song Details','shareMusic'],['Personal Test Results','personalResearch','community'],['Private Sync','syncEnabled']]){
+  Object.assign(props,quiet,Object.fromEntries(keys.map(key=>[key,true])));
+  assert.deepEqual(OPTIONS.filter(option=>field(render(),option).props.checked),[label],'Only this switch is on: '+label);
+  Object.assign(props,quiet);calls.length=0;field(render(),label).props.onChange({target:{checked:true}});
+  assert.deepEqual(calls,keys.map(key=>[key,true]),'Only this choice changes: '+label);
+ }
+ assert.deepEqual(studyFields(render()),['Study one','Study two'],'A sealed study is not offered');
+ for(const id of ['one','two']){calls.length=0;field(render(),'Study '+id).props.onChange({target:{checked:true}});assert.deepEqual(calls,[['study',id,true]]);}
+ calls.length=0;nodes(render()).find(({node})=>node.props.id==='agreement-public-name').node.props.onChange({target:{value:'Name'}});assert.deepEqual(calls,[['publicUsername','Name']]);
+ // The public username is saved with the choices, so the line above Confirm says so.
+ Object.assign(props,quiet,{submit:false,returning:false,publicUsername:'My_Name'});assert.equal(help(render()),'Everything is off. Confirm also saves your public username.');
+ Object.assign(props,{publicUsername:'',savedPublicUsername:'My_Name'});assert.equal(help(render()),'Everything is off. Confirm also removes your public username.');
+ // A name that is not allowed is corrected first, except by someone who stops sharing.
+ Object.assign(props,quiet,{changed:true,publicUsername:'My_Name',nickname:'Yin Yang fan'});assert.equal(button(render(),'Confirm').props.disabled,true);
+ props.submit=false;assert.equal(button(render(),'Confirm').props.disabled,false);
+ Object.assign(props,quiet,{loadFailed:true});calls.length=0;button(render(),'Try loading again').props.onClick();assert.deepEqual(calls.map(([name])=>name),['retry']);
+}
 console.log('PASS choices start off, Enable all and Disable all only flip switches, everything on is named before Confirm, monitoring, independent sync, file rights, withdrawal, loading and errors.');

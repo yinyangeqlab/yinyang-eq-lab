@@ -17,7 +17,8 @@ export type ParticipationChoices={
 };
 // One reviewed Save acknowledges each enabled notice and saves all current choices atomically.
 // expectedAgreedAt is the agreement time an editor loaded while participating. The server refuses the save if the
-// account has since withdrawn or agreed again, so an old tab can't undo a withdrawal. A withdrawal never sends it.
+// account has since withdrawn or agreed again, so an old tab can't undo a withdrawal. A withdrawal never sends it, so
+// syncEnabled and nickname are left out unless they were changed in the form: nothing checks them for a newer value.
 export function participationChoiceBody(choice:ParticipationChoices){
  const enabled=choice.submit;
  return {

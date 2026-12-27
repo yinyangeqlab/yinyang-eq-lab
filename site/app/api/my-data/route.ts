@@ -9,7 +9,7 @@ import { PERSONAL_RESEARCH_NOTICE_VERSION } from "@/lib/personal-research-notice
 import { personalPermissionQuery, personalPermissionStatement, readPersonalPermission } from "@/lib/personal-research-server";
 import { normalizeListenerNickname, listenerNicknameError } from "@/lib/listener-nickname";
 import { screenTargetName } from "@/lib/target-name-policy";
-import { targetLabelText } from "@/lib/target-labels";
+import { targetDisplayName, targetLabelText } from "@/lib/target-labels";
 import { VOTE_DATA_NOTICE_VERSION } from "@/lib/vote-data-notice";
 import { ACTIVITY_LOG_RETENTION_MS, ACTIVITY_MONITORING_NOTICE_VERSION } from "@/lib/activity-monitoring";
 import { env } from "cloudflare:workers";
@@ -62,13 +62,18 @@ function publicNameStatement(subject:string, raw:unknown, acknowledged:unknown) 
       WHEN EXISTS(SELECT 1 FROM ear_practice_scores WHERE subject_id=?) THEN 'Listener_'||lower(hex(randomblob(6))) ELSE NULL END
       WHERE subject_id=? AND public_credit=1`).bind(subject,subject);
   }
-  if(!/^[a-zA-Z0-9_-]{3,24}$/.test(name)||listenerNicknameError(name)||screenTargetName(name).blocked)
+  if(!/^[a-zA-Z0-9_-]{3,24}$/.test(name)||listenerNicknameError(name)||screenTargetName(name, { strict: true }).blocked)
     throw new RequestInputError("Choose a respectful username with 3–24 letters, digits, hyphens or underscores.",400);
   return env.DB!.prepare(`INSERT INTO ear_practice_profiles(subject_id,username,public_credit) VALUES(?,?,1)
     ON CONFLICT(subject_id) DO UPDATE SET username=excluded.username,public_credit=1`).bind(subject,name);
 }
+/** Switching monitoring off deletes the entries at once. Only the protected YinYangEQ history is kept. */
+const deleteActivity = (subject: string) => env.DB!.prepare(
+  "DELETE FROM activity_events WHERE subject_id=? AND subject_id NOT IN(SELECT subject_id FROM owner_public_profiles)"
+).bind(subject);
+const usernameTaken = (error: unknown) => /UNIQUE constraint failed:.*ear_practice_username_idx/i.test(String(error)+String((error as {cause?:unknown})?.cause));
 function failed(error: unknown) {
-  if(/UNIQUE constraint failed:.*ear_practice_username_idx/i.test(String(error)+String((error as {cause?:unknown})?.cause)))
+  if(usernameTaken(error))
     return Response.json({error:"That username is taken. Choose another."},{status:400,headers});
   const response = requestInputResponse(error);
     if (response) { for (const [key,value] of Object.entries(headers)) response.headers.set(key,value); return response; }
@@ -102,10 +107,11 @@ export async function GET(request?:Request) {
     const identity = await dataIdentity();
     const db = env.DB!, subject = identity.subjectId;
     const view = request ? new URL(request.url).searchParams.get("view") : null;
-    const profileQuery = db.prepare(`SELECT n.nickname, CASE WHEN p.public_credit=1 THEN p.username END AS publicUsername
+    const profileQuery = db.prepare(`SELECT n.nickname, CASE WHEN p.public_credit=1 THEN p.username END AS publicUsername,
+        EXISTS(SELECT 1 FROM ear_practice_scores s WHERE s.subject_id=a.subject_id) AS rankedScores
       FROM privacy_accounts a LEFT JOIN listener_nicknames n USING(subject_id) LEFT JOIN ear_practice_profiles p USING(subject_id)
       WHERE a.subject_id=?`).bind(subject);
-    type Profile = {nickname:string|null;publicUsername:string|null};
+    type Profile = {nickname:string|null;publicUsername:string|null;rankedScores:number};
     if(view==="name") {
       const profile = await profileQuery.first<Profile>();
       return Response.json({nickname:profile?.nickname??"",publicUsername:profile?.publicUsername??""},{headers});
@@ -148,6 +154,7 @@ export async function GET(request?:Request) {
       personalResearchEnabled: readPersonalPermission(firstOf(6),subject,identity.submissionsEnabled).enabled,
       nickname: profile?.nickname ?? "",
       publicUsername: profile?.publicUsername ?? "",
+      rankedScores: profile?.rankedScores === 1,
       submissionsEnabled: identity.submissionsEnabled,
       shareMusic: identity.shareMusic,
       agreementVersion: identity.agreementVersion,
@@ -175,7 +182,9 @@ export async function GET(request?:Request) {
       kind,
       id: String(row.id),
       createdAt: Number(row.created_at),
-      title: ["vote","open","run","export","target"].includes(kind)
+      title: kind === "target"
+        ? targetDisplayName(String(row.id), String(row.display_title || kind))
+        : ["vote","open","run","export"].includes(kind)
         ? targetLabelText(String(row.display_title || kind))
         : String(row.display_title || kind),
       localId: kind === "run" ? String(row.id) : undefined,
@@ -268,6 +277,13 @@ export async function PATCH(request: Request) {
         "Review and explicitly enable Personal research sharing, including Community use.",
         400
       );
+    // Someone who stops sharing is never held up by a name on the same form. A name that is not allowed is left out and reported.
+    const withdrawing = identity.submissionsEnabled && !body.submissionsEnabled;
+    const notSaved: string[] = [];
+    if (withdrawing && body.nickname !== undefined && normalizeListenerNickname(body.nickname) === null) {
+      notSaved.push("nickname");
+      delete body.nickname;
+    }
     const nicknameProvided = body.nickname !== undefined;
     const nickname = nicknameProvided ? normalizeListenerNickname(body.nickname) : undefined;
     if (nicknameProvided && (identity.subjectId === "owner" || nickname === null)) throw new RequestInputError(
@@ -301,7 +317,7 @@ export async function PATCH(request: Request) {
       );
       statements.push(
         env.DB!.prepare(
-          "UPDATE privacy_accounts SET submissions_enabled=1,share_music=?,agreement_version=?,agreed_at=?,withdrawn_at=NULL,activity_monitoring_enabled=?,activity_monitoring_version=CASE WHEN ?=1 THEN ? ELSE activity_monitoring_version END,activity_monitoring_agreed_at=CASE WHEN ?=1 AND activity_monitoring_enabled=0 THEN ? ELSE activity_monitoring_agreed_at END,activity_monitoring_withdrawn_at=CASE WHEN ?=1 THEN NULL ELSE activity_monitoring_withdrawn_at END WHERE subject_id=?"
+          "UPDATE privacy_accounts SET submissions_enabled=1,share_music=?,agreement_version=?,agreed_at=?,withdrawn_at=NULL,activity_monitoring_enabled=?,activity_monitoring_version=CASE WHEN ?=1 THEN ? ELSE activity_monitoring_version END,activity_monitoring_agreed_at=CASE WHEN ?=1 AND activity_monitoring_enabled=0 THEN ? ELSE activity_monitoring_agreed_at END,activity_monitoring_withdrawn_at=CASE WHEN ?=1 THEN NULL WHEN activity_monitoring_enabled=1 THEN ? ELSE activity_monitoring_withdrawn_at END WHERE subject_id=?"
         )
           .bind(
           body.shareMusic?1:0,
@@ -313,8 +329,10 @@ export async function PATCH(request: Request) {
           monitor?1:0,
           Date.now(),
           monitor?1:0,
+          Date.now(),
           identity.subjectId
-        )
+        ),
+        ...(monitor ? [] : [deleteActivity(identity.subjectId)]),
       );
     } else if (!body.submissionsEnabled) {
       const now=Date.now();
@@ -327,12 +345,7 @@ export async function PATCH(request: Request) {
           now,
           identity.subjectId
         ),
-        env.DB!.prepare(
-          "DELETE FROM activity_events WHERE subject_id=? AND subject_id NOT IN(SELECT subject_id FROM owner_public_profiles)"
-        )
-          .bind(
-          identity.subjectId
-        ),
+        deleteActivity(identity.subjectId),
         env.DB!.prepare("UPDATE retrospective_permissions SET enabled=0,withdrawn_at=? WHERE subject_id=? AND enabled=1").bind(
           now,
           identity.subjectId
@@ -355,16 +368,7 @@ export async function PATCH(request: Request) {
           now,
           identity.subjectId
         ),
-        ...(monitor
-          ? []
-          : [
-            env.DB!.prepare(
-              "DELETE FROM activity_events WHERE subject_id=? AND subject_id NOT IN(SELECT subject_id FROM owner_public_profiles)"
-            )
-              .bind(
-              identity.subjectId
-            )
-          ]),
+        ...(monitor ? [] : [deleteActivity(identity.subjectId)]),
       );
     }
     if (!body.submissionsEnabled || body.personalResearchEnabled !== undefined) statements.push(
@@ -373,9 +377,14 @@ export async function PATCH(request: Request) {
     if(!body.submissionsEnabled||body.communityEnabled!==undefined)statements.push(
       communityPermissionStatement(env.DB!,identity.subjectId,body.submissionsEnabled&&body.communityEnabled===true)
     );
-    if(body.publicUsername!==undefined) statements.push(
-      publicNameStatement(identity.subjectId,body.publicUsername,body.publicNameAcknowledged)
-    );
+    let nameStatement: D1PreparedStatement | undefined;
+    if(body.publicUsername!==undefined) {
+      try { statements.push(nameStatement = publicNameStatement(identity.subjectId,body.publicUsername,body.publicNameAcknowledged)); }
+      catch(error) {
+        if(!withdrawing || !(error instanceof RequestInputError)) throw error;
+        notSaved.push("public username");
+      }
+    }
     if (nicknameProvided) statements.push(nickname
       ? env.DB!.prepare(
         "INSERT INTO listener_nicknames(subject_id,nickname) VALUES(?,?) ON CONFLICT(subject_id) DO UPDATE SET nickname=excluded.nickname"
@@ -395,9 +404,15 @@ export async function PATCH(request: Request) {
         body.submissionsEnabled
       )
     );
-    await env.DB!.batch(statements);
+    try { await env.DB!.batch(statements); }
+    catch(error) {
+      // Nothing was saved. A withdrawal goes through without a name that someone else has.
+      if(!withdrawing || !nameStatement || !usernameTaken(error)) throw error;
+      notSaved.push("public username");
+      await env.DB!.batch(statements.filter(statement => statement !== nameStatement));
+    }
     return Response.json(
-      { ok:true, ...(nicknameProvided ? {nickname} : {}), activityMonitoringEnabled:body.submissionsEnabled && monitor },
+      { ok:true, ...(nicknameProvided ? {nickname} : {}), ...(notSaved.length ? {notSaved} : {}), activityMonitoringEnabled:body.submissionsEnabled && monitor },
       { headers }
     );
   } catch (error) {

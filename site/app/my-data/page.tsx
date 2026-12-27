@@ -1,22 +1,25 @@
 "use client";
-import {clearSyncBase} from '@/lib/account-sync-cache.mjs';
+import {clearSyncBase,readSyncBase} from '@/lib/account-sync-cache.mjs';
 import AccountDeviceStatus from "@/components/account-device-status";
 import {personalSharingLabel} from "@/lib/personal-sharing-notice";
 import HistoryCapture from "@/components/yinyangeq-history-capture";
 import { PublicNameEditor } from "@/components/listener-name";
+import { RankedChallengeScores } from "@/components/ranked-challenge-scores";
 import ListenerNicknamePanel from "@/components/listener-nickname-panel";
 import { useInvitesEnabled } from "@/components/invite-mode";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Trial } from "@/components/results-profile";
-import { clearSiteBrowserData, comparisonLookup, deleteBrowserTrial, notifySharingChoicesChanged } from "@/lib/browser-data";
+import { BrowserCopies, SubmissionList, type RecordRow } from "@/components/my-data-lists";
+import { clearSiteBrowserData, deleteBrowserTrial, FINISHED_ACTION_KEY, notifySharingChoicesChanged, savedBrowserTrials } from "@/lib/browser-data";
 import "@/components/kit/theme.css";
 import "./style.css";
 import AccountPageHeading from "@/components/account-page-heading";
 import {LegacyReviewPanel} from "@/components/legacy-review";
 import { BrowserOwnershipProof } from "@/components/browser-ownership-proof";
 import { ACTIVITY_MONITORING_NOTICE_VERSION } from "@/lib/activity-monitoring";
+import { DATA_CHOICES } from "@/lib/data-choices";
+import { loadError, saveError } from "@/lib/request-error";
 
-type RecordRow = { kind: string; id: string; title: string; createdAt: number; localId?: string; trialId?: string };
 type ActivityRow = {
   id:string;
   event_type:string;
@@ -28,6 +31,7 @@ type ActivityRow = {
 };
 type MyData = {
   publicUsername?:string;
+  rankedScores?:boolean;
   syncEnabled:boolean;
   protectedAccount?:boolean;
   personalResearchEnabled:boolean;
@@ -45,38 +49,69 @@ type MyData = {
   sharedAdmin: boolean;
   testOnly?:boolean
 };
+const SYNC_PAUSED_KEY = "yinyang-account-sync-paused";
+// What clearSiteBrowserData is told, and what My Data says once the page has reloaded.
+const FINISHED: Record<string,string> = {
+  browser: "This browser’s saved site data was cleared. Server submissions were not changed.",
+  "browser-paused": "This browser’s saved site data was cleared. Automatic sync is paused here; the account copy and server submissions are retained.",
+  all: "Data linked to this sign-in was deleted from the active site database, including associated admin notes. This browser’s site data was cleared. Access was signed out. Older unlinked records still require admin assistance."
+};
+const monitoringOn = (data: MyData) => data.submissionsEnabled && data.activityMonitoringEnabled
+  && data.activityMonitoringVersion === ACTIVITY_MONITORING_NOTICE_VERSION;
+/** Pages send activity only while this browser holds the account's choice, and clearing the browser removes it. */
+function restoreMonitoringChoice(on: boolean) {
+  const key = "yinyang-activity-monitoring";
+  try {
+    if ((localStorage.getItem(key) === "true") === on) return;
+    if (on) localStorage.setItem(key, "true"); else localStorage.removeItem(key);
+  } catch { return; /* Full or blocked storage: this browser sends nothing. */ }
+  window.dispatchEvent(new Event("yinyang-monitoring-choice"));
+}
+/** Whether this browser has used Sync, for when the account cannot be asked. */
+async function hasSyncTraces() {
+  return localStorage.getItem("yinyang-account-sync-known") === "true"
+    || localStorage.getItem(SYNC_PAUSED_KEY) === "true"
+    || await readSyncBase(localStorage).then(base => !!base, () => true);
+}
 export default function MyDataPage() {
   const requestVersion = useRef(0), erasing = useRef(false), alive = useRef(true);
   const [ownerConfirmation,setOwnerConfirmation]=useState("");
   const invites = useInvitesEnabled();
   const [data,setData] = useState<MyData | null>(null), [error,setError] = useState(""), [message,setMessage] = useState(""), [busy,setBusy] = useState(false), [loading,setLoading] = useState(true);
-  const [local,setLocal] = useState<Trial[]>([]), [query,setQuery] = useState(""), [pending,setPending] = useState<RecordRow | "all" | "browser" | null>(null), [confirmation,setConfirmation] = useState("");
+  const [local,setLocal] = useState<Trial[]>([]), [localFailed,setLocalFailed] = useState(false), [pending,setPending] = useState<RecordRow | "all" | "browser" | null>(null), [confirmation,setConfirmation] = useState("");
   const deletionTrigger = useRef<HTMLElement | null>(null);
   const deletionResult = useRef<HTMLParagraphElement>(null);
   const focusDeletionResult = useRef(false);
+  const deleteButton = useRef<HTMLButtonElement>(null), accountDeleted = useRef(false);
+  const [deletionError,setDeletionError] = useState("");
   const [browserId, setBrowserId] = useState<string | null>(null);
   const loadLocal = useCallback(() => {
     try {
       setBrowserId(localStorage.getItem("target-lab-voter"));
-      setLocal(JSON.parse(localStorage.getItem("target-lab-trials") || "[]"));
-    } catch { setError("Some browser history could not be read. You can still clear this browser’s site data."); }
+      const saved = savedBrowserTrials(localStorage.getItem("target-lab-trials"));
+      setLocal(saved.rows);
+      setLocalFailed(saved.unread);
+    } catch { setLocalFailed(true); }
   }, []);
-  const load = useCallback(async () => {
+  // Quiet keeps what is shown until the answer is there, so a refresh is neither announced nor moves the list.
+  const load = useCallback(async (quiet = false) => {
     if (!alive.current || erasing.current) return;
     const version = ++requestVersion.current;
-    setLoading(true); setError("");
+    if (!quiet) { setLoading(true); setError(""); }
     try {
       const response = await fetch("/api/my-data", { cache:"no-store" });
       const result = await response.json() as MyData & {error?:string};
       if (response.status === 401) {
       if (alive.current && version === requestVersion.current) setData(null);
+      // Being signed out is part of deleting everything, not an error.
+      if (accountDeleted.current) return;
       throw new Error("Sign in with your listening account to manage submitted data. Your browser history is available below.");
     }
     if (!response.ok) throw new Error(result.error || "Sign in to manage your submitted data.");
-      if (alive.current && version === requestVersion.current) setData(result);
+      if (alive.current && version === requestVersion.current) { setData(result); setError(""); restoreMonitoringChoice(monitoringOn(result)); }
     }
     catch (cause) {
-      if (alive.current && version === requestVersion.current) setError(cause instanceof Error ? cause.message : "Data could not be loaded.");
+      if (alive.current && version === requestVersion.current) setError(loadError(cause, "Data could not be loaded."));
     }
     finally { if (alive.current && version === requestVersion.current) setLoading(false); }
   }, []);
@@ -85,20 +120,42 @@ export default function MyDataPage() {
     []
   );
   useEffect(
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Bootstrap external browser/server state and expose loading or reset feedback before asynchronous completion.
-    () => { const trial = new URLSearchParams(window.location.search).get("trial"); if (trial) setQuery(trial); void load(); loadLocal(); },
+    () => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has("browser-cleared")) {
+        let finished = "";
+        try { finished = sessionStorage.getItem(FINISHED_ACTION_KEY) || ""; sessionStorage.removeItem(FINISHED_ACTION_KEY); } catch { /* The general message is shown. */ }
+        accountDeleted.current = finished === "all";
+        focusDeletionResult.current = true;
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- The address and the tab's note can be read only in the browser.
+        setMessage(FINISHED[finished] || "This browser was cleared in another tab.");
+        // A later reload of this address must not show it again.
+        window.history.replaceState(window.history.state, "", window.location.pathname);
+      }
+      if (params.get("names") === "kept") {
+        focusDeletionResult.current = true;
+        setMessage("Sharing is off. The new name was not saved, because it is not allowed or already taken. You can change it below.");
+        params.delete("names");
+        window.history.replaceState(window.history.state, "", window.location.pathname + "?" + params);
+      }
+      void load(); loadLocal();
+    },
     [load,loadLocal]
   );
   useEffect(
     ()=>{
-      const refresh=()=>{void load();loadLocal();};
+      const refresh=()=>{void load(true);loadLocal();};
+      // Sync writes its timing keys often. A change of the account in another tab arrives as yinyang-data-changed.
+      const stored=(event:StorageEvent)=>{
+        if(event.key===null||event.key==='target-lab-trials'||event.key==='target-lab-voter')loadLocal();
+      };
       window.addEventListener('yinyang-data-changed',refresh);
       window.addEventListener('focus',refresh);
-      window.addEventListener('storage',refresh);
+      window.addEventListener('storage',stored);
       return()=>{
         window.removeEventListener('yinyang-data-changed',refresh);
         window.removeEventListener('focus',refresh);
-        window.removeEventListener('storage',refresh);
+        window.removeEventListener('storage',stored);
       };
     },
     [load,loadLocal]
@@ -109,28 +166,29 @@ export default function MyDataPage() {
       deletionResult.current?.focus();
     }
   }, [message]);
-  function choose(row: typeof pending, trigger?: HTMLButtonElement) {
+  // The button is disabled during the request, which drops the focus.
+  useEffect(() => { if (deletionError && !busy) deleteButton.current?.focus(); }, [deletionError,busy]);
+  // Kept between renders, so typing in the confirmation does not draw the long lists again.
+  const choose = useCallback((row: RecordRow | "all" | "browser" | null, trigger?: HTMLButtonElement) => {
     if (trigger) deletionTrigger.current = trigger;
-    setOwnerConfirmation("");setPending(row);setConfirmation("");setError("");setMessage("");}
+    setOwnerConfirmation("");setPending(row);setConfirmation("");setDeletionError("");setMessage("");
+  }, []);
   async function erase() {
     if (!pending || erasing.current) return;
       erasing.current = true;
       requestVersion.current++;
       setLoading(false);
       setBusy(true);
-      setError("");
+      setDeletionError("");
     try {
       if (pending === "browser") {
-        if(data?.syncEnabled)localStorage.setItem("yinyang-account-sync-paused","true");
+        const synced = data ? data.syncEnabled : await hasSyncTraces(), finished = synced ? "browser-paused" : "browser";
+        if(synced)try{localStorage.setItem(SYNC_PAUSED_KEY,"true");}catch{/* Full storage takes it after the clearing. */}
         await clearSyncBase(localStorage);
-        clearSiteBrowserData();
-        if(data?.syncEnabled)localStorage.setItem("yinyang-account-sync-paused","true");
+        clearSiteBrowserData(finished);
+        if(synced)localStorage.setItem(SYNC_PAUSED_KEY,"true");
         loadLocal();
-        setMessage(
-          data?.syncEnabled
-            ?"This browser’s saved site data was cleared. Automatic sync is paused here; the account copy and server submissions are retained."
-            :"This browser’s saved site data was cleared. Server submissions were not changed."
-        );
+        setMessage(FINISHED[finished]);
       }
       else {
         const all = pending === "all";
@@ -149,36 +207,35 @@ export default function MyDataPage() {
           if(!response.ok) throw new Error(result.error || "Deletion failed.");
         // Clear local copies only after the server confirms successful erasure.
         if (all) {
-          setData(null);
+          setData(null); accountDeleted.current = true;
           let cleared = false;
-          try { clearSiteBrowserData(); loadLocal(); cleared = true; } catch {
-            setError("Server erasure succeeded, but browser storage could not be cleared. Clear this site’s browser data manually.");
-          }
-          setMessage(
-            `Data linked to this sign-in was deleted from the active site database, including associated admin notes. ${cleared ? "This browser’s site data was cleared." : "Browser storage still needs manual clearing."} Access was signed out. Older unlinked records still require admin assistance.`
-          );
+          try { clearSiteBrowserData("all"); loadLocal(); cleared = true; } catch { /* Said in the message. */ }
+          setMessage(cleared
+            ? FINISHED.all
+            : FINISHED.all.replace("This browser’s site data was cleared.", "Browser storage still needs manual clearing: remove this site’s data in your browser settings."));
         }
         else {
           const ids = new Set([pending.id,pending.localId,pending.trialId,...(result.browserIds||[])].filter(Boolean));
-          for(const row of local) if(ids.has(row.id)||row.serverTrialId && ids.has(row.serverTrialId)) deleteBrowserTrial(row.id);
+          let removed = true;
+          try { for(const row of local) if(ids.has(row.id)||row.serverTrialId && ids.has(row.serverTrialId)) deleteBrowserTrial(row.id); }
+          catch { removed = false; }
           loadLocal();
           erasing.current = false;
-          await load();
-          notifySharingChoicesChanged();
+          await load(true);
+          notifySharingChoicesChanged(true);
           setMessage(
             "Submission and its linked owned comparison records were permanently deleted. Associated admin notes were erased and shared results will update."
+              + (removed ? "" : " The saved copy in this browser could not be removed. You can still delete it below.")
           );
         }
       }
       focusDeletionResult.current = true;
       setPending(null);
     } catch(cause) {
-      setError(cause instanceof Error?cause.message:"Deletion failed. Please try again.");
+      setDeletionError(saveError(cause,"Deletion failed. Please try again.","your submitted data"));
     } finally {erasing.current = false;setBusy(false);}
   }
   const required = pending === "all" ? "DELETE ALL MY DATA" : pending === "browser" ? "CLEAR THIS BROWSER" : "DELETE";
-  const records = (data?.records || []).filter(row => !query || JSON.stringify(row).toLowerCase().includes(query.toLowerCase()))
-    .sort((a,b)=>b.createdAt-a.createdAt);
   // Grouped by where each copy lives, because every removal below affects exactly one of them.
   return <main className="my-data alpha-account">
     <AccountPageHeading
@@ -195,7 +252,7 @@ export default function MyDataPage() {
       <a href="#data-account">Account</a>
       <a href="#data-about">Deletion &amp; Retention</a>
     </nav>
-    {loading && <p role="status">Loading your data…</p>}
+    {loading && <p role="status" className={data ? undefined : "data-first-load"}>Loading your data…</p>}
     {error
       && <div role="alert">
         <p>{error}</p>
@@ -210,7 +267,9 @@ export default function MyDataPage() {
         </p>
         : !data.submissionsEnabled
           && <p className="data-notice" role="status">
-            Sharing is off. Every listening tool still works, and new results stay in this browser. Your past
+            Sharing is off. Every listening tool still works. {data.syncEnabled
+              ?"New results are not shared for research. Private Sync still keeps a copy on the server; you can turn it off in your data choices."
+              :"New results stay in this browser."} Your past
             submissions are still available below; you can delete them or review the agreement to opt back in.
           </p>)}
 
@@ -218,6 +277,7 @@ export default function MyDataPage() {
       && <div className="account-group" id="data-choices">
         <h2>Sharing</h2>
         {!data.testOnly&&!data.sharedAdmin&&<PublicNameEditor initial={data.publicUsername??""}/>}
+        <RankedChallengeScores published={data.rankedScores===true}/>
       <section id="data-sharing">
         <p>
           {data.testOnly
@@ -225,26 +285,15 @@ export default function MyDataPage() {
             :"All current permissions are reviewed and saved together on one data choices page."}
         </p>
         <dl className="data-saved-choices">
-          <dt>Comparison-Data Participation</dt>
+          <dt>{DATA_CHOICES.participation.name}</dt>
           <dd data-choice-state={data.submissionsEnabled?"on":"off"}>{data.submissionsEnabled?"On":"Off"}</dd>
-          <dt>Music Tags and File Fingerprint</dt>
+          <dt>{DATA_CHOICES.monitoring.name}</dt>
+          <dd data-choice-state={monitoringOn(data)?"on":"off"}>{monitoringOn(data)?"On":"Off"}</dd>
+          <dt>{DATA_CHOICES.songDetails.name}</dt>
           <dd data-choice-state={data.submissionsEnabled&&data.shareMusic?"on":"off"}>
             {data.submissionsEnabled&&data.shareMusic?"On":"Off"}
           </dd>
-          <dt>Identifiable Activity Monitoring</dt>
-          <dd
-            data-choice-state={data.submissionsEnabled&&data.activityMonitoringEnabled
-              &&data.activityMonitoringVersion===ACTIVITY_MONITORING_NOTICE_VERSION
-              ?"on"
-              :"off"}
-          >
-            {data.submissionsEnabled&&data.activityMonitoringEnabled&&data.activityMonitoringVersion===ACTIVITY_MONITORING_NOTICE_VERSION
-              ?"On"
-              :"Off"}
-          </dd>
-          <dt>Private Account Sync</dt>
-          <dd data-choice-state={data.syncEnabled?"on":"off"}>{data.syncEnabled?"On":"Off"}</dd>
-          <dt>Personal Research Sharing</dt>
+          <dt>{DATA_CHOICES.personalResults.name}</dt>
           <dd
             data-choice-state={data.personalResearchEnabled&&data.communityEnabled
               ?"on"
@@ -252,15 +301,18 @@ export default function MyDataPage() {
           >
             {personalSharingLabel(data.personalResearchEnabled,data.communityEnabled)}
           </dd>
+          <dt>{DATA_CHOICES.privateSync.name}</dt>
+          <dd data-choice-state={data.syncEnabled?"on":"off"}>{data.syncEnabled?"On":"Off"}</dd>
         </dl>
         {!data.testOnly
           &&<a className="account-primary-link data-manage-choices" href="/participation?review=1&return_to=/my-data">
             Review or change all data choices
           </a>}
         <p>
-          Changing choices does not delete past submissions. Withdrawal closes listening-tool access. You can still view
-          and delete linked data here. Ordinary activity logs expire after 30 days; protected YinYangEQ history is
-          retained indefinitely, including after monitoring opt-out. Historical-study choices and file-specific
+          Changing choices does not delete past submissions. After withdrawal every listening tool keeps working. You can
+          still view and delete linked data here. {data.protectedAccount
+            ?"Protected YinYangEQ history is retained indefinitely, including after monitoring opt-out."
+            :"Activity records expire after 30 days."} Historical-study choices and file-specific
           contribution approvals are managed in that same data form. New studies appear there for review before
           permission can be granted.
         </p>
@@ -284,28 +336,20 @@ export default function MyDataPage() {
           description, export or other contribution removes that individual record. Measurement deletion includes
           uploaded file bytes. Admin removal history and notes associated with erased records are deleted.
         </p>
-        <label>Find a submission<input type="search" value={query} onChange={e=>setQuery(e.target.value)} /></label>
-        {query && <button type="button" onClick={()=>setQuery("")}>Show all submissions</button>}
-        <p>{records.length} matching submissions.</p>
-        <div className="data-records">
-          {records.map(row=><article key={`${row.kind}:${row.id}`}>
-            <div><strong>{row.title}</strong><span>{row.kind} · {new Date(row.createdAt).toLocaleString()}</span><code>{row.id}</code></div>
-            <button type="button" disabled={busy} onClick={event=>choose(row, event.currentTarget)}>Delete submission…</button>
-          </article>)}
-          {!records.length && <p>No matching submissions linked to this sign-in.</p>}
-        </div>
+        <SubmissionList records={data.records} busy={busy} onDelete={choose} />
         <button className="data-danger" type="button" disabled={busy} onClick={event=>choose("all", event.currentTarget)}>Delete linked data and sign out…</button>
       </section>
       <section id="data-activity">
         <h3>Your Recorded Activity</h3>
         <p>
-          Recent activity tied to this sign-in. The list is limited to the latest {data.activityLogLimit} events.
-          Ordinary participants have a 30-day window; YinYangEQ history has no expiry. Open My profile to page through
-          all protected activity.
+          Recent activity tied to this sign-in. The list is limited to the latest {data.activityLogLimit} events.{" "}
+          {data.protectedAccount
+            ?"YinYangEQ history has no expiry. Open My profile to page through all protected activity."
+            :"Records expire after 30 days."}
         </p>
         <details>
           <summary>Show activity records ({data.activityLogs.length})</summary>
-          <div className="owner-table-wrap">
+          <div className="owner-table-wrap" role="region" aria-label="Activity records" tabIndex={0}>
             <table>
               <thead><tr><th>Time</th><th>Page</th><th>Tournament tab</th><th>Test mode</th><th>Event</th></tr></thead>
               <tbody>
@@ -343,14 +387,7 @@ export default function MyDataPage() {
           record. Clearing saved browser data keeps your sign-in and data-management cookie so you can still manage
           server records.
         </p>
-        {local.map(row=><article className="data-browser-trial" key={row.id}>
-          <span>{row.device || "Unknown headphone"} · {row.pairNames.join(" / ")} · {new Date(row.createdAt).toLocaleString()}</span>
-          <button type="button" disabled={busy} onClick={()=>{if(window.confirm(data?.syncEnabled?"Delete this saved result from the synced account history and approved devices? Server submissions will remain.":"Permanently delete this trial and its local admin notes from this browser? Server submissions will remain.")){try{deleteBrowserTrial(row.id);loadLocal();}catch{setError("Browser deletion failed.");}}}}>{data?.syncEnabled?"Remove from private synced history (keeps research submission)":"Remove this browser copy (keeps research data)"}</button>
-          <a href={`/my-data?trial=${encodeURIComponent(comparisonLookup(row).id)}&kind=${comparisonLookup(row).kind}`}>
-            Find the research submission / ask about an older result
-          </a>
-        </article>)}
-        {!local.length && <p>No saved trials in this browser.</p>}
+        <BrowserCopies rows={local} unread={localFailed} busy={busy} synced={!!data?.syncEnabled} onDeleted={loadLocal} />
         <p className="data-links"><a href="/shootout?tab=profile">My results</a></p>
         <button className="data-danger" type="button" disabled={busy} onClick={event=>choose("browser", event.currentTarget)}>Clear saved data in this browser…</button>
       </section>
@@ -363,7 +400,7 @@ export default function MyDataPage() {
         Private synced account: supported saved work shared with your approved browsers, accessible to the site
         administrator. Music files are not copied.
       </p>
-      {data && !data.testOnly && <AccountDeviceStatus/>}
+      {data && !data.testOnly && <AccountDeviceStatus inside/>}
       <details id="data-account-tools" className="data-retention">
         <summary>Nickname &amp; account tools</summary>
         {data && <ListenerNicknamePanel initialNickname={data.nickname} sharedAdmin={data.sharedAdmin}/>}
@@ -449,7 +486,7 @@ export default function MyDataPage() {
           {typeof pending === "object"
             ? pending.title
             : pending === "all"
-              ? "All linked server submissions, contributed measurement files, music votes, admin notes, privacy settings and data sessions will be erased. This browser’s saved measurements, targets, EQ presets and results will also be cleared."
+              ? "All linked server submissions, contributed measurement files, music votes, admin notes, privacy settings and data sessions will be erased. This browser’s saved measurements, targets, EQ presets and results will also be cleared. Your synced account copy, phone app preset backups, public username, ranked scores and recovery code are erased too, and every linked browser and phone is signed out."
               : "Saved measurements, targets, EQ presets, results and site settings in this browser will be cleared."}
         </p>
         {data?.protectedAccount&&pending!=="browser"
@@ -461,7 +498,8 @@ export default function MyDataPage() {
           Type {required}
           <input autoFocus value={confirmation} disabled={busy} onChange={e=>setConfirmation(e.target.value)} autoComplete="off" />
         </label>
-        <button className="data-danger" type="button" disabled={busy||confirmation!==required||!!data?.protectedAccount&&pending!=="browser"&&ownerConfirmation!=="INCLUDE YINYANGEQ ACCOUNT"} onClick={()=>void erase()}>{busy?"Deleting…":"Permanently delete"}</button>
+        {deletionError && <p role="alert">{deletionError}</p>}
+        <button ref={deleteButton} className="data-danger" type="button" disabled={busy||confirmation!==required||!!data?.protectedAccount&&pending!=="browser"&&ownerConfirmation!=="INCLUDE YINYANGEQ ACCOUNT"} onClick={()=>void erase()}>{busy?"Deleting…":"Permanently delete"}</button>
         <button type="button" disabled={busy} onClick={()=>{choose(null); deletionTrigger.current?.focus();}}>Cancel</button>
       </section>}
   </main>;

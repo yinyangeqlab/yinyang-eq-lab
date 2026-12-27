@@ -7,6 +7,7 @@ import { notifySharingChoicesChanged } from "@/lib/browser-data";
 import { COMMUNITY_NOTICE_VERSION } from "@/lib/community-notice";
 import { PERSONAL_SHARE_ASKED } from "@/lib/participation-choices";
 import { PERSONAL_RESEARCH_NOTICE_VERSION } from "@/lib/personal-research-notice";
+import { saveError } from "@/lib/request-error";
 import { VOTE_DATA_NOTICE_VERSION } from "@/lib/vote-data-notice";
 
 export type SavedChoices = { submissionsEnabled?: boolean; agreementVersion?: string | null; agreedAt?: number | null; personalResearchEnabled?: boolean; communityEnabled?: boolean; sharedAdmin?: boolean; testOnly?: boolean; consentTestOnly?: boolean; error?: string };
@@ -41,8 +42,9 @@ export function PersonalShareAsk({ onDone }: { onDone: () => void }) {
       // One request, one transaction: both uses are saved together or neither is.
       const response = await fetch("/api/my-data", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "share-personal", personalResearchAcknowledged: true, personalResearchNoticeVersion: PERSONAL_RESEARCH_NOTICE_VERSION, communityAcknowledged: true, communityNoticeVersion: COMMUNITY_NOTICE_VERSION }) });
       if (!response.ok) throw Error(((await response.json().catch(() => ({}))) as { error?: string }).error || "Your choice was not saved.");
-      notifySharingChoicesChanged(); finish();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Your choice was not saved."); setBusy(false); }
+    } catch (cause) { setError(saveError(cause, "Your choice was not saved.")); setBusy(false); return; }
+    // Saved from here on. Telling other tabs must not make it look as if it failed.
+    notifySharingChoicesChanged(); finish();
   }
   return <Sheet open onClose={() => { if (!busy) finish(); }} title="Also share your Personal results?" actions={<>
     <Button weight="quiet" disabled={busy} onClick={finish}>Not now</Button>

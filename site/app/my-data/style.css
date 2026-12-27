@@ -2,10 +2,10 @@
 .my-data .data-records article div { min-width: 0; }
 .my-data .data-records strong, .my-data .data-records span { display: block; overflow-wrap: anywhere; }
 .my-data .data-records span { margin-top: var(--yy-space-1); color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
-.my-data .data-records code { display: block; margin-top: var(--yy-space-1); color: var(--yy-text-faint); overflow-wrap: anywhere; }
+.my-data .data-records code { display: block; margin-top: var(--yy-space-1); color: var(--yy-text-dim); overflow-wrap: anywhere; }
 .my-data label { display: block; font-weight: 600; }
 .my-data textarea { min-height: 85px; }
-.my-data .sound-guide ul { margin: 0 0 var(--yy-space-3); padding-inline-start: 1.1rem; color: var(--yy-text-dim); font-size: var(--yy-text-sm); line-height: 1.6; }
+.my-data .sound-guide ul { list-style: disc; margin: 0 0 var(--yy-space-3); padding-inline-start: 1.1rem; color: var(--yy-text-dim); font-size: var(--yy-text-sm); line-height: 1.6; }
 .my-data .sound-guide li + li { margin-top: var(--yy-space-1); }
 .my-data .sound-guide strong { color: var(--yy-text); }
 .my-data .data-manage-choices { margin: 0 0 var(--yy-space-3); }
@@ -13,16 +13,18 @@
 .my-data .data-links a { display: inline-grid; align-items: center; min-height: var(--yy-control); }
 .my-data .data-result { padding: var(--yy-space-3) var(--yy-space-4); border-radius: var(--yy-radius-sm); background: var(--yy-glass); color: var(--yy-text); }
 .my-data .data-saved-choices dd[data-choice-state="on"] { color: var(--yy-accent); font-weight: 600; }
-.my-data .data-saved-choices dd[data-choice-state="off"] { color: var(--yy-text-faint); }
-.my-data .data-saved-choices dd[data-choice-state="partial"] { color: #e6b96d; }
+.my-data .data-saved-choices dd[data-choice-state="off"] { color: var(--yy-text-dim); }
+.my-data .data-saved-choices dd[data-choice-state="partial"] { color: var(--yy-mono-ink, #e6b96d); }
 html[data-site-theme="light"] .my-data .data-saved-choices dd[data-choice-state="partial"] { color: #854e17; }
-/* The confirmation follows the reader: it stays at the bottom of the window until answered. */
-.my-data .data-confirm { position: sticky; bottom: calc(var(--yy-tabbar, 0px) + var(--yy-space-4)); z-index: 2; background: var(--yy-menu); box-shadow: var(--yy-shadow); }
+/* The confirmation follows the reader: it stays at the bottom of the window until answered, and scrolls when it does not fit. */
+.my-data .data-confirm { position: sticky; bottom: calc(var(--yy-tabbar, 0px) + var(--yy-space-4)); z-index: 2; max-height: calc(100dvh - var(--site-topbar-height, 48px) - var(--yy-tabbar, 0px) - 2 * var(--yy-space-4)); overflow-y: auto; background: var(--yy-menu); box-shadow: var(--yy-shadow); }
 .my-data .data-confirm button { margin: var(--yy-space-1) var(--yy-space-2) var(--yy-space-1) 0; }
 .trial-data-actions { display: flex; flex-wrap: wrap; gap: var(--yy-space-2); margin: var(--yy-space-3) 0; }
 .trial-data-actions [role="region"] { flex-basis: 100%; padding: var(--yy-space-3); border: 1px solid var(--yy-danger); border-radius: var(--yy-radius-sm); }
 .nickname-actions { display: flex; flex-wrap: wrap; gap: var(--yy-space-3); }
 .nickname-actions button { margin: 0; }
-.data-sharing-shortcuts { display: flex; flex-wrap: wrap; gap: var(--yy-space-3); margin: var(--yy-space-6) 0 var(--yy-space-3); }
-.data-sharing-review { margin: var(--yy-space-4) 0; padding: var(--yy-space-4); border: 1px solid var(--yy-line); border-radius: var(--yy-radius-sm); background: var(--yy-glass); }
-.data-sharing-review button { margin: var(--yy-space-2) var(--yy-space-4) 0 0; }
+/* The lists hand the keyboard focus to a row or a count line, which is a place to go on from and not a control. */
+.alpha-account.my-data [tabindex="-1"]:focus { outline: none; box-shadow: none; }
+
+/* The records arrive above the sections that are already there. Those start below the window until then, so nothing jumps. */
+.alpha-account .data-first-load { min-height: 100vh; }

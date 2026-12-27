@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';import{readFileSync}from'node:fs';import vm from'node:vm';import ts from'typescript';
-import{VOTE_DATA_NOTICE_VERSION}from'../../../site/lib/vote-data-notice.ts';import{ACTIVITY_MONITORING_NOTICE_VERSION}from'../../../site/lib/activity-monitoring.ts';import{PERSONAL_RESEARCH_NOTICE_VERSION}from'../../../site/lib/personal-research-notice.ts';import{COMMUNITY_NOTICE_VERSION}from'../../../site/lib/community-notice.ts';
-const deps={'@/lib/account-sync-notice.mjs':{ACCOUNT_SYNC_NOTICE_VERSION:'account-sync-2026-10-19-v1'},'@/lib/legacy-notice':{RETROSPECTIVE_NOTICE_VERSION:'retrospective-2026-10-18-v1'},'@/lib/vote-data-notice':{VOTE_DATA_NOTICE_VERSION},'@/lib/activity-monitoring':{ACTIVITY_MONITORING_NOTICE_VERSION},'@/lib/personal-research-notice':{PERSONAL_RESEARCH_NOTICE_VERSION},'@/lib/community-notice':{COMMUNITY_NOTICE_VERSION}};
+import{VOTE_DATA_NOTICE_VERSION}from'../../../site/lib/vote-data-notice.ts';import{ACTIVITY_MONITORING_NOTICE_VERSION}from'../../../site/lib/activity-monitoring.ts';import{PERSONAL_RESEARCH_NOTICE_VERSION}from'../../../site/lib/personal-research-notice.ts';import{COMMUNITY_NOTICE_VERSION}from'../../../site/lib/community-notice.ts';import{DATA_CHOICES}from'../../../site/lib/data-choices.ts';import*as requestError from'../../../site/lib/request-error.ts';
+const deps={'@/lib/account-sync-notice.mjs':{ACCOUNT_SYNC_NOTICE_VERSION:'account-sync-2026-10-19-v1'},'@/lib/legacy-notice':{RETROSPECTIVE_NOTICE_VERSION:'retrospective-2026-10-18-v1'},'@/lib/vote-data-notice':{VOTE_DATA_NOTICE_VERSION},'@/lib/activity-monitoring':{ACTIVITY_MONITORING_NOTICE_VERSION},'@/lib/personal-research-notice':{PERSONAL_RESEARCH_NOTICE_VERSION},'@/lib/community-notice':{COMMUNITY_NOTICE_VERSION},'@/lib/request-error':requestError};
+const stored=[],browserStorage={setItem:(key,value)=>{stored.push([key,value]);},removeItem:key=>{stored.push([key,null]);}};
 const remembered=[];deps['@/lib/sharing-choice']={rememberSharingAnswer:share=>remembered.push(share),sharingDeclined:()=>false};
 const choices={};vm.runInNewContext(ts.transpileModule(readFileSync('site/lib/participation-choices.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:choices,require:name=>deps[name]});
 async function fixture(saved,search,{editorProps={},holdLoad=false,holdSave=false,loadError=false,saveError=false,conflict=null}={}){let index=0,effectIndex=0;let releaseLoad;const states=[],effects=[],effectDeps=[],requests=[],destinations=[];const Dialog=()=>null;const jsx=(type,props)=>({type,props:props||{}});const react={useState:initial=>{const n=index++;if(!(n in states))states[n]=initial;return[states[n],value=>{states[n]=typeof value==='function'?value(states[n]):value;}];},useEffect:(fn,deps)=>{const n=effectIndex++;if(!react.started){effects.push(fn);effectDeps[n]=deps;return;}if(deps&&effectDeps[n]&&deps.some((value,i)=>!Object.is(value,effectDeps[n][i]))){effectDeps[n]=deps;fn();}}};
  react.useRef=initial=>react.useState({current:initial})[0];
- const exports={};vm.runInNewContext(ts.transpileModule(readFileSync('site/components/data-choices-editor.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText,{exports,require:name=>name==='react'?react:name==='react/jsx-runtime'?{jsx,jsxs:jsx}:name==='@/components/comparison-data-settings'?{default:Dialog}:name==='@/lib/browser-data'?{notifySharingChoicesChanged:()=>{}}:name==='@/lib/participation-choices'?choices:deps[name],URLSearchParams,Event,window:{location:{search,replace:path=>destinations.push(path),assign:path=>destinations.push(path)},dispatchEvent:()=>{}},localStorage:{setItem:()=>{}},fetch:async(url,options)=>{requests.push({url,options});if(options?.method==='PATCH'){if(holdSave)return new Promise(()=>{});if(conflict){saved=conflict;conflict=null;return Response.json({error:'Your choices changed in another tab or window, so nothing was saved. Check your current choices, then save again.'},{status:409});}return saveError?Response.json({error:'Synthetic save failure'},{status:503}):Response.json({ok:true});}if(holdLoad)return new Promise(resolve=>{releaseLoad=()=>resolve(Response.json(saved));});return loadError?Response.json({error:'Synthetic load failure'},{status:503}):Response.json(saved);},Response});
+ const exports={};vm.runInNewContext(ts.transpileModule(readFileSync('site/components/data-choices-editor.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText,{exports,require:name=>name==='react'?react:name==='react/jsx-runtime'?{jsx,jsxs:jsx}:name==='@/components/comparison-data-settings'?{default:Dialog}:name==='@/lib/browser-data'?{notifySharingChoicesChanged:()=>{}}:name==='@/lib/participation-choices'?choices:deps[name],URLSearchParams,Event,window:{location:{search,replace:path=>destinations.push(path),assign:path=>destinations.push(path)},dispatchEvent:()=>{}},localStorage:browserStorage,fetch:async(url,options)=>{requests.push({url,options});if(options?.method==='PATCH'){if(holdSave)return new Promise(()=>{});if(conflict){saved=conflict;conflict=null;return Response.json({error:'Your choices changed in another tab or window, so nothing was saved. Check your current choices, then save again.'},{status:409});}return saveError?Response.json({error:'Synthetic save failure'},{status:503}):Response.json({ok:true});}if(holdLoad)return new Promise(resolve=>{releaseLoad=()=>resolve(Response.json(saved));});return loadError?Response.json({error:'Synthetic load failure'},{status:503}):Response.json(saved);},Response});
  const render=()=>{index=0;effectIndex=0;const root=exports.default(editorProps);react.started=true;return root;};const walk=node=>!node||typeof node!=='object'?[]:Array.isArray(node)?node.flatMap(walk):[node,...walk(node.props?.children)];render();for(const effect of effects)effect();await new Promise(resolve=>setTimeout(resolve,0));const dialog=()=>walk(render()).find(node=>node.type===Dialog)?.props;
  return{dialog,requests,destinations,releaseLoad:()=>releaseLoad?.()};}
 const base={historicalStudies:[{id:'00000000-0000-4000-8000-000000000001',opted_in:0,sealed:0}],submissionsEnabled:false,shareMusic:false,activityMonitoringEnabled:false,personalResearchEnabled:false,communityEnabled:false,nickname:'',sharedAdmin:false,testOnly:false};
@@ -47,6 +48,16 @@ const pending=await fixture(base,'?return_to=/music-library',{holdSave:true});pe
 await new Promise(resolve=>setTimeout(resolve,0));assert.equal(pending.dialog().closeDisabled,true);pending.dialog().onClose();assert.equal(pending.destinations.length,0,'Wait for an in-flight consent write');
 let embeddedClosed=0;
 const embedded=await fixture(saved,'?review=1',{editorProps:{forceReview:true,onClose:()=>{embeddedClosed++;}}});embedded.dialog().onClose();assert.equal(embeddedClosed,1);assert.equal(embedded.destinations.length,0,'Embedded measurement review closes in place');
+// What the editor shows and sends beyond the switches.
+{
+ const tick=()=>new Promise(resolve=>setTimeout(resolve,0)),sent=editor=>JSON.parse(editor.requests[1].options.body);
+ const renamed=await fixture({...saved,publicUsername:''},'?review=1&return_to=/my-data');renamed.dialog().onPublicUsernameChange('Made_Up');renamed.dialog().onSave();await tick();
+ assert.deepEqual([sent(renamed).publicUsername,sent(renamed).publicNameAcknowledged],['Made_Up',true],'A new public username is sent with its acknowledgement');
+ const older=await fixture({...saved,activityMonitoringVersion:'an older notice'},'?review=1&return_to=/my-data');
+ assert.equal(older.dialog().activityMonitoring,false,'Monitoring agreed under an older notice is not shown as on, so a save cannot agree to the new one unseen');
+ const stop=await fixture(saved,'?review=1&return_to=/my-data');stored.length=0;stop.dialog().onSubmitChange(false);stop.dialog().onSave();await tick();
+ assert.equal(sent(stop).activityMonitoringEnabled,false);assert.ok(!stored.some(([,value])=>value==='true'),'After a no this browser is not marked for monitoring');
+}
 // A stale editor: an editor that loaded while participating sends the agreement
 // time it loaded. When the server refuses the save because the choices changed elsewhere, the editor loads the current
 // choices again and says why, without leaving the page. A first agreement and a withdrawal send no loaded time.
@@ -101,7 +112,7 @@ assert.equal(filing.requests.length,2);assert.deepEqual(fileDecisions,[true]);
 // Participation on its own saves every other choice as off.
 const only=await fixture({...base,historicalStudies:studies},'');only.dialog().onSubmitChange(true);await only.dialog().onSave();
 const onlyBody=JSON.parse(only.requests[1].options.body);assert.equal(onlyBody.submissionsEnabled,true);
-for(const key of optional)assert.equal(onlyBody[key],false,key);assert.ok(onlyBody.retrospectiveChoices.every(choice=>!choice.enabled));
+for(const key of optional)assert.equal(onlyBody[key],key==='syncEnabled'?undefined:false,key);assert.ok(onlyBody.retrospectiveChoices.every(choice=>!choice.enabled));
 
 // Everything off for someone taking part: one save turns it all off, private Sync included.
 const leaving=await fixture({...saved,syncEnabled:true,agreedAt:1790000000000},'?review=1');remembered.length=0;
@@ -109,6 +120,13 @@ const leaving=await fixture({...saved,syncEnabled:true,agreedAt:1790000000000},'
 await leaving.dialog().onSave();const offBody=JSON.parse(leaving.requests[1].options.body);
 for(const key of ['submissionsEnabled',...optional])assert.equal(offBody[key],false,key);
 assert.deepEqual(remembered,[false]);assert.equal(leaving.destinations.at(-1),'/my-data?participation=off');
+
+// Sync and the nickname may have changed on another device since the form loaded, and no guard checks them, so a save
+// carries each of them only if it was changed in this form.
+for(const [name,change,sync,nickname] of [['Participation off',d=>d.onSubmitChange(false)],['Song Details off',d=>d.onMusicChange(false)],['Sync switched off and on again',d=>{d.onSyncChange(false);d.onSyncChange(true);},true],['Sync and nickname',d=>{d.onSyncChange(false);d.onNicknameChange('');},false,'']]){
+ const form=await fixture({...saved,syncEnabled:true,nickname:'Made-up name'},'?review=1');assert.equal(form.dialog().syncEnabled,true);change(form.dialog());await form.dialog().onSave();
+ const sent=JSON.parse(form.requests[1].options.body);assert.equal(sent.syncEnabled,sync,name);assert.equal(sent.syncAcknowledged,sync===true?true:undefined,name);assert.equal(sent.nickname,nickname,name);
+}
 
 // Private Sync without sharing: saved, remembered as a no to sharing, and the page continues.
 const syncOnly=await fixture(base,'?return_to=/account-sync');remembered.length=0;syncOnly.dialog().onSyncChange(true);await syncOnly.dialog().onSave();
@@ -164,12 +182,18 @@ for (const omit of ['none','activityMonitoringEnabled','shareMusic','personalRes
  assert.equal(answerModule().sharingAnswer({submissionsEnabled:false,agreementVersion:VOTE_DATA_NOTICE_VERSION}),'declined','Someone who withdrew has already said no');
  const promptFor=(answer,options)=>{const states=[],refs=[];let n=0,r=0;const exports={};
   const react={useState:initial=>{const i=n++;if(!(i in states))states[i]=initial;return[states[i],value=>{states[i]=value;}];},useRef:initial=>refs[r++]??(refs[r-1]={current:initial}),useCallback:fn=>fn};
-  vm.runInNewContext(ts.transpileModule(prompt,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText,{exports,fetch:async()=>Response.json({}),require:name=>name==='react'?react:name==='react/jsx-runtime'?{jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})}:name==='@/components/consent-sheet'?{default:'Sheet',PersonalShareAsk:'Ask',shouldAskPersonal:()=>false}:{consentAccepted:()=>answer==='shared',sharingAnswer:()=>answer}});
+  vm.runInNewContext(ts.transpileModule(prompt,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText,{exports,fetch:async()=>Response.json({}),require:name=>name==='react'?react:name==='react/jsx-runtime'?{jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})}:name==='@/components/consent-sheet'?{default:'Sheet',PersonalShareAsk:'Ask',shouldAskPersonal:()=>answer==='shared'&&options.owesPersonal===true}:{consentAccepted:()=>answer==='shared',sharingAnswer:()=>answer}});
   return()=>{n=0;r=0;return exports.useConsentPrompt('context',options);};};
  for(const [answer,required,act,expected] of [['shared',false,null,[true]],['declined',false,null,[false]],['ask',false,'onDecline',[false]],['ask',false,'onSaved',[true]],['ask',false,'onClose',[]],['declined',true,'onDecline',[]],['declined',true,'onSaved',[true]]]){
   const hook=promptFor(answer,{required}),got=[];await hook().ask(shared=>got.push(shared));const open=hook().dialog;
   assert.equal(!!open,!!act,`${answer}, required ${required}: ${act?'asks':'does not ask'}`);if(act)open.props[act]();
   assert.deepEqual(got,expected,`${answer}, required ${required}, ${act}`);assert.equal(hook().dialog,null);
+ }
+ assert.equal(answerModule().sharingAnswer({submissionsEnabled:true,agreementVersion:'older-notice'}),'ask','An agreement to an older notice is asked again');
+ for(const [personal,asks] of [[true,true],[false,false]]){
+  const hook=promptFor('shared',{personal,owesPersonal:true}),got=[];await hook().ask(shared=>got.push(shared));
+  assert.equal(hook().dialog?.type,asks?'Ask':undefined,'Only the start of a Personal test asks an earlier participant about Personal results');
+  assert.deepEqual(got,asks?[]:[true]);if(asks){hook().dialog.props.onDone();assert.deepEqual(got,[true]);}
  }
  const declined=await fixture(base,'?return_to=/preference-tuning');remembered.length=0;declined.dialog().onDecline();
  assert.deepEqual(remembered,[false]);assert.equal(declined.requests.length,1,'Declining sends nothing');assert.equal(declined.destinations.at(-1),'/preference-tuning','Declining continues to the page');
@@ -180,13 +204,14 @@ console.log('PASS all prompts use the guarded editor. Each optional choice can b
 
 // Personal destinations are visible in both the unified and legacy prompts.
 const form=readFileSync('site/components/comparison-data-settings.tsx','utf8');
-for(const source of [form,sheet]){assert.match(source,/private research/i);assert.match(source,/group summaries may be public/i);}
+for(const source of [form+DATA_CHOICES.personalResults.hint,sheet]){assert.match(source,/private research/i);assert.match(source,/group summaries may be public/i);}
+assert.match(form,/\{DATA_CHOICES\.personalResults\.hint\}/);
 assert.match(form,/Eligible Blind votes help rank EQ targets/);
-assert.match(form,/Admin sees your account, pages, tests and times for 30 days/);
+assert.match(form,/: DATA_CHOICES\.monitoring,/);assert.match(DATA_CHOICES.monitoring.hint,/Admin sees your account, pages, tests and times for 30 days/);
 assert.match(sheet,/Earlier Personal tests are not sent for research/);
 // EQ viewing and downloads never wait for the agreement, and are recorded only for listeners who already agreed.
 {const tuning=readFileSync('site/app/preference-tuning/editor.tsx','utf8'),runs=readFileSync('site/components/eq-run-exports.tsx','utf8');
- for(const [name,src] of [['Tuning',tuning],['Shootout results',runs]]){assert.doesNotMatch(src,/useConsentPrompt|consent\.ask/,name+' EQ actions never open the agreement');assert.match(src,/!localAutoEq\s*&&\s*await sharingAgreed\(\)/,name+' records only after a confirmed agreement');}
+ for(const [name,src] of [['Tuning',tuning],['Shootout results',runs]]){assert.doesNotMatch(src,/useConsentPrompt|consent\.ask/,name+' EQ actions never open the agreement');assert.match(src,/(?:!localAutoEq|isPublic\(target\.id\))\s*&&\s*await sharingAgreed\(\)|await sharingAgreed\(\)\s*&&\s*await isPublicTarget\(target\.id\)/,name+' records only after a confirmed agreement');}
  assert.match(tuning,/if\(!adminTestOnly && record\)\{\s*const response = await fetch\("\/api\/preference-exports"/,'Tuning posts the export only when recorded');
  assert.match(runs,/if\(!test&&record\)\{const response=await fetch\("\/api\/preference-exports"/,'Shootout results post the export only when recorded');
  assert.match(prompt,/return response\.ok \? await response\.json\(\) as Privacy : null;\s*\} catch \{ return null; \}[\s\S]*const data = await savedChoices\(\);\s*return !!data && consentAccepted\(data\);/,'An unknown agreement counts as not agreed');
@@ -211,6 +236,17 @@ assert.match(sheet,/Earlier Personal tests are not sent for research/);
  assert.equal(sheetModule.shouldAskPersonal({...agreed,personalResearchEnabled:false,communityEnabled:false,testOnly:true}),false);
  stored['yinyang-personal-share-asked']='1';assert.equal(sheetModule.shouldAskPersonal({...agreed,personalResearchEnabled:false,communityEnabled:false}),false,'Asked once per browser');
  const row=readFileSync('site/app/you/sharing-row.tsx','utf8');
- assert.match(row,/research \? "On · Blind and Open · Personal: private research only"/);assert.match(row,/community \? "On · Blind and Open · Personal: Community use only"/);
+ assert.match(row,/research \? `On · Blind and Open · \$\{personal\}: private research only`/);assert.match(row,/community \? `On · Blind and Open · \$\{personal\}: Community use only`/);
  console.log('PASS Share saves both Personal uses in one request, a failed Share leaves the question open, mixed settings are asked once and the You row reads both values. Synthetic only.');
+}
+
+// A change the server has accepted is never reported as failed because this browser's storage is full or blocked.
+{
+ for(const localStorage of [{setItem(){throw Error('full');},removeItem(){}},null]){
+  const events=[],lib={},realm={exports:lib,crypto,Event,window:{dispatchEvent:event=>events.push(event.type)},require:()=>({})};
+  Object.defineProperty(realm,'localStorage',{get(){if(!localStorage)throw Error('blocked');return localStorage;}});
+  vm.runInNewContext(ts.transpileModule(readFileSync('site/lib/browser-data.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,realm);
+  assert.doesNotThrow(()=>lib.notifySharingChoicesChanged());assert.deepEqual(events,['yinyang-data-changed'],'This page still hears about the change');
+ }
+ console.log('PASS a saved choice is announced on this page even when browser storage is full or blocked.');
 }

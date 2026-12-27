@@ -56,7 +56,7 @@ export async function submissionContext(kind: string) {
   requireParticipantSubject(identity.subjectId);
   if (!identity.submissionsEnabled)
     throw new RequestInputError(
-      "Agreement to comparison-data collection is required to use the listening tools. Review the agreement on Tournament.",
+      "Sending this needs your agreement to comparison-data collection. The listening tools work without it. Review your data choices in My Data.",
       403
     );
   return { ...identity, requireTrial: async (id: string) => {

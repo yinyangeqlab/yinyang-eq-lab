@@ -1,5 +1,7 @@
+import type { ReactNode } from "react";
 import {env} from "cloudflare:workers";
 import {COMMUNITY_NOTICE} from "@/lib/community-notice";
+import {DATA_CHOICES} from "@/lib/data-choices";
 import {invitesEnabled} from "@/lib/invite-settings.mjs";
 import "../my-data/style.css";
 import { VOTE_DATA_NOTICE_VERSION } from "@/lib/vote-data-notice";
@@ -7,11 +9,39 @@ import { GUIDED_RESEARCH_CURVE_POINTS } from "@/lib/guided-research";
 import { SAVED_EQ_AGREEMENT_FROM, SAVED_EQ_NOTICE_VERSION } from "@/lib/saved-eq-notice";
 import { GUIDED_AGREEMENT_FROM, GUIDED_RESEARCH_NOTICE_VERSION } from "@/lib/guided-research-notice";
 
+/** Every section after the summary, in page order. The contents list and the headings both come from here. */
+const SECTIONS = {
+  "privacy-public-username": "Public username",
+  "privacy-what-participation-involves": "What participation involves",
+  "privacy-listening-test-records": "Listening-test records",
+  "privacy-optional-contributions-and-music": "Optional contributions and music",
+  "privacy-optional-activity-monitoring": DATA_CHOICES.monitoring.name,
+  "privacy-long-term-retention": "Long-term retention",
+  "privacy-delete-individual-submissions-or-all-linked-data": "Delete individual submissions or all linked data",
+  "privacy-what-remains-after-deletion": "What remains after deletion",
+  "privacy-optional-historical-review-and-retrospective-studies": "Optional historical review and retrospective studies",
+  "privacy-personal-tournament": "Personal tournament",
+  "privacy-personal-research-sharing-optional-community-pilot": `${DATA_CHOICES.personalResults.name} · optional Community pilot`,
+  "privacy-guided-tuning": "Guided tuning runs",
+  "privacy-saved-eqs": "EQs you save to My Collection",
+  "privacy-optional-private-account-sync": DATA_CHOICES.privateSync.name,
+  "privacy-participant-device-sync-status": "Participant device sync status",
+  "privacy-optional-listener-nickname": "Optional listener nickname",
+  "privacy-shareable-shootouts": "Shareable shootouts",
+  "privacy-ear-practice": "Optional ranked listening challenge results",
+  "privacy-linked-android-apps": "Linked Android apps",
+  "privacy-android-reporting": "Optional Android bug reports",
+  "privacy-access-storage-and-contact": "Access, storage and contact",
+} as const;
+function Section({ id, children }: { id: keyof typeof SECTIONS; children: ReactNode }) {
+  return <section id={id}><h2>{SECTIONS[id]}</h2>{children}</section>;
+}
+
 export default async function PrivacyPage() {
   const invites = env.DB ? await invitesEnabled(env.DB) : false;
   return <main className="my-data">
     {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Use full-document navigation so access checks and unsaved-listening beforeunload guards run. */}
-    <nav><a href="/">Welcome</a><a href="/shootout">Tournament</a><a href="/my-data">My Data</a></nav>
+    <nav className="data-links"><a href="/">Home</a><a href="/listen">Compare</a><a href="/my-data">My Data</a></nav>
     <header>
       <h1>Privacy Notice</h1>
       <p>
@@ -21,31 +51,14 @@ export default async function PrivacyPage() {
       </p>
     </header>
     <nav className="privacy-contents" aria-label="Privacy Notice contents">
-      <a href="#privacy-what-participation-involves">What participation involves</a>
-      <a href="#privacy-listening-test-records">Listening-test records</a>
-      <a href="#privacy-optional-contributions-and-music">Optional contributions and music</a>
-      <a href="#privacy-optional-activity-monitoring">Optional activity monitoring</a>
-      <a href="#privacy-long-term-retention">Long-term retention</a>
-      <a href="#privacy-delete-individual-submissions-or-all-linked-data">Delete individual submissions or all linked data</a>
-      <a href="#privacy-what-remains-after-deletion">What remains after deletion</a>
-      <a href="#privacy-optional-historical-review-and-retrospective-studies">Optional historical review and retrospective studies</a>
-      <a href="#privacy-personal-tournament">Personal tournament</a>
-      <a href="#privacy-personal-research-sharing-optional-community-pilot">Personal research sharing · optional Community pilot</a>
-      <a href="#privacy-guided-tuning">Guided tuning runs</a>
-      <a href="#privacy-optional-private-account-sync">Optional private account sync</a>
-      <a href="#privacy-participant-device-sync-status">Participant device sync status</a>
-      <a href="#privacy-shareable-shootouts">Shareable shootouts</a>
-      <a href="#privacy-optional-listener-nickname">Optional listener nickname</a>
-      <a href="#privacy-linked-android-apps">Linked Android apps</a>
-      <a href="#privacy-android-reporting">Optional Android bug reports</a>
-      <a href="#privacy-access-storage-and-contact">Access, storage and contact</a>
+      {Object.entries(SECTIONS).map(([id, title]) => <a key={id} href={`#${id}`}>{title}</a>)}
     </nav>
     <section className="sound-guide">
       <h2>Your choices, at a glance</h2>
       <p>
         Sharing your listening results is optional. We ask once in each browser, and every listening and EQ tool works
-        either way. Other choices—including activity monitoring, extra song details, Personal research and private
-        account sync—have separate controls. Every choice starts off. “Enable all” switches on every
+        either way. {DATA_CHOICES.monitoring.name}, {DATA_CHOICES.songDetails.name}, {DATA_CHOICES.personalResults.name} and {DATA_CHOICES.privateSync.name} have
+        separate controls. Every choice, {DATA_CHOICES.participation.name} included, starts off. “Enable all” switches on every
         option in the agreement, “Disable all” switches them off, and nothing is saved until you press “Confirm”. Individual research submissions are available to the site administrator;
         eligible comparisons can affect public rankings.
       </p>
@@ -56,17 +69,15 @@ export default async function PrivacyPage() {
         backups and copies already exported have the limits explained below.
       </p>
     </section>
-    <section>
-      <h2>Public username</h2>
+    <Section id="privacy-public-username">
       <p>
         Entering a public username links your approved target submissions and ranked ear training results, including
         earlier ones. It replaces your challenge alias. You can change or remove it in My Data across linked browsers.
         Removal unlinks target credits and gives existing scores an anonymous name. Your private nickname stays
         separate. Anonymous shootouts and private EQ exports stay private to their existing audiences.
       </p>
-    </section>
-    <section id="privacy-what-participation-involves">
-      <h2>What participation involves</h2>
+    </Section>
+    <Section id="privacy-what-participation-involves">
       <p>
         Comparisons are collected only if you agree. If you choose not to share, the listening tools still work and your
         results stay in your browser, or in your own private Sync if you turn it on. Shared comparisons help build
@@ -85,9 +96,8 @@ export default async function PrivacyPage() {
         research. Song details from the Listening Pool accompany submitted comparisons. Finished <a href="#privacy-guided-tuning">Guided
         tuning runs</a> are saved for admin-only research and do not affect public rankings.
       </p>
-    </section>
-    <section id="privacy-listening-test-records">
-      <h2>Listening-test records</h2>
+    </Section>
+    <Section id="privacy-listening-test-records">
       <p>
         Completed comparisons include their test-protocol version, playback intervals, headphone category,
         the selected measurement’s local ID, name, device and rig label, EQ-fit summaries and normalization status.
@@ -97,22 +107,23 @@ export default async function PrivacyPage() {
         without disabling comparison-data collection. We retain actual playback intervals and whether matching was
         required and completed. Eligible new Rapid Blind comparisons count toward the separate Free Listening ranking,
         even if five matched seconds were heard. Earlier free-listening records retain the use disclosed when they were
-        collected. Personal Tournament choices are shared under the Personal sharing permission. “Enable all” includes
+        collected. Personal Tournament choices are shared under {DATA_CHOICES.personalResults.name}. “Enable all” includes
         it. You can leave it out or turn it off later. Existing comparisons retain their earlier-protocol
         classification. Music files and original headphone-response files are not uploaded through ordinary listening
         comparisons.
       </p>
-    </section>
-      <section id="privacy-optional-contributions-and-music">
-        <h2>Optional contributions and music</h2>
+    </Section>
+      <Section id="privacy-optional-contributions-and-music">
         <p>
-          Sharing song tags and a file fingerprint from your own music is optional and off by default. Audio files used
+          {DATA_CHOICES.songDetails.name} shares song tags and a file fingerprint from your own music. It is optional and off by default. Audio files used
           for listening stay on your device. Turning optional sharing off stops future sharing; use deletion controls to
           remove earlier submissions.
         </p>
         <p>
           Target uploads, music-library votes, suggestions, recorded tuning exports and measurement contributions are
-          stored when you choose those actions. Recorded exports include the downloaded file, curve and tuning settings.
+          stored when you choose those actions. Exports are recorded only for public targets and the flat reference, and
+          include the downloaded file, curve and tuning settings. Nothing is stored about an export for a private or
+          imported target, or for one still in review.
           Original measurement files are uploaded only when you explicitly contribute them. Music-library choices and
           sign-in information may identify you to the admin. Free-text descriptions and contributed filenames may also
           contain personal information; avoid including sensitive details.
@@ -122,9 +133,8 @@ export default async function PrivacyPage() {
           can change it or remove it in My Data. The public sees totals. Level-matched A/B results determine model
           rankings.
         </p>
-      </section>
-    <section id="privacy-optional-activity-monitoring">
-      <h2>Optional activity monitoring</h2>
+      </Section>
+    <Section id="privacy-optional-activity-monitoring">
       <p>
         Activity monitoring is optional. It stays off until you switch it on, by itself or with “Enable all”, and press
         “Confirm”. If you enable it, the project admin can link an account label or optional nickname to first-party
@@ -132,16 +142,14 @@ export default async function PrivacyPage() {
         page-visit event and sends an active-page heartbeat about every 30 seconds. Entries are kept for 30 days, then
         removed the next time the monitoring service runs; opting out deletes them immediately. This does not record
         typed text, form contents, keystrokes, audio, activity outside this site, raw IP addresses, or device
-        fingerprints. The owner’s reserved YinYangEQ account is an explicit exception: its existing activity and synced
-        browser data persist indefinitely, remain privately viewable to that account and admin, and are excluded from
-        routine cleanup and permanent archives. Turning its monitoring off stops collection without erasing its history;
-        erasure requires explicit account-specific confirmation. Monitoring is not backfilled for activity before you
-        opt in. You can change this choice in <a href="/my-data">My Data</a>
+        fingerprints. The one exception is the owner’s own YinYangEQ account: its activity and synced data are kept
+        indefinitely, also after its monitoring is turned off, stay privately viewable to that account and the admin,
+        are left out of permanent archives, and are erased only after a separate confirmation. Monitoring is not
+        backfilled for activity before you opt in. You can change this choice in <a href="/my-data">My Data</a>
         .
       </p>
-    </section>
-    <section id="privacy-long-term-retention">
-      <h2>Long-term retention</h2>
+    </Section>
+    <Section id="privacy-long-term-retention">
       <p>
         We keep all valid comparisons long term, including repeated answers, for the stated ranking, validation and
         project research purposes. Repeated answers can help assess consistency and changes over time. A new calendar
@@ -155,9 +163,8 @@ export default async function PrivacyPage() {
         Access cookies and data-management sessions have separate expiry dates. Expiry or inactivity does not itself
         erase submissions. We do not sell participant data or use it for advertising.
       </p>
-    </section>
-    <section id="privacy-delete-individual-submissions-or-all-linked-data">
-      <h2>Delete individual submissions or all linked data</h2>
+    </Section>
+    <Section id="privacy-delete-individual-submissions-or-all-linked-data">
       <p>
         Use <a href="/my-data">My Data</a> to delete an individual submission or all data linked to your verified
         sign-in. No reason is required. Individual comparison deletion also removes its linked owned comparison records,
@@ -167,7 +174,8 @@ export default async function PrivacyPage() {
       <p>
         Deleting all linked data removes linked submissions, associated admin notes, contributed measurement bytes,
         privacy settings, data sessions and your {invites ? "tester invitation" : "browser access"}
-        , and signs you out. It also clears this browser’s saved site data. Sharing again requires valid access and the
+        . Your synced account copy, phone app preset backups, public username, ranked scores and recovery code are erased
+        too, and every linked browser and phone is signed out. It also clears this browser’s saved site data. Sharing again requires valid access and the
         current participation agreement. It does not create a deletion-based blacklist.
       </p>
       <p>
@@ -175,9 +183,8 @@ export default async function PrivacyPage() {
         on a supplied browser identifier. Contact the admin if your data is missing, you lose access, or you need help
         exercising privacy rights. Do not send passwords or access credentials.
       </p>
-    </section>
-    <section id="privacy-what-remains-after-deletion">
-      <h2>What remains after deletion</h2>
+    </Section>
+    <Section id="privacy-what-remains-after-deletion">
       <p>
         A separate admin-only operational history records coarse UTC dates, broad site-wide ranking-change causes and
         scoring-method versions. It contains no participant or record identifiers, affected targets, counts, exact event
@@ -239,9 +246,8 @@ export default async function PrivacyPage() {
         immediate backup erasure. Contact us for current backup details. Restoring a backup must not return erased
         personal data to ordinary use.
       </p>
-    </section>
-    <section id="privacy-optional-historical-review-and-retrospective-studies">
-      <h2>Optional historical review and retrospective studies</h2>
+    </Section>
+    <Section id="privacy-optional-historical-review-and-retrospective-studies">
       <p>
         Additional optional notice: retrospective-2026-10-18-v1. Older submissions are not automatically assigned to
         whoever supplies a browser or record ID. You can request independent admin review of specific old comparisons,
@@ -265,14 +271,13 @@ export default async function PrivacyPage() {
         while originals, associated verification notes and account permission records remain subject to erasure. No
         source dataset or membership list is saved as part of the permanent result.
       </p>
-    </section>
-    <section id="privacy-personal-tournament">
-      <h2>Personal tournament</h2>
+    </Section>
+    <Section id="privacy-personal-tournament">
       <p>
         The personal tournament saves target choices, recording references and progress in this browser. Choices stay in
-        this browser until you agree to share your listening results. “Enable all” includes Personal sharing, which
+        this browser until you agree to share your listening results. “Enable all” includes {DATA_CHOICES.personalResults.name}, which
         covers private admin research and reviewed Community group summaries. You can turn it off in your data choices
-        and keep using the listening tools. If you agreed before Personal sharing was part of the agreement, your saved
+        and keep using the listening tools. If you agreed before this choice was part of the agreement, your saved
         choice stays as it is and you are asked once. Validation checks still govern Community results. Shared records
         contain target IDs, preference or tie, headphone category, setup fingerprint, site recording ID or a random
         reference for uploaded music, playback intervals, tournament phase, round number and candidate-pool context,
@@ -287,19 +292,17 @@ export default async function PrivacyPage() {
         payload; local JSON exports stay under your control. Clear saved browser data in My Data removes local personal
         progress. Protected audio retains the existing participation and access requirements.
       </p>
-    </section>
-    <section id="privacy-personal-research-sharing-optional-community-pilot">
-      <h2>Personal research sharing · optional Community pilot</h2>
+    </Section>
+    <Section id="privacy-personal-research-sharing-optional-community-pilot">
       <p>{COMMUNITY_NOTICE}</p>
       <p>
-        Review the combined Personal research choice alongside comparison sharing, monitoring, music details, historical
+        Review {DATA_CHOICES.personalResults.name} alongside comparison sharing, monitoring, music details, historical
         studies and file-specific contribution approvals on the <a href="/participation?review=1&return_to=/my-data">data choices page</a>
         . Private-only historical choices are never backfilled. Reference assignment IDs are for your own saved checks,
         not public account identifiers. Internal completion and coverage diagnostics remain admin-only.
       </p>
-    </section>
-      <section id="privacy-guided-tuning">
-        <h2>Guided tuning runs</h2>
+    </Section>
+      <Section id="privacy-guided-tuning">
         <p>
           Notice: {GUIDED_RESEARCH_NOTICE_VERSION}
           . The session you are working on stays in this browser.
@@ -338,9 +341,8 @@ export default async function PrivacyPage() {
           participation stops new records. Deleting all linked data removes it too. Deletions are counted in private
           daily totals, as described above.
         </p>
-      </section>
-      <section id="privacy-saved-eqs">
-        <h2>EQs you save to My Collection</h2>
+      </Section>
+      <Section id="privacy-saved-eqs">
         <p>
           Notice: {SAVED_EQ_NOTICE_VERSION}
           . Saving an EQ always keeps it in this browser, and in your synced devices if Sync is on. If you agreed to
@@ -366,15 +368,13 @@ export default async function PrivacyPage() {
           does not change the copy. Delete copies in <a href="/my-data">My Data</a>
           . Withdrawing from participation stops new ones, and deleting all linked data removes them too.
         </p>
-      </section>
-      <section id="privacy-optional-private-account-sync">
-        <h2>Optional private account sync</h2>
+      </Section>
+      <Section id="privacy-optional-private-account-sync">
         <p>
-          Account sync is optional, off by default for other participants, and managed in the shared <a href="/participation?review=1&return_to=/account-sync">
+          Account sync is optional, off by default, and managed in the shared <a href="/participation?review=1&return_to=/account-sync">
             data
           choices form</a>
-          . Comparison/research participation does not by itself authorize sync. The previously owner-authorized
-          YinYangEQ automatic account remains enabled without changing its other saved permissions.
+          . Comparison/research participation does not by itself authorize sync.
         </p>
         <p>
           When enabled, the server and explicitly approved browsers keep private copies of saved results,
@@ -390,28 +390,28 @@ export default async function PrivacyPage() {
           confirmed data/consent matches, pause/resume particular devices or disconnect them. Linking uses a ten-minute,
           one-use code and confirmation numbers on an already approved browser. The receiving browser explicitly
           approves account access and shared data/deletion controls. Compatible existing data merges; conflicting values
-          wait for review. Reserved YinYangEQ devices still require admin-issued approvals.
+          wait for review.
         </p>
         <p>
           Turning sync off stops new uploads/downloads and retains existing copies. Disconnecting stops future account
           access but cannot remotely erase copies already saved on that device. Fresh approval is required to reconnect.
           Offline changes remain local and merge after reconnecting; deletions and account reset epochs prevent stale
           approved copies from silently restoring erased owned submissions. Private account copies remain until
-          explicitly deleted in My Data; protected YinYangEQ erasure needs its separate account-specific confirmation.
+          explicitly deleted in My Data.
         </p>
         <p>
           Saved results and measurements sync in verified pieces, without a 512 KB total-history cap or a requirement
           that one measurement fit in one database row. Transfers can resume after interruption. The account switches to
           the new copy only after every piece is checked; unchanged sections can be reused. The merge cache uses browser
           IndexedDB rather than doubling history inside localStorage. Browser storage capacity, connectivity and service
-          protections still apply. Malformed, conflicting, foreign-owned or unsavable data pauses sync with a visible
-          error and leaves existing copies intact. There is no silent truncation. Original audio is never uploaded by
-          these controls. Clearing this browser’s site data pauses its sync and retains the account copy unless you
-          separately delete it.
+          protections still apply. If the same thing was changed in both copies, that kind of data waits for your choice
+          and the rest still syncs. Entries that an earlier account submitted stay in the browser that holds them.
+          Malformed or unsavable data pauses sync with a visible error and leaves existing copies intact. There is no
+          silent truncation. Original audio is never uploaded by these controls. Clearing this browser’s site data pauses
+          its sync and retains the account copy unless you separately delete it.
         </p>
-      </section>
-    <section id="privacy-participant-device-sync-status">
-      <h2>Participant device sync status</h2>
+      </Section>
+    <Section id="privacy-participant-device-sync-status">
       <p>
         Approved account devices can confirm that their saved site data and account consent match the current account
         copy. We store their last confirmation time, sync revision, content/consent digests and paused or conflict
@@ -420,9 +420,8 @@ export default async function PrivacyPage() {
         This operational metadata is separate from optional activity monitoring and is removed with explicit account
         erasure.
       </p>
-    </section>
-      <section id="privacy-optional-listener-nickname">
-        <h2>Optional listener nickname</h2>
+    </Section>
+      <Section id="privacy-optional-listener-nickname">
         <p>
           You may choose a nickname in My Data; a real name or email address is not requested. The nickname is stored
           with your browser account and is shared across browsers you explicitly link through Sync browsers. Only you
@@ -431,9 +430,8 @@ export default async function PrivacyPage() {
           weight. You can edit or remove it in My Data. Deleting all linked data also deletes the nickname. Clearing
           browser storage alone does not remove it.
         </p>
-      </section>
-    <section id="privacy-shareable-shootouts">
-      <h2>Shareable shootouts</h2>
+      </Section>
+    <Section id="privacy-shareable-shootouts">
       <p>
         Anyone can create a <a href="/share-shootout">shareable shootout</a> without signing in, and anyone with its
         link can take part without agreeing to the research notice above, because these runs are anonymous and separate
@@ -447,12 +445,13 @@ export default async function PrivacyPage() {
         Whoever holds the private results link sees the combined results and the anonymous runs, and can delete the
         shootout at any time. Results are not shared with the project owner unless that person turns on sharing on their
         results page; they can turn it off again, and the owner then stops seeing it (anything already exported cannot
-        be recalled). Shootouts are deleted automatically 180 days after their results page was last opened. Because
+        be recalled). A shootout stops being available 180 days after it was created or its results page was last
+        opened. It and its runs are then removed the next time anyone creates a shareable shootout or opens an expired
+        one. Because
         nothing identifies a listener, a single listener’s run cannot be located or deleted individually.
       </p>
-    </section>
-    <section id="privacy-ear-practice">
-      <h2>Optional ranked listening challenge results</h2>
+    </Section>
+    <Section id="privacy-ear-practice">
       <p>
         Beginner, Intermediate and free Advanced practice use local scores. Joining the Peak and Dip Ranked Listening
         Challenge publishes your chosen username or a generated anonymous listener label, highest level cleared, wins,
@@ -464,12 +463,10 @@ export default async function PrivacyPage() {
       <p>
         Ranked records stay linked to your existing private participant ID, visible to the site admin, including when
         you use an anonymous label or change your name. Audio and headphone measurements are not collected by the
-        rankings. Change your public username or withdraw all ranked scores under Manage my leaderboard entry in
-        Rankings. Deleting all linked data also removes ranked challenge records.
+        rankings. Change your public username or withdraw all ranked scores in <a href="/my-data">My Data</a>. Deleting all linked data also removes ranked challenge records.
       </p>
-    </section>
-    <section id="privacy-linked-android-apps">
-      <h2>Linked Android apps</h2>
+    </Section>
+    <Section id="privacy-linked-android-apps">
       <p>
         If Sync is on, you can link YYEQ 5K or YYEQ PhoneEQ by comparing a code and approving it in your browser. Each
         app is approved separately. A linked app keeps a copy of what it reads on the phone, so it works offline.
@@ -491,11 +488,10 @@ export default async function PrivacyPage() {
         stops working after 12 minutes and is deleted the next time anyone links or disconnects a phone. EQs already
         saved on the phone stay there until you delete them in the app.
       </p>
-    </section>
-    <section id="privacy-android-reporting">
-      <h2>Optional Android bug reports</h2>
+    </Section>
+    <Section id="privacy-android-reporting">
       <p>
-        Companion and Phone EQ send a support report only when you tap <strong>Send report</strong>
+        Companion and PhoneEQ send a support report only when you tap <strong>Send report</strong>
         . Review the diagnostics first and leave sensitive information out of the optional description. The report
         includes the app and build, phone model, Android version, and relevant EQ, device connection, or playback
         diagnostics. A random installation identifier helps prevent repeat submissions and verify deletion. The
@@ -518,9 +514,8 @@ export default async function PrivacyPage() {
         For help with Android report access, correction, or deletion, email <a href="mailto:yinyangeqlab@gmail.com">yinyangeqlab@gmail.com</a>
         . Include the report number if available and keep your private report credential on your phone.
       </p>
-    </section>
-    <section id="privacy-access-storage-and-contact">
-      <h2>Access, storage and contact</h2>
+    </Section>
+    <Section id="privacy-access-storage-and-contact">
       <p>
         Authentication and data-management cookies support access and verified ownership. A data-management cookie lets
         this browser manage linked data for up to one year after ordinary listening access expires. Browser storage also
@@ -538,6 +533,6 @@ export default async function PrivacyPage() {
         email <a href="mailto:yinyangeqlab@gmail.com">yinyangeqlab@gmail.com</a>
         . Use email rather than a public GitHub issue for personal data. Applicable legal rights are not limited by this notice.
       </p>
-    </section>
+    </Section>
   </main>;
 }

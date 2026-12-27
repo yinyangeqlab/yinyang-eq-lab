@@ -1,13 +1,6 @@
-// Codex R4 review (2026-12-12), low finding: a refresh could skip the event that ends a test, so the activity
-// panel counted 201 sessions when 200 were active. Codex R5 review (2026-12-13): rows deleted below the re-read
-// range stayed on screen, the summary aged from the end of a slow refresh, row status used the device clock, a
-// stalled page blocked later refreshes, and the tab-return heartbeat was best-effort (sections 9 to 12). Codex R6
-// review: expired rows stayed visible while refreshes failed, and the periodic heartbeat could send during the
-// tab-return wait (sections 12 to 15). Codex R7 review: the notice after a discarded older page (section 15) and a
-// mixed-confirmation refresh (section 16). Codex R8 review: an older page accepted and pruned in the same call
-// (section 17). Codex R9 review: the reset notice after the reset history expired (section 18). Codex review of
-// update265: a refresh slow enough to clear its own rows (section 19). Owner request after update267: the table's
-// text before anything has loaded (section 20).
+// The owner's activity panel. The active count and row status match the server (sections 1 to 8 and 10), deleted and opted-out
+// rows leave the screen (9, 13 and 14), stalled pages and failed refreshes do not block later ones (11), the heartbeat after a
+// return to the tab waits for the Listen screen (12), and late, discarded or expired pages keep an explanation (15 to 20).
 // Behavioral checks with the real owner route on in-memory SQLite with every migration, the real reconciliation
 // module, the real hook and the real PrivacyEvents component mounted in React. Synthetic data only.
 import assert from 'node:assert/strict';
@@ -55,8 +48,8 @@ const ids = h => Array.from(h.events, e => e.id);
 const allIds = () => sql.prepare('SELECT id FROM activity_events ORDER BY created_at DESC,id DESC').all().map(r => r.id);
 const sessionStatus = (h, session, clock, windowSeconds = 90) => { const row = history.latestBySession(h.events).get(JSON.stringify([subject, session])); return row.test_active === 1 && clock - row.created_at <= windowSeconds * 1000 ? 'Active in test' : 'Last seen'; };
 
-/** The R4 panel's merge and count (site/components/activity-monitoring-panel.tsx at R4), kept to show the before value. */
-function r4Panel() {
+/** How an earlier panel merged and counted, kept to show the difference. */
+function earlierPanel() {
   let events = [], cursor = null, loaded = false, hasMore = false;
   const apply = (result, older) => {
     const merged = new Map(); for (const row of [...events, ...result.events]) merged.set(row.id, row);
@@ -84,26 +77,26 @@ const measured = {};
   const older = await history.loadOlderActivity(first.history, fetchPage, () => now);
   assert.deepEqual(ids(older), allIds(), 'The older page completes the history in server order');
   assert.equal(older.hasMore, false);
-  const r4 = r4Panel(); await r4.refresh();
-  measured.initial201 = { r4CountBeforeOlder: r4.count(now), serverCount: history.activeCount(first.page.active, 90, now) };
-  assert.equal(r4.count(now), 200, 'R4 showed 200 until the older page was loaded');
+  const earlier = earlierPanel(); await earlier.refresh();
+  measured.initial201 = { earlierCountBeforeOlder: earlier.count(now), serverCount: history.activeCount(first.page.active, 90, now) };
+  assert.equal(earlier.count(now), 200, 'the earlier panel showed 200 until the older page was loaded');
 }
 
-// 2. One active session, then its end and 200 newer active sessions before the next poll (Codex's case).
+// 2. One active session, then its end and 200 newer active sessions before the next poll.
 {
   clear(); const now = Date.now();
   const [first] = startSessions(1, now - 45_000);
-  const r4 = r4Panel(); await r4.refresh();
+  const earlier = earlierPanel(); await earlier.refresh();
   const initial = await history.refreshActivity(history.EMPTY_HISTORY, fetchPage, () => now);
   assert.deepEqual([initial.history.events.length, initial.history.hasMore, history.activeCount(initial.page.active, 90, now)], [1, false, 1]);
   event(first, now - 40_000, 'test_ended', 0);
   startSessions(200, now - 30_000, 10);
-  await r4.refresh();
+  await earlier.refresh();
   requests = 0;
   const next = await history.refreshActivity(initial.history, fetchPage, () => now);
-  measured.endingEvent = { r4Count: r4.count(now), r4HasMore: r4.hasMore, count: history.activeCount(next.page.active, 90, now), requests, loaded: next.history.events.length, status: sessionStatus(next.history, first, now) };
-  assert.equal(r4.count(now), 201, 'R4 reproduction: the skipped end event left the first session active');
-  assert.equal(r4.hasMore, false, 'R4 reproduction: with no warning');
+  measured.endingEvent = { earlierCount: earlier.count(now), earlierHasMore: earlier.hasMore, count: history.activeCount(next.page.active, 90, now), requests, loaded: next.history.events.length, status: sessionStatus(next.history, first, now) };
+  assert.equal(earlier.count(now), 201, 'the earlier panel: the skipped end event left the first session active');
+  assert.equal(earlier.hasMore, false, 'the earlier panel: with no warning');
   assert.equal(history.activeCount(next.page.active, 90, now), 200, 'Only 200 sessions remain active');
   assert.equal(requests, 2, 'The refresh read through to the loaded history');
   assert.deepEqual(ids(next.history), allIds(), 'No gap: the end event is loaded');
@@ -276,12 +269,12 @@ const measured = {};
   assert.match(panel, /activeCountText\(/);
   assert.match(panel, /This does not prove someone is listening\./);
   assert.ok(!/fetch\(/.test(panel), 'The panel itself sends no requests');
-  assert.match(panel, /rowStatus\(row, latest, serverNow, windowSeconds\)/, 'Codex R5: row status uses the server-adjusted clock');
-  assert.match(panel, /This refresh read the newest \{MAX_CATCH_UP_PAGES \* 200 \+ 200\} events without reaching the activity already loaded/, 'Codex R5: the reset notice describes the scan limit');
+  assert.match(panel, /rowStatus\(row, latest, serverNow, windowSeconds\)/, 'row status uses the server-adjusted clock');
+  assert.match(panel, /This refresh read the newest \{MAX_CATCH_UP_PAGES \* 200 \+ 200\} events without reaching the activity already loaded/, 'the reset notice describes the scan limit');
   assert.ok(!/More than \{MAX_CATCH_UP_PAGES/.test(panel), 'and no longer claims more events arrived');
-  assert.match(panel, /Status uses the newest event loaded below for each session/, 'Codex R5: row status is described as loaded evidence');
-  assert.match(panel, /Loaded activity the server hasn’t returned again for \{CONFIRM_MS \/ 60_000\} minutes is cleared, even while refreshes fail/, 'Codex R6: the expiry is described by when rows were last returned');
-  assert.match(panel, /events\.length \? "Load older activity to see the entries still on the server again\." : "Activity loads again after the next successful refresh\."/, 'and says how to see them again, including when everything expired (Codex R7: only entries still on the server come back)');
+  assert.match(panel, /Status uses the newest event loaded below for each session/, 'row status is described as loaded evidence');
+  assert.match(panel, /Loaded activity the server hasn’t returned again for \{CONFIRM_MS \/ 60_000\} minutes is cleared, even while refreshes fail/, 'the expiry is described by when rows were last returned');
+  assert.match(panel, /events\.length \? "Load older activity to see the entries still on the server again\." : "Activity loads again after the next successful refresh\."/, 'and says how to see them again, including when everything expired: only those still on the server come back');
   assert.match(history.activeCountText({ liveCount: 2, countLimited: false, countAsOf: 0, refreshFailed: false, windowSeconds: 90 }), /^2 sessions currently reporting a Blind or Open comparison on screen and ready: the session’s latest event, sent in the last 90 seconds, said so\. Counted by the server across all opted-in activity, not only the events loaded below\.$/);
 }
 
@@ -308,7 +301,7 @@ async function mountHook(load, options) {
 const load_ = load;
 const settle = ms => React.act(async () => { await new Promise(resolve => setTimeout(resolve, ms)); });
 
-// 9. Codex R5 medium finding: rows removed on the server below the re-read range left the screen only on reload.
+// 9. Rows removed on the server below the re-read range left the screen only on reload.
 //    Now each loaded row must be returned again within CONFIRM_MS or it is cleared, with everything below it.
 {
   const OPT_OUT = 'DELETE FROM activity_events WHERE subject_id=? AND subject_id NOT IN(SELECT subject_id FROM owner_public_profiles)';
@@ -317,7 +310,7 @@ const settle = ms => React.act(async () => { await new Promise(resolve => setTim
   assert.ok(readFileSync('site/lib/privacy-erasure.ts', 'utf8').includes(`"${ERASE}"`), 'The erasure statement is the one account erasure runs');
   const optedOut = account('invite:history-opted-out'), erased = account('invite:history-erased'), kept = account('invite:history-protected', true);
   clear(); const now = Date.now();
-  // Codex's case: 2000 recent events; the three rows sit 5 s below the newest, inside the time margin but deeper
+  // 2000 recent events; the three rows sit 5 s below the newest, inside the time margin but deeper
   // than the 600 rows a re-read may read.
   for (let i = 0; i < 1300; i++) event(crypto.randomUUID(), now - 60_000 + i * 40);
   const newestAt = now - 60_000 + 1299 * 40;
@@ -334,7 +327,7 @@ const settle = ms => React.act(async () => { await new Promise(resolve => setTim
   const later = await history.refreshActivity(soon.history, fetchPage, () => t0 + history.CONFIRM_MS + 30_000);
   measured.deletedBelowReread = { withinConfirm: { optedOut: shown(soon.history, victims.optedOut), erased: shown(soon.history, victims.erased) }, afterConfirm: { optedOut: shown(later.history, victims.optedOut), erased: shown(later.history, victims.erased), protected: shown(later.history, victims.protected) }, cleared: later.cleared, loaded: later.history.events.length, hasMore: later.history.hasMore };
   assert.equal(later.cleared, true);
-  assert.ok(!shown(later.history, victims.optedOut) && !shown(later.history, victims.erased), 'Codex R5: the opted-out and erased rows are no longer shown');
+  assert.ok(!shown(later.history, victims.optedOut) && !shown(later.history, victims.erased), 'the opted-out and erased rows are no longer shown');
   assert.equal(later.history.hasMore, true, 'and the panel offers older activity again');
   const last = later.history.events.at(-1);
   assert.deepEqual(plain(later.history.older), { beforeAt: last.created_at, beforeId: last.id }, 'Older pages continue right below what is kept');
@@ -353,7 +346,7 @@ const settle = ms => React.act(async () => { await new Promise(resolve => setTim
   let shownAt = [];
   for (let i = 1; i <= 6; i++) { h = (await history.refreshActivity(h, fetchPage, () => t0 + i * 30_000)).history; shownAt.push(shown(h, old)); }
   measured.deletedOutsideMargin = shownAt;
-  assert.deepEqual(shownAt, [true, true, true, true, false, false], 'Gone at the first refresh more than CONFIRM_MS after it was last returned (R5 kept it until reload)');
+  assert.deepEqual(shownAt, [true, true, true, true, false, false], 'Gone at the first refresh more than CONFIRM_MS after it was last returned');
   // History within the refreshed range is confirmed on every refresh and never cleared.
   clear(); for (let i = 0; i < 150; i++) event(crypto.randomUUID(), now - 3_000_000 + i * 1000);
   h = (await history.refreshActivity(history.EMPTY_HISTORY, fetchPage, () => t0)).history;
@@ -371,7 +364,7 @@ const settle = ms => React.act(async () => { await new Promise(resolve => setTim
   assert.deepEqual([Array.from(c.history.events, r => r.id), plain(c.history.older), c.history.hasMore, c.cleared], [['r5', 'r4'], { beforeAt: 4, beforeId: 'r4' }, true, true], 'A recently loaded page below an unconfirmed one is cleared too, so nothing has a gap');
 }
 
-// 10. Codex R5 low finding: the summary ages from when its first page arrived, and row status uses the same
+// 10. The summary ages from when its first page arrived, and row status uses the same
 //     server-adjusted clock. Mounted hook, injected device clock.
 {
   clear(); const now = Date.now();
@@ -384,11 +377,11 @@ const settle = ms => React.act(async () => { await new Promise(resolve => setTim
   for (let i = 0; i < 600; i++) event(crypto.randomUUID(), now - 79_000 + i * 10, 'heartbeat', 0);
   pages = 0; const start = device;
   await React.act(async () => { await m.box.state.refresh(); });
-  const r5Count = history.activeCount({ ...m.box.state, latestAt: [now - 80_000], asOf: now, receivedAt: device }, 90, device); // R5 anchored at the end
-  measured.delayedReconciliation = { pages, secondsSpent: (device - start) / 1000, count: m.box.state.liveCount, r5Count };
+  const lateCount = history.activeCount({ ...m.box.state, latestAt: [now - 80_000], asOf: now, receivedAt: device }, 90, device); // anchored at the end
+  measured.delayedReconciliation = { pages, secondsSpent: (device - start) / 1000, count: m.box.state.liveCount, lateCount };
   assert.deepEqual([pages, device - start], [4, 30_000], 'Three catch-up pages, 30 seconds on the device clock');
-  assert.equal(r5Count, 1, 'R5 reproduction: anchored at the end of the refresh, the 80-second-old session still counted');
-  assert.equal(m.box.state.liveCount, 0, 'Codex R5: aged from the first page, it has left the 90-second window');
+  assert.equal(lateCount, 1, 'anchored at the end of the refresh, the 80-second-old session still counted');
+  assert.equal(m.box.state.liveCount, 0, 'aged from the first page, it has left the 90-second window');
   assert.equal(history.rowStatus(m.box.state.events.find(e => e.id === sessionRow), m.box.state.latest, m.box.state.serverNow, 90), 'Last seen', 'and its row agrees');
   await m.unmount();
   // A device clock three minutes ahead of the server.
@@ -397,14 +390,14 @@ const settle = ms => React.act(async () => { await new Promise(resolve => setTim
   const m2 = await mountHook(fetchPage, { now: () => ahead });
   await settle(5);
   const row = m2.box.state.events.find(e => e.id === row2);
-  const r5Status = row.test_active === 1 && m2.box.state.clock - row.created_at <= 90_000 ? 'Active in test' : 'Last seen';
-  measured.skewedRowStatus = { count: m2.box.state.liveCount, status: history.rowStatus(row, m2.box.state.latest, m2.box.state.serverNow, 90), r5Status };
-  assert.equal(r5Status, 'Last seen', 'R5 reproduction: the device clock showed Last seen');
-  assert.deepEqual([m2.box.state.liveCount, measured.skewedRowStatus.status], [1, 'Active in test'], 'Codex R5: the count and the row agree');
+  const deviceStatus = row.test_active === 1 && m2.box.state.clock - row.created_at <= 90_000 ? 'Active in test' : 'Last seen';
+  measured.skewedRowStatus = { count: m2.box.state.liveCount, status: history.rowStatus(row, m2.box.state.latest, m2.box.state.serverNow, 90), deviceStatus };
+  assert.equal(deviceStatus, 'Last seen', 'the device clock showed Last seen');
+  assert.deepEqual([m2.box.state.liveCount, measured.skewedRowStatus.status], [1, 'Active in test'], 'the count and the row agree');
   await m2.unmount();
 }
 
-// 11. Codex R5 low finding: a page that never arrives times out, so later refreshes run; unmounting cancels it.
+// 11. A page that never arrives times out, so later refreshes run; unmounting cancels it.
 {
   clear(); event(crypto.randomUUID(), Date.now() - 10_000);
   const signals = []; let stall = true;
@@ -422,7 +415,7 @@ const settle = ms => React.act(async () => { await new Promise(resolve => setTim
   assert.equal(signals.at(-1).aborted, true, 'Unmounting cancels the request in flight');
 }
 
-// 12. Codex R5 low finding: the heartbeat sent when a tab becomes visible waits for the Listen screen to report its
+// 12. The heartbeat sent when a tab becomes visible waits for the Listen screen to report its
 //     resumed state, falls back when the state did not change, and is cancelled by hiding or leaving the page.
 //     The real PrivacyEvents component and use-running-test hook, mounted together in React.
 {
@@ -445,7 +438,7 @@ const settle = ms => React.act(async () => { await new Promise(resolve => setTim
   const store = new Map([['yinyang-activity-monitoring', 'true']]);
   const storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
   const extra = { window: win, document: doc, CustomEvent: globalThis.CustomEvent, localStorage: storage, sessionStorage: storage, fetch: (_url, init) => { sent.push(JSON.parse(init.body)); return Promise.resolve(); } };
-  const events = load('site/components/privacy-events.tsx', { react: React, 'next/navigation': { usePathname: () => path }, '@/lib/browser-navigation': { navigateFresh() {} }, '@/lib/tab-memory': { forgetTab() {} }, '@/lib/activity-contract': contract }, extra);
+  const events = load('site/components/privacy-events.tsx', { react: React, 'next/navigation': { usePathname: () => path }, '@/lib/browser-navigation': { navigateFresh() {} }, '@/lib/tab-memory': { forgetTab() {} }, '@/lib/activity-contract': contract, '@/lib/sharing-choice': { SHARING_ANSWERED: 'yinyang-sharing-answered', sharingDeclined: () => false } }, extra);
   const running = load('site/components/use-running-test.ts', { react: React, '@/lib/activity-contract': contract }, extra);
   const base = { ready: true, allowed: true, previewOfOtherMode: false, open: false, sessionExpired: false, sessionFinished: false, sharedAdmin: false, setupSheetOpen: false, afterPairSheetOpen: false, dataChoicesSheetOpen: false, soundCheckShown: false };
   const Screen = ({ state }) => { running.useRunningTestReport(contract.listenComparisonScreen(state), 'blind'); return null; };
@@ -462,20 +455,20 @@ const settle = ms => React.act(async () => { await new Promise(resolve => setTim
   await visibility('hidden');
   await step('Listen, running, tab shown again: one heartbeat with the resumed test', () => visibility('visible'), ['/listen true']);
   await step('and the fallback was cancelled, so no second one', async () => runTimers(), []);
-  // The screen publishing its state later than the next task (Codex: best-effort at R5).
+  // The screen publishing its state later than the next task.
   await show(null); const unregister = contract.registerComparisonReporter(); contract.reportComparison('running', 'blind'); contract.reportComparison('paused', 'blind');
   await visibility('hidden');
-  await step('Screen not reported yet: nothing at the next task (R5 sent the paused state here)', async () => { await visibility('visible'); runTimers(0); }, []);
+  await step('Screen not reported yet: nothing at the next task', async () => { await visibility('visible'); runTimers(0); }, []);
   await step('The screen reports the resumed test: the heartbeat carries it', async () => { contract.reportComparison('running', 'blind'); }, ['/listen true']);
   await step('No duplicate from the fallback', async () => runTimers(), []);
   await step('The ordinary periodic heartbeat sends the running test', async () => periodic(), ['/listen true']);
-  // Codex R6 review: the 30-second heartbeat fired during the wait and sent the paused state first.
+  // The 30-second heartbeat once fired during the wait and sent the paused state first.
   contract.reportComparison('paused', 'blind'); await visibility('hidden');
   await step('Hidden: the periodic heartbeat sends nothing', async () => periodic(), []);
   sent.length = 0;
   await visibility('visible'); periodic();
   measured.periodicDuringResume = beats();
-  assert.deepEqual(measured.periodicDuringResume, [], 'Codex R6: shown again and waiting for the Listen report, the periodic heartbeat sends nothing (R6 sent "/listen false")');
+  assert.deepEqual(measured.periodicDuringResume, [], 'shown again and waiting for the Listen report, the periodic heartbeat sends nothing');
   await step('The report then sends exactly one active heartbeat', async () => { contract.reportComparison('running', 'blind'); runTimers(); }, ['/listen true']);
   await step('and the periodic heartbeat resumes as usual', async () => periodic(), ['/listen true']);
   // Phase unchanged on becoming visible (a sheet still covers it): the screen reports nothing, so the fallback sends.
@@ -497,7 +490,7 @@ const settle = ms => React.act(async () => { await new Promise(resolve => setTim
   globalThis.window = saved.window; globalThis.document = saved.document; globalThis.CustomEvent = saved.CustomEvent; globalThis.IS_REACT_ACT_ENVIRONMENT = saved.act;
 }
 
-// Shared by sections 13 to 15 (Codex R6 review, medium finding): three rows more than 800 events deep, below what a refresh
+// Shared by sections 13 to 15: three rows more than 800 events deep, below what a refresh
 // re-reads (600 rows), removed on the server by the exact opt-out and erasure statements.
 const OPT_OUT_SQL = 'DELETE FROM activity_events WHERE subject_id=? AND subject_id NOT IN(SELECT subject_id FROM owner_public_profiles)';
 const ERASE_SQL = 'DELETE FROM activity_events WHERE subject_id=?';
@@ -518,7 +511,7 @@ const refreshed = m => React.act(async () => { await m.box.state.refresh(); });
 const loadAll = async m => { while (m.box.state.hasMore) await React.act(async () => { await m.box.state.loadOlder(); }); };
 const cursorOf = state => { const last = state.events.at(-1); return last ? { beforeAt: last.created_at, beforeId: last.id } : null; };
 
-// 13. Codex R6 review: an opted-out and an erased row below the re-read range, then refreshes that keep failing.
+// 13. An opted-out and an erased row below the re-read range, then refreshes that keep failing.
 //     The display tick clears them CONFIRM_MS after the server last returned them, with no successful request.
 {
   const rows = deepRows();
@@ -537,7 +530,7 @@ const cursorOf = state => { const last = state.events.at(-1); return last ? { be
   }
   measured.failedRefreshExpiry = { visibleEvery30s: visible, refreshFailed: m.box.state.refreshFailed, loaded: m.box.state.events.length, hasMore: m.box.state.hasMore, cleared: m.box.state.historyCleared };
   assert.equal(m.box.state.refreshFailed, true, 'Every refresh failed');
-  assert.deepEqual(visible, [true, true, true, true, false, false, false, false, false, false], 'Codex R6: gone at the first tick more than CONFIRM_MS after they were last returned (R6 still showed them after 300 s)');
+  assert.deepEqual(visible, [true, true, true, true, false, false, false, false, false, false], 'gone at the first tick more than CONFIRM_MS after they were last returned');
   assert.deepEqual([m.box.state.events.length, m.box.state.hasMore, m.box.state.historyCleared], [0, false, true], 'Nothing was confirmed for CONFIRM_MS, so the whole cached list expired and the panel says so');
   // Exactly at the lifetime a row stays; one millisecond past it, it goes.
   fail = false; await refreshed(m);
@@ -556,7 +549,7 @@ const cursorOf = state => { const last = state.events.at(-1); return last ? { be
   await m.unmount();
 }
 
-// 14. Codex R6 review: a refresh still in flight when cached rows expire. Expiry happens while the request is pending,
+// 14. A refresh still in flight when cached rows expire. Expiry happens while the request is pending,
 //     and the refresh, finishing later, merges with the history as it is then, not the snapshot it started from.
 // 15. Then loading older activity from the cursor that is left returns the rows the server still has, including the
 //     protected one, and an older-page load that finishes after its rows expired adds nothing out of place.
@@ -581,16 +574,16 @@ const cursorOf = state => { const last = state.events.at(-1); return last ? { be
   while (gate.length) await release();
   const after = { loaded: m.box.state.events.length, optedOut: showing(m.box.state, rows.optedOut), erased: showing(m.box.state, rows.erased), hasMore: m.box.state.hasMore, refreshFailed: m.box.state.refreshFailed };
   measured.inFlightExpiry = { during, after };
-  assert.deepEqual(during, { loading: true, pending: 1, loaded: 600, optedOut: false, erased: false }, 'Codex R6: while the refresh waits, rows last returned 130 s ago are cleared (R6 kept them)');
-  assert.deepEqual(after, { loaded: 600, optedOut: false, erased: false, hasMore: true, refreshFailed: false }, 'and the finished refresh does not bring them back (R6 merged its starting snapshot)');
+  assert.deepEqual(during, { loading: true, pending: 1, loaded: 600, optedOut: false, erased: false }, 'while the refresh waits, rows last returned 130 s ago are cleared');
+  assert.deepEqual(after, { loaded: 600, optedOut: false, erased: false, hasMore: true, refreshFailed: false }, 'and the finished refresh does not bring them back');
   assert.deepEqual(Array.from(m.box.state.events, e => e.id), allIds().slice(0, 600), 'What is shown is the newest contiguous part');
   // 15. Older activity from the cursor that is left.
   gated = false;
   await loadAll(m);
   measured.olderAfterExpiry = { equalsServer: JSON.stringify(Array.from(m.box.state.events, e => e.id)) === JSON.stringify(allIds()), protected: showing(m.box.state, rows.protected), optedOut: showing(m.box.state, rows.optedOut), erased: showing(m.box.state, rows.erased) };
-  assert.deepEqual(measured.olderAfterExpiry, { equalsServer: true, protected: true, optedOut: false, erased: false }, 'Codex R6: loading older returns the surviving rows, including the protected one');
+  assert.deepEqual(measured.olderAfterExpiry, { equalsServer: true, protected: true, optedOut: false, erased: false }, 'loading older returns the surviving rows, including the protected one');
   // Older-page loads still in flight when the rows above their cursor expire: the page no longer joins, so it is not
-  // added, and the notice that explains how to see cleared rows stays until a page is actually added (Codex R7 review).
+  // added, and the notice that explains how to see cleared rows stays until a page is actually added.
   await refreshed(m);
   device += history.CONFIRM_MS - 1_000; await refreshed(m);
   device += 2_000; await React.act(async () => { m.tick(); });
@@ -607,7 +600,7 @@ const cursorOf = state => { const last = state.events.at(-1); return last ? { be
   assert.deepEqual([m.box.state.events.length, m.box.state.historyCleared], [600, true], 'The page loaded first expired while the next one was loading');
   await release();
   measured.discardedOlderPartial = { loaded: m.box.state.events.length, cursorKept: JSON.stringify(cursorOf(m.box.state)) === JSON.stringify(keptCursor), hasMore: m.box.state.hasMore, notice: m.box.state.historyCleared };
-  assert.deepEqual(measured.discardedOlderPartial, { loaded: 600, cursorKept: true, hasMore: true, notice: true }, 'Codex R7: the discarded page keeps the rows, the cursor and the notice (R7 cleared the notice)');
+  assert.deepEqual(measured.discardedOlderPartial, { loaded: 600, cursorKept: true, hasMore: true, notice: true }, 'the discarded page keeps the rows, the cursor and the notice');
   gated = false;
   await React.act(async () => { await m.box.state.loadOlder(); });
   assert.deepEqual([m.box.state.events.length, m.box.state.historyCleared], [800, false], 'A page accepted from the kept cursor clears the notice');
@@ -619,7 +612,7 @@ const cursorOf = state => { const last = state.events.at(-1); return last ? { be
   assert.equal(m.box.state.events.length, 0, 'Everything expired while the older page was loading');
   await release();
   measured.discardedOlderWhole = { loaded: m.box.state.events.length, hasMore: m.box.state.hasMore, notice: m.box.state.historyCleared };
-  assert.deepEqual(measured.discardedOlderWhole, { loaded: 0, hasMore: false, notice: true }, 'Codex R7: the late older page is not shown below a gap, and the empty table keeps its explanation');
+  assert.deepEqual(measured.discardedOlderWhole, { loaded: 0, hasMore: false, notice: true }, 'the late older page is not shown below a gap, and the empty table keeps its explanation');
   gated = false;
   await refreshed(m);
   assert.deepEqual([m.box.state.events.length, m.box.state.hasMore, m.box.state.historyCleared], [200, true, true], 'A successful refresh restarts from the newest page; older rows are still to load, so the notice stays');
@@ -629,7 +622,7 @@ const cursorOf = state => { const last = state.events.at(-1); return last ? { be
   await m.unmount();
 }
 
-// 16. Codex R7 review: mixed confirmation times. A cached top row confirmed at t=0 and two older rows confirmed at
+// 16. Mixed confirmation times. A cached top row confirmed at t=0 and two older rows confirmed at
 //     t=20 s; a tick at t=121 s clears the whole cache (the cut starts at the expired top row). A refresh held across
 //     that tick then returns two rows and a valid continuation cursor. Its result must be exactly the fetched rows
 //     and the server's cursor: merging the starting rows with their starting confirmation times would bring back the
@@ -655,18 +648,18 @@ const cursorOf = state => { const last = state.events.at(-1); return last ? { be
   assert.deepEqual(measured.mixedConfirmation, { ids: ['fresh', 'returned'], older: next, hasMore: true }, 'Exactly the fetched rows, the fetched continuation cursor, and more to load');
 }
 
-// 17. Codex R8 review (low): an older page that arrives after the rows above its cursor expired but before the next
+// 17. An older page that arrives after the rows above its cursor expired but before the next
 //     display tick. The cursor still matches, yet expiry when the page is committed removes the page together with the
 //     rows above it. That page was never shown, so it must not count as added, and the table that is left needs its
-//     explanation (R8 reported it as added and cleared the notice).
+//     explanation.
 {
-  // Codex's exact case in the library: one cached row last returned at t=0, a valid older page at CONFIRM_MS + 1.
+  // The exact case in the library: one cached row last returned at t=0, a valid older page at CONFIRM_MS + 1.
   const row = (id, at) => ({ id, created_at: at, subject_id: 'invite:late-older', session_id: 's-' + id, event_type: 'heartbeat', route: '/listen', shootout_tab: null, test_mode: null, test_active: 0, listener_label: 'Late' });
   const only = row('only', 900_000), older = row('older', 800_000);
   const cached = { events: [only], older: { beforeAt: only.created_at, beforeId: only.id }, hasMore: true, seenAt: new Map([['only', 0]]) };
   const late = await history.loadOlderPage(cached, async () => ({ events: [older], hasMore: true, next: { beforeAt: older.created_at, beforeId: older.id }, retentionDays: 30, activeWindowSeconds: 90, active: null }), () => history.CONFIRM_MS + 1);
   measured.lateOlderLibrary = { ids: Array.from(late.history.events, e => e.id), older: late.history.older, hasMore: late.history.hasMore, accepted: late.accepted, cleared: late.cleared };
-  assert.deepEqual(measured.lateOlderLibrary, { ids: [], older: null, hasMore: false, accepted: false, cleared: true }, 'Codex R8: the page is not reported as added, and the expiry is reported');
+  assert.deepEqual(measured.lateOlderLibrary, { ids: [], older: null, hasMore: false, accepted: false, cleared: true }, 'the page is not reported as added, and the expiry is reported');
   // The same in the mounted hook with the real route: the newest page, then an older page that arrives 1 ms past expiry.
   clear(); const now = Date.now();
   // One second apart, so the newest page spans more than the re-read margin and a refresh reads one page.
@@ -678,7 +671,7 @@ const cursorOf = state => { const last = state.events.at(-1); return last ? { be
   device += history.CONFIRM_MS + 1;
   await React.act(async () => { await m.box.state.loadOlder(); });
   measured.lateOlderMounted = { loaded: m.box.state.events.length, hasMore: m.box.state.hasMore, notice: m.box.state.historyCleared };
-  assert.deepEqual(measured.lateOlderMounted, { loaded: 0, hasMore: false, notice: true }, 'Codex R8: the empty table keeps an explanation (R8 showed none)');
+  assert.deepEqual(measured.lateOlderMounted, { loaded: 0, hasMore: false, notice: true }, 'the empty table keeps an explanation');
   // With the notice already shown (an older page expired on a tick), a late page must not clear it either.
   await refreshed(m); await loadAll(m);
   assert.deepEqual([m.box.state.events.length, m.box.state.historyCleared], [400, false], 'Recovered: the server history again, notice gone');
@@ -695,7 +688,7 @@ const cursorOf = state => { const last = state.events.at(-1); return last ? { be
   await m.unmount();
 }
 
-// 18. Codex R9 review (low): after a refresh hits its page limit (reset) and everything it loaded then expires, the panel
+// 18. After a refresh hits its page limit (reset) and everything it loaded then expires, the panel
 //     still showed the reset notice, which says to load older activity, with no button to do so. The real panel is
 //     rendered from the mounted hook's state. Expiry is found by a late older page, and by a display tick.
 {
@@ -729,7 +722,7 @@ const cursorOf = state => { const last = state.events.at(-1); return last ? { be
     await React.act(async () => { if (path === 'display tick') m.tick(); else await m.box.state.loadOlder(); });
     assert.deepEqual([m.box.state.events.length, m.box.state.hasMore, m.box.state.historyCleared], [0, false, true], `Everything expired (${path})`);
     measured.expiredReset[path] = shown(m.box.state);
-    assert.deepEqual(measured.expiredReset[path], { reset: false, cleared: true, afterRefresh: true, saysLoadOlder: false, button: false }, `Codex R9: the empty panel points to the next refresh, not to a button that is absent (${path})`);
+    assert.deepEqual(measured.expiredReset[path], { reset: false, cleared: true, afterRefresh: true, saysLoadOlder: false, button: false }, `the empty panel points to the next refresh, not to a button that is absent (${path})`);
     assert.deepEqual(tableText(m.box.state), ['No activity is loaded right now.'], `The expired table does not say nothing was recorded (${path})`);
     await refreshed(m);
     assert.deepEqual([m.box.state.events.length, m.box.state.historyReset], [200, false], 'The next refresh loads the newest page');
@@ -737,7 +730,7 @@ const cursorOf = state => { const last = state.events.at(-1); return last ? { be
     await m.unmount();
   }
 
-  // 19. Codex review of update265 (low): a successful refresh so slow that its own first page expires before it is
+  // 19. A successful refresh so slow that its own first page expires before it is
   //     committed. Every page arrives 1 ms inside the page limit: the newest page, four catch-up pages and two re-read
   //     pages, then 8 ms pass before the commit. The whole result is cleared, so nothing older can be offered, but the
   //     server still has the events and the panel must say how they come back (update265 showed no notice).
@@ -767,7 +760,7 @@ const cursorOf = state => { const last = state.events.at(-1); return last ? { be
     assert.deepEqual([m.box.state.events.length, m.box.state.hasMore], [0, false], 'Expiry at the commit cleared every row, with no cursor left');
     assert.ok(loaded.every(id => !showing(m.box.state, id)) && allIds().length === 1901, 'Stale rows stay cleared while the server still has the events');
     measured.slowRefresh[recovery] = shown(m.box.state);
-    assert.deepEqual(measured.slowRefresh[recovery], { reset: false, cleared: true, afterRefresh: true, saysLoadOlder: false, button: false }, 'Codex on update265: the empty panel says activity returns after the next refresh, with no older-page button');
+    assert.deepEqual(measured.slowRefresh[recovery], { reset: false, cleared: true, afterRefresh: true, saysLoadOlder: false, button: false }, 'the empty panel says activity returns after the next refresh, with no older-page button');
     assert.deepEqual(tableText(m.box.state), ['No activity is loaded right now.'], 'and the table does not say nothing was recorded');
     await React.act(async () => { m.tick(); });
     assert.deepEqual(shown(m.box.state), measured.slowRefresh[recovery], 'A display tick changes nothing');
@@ -822,5 +815,5 @@ const cursorOf = state => { const last = state.events.at(-1); return last ? { be
 }
 
 if (process.env.PROBE === '1') console.log(JSON.stringify(plain(measured), null, 1));
-console.log('PASS activity history (Codex R4 low finding; Codex R5 findings): the active count comes from a bounded server summary aged from its first page; refreshes read through to loaded history (Codex\'s end-event case now 200, R4 showed 201), keep the older cursor, drop disconnected history past the page limit, clear rows the server has not returned within CONFIRM_MS (opt-out and erasure), use the server clock for row status, time out stalled pages, run one request at a time, survive duplicate timestamps, and say when a refresh failed or the count is capped; the tab-return heartbeat waits for the Listen screen\'s report; expired rows leave the screen on a display tick while refreshes fail or are in flight, late responses do not restore them, and the periodic heartbeat waits during a tab-return resume (Codex R6 review); a discarded older page keeps the rows, cursor and notice, and a refresh held across a mixed-confirmation expiry returns only the fetched rows and cursor (Codex R7 review); an older page pruned with the rows above it in the same call is not reported as added and keeps the notice (Codex R8 review); once a reset history has expired, the panel points to the next refresh instead of the absent older-activity button (Codex R9 review); a refresh slow enough to clear its own rows keeps the expiry notice until the next refresh (Codex review of update265); the table says nothing was recorded only after the server has answered, not while the first load runs or after it fails.');
+console.log('PASS activity history: the active count comes from a bounded server summary aged from its first page; refreshes read through to loaded history (200 active sessions count as 200), keep the older cursor, drop disconnected history past the page limit, clear rows the server has not returned within CONFIRM_MS (opt-out and erasure), use the server clock for row status, time out stalled pages, run one request at a time, survive duplicate timestamps, and say when a refresh failed or the count is capped; the tab-return heartbeat waits for the Listen screen\'s report; expired rows leave the screen on a display tick while refreshes fail or are in flight, late responses do not restore them, and the periodic heartbeat waits during a tab-return resume; a discarded older page keeps the rows, cursor and notice, and a refresh held across a mixed-confirmation expiry returns only the fetched rows and cursor; an older page pruned with the rows above it in the same call is not reported as added and keeps the notice; once a reset history has expired, the panel points to the next refresh instead of the absent older-activity button; a refresh slow enough to clear its own rows keeps the expiry notice until the next refresh; the table says nothing was recorded only after the server has answered, not while the first load runs or after it fails.');
 sql.close();
