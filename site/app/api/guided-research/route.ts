@@ -19,8 +19,8 @@ function failed(error: unknown) {
  * Saves one finished Guided tuning run for private research. The listener must take part under a data agreement that
  * names Guided runs, or have said yes when asked once about them (`acknowledged`). The page checks that first and sends
  * nothing otherwise.
- * Saving the same result again replaces its record, so a result has at most one. `replaces` says the page knows of an
- * earlier record: when that one is gone, the listener deleted it, and it is not saved again.
+ * Saving the same result again replaces its record, so a result has at most one. `replaces` says the page has sent this
+ * result before: when there is no record of it, the listener may have deleted it, and it is not saved again.
  */
 export async function POST(request: Request) {
   try {

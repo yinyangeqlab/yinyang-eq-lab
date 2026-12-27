@@ -2,7 +2,10 @@
 /* The main button is no larger than the others (its color: app/accent.css). */
 .gt :is(.gt-actions, .gt-pair, .gt-looks, .gt-quick) .yy-button { border-radius: var(--yy-radius-pill); }
 .gt .yy-button[data-weight="primary"] { padding-inline: 1.4rem; }
+.gt .yy-sheet-actions .yy-button[data-weight] { padding-inline: var(--yy-space-2); }
 .gt { display: grid; gap: var(--yy-space-4); width: 100%; max-width: 46rem; margin-inline: auto; padding: var(--yy-space-6) var(--yy-space-4) var(--yy-space-8); color: var(--yy-text); font-family: var(--yy-font); min-width: 0; }
+/* As tall as the screen, so the footer does not show first and then jump away. */
+.gt-loading { box-sizing: border-box; align-content: start; min-height: calc(100svh / var(--display-scale, 1) - var(--site-topbar-height, 56px)); }
 .gt-head { display: grid; gap: var(--yy-space-2); }
 .gt-head h1 { margin: 0; font: 700 var(--yy-text-xl) / 1.1 var(--yy-font); letter-spacing: 0; outline: none; }
 /* The heading takes the focus when a screen opens and is no control, so it has no ring. */
@@ -19,13 +22,13 @@
 .gt-section { display: grid; gap: var(--yy-space-3); min-width: 0; }
 .gt-card p, .gt-section p { margin: 0; }
 .gt-ruled { border-top: 1px solid var(--yy-line); padding-top: var(--yy-space-4); }
-.gt-field { display: grid; gap: var(--yy-space-1); font-size: var(--yy-text-sm); color: var(--yy-text-dim); min-width: 0; }
-.gt-field .yy-select { width: 100%; min-width: 0; }
 .gt-pair { display: flex; gap: var(--yy-space-2); flex-wrap: wrap; }
 .gt-pair .yy-button { flex: 1 1 8rem; max-width: 13rem; }
 .gt-actions { display: flex; flex-wrap: wrap; gap: var(--yy-space-2); }
 .gt-actions .yy-button { flex: 0 1 auto; }
-.gt-actions > a { align-self: center; padding: var(--yy-space-2); color: var(--yy-accent); text-decoration: underline; text-underline-offset: .2em; }
+/* A link in a sentence is heavier and brighter than the words around it. One that stands alone is a quiet button. */
+.gt a:not(.yy-button) { color: var(--yy-text); font-weight: 650; text-decoration: none; }
+.gt .gt-actions > a { display: inline-flex; align-items: center; align-self: center; min-height: 44px; padding: 0 var(--yy-space-4); border: 1px solid var(--yy-line-strong); border-radius: 999px; }
 
 .gt-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: var(--yy-space-2); }
 
@@ -89,6 +92,9 @@
 .gt-track b { height: 5px; border-radius: 3px; background: var(--yy-line-strong); }
 .gt-track i[data-at="done"] b { background: var(--yy-accent); }
 .gt-track i[data-at="now"] b { background: linear-gradient(90deg, var(--yy-accent) 50%, var(--yy-line-strong) 50%); }
+html[data-site-theme="mono"] .gt-track b { box-shadow: inset 0 0 0 1px var(--yy-line-strong); }
+html[data-site-theme="mono"] .gt-track i:not([data-at="done"], [data-at="now"]) b { background: none; }
+html[data-site-theme="mono"] .gt-track i[data-at="now"] b { background: linear-gradient(90deg, var(--yy-accent) 50%, transparent 50%); }
 .gt-track small { display: none; color: var(--yy-text-dim); font-size: .75rem; font-weight: 500; }
 .gt-track i[data-at="now"] small { color: var(--yy-text); font-weight: 700; }
 .gt-stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--yy-space-3); min-width: 0; }
@@ -118,9 +124,12 @@
 .gt .gt-pad[tabindex]:focus-visible { outline: 2px solid var(--yy-accent); outline-offset: 2px; }
 .gt-pad-view, .gt-pad-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .gt-pad-view canvas[hidden] { display: none; }
+[data-site-theme="mono"] .gt-steps li:not([aria-current]) span { background: none; box-shadow: inset 0 0 0 1px var(--yy-line); }
 [data-site-theme="mono"] .gt-pad-view canvas { filter: grayscale(1); }
 .gt-pad-word, .gt-pad-hint { position: absolute; line-height: 1; white-space: nowrap; pointer-events: none; }
 .gt-pad-hint { translate: -50% -50%; padding: .3rem .55rem; border-radius: 99px; background: var(--yy-text); color: var(--yy-bg); font-size: min(.9rem, 4.3vw); font-weight: 700; }
+/* The wheel's disc has the color of the text in Mono, so the hint on it is the other way around. */
+[data-site-theme="mono"] .gt-pad[data-kind="wheel"] .gt-pad-hint { background: var(--yy-bg); color: var(--yy-text); }
 
 @media (max-width: 40rem) {
   /* The site's bar scrolls away with the page here instead of staying over it, so the curve, the control and its buttons fit together. */
@@ -187,4 +196,18 @@
 @media (max-width: 17rem) {
   .gt .yy-segmented { grid-auto-flow: row; border-radius: 1.4rem; }
   .gt-looks .yy-segmented { width: 100%; }
+}
+
+/* High contrast colors of the system take every fill away. What is chosen gets the system's own fill. */
+@media (forced-colors: active) {
+  .gt-steps li[aria-current] span { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; box-shadow: none; }
+  :is(.gt-steps li[aria-current] span) :is(span, small, b, strong, svg) { color: inherit; }
+  :is(.gt-steps li[aria-current] span):focus-visible { outline-color: HighlightText; outline-offset: -4px; }
+}
+
+/* Very large text on a phone: the steps wrap instead of widening the page */
+@media (max-width: 18em) {
+  .gt-steps { flex-wrap: wrap; }
+  .gt-steps li:not(:last-child) { flex: none; }
+  .gt-steps li:not(:last-child)::after { content: none; }
 }

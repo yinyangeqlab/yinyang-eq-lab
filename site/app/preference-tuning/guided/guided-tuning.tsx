@@ -1,8 +1,8 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Download, Music, Shuffle, Volume2 } from "lucide-react";
-import { Button, Surface, Tile } from "@/components/kit";
+import { Button, Sheet, Surface, Tile } from "@/components/kit";
 import PlayButton from "@/components/play-button";
 import TrackWaveform from "@/components/track-waveform";
 import LoopToggle from "@/components/loop-toggle";
@@ -16,7 +16,7 @@ import { JOINT_FITTER, fitterLabel, isLouderFit, readDefaultFitter, type FitterS
 import { listeningPool } from "@/lib/music-catalog";
 import { insideLoop, loopAt, type LoopRange } from "@/lib/playback-loop";
 import { musicDisplayTitle } from "@/lib/music-display";
-import { libraryEqPreamp, loadLibraryEqs, saveLibraryEq } from "@/lib/music-library-eq";
+import { LIBRARY_EQ_KEY, libraryEqPreamp, loadLibraryEqs, saveLibraryEq } from "@/lib/music-library-eq";
 import { BlindEqPlayer, EQ_COMPARISON_PLAY_EVENT, preparePassageLevelMatch } from "@/lib/blind-eq-audio";
 import { measureFilePeaks } from "@/lib/file-song-peaks";
 import { curatedSongPeaks } from "@/lib/curated-song-peaks";
@@ -27,7 +27,7 @@ import { BLIND_ROUNDS, DRAFT_KEY, GUIDED_PROTOCOL, GUIDED_HEADROOM_DB, LEGACY_DR
 import ExportNameEditor from "@/components/export-name-editor";
 import { eqLoudness, signedDb } from "@/lib/eq-loudness";
 import { exportName, measuredBy, noteCurveText, noteEqText } from "@/lib/export-label";
-import { GuidedTuner, PASSAGE_MIN_SECONDS, comparisonSource, guidedWaveform, pinkNoise } from "@/lib/guided-tuning-audio";
+import { GuidedTuner, PASSAGE_MIN_SECONDS, comparisonSource, guidedWaveform } from "@/lib/guided-tuning-audio";
 import TuningBaselinePicker, { findSavedMeasurement, type TuningBaseline } from "../tuning-baseline-picker";
 import GuidedGraph from "./guided-graph";
 import type { MusicRow } from "@/components/music-cover";
@@ -97,9 +97,8 @@ type Source = string;
 /** A blind comparison needs five seconds to match loudness, so a loop here is never shorter. */
 const GUIDED_LOOP_BOUNDS = { minimum: PASSAGE_MIN_SECONDS, endPadding: 0 };
 const soundName = (s: Sound) => s.kind === "noise" ? "Pink noise" : s.kind === "track" ? musicDisplayTitle(s.name, listeningPool.find(t => t.filename === s.trackKey)?.url) : s.name;
-/** The song a saved run played, or "" when its library track is no longer offered. */
-// Pink noise is no longer offered. A saved run that used it asks for a song again.
 const FIRST_SOURCE: Source = firstJukeboxTrack ?? "";
+/** The song a saved run played, or "" when its library track is no longer offered. Pink noise is not offered either, so a run that used it asks for a song again. */
 const sourceFor = (s: Sound): Source => s.kind === "noise" ? "" : s.kind === "file" ? "file" :
   listeningPool.some(row => row.filename === s.trackKey) ? s.trackKey ?? "" : "";
 /** Any library song except the one already chosen. */
@@ -115,26 +114,39 @@ function sameStart(a: Baseline, b: Baseline) {
     return f.type === g.type && Math.abs(f.hz - g.hz) < .5 && Math.abs(f.gain - g.gain) < .05 && Math.abs(f.q - g.q) < .005;
   });
 }
+/** Whether a saved EQ is still in My Collection. Only ids are read, and a collection that cannot be read counts as holding it. */
+function isCollected(id: string | undefined) {
+  if (!id) return false;
+  try { const rows = JSON.parse(localStorage.getItem(LIBRARY_EQ_KEY) ?? "[]"); return !Array.isArray(rows) || rows.some(row => row?.id === id); } catch { return true; }
+}
+/** Account sync changes the collection in this tab and announces it only as "yinyang-data-changed". */
+const COLLECTION_EVENTS = ["library-eqs-changed", "storage", "yinyang-data-changed"];
+function watchCollection(listener: () => void) {
+  for (const event of COLLECTION_EVENTS) window.addEventListener(event, listener);
+  return () => { for (const event of COLLECTION_EVENTS) window.removeEventListener(event, listener); };
+}
+const SAVED_NOTE = "Saved to My Collection.";
+/** Whether starting over would cost the listener something: a result that is not saved, or a session with answers in it. */
+const worthKeeping = (run: GuidedDraft) => run.stage === "result" ? !isCollected(run.savedId) : run.stage !== "tune" || run.step > 0 || guidedFilters(run.bands).length > 0;
+/** The run in storage, which another tab may have put there. */
+function storedRun() { try { return parseDraft(localStorage.getItem(DRAFT_KEY)); } catch { return null; } }
+const volumeText = (volume: number) => `${Math.round(volume * 100)}%`;
 const newRunId = () => crypto.randomUUID();
 /** What a run takes on when it goes on past a finished result, so the next result is recorded beside it. */
 const newRecord = () => ({ runId: newRunId(), shared: undefined });
 /** Marks a run whose song changed between its first and last step, so its two tries were not all heard on one song. */
 const songNote = (run: GuidedDraft, sound: Sound) => run.stage === "tune" && run.step > 0 && !sameSound(run.sound, sound) ? { songChanged: true as const } : {};
-async function loadSound(audio: GuidedTuner, source: Source, file: File | null, signal: AbortSignal, original?: Sound): Promise<Sound> {
-  if (original?.kind === "noise") {
-    const seed = original?.kind === "noise" ? original.seed : crypto.getRandomValues(new Uint32Array(1))[0] || 1;
-    audio.load(pinkNoise(audio.context, seed));
-    return { kind:"noise", seed };
-  }
+/** Not an error, so it is shown as a quiet note. */
+const SONG_NOTE = "You chose a different song, so the blind comparison will run again on it. Your band settings are kept.";
+async function loadSound(audio: GuidedTuner, source: Source, file: File | null, signal: AbortSignal): Promise<Sound> {
   let bytes: ArrayBuffer, desc: Exclude<Sound, {kind:"noise"}>, peaks: SongPeaks | undefined;
-  if (original?.kind === "file" || !original && source === "file") {
-    if (!file) throw Error("Choose the original audio file to play this song.");
+  if (source === "file") {
+    if (!file) throw Error("Choose an audio file first.");
     bytes = await file.arrayBuffer();
     desc = { kind: "file", name: file.name.slice(0,255), digest: "" };
   } else {
-    const key = original?.kind === "track" ? original.trackKey : source;
-    const track = listeningPool.find(row => row.filename === key);
-    if (!track) throw Error("This run’s library track is unavailable. Start a new tuning to choose another sound.");
+    const track = listeningPool.find(row => row.filename === source);
+    if (!track) throw Error("This song is no longer in the library. Choose another one.");
     const r = await fetch(track.fileUrl, {signal});
     if (!r.ok) throw Error("This song could not be loaded. Try again, or choose another one.");
     bytes = await r.arrayBuffer();
@@ -142,7 +154,6 @@ async function loadSound(audio: GuidedTuner, source: Source, file: File | null, 
     desc = {kind:"track", name: musicDisplayTitle(track.title), trackKey: track.filename, digest:""};
   }
   desc.digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), b=>b.toString(16).padStart(2,"0")).join("");
-  if (original && original.digest !== desc.digest) throw Error("This audio differs from the original song. Select the original file, or start a new run.");
   const buffer = await audio.context.decodeAudioData(bytes);
   if (buffer.duration < PASSAGE_MIN_SECONDS) throw Error("Choose a sound at least five seconds long.");
   audio.load(buffer, peaks);
@@ -161,6 +172,28 @@ const aboutRun = (b: Baseline) => ({ headphones: b.headphone, measuredBy: b.cred
 const describe = (b: Baseline) => b.mode === "stock" ? b.name :
   [b.headphone, b.name, b.fit && fitterLabel(b.fit), b.fit?.fallback && "fallback fit"].filter(Boolean).join(" · ");
 const startNameFor = (b: Baseline) => b.mode === "stock" ? "your headphones as they are" : b.name;
+
+/** A result's EQ as it is saved and downloaded. `picked` is what the setup still holds, for a run whose curves are not stored. */
+function finishedEq(draft: GuidedDraft, picked: TuningBaseline) {
+  const {baseline} = draft;
+  const chosen = draft.chosen ?? "tuned", bands = chosen === "start" ? freshBands() : draft.bands;
+  const filters = portableFilters(baseline, draft.bands, chosen);
+  const curves = resultCurves(baseline, bands, picked.mode !== "target" || baseline.mode !== "target" ? {} : {
+    raw: picked.measurement?.id === baseline.measurementId ? picked.measurement?.points : undefined,
+    target: picked.target?.id === baseline.targetId ? picked.target?.points : undefined,
+  });
+  const name = (chosen === "start" ? "Starting sound · " : "Guided Personal EQ · ") + baseline.name;
+  return { chosen, bands, filters, curves, name, appliedPreamp: finishedPreamp(filters) };
+}
+/** Saves a result's EQ to My Collection and returns the run with the saved EQ's id. */
+function saveResult(draft: GuidedDraft, picked: TuningBaseline): GuidedDraft {
+  const {baseline} = draft, {filters, curves, name, appliedPreamp} = finishedEq(draft, picked), id = crypto.randomUUID();
+  // Saved EQs can sync, so they carry a target only when it may be kept.
+  const target = baseline.localOnly ? undefined : curves.preference;
+  saveLibraryEq({id,name,source:"Guided Personal EQ",filters,preamp:appliedPreamp,measurementId:baseline.measurementId,headphone:baseline.headphone,
+    target:target ? {id:baseline.targetId,name:baseline.name,points:target} : undefined},{refuseIfFull:true});
+  return {...draft,savedId:id};
+}
 
 /** The same waveform and loop as the other players, over the whole song. In the blind comparison the loop stays as it was matched, so only the playhead moves. */
 function GuidedSongPlayer({ engine, playing, getTime, seek, fixedLoop = false }: { engine: GuidedTuner | null; playing: boolean; getTime: () => number; seek: (seconds: number) => void; fixedLoop?: boolean }) {
@@ -200,10 +233,20 @@ export default function GuidedTuning() {
   /** Whether the Jukebox is open. It stays closed until the listener asks for it. */
   const [storageError,setStorageError] = useState(false), [picking,setPicking] = useState(false);
   const [quick, setQuick] = useState(false);
+  /** The start that waits for an answer, because it would replace a run worth keeping. `again` tunes the result on screen again. */
+  const [waitingStart, setWaitingStart] = useState<{ go: () => void; again?: boolean } | null>(null), [saveError, setSaveError] = useState("");
+  /** Another tab has put a different run in this one's place, so this one is no longer kept. */
+  const [replaced, setReplaced] = useState(false);
   const [engine, setEngine] = useState<GuidedTuner | null>(null);
   const tuner = useRef<GuidedTuner | null>(null), loading = useRef<AbortController | null>(null);
-  const heading = useRef<HTMLHeadingElement>(null), playRequest = useRef(0);
+  const heading = useRef<HTMLHeadingElement>(null), setupTitle = useRef<HTMLHeadingElement>(null), playRequest = useRef(0);
   const hadStoredDraft = useRef(false);
+  /** The stored run this tab may write over: the one it last read or wrote, or the one a new start replaces. */
+  const knownRun = useRef<string | undefined>(undefined);
+  /** Whether this page holds a run that a change in another tab must not take off the screen. */
+  const holdsRun = useRef(false);
+  /** Whether the page was left, so a start that was still waiting for an answer does nothing. */
+  const left = useRef(false);
   // Guided has no preset picker. Prime the bounded headroom cache in short
   // batches once a session begins. Save still reads the latest stored rows.
   const inSession = !!draft;
@@ -215,37 +258,47 @@ export default function GuidedTuning() {
     hadStoredDraft.current = false;
     loading.current?.abort(); loading.current = null;
     stop(); void tuner.current?.close(); tuner.current = null;
-    setEngine(null); setDraft(null); setSaved(null); setFile(null); setResuming(null); setBusy(false); setPicking(false);
+    setEngine(null); setDraft(null); setSaved(null); setFile(null); setResuming(null); setBusy(false); setPicking(false); setWaitingStart(null); setReplaced(false);
     setBaseline({mode:"stock"}); setSource(FIRST_SOURCE); setOld(null);
     setMessage("The saved tuning was cleared in another tab.");
   }, [stop]);
+  const keep = useCallback((run: GuidedDraft) => {
+    try {
+      const stored = localStorage.getItem(DRAFT_KEY), other = parseDraft(stored)?.runId;
+      // A foreign tab can remove or replace the run before its storage event reaches this tab.
+      if (hadStoredDraft.current && stored === null) return;
+      if (other && other !== knownRun.current && other !== run.runId) { setReplaced(true); return; }
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(run)); hadStoredDraft.current = true; knownRun.current = run.runId; setReplaced(false);
+    } catch { setStorageError(true); }
+  }, []);
   usePlaybackOwner("guided", stop);
   useEffect(() => {
+    left.current = false;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Read browser-only storage after hydration.
-    try { const stored = localStorage.getItem(DRAFT_KEY); hadStoredDraft.current = stored !== null; setSaved(parseDraft(stored)); setOld(legacyGains(localStorage.getItem(LEGACY_DRAFT_KEY))); } catch { setStorageError(true); }
+    try { const stored = localStorage.getItem(DRAFT_KEY); const run = parseDraft(stored); hadStoredDraft.current = stored !== null; knownRun.current = run?.runId; setSaved(run); setOld(legacyGains(localStorage.getItem(LEGACY_DRAFT_KEY))); } catch { setStorageError(true); }
     setReady(true);
     function storageChanged(event: StorageEvent) {
       if (event.storageArea !== localStorage) return;
       if (event.key === DRAFT_KEY || event.key === null) {
         const current = localStorage.getItem(DRAFT_KEY);
         if (current === null && hadStoredDraft.current) dropRemovedDraft();
-        else if (current !== null) { hadStoredDraft.current = true; setSaved(parseDraft(current)); }
+        else if (current !== null) {
+          const run = parseDraft(current);
+          hadStoredDraft.current = true;
+          if (holdsRun.current && run?.runId && run.runId !== knownRun.current) setReplaced(true);
+          else { setSaved(run); setReplaced(false); }
+        }
       }
       if (event.key === LEGACY_DRAFT_KEY || event.key === null) setOld(legacyGains(localStorage.getItem(LEGACY_DRAFT_KEY)));
     }
     window.addEventListener("storage", storageChanged);
-    return () => { window.removeEventListener("storage", storageChanged); loading.current?.abort(); stop(); void tuner.current?.close(); tuner.current = null; };
+    return () => { left.current = true; window.removeEventListener("storage", storageChanged); loading.current?.abort(); stop(); void tuner.current?.close(); tuner.current = null; };
   }, [stop, dropRemovedDraft]);
   useEffect(() => {
-    if (!draft) return;
-    try {
-      // A foreign tab can remove the key before its storage event reaches this tab.
-      if (hadStoredDraft.current && localStorage.getItem(DRAFT_KEY) === null) return;
-      localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); hadStoredDraft.current = true;
-    }
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Surface storage failures from this particular write.
-    catch { setStorageError(true); }
-  }, [draft]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Surface what went wrong with this particular write.
+    if (draft) keep(draft);
+  }, [draft, keep]);
+  useEffect(() => { holdsRun.current = !!draft || replaced; }, [draft, replaced]);
   useEffect(() => { focusStage(heading.current); }, [draft?.stage]);
   // While tuning, the steps play their own settings.
   const playedBands = draft && draft.stage !== "tune" ? draft.bands : null;
@@ -258,11 +311,18 @@ export default function GuidedTuning() {
     const b = run.baseline;
     setBaseline(b.mode === "stock" ? {mode:"stock"} : {mode:"target", measurement:findSavedMeasurement(b.measurementId), target:null});
     setSource(sourceFor(run.sound)); setPicking(false);
+    requestAnimationFrame(() => focusStage(setupTitle.current));
   }
   /** Changes the song in the middle of a run. The tuning is kept. If the new song cannot be loaded, the old one stays. */
   async function changeMusic(nextSource: Source, nextFile: File | null) {
     const audio = tuner.current;
-    if (!audio || !draft || loading.current) return;
+    if (!draft || loading.current) return;
+    if (!audio) {
+      // A reopened result has no player yet, so the review continues from the setup. The result stays stored until then.
+      setSaved(draft); openResume({ ...draft, ...newRecord(), blind:undefined, chosen:undefined, savedId:undefined, stage:"review" });
+      setSource(nextSource); setFile(nextFile); setDraft(null);
+      return;
+    }
     const job = new AbortController(), resume = playing || draft.stage === "compare"; loading.current = job; setBusy(true); setMessage("");
     try {
       const sound = await loadSound(audio, nextSource, nextFile, job.signal);
@@ -283,9 +343,23 @@ export default function GuidedTuning() {
     setResuming(null); setMessage(""); setFile(null); setPicking(false); setPickerKey(key => key + 1);
     setBaseline({mode:"stock"}); setSource(FIRST_SOURCE);
   }
+  /** Starts a new run at once, or asks first when it would replace one worth keeping. */
+  function startOver(go: () => void) {
+    const stored = storedRun(), run = replaced ? saved : stored ?? saved;
+    const start = () => { knownRun.current = storedRun()?.runId; go(); };
+    if (![run, stored].some(item => item && worthKeeping(item))) { start(); return; }
+    setSaved(run); setSaveError(""); setWaitingStart({ go: start });
+  }
+  function saveAndStart() {
+    const result = draft ?? saved;
+    if (!result || !waitingStart) return;
+    try { const run = saveResult(result, baseline); if (!draft) setSaved(run); keep(run); }
+    catch (e) { setSaveError(e instanceof Error ? e.message : "Could not save this EQ."); return; }
+    setWaitingStart(null); waitingStart.go();
+  }
   /** Starts from the choices on the page, or at once on the headphones as they are with a random song. */
   async function begin(resume?: GuidedDraft, random = false) {
-    if (loading.current) return;
+    if (loading.current || left.current) return;
     setMessage(""); setQuick(random);
     const from: { baseline: TuningBaseline; source: Source; file: File | null } = random ? { baseline: { mode: "stock" }, source: randomSource(source), file: null } : { baseline, source, file };
     if (resume?.stage === "result") { setDraft(resume); return; }
@@ -294,7 +368,9 @@ export default function GuidedTuning() {
     try {
       audio = new GuidedTuner(volume, resume?.baseline.sampleRate);
       const rate = audio.context.sampleRate;
-      if (rate < 32000 || rate > 384000 || resume && rate !== resume.baseline.sampleRate) throw Error("This output cannot play the saved sample rate. Select a compatible output or start a new run.");
+      if (resume && rate !== resume.baseline.sampleRate) throw Error("This output cannot play the saved sample rate. Select a compatible output or start a new run.");
+      if (rate < 32000) throw Error("The sound quality of this output is too low for tuning. This often happens while a headset is in a call. End the call or choose another output, then try again.");
+      if (rate > 384000) throw Error("The sample rate of this output is too high for tuning. Lower it or choose another output, then try again.");
       let frozen: Baseline;
       if (!resume) frozen = await freezeBaseline(from.baseline, rate, job.signal);
       else {
@@ -308,8 +384,7 @@ export default function GuidedTuning() {
           frozen = { ...saved, measurementId: refit.measurementId, targetId: refit.targetId, headphone: refit.headphone, credit: refit.credit };
         }
       }
-      const original = undefined;
-      const sound = await loadSound(audio, from.source, from.file, job.signal, original);
+      const sound = await loadSound(audio, from.source, from.file, job.signal);
       if (job.signal.aborted) return;
       audio.setBase(frozen.filters, frozen.preamp);
       let next: GuidedDraft;
@@ -318,7 +393,7 @@ export default function GuidedTuning() {
       else {
         // A different song keeps the bands, but blind rounds belong to the song they were heard on.
         next = { ...resume, baseline:frozen, sound, ...songNote(resume, sound), blind:undefined, chosen:undefined, stage: resume.stage === "compare" ? "review" : resume.stage };
-        setMessage("You chose a different song, so the blind comparison will run again on it. Your band settings are kept.");
+        if (resume.blind || resume.stage === "compare") setMessage(SONG_NOTE);
       }
       // An earlier method's run that is tuned again here goes through the steps, so it takes their protocol name.
       if (next.stage === "tune") next = { ...next, protocol:GUIDED_PROTOCOL };
@@ -341,7 +416,10 @@ export default function GuidedTuning() {
   function changeVolume(v: number) { setVolume(v); tuner.current?.setVolume(v); }
   /** Starts the steps again from the present sound. The earlier tries and comparison belong to the sound before. A finished result keeps its own record. */
   function tuneAgain() {
-    if (draft) reopen({ ...draft, ...(draft.stage === "result" ? { ...newRecord(), walk:undefined } : {}), stage:"tune", step:0, first:undefined, tries:undefined, songChanged:undefined, blind:undefined, chosen:undefined, savedId:undefined });
+    if (!draft) return;
+    const go = () => reopen({ ...draft, ...(draft.stage === "result" ? { ...newRecord(), walk:undefined } : {}), stage:"tune", step:0, first:undefined, tries:undefined, songChanged:undefined, blind:undefined, chosen:undefined, savedId:undefined });
+    if (draft.stage !== "result" || !worthKeeping(draft)) { go(); return; }
+    setSaveError(""); setWaitingStart({ go, again: true });
   }
   function reopen(next: GuidedDraft) {
     stop(); setMessage("");
@@ -352,12 +430,30 @@ export default function GuidedTuning() {
   function showSetup() {
     if (draft) setSaved(draft);
     stop(); void tuner.current?.close(); tuner.current = null; setEngine(null); setDraft(null); setMessage(""); setPicking(false);
+    requestAnimationFrame(() => focusStage(setupTitle.current));
   }
   const selection = {
     files: own, addFiles: add, selectedFile: file ?? undefined,
     selectedUrl: listeningPool.find(track => track.filename === source)?.url,
   };
-  if (!ready) return <main className="gt"><p role="status">Loading…</p></main>;
+  const intro = <header className="gt-head"><GuidedSteps current="Setup"/><h1 ref={setupTitle} tabIndex={-1}>{resuming ? "Continue Your Last Session" : "Guided Personal EQ"}</h1><p>{resuming ? "Your starting sound and song are selected below. Check them, then continue where you left off." : "Set bass, treble, ear gain and mids by ear, then compare your EQ with the sound you started from."}</p></header>;
+  if (!ready) return <main className="gt gt-loading">{intro}<p role="status">Loading…</p></main>;
+  const storageStatus = storageError ? <p role="status">Browser storage is unavailable. Download your finished EQ before leaving.</p>
+    : replaced ? <p role="status">Another tab has started a different tuning, and only that one is kept on this device. Finish here and save your EQ before you leave this page.</p> : null;
+  const messageLine = message && (message === SONG_NOTE ? <p className="gt-quiet" role="status">{message}</p> : <p className="gt-error" role="alert">{message}</p>);
+  const startQuestion = (run: GuidedDraft) => {
+    if (!waitingStart) return null;
+    const { go, again } = waitingStart, unsaved = run.stage === "result" && worthKeeping(run);
+    return <Sheet open onClose={() => setWaitingStart(null)} title={again ? "Tune it again?" : "Start a new tuning?"} actions={<>
+      <Button weight="quiet" onClick={() => setWaitingStart(null)}>Go back</Button>
+      <Button onClick={() => { setWaitingStart(null); go(); }}>{again ? "Tune again" : "Start anyway"}</Button>
+      {unsaved && <Button weight="primary" onClick={saveAndStart}>{again ? "Save and tune again" : "Save and start"}</Button>}
+    </>}>
+      {worthKeeping(run) && <p>{again ? "This result is not saved, and tuning it again replaces it. You can save it to My Collection first." : unsaved ? "Your last result is not saved, and a new tuning replaces it. You can save it to My Collection first." : "Your last session is not finished, and a new tuning replaces it."}</p>}
+      {replaced && !again && <p>Another tab has started a different tuning. A new one here replaces it.</p>}
+      {saveError && <p className="gt-error" role="alert">{saveError}</p>}
+    </Sheet>;
+  };
   if (!draft) {
     const r = resuming?.baseline;
     // What a resumed run still needs before it can continue. Each item asks the listener to choose it again.
@@ -371,21 +467,21 @@ export default function GuidedTuning() {
       : listeningPool.find(row => row.filename === source) ?? null;
     const waiting = busy || agreement.checking, customized = baseline.mode === "target" || source !== FIRST_SOURCE;
     return <main className="gt gt-setup">
-    <header className="gt-head"><GuidedSteps current="Setup"/><h1>{resuming ? "Continue Your Last Session" : "Guided Personal EQ"}</h1><p>{resuming ? "Your starting sound and song are selected below. Check them, then continue where you left off." : "Set bass, treble, ear gain and mids by ear, then compare your EQ with the sound you started from."}</p></header>
+    {intro}
     {saved && !resuming && <Surface className="gt-card"><h2>{saved.stage === "result" ? "Your Last Result" : "Continue Your Last Session"}</h2>
       <p>{describe(saved.baseline)} · {soundName(saved.sound)}</p>
-      <Button disabled={busy} onClick={()=>saved.stage === "result" ? void begin(saved) : openResume(saved)}>{saved.stage === "result" ? "Open saved result" : "Continue this session"}</Button></Surface>}
+      <Button disabled={waiting} onClick={()=>saved.stage === "result" ? void begin(saved) : openResume(saved)}>{saved.stage === "result" ? "Open saved result" : "Continue this session"}</Button></Surface>}
     {old && !resuming && <details className="gt-section"><summary>Earlier five-band tuning</summary><p>Your previous guide used fixed-frequency controls. These were your last settings.</p><p>{Object.entries(old).map(([k,v])=>k+" "+v+" dB").join(" · ")}</p><p>The earlier draft did not store its headphone fit. EQs you saved are available in <Link href="/you">My Collection</Link>.</p></details>}
     {!resuming && <section className="gt-quick" aria-labelledby="gt-quick-title"><div><h2 id="gt-quick-title">Quick Start</h2><p className="gt-quiet">Your headphones as they are, with a random song. You can change the song while you tune.</p></div>
-      <Button weight={customized ? undefined : "primary"} disabled={waiting} onClick={()=>void agreement.ask(()=>void begin(undefined, true))}><Shuffle size={18} aria-hidden="true"/>{waiting && quick ? "Preparing sound…" : "Start now"}</Button>
+      <Button weight={customized ? undefined : "primary"} disabled={waiting} onClick={()=>startOver(()=>{ setQuick(true); setMessage(""); void agreement.ask(()=>void begin(undefined, true)); })}><Shuffle size={18} aria-hidden="true"/>{waiting && quick ? "Preparing sound…" : "Start now"}</Button>
       {message && quick && <p className="gt-error" role="alert">{message}</p>}</section>}
     <div className="gt-own">
-    {!resuming && <h2>Or Set It Up Yourself</h2>}
-    <TuningBaselinePicker key={pickerKey} value={baseline} onChange={setBaseline} disabled={busy} restoreTargetId={r?.mode === "target" ? r.targetId : undefined} tool={r ? undefined : "guided"}/>
+    <h2>{resuming ? "Your Setup" : "Or Set It Up Yourself"}</h2>
+    <TuningBaselinePicker key={pickerKey} value={baseline} onChange={setBaseline} disabled={waiting} restoreTargetId={r?.mode === "target" ? r.targetId : undefined} tool={r ? undefined : "guided"}/>
     <section className="gt-section" aria-labelledby="gt-music-title"><h3 id="gt-music-title">Music</h3>
       <div className="gt-song">{chosen ? <p className="gt-now"><Cover row={chosen} size={48} eager/><span><strong>{musicDisplayTitle(chosen.title, chosen.url)}</strong><small>{chosen.artist}</small></span></p> : <p className="gt-now">No song chosen yet</p>}
-        <button type="button" className="gt-change-button" disabled={busy} onClick={() => { setSource(randomSource(source)); setFile(null); setPicking(false); setMessage(""); }}><Shuffle size={18} aria-hidden="true"/>Random song</button>
-        <button type="button" className="gt-change-button" aria-haspopup="dialog" disabled={busy} onClick={() => setPicking(true)}><Music size={18} aria-hidden="true"/>Choose music</button></div>
+        <button type="button" className="gt-change-button" disabled={waiting} onClick={() => { setSource(randomSource(source)); setFile(null); setPicking(false); setMessage(""); }}><Shuffle size={18} aria-hidden="true"/>Random song</button>
+        <button type="button" className="gt-change-button" aria-haspopup="dialog" disabled={waiting} onClick={() => setPicking(true)}><Music size={18} aria-hidden="true"/>Choose music</button></div>
       <MusicSheet key={pickerKey} open={picking && !busy} onClose={() => setPicking(false)} {...selection} note="Previews play without EQ." onPick={song => {
         setFile(song.file ?? null);
         setSource(song.file ? "file" : song.filename ?? "");
@@ -396,17 +492,17 @@ export default function GuidedTuning() {
     </div>
     {missing.length > 0 && <div className="gt-section" role="status"><p>Before you continue, choose again:</p><ul>{missing.map(item => <li key={item}>{item}</li>)}</ul></div>}
     {message && !(quick && !resuming) && <p className="gt-error" role="alert">{message}</p>}
-    {storageError && <p role="status">Browser storage is unavailable. Download your finished EQ before leaving.</p>}
+    {storageStatus}
     <div className="gt-actions">{resuming
-      ? <><Button weight="primary" disabled={waiting || missing.length > 0} onClick={()=>void agreement.ask(()=>void begin(resuming))}>{waiting?"Preparing sound…":"Continue tuning"}</Button><Button disabled={busy} onClick={cancelResume}>Start a new tuning instead</Button></>
-      : <Button weight={customized ? "primary" : undefined} disabled={waiting || baseline.mode==="target" && (!baseline.target || !baseline.measurement) || source==="file" && !file || source===""} onClick={()=>void agreement.ask(()=>void begin())}>{waiting && !quick?"Preparing sound…":saved?"Start a new tuning":"Start tuning"}</Button>}</div>
+      ? <><Button weight="primary" disabled={waiting || missing.length > 0} onClick={()=>void agreement.ask(()=>void begin(resuming))}>{waiting?"Preparing sound…":"Continue tuning"}</Button><Button disabled={waiting} onClick={cancelResume}>Start a new tuning instead</Button></>
+      : <Button weight={customized ? "primary" : undefined} disabled={waiting || baseline.mode==="target" && (!baseline.target || !baseline.measurement) || source==="file" && !file || source===""} onClick={()=>startOver(()=>{ setQuick(false); setMessage(""); void agreement.ask(()=>void begin()); })}>{waiting && !quick?"Preparing sound…":saved?"Start a new tuning":"Start tuning"}</Button>}</div>
     <LocalNote/>
     <p className="gt-quiet"><Link href="/glossary/methodology#personal-tuning">Tuning method and credits</Link></p>
+    {saved && startQuestion(saved)}
     {agreement.dialog}
   </main>;
   }
   const startName = startNameFor(draft.baseline), plays = draft.stage === "tune" || draft.stage === "review";
-  const storageStatus = storageError ? <p role="status">Browser storage is unavailable. Download your finished EQ before leaving.</p> : null;
   const changeButton = <button type="button" className="gt-change-button" aria-haspopup="dialog" disabled={busy} onClick={()=>setPicking(true)}><Music size={18} aria-hidden="true"/>Change music</button>;
   const changePanel = (note: string) => <MusicSheet open={picking && !busy} onClose={() => setPicking(false)} {...selection} note={`Previews play without EQ. ${note}`} onPick={song => {
     if (song.file) void changeMusic("file", song.file);
@@ -420,9 +516,9 @@ export default function GuidedTuning() {
   /** The song and its Change music control. While tuning and in the review, the player and volume are here too. */
   const music = (note: string) => <section className="gt-song" aria-label="Music">{draft.stage === "review" && <PlayButton playing={playing} onClick={() => void togglePlay()}/>}
     {nowPlaying ? <p className="gt-now"><Cover row={nowPlaying} size={48} eager/><span><strong>{musicDisplayTitle(nowPlaying.title, nowPlaying.url)}</strong><small>{nowPlaying.artist}</small></span></p> : <p className="gt-now">{soundName(draft.sound)}</p>}{changeButton}
-    {plays && <label className="gt-volume"><span className="gt-label"><Volume2 size={18} aria-hidden="true"/>Volume</span><input type="range" min={0} max={1} step={.01} value={volume} onChange={e=>changeVolume(Number(e.target.value))}/></label>}
+    {plays && <label className="gt-volume"><span className="gt-label"><Volume2 size={18} aria-hidden="true"/>Volume</span><input type="range" min={0} max={1} step={.01} value={volume} aria-valuetext={volumeText(volume)} onChange={e=>changeVolume(Number(e.target.value))}/></label>}
     {plays && <GuidedSongPlayer engine={engine} playing={playing} getTime={() => engine?.time ?? 0} seek={seconds => engine?.seek(seconds)}/>}
-    {busy && <p className="gt-quiet" role="status">Loading the song…</p>}{message && <p className="gt-error" role="alert">{message}</p>}{changePanel(note)}</section>;
+    {busy && <p className="gt-quiet" role="status">Loading the song…</p>}{messageLine}{changePanel(note)}</section>;
   if (draft.stage==="tune") return <GuidedTune draft={draft} engine={engine} playing={playing} busy={busy} volume={volume} heading={heading} status={storageStatus}
     music={music("Your tuning is kept when you change the song.")} onPlay={() => void togglePlay()} onSetup={showSetup} onStep={next => setDraft({...draft, ...next})}
     onFinish={(tries, walk) => { stop(); setDraft({...draft, walk, bands:tries[tries.kept], tries, first:undefined, step:0, stage:"review"}); }}/>;
@@ -441,7 +537,7 @@ export default function GuidedTuning() {
       const counts = blind.state==="unavailable"?null:blindTally(blind.rounds);
       setDraft({...draft, stage:"result", blind, chosen:counts && counts.start>counts.tuned && blind.state==="chosen"?"start":"tuned"});
     }}/>;
-  return <Result music={music("Changing the song takes you back to the review, so you can compare again on the new song. Your tuning is kept.")} draft={draft} picked={baseline} onChange={setDraft} storageStatus={storageStatus} onReview={tuneAgain} onRestart={showSetup}/>;
+  return <><Result music={music("Changing the song takes you back to the review, so you can compare again on the new song. Your tuning is kept.")} draft={draft} picked={baseline} onChange={setDraft} storageStatus={storageStatus} onReview={tuneAgain} onRestart={showSetup}/>{startQuestion(draft)}</>;
 }
 /** Where a Guided session is kept, shown before a run starts and on its result. Device Sync never copies the session itself. */
 function LocalNote() {
@@ -577,7 +673,7 @@ function Compare({ music, engine, draft, volume, onVolume, startName, heading, o
         <div className="gt-transport">
           <PlayButton playing={playing} onClick={() => void toggle()}/>
           <GuidedSongPlayer engine={engine} playing={playing} getTime={() => player.current?.time ?? 0} seek={jump} fixedLoop/>
-          <label className="gt-volume"><span>Volume</span><input type="range" min={0} max={1} step={.01} value={volume} onChange={event => { const value = Number(event.target.value); onVolume(value); player.current?.setVolume(value); if (!value || !volume) listenTo(side,playing && value>0); }}/></label>
+          <label className="gt-volume"><span>Volume</span><input type="range" min={0} max={1} step={.01} value={volume} aria-valuetext={volumeText(volume)} onChange={event => { const value = Number(event.target.value); onVolume(value); player.current?.setVolume(value); if (!value || !volume) listenTo(side,playing && value>0); }}/></label>
         </div>
       </>
       <p className="gt-quiet" id="gt-both" role="status">{both ? `Round ${round + 1} of ${BLIND_ROUNDS}: choose when you are ready.` : `Round ${round + 1} of ${BLIND_ROUNDS}: listen to A and to B for a couple of seconds each to unlock the choice.`}</p>
@@ -598,30 +694,18 @@ function Compare({ music, engine, draft, volume, onVolume, startName, heading, o
 }
 
 function Result({ music, draft, picked, onChange, storageStatus, onReview, onRestart }: {
-  music: React.ReactNode; draft: GuidedDraft; /** What the setup still holds, for a run whose curves are not stored. */ picked: TuningBaseline; onChange: (next: GuidedDraft) => void; storageStatus: React.ReactNode; onReview: () => void; onRestart: () => void;
+  music: React.ReactNode; draft: GuidedDraft; picked: TuningBaseline; onChange: (next: GuidedDraft) => void; storageStatus: React.ReactNode; onReview: () => void; onRestart: () => void;
 }) {
   const [note,setNote] = useState(""), title = useRef<HTMLHeadingElement>(null);
   useEffect(()=>{ focusStage(title.current); },[]);
   useRecordedRun(draft, onChange);
   const {baseline} = draft;
-  const chosen = draft.chosen ?? "tuned", bands = chosen === "start" ? freshBands() : draft.bands;
-  const filters = portableFilters(baseline, draft.bands, chosen);
-  const curves = resultCurves(baseline, bands, picked.mode !== "target" || baseline.mode !== "target" ? {} : {
-    raw: picked.measurement?.id === baseline.measurementId ? picked.measurement?.points : undefined,
-    target: picked.target?.id === baseline.targetId ? picked.target?.points : undefined,
-  });
-  // Saved EQs can sync, so they carry a target only when it may be kept.
-  const target = baseline.localOnly ? undefined : curves.preference;
-  const name = (chosen === "start" ? "Starting sound · " : "Guided Personal EQ · ") + baseline.name;
-  const neutral = baseline.mode === "stock" && guidedFilters(bands).length === 0, collectedId = draft.savedId;
-  const appliedPreamp = finishedPreamp(filters);
+  const {chosen,bands,filters,curves,name,appliedPreamp} = finishedEq(draft, picked);
+  const neutral = baseline.mode === "stock" && guidedFilters(bands).length === 0;
+  const collectedId = useSyncExternalStore(watchCollection, () => isCollected(draft.savedId) ? draft.savedId : undefined, () => undefined);
   function save() {
-    try {
-      const id = crypto.randomUUID();
-      saveLibraryEq({id,name,source:"Guided Personal EQ",filters,preamp:appliedPreamp,measurementId:baseline.measurementId,headphone:baseline.headphone,
-        target:target ? {id:baseline.targetId,name:baseline.name,points:target} : undefined},{refuseIfFull:true});
-      onChange({...draft,savedId:id}); setNote("Saved to My Collection.");
-    } catch(e) {setNote(e instanceof Error?e.message:"Could not save this EQ.");}
+    try { onChange(saveResult(draft, picked)); setNote(SAVED_NOTE); }
+    catch(e) {setNote(e instanceof Error?e.message:"Could not save this EQ.");}
   }
   const label={...aboutRun(baseline),part:"main" as const,fit:{filters,sampleRate:baseline.sampleRate},format:"Guided-EQ",notes:chosen==="start"?["This is the starting sound, without my tuning."]:[]};
   function choose(which: "start"|"tuned") { if (which!==chosen) {onChange({...draft,chosen:which,savedId:undefined});setNote("");} }
@@ -637,7 +721,7 @@ function Result({ music, draft, picked, onChange, storageStatus, onReview, onRes
       <Button disabled={!!collectedId} onClick={save}>{collectedId?"Saved":"Save to my collection"}</Button>
       {collectedId && <Link href={"/preference-tuning#saved-eq="+encodeURIComponent(collectedId)}>Fine-tune this saved EQ</Link>}</div>
     <ExportNameEditor names={settings=>[exportName(label,"txt",settings)]}/>
-    {note && <p role="status">{note}</p>}{storageStatus}
+    {note && (note !== SAVED_NOTE || collectedId) && <p role="status">{note}</p>}{storageStatus}
     {baseline.mode === "target" && <CurveDownloads baseline={baseline} curves={curves} tuned={chosen === "tuned"}/>}
     <LocalNote/>
     <div className="gt-actions gt-ruled"><Button onClick={onReview}>Tune it again</Button><Button onClick={onRestart}>Back to setup</Button></div>{music}</main>;

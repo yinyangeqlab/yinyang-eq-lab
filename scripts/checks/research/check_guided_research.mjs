@@ -185,7 +185,7 @@ function openResult({me,answer=()=>Response.json({savedAt:5},{status:201}),start
   const scope={...globals,Promise,fetch:async(url,init)=>{sent.push({url,...init,body:JSON.parse(init.body)});return answer();},setTimeout:run=>timers.push(run),clearTimeout:id=>{timers[id-1]=null;}};
   const mod={exports:{}};
   vm.runInNewContext(ts.transpileModule(readFileSync('site/app/preference-tuning/guided/use-recorded-run.ts','utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{...scope,module:mod,exports:mod.exports,
-    require:name=>({react,'@/components/use-consent-prompt':{savedChoices:async()=>{asked.push(1);return me;}},'@/lib/guided-research':r,'@/lib/guided-research-notice':n,'@/lib/guided-tuning':g})[name]});
+    require:name=>({react,'react-dom':{flushSync:run=>run()},'@/components/use-consent-prompt':{savedChoices:async()=>{asked.push(1);return me;}},'@/lib/guided-research':r,'@/lib/guided-research-notice':n,'@/lib/guided-tuning':g})[name]});
   const render=()=>{while(dirty){dirty=false;slot=0;mod.exports.useRecordedRun(current,next=>{current=next;dirty=true;});}};
   const settle=async()=>{for(let i=0;i<4;i++){render();for(const run of timers.splice(0,timers.length,...timers.map(()=>null)))run?.();await new Promise(done=>setImmediate(done));}render();};
   return {sent,asked,settle,keep:chosen=>{current={...current,chosen};dirty=true;render();},get draft(){return current;}};

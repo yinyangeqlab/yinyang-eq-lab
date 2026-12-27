@@ -43,6 +43,8 @@ export function createWell(canvas: HTMLCanvasElement, pad: Pad, page: () => Ligh
   type Program = ReturnType<typeof build>;
   const pool = build(FULL, POOL), former = build(FULL, FORM), lighter = build(FULL, LIT), dust = build(DUSTV, DUSTF), ray = build(RAYV, RAYF);
   const shade = build(SHADEV, SHADEF), wreath = build(WREATHV, WREATHF), programs = [pool, former, lighter, dust, ray, shade, wreath];
+  // A driver may refuse one. They are only asked once all are linked, so it can build them side by side.
+  if (programs.some(({ program }) => !gl.getProgramParameter(program, gl.LINK_STATUS))) return null;
   const texture = () => gl.createTexture()!, frame = () => gl.createFramebuffer()!, array = () => gl.createVertexArray()!;
   const rays = texture(), rayFrame = frame(), none = array(), dustArray = array(), dustBuffer = gl.createBuffer()!, sea = texture(), under = texture(), underFrame = frame();
   const high = texture(), highFrame = frame(), bowl = texture(), form = texture(), bowlFrame = frame(), wreathArray = array(), shadeArray = array(), depth = gl.createRenderbuffer()!;
@@ -95,7 +97,7 @@ export function createWell(canvas: HTMLCanvasElement, pad: Pad, page: () => Ligh
   }
   /** Sculpts the ring around the water at a size, then lights it. Afterwards it is only a picture, so it costs nothing while the water moves. */
   function sculpt(size: number, look: string) {
-    const { theme, color } = pad.look, light = theme === "light" ? 1 : 0, gray = theme === "mono" ? 1 : 0;
+    const { theme, paper, color } = pad.look, light = theme === "light" || paper ? 1 : 0, gray = theme === "mono" ? 1 : 0;
     if (!corners) grow();
     gl.viewport(0, 0, size, size);
     if (ringSize !== size) {
@@ -112,7 +114,7 @@ export function createWell(canvas: HTMLCanvasElement, pad: Pad, page: () => Ligh
     lighter.use(); seeing(lighter); lighter.unit("high", 2); lighter.one("size", size); lighter.one("light", light); lighter.one("gray", gray); gl.drawArrays(gl.TRIANGLES, 0, 3);
     // The nearest surface is found first, so only what shows is lit.
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.bindVertexArray(wreathArray);
-    wreath.use(); seeing(wreath); wreath.one("light", light); wreath.one("gray", gray); wreath.one("white", color ? 0 : PORCELAIN[theme]);
+    wreath.use(); seeing(wreath); wreath.one("light", light); wreath.one("gray", gray); wreath.one("white", color ? 0 : PORCELAIN[paper ? "light" : theme]);
     gl.colorMask(false, false, false, false); gl.depthFunc(gl.LESS); gl.drawElements(gl.TRIANGLES, corners, gl.UNSIGNED_INT, 0);
     gl.colorMask(true, true, true, true); gl.depthFunc(gl.EQUAL); gl.drawElements(gl.TRIANGLES, corners, gl.UNSIGNED_INT, 0);
     gl.depthFunc(gl.LESS); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(none); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -272,12 +274,12 @@ export function createWell(canvas: HTMLCanvasElement, pad: Pad, page: () => Ligh
     dust.use(); dust.one("zoom", ball.zoom); dust.one("dpr", W / pad.width * clamp(pad.width * ball.zoom / 539, .72, 1.15)); gl.drawArrays(gl.POINTS, 0, n);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.BLEND); gl.bindVertexArray(none); bind(1, under); gl.generateMipmap(gl.TEXTURE_2D);
     // The ring is sculpted once, and lit again only when the theme or its color changes. While the bowl is still growing or shrinking, the last one is stretched.
-    const size = Math.min(2600, 2 * Math.round(SPAN * W * look.zoom)), wants = [look.theme, look.color].join(), steady = Math.abs(look.zoom - ball.zoom) < .002;
+    const size = Math.min(2600, 2 * Math.round(SPAN * W * look.zoom)), wants = [look.theme, look.paper, look.color].join(), steady = Math.abs(look.zoom - ball.zoom) < .002;
     if (!ringSize || bowlIs !== wants || steady && ringSize !== size) sculpt(steady || !ringSize ? size : ringSize, wants);
     gl.viewport(0, 0, W, H);
     bind(0, sea); bind(1, under); bind(2, bowl); bind(3, form); bind(4, rays);
     pool.use(); pool.unit("water", 0); pool.unit("dust", 1); pool.unit("bowl", 2); pool.unit("form", 3); pool.unit("rays", 4);
-    pool.two("res", W, H); pool.one("zoom", ball.zoom); pool.three("bg", page()); pool.one("light", look.theme === "light" ? 1 : 0); pool.one("plain", look.theme === "mono" ? 1 : 0);
+    pool.two("res", W, H); pool.one("zoom", ball.zoom); pool.three("bg", page()); pool.one("light", look.theme === "light" || look.paper ? 1 : 0); pool.one("plain", look.theme === "mono" ? 1 : 0);
     pool.two("at", x, y); pool.one("hung", .05 * bobbing()); pool.two("eye", -.34 * gaze.x + .03 * Math.sin(clock * .31), -.2 - .34 * gaze.y + .022 * Math.sin(clock * .23 + 1)); pool.one("time", clock);
     pool.three("hue", ball.hue); pool.one("orb", clamp(8.5 / (pad.width / 2 * ball.zoom), .042, .06) * mix(1.25, 1, smooth(0, 1, rest))); pool.one("calm", pad.still ? 1 : smooth(0, 1, rest));
     gl.drawArrays(gl.TRIANGLES, 0, 3);

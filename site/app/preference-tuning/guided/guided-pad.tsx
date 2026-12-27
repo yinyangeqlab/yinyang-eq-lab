@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type Ref } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type Ref } from "react";
 import { useSiteTheme } from "@/lib/graph-theme";
 import { REACH, placeOf, positionAt, type PadKind, type PadLook } from "@/lib/guided-pad/look";
 import { clamp, mix, type Spot } from "@/lib/guided-pad/math";
@@ -20,6 +20,14 @@ const LETTERS: Word[] = [{ text: "A", x: -.8, y: .8 }, { text: "B", x: .8, y: .8
 const KEY_STEP = .06, KEY_LEAP = .24;
 const ARROWS: Record<string, Spot> = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 
+/** Whether Mono is black on white, chosen in Settings. */
+const onPaper = () => document.documentElement.dataset.monoGround === "white";
+function watchPaper(listener: () => void) {
+  const observer = new MutationObserver(listener);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-mono-ground"] });
+  return () => observer.disconnect();
+}
+
 /** Guided tuning's control: one handle in a well, on a wheel or on a square. It holds a position only. What the position means is up to the step. */
 export default function GuidedPad({ ref, kind, color = false, turn = 0, words, at, leg = 0, label, value, describedBy, hint, onMove, onSide, onLost }: {
   ref?: Ref<HTMLDivElement>; kind: PadKind; color?: boolean;
@@ -33,13 +41,15 @@ export default function GuidedPad({ ref, kind, color = false, turn = 0, words, a
   /** The well could not be drawn on this device. */
   onLost?: () => void;
 }) {
-  const theme = useSiteTheme(), still = useReducedMotion();
+  const theme = useSiteTheme(), paper = useSyncExternalStore(watchPaper, onPaper, () => false) && theme === "mono", still = useReducedMotion();
   const host = useRef<HTMLDivElement>(null), scene = useRef<Scene | null>(null), travelled = useRef(leg);
   const [{ pad, room }, setSize] = useState({ pad: 432, room: 432 }), [passing, setPassing] = useState<Spot | null>(null);
   const hidden = words === "hidden" || words === "choose", list = words === "hidden" ? [] : words === "choose" ? LETTERS : around(words);
   // With no words around it, the control fills the space they leave. A band has a word right beside it on each side, so the control leaves 82 pixels for each.
   const zoom = hidden || !list.length ? 1.2 : list.length === 4 ? clamp(Math.round((room / 2 + 8 - 82) / (pad / 2 * (EDGE + RIM)) * 50) / 50, .66, 1) : 1;
-  const look = useMemo((): PadLook => ({ kind, theme, color, turn, hidden, zoom }), [kind, theme, color, turn, hidden, zoom]);
+  // The small picture of a result has no words, but shows the six directions of the whole wheel.
+  const spokes = typeof words === "string" ? 0 : words.length || 6;
+  const look = useMemo((): PadLook => ({ kind, theme, paper, color, turn, hidden, spokes, zoom }), [kind, theme, paper, color, turn, hidden, spokes, zoom]);
   const now = useRef({ look, at, still, onLost });
   useEffect(() => { now.current = { look, at, still, onLost }; });
   useEffect(() => {
@@ -54,7 +64,7 @@ export default function GuidedPad({ ref, kind, color = false, turn = 0, words, a
   useEffect(() => { scene.current?.setLook(look); }, [look]);
   useEffect(() => { scene.current?.setStill(still); }, [still]);
   useEffect(() => {
-    if (travelled.current === leg) { scene.current?.put(at); return; }
+    if (travelled.current === leg) { scene.current?.put(at); setPassing(null); return; }
     travelled.current = leg;
     scene.current?.travel(at, () => setPassing(null));
   }, [at, leg]);

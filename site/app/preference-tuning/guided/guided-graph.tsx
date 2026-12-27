@@ -1,10 +1,9 @@
 "use client";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import EqCurvePreview, { type EqPreviewCurves } from "@/components/eq-curve-preview";
-import { BANDS, SHORT_REGION } from "@/app/preference-tuning/regions";
+import { BANDS, bandColor, SHORT_REGION } from "@/app/preference-tuning/regions";
 import type { Point } from "@/lib/curves";
 import { tuningResponsePlot } from "@/lib/eq-response";
-import { graphColor } from "@/lib/graph-theme";
 import { MAX_GAIN, frequencyGrid, guidedFilters, responseAt, type Bands, type Baseline } from "@/lib/guided-tuning";
 
 const GUIDED_LABELS = { after: "With your tuning", change: "What your tuning turns up and down", changeShort: "What your tuning changes" };
@@ -26,9 +25,9 @@ function ChangeStrip({ change }: { change: Point[] }) {
   const x = (hz: number) => left + (right - left) * Math.log(hz / 20) / Math.log(1000), y = (db: number) => zero - db / reach * (bottom - top) / 2;
   const line = change.map(([hz, db], i) => `${i ? "L" : "M"}${x(hz).toFixed(1)} ${y(db).toFixed(1)}`).join("");
   return <div ref={box} className="gt-strip"><svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${GUIDED_LABELS.change}, in decibels from 20 hertz to 20 kilohertz.`}>
-    <defs><linearGradient id={id} gradientUnits="userSpaceOnUse" x1={left} x2={right} y1="0" y2="0">{BANDS.map(band => <stop key={band.name} offset={(x(Math.sqrt(band.low * Math.min(20000, band.high))) - left) / (right - left)} stopColor={graphColor(band.color, band.lightColor)}/>)}</linearGradient></defs>
+    <defs><linearGradient id={id} gradientUnits="userSpaceOnUse" x1={left} x2={right} y1="0" y2="0">{BANDS.map(band => <stop key={band.name} offset={(x(Math.sqrt(band.low * Math.min(20000, band.high))) - left) / (right - left)} stopColor={bandColor(band)}/>)}</linearGradient></defs>
     {BANDS.map(band => { const from = x(band.low), to = x(Math.min(20000, band.high)); return <g key={band.name}>{band.low > 20 && <line className="gt-strip-grid" x1={from} x2={from} y1={top} y2={bottom}/>}
-      <text className="gt-strip-region" x={to === right ? width : (from + to) / 2 - (band.low !== 4000 ? 0 : width < 330 ? 8 : width < 420 ? 4 : 0)} y={13} textAnchor={to === right ? "end" : "middle"} style={{ fill: graphColor(band.color, band.lightColor) }}>{SHORT_REGION[band.name] ?? band.name}</text></g>; })}
+      <text className="gt-strip-region" x={to === right ? width : (from + to) / 2 - (band.low !== 4000 ? 0 : width < 330 ? 8 : width < 420 ? 4 : 0)} y={13} textAnchor={to === right ? "end" : "middle"} style={{ fill: bandColor(band) }}>{SHORT_REGION[band.name] ?? band.name}</text></g>; })}
     <line className="gt-strip-zero" x1={left} x2={right} y1={zero} y2={zero}/>
     {[reach, -reach].map(db => <text key={db} x={left - 5} y={y(db) + (db > 0 ? 9 : 1)} textAnchor="end">{db > 0 ? "+" : "−"}{Math.abs(db)}</text>)}
     <text x={left - 5} y={zero + 5} textAnchor="end">dB</text>

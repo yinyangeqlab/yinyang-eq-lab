@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { flushSync } from "react-dom";
 import { savedChoices } from "@/components/use-consent-prompt";
 import { guidedResearchRecord } from "@/lib/guided-research";
 import { GUIDED_RESEARCH_NOTICE_VERSION, guidedAgreement } from "@/lib/guided-research-notice";
@@ -24,12 +25,17 @@ export function useRecordedRun(draft: GuidedDraft, onChange: (next: GuidedDraft)
       const choices = await savedChoices(), agreement = choices ? guidedAgreement(choices) : "none";
       if (!current || agreement !== "covered" && agreement !== "yes") return;
       const { runId, shared } = latest.current.draft;
+      const mark = (next: GuidedDraft["shared"]) => latest.current.onChange({ ...latest.current.draft, shared: next });
+      // Marked before it leaves. If the answer is lost, the next save says it replaces a record, so a deleted one stays deleted.
+      if (!shared) flushSync(() => mark({ at: Date.now(), signature: "sent" }));
       const response = await fetch("/api/guided-research", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
         body: `{"id":${JSON.stringify(runId)},"noticeVersion":${JSON.stringify(GUIDED_RESEARCH_NOTICE_VERSION)},"replaces":${!!shared},"acknowledged":${agreement === "yes"},"record":${signature}}` });
-      const body = await response.json() as { savedAt?: number };
+      const body = await response.json() as { savedAt?: number; error?: string };
       // 409: the listener deleted this run's record, so this version counts as dealt with too.
       const at = response.ok && Number.isSafeInteger(body.savedAt) ? body.savedAt : response.status === 409 ? shared?.at : undefined;
-      if (current && at) latest.current.onChange({ ...latest.current.draft, shared: { at, signature } });
+      if (current && at) mark({ at, signature });
+      // Refused: nothing was stored, so the next try is a first save again.
+      else if (current && !shared && body.error) mark(undefined);
     };
     // A short wait, so switching between the two sounds saves the one the listener settles on.
     const timer = setTimeout(() => { sending.current = sending.current.then(send).catch(() => {}); }, 800);

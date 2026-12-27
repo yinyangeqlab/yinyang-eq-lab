@@ -82,7 +82,7 @@ export default function GuidedTune({ draft, engine, playing, busy, volume, headi
 
   // A setting counts once the music has carried it for half a second, and each of the two versions after a second and a half.
   const audible = playing && volume > 0 && !busy, listening = `${leg}/${draft.sound.kind === "noise" ? "" : draft.sound.digest}/${choosing ? side : ""}`;
-  const counts = audible && (choosing || moved);
+  const counts = audible && (choosing || moved && hear === "tuned");
   useEffect(() => {
     if (!counts) return;
     const timer = setTimeout(() => setHeard(list => list.includes(listening) ? list : [...list, listening]), choosing ? 1500 : 500);
@@ -97,12 +97,15 @@ export default function GuidedTune({ draft, engine, playing, busy, volume, headi
     heading.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
   }, [leg, heading]);
 
+  const waiting = busy || playing && (!volume || !heardAll);
   function enter(next: Next & { step: number }, where: Place, from: Spot = MIDDLE) {
     setPlace(where); setAt(from); setMoved(from !== MIDDLE); setHear("tuned"); setLeg(leg + 1); setSide(0); setFirstIs(Math.random() < .5 ? 0 : 1);
     onStep(next);
   }
   function advance() {
-    if (!playing) { onPlay(); return; }
+    if (waiting) return;
+    // The first thing to do with the music is to move the control, so a keyboard goes on from there.
+    if (!playing) { if (!heardAll) pad.current?.focus({ preventScroll: true }); onPlay(); return; }
     const walk = walkOn(draft.walk, step, live);
     if (choosing) {
       if (first) onFinish({ method: TRIES_METHOD, first, again: bands, kept: side === firstIs ? "first" : "again", how: "blind" }, walk);
@@ -120,13 +123,16 @@ export default function GuidedTune({ draft, engine, playing, busy, volume, headi
     const last = past.at(-1);
     if (last) { setPast(past.slice(0, -1)); enter({ step: last.step, bands: last.bands, first: last.first }, last.place, last.at); return; }
     // After a reload there is nothing to go back to exactly, so the step before begins again from the present sound.
-    if (step > 0) enter({ step: step - 1, bands, first: step - 1 >= HIDDEN_FROM ? first : undefined }, enterStep(step - 1, bands, Math.random));
-    else onSetup();
+    // Out of the blind run, that is the sound the first run ended with, so the hidden answers stay hidden.
+    if (step > 0) {
+      const to = step - 1, from = to < HIDDEN_FROM && first ? first : bands;
+      enter({ step: to, bands: from, first: to >= HIDDEN_FROM ? first : undefined }, enterStep(to, from, Math.random));
+    } else onSetup();
   }
   const [ask, tip] = question(step, place.more), words: PadWords = choosing ? "choose" : hidden ? "hidden" : now.kind === "band" ? REGIONS[now.band].words : TONE_WORDS;
   const value = choosing ? `Version ${"AB"[side]}` : hidden ? "Directions hidden" : now.kind === "band" ? bandLabel(live[now.band]) : soundWords(live);
   const kind: PadKind = chosen === "well" && drawn === false ? "wheel" : chosen, kinds = PAD_KINDS.filter(name => name !== "well" || drawn !== false);
-  const main = busy ? "Loading…" : !playing ? "Play music" : !volume ? "Turn the volume up" : choosing ? heardAll ? `Keep ${"AB"[side]}` : "Listen to both first" : moved ? "This sounds best" : "Drag to begin";
+  const main = busy ? "Loading…" : !playing ? "Play music" : !volume ? "Turn the volume up" : choosing ? heardAll ? `Keep ${"AB"[side]}` : "Listen to both first" : !moved ? "Drag to begin" : heardAll || hear === "tuned" ? "This sounds best" : "Listen to Your Tuning";
   return <main className="gt gt-tune" data-hidden={hidden || undefined}>
     <header className="gt-head"><Track step={step}/><h1 ref={heading} tabIndex={-1}>{ask}</h1><p id="gt-tip">{tip}</p></header>
     <div className="gt-stage">
@@ -139,7 +145,7 @@ export default function GuidedTune({ draft, engine, playing, busy, volume, headi
           {choosing ? <Segmented label="Version to hear" value={side ? "B" : "A"} options={[{ value: "A", label: "A" }, { value: "B", label: "B" }]} onChange={letter => setSide(letter === "B" ? 1 : 0)}/>
             : <Segmented label="Sound to hear" value={hear} options={[{ value: "tuned", label: "Your Tuning" }, { value: "start", label: "Starting Sound" }]} onChange={setHear}/>}</div>
         <div className="gt-actions"><Button weight="quiet" onClick={back}>Back</Button>
-          <Button weight="primary" disabled={busy || playing && (!volume || !heardAll)} onClick={advance}>{main}</Button></div>
+          <Button weight="primary" aria-disabled={waiting || undefined} onClick={advance}>{main}</Button></div>
         {status}
         <div className="gt-looks"><Segmented label="Tune with" value={kind} options={kinds.map(name => ({ value: name, label: PAD_NAMES[name] }))} onChange={name => { setChosen(name); write(PAD_KEY, name); }}/>
           {kind === "well" && theme !== "mono" && <Button aria-pressed={color} onClick={() => { setColor(!color); write(COLOR_KEY, color ? "off" : "on"); }}>Show color</Button>}</div>

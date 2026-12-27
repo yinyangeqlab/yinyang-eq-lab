@@ -6,12 +6,16 @@ export const PAD_KINDS = ["well", "wheel", "square"] as const;
 export type PadKind = typeof PAD_KINDS[number];
 export type PadLook = {
   kind: PadKind; theme: SiteTheme;
+  /** Mono in black on white instead of white on black. */
+  paper: boolean;
   /** The well's flowers and vines in their own colors instead of white porcelain. */
   color: boolean;
   /** Which way "up" points on the color wheel, in degrees clockwise. Each band keeps the color it has on the whole wheel. */
   turn: number;
   /** The hidden rounds and the final choice show no direction by color, word or shape. */
   hidden: boolean;
+  /** How many directions the wheel marks with a thin line in Mono, which has no colors to show them. */
+  spokes: number;
   /** How much of its frame the control fills. It is smaller where words need room beside it. */
   zoom: number;
 };
@@ -55,10 +59,10 @@ export function colorAt(degrees: number, stops: Stops): Light {
 export const RAINBOW: Stops = [[.78, .14, 65], [.85, .15, 115], [.82, .14, 160], [.78, .12, 205], [.66, .16, 255], [.66, .19, 345]];
 /** The light's colors by direction: orange, yellow, green, cyan, blue and rose. */
 const VIVID: Stops = [[.76, .165, 50], [.9, .17, 102], [.8, .19, 148], [.8, .13, 205], [.71, .155, 256], [.67, .21, 8]];
-const PALE: Light = [1, .62, .22], GRAY: Light = [.86, .86, .86];
+const PALE: Light = [1, .62, .22], WHITE: Light = [1, 1, 1];
 /** The ball's color. Every direction has its own, and it deepens with distance. The middle is a pale gold, and so is every hidden round. */
 export function ballColor({ theme, hidden, turn }: PadLook, [x, y]: Spot): Light {
-  if (theme === "mono") return GRAY;
+  if (theme === "mono") return WHITE;
   if (hidden) return PALE;
   const d = (Math.atan2(x, y) * 180 / Math.PI + turn + 720) / 60, c = colorAt((Math.floor(d) + smooth(.22, .78, d % 1)) * 60, VIVID), k = smooth(.05, .3, Math.hypot(x, y));
   return [mix(PALE[0], c[0], k), mix(PALE[1], c[1], k), mix(PALE[2], c[2], k)];

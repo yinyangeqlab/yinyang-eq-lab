@@ -259,7 +259,9 @@ assert.match(fs.readFileSync('site/app/preference-tuning/tuning-baseline-picker.
 assert.match(ui,/Your session stays on this device\. If you have agreed to take part in research, we also save a private record of each finished run and its settings, without your audio or measurement\. <Link href="\/privacy#privacy-guided-tuning">What we save<\/Link>\. EQs you save to <Link href="\/you">My Collection<\/Link> can sync to your approved devices\./);
 assert.match(ui,/<th scope="row">Your tuning<\/th>[\s\S]*<th scope="row">Starting sound<\/th>[\s\S]*<th scope="row">No preference<\/th>/);
 assert.doesNotMatch(ui,/%\}|chance|guess|percent/i);
-assert.match(ui,/original\.digest !== desc\.digest/);
+// The saved song is told from another one by its contents. Another song is accepted, but it is written down and clears the blind choice.
+assert.match(ui,/const sameSound = .*b\.kind === a\.kind && a\.digest === b\.digest;/);
+assert.match(ui,/else if \(sameSound\(sound, resume\.sound\)\) next = \{ \.\.\.resume, baseline:frozen, sound:resume\.sound \};\s*else \{[^}]*next = \{ \.\.\.resume, baseline:frozen, sound, \.\.\.songNote\(resume, sound\), blind:undefined, chosen:undefined,/);
 assert.match(ui,/claimTuningPlayback\("guided"\)/);
 // A changed song is written down, and the hidden rounds show no curve, value or direction, on screen or to a screen reader.
 assert.match(ui,/run\.stage === "tune" && run\.step > 0 && !sameSound\(run\.sound, sound\) \? \{ songChanged: true as const \} : \{\}/);
@@ -294,7 +296,13 @@ assert.equal(ui.match(/agreement\.ask\(\(\)=>void begin\(/g)?.length,3);assert.d
 // The EQ download is the main action on the result, and every download carries the download icon.
 assert.match(ui,/<Button weight="primary" onClick=\{\(\)=>\{try\{download\(exportName\(label,"txt"\),noteEqText\(exactEqText\(.*<Download size=\{18\} aria-hidden="true"\/>Download EQ<\/Button>\n\s*<Button disabled=\{!!collectedId\} onClick=\{save\}>/);
 assert.match(ui,/<Download size=\{18\} aria-hidden="true"\/>\{row\.label\}<\/Button>/);
-// Exercise the real erasure function and serialized gate client with two independent storage fixtures.
+// A graphics driver that refuses one of the well's programs gives no well, so the page offers the wheel instead.
+{
+  const {createWell}=load('site/lib/guided-pad/well.ts'), pad={look:{kind:'well',theme:'dark',paper:false,color:false,turn:0,hidden:false,spokes:0,zoom:1},at:[0,0],still:true,width:0,pixels:0,ball:{x:0,y:0,zoom:1,hue:[1,1,1],lift:0}};
+  const well=refused=>{let asked=0;const gl=new Proxy({},{get:(_,name)=>name==='getProgramParameter'?()=>++asked!==refused:/^[A-Z]/.test(name)?name:()=>({})});return createWell({getContext:()=>gl},pad,()=>[0,0,0]);};
+  assert.ok(well(0),'a driver that takes every program gives the well');for(const refused of [1,7])assert.equal(well(refused),null);
+}
+// Exercise the real erasure and replacement functions with independent storage fixtures.
 function draftStorage() {
   const values = new Map([[g.DRAFT_KEY, JSON.stringify(d)], [g.LEGACY_DRAFT_KEY, 'legacy-only'], ['unrelated-key', 'keep'], ['guided-tuning-pad', 'wheel'], ['guided-tuning-well-color', 'on']]);
   return {
@@ -319,9 +327,8 @@ for (const store of [localStore,session]) {
   assert.equal(store.getItem(g.LEGACY_DRAFT_KEY), null);
   assert.equal(store.getItem('unrelated-key'), 'keep');
 }
-const receiver = draftStorage(), gate = vm.createContext({document:{getElementById:()=>null,querySelectorAll:()=>[]},window:{location:{hash:''}},URLSearchParams,TextEncoder,receiver,payload});
-vm.runInContext(browserSync.browserSyncScript(), gate);
-vm.runInContext('replaceSyncStorage(receiver,payload)', gate);
+const receiver = draftStorage();
+browserSync.replaceSyncStorage(receiver, payload);
 assert.equal(receiver.getItem(g.DRAFT_KEY),null);
 assert.equal(receiver.getItem(g.LEGACY_DRAFT_KEY),null);
 assert.equal(receiver.getItem('unrelated-key'),'keep');
