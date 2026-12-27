@@ -9,6 +9,3 @@ export function moderationIndex(events: ModerationEvent[]) {
   }
   return latest;
 }
-export function isRemoved(events: ModerationEvent[], kind: string, id: string) {
-  return moderationIndex(events).get(`${kind}:${id}`)?.action === "remove";
-}

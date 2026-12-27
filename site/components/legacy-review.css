@@ -1,11 +1,12 @@
 .legacy-review article { border-top:1px solid var(--yy-line); margin-top:22px; padding:20px 0 4px; }
-.legacy-review h3 { font-size:18px; font-weight:600; margin:0 0 12px; }
+.legacy-review article :where(h3, h4) { font-size:18px; font-weight:600; margin:0 0 12px; }
+.legacy-review > * + h3 { margin-top:var(--yy-space-6); }
 .legacy-review label { display:block; margin:14px 0; line-height:1.6; }
 .legacy-review input:not([type=checkbox]),.legacy-review textarea,.legacy-review select { display:block; box-sizing:border-box; width:100%; max-width:650px; border:1px solid var(--yy-line-strong); border-radius:7px; padding:11px; margin-top:7px; background:var(--yy-glass); color:var(--yy-text); font:inherit; }
 .legacy-review textarea { min-height:90px; }
 .legacy-review input[type=checkbox] { width:18px; height:18px; margin-right:9px; accent-color:var(--yy-accent); vertical-align:middle; }
-.legacy-review button { display:inline-block; min-height:42px; border:1px solid var(--yy-line-strong); border-radius:7px; padding:9px 14px; margin:6px 10px 6px 0; background:var(--yy-glass); color:var(--yy-accent); font:inherit; cursor:pointer; }
-.legacy-review button:disabled { opacity:.5; cursor:default; }
+.legacy-review button { display:inline-block; min-height:42px; border:1px solid var(--yy-line-strong); border-radius:7px; padding:9px 14px; margin:6px 10px 6px 0; background:var(--yy-glass); color:var(--yy-text); font:600 var(--yy-text-sm)/1.25 var(--yy-font); cursor:pointer; }
+.legacy-review button:disabled { opacity:1; border:1px dashed var(--yy-line); background:var(--yy-glass); color:var(--yy-text-dim); cursor:default; }
 .legacy-review details { margin:10px 0; }
 .legacy-review code { overflow-wrap:anywhere; }
 .trial-data-actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:14px 0; }

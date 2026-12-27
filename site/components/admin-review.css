@@ -1,12 +1,17 @@
 .admin-review pre { max-width: min(65vw, 650px); max-height: 360px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
 .admin-review code { overflow-wrap: anywhere; }
-.admin-review-form { padding: 20px; border: 1px solid #517a80; border-radius: 12px; margin: 16px 0; }
+.admin-review-form { padding: 20px; border: 1px solid var(--yy-mono-line, #517a80); border-radius: 12px; margin: 16px 0; }
 .admin-review-form label { display: grid; gap: 8px; margin: 16px 0; }
-.admin-review-form textarea { box-sizing: border-box; width: 100%; min-height: 100px; padding: 12px; background: #10191d; color: #e9f1f2; border: 1px solid #517a80; border-radius: 8px; }
+.admin-review-form label:has([type=checkbox]) { grid-template-columns: auto 1fr; align-items: start; gap: 10px; }
+.admin-review-form [type=checkbox] { width: 18px; height: 18px; margin: 3px 0 0; }
+.admin-review-form :is(h3, code) { margin: 0 0 8px; }
+.admin-review-form code { display: block; }
+.admin-review-form textarea { min-height: 100px; }
+.admin-review-form :is(textarea, input:not([type=checkbox])) { box-sizing: border-box; width: 100%; padding: 12px; background: var(--yy-mono-ground, #10191d); color: var(--yy-mono-ink, #e9f1f2); border: 1px solid var(--yy-mono-ink, #517a80); border-radius: 8px; }
 .admin-review > details { margin-top: 20px; }
-.admin-browser-row { display: flex; align-items: center; gap: 16px; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #34434a; }
+.admin-browser-row { display: flex; align-items: center; gap: 16px; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--yy-mono-line, #34434a); }
 @media(max-width:600px) { .admin-browser-row { align-items: flex-start; flex-direction: column; } }
 
-.admin-review button { min-height: 40px; padding: 8px 14px; border: 1px solid #bfc5cf; border-radius: 7px; background: #292c32; color: #ebeff7; cursor: pointer; }
+.admin-review button { min-height: 40px; padding: 8px 14px; border: 1px solid var(--yy-mono-ink, #bfc5cf); border-radius: 7px; background: var(--yy-mono-ground, #292c32); color: var(--yy-mono-ink, #ebeff7); cursor: pointer; }
 .admin-review button:disabled { cursor: default; opacity: .5; }
 .admin-review summary { cursor: pointer; }

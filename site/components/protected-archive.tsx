@@ -3,34 +3,31 @@ import {useEffect,useState} from "react";
 import {ARCHIVE_TARGETS} from "@/lib/archive-targets";
 import { targetDisplayName } from "@/lib/target-labels";
 import type {ArchiveStudy,ArchiveV2Release} from "@/lib/archive-v2";
-type Data={
+export type ProtectedArchiveData={
   studies:ArchiveStudy[];
   releases:ArchiveV2Release[];
   accounting:{completed:number;spentNumerator:string;spentDenominator:string;programBound:number;nextScale:string;legacyEpsilon:number}
 };
 import {LEGACY_CUTOFF} from "@/lib/legacy-notice";
 const names=new Map<string,string>(ARCHIVE_TARGETS.map(t=>[t.id,targetDisplayName(t.id,t.name)]));
-export default function ProtectedArchive(){
+export default function ProtectedArchive({data,error:loadError,loading,reload}:{
+  data:ProtectedArchiveData|null;
+  error:string;
+  loading:boolean;
+  reload:()=>Promise<void>
+}){
  const [clock,setClock]=useState(Date.now);
  useEffect(()=>{const tick=()=>setClock(Date.now());const timer=window.setInterval(tick,1000);return()=>window.clearInterval(timer);},[]);
 
  const [sourceMode,setSourceMode]=useState("prospective"),[independent,setIndependent]=useState(false);
- const [data,setData]=useState<Data|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[a,setA]=useState<string>(ARCHIVE_TARGETS[0].id),[b,setB]=useState<string>(ARCHIVE_TARGETS[1].id),[mode,setMode]=useState("blind"),[type,setType]=useState("ie"),[start,setStart]=useState(""),[end,setEnd]=useState(""),[confirmation,setConfirmation]=useState("");
- async function load(){
-   try{
-     const response=await fetch("/api/owner-research/archive",{cache:"no-store"});
-     const result=await response.json() as Data&{error?:string};
-     if(!response.ok)throw new Error(result.error||"Archive unavailable");
-     setData(result);
-   }catch(cause){setError(cause instanceof Error?cause.message:"Archive unavailable");}
- }
+ const [error,setError]=useState(""),[acting,setBusy]=useState(false),[a,setA]=useState<string>(ARCHIVE_TARGETS[0].id),[b,setB]=useState<string>(ARCHIVE_TARGETS[1].id),[mode,setMode]=useState("blind"),[type,setType]=useState("ie"),[start,setStart]=useState(""),[end,setEnd]=useState(""),[confirmation,setConfirmation]=useState("");
+ const busy=acting||loading;
  useEffect(
    ()=>{
      const day=86400000,next=Math.floor(Date.now()/day)*day+day;
      // eslint-disable-next-line react-hooks/set-state-in-effect -- Bootstrap external browser/server state and expose loading or reset feedback before asynchronous completion.
      setStart(new Date(next).toISOString().slice(0,10));
      setEnd(new Date(next+7*day).toISOString().slice(0,10));
-     void load();
    },
    []
  );
@@ -44,7 +41,7 @@ export default function ProtectedArchive(){
      const result=await response.json() as {error?:string};
      if(!response.ok)throw new Error(result.error||"Archive action failed");
      setConfirmation("");
-     await load();
+     await reload();
    }catch(cause){setError(cause instanceof Error?cause.message:"Archive action failed");}finally{setBusy(false);}
  }
  function download(release:ArchiveV2Release){
@@ -178,14 +175,14 @@ export default function ProtectedArchive(){
    </label>
    <label>Type PLAN ARCHIVE STUDY<input value={confirmation} onChange={e=>setConfirmation(e.target.value)} autoComplete="off" /></label>
    <button type="button" disabled={busy||a===b||!start||!end||sourceMode==="retrospective"&&!independent||confirmation!=="PLAN ARCHIVE STUDY"} onClick={()=>void act({action:"plan",sourceMode,independentQuestion:independent,targetA:[a,b].sort()[0],targetB:[a,b].sort()[1],mode,headphoneType:type,startAt:Date.parse(start+"T00:00:00Z"),endAt:Date.parse(end+"T00:00:00Z"),confirmation})}>Save immutable study plan</button>
-   <button type="button" disabled={busy} onClick={()=>void load()}>Refresh archive</button>
+   <button type="button" disabled={busy} onClick={()=>{setError("");void reload();}}>{loading?"Loading…":"Refresh archive"}</button>
  </div>
    <p>
      Archive A/B order follows the saved public target IDs, shown below. Plan metadata is public research information;
      raw participant data remains private. Download only the saved protected bundle for sharing. Protect ledger backups:
      restoring an older database must not allow another release of a saved result.
    </p>
-   {error&&<p role="alert">{error}</p>}
+   {(error||loadError)&&<p role="alert">{error||loadError}</p>}
  {data?.studies.map(study=>{
    const release=data.releases.find(r=>r.studyId===study.id);
    const next=data.studies.filter(s=>!data.releases.some(r=>r.studyId===s.id)).sort((a,b)=>a.end_at-b.end_at||a.id.localeCompare(b.id))[0]?.id;

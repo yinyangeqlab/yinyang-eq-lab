@@ -47,7 +47,7 @@ function maxZero(n:bigint){return n<BigInt(0)?BigInt(0):n;}
 export function boundedHistogram(accounts:ArchiveAccount[]){
  const seen=new Set<string>();let a=BigInt(0),b=BigInt(0);
  for(const row of accounts){
-  if(!row.subject_id.startsWith("invite:")||seen.has(row.subject_id)||!Number.isSafeInteger(row.comparisons)||!Number.isSafeInteger(row.a_wins)||row.comparisons<=0||row.a_wins<0||row.a_wins>row.comparisons)throw new Error("Invalid bounded account input");
+  if(!/^(?:invite|browser):/.test(row.subject_id)||seen.has(row.subject_id)||!Number.isSafeInteger(row.comparisons)||!Number.isSafeInteger(row.a_wins)||row.comparisons<=0||row.a_wins<0||row.a_wins>row.comparisons)throw new Error("Invalid bounded account input");
   seen.add(row.subject_id);const n=BigInt(row.comparisons),wins=BigInt(row.a_wins);
   const part=(BigInt(200)*wins+n)/(BigInt(2)*n);a+=part;b+=BigInt(100)-part;
  }

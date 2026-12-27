@@ -85,8 +85,8 @@ function CurvePreview({ curve }: { curve: [number, number][] }) {
   const y = (db: number) => (46 - (db - low) / (high - low) * 40).toFixed(1);
   const path = curve.map(([hz, db]) => `${(Math.log(Math.max(20, hz) / 20) / Math.log(1000) * 150).toFixed(1)},${y(db)}`).join(" ");
   return <svg className="owner-export-curve" viewBox="0 0 150 52" role="img" aria-label={`Guided adjustment from ${low.toFixed(1)} to ${high.toFixed(1)} dB`}>
-    <line x1="0" y1={y(0)} x2="150" y2={y(0)} stroke="#4a4a50" />
-    <polyline points={path} fill="none" stroke="#d9dee8" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+    <line x1="0" y1={y(0)} x2="150" y2={y(0)} stroke="var(--yy-mono-grid, #4a4a50)" />
+    <polyline points={path} fill="none" stroke="var(--yy-mono-ink, #d9dee8)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
   </svg>;
 }
 
@@ -96,10 +96,16 @@ export default function GuidedSessionsAdmin() {
   const load = useCallback(async () => {
     setError("");
     try {
-      const response = await fetch("/api/owner-research/guided", { cache: "no-store" });
-      const result = await response.json() as Data & { error?: string };
-      if (!response.ok) throw new Error(result.error || "Could not load Guided tuning sessions.");
-      setData(result);
+      const sessions: Session[] = [];
+      let cursor = "";
+      do {
+        const response = await fetch(`/api/owner-research/guided?limit=200${cursor}`, { cache: "no-store" });
+        const result = await response.json() as Data & { next: { beforeAt: number; beforeId: string } | null; error?: string };
+        if (!response.ok) throw new Error(result.error || "Could not load Guided tuning sessions.");
+        sessions.push(...result.sessions);
+        setData({ sessions: [...sessions], deletionTotals: result.deletionTotals });
+        cursor = result.next ? `&beforeAt=${result.next.beforeAt}&beforeId=${result.next.beforeId}` : "";
+      } while (cursor);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not load Guided tuning sessions."); }
   }, []);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- Load the owner-only records once the panel mounts.
@@ -117,7 +123,7 @@ export default function GuidedSessionsAdmin() {
   }, [sessions]);
 
   return <details className="admin-tool-group" id="guided-tuning-sessions">
-    <summary>Guided tuning runs <small>{data ? `${sessions.length} runs` : "loading"}</small></summary>
+    <summary>Guided tuning runs <small>{data ? `${sessions.length} runs` : error ? "could not load" : "loading"}</small></summary>
     <p>One record per Guided tuning result, from listeners who agreed to it. Keeping the other sound replaces it, and tuning again adds another. A run from a private target has no finished EQ here. Audio, file names, song tags and headphone measurements are never sent. Blind rounds over all sessions: tuning {blindTotals.tuned} · start {blindTotals.start} · no preference {blindTotals.none}. Deleted by listeners in My Data: {deleted}.</p>
     {error && <p role="alert">{error} <button type="button" onClick={() => void load()}>Try again</button></p>}
     {data && <AdminTable label="Guided tuning runs" rows={sessions} rowKey={row => row.id} initialSort={{ key: "date", descending: true }}

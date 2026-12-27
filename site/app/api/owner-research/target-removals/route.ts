@@ -10,17 +10,21 @@ const headers = { "Cache-Control": "private, no-store", "Vary": "Cookie" };
 export async function GET(request: Request) {
   const denied = await ownerAccessResponse(request);
   if (denied) return denied;
-  const db = getDb();
-  const rows = await db.select({
-    id: targetRemovalRequests.id, targetId: targetRemovalRequests.targetId, message: targetRemovalRequests.message,
-    status: targetRemovalRequests.status, adminNote: targetRemovalRequests.adminNote, createdAt: targetRemovalRequests.createdAt,
-    resolvedAt: targetRemovalRequests.resolvedAt, accountId: targetRemovalRequests.subjectId, listenerNickname: listenerNicknames.nickname,
-    targetName: targets.name, targetCreator: targets.creator, targetStatus: targets.status,
-  }).from(targetRemovalRequests)
-    .leftJoin(targets, eq(targets.id, targetRemovalRequests.targetId))
-    .leftJoin(listenerNicknames, eq(listenerNicknames.subjectId, targetRemovalRequests.subjectId))
-    .orderBy(desc(targetRemovalRequests.createdAt), targetRemovalRequests.id).limit(200);
-  return Response.json({ requests: rows }, { headers });
+  try {
+    const db = getDb();
+    const rows = await db.select({
+      id: targetRemovalRequests.id, targetId: targetRemovalRequests.targetId, message: targetRemovalRequests.message,
+      status: targetRemovalRequests.status, adminNote: targetRemovalRequests.adminNote, createdAt: targetRemovalRequests.createdAt,
+      resolvedAt: targetRemovalRequests.resolvedAt, accountId: targetRemovalRequests.subjectId, listenerNickname: listenerNicknames.nickname,
+      targetName: targets.name, targetCreator: targets.creator, targetStatus: targets.status,
+    }).from(targetRemovalRequests)
+      .leftJoin(targets, eq(targets.id, targetRemovalRequests.targetId))
+      .leftJoin(listenerNicknames, eq(listenerNicknames.subjectId, targetRemovalRequests.subjectId))
+      .orderBy(desc(targetRemovalRequests.createdAt), targetRemovalRequests.id).limit(200);
+    return Response.json({ requests: rows }, { headers });
+  } catch {
+    return Response.json({ error: "Removal requests could not be loaded." }, { status: 503, headers });
+  }
 }
 
 /** Decide a request. "done" takes the target out of rankings by marking it withdrawn: the existing database triggers rebuild counts, bump the ranking revision and log a coarse ranking-change day. Votes are kept but stop counting. */

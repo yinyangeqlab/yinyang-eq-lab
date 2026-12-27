@@ -1,7 +1,7 @@
 "use client";
 import "./service-status-panel.css";
-import {MAINTENANCE_FEATURES,maintenanceLocks,effectiveMaintenanceLocks,type MaintenanceFeature} from "@/lib/maintenance-options";
-import {useEffect,useState} from 'react';
+import {MAINTENANCE_FEATURES,maintenanceLocks,maintenanceNoticeRoom,shortenNoticeText,effectiveMaintenanceLocks,type MaintenanceFeature} from "@/lib/maintenance-options";
+import {useCallback,useEffect,useState} from 'react';
 import {Clock3,Headphones,Music2,SlidersHorizontal,Upload,ShieldCheck,Radio} from 'lucide-react';
 import type {ServiceStatus} from '@/lib/service-status';
 import {emptyNoticeDuration,noticeDurationMinutes,type NoticeDuration} from '@/lib/notice-duration';
@@ -33,30 +33,39 @@ export default function ServiceStatusPanel(){
  const indefinite=duration==='indefinite';
  const durationMinutes=indefinite?null:duration==='custom'?noticeDurationMinutes(custom):Number(duration);
  const durationValid=indefinite||durationMinutes!==null;
+ const messageRoom=maintenanceNoticeRoom(message.trim(),locks);
  const contributionsInherited=locks.includes('shootouts');
  const displayedLocks:MaintenanceFeature[]=effectiveMaintenanceLocks(locks);
- useEffect(
-   ()=>{
-     let stopped=false;
-     void fetch('/api/owner-research/service-status',{cache:'no-store'}).then(async r=>{
-       const s=await r.json() as ServiceStatus & {error?:string};
-       if(!r.ok)throw Error(s.error||'Could not load the notice.');
-       if(!stopped){
-         setStatus(s);
-         if(s.active){
-           setMessage(s.message);
-           if(s.expiresAt===null)setDuration('indefinite');
-           setLocks(maintenanceLocks(s.pauseSubmissions,s.lockedFeatures));
-         }
-       }
-     })
-       .catch(e=>{if(!stopped)setError(e.message)});
-     return()=>{stopped=true}
-   },
-   []
- );
+ const [failed,setFailed]=useState(false);
+ /** `fill` copies the live notice into the form. Without it the form keeps what is being written. */
+ const load=useCallback(async(fill:boolean)=>{
+   try{
+     const r=await fetch('/api/owner-research/service-status',{cache:'no-store'});
+     const s=await r.json().catch(()=>({})) as ServiceStatus & {error?:string};
+     if(!r.ok)throw Error(s.error||'Could not load the notice.');
+     setStatus(s);
+     setFailed(false);
+     setError('');
+     if(fill&&s.active){
+       setMessage(s.message);
+       if(s.expiresAt===null)setDuration('indefinite');
+       setLocks(maintenanceLocks(s.pauseSubmissions,s.lockedFeatures));
+     }
+   }catch(e){
+     setFailed(true);
+     setError(e instanceof Error?e.message:'Could not load the notice.');
+   }
+ },[]);
+ // eslint-disable-next-line react-hooks/set-state-in-effect -- the state is set after the response arrives
+ useEffect(()=>{void load(true);},[load]);
+ // Read the state again when the notice ends. A browser timer holds about 24 days, so a longer wait goes in steps.
+ useEffect(()=>{
+   if(!status?.active||!status.expiresAt)return;
+   const timer=window.setTimeout(()=>void load(false),Math.min(Math.max(1000,status.expiresAt-Date.now()+1000),2_000_000_000));
+   return()=>window.clearTimeout(timer);
+ },[load,status]);
  async function save(active:boolean){
-   if(active&&!durationValid)return;
+   if(active&&(!durationValid||messageRoom<0))return;
    setBusy(true);
    setError('');
    setSaved('');
@@ -77,6 +86,7 @@ export default function ServiceStatusPanel(){
      const s=await r.json() as ServiceStatus & {error?:string};
      if(!r.ok)throw Error(s.error||'The notice was not saved.');
      setStatus(s);
+     setFailed(false);
      setSaved(
        active
          ?'Notice published. Active pages receive it within about a minute; background tabs receive it when reopened.'
@@ -95,7 +105,7 @@ export default function ServiceStatusPanel(){
       <h2>Notice &amp; Maintenance</h2>
       <p>Keep listeners informed. Choose what stays available.</p>
     </div>
-    <span className={`maintenance-live-badge ${status?.active?'is-live':''}`}><span/>{!status?'Loading…':status.active?'Live':'Off'}</span>
+    <span className={`maintenance-live-badge ${!failed&&status?.active?'is-live':''}`}><span/>{failed?'Unknown':!status?'Loading…':status.active?'Live':'Off'}</span>
   </header>
   {status?.active
     &&<div className="maintenance-live-summary" role="status">
@@ -121,9 +131,18 @@ export default function ServiceStatusPanel(){
     </p>}
   <label className="maintenance-message">
     Notice message
-    <textarea value={message} maxLength={500} rows={3} disabled={busy} onChange={e=>setMessage(e.target.value)} />
-    <span className="maintenance-field-help">Shown to listeners across the site.<span>{message.length}/500</span></span>
+    <textarea
+      value={message}
+      maxLength={500}
+      rows={3}
+      disabled={busy}
+      aria-invalid={messageRoom<0}
+      aria-describedby={messageRoom<0?"maintenance-message-length":undefined}
+      onChange={e=>setMessage(e.target.value)}
+    />
+    <span className="maintenance-field-help">Shown to listeners across the site.<span>{Math.max(0,messageRoom)} left</span></span>
   </label>
+  {messageRoom<0&&<p id="maintenance-message-length" className="maintenance-alert" role="alert">{shortenNoticeText(messageRoom)}</p>}
   <div className="maintenance-settings-grid">
    <fieldset className="maintenance-locks">
      <legend>Feature availability</legend>
@@ -145,11 +164,11 @@ export default function ServiceStatusPanel(){
              <strong>{feature.label}</strong>
              <small id={inherited?"maintenance-contributions-dependency":undefined}>
                {inherited
-                 ?"Automatically paused with Tournaments. Reopen Tournaments to change this setting; your separate selection is remembered."
+                 ?"Automatically paused with Shootouts. Turn the Shootouts pause off to change this setting; your separate selection is remembered."
                  :feature.description}
              </small>
              <span aria-hidden="true" className="maintenance-feature-state">
-               {inherited?'Paused with Tournaments':locked?'Paused':'Available'}
+               {inherited?'Paused with Shootouts':locked?'Paused':'Available'}
              </span>
            </span>
            <span aria-hidden="true" className="maintenance-toggle"><span/></span>
@@ -233,11 +252,11 @@ export default function ServiceStatusPanel(){
     </div>
     <div className="maintenance-action-buttons">
       <button className="maintenance-clear" type="button" disabled={busy||!status?.active} onClick={()=>void save(false)}>{status?.enabled?"Clear notice":"Clear & unlock"}</button>
-      <button className="maintenance-publish" type="button" disabled={busy||!status||!durationValid} onClick={()=>void save(true)}>{busy?'Saving…':status?.active?'Publish update':'Publish notice'}</button>
+      <button className="maintenance-publish" type="button" disabled={busy||!status||!durationValid||messageRoom<0} onClick={()=>void save(true)}>{busy?'Saving…':status?.active?'Publish update':'Publish notice'}</button>
     </div>
   </footer>
   <p className="maintenance-delivery-note">Publishing notifies open pages again, including listeners who dismissed the previous notice.</p>
     {saved&&<p className="maintenance-success" role="status">{saved}</p>}
-    {error&&<p className="maintenance-alert" role="alert">{error}</p>}
+    {error&&<p className="maintenance-alert" role="alert">{error}{failed&&<> <button type="button" onClick={()=>void load(!status)}>Try again</button></>}</p>}
  </section>;
 }

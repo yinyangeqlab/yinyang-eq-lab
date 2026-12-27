@@ -17,6 +17,11 @@ const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" })
 const normalize = (value: CellValue) => String(value ?? "").normalize("NFKC").toLowerCase();
 const matches = (value: string, query: string) => query.trim().split(/\s+/).every(word => value.includes(word));
 const dateText = (value: number) => new Date(value).toLocaleString();
+/** The day in this browser's time zone as YYYY-MM-DD, the form that a date filter asks for. */
+function localDay(value: number) {
+  const date = new Date(value), two = (part: number) => String(part).padStart(2, "0");
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}
 const pageSize = 25;
 
 export function adminDate<T>(label: string, value: (row: T) => number | null | undefined): AdminColumn<T> {
@@ -50,10 +55,11 @@ export function AdminTable<T>({
     function content(entry: typeof entries[number], col: AdminColumn<T>) {
       if (col.key === "index") return String(entry.number);
       const value = col.value?.(entry.row);
-      const date = col.date && typeof value === "number" && Number.isFinite(new Date(value).getTime())
-        ? `${dateText(value)} ${new Date(value).toISOString()}`
-        : "";
-      return normalize([value, col.search?.(entry.row), date].filter(part => part != null).join(" "));
+      // The table shows local time, so the filter finds the local day. The time in UTC stays in the tooltip.
+      const shown = col.date && typeof value === "number" && Number.isFinite(new Date(value).getTime())
+        ? `${dateText(value)} ${localDay(value)}`
+        : value;
+      return normalize([shown, col.search?.(entry.row)].filter(part => part != null).join(" "));
     }
     return entries.filter(entry =>
       (!search || matches(searchable.filter(col => col.value || col.key === "index").map(col => content(entry, col)).join(" "), search)) &&

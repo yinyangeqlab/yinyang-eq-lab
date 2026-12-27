@@ -41,6 +41,9 @@ export function TesterInvites() {
     [refresh]
   );
   async function toggle() {
+    if (!window.confirm(enabled
+      ? "Turn the invite system off? Anyone can then enter without a code."
+      : "Turn the invite system on? Visitors without a code can no longer open the tools or save anything, from their next request on. Results they are working on now cannot be sent.")) return;
     setBusy(true); setError("");
     try {
       const response = await fetch("/__private/admin/invite-system",
@@ -68,7 +71,8 @@ export function TesterInvites() {
     try { await navigator.clipboard.writeText(created.code); setCopyStatus("Code copied."); }
     catch { setCopyStatus("Copy failed. Select the code above and copy it manually."); }
   }
-  async function revoke(id: string) {
+  async function revoke(id: string, name: string) {
+    if (!window.confirm(`Revoke ${name}'s access? It ends at once and cannot be given back. They would need a new invitation.`)) return;
     setBusy(true); setError("");
     try {
       const response = await fetch(`/__private/admin/invites/${id}/revoke`, { method: "POST" });
@@ -134,7 +138,7 @@ export function TesterInvites() {
       { key: "status", label: "Status", value: status },
       adminDate("Expires", (row: typeof invites[number]) => (row.session_expires_at || row.code_expires_at) * 1000),
       { key: "actions", label: "Actions", render: row => <div className="tester-actions">
-        {!row.revoked_at && <button type="button" disabled={busy} onClick={() => void revoke(row.id)}>Revoke</button>}
+        {!row.revoked_at && <button type="button" disabled={busy} onClick={() => void revoke(row.id, row.label)}>Revoke</button>}
         <button type="button" disabled={busy} onClick={() => void remove(row.id, row.label)}>Delete</button>
       </div> },
     ]} />

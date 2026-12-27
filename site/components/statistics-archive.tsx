@@ -1,6 +1,6 @@
 "use client";
 import { AdminTable } from "@/components/admin-table";
-import ProtectedArchive from "@/components/protected-archive";
+import ProtectedArchive, { type ProtectedArchiveData } from "@/components/protected-archive";
 import { useCallback, useEffect, useState } from "react";
 import { ARCHIVE_TARGETS } from "@/lib/archive-targets";
 import { targetDisplayName } from "@/lib/target-labels";
@@ -8,13 +8,15 @@ import type { StatisticsArchive } from "@/lib/statistics-archive";
 import type { ResearchSummaryRow } from "@/lib/research-summary";
 const names=new Map<string,string>(ARCHIVE_TARGETS.map(t=>[t.id,targetDisplayName(t.id,t.name)]));
 export default function StatisticsArchivePanel(){
-  const [archives,setArchives]=useState<StatisticsArchive[]>([]),[rows,setRows]=useState<ResearchSummaryRow[]>([]),[error,setError]=useState(""),[busy,setBusy]=useState(false);
+  const [archives,setArchives]=useState<StatisticsArchive[]>([]),[rows,setRows]=useState<ResearchSummaryRow[]>([]),[protectedData,setProtectedData]=useState<ProtectedArchiveData|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false);
   const load=useCallback(async()=>{setBusy(true);setError("");try{
+    // One answer holds both parts. The server computes the whole summary for it.
     const response=await fetch("/api/owner-research/archive",{cache:"no-store"});
-      const data=await response.json() as {archives:StatisticsArchive[];planning:{rows:ResearchSummaryRow[]};error?:string};
+      const data=await response.json() as {archives:StatisticsArchive[];planning:{rows:ResearchSummaryRow[]};error?:string}&ProtectedArchiveData;
     if(!response.ok)throw new Error(data.error||"Could not load research summaries.");
       setArchives(data.archives);
       setRows(data.planning.rows);
+      setProtectedData(data);
   }catch(cause){setError(cause instanceof Error?cause.message:"Could not load research summaries.");}finally{setBusy(false);}},[]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- Bootstrap external browser/server state and expose loading or reset feedback before asynchronous completion.
   useEffect(()=>{void load();},[load]);
@@ -28,7 +30,7 @@ export default function StatisticsArchivePanel(){
   }
   const percent=(n:number)=>`${(n*100).toFixed(1)}%`;
   return <>
-    <ProtectedArchive/>
+    <ProtectedArchive data={protectedData} error={error} loading={busy} reload={load}/>
     <section aria-label="Research summaries and archive planning">
       <h2>Research Summaries and Archive Planning</h2>
       <p>

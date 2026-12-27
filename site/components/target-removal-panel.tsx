@@ -35,8 +35,8 @@ export default function TargetRemovalPanel() {
   const closed = (rows ?? []).filter(row => row.status !== "pending").slice(0, 20);
   return <section id="target-removals" aria-label="Target removal requests"><h2>Target Removal Requests</h2>
     <p>Participants can ask to take an approved target out of public rankings. Nothing changes until you decide. Removing marks the target withdrawn: rankings recalculate without it and the change is logged as a coarse ranking-change day. Participants can also erase their own data from My Data, which removes their submissions.</p>
-    {error && <p role="alert">{error}</p>}
-    {rows === null ? <p role="status">Loading requests…</p> : <AdminTable label="Open target removal requests" rows={open} rowKey={row => row.id}
+    {error && <p role="alert">{error} {rows === null && <button type="button" onClick={() => { setError(""); void load(); }}>Try again</button>}</p>}
+    {rows === null ? !error && <p role="status">Loading requests…</p> : <AdminTable label="Open target removal requests" rows={open} rowKey={row => row.id}
       empty="No open requests." initialSort={{ key: "date", descending: true }} columns={[
         adminDate<RemovalRequest>("Requested", row => row.createdAt), ...identityColumns<RemovalRequest>(),
         { key: "target", label: "Target", value: row => row.targetName ?? "Unknown target", search: row => row.targetId },

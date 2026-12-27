@@ -18,6 +18,7 @@ import { AdminBrowserOwnershipProof } from "@/components/browser-ownership-proof
 import { useCallback, useEffect, useMemo, useState } from "react";
 import StatisticsArchivePanel from "@/components/statistics-archive";
 import AdminReview from "@/components/admin-review";
+import { ExportDetails, readExportFile } from "@/components/export-details";
 import { AdminTable, adminDate, identityColumns, type SubmissionIdentity } from "@/components/admin-table";
 import { moderationIndex, type ModerationEvent } from "@/lib/moderation";
 import NameFilterLab from "@/components/name-filter-lab";
@@ -76,6 +77,7 @@ type OpenChoice = SubmissionIdentity & {
 };
 type ListeningRun = SubmissionIdentity & {
   id: string;
+  trialId: string | null;
   voterId: string;
   testMode: string;
   headphoneType: string;
@@ -117,10 +119,7 @@ type PreferenceExport = SubmissionIdentity & {
   exportKind: string;
   format: string;
   filename: string;
-  contents: string;
-  settings: string;
-  curve: string;
-  bands: number | null; method: string | null; priority: string | null; preamp: number | null; rms: number | null; filters: string | null;
+  bands: number | null; method: string | null; priority: string | null; preamp: number | null; rms: number | null;
   createdAt: number
 };
 type MusicVote = SubmissionIdentity & { userId: string; userName: string; trackUrl: string; choice: string; updatedAt: number };
@@ -180,31 +179,6 @@ function tags(value: string | null) {
     return Array.isArray(parsed) ? parsed.filter(x => typeof x === "string").join(", ") : "";
   } catch { return ""; }
 }
-function ExportCurvePreview({ curve }: { curve: string }) {
-  let points: [number, number][] = [];
-  try {
-    const parsed = JSON.parse(curve);
-    if (Array.isArray(parsed)) points = parsed.filter(point => Array.isArray(point) && point.length === 2
-      && point.every((value: unknown) => typeof value === "number" && Number.isFinite(value))) as [number, number][];
-  } catch {}
-  if (points.length < 2) return <span>Curve unavailable</span>;
-  const low = Math.min(...points.map(point => point[1])), high = Math.max(...points.map(point => point[1]));
-  const height = Math.max(1, high - low);
-  const path = points.map(([hz, db]) => `${(Math.log(Math.max(20, hz) / 20) / Math.log(1000) * 150).toFixed(1)},${(46 - (db - low) / height * 40).toFixed(1)}`)
-    .join(
-    " "
-  );
-  return <svg
-    className="owner-export-curve"
-    viewBox="0 0 150 52"
-    role="img"
-    aria-label={`Exported curve from ${low.toFixed(1)} to ${high.toFixed(1)} dB`}
-  >
-    <line x1="0" y1="26" x2="150" y2="26" stroke="#4a4a50"/>
-    <polyline points={path} fill="none" stroke="#cbd1dc" strokeWidth="2" vectorEffect="non-scaling-stroke"/>
-  </svg>;
-}
-
 export default function OwnerResearch() {
   const [rawData, setData] = useState<Data | null>(null);
   const data = useMemo(() => {
@@ -249,10 +223,34 @@ export default function OwnerResearch() {
       setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not download measurement."); }
   }
-  function downloadRecordedExport(row: PreferenceExport) {
-    const objectUrl = URL.createObjectURL(new Blob([row.contents], { type: row.format === "csv" ? "text/csv" : "text/plain" }));
-    const link = document.createElement("a"); link.href = objectUrl; link.download = row.filename; link.click();
-    setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+  async function downloadRecordedExport(row: PreferenceExport) {
+    setError("");
+    try {
+      const { contents } = await readExportFile(row.id);
+      const objectUrl = URL.createObjectURL(new Blob([contents], { type: row.format === "csv" ? "text/csv" : "text/plain" }));
+      const link = document.createElement("a"); link.href = objectUrl; link.download = row.filename; link.click();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not load this export."); }
+  }
+  // The archive summary is heavy on the server, so it loads when its group is first opened.
+  const [archiveOpened, setArchiveOpened] = useState(false);
+  const [deletingSuggestion, setDeletingSuggestion] = useState(false);
+  const [suggestionMessage, setSuggestionMessage] = useState("");
+  async function deleteSuggestion(row: SongSuggestion) {
+    if (!window.confirm(`Permanently delete the suggestion "${row.title}" by ${row.artist} and its note? It leaves the public list. This cannot be undone.`)) return;
+    setDeletingSuggestion(true); setSuggestionMessage("");
+    try {
+      const response = await fetch("/api/owner-research/erasure", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "suggestion", id: row.id, confirmation: "ERASE VERIFIED SUBMISSION" }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "The suggestion could not be deleted.");
+      await load();
+      setSuggestionMessage("Suggestion deleted.");
+    } catch (cause) { setSuggestionMessage(cause instanceof Error ? cause.message : "The suggestion could not be deleted."); }
+    finally { setDeletingSuggestion(false); }
   }
   const recordings = useMemo(() => new Map(listeningPool.map(track => [track.filename, track])), []);
   const musicByUrl = useMemo(() => new Map(musicTracks.map(track => [track.url, track])), []);
@@ -271,6 +269,9 @@ export default function OwnerResearch() {
     (mode === "all" || row.testMode === mode) && (!song || songKey(row) === song), [mode, song]);
   const filteredVotes = useMemo(() => (data?.votes ?? []).filter(inScope), [data, inScope]);
   const filteredOpen = useMemo(() => (data?.openChoices ?? []).filter(inScope), [data, inScope]);
+  // A ranked blind tie is stored only as a listening run. Results without a ranked trial are left out, wins and ties alike.
+  const rankedTies = useMemo(() => (data?.listeningRuns ?? []).filter(run =>
+    run.trialId && run.result === "tie" && ["blind", "bring"].includes(run.testMode) && inScope(run)), [data, inScope]);
   const standings = useMemo(() => {
     const map = new Map<string, { id: string; wins: number; losses: number; ties: number }>();
     for (const vote of filteredVotes) {
@@ -279,7 +280,7 @@ export default function OwnerResearch() {
       map.get(vote.winnerId)!.wins++;
       map.get(vote.loserId)!.losses++;
     }
-    for (const choice of filteredOpen) {
+    for (const choice of [...filteredOpen, ...rankedTies]) {
       for (const id of [choice.targetAId, choice.targetBId]) if (!map.has(id)) map.set(id, { id, wins:0, losses:0, ties:0 });
       if (choice.result === "tie") {map.get(choice.targetAId)!.ties++;map.get(choice.targetBId)!.ties++;}
       else {
@@ -291,7 +292,7 @@ export default function OwnerResearch() {
     const rate=(row:{wins:number;losses:number}) => row.wins+row.losses ? row.wins/(row.wins+row.losses) : -1;
     return [...map.values()].sort((a,b) => rate(b)-rate(a) || b.wins-a.wins
       || (targetName(a.id) || "").localeCompare(targetName(b.id) || ""));
-  }, [filteredVotes, filteredOpen, targetName]);
+  }, [filteredVotes, filteredOpen, rankedTies, targetName]);
   const choiceById = useMemo(() => new Map<string, string>([
     ...(data?.votes ?? []).map(row => [row.id, targetName(row.winnerId) || row.winnerId] as const),
     ...(data?.openChoices ?? []).map(row => [
@@ -340,9 +341,9 @@ export default function OwnerResearch() {
         when available. Browser IDs help group records and do not verify ownership.
       </p>
     </header>
-    {error && <p role="alert">{error}</p>}
+    {data && error && <p role="alert">{error}</p>}
     {!data ? <div className="owner-login">
-      <p>{loading ? "Loading private research…" : "Private research could not be loaded."}</p>
+      {loading ? <p>Loading private research…</p> : <p role="alert">{error || "Private research could not be loaded."}</p>}
       {!loading && <button type="button" onClick={() => void load()}>Try again</button>}
     </div> : <>
       <nav className="admin-section-nav" aria-label="Admin sections">
@@ -377,9 +378,11 @@ export default function OwnerResearch() {
         </div>
         <h3>Raw Preference Results</h3>
         <p>
-          {filteredVotes.length} recorded blind votes · {filteredOpen.length} private open choices. Win percentage
-          excludes ties. Every recorded choice counts equally here, including repeated choices. Official rankings use
-          qualifying blind comparisons and account for opponents, repeat choices, vote weights and uncertainty.
+          {filteredVotes.length} recorded blind votes · {rankedTies.length} blind ties · {filteredOpen.length} private open
+          choices. Win percentage excludes ties. Every recorded choice counts equally here, including repeated choices.
+          Rapid blind results, which have no ranked pair, are not in this table. A vote leaves it only when the vote
+          itself is removed, not when only its listening run is. Official rankings use qualifying blind comparisons and
+          account for opponents, repeat choices, vote weights and uncertainty.
         </p>
         <AdminTable label="Raw preference results" rows={standings} rowKey={byId} columns={[
           { key: "target", label: "Target", value: row => target(row.id), search: byId },
@@ -467,7 +470,9 @@ export default function OwnerResearch() {
           { key: "artist", label: "Artist", value: row => row.artist },
           { key: "album", label: "Album", value: row => row.album },
           { key: "note", label: "Note", value: row => row.note }, recordColumn,
+          { key: "actions", label: "Action", render: row => <button type="button" className="admin-row-button" aria-label={`Delete suggestion ${row.title}`} disabled={deletingSuggestion} onClick={() => void deleteSuggestion(row)}>Delete</button> },
         ]} />
+        {suggestionMessage && <p role="status">{suggestionMessage}</p>}
       </section>
       <section id="target-submissions">
         <h2>Target Submissions</h2>
@@ -543,16 +548,9 @@ export default function OwnerResearch() {
           { key: "rms", label: "RMS error", value: row => row.rms },
           { key: "bands", label: "Bands", value: row => row.bands },
           { key: "file", label: "Filename", value: row => row.filename, render: row => <>
-            <small>{row.filename}</small><br /><button type="button" onClick={() => downloadRecordedExport(row)}>Download</button>
+            <small>{row.filename}</small><br /><button type="button" onClick={() => void downloadRecordedExport(row)}>Download</button>
           </> },
-          { key: "curve", label: "Curve and details", render: row => <>
-            <ExportCurvePreview curve={row.curve} />
-            <details><summary>View exact data</summary><strong>Settings</strong><pre>{row.settings}</pre>
-              <strong>Curve points</strong><pre>{row.curve}</pre>
-              {row.filters && <><strong>EQ filters</strong><pre>{row.filters}</pre></>}
-              <strong>Downloaded file</strong><pre>{row.contents}</pre>
-            </details>
-          </> }, recordColumn,
+          { key: "curve", label: "Curve and details", render: row => <ExportDetails id={row.id} summary="View curve and exact data" /> }, recordColumn,
         ]} />
       </section>
       <details className="admin-tool-group">
@@ -597,9 +595,9 @@ export default function OwnerResearch() {
           <summary>Ranked listening challenge participants</summary>
           <EarPracticeLeaderboard owner />
         </details>
-        <details className="admin-tool-group" id="protected-archive">
+        <details className="admin-tool-group" id="protected-archive" onToggle={event => { if (event.currentTarget.open) setArchiveOpened(true); }}>
           <summary>Statistics archive and planning</summary>
-          <StatisticsArchivePanel />
+          {archiveOpened && <StatisticsArchivePanel />}
         </details>
         <details className="admin-tool-group" id="tester-access">
           <summary>Tester access and local tests</summary>

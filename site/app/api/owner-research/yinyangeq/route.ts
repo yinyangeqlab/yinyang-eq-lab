@@ -3,7 +3,7 @@ import { ownerAccessResponse } from "@/lib/owner-access";
 import { profileAccount,createProfileAccount,createProfileGrant,claimProfileGrant,profileCookie,profileHash,profileSetCookie,PROFILE_CLAIM_COOKIE,revokeProfileDevice,profileOrigin,PROFILE_SLUG } from "@/lib/yinyangeq-account";
 import { createHistoryCapture,historyPreview,migrateHistoryBatch } from "@/lib/yinyangeq-history";
 import { readJsonObject,RequestInputError } from "@/lib/request-json";
-import { profileHeaders,profileFailure } from "@/lib/profile-api";
+import { profileHeaders,profileFailure,PUBLICATION_UNCONFIRMED } from "@/lib/profile-api";
 export async function GET(request:Request){const denied=await ownerAccessResponse(request);if(denied)return denied;try{
  const profile=await profileAccount(env.DB!);
    if(!profile)return Response.json({created:false,devices:[],grants:[],snapshots:[],captures:[]},{headers:profileHeaders});
@@ -101,4 +101,4 @@ export async function POST(request:Request){const denied=await ownerAccessRespon
  );break;
  default:throw new RequestInputError("Choose an account action.",400);
  }return Response.json(result,{headers:profileHeaders});
-}catch(error){return profileFailure(error);}}
+}catch(error){return profileFailure(error,PUBLICATION_UNCONFIRMED);}}

@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { ownerAccessResponse } from "@/lib/owner-access";
 import { SHOOTOUT_ID_PATTERN, summarize } from "@/lib/embed-shootout";
-import { getShootout, loadRuns, loadTargets } from "@/lib/embed-store";
+import { getShootout, loadResultTargets, loadRuns } from "@/lib/embed-store";
 
 const headers = { "Cache-Control": "private, no-store" };
 
@@ -20,7 +20,7 @@ export async function GET(request: Request) {
       if (!shootout || shootout.owner_share !== 1) return Response.json({ error: "This shootout is not shared with the lab." }, { status: 404, headers });
       const rows = await loadRuns(id);
       return Response.json({ id, title: shootout.title, createdAt: shootout.created_at, sharedAt: shootout.owner_share_at, notice: shootout.owner_share_notice,
-        targets: (await loadTargets(shootout.targetIds)) ?? [], summary: summarize(shootout.targetIds.length, rows), runs: rows }, { headers });
+        targets: await loadResultTargets(shootout.targetIds), summary: summarize(shootout.targetIds.length, rows), runs: rows }, { headers });
     }
     const { results } = await env.DB!.prepare(
       `SELECT s.id, s.title, s.created_at, s.owner_share_at, s.owner_share_notice, s.target_ids,

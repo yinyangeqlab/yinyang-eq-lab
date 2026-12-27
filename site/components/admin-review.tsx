@@ -1,8 +1,9 @@
 "use client";
 import "./admin-review.css";
 import { AdminTable, adminDate, identityColumns, type SubmissionIdentity } from "@/components/admin-table";
+import { ExportDetails } from "@/components/export-details";
 import { trialDisplayLabels } from "@/lib/target-labels";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { moderationIndex, type ModerationEvent, type RecordKind } from "@/lib/moderation";
 import type { Trial } from "@/components/results-profile";
 
@@ -54,7 +55,15 @@ export default function AdminReview({ data, reload, targetLabel }: {
   const text = (row: Row, key: string) => typeof row[key] === "string" ? String(row[key]) : "";
   const evidence = (row: Row) => ["winnerId", "loserId", "targetAId", "targetBId"]
     .map(key => text(row, key)).filter(Boolean).map(targetLabel).join(" / ") || text(row, "targetName") || text(row, "name") || row.id;
-  function select(row: Row, erase: boolean) {
+  // The form opens below the table, often out of sight: move there, and back to the pressed button afterwards.
+  const openedFrom = useRef<HTMLElement | null>(null), formTitle = useRef<HTMLHeadingElement>(null), pageTitle = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (selected && erasing) formTitle.current?.focus(); }, [selected, erasing]);
+  function close() {
+    setSelected(null);
+    requestAnimationFrame(() => (openedFrom.current?.isConnected ? openedFrom.current : pageTitle.current)?.focus());
+  }
+  function select(row: Row, erase: boolean, from: HTMLElement) {
+    openedFrom.current = from;
     setSelected(row);
     setErasing(erase);
     setReason("");
@@ -85,9 +94,9 @@ export default function AdminReview({ data, reload, targetLabel }: {
       );
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || "Review failed.");
-      setSelected(null);
-        setReason("");
+      setReason("");
         await reload();
+        close();
         setMessage(
           erasing
             ? "Submission and associated audit notes permanently erased."
@@ -121,7 +130,7 @@ export default function AdminReview({ data, reload, targetLabel }: {
     } catch { setMessage("Browser storage failed; the tally was not changed."); }
   }
   return <section className="admin-review" aria-label="Submission review">
-    <h2>Review Submissions</h2>
+    <h2 ref={pageTitle} tabIndex={-1}>Review Submissions</h2>
     <p>Find a submission, remove it from active results, or restore it. Each decision requires a reason.</p>
     <details className="admin-review-guide">
       <summary>How moderation affects results</summary>
@@ -166,17 +175,19 @@ export default function AdminReview({ data, reload, targetLabel }: {
           "measurementName"
         ].map(key => text(row, key))
           .join(" "),
-        render: row => <details><summary>{evidence(row)}</summary><pre>{JSON.stringify(row, null, 2)}</pre></details> },
+        render: row => kind === "export"
+          ? <ExportDetails id={row.id} summary={evidence(row)}><pre>{JSON.stringify(row, null, 2)}</pre></ExportDetails>
+          : <details><summary>{evidence(row)}</summary><pre>{JSON.stringify(row, null, 2)}</pre></details> },
       { key: "status", label: "Status", value: recordStatus, search: row => reviewFor(row)?.reason,
         render: row => <>{recordStatus(row)}{reviewFor(row) && <p>{reviewFor(row)?.reason}</p>}</> },
       { key: "actions", label: "Actions", className: "admin-row-actions", render: row => <>
-        <button type="button" disabled={busy} onClick={() => select(row, false)}>{recordStatus(row) === "Removed" ? "Restore…" : "Remove…"}</button>
-        <button type="button" disabled={busy} onClick={() => select(row, true)}>Erase for privacy…</button>
+        <button type="button" disabled={busy} onClick={event => select(row, false, event.currentTarget)}>{recordStatus(row) === "Removed" ? "Restore…" : "Remove…"}</button>
+        <button type="button" disabled={busy} onClick={event => select(row, true, event.currentTarget)}>Erase for privacy…</button>
       </> },
     ]} empty="No submissions with this status." />
     {selected
       && <form className="admin-review-form" onSubmit={event => { event.preventDefault(); void submit(); }}>
-        <h3>{erasing?"Permanently Erase":latest.get(`${kind}:${selected.id}`)?.action === "remove" ? "Restore" : "Remove"} {kind}</h3>
+        <h3 ref={formTitle} tabIndex={-1}>{erasing?"Permanently Erase":latest.get(`${kind}:${selected.id}`)?.action === "remove" ? "Restore" : "Remove"} {kind}</h3>
         <code>{selected.id}</code>
         {erasing
           ? <>
@@ -210,7 +221,7 @@ export default function AdminReview({ data, reload, targetLabel }: {
             </label>
             <p>Keep personal details out of notes. Audit history is retained until the associated data is erased for privacy.</p>
           </>}
-        <button disabled={busy || (erasing?!eraseConfirmed:reason.trim().length < 3)} type="submit">{busy ? "Saving…" : erasing?"Permanently erase":"Save review"}</button> <button type="button" disabled={busy} onClick={() => setSelected(null)}>Cancel</button>
+        <button disabled={busy || (erasing?!eraseConfirmed:reason.trim().length < 3)} type="submit">{busy ? "Saving…" : erasing?"Permanently erase":"Save review"}</button> <button type="button" disabled={busy} onClick={close}>Cancel</button>
       </form>}
     {message && <p role="status">{message}</p>}
     <details><summary>Audit log · {data.moderationEvents.length} entries</summary>

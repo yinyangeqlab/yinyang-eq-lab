@@ -17,6 +17,13 @@ export async function GET(request: Request) {
   if (denied) return denied;
   try {
     const db = getDb();
+    const exportId = new URL(request.url).searchParams.get("export");
+    if (exportId !== null) {
+      if (!/^[a-f0-9-]{36}$/i.test(exportId)) return Response.json({ error: "Invalid export." }, { status: 400, headers });
+      const [row] = await db.select({ contents: preferenceExports.contents, settings: preferenceExports.settings, curve: preferenceExports.curve, filters: preferenceExports.filters })
+        .from(preferenceExports).where(eq(preferenceExports.id, exportId));
+      return row ? Response.json(row, { headers }) : Response.json({ error: "This export no longer exists." }, { status: 404, headers });
+    }
     const [voteRows, feedbackRows, targetRows, openChoices, runRows, measurementRows, exportRows, musicVoteRows, reviewEvents, deletionTotals, songSuggestions, personalChoices, communityChoices, referenceChoices, owners, profiles] = await Promise.all([
       db.select().from(votes),
       db.select().from(feedbackSubmissions),
@@ -24,7 +31,8 @@ export async function GET(request: Request) {
       db.select().from(comparisonChoices),
       db.select().from(listeningRuns),
       db.select().from(researchMeasurements),
-      db.select().from(preferenceExports),
+      // Only what the list shows. The file, its settings, curve and filters are far larger and are read for one export at a time.
+      db.select({ id: preferenceExports.id, targetId: preferenceExports.targetId, targetName: preferenceExports.targetName, targetCreator: preferenceExports.targetCreator, measurementName: preferenceExports.measurementName, exportKind: preferenceExports.exportKind, format: preferenceExports.format, filename: preferenceExports.filename, bands: preferenceExports.bands, method: preferenceExports.method, priority: preferenceExports.priority, preamp: preferenceExports.preamp, rms: preferenceExports.rms, createdAt: preferenceExports.createdAt }).from(preferenceExports),
       db.select({ userId: musicVotes.userId, userName: musicVotes.userName, trackUrl: musicVotes.trackUrl, choice: musicVotes.choice, updatedAt: musicVotes.updatedAt }).from(musicVotes),
       db.select().from(moderationEvents),
       db.select().from(deletionDailyTotals),

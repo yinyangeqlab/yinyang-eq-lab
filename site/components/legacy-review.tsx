@@ -4,6 +4,7 @@ import { AdminTable, adminDate } from "@/components/admin-table";
 import {useCallback,useEffect,useState} from 'react';
 import {ARCHIVE_TARGETS} from '@/lib/archive-targets';
 import { targetDisplayName } from "@/lib/target-labels";
+import { loadError, saveError } from "@/lib/request-error";
 const names=new Map<string,string>(ARCHIVE_TARGETS.map(t=>[t.id,targetDisplayName(t.id,t.name)]));
 type Review={
   id:string;
@@ -40,7 +41,7 @@ export function LegacyReviewPanel(){
        if(!responses.every(r=>r.ok))throw Error(a.error||b.error||'Sign in to manage legacy records.');
        setRequests(a.requests);
        setStudies(b.studies);
-     }catch(e){setError(e instanceof Error?e.message:'Could not load legacy settings.');}
+     }catch(e){setError(loadError(e,'Could not load legacy settings.'));}
    },
    []
  );
@@ -66,10 +67,10 @@ export function LegacyReviewPanel(){
      await send(url,method,body);
      setStatus('Saved. Review does not grant archive permission automatically.');
      await load();
-   }catch(e){setError(e instanceof Error?e.message:'Could not save.');}finally{setBusy(false);}
+   }catch(e){setError(saveError(e,'Could not save.','your requests'));}finally{setBusy(false);}
  }
  return <section className="legacy-review" aria-label="Legacy submissions and retrospective permission">
-   <h2>Older Submissions: Admin-Assisted Review</h2>
+   <h3>Older Submissions: Admin-Assisted Review</h3>
    <p>
      A browser ID or knowledge of a record ID does not prove ownership. Request review of a specific comparison. The
      admin must verify ownership independently before linking its explicit comparison records to your sign-in. No other
@@ -99,17 +100,17 @@ export function LegacyReviewPanel(){
    <p>{r.message}</p>
    {r.admin_reason&&<p>Admin response: {r.admin_reason}</p>}
    {r.status==='approved'
-     ?<a href={`/my-data?trial=${encodeURIComponent(r.record_id)}`}>Find recovered submission for server deletion</a>
+     ?<a className="account-quiet-link" href={`/my-data?trial=${encodeURIComponent(r.record_id)}`}>Find recovered submission for server deletion</a>
      :<button type="button" disabled={busy} onClick={()=>void act('/api/my-data/legacy','DELETE',{id:r.id})}>Withdraw / delete this request</button>}
  </article>)}
- <h2>Historical-Study Permissions</h2>
+ <h3>Historical-Study Permissions</h3>
    <p>
      Review, grant or withdraw these permissions in the shared data choices form. Ownership recovery never grants
      research permission. Sealed group results remain after withdrawal; original records remain deletable.
    </p>
-   <a href="/participation?review=1&return_to=/my-data">Review all data choices and historical studies</a>
+   <a className="account-quiet-link" href="/participation?review=1&return_to=/my-data">Review all data choices and historical studies</a>
    {studies.map(s=><article key={s.id}>
-     <h3>{names.get(s.target_a)||s.target_a} / {names.get(s.target_b)||s.target_b}</h3>
+     <h4>{names.get(s.target_a)||s.target_a} / {names.get(s.target_b)||s.target_b}</h4>
      <p>{s.opted_in?'Permission saved':'Not opted in'} · {s.sealed?'Result already sealed':'Not sealed'}</p>
    </article>)}
    {!studies.length&&<p>No historical study is currently available.</p>}
@@ -136,7 +137,7 @@ export function AdminLegacyReview() {
       setRows(result.requests);
       setPending(result.pending);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Queue unavailable.");
+      setError(loadError(cause, "Queue unavailable."));
     } finally { setLoading(false); }
   }, []);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- Bootstrap the queue count for the collapsed summary.
@@ -159,7 +160,7 @@ export function AdminLegacyReview() {
       openReview(null);
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Review failed.");
+      setError(saveError(cause, "Review failed.", "the queue"));
     } finally { setBusy(false); }
   }
   return <details className="admin-tool-group" id="legacy-review">

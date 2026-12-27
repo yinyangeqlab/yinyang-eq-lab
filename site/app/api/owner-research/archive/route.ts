@@ -19,7 +19,9 @@ export async function GET(request: Request) {
         LEFT JOIN submission_owners o ON o.record_kind='vote' AND o.record_id=v.id
         WHERE v.eligible=1 AND v.test_mode IN ('blind','bring') AND v.heard_a>=5 AND v.heard_b>=5
         AND a.status='approved' AND b.status='approved' AND v.winner_id!=v.loser_id
-        AND COALESCE((SELECT m.action FROM moderation_events m WHERE m.record_kind='vote' AND m.record_id=v.id ORDER BY m.sequence DESC LIMIT 1),'restore')!='remove'`
+        AND COALESCE((SELECT m.action FROM moderation_events m WHERE m.record_kind='vote' AND m.record_id=v.id ORDER BY m.sequence DESC LIMIT 1),'restore')!='remove'
+        AND NOT EXISTS(SELECT 1 FROM listening_runs r WHERE r.trial_id=v.id
+          AND COALESCE((SELECT m.action FROM moderation_events m WHERE m.record_kind='run' AND m.record_id=r.id ORDER BY m.sequence DESC LIMIT 1),'restore')='remove')`
         ),
       env.DB!.prepare("SELECT * FROM archive_studies ORDER BY start_at,id"),
       env.DB!.prepare("SELECT sequence,study_id,payload FROM archive_releases ORDER BY sequence")
@@ -128,6 +130,8 @@ export async function POST(request:Request){
     AND (o.subject_id LIKE 'invite:%' OR o.subject_id LIKE 'browser:%') AND v.eligible=1 AND v.test_mode=? AND v.headphone_type=? AND v.heard_a>=5 AND v.heard_b>=5
     AND ((v.winner_id=? AND v.loser_id=?) OR (v.winner_id=? AND v.loser_id=?))
     AND COALESCE((SELECT m.action FROM moderation_events m WHERE m.record_kind='vote' AND m.record_id=v.id ORDER BY m.sequence DESC LIMIT 1),'restore')!='remove'
+    AND NOT EXISTS(SELECT 1 FROM listening_runs r WHERE r.trial_id=v.id
+      AND COALESCE((SELECT m.action FROM moderation_events m WHERE m.record_kind='run' AND m.record_id=r.id ORDER BY m.sequence DESC LIMIT 1),'restore')='remove')
     GROUP BY o.subject_id`).bind(
       study.target_a,
       study.start_at,

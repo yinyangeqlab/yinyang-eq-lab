@@ -110,7 +110,7 @@ await check('The panel shows blind choices as counts, names passages and lists e
 await check('The owner page renders the panel, which reads only the owner route and shows no percentage',()=>{
   const page=readFileSync('site/app/owner-research/page.tsx','utf8'),source=readFileSync('site/components/guided-sessions-admin.tsx','utf8');
   assert.match(page,/import GuidedSessionsAdmin from "@\/components\/guided-sessions-admin";/);assert.match(page,/<GuidedSessionsAdmin \/>/);
-  assert.deepEqual([...source.matchAll(/fetch\("([^"]+)"/g)].map(m=>m[1]),['/api/owner-research/guided']);
+  assert.deepEqual([...source.matchAll(/fetch\(["`]([^"`?]+)/g)].map(m=>m[1]),['/api/owner-research/guided']);
   assert.ok(!/%|percent/i.test(source.replace(/\/\/.*$/gm,'')),'blind results stay counts');
   assert.match(readFileSync('infra/pulumi/private-gate.mjs','utf8'),/!owner && path\.startsWith\("\/api\/owner-research"\)\) return json\(\{ error: "Admin access denied\." \}, 403\)/,'the gate keeps /api/owner-research/* owner-only');
 });
