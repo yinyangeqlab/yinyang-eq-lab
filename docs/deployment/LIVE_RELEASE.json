@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "87b3f8106cd38626b817ed6bd5f0a426e2986884",
+  "baselineCommit": "59478aba19af8e9ff419cb70a7892013b3abc54d",
   "cpuLimitMs": 2500,
   "documentationFiles": [
     {
@@ -15,20 +15,20 @@
       "sha256": "f5bad268f049158768a11a7d53f8037803d37189f28105d0220b1371859b07a6"
     }
   ],
-  "evidence": "docs/releases/update287-verification.json",
+  "evidence": "docs/releases/update288-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "work/combined-287",
+    "branch": "work/combined-288",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "59478aba19af8e9ff419cb70a7892013b3abc54d",
+    "implementationCommit": "34564ca43c97ff59ac8d1d764b3cb4bbc6880fdc",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update287-publication.json",
+    "publicationEvidence": "docs/releases/update288-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publicationTag": "update287",
-    "publishedSourceCommit": "59478aba19af8e9ff419cb70a7892013b3abc54d",
+    "publicationTag": "update288",
+    "publishedSourceCommit": "34564ca43c97ff59ac8d1d764b3cb4bbc6880fdc",
     "pushed": true,
-    "releaseTag": "update287",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update287",
+    "releaseTag": "update288",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update288",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -58,43 +58,31 @@
     "dailyWorkflowActive": true,
     "hostedValidationPassed": true,
     "hostedValidationPending": false,
-    "latestDataSnapshotUnchanged": false,
+    "latestDataSnapshotUnchanged": true,
     "latestHostedRunMode": "validate-only",
     "matchingCurrentReleaseBaseline": true,
     "metadataOnlyHandoverVerified": true,
     "metadataValidationPassed": true,
-    "newDataExport": true,
+    "newDataExport": false,
     "nextScheduledRunMayRefuseBaselineMismatch": false,
-    "previousSchemaUpdate": 286,
+    "previousSchemaUpdate": 287,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 287,
-    "sourceBaselineVerifiedAt": "2026-12-28T07:11:39Z",
+    "sourceBaselineUpdate": 288,
+    "sourceBaselineVerifiedAt": "2026-12-28T10:56:59Z",
     "sourceOnlyHandoverPending": false,
-    "update287DataSnapshot": {
-      "createdAt": "2026-12-28T05:36:13.040174+00:00",
-      "databaseExportPerformed": true,
-      "earlierSnapshotsPreserved": true,
-      "fullReconstructionVerified": true,
-      "independentDownloadDecryptionVerified": true,
-      "newDataSnapshots": 1,
-      "ownerApproved": true,
-      "reason": "Four files in the backup's fixed media list changed",
-      "schemaUnchanged": true,
-      "sourceBuildVerified": true
-    },
-    "update287SourceOnlyHandover": {
+    "update288SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update287-recovery-verification.json",
+      "evidence": "docs/releases/update288-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "Pages load less: the EQ tools, Compare, Leaderboards and the Music Library need about half the code, and the tuning pages jump far less while they load. Mono is truly black and white, with a black or a white background, and text is easier to read in every theme. Sync asks before it removes a shared result that is missing from the server, keeps going when part of your data can't sync, and finishes before My Data clears anything. In Compare you can send a choice again after a lost connection, your own songs play equally loud on both sides, and shared shootouts stay blind after a reload. More kinds of measurement files open, every curve in the Graph Viewer has a number, and the EQ tools ask before they replace an EQ you have not saved. Private targets stay out of the project's records when you download them.",
+  "scope": "The download button names your app or device, and the site remembers the format you chose last. Downloading from Quick AutoEQ no longer adds a copy to My Collection; you can keep one if you want to. With the Recommended fit, a left/right difference in the highest treble no longer makes the whole EQ much quieter. Every EQ file is named the same way, and the homepage background no longer goes blank while it loads.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "work/combined-287",
-  "sourceCommit": "59478aba19af8e9ff419cb70a7892013b3abc54d",
-  "update": 287,
-  "verifiedAt": "2026-12-28T04:44:37.699271Z",
+  "sourceBranch": "work/combined-288",
+  "sourceCommit": "34564ca43c97ff59ac8d1d764b3cb4bbc6880fdc",
+  "update": 288,
+  "verifiedAt": "2026-12-28T10:44:56.084353Z",
   "version": "0.2.0-beta.1"
 }

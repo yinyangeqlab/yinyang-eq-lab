@@ -850,6 +850,13 @@ const update277Changes = [
 ] as const;
 
 export const candidateChanges = [
+  "Advanced Tuning now has the Well too. Choose Well or Wheel beside it.",
+  "Guided Personal EQ reaches as far as Advanced Tuning: up to 12 dB for bass and treble, and 10 dB for ear gain.",
+  "Bigger boosts need more room, so some songs start about 2 dB quieter in Guided. Turn up the volume there if you need to.",
+  "If your browser cannot draw the Well, the page says so and shows the Wheel. Choose Well to try again.",
+] as const;
+
+const update288Changes = [
   "The download button names your app or device, such as Download for Qudelix 5K, and this browser remembers the format you chose last.",
   "Downloading from Quick AutoEQ no longer adds a copy to My Collection. After the download you can keep one if you want to.",
   "With the Recommended fit, a left/right difference in the highest treble no longer makes the whole EQ much quieter. When it would, Channel Match corrects that part less, and the page says so.",
@@ -983,10 +990,17 @@ const update278Changes = [
 
 export const releaseHistory: readonly ReleaseNotes[] = [
   {
+    update: 289,
+    date: "2026-12-28",
+    title: "The Well in Advanced Tuning, and more range in Guided",
+    changes: candidateChanges
+  },
+  {
     update: 288,
     date: "2026-12-28",
     title: "The right EQ file for your app, and a louder Channel Match",
-    changes: candidateChanges
+    changes: update288Changes,
+    github: { commit: "34564ca43c97ff59ac8d1d764b3cb4bbc6880fdc", releaseTag: "update288" }
   },
   {
     update: 287,
