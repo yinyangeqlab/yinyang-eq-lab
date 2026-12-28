@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "7a1919af9cb9f1d2397c69240f76ff6032456f37",
+  "baselineCommit": "a599f7fb9062fdfb62a611127998ecc605565b61",
   "cpuLimitMs": 2500,
   "documentationFiles": [
     {
@@ -15,20 +15,20 @@
       "sha256": "f5bad268f049158768a11a7d53f8037803d37189f28105d0220b1371859b07a6"
     }
   ],
-  "evidence": "docs/releases/update285-verification.json",
+  "evidence": "docs/releases/update286-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "work/combined-285",
+    "branch": "work/combined-286",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "a599f7fb9062fdfb62a611127998ecc605565b61",
+    "implementationCommit": "87b3f8106cd38626b817ed6bd5f0a426e2986884",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update285-publication.json",
+    "publicationEvidence": "docs/releases/update286-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publicationTag": "update285",
-    "publishedSourceCommit": "a599f7fb9062fdfb62a611127998ecc605565b61",
+    "publicationTag": "update286",
+    "publishedSourceCommit": "87b3f8106cd38626b817ed6bd5f0a426e2986884",
     "pushed": true,
-    "releaseTag": "update285",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update285",
+    "releaseTag": "update286",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update286",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -65,24 +65,24 @@
     "metadataValidationPassed": true,
     "newDataExport": false,
     "nextScheduledRunMayRefuseBaselineMismatch": false,
-    "previousSchemaUpdate": 284,
+    "previousSchemaUpdate": 285,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 285,
-    "sourceBaselineVerifiedAt": "2026-12-23T23:49:11Z",
+    "sourceBaselineUpdate": 286,
+    "sourceBaselineVerifiedAt": "2026-12-25T00:45:35Z",
     "sourceOnlyHandoverPending": false,
-    "update285SourceOnlyHandover": {
+    "update286SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update285-recovery-verification.json",
+      "evidence": "docs/releases/update286-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "Graphs is a new tab where you can overlay headphone measurements, targets and parametric EQs, line them up at any frequency, and fit an EQ. Song covers are back, the Jukebox is the music picker everywhere, and Leaderboards and Credits cover music. The Compare tab explains its four choices. Downloaded files say which tool, headphones and target they came from, and Guided Personal EQ files are louder. The site asks about sharing listening data once and works either way. For people who take part, EQs saved to My Collection from Quick AutoEQ and Advanced Tuning are also copied for research.",
+  "scope": "Songs play louder on every player, sliders start at half volume, and A and B are matched for each song so neither wins by being louder. The Graph Viewer shows curves in the order you list them, separates left and right, averages and downloads several curves at once, and saves a picture with a legend. Every EQ shows about how much louder or quieter it makes music, and Louder is a new fit for people who want more volume. Quick AutoEQ shows its suggested EQ within a second or two and makes the rest faster. One Settings menu now holds theme, sync, data and help, and saved data opens faster when signed in. The sharing question now starts with every choice off, with Enable all, Disable all and a separate Confirm.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "work/combined-285",
-  "sourceCommit": "a599f7fb9062fdfb62a611127998ecc605565b61",
-  "update": 285,
-  "verifiedAt": "2026-12-23T22:53:19.525843Z",
+  "sourceBranch": "work/combined-286",
+  "sourceCommit": "87b3f8106cd38626b817ed6bd5f0a426e2986884",
+  "update": 286,
+  "verifiedAt": "2026-12-24T23:58:47.914166Z",
   "version": "0.2.0-beta.1"
 }

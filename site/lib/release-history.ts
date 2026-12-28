@@ -850,6 +850,26 @@ const update277Changes = [
 ] as const;
 
 export const candidateChanges = [
+  "Pages load less. The EQ tools, Compare, Leaderboards and the Music Library need about half the code, and the tuning pages jump far less while they load.",
+  "Mono is now truly black and white, and Settings lets you choose a black or a white background.",
+  "Text is easier to read in every theme, touch controls are larger, and the keyboard focus is always visible.",
+  "Sync asks before it removes a shared result that is missing from the server. You can keep it as private or remove it.",
+  "Sync keeps going when part of your data can’t sync, says what is waiting for you, and handles long histories faster.",
+  "Clearing this browser or deleting all your data waits for Sync to finish first, and My Data says when something may be left.",
+  "If the connection drops during a round in Compare, you can send the same choice again. It counts once.",
+  "Your own songs play equally loud on both sides after a short measurement, and players no longer click when you pause or switch sides.",
+  "Shared shootouts stay blind after a reload.",
+  "More kinds of measurement files open, such as files with decimal commas and Excel exports. If a file can’t be read, the page says why.",
+  "EQ files made on this site open again in A/B EQs and the Graph Viewer.",
+  "Every curve in the Graph Viewer has a number, so you can tell curves apart without color.",
+  "A second tab, another page or a new Guided run asks before it replaces an EQ you have not saved.",
+  "Advanced Tuning stays clean at full volume with a strong, narrow boost.",
+  "Downloading a private target, or an EQ made for one, no longer sends it to the project.",
+  "My Data opens quickly with thousands of results, and you can withdraw your ranked scores alone.",
+  "When something can’t load, the page says so and lets you try again.",
+] as const;
+
+const update286Changes = [
   "Songs now play as loud as they can through your EQ without clipping, and the volume starts at half. In comparisons, A and B are matched to the loudness of each song, and louder playback raises both by the same amount.",
   "The loudness meter follows the broadcast standard (ITU-R BS.1770) in deep bass. Before, the side with more bass could play slightly too quietly. Earlier votes stay in the same rankings.",
   "Quick AutoEQ shows its suggested EQ as soon as it is ready, then adds the others. Making all of them is also faster, and the filters are the same.",
@@ -955,10 +975,17 @@ const update278Changes = [
 
 export const releaseHistory: readonly ReleaseNotes[] = [
   {
+    update: 287,
+    date: "2026-12-27",
+    title: "Lighter pages, safer Sync and a true black and white theme",
+    changes: candidateChanges
+  },
+  {
     update: 286,
     date: "2026-12-24",
     title: "Louder playback, a clearer Graph Viewer and faster Quick AutoEQ",
-    changes: candidateChanges
+    changes: update286Changes,
+    github: { commit: "87b3f8106cd38626b817ed6bd5f0a426e2986884", releaseTag: "update286" }
   },
   {
     update: 285,
