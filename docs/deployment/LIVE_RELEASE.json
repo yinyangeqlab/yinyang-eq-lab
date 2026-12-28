@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "a599f7fb9062fdfb62a611127998ecc605565b61",
+  "baselineCommit": "87b3f8106cd38626b817ed6bd5f0a426e2986884",
   "cpuLimitMs": 2500,
   "documentationFiles": [
     {
@@ -15,20 +15,20 @@
       "sha256": "f5bad268f049158768a11a7d53f8037803d37189f28105d0220b1371859b07a6"
     }
   ],
-  "evidence": "docs/releases/update286-verification.json",
+  "evidence": "docs/releases/update287-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "work/combined-286",
+    "branch": "work/combined-287",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "87b3f8106cd38626b817ed6bd5f0a426e2986884",
+    "implementationCommit": "59478aba19af8e9ff419cb70a7892013b3abc54d",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update286-publication.json",
+    "publicationEvidence": "docs/releases/update287-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publicationTag": "update286",
-    "publishedSourceCommit": "87b3f8106cd38626b817ed6bd5f0a426e2986884",
+    "publicationTag": "update287",
+    "publishedSourceCommit": "59478aba19af8e9ff419cb70a7892013b3abc54d",
     "pushed": true,
-    "releaseTag": "update286",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update286",
+    "releaseTag": "update287",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update287",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -58,31 +58,43 @@
     "dailyWorkflowActive": true,
     "hostedValidationPassed": true,
     "hostedValidationPending": false,
-    "latestDataSnapshotUnchanged": true,
+    "latestDataSnapshotUnchanged": false,
     "latestHostedRunMode": "validate-only",
     "matchingCurrentReleaseBaseline": true,
     "metadataOnlyHandoverVerified": true,
     "metadataValidationPassed": true,
-    "newDataExport": false,
+    "newDataExport": true,
     "nextScheduledRunMayRefuseBaselineMismatch": false,
-    "previousSchemaUpdate": 285,
+    "previousSchemaUpdate": 286,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 286,
-    "sourceBaselineVerifiedAt": "2026-12-25T00:45:35Z",
+    "sourceBaselineUpdate": 287,
+    "sourceBaselineVerifiedAt": "2026-12-28T07:11:39Z",
     "sourceOnlyHandoverPending": false,
-    "update286SourceOnlyHandover": {
+    "update287DataSnapshot": {
+      "createdAt": "2026-12-28T05:36:13.040174+00:00",
+      "databaseExportPerformed": true,
+      "earlierSnapshotsPreserved": true,
+      "fullReconstructionVerified": true,
+      "independentDownloadDecryptionVerified": true,
+      "newDataSnapshots": 1,
+      "ownerApproved": true,
+      "reason": "Four files in the backup's fixed media list changed",
+      "schemaUnchanged": true,
+      "sourceBuildVerified": true
+    },
+    "update287SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update286-recovery-verification.json",
+      "evidence": "docs/releases/update287-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "Songs play louder on every player, sliders start at half volume, and A and B are matched for each song so neither wins by being louder. The Graph Viewer shows curves in the order you list them, separates left and right, averages and downloads several curves at once, and saves a picture with a legend. Every EQ shows about how much louder or quieter it makes music, and Louder is a new fit for people who want more volume. Quick AutoEQ shows its suggested EQ within a second or two and makes the rest faster. One Settings menu now holds theme, sync, data and help, and saved data opens faster when signed in. The sharing question now starts with every choice off, with Enable all, Disable all and a separate Confirm.",
+  "scope": "Pages load less: the EQ tools, Compare, Leaderboards and the Music Library need about half the code, and the tuning pages jump far less while they load. Mono is truly black and white, with a black or a white background, and text is easier to read in every theme. Sync asks before it removes a shared result that is missing from the server, keeps going when part of your data can't sync, and finishes before My Data clears anything. In Compare you can send a choice again after a lost connection, your own songs play equally loud on both sides, and shared shootouts stay blind after a reload. More kinds of measurement files open, every curve in the Graph Viewer has a number, and the EQ tools ask before they replace an EQ you have not saved. Private targets stay out of the project's records when you download them.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "work/combined-286",
-  "sourceCommit": "87b3f8106cd38626b817ed6bd5f0a426e2986884",
-  "update": 286,
-  "verifiedAt": "2026-12-24T23:58:47.914166Z",
+  "sourceBranch": "work/combined-287",
+  "sourceCommit": "59478aba19af8e9ff419cb70a7892013b3abc54d",
+  "update": 287,
+  "verifiedAt": "2026-12-28T04:44:37.699271Z",
   "version": "0.2.0-beta.1"
 }

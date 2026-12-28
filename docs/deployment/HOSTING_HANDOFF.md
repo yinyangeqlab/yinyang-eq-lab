@@ -1,7 +1,7 @@
 # Hosting and deployment
 
 <!-- release-state:start -->
-Recorded deployment: **update286**, source `87b3f8106cd38626b817ed6bd5f0a426e2986884`.
+Recorded deployment: **update287**, source `59478aba19af8e9ff419cb70a7892013b3abc54d`.
 Current maintenance, publication and recovery status: [LIVE_STATE.md](LIVE_STATE.md).
 <!-- release-state:end -->
 

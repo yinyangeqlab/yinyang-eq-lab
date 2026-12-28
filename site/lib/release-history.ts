@@ -850,6 +850,14 @@ const update277Changes = [
 ] as const;
 
 export const candidateChanges = [
+  "The download button names your app or device, such as Download for Qudelix 5K, and this browser remembers the format you chose last.",
+  "Downloading from Quick AutoEQ no longer adds a copy to My Collection. After the download you can keep one if you want to.",
+  "With the Recommended fit, a left/right difference in the highest treble no longer makes the whole EQ much quieter. When it would, Channel Match corrects that part less, and the page says so.",
+  "Every EQ file is named the same way, including presets from the rankings and the phone apps. A plus is spelled out, so files for Buds+ and Buds are easy to tell apart.",
+  "The homepage background no longer goes blank for a moment while it loads.",
+] as const;
+
+const update287Changes = [
   "Pages load less. The EQ tools, Compare, Leaderboards and the Music Library need about half the code, and the tuning pages jump far less while they load.",
   "Mono is now truly black and white, and Settings lets you choose a black or a white background.",
   "Text is easier to read in every theme, touch controls are larger, and the keyboard focus is always visible.",
@@ -975,10 +983,17 @@ const update278Changes = [
 
 export const releaseHistory: readonly ReleaseNotes[] = [
   {
+    update: 288,
+    date: "2026-12-28",
+    title: "The right EQ file for your app, and a louder Channel Match",
+    changes: candidateChanges
+  },
+  {
     update: 287,
     date: "2026-12-27",
     title: "Lighter pages, safer Sync and a true black and white theme",
-    changes: candidateChanges
+    changes: update287Changes,
+    github: { commit: "59478aba19af8e9ff419cb70a7892013b3abc54d", releaseTag: "update287" }
   },
   {
     update: 286,

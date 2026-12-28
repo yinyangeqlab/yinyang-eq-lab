@@ -1,0 +1,32 @@
+{
+  "update": 287,
+  "sourceCommit": "59478aba19af8e9ff419cb70a7892013b3abc54d",
+  "sourceOnlyHandoverPassed": true,
+  "priorDataSnapshotsExactlyUnchanged": true,
+  "priorDataTimestampUnchanged": true,
+  "dataSnapshotCreatedAt": "2026-12-28T05:36:13.040174+00:00",
+  "databaseExportPerformed": false,
+  "newDataSnapshots": 0,
+  "independentReconstructionPassed": true,
+  "applicationInputsReconstructed": 2179,
+  "compiledBuildFilesReconstructed": 3646,
+  "archiveFilesVerifiedIndependently": 3310,
+  "hostedValidationPassed": true,
+  "hostedValidateOnlyConfirmed": true,
+  "dailyWorkflowActive": true,
+  "verifiedAt": "2026-12-28T07:11:39Z",
+  "matchingDataSnapshot": {
+    "ownerApproved": true,
+    "createdAt": "2026-12-28T05:36:13.040174+00:00",
+    "reason": "Four files in the backup's fixed media list changed",
+    "databaseExportPerformed": true,
+    "newDataSnapshots": 1,
+    "schemaUnchanged": true,
+    "sourceBuildVerified": true,
+    "independentDownloadDecryptionVerified": true,
+    "fullReconstructionVerified": true,
+    "earlierSnapshotsPreserved": true
+  },
+  "firstVerifiedAt": "2026-12-28T05:48:36Z",
+  "studioPackIncluded": true
+}
