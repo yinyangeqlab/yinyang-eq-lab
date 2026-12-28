@@ -19,6 +19,7 @@
   "site/data/music-artwork/palace-by-the-sea.webp",
   "site/data/waveform-levels.json",
   "site/lib/clear-browser-data.ts",
+  "site/lib/export-format-choice.ts",
   "site/lib/export-label.ts",
   "site/lib/export-name-settings.ts",
   "site/lib/graphics-check.worker.ts",

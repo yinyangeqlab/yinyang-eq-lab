@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { all, mount, text } from "./workflow-harness.mjs";
 
+const FORMAT_KEY = "yinyang-export-format-v1";
 const QUICK = "site/app/preference-tuning/quick-autoeq.tsx";
 
 // Made-up headphones, a target that ten filters reach exactly, and three finished EQs.
@@ -40,6 +41,8 @@ function quick(more = {}, imports = {}, globals = {}) {
   const files = () => Promise.all(log.files.splice(0).map(async ({ blob, name }) => ({ name, text: await blob.text() })));
   return { page, log, props, choose, press, files };
 }
+/** The label of the one download button that names the chosen app. */
+const main = page => text(page.find(node => node.type === "button" && /^Download (for |EQ TXT)/.test(text(node).trim()))).trim();
 const enabled = (page, label) => !page.button(label).props.disabled;
 const twoSided = text => /^(?:Channel: L|CH: 0)$/m.test(text) && /^(?:Channel: R|CH: 1)$/m.test(text);
 const filterCount = text => (text.match(/^Filter \d+: ON /gm) ?? []).length;
@@ -68,12 +71,13 @@ const settle = async page => { for (let i = 0; i < 20; i++) await Promise.resolv
   assert.deepEqual(offered, Object.keys(EXPORT_DESTINATIONS), "Every export format is offered");
   for (const id of ["txt", "equalizerapo", "peace", "easy-effects-json", "easyeffects", "soundsource", "apomac", "qudelix", "phone-eq"]) assert.ok(offered.includes(id), `${id} is a format`);
   for (const format of offered.filter(id => id !== "qudelix")) {
-    choose("Format", format); await settle(page); log.saved.length = 0; press("Download EQ");
+    choose("Format", format); await settle(page); log.saved.length = 0; press(main(page));
     const own = await files(), recorded = log.recorded.splice(0).map(({ file }) => file), eq = [...own, ...recorded];
     assert.equal(eq.length, 1, `${format}: one EQ file`);
-    if (own.length) assert.ok(all(page.tree, node => node.type === "@/components/export-name-editor")[0].props.names(DEFAULT_NAMES).includes(own[0].name), `${format}: the file name choices show the name of the file`); assert.equal(log.saved.length, 1, `${format}: a download is also kept in My Collection`);
+    if (own.length) assert.ok(all(page.tree, node => node.type === "@/components/export-name-editor")[0].props.names(DEFAULT_NAMES).includes(own[0].name), `${format}: the file name choices show the name of the file`); assert.equal(log.saved.length, 0, `${format}: a download saves nothing on the site`);
     assert.equal(recorded.length, recordedEqFormat(format, "main") ? 1 : 0, `${format}: a recorded format goes through the editor, which asks for the agreement and keeps the record`);
-    assert.equal(log.saved[0].recorded, recorded.length === 1, `${format}: the save says whether the download is recorded itself`);
+    press("Keep a copy in My Collection"); assert.equal(log.saved.length, 1, `${format}: a copy is kept when it is asked for`);
+    if (recorded.length) assert.equal(log.saved[0].recorded, true, `${format}: a download that is recorded itself needs no second research copy`);
     if (format === "easy-effects-json") assert.equal(JSON.parse(eq[0].text).output["equalizer#0"]["num-bands"], 20);
     else { assert.equal(filterCount(eq[0].text), 20, `${format}: the EQ file holds the EQ`); assert.ok(!twoSided(eq[0].text), `${format}: the EQ file holds the EQ alone`); }
     press("Download Channel Match"); const [match] = await files();
@@ -104,14 +108,14 @@ assert.match(text(quick(missing).page.tree), sorry); assert.doesNotMatch(text(qu
 {
   const preset = { channels: [{ preampDb: 0, filters: [{ type: "PK", hz: 1000, gain: 1, q: 1 }] }, { preampDb: 0, filters: [{ type: "PK", hz: 1000, gain: -1, q: 1 }] }] };
   const waiting = quick({ making: true, result: { match: { channelMatchMode: "custom", channelMatchPreset: preset } } }); waiting.choose("Format", "qudelix");
-  assert.ok(!enabled(waiting.page, "Download EQ") && !enabled(waiting.page, "Download Channel Match"), "The Qudelix files wait for all fits"); assert.match(text(waiting.page.tree), /Choosing the best EQ for your Qudelix/);
-  const download = async ({ press, files }) => { press("Download EQ"); press("Download Channel Match"); return files(); };
-  const alone = quick({ result: { match: sides } }); alone.choose("Format", "qudelix"); assert.ok(!enabled(alone.page, "Download EQ"), "The Qudelix files wait for the choice");
+  assert.ok(!enabled(waiting.page, main(waiting.page)) && !enabled(waiting.page, "Download Channel Match"), "The Qudelix files wait for all fits"); assert.match(text(waiting.page.tree), /Choosing the best EQ for your Qudelix/);
+  const download = async ({ page, press, files }) => { press(main(page)); press("Download Channel Match"); return files(); };
+  const alone = quick({ result: { match: sides } }); alone.choose("Format", "qudelix"); assert.ok(!enabled(alone.page, main(alone.page)), "The Qudelix files wait for the choice");
   await settle(alone.page); const files = await download(alone), [eq, match] = files;
   assert.match(eq.text, /^TYPE: PEQ/); assert.ok(filterCount(eq.text) <= 10 && filterCount(match.text) <= 20, "A Qudelix 5K has 10 filters, and 10 more for each ear"); assert.ok(twoSided(match.text), "The match file holds both sides");
 
   // The next headphones may have one side only. The chosen format stays, and the button gives the file the menu names.
-  alone.props.result = { ...alone.props.result, match: undefined }; alone.page.render(); await settle(alone.page); alone.press("Download EQ");
+  alone.props.result = { ...alone.props.result, match: undefined }; alone.page.render(); await settle(alone.page); alone.press(main(alone.page));
   assert.equal(alone.page.find(node => node.type === "select" && all(node, option => option.props?.value === "qudelix").length).props.value, "qudelix"); assert.match((await alone.files())[0].name, /Qudelix-5K/);
 
   const workers = [], replies = [], self = { postMessage: reply => replies.push(structuredClone(reply)) };
@@ -122,9 +126,9 @@ assert.match(text(quick(missing).page.tree), sorry); assert.doesNotMatch(text(qu
   const answer = async worker => { self.onmessage({ data: worker.job }); assert.equal(replies[0].started, true, "The worker says first that it runs"); for (const data of replies.splice(0)) worker.onmessage({ data }); await settle(done.page); };
   done.choose("Format", "qudelix"); for (const model of ["5k-plus", "5k", "5k-plus"]) done.choose("Model", model);
   assert.deepEqual(workers.map(worker => [worker.settings.model, !!worker.stopped]), [["5k", true], ["5k-plus", true], ["5k", true], ["5k-plus", false]], "A new choice stops the one before");
-  await answer(workers[0]); assert.ok(!enabled(done.page, "Download EQ"), "A late answer for the other model is not used");
-  await answer(workers[3]); await answer(workers[2]); assert.ok(enabled(done.page, "Download EQ"), "A late answer cannot take away the right one"); assert.match((await download(done))[0].name, /5K-Plus/i);
-  done.choose("Model", "5k"); assert.ok(!enabled(done.page, "Download EQ"), "Files for the other model are not offered while the new ones are made");
+  await answer(workers[0]); assert.ok(!enabled(done.page, main(done.page)), "A late answer for the other model is not used");
+  await answer(workers[3]); await answer(workers[2]); assert.ok(enabled(done.page, main(done.page)), "A late answer cannot take away the right one"); assert.match((await download(done))[0].name, /5K-Plus/i);
+  done.choose("Model", "5k"); assert.ok(!enabled(done.page, main(done.page)), "Files for the other model are not offered while the new ones are made");
   await answer(workers[4]); assert.deepEqual(await download(done), files, "The worker chooses the same files as the page");
   assert.ok(done.log.saved.every(({ chosen }) => variants.some(({ method, bands }) => method === chosen.method && bands === chosen.bands)));
 
@@ -132,18 +136,33 @@ assert.match(text(quick(missing).page.tree), sorry); assert.doesNotMatch(text(qu
   const limits = () => [...timers.values()].filter(timer => !timer.stopped);
   for (const timer of timers.values()) timer.stopped = true;
   done.choose("Model", "5k-plus"); const [limit] = limits(); assert.equal(limits().length, 1); assert.ok(limit.ms >= 10_000, "A slow connection has time to load the worker");
-  workers[5].onmessage({ data: { started: true } }); assert.equal(limits().length, 0, "Once the worker runs, nothing stops its calculation"); assert.ok(!workers[5].stopped && !enabled(done.page, "Download EQ"));
-  done.choose("Model", "5k"); assert.ok(!enabled(done.page, "Download EQ")); limits()[0].run(); await settle(done.page);
+  workers[5].onmessage({ data: { started: true } }); assert.equal(limits().length, 0, "Once the worker runs, nothing stops its calculation"); assert.ok(!workers[5].stopped && !enabled(done.page, main(done.page)));
+  done.choose("Model", "5k"); assert.ok(!enabled(done.page, main(done.page))); limits()[0].run(); await settle(done.page);
   assert.ok(workers[6].stopped, "The silent worker is stopped"); assert.deepEqual(await download(done), files, "The page makes the same files itself");
 }
 
-// The next result starts with the first format again, so the device of the last one is gone too. Another tab can take a result away.
+// The next result starts with the format chosen last, and so does the next visit. A Qudelix owner never gets the files of another app by default.
 {
-  const made = quick({ result: { match: sides } }), { page, props, press, files } = made, result = props.result, format = () => page.find(node => node.type === "select" && all(node, option => option.props?.value === "qudelix").length).props.value;
-  made.choose("Format", "qudelix"); await settle(page); press("Download EQ"); assert.match((await files())[0].name, /Qudelix-5K/);
-  props.result = null; page.render(); page.render(); props.result = result; page.render(); await settle(page);
-  assert.equal(format(), "equalizerapo"); made.log.recorded.length = 0; press("Download EQ"); const [own] = [...await files(), ...made.log.recorded.map(({ file }) => file)];
-  assert.doesNotMatch(own.name ?? own.filename, /Qudelix/, "The file is the one the menu names"); assert.equal(filterCount(own.text), 20);
+  const made = quick({ result: { match: sides } }), { page, props, press, files } = made, result = props.result, menu = (page, value) => page.find(node => node.type === "select" && all(node, option => option.props?.value === value).length).props.value, format = page => menu(page, "qudelix");
+  assert.deepEqual([format(page), main(page), page.storage.has(FORMAT_KEY)], ["equalizerapo", "Download for Equalizer APO", false], "The first visit starts with Equalizer APO, and nothing is remembered before a choice");
+  made.choose("Format", "qudelix"); made.choose("Model", "5k-plus"); await settle(page); assert.equal(main(page), "Download for Qudelix 5K Plus"); press(main(page)); assert.match((await files())[0].name, /Qudelix-5K-Plus/i);
+  props.result = null; page.render(); page.render(); props.result = { ...result, headphones: "Fixture Two" }; page.render(); await settle(page);
+  assert.deepEqual([format(page), menu(page, "5k-plus"), main(page)], ["qudelix", "5k-plus", "Download for Qudelix 5K Plus"], "The next headphones keep the format and the model"); press(main(page)); assert.match((await files())[0].name, /Qudelix-5K-Plus/i, "The file is the one the menu names");
+  const later = async stored => { const next = quick({ result: { match: sides } }, {}, { localStorage: { getItem: key => key === FORMAT_KEY ? stored : null, setItem() { throw Error("quota"); }, removeItem() {} } }); await settle(next.page); return next; };
+  const back = await later(page.storage.get(FORMAT_KEY)); assert.deepEqual([format(back.page), main(back.page)], ["qudelix", "Download for Qudelix 5K Plus"], "A later visit too"); back.press(main(back.page)); assert.match((await back.files())[0].name, /Qudelix-5K-Plus/i);
+  const away = await later('{"destination":"peace","model":"5k-plus"}'); assert.equal(main(away.page), "Download for Peace"); away.choose("Format", "qudelix"); assert.equal(main(away.page), "Download for Qudelix 5K Plus", "Another app in between does not forget the model");
+  for (const broken of ["{", "null", '{"destination":"constructor"}', '{"destination":7}']) assert.equal(format((await later(broken)).page), "equalizerapo", `${broken} is not a format`);
+  // Without storage the choice lasts as long as the page.
+  const blocked = await later(null); blocked.choose("Format", "peace"); assert.equal(main(blocked.page), "Download for Peace"); const kept = blocked.props.result; blocked.props.result = null; blocked.page.render(); blocked.page.render(); blocked.props.result = kept; blocked.page.render(); await settle(blocked.page); assert.equal(format(blocked.page), "peace");
+}
+
+// A copy on the site is only offered: after a download, or from the start for the two apps that load their EQ from it.
+{
+  const KEEP = "Keep a copy in My Collection", { page, log, props, press, choose } = quick(), offers = () => all(page.tree, node => node.props?.className === "qa-keep").length;
+  assert.equal(offers(), 0, "Nothing is offered before the download"); press(main(page)); assert.equal(offers(), 1); assert.match(text(page.tree), /Want to find this EQ here later\?/); assert.equal(log.saved.length, 0);
+  choose("Format", "peace"); assert.equal(offers(), 1, "Another format of the same EQ does not take the offer away"); press(KEEP); assert.equal(log.saved.length, 1);
+  props.result = { ...props.result, isSaved: () => "Fixture copy" }; page.render(); assert.equal(offers(), 0); assert.match(text(page.tree), /Kept in My Collection as Fixture copy/); press(main(page)); assert.equal(offers(), 0, "An EQ that is kept already is not offered again");
+  for (const format of ["qudelix", "phone-eq"]) { const app = quick(); app.choose("Format", format); await settle(app.page); assert.match(text(app.page.tree), /can load this EQ from your copy on this site/); app.press(KEEP); assert.equal(app.log.saved.length, 1, `${format}: a copy needs no download`); }
 }
 
 // 5. Without a left and a right measurement there is no Channel Match, and the page says what to do.
@@ -257,4 +276,4 @@ const editor = async props => {
   assert.equal(reply.status, 200); assert.equal(JSON.parse(body).linked[0].name, "Fixture phone"); assert.doesNotMatch(body, /secret/, "No link credential leaves the server");
   assert.ok(queries.length && queries.every(({ sql, values }) => /^\s*SELECT/i.test(sql) && values.includes("listener-1")), "Looking for a phone reads one account and changes nothing");
 }
-console.log("PASS Quick AutoEQ: default EQ page, choices before Generate, every format, separate EQ and Channel Match downloads, recorded downloads, Qudelix files after all fits, one shared editor, the EQ switch, Channel Match choices, left and right files, PhoneEQ text and the private phone list.");
+console.log("PASS Quick AutoEQ: default EQ page, a download button that names its app, the last format remembered, a copy only when asked for, choices before Generate, every format, separate EQ and Channel Match downloads, recorded downloads, Qudelix files after all fits, one shared editor, the EQ switch, Channel Match choices, left and right files, PhoneEQ text and the private phone list.");

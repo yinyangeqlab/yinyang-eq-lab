@@ -61,7 +61,7 @@ await check('Nothing is asked or sent for private EQs or people who do not take 
 await check('The page copies an EQ only after it is saved, and only for a public target',()=>{
   const editor=readFileSync('site/app/preference-tuning/editor.tsx','utf8');
   assert.match(editor,/if \(soundMode !== "stock" && \(!base\?\.id \|\| !isPublic\(base\.id\)\)\) return null;/);assert.match(editor,/const isPublic = \(id: string\) => !isSourceAutoEqTarget\(id\) && \(id === "flat" \|\| approvedTargets\.current\.some/);
-  assert.match(editor,/if \(!recorded\) void savedEqSharing/);assert.match(readFileSync('site/app/preference-tuning/quick-autoeq.tsx','utf8'),/onSave\(saveFit, !qudelix && !!eq\.recorded\)/,'a recorded download is not copied a second time');
+  assert.match(editor,/if \(!recorded\) void savedEqSharing/);const quick=readFileSync('site/app/preference-tuning/quick-autoeq.tsx','utf8');assert.match(quick,/hasDownloaded\(!qudelix && !!eq\.recorded\)/);assert.match(quick,/onSave\(saveFit, downloaded && got\.recorded\)/,'a recorded download is not copied a second time');
   for(const [save,share] of [['saveLibraryEq({ id: crypto.randomUUID(), name, fitter:','savedEqRecord(variant, variant)'],['saveLibraryEq(eq, { refuseIfFull: true })','savedEqRecord(eq))']]){const at=editor.indexOf(save);assert.ok(at>0&&editor.indexOf(share,at)>at,save);}
 });
 await check('The agreement and the privacy page name saved EQs',()=>{

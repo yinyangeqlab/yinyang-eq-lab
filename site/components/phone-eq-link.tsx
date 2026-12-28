@@ -43,11 +43,11 @@ export default function PhoneAppStatus({ app, saved }: { app: "phone-eq" | "qude
   return <div className="phone-app-status" role="status">
     {status === null ? <p>Looking for your phone…</p>
       : app === "qudelix" ? linked.length
-        ? <p><strong>YYEQ 5K is linked</strong>{phones(linked)}. {saved ? "To load this EQ, open" : "Save this EQ, then open"} Sync in YYEQ 5K and tap Refresh. {manage}</p>
+        ? <p><strong>YYEQ 5K is linked</strong>{phones(linked)}. {saved ? "To load this EQ, open" : "Keep a copy of this EQ, then open"} Sync in YYEQ 5K and tap Refresh. {manage}</p>
         : <p><strong>No linked phone found.</strong> Link YYEQ 5K once and your saved EQs load in the app. <a href="/account-sync">Turn on Sync</a>, then choose Open in browser in the app’s Sync tab. <a href="/android">Get the app</a></p>
       : linked.length
-        ? <p><strong>PhoneEQ is linked</strong>{phones(linked)}. {saved ? "Open" : "Save this EQ, then open"} PhoneEQ on your phone to find it in Library. {manage}</p>
+        ? <p><strong>PhoneEQ is linked</strong>{phones(linked)}. {saved ? "Open" : "Keep a copy of this EQ, then open"} PhoneEQ on your phone to find it in Library. {manage}</p>
       : onPhone ? <p>Choose <strong>YYEQ PhoneEQ</strong> in the list that opens. <a href="/android#phone-eq">Get the app</a></p>
-        : <p>{saved ? "On" : "Save this EQ. Then on"} your phone, with <a href="/account-sync">Sync</a> on, open {PERSONAL_AREA_TITLE} on this site and tap <strong>Open in PhoneEQ</strong>. <a href="/android#phone-eq">Get the app</a></p>}
+        : <p>{saved ? "On" : "Keep a copy of this EQ. Then on"} your phone, with <a href="/account-sync">Sync</a> on, open {PERSONAL_AREA_TITLE} on this site and tap <strong>Open in PhoneEQ</strong>. <a href="/android#phone-eq">Get the app</a></p>}
   </div>;
 }

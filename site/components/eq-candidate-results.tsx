@@ -9,6 +9,7 @@ import {candidateKey,fitsWithinBandLimit,recommendCandidates} from "@/lib/eq-rec
 import {FIT_BANDS, PEQDB_COMPARISON_BANDS, fitterLabel, fitterName, isLouderFit, isPeqdbMethod, isPeqdbStudioMethod, fitSampleRate, sampleRateLabel } from "@/lib/fitter-settings";
 import { levelMatchedExportFit, type FinalizedVariant } from "@/lib/preference-finalize";
 import { qudelixChannelBudget, type EqExportFile, type QudelixModel } from "@/lib/platform-eq-export";
+import { readFormatChoice } from "@/lib/export-format-choice";
 import EqExportControls, { type EqExportProps } from "./eq-export-controls";
 import { MAX_MAIN_EQ_BANDS, type EqDeviceLimits } from "@/lib/use-generated-eq-results";
 import type { ChannelMatchPriority } from "@/lib/channel-match-ranking";
@@ -305,7 +306,8 @@ export default function EqCandidateResults({ variants: generatedVariants, raw, t
  const [selected, setSelected] = useState("");
  const tableId = useId();
  /** Two rows can hold the same fit (Best fit and a Qudelix row, say), so the clicked row is remembered as well as the fit. */
- const [pickedRow, setPickedRow] = useState("");
+ // Someone who last chose Qudelix files starts on the row made for that Qudelix.
+ const [pickedRow, setPickedRow] = useState(() => { const last = readFormatChoice(); return last?.destination === "qudelix" && !last.exact ? `Recommended fits:${last.model}` : ""; });
  const { changeLimits } = useEqDeviceLimits();
  /** The long list is made when it is opened. */
  const [allOpen, setAllOpen] = useState(false);
@@ -472,11 +474,11 @@ export default function EqCandidateResults({ variants: generatedVariants, raw, t
      {allOpen && fitTable([...variants, ...(lowerBoost?.reducedBoost ? [lowerBoost] : [])].map(fit => ({ key: keyOf(fit), label: nameOf(fit), fit, best: fit === overall,
        note: isPeqdbMethod(fit.method) && fit.engine !== "peqdb" ? fitSampleRate(fit) > 48_000 ? `Backup method used · PEQdB couldn’t fit this at ${sampleRateLabel(fitSampleRate(fit))}` : "Backup method used · PEQdB unavailable" : fit === overall ? "Closest to target" : fit === lowerBoost ? "Needs the least headroom" : "" })), "All generated fits")}
    </details>
-   <EqExportControls key={isCurrent ? "current" : panelModel ? `${panelModel}${activeDevice && !activeDevice.matched ? ":main" : ""}` : "fit"} waiting={!!awaited} title={`Save or download · ${chosenName}`}
+   <EqExportControls key={isCurrent ? "current" : panelModel ? `${panelModel}${activeDevice && !activeDevice.matched ? ":main" : ""}` : "fit"} waiting={!!awaited} title={`Download · ${chosenName}`}
      basename={isCurrent ? "current-eq" : exportBase(active)} fit={isCurrent ? current.fit : active} match={availableMatch} matchName={comparisonContext.headphones} about={about}
      limits={exportLimits} matchPriority={matchPriority} onRecordedDownload={isCurrent ? undefined : onDownload} savesLocally={savesLocally}
      exact={isCurrent ? current.exact : undefined}
-     save={isCurrent ? current.save : { label: `Save to ${PERSONAL_AREA_TITLE}`, onSave: () => onSave(active), saved: savedNote?.(active) }}
+     save={isCurrent ? current.save : { label: `Keep a copy in ${PERSONAL_AREA_TITLE}`, onSave: () => onSave(active), saved: savedNote?.(active) }}
      start={panelModel && { contents: channelMatch && (awaited || activeDevice?.matched) ? "both" : "main", destination: "qudelix", model: panelModel }}/>
    <EqResultsPlot plots={plots} activeKey={keyOf(active)} levelMatched={levelMatched} alignment={tuning ? alignment : undefined}/>
    {opponent && <section className="eq-compare-by-ear" aria-label="Compare by ear">

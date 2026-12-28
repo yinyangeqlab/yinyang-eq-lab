@@ -66,6 +66,7 @@ const made = (method, count) => ({
   method, bands: count, priority: 'close', preamp: -7, sampleRate: 48000, rms: 0, peakBoost: 4, engineVersion: 'made-up',
   filters: [[60, -5, .5], [2600, -8, 1.1], [8000, 4, 2], ...Array.from({ length: count - 3 }, (_, i) => [200 * 1.3 ** (i % 17), i % 2 ? .3 : -.3, 2])].map(([center, gain, q]) => ({ type: 'PK', hz: center, gain, q })),
 });
+const plain = value => JSON.parse(JSON.stringify(value));
 const observer = class { observe() {} disconnect() {} };
 const fits = [made('joint', 5), made('joint', 10), made('joint', 20), made('standard', 10), made('precise', 10)];
 const open = (match, siteTheme, variants = fits, props = {}, globals = {}, parts = []) => mount('site/components/eq-candidate-results.tsx', {
@@ -118,7 +119,7 @@ for (const [name, match, says, variants, rows = models, matchPriority] of [
     const counts = text(panel.tree).match(/Left (\d+) · Right (\d+) filters/)?.slice(1).map(Number);
     if (says && !(software && name === 'no room for filters')) assert.equal(cell('Channel Match'), says, `${name}, ${model}`);
     else assert.equal(parseInt(cell('Channel Match')), Math.max(...counts), `${name}, ${model}: the row counts the filters of its files`);
-    assert.equal(text(panel.find(node => node.type === 'button' && node.props.className === 'eq-main-action')), software || says === 'None' ? 'Download' : 'Prepare Qudelix files', `${name}, ${model}: a match is in the download`);
+    assert.equal(text(panel.find(node => node.type === 'button' && node.props.className === 'eq-main-action')), software ? 'Download for Equalizer APO' : `${says === 'None' ? 'Download' : 'Get both files'} for ${model}`, `${name}, ${model}: a match is in the download`);
     assert.equal(cell('Loudness change').includes('Main EQ only'), says !== 'None', `${name}, ${model}: the row also says the loudness without the match`);
     if (says === 'Level only' && !software) assert.deepEqual([counts, left !== right], [[0, 0], true], `${name}, ${model}: the files balance the level`);
   }
@@ -167,6 +168,24 @@ function workshop() {
   return { Worker, started, jobs, answer };
 }
 
+// Advanced Tuning starts with the format chosen last. Only a choice made in a menu is remembered.
+{
+  const KEY = 'yinyang-export-format-v1', disk = new Map(), localStorage = { getItem: key => disk.get(key) ?? null, setItem: (key, value) => disk.set(key, value), removeItem: key => disk.delete(key) };
+  const page = open(preset), base = { ...panelNode(page).props, start: undefined, exact: undefined };
+  const controls = more => { const panel = mount('site/components/eq-export-controls.tsx', { globals: { crypto, localStorage }, imports: math, props: { ...base, ...more } }); return {
+    panel, pick(label, value) { all(panel.find(node => node.type === 'label' && text(node).startsWith(label)), node => node.type === 'select')[0].props.onChange({ target: { value } }); panel.render(); panel.render(); },
+    get now() { return [all(panel.find(node => node.type === 'label' && text(node).startsWith('Format')), node => node.type === 'select')[0].props.value, text(panel.find(node => node.props?.className === 'eq-main-action'))]; } }; };
+  const exact = { onDownload() {}, help: '' };
+  assert.deepEqual(controls().now, ['txt', 'Download EQ TXT']); assert.deepEqual(controls({ exact }).now, ['exact', 'Download'], 'The first visit starts with the tuning as it plays');
+  const one = controls(); one.pick('Format', 'soundsource'); assert.deepEqual(one.now, ['soundsource', 'Download for SoundSource']); const kept = disk.get(KEY);
+  one.pick('What to include', 'both'); assert.deepEqual(one.now, ['equalizerapo', 'Download for Equalizer APO'], 'SoundSource has no left and right, so the page switches'); assert.equal(disk.get(KEY), kept, 'and that switch is not remembered');
+  assert.deepEqual(controls({ exact }).now, ['soundsource', 'Download for SoundSource']); assert.deepEqual(controls({ fit: undefined }).now, ['equalizerapo', 'Download Channel Match for Equalizer APO']);
+  const two = controls({ exact }); two.pick('Format', 'qudelix'); two.pick('Qudelix model', '5k-plus'); assert.deepEqual(controls({ exact }).now, ['qudelix', 'Download for Qudelix 5K Plus'], 'The model is remembered too');
+  assert.deepEqual(controls({ start: { contents: 'main', destination: 'qudelix', model: '5k' } }).now, ['qudelix', 'Download for Qudelix 5K'], 'A row made for one device keeps that device');
+  const list = open(preset, undefined, fits, {}, { localStorage }); list.render(); assert.match(text(panelNode(list).props.title), /Qudelix 5K Plus$/, 'The list opens on the row of the Qudelix chosen last'); assert.deepEqual(plain(panelNode(list).props.start), { contents: 'both', destination: 'qudelix', model: '5k-plus' });
+  two.pick('Format', 'exact'); assert.deepEqual(controls({ exact }).now, ['exact', 'Download']); assert.match(panelNode(open(preset, undefined, fits, {}, { localStorage })).props.title, /Best fit$/); assert.deepEqual(controls().now, ['qudelix', 'Download for Qudelix 5K Plus'], 'Where there is no exact tuning, the app stays');
+}
+
 // A chosen Qudelix row keeps its place and its panel while the page draws again or its answer is worked out again.
 {
   const { Worker, jobs, answer } = workshop();
@@ -177,11 +196,11 @@ function workshop() {
       answer: () => answer(page) };
   };
   const held = listen({ channelMatch: pair }); await held.answer(); held.pick('Qudelix 5K Plus');
-  const chosen = held.look(); assert.deepEqual([chosen.on, chosen.waiting, chosen.title, chosen.start], ['5k-plus', false, 'Save or download · Qudelix 5K Plus', { contents: 'both', destination: 'qudelix', model: '5k-plus' }]);
+  const chosen = held.look(); assert.deepEqual([chosen.on, chosen.waiting, chosen.title, chosen.start], ['5k-plus', false, 'Download · Qudelix 5K Plus', { contents: 'both', destination: 'qudelix', model: '5k-plus' }]);
   held.draw(); await settle(); assert.deepEqual([held.look(), jobs.length], [chosen, 0], 'Drawing the page again starts nothing');
   held.change({ matchPriority: 'lowestPeak' }); await settle(); assert.deepEqual([jobs.length, held.look().on, held.look().waiting, held.look().title, held.look().start], [3, '5k-plus', true, chosen.title, chosen.start], 'The chosen row stays while its answer is awaited');
   const panel = mount('site/components/eq-export-controls.tsx', { imports: math, props: panelNode(held.page).props });
-  for (const label of ['Prepare Qudelix files', 'Save to My Collection']) assert.equal(panel.button(label).props.disabled, true, `${label} waits for the answer`);
+  for (const label of ['Get both files for Qudelix 5K Plus', 'Keep a copy in My Collection']) assert.equal(panel.button(label).props.disabled, true, `${label} waits for the answer`);
   await held.answer(); assert.deepEqual([held.look().on, held.look().waiting, held.look().title], ['5k-plus', false, chosen.title]);
 
   const later = listen({ channelMatch: undefined }); await later.answer(); later.pick('Qudelix 5K'); assert.equal(later.look().start.contents, 'main');

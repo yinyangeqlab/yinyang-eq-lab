@@ -134,8 +134,8 @@ const notices = page => all(page.tree, node => node.props?.className === "pt-mes
   // 7. The same EQ is saved once, also after a reload. Another fit or sample rate is another EQ.
   const results = () => page.find(node => node.type === "@/components/eq-candidate-results").props, names = () => JSON.parse(local.getItem(COLLECTION) ?? "[]");
   const save = fit => { results().onSave(fit); page.render(); return text(results().savedNote(fit)); };
-  assert.match(save(variant(10)), /^Saved as/); assert.match(save(variant(20)), /^Saved as/); assert.match(save(variant(10)), /^Already in My Collection as Fixture One/); assert.equal(names().length, 2, "A, B, then A again");
-  assert.match(save(variant(10, 96000)), /^Saved as/); assert.equal(names().length, 3); assert.equal(shared.length, 3, "no second research copy"); page.unmount();
+  assert.match(save(variant(10)), /^Kept in My Collection as/); assert.match(save(variant(20)), /^Kept in My Collection as/); assert.match(save(variant(10)), /^Already in My Collection as Fixture One/); assert.equal(names().length, 2, "A, B, then A again");
+  assert.match(save(variant(10, 96000)), /^Kept in My Collection as/); assert.equal(names().length, 3); assert.equal(shared.length, 3, "no second research copy"); page.unmount();
   const later = await open(store()); part(later, "export"); const props = later.find(node => node.type === "@/components/eq-candidate-results").props;
   props.onSave(variant(20)); later.render(); assert.equal(names().length, 3, "after a reload"); assert.equal(shared.length, 3); later.unmount();
 }

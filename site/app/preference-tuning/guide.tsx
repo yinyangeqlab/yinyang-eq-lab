@@ -166,7 +166,7 @@ const TOPICS: Topic[] = [
     id: "export", title: "Making, saving and downloading EQ settings", where: "Save & Export",
     rows: [
       ["Choose an EQ", "Best fit is the closest generated fit within your filter limit. Louder plays louder and follows the target less closely. The Qudelix rows use those devices’ full filter count. Current EQ is what you’re hearing, with your adjustments. Everything below the list works on the EQ you pick here."],
-      ["Save or download", `Pick a format and select Download, or save the EQ to ${PERSONAL_AREA_TITLE} to load it later in Tuning or the Music Library. Choosing a Qudelix row sets the format and model for you.`],
+      ["Download, or keep a copy", `Pick a format, then use the download button, which names your app or device. The format you pick is remembered in this browser. Keeping a copy in ${PERSONAL_AREA_TITLE} is optional and lets you load the EQ later in Tuning or the Music Library. Choosing a Qudelix row sets the format and model for you.`],
       ["Exact tuning (TXT)", "For Current EQ. Keeps the AutoEQ and your adjustments at the level you hear. Return from a snapshot or the AutoEQ first. When channel matching is on, download the matching WAV into the same folder."],
       ["What to include", "Appears when your headphones have a channel match. Choose Main EQ only, Channel Match only, or both."],
       ["Kept as you go", "Each starting mode keeps a separate draft in this browser. If Tuning is open in two tabs, each tab keeps its own, and a new tab opens the latest."],
@@ -211,7 +211,7 @@ const STEPS: [LucideIcon, string, string][] = [
   [CircleDot, "Shape the sound", "Drag the dot on the Wheel. Sliders change one part at a time, and Filters take exact values."],
   [ArrowLeftRight, "Compare", "Switch between AutoEQ and Your adjustments at the top. Loop, in Music, repeats the same few seconds."],
   [Bookmark, "Keep versions", "Open Save & Export and press Save tuning snapshot whenever you like what you hear. Undo takes back any step."],
-  [Download, "Save or download", "In Save & Export, pick an EQ from the list, then Save or Download."],
+  [Download, "Download", "In Save & Export, pick an EQ from the list, pick your app or device, then download it."],
 ];
 
 export default function TuningGuide({ topic }: { topic?: GuideTopic | null }) {

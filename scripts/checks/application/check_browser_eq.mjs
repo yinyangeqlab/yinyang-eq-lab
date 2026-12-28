@@ -61,7 +61,7 @@ async function quick(page) {
   await page.getByLabel("Import a headphone measurement").setInputFiles(curveFile("My Headphone.txt", headphone()));
   await page.getByLabel("Import target").setInputFiles(curveFile("My Target.txt", target));
   await button(page, "Generate AutoEQ").click();
-  await button(page, "Download EQ").waitFor({ timeout: 60000 });
+  await button(page, "Download for Equalizer APO").waitFor({ timeout: 60000 });
   await page.getByLabel("Making the other EQs").waitFor({ state: "detached", timeout: 60000 });
 
   const toggle = page.getByRole("switch", { name: "EQ", exact: true }), on = () => toggle.getAttribute("aria-checked");
@@ -87,7 +87,7 @@ async function quick(page) {
   assert.equal(await selection.innerText(), original, "Previewing leaves the selected fit alone");
   await page.locator(".qa-fits summary").click();
 
-  const file = await saved(page, () => button(page, "Download EQ").click()), eq = readEq(file.bytes.toString("utf8"));
+  const file = await saved(page, () => button(page, "Download for Equalizer APO").click()), eq = readEq(file.bytes.toString("utf8"));
   const bands = Number(file.name.match(/^My-Headphone_My-Target_(\d+)-band_.*\.txt$/)?.[1]);
   assert.ok(bands, `The file is named after the headphones, the target and the filters, not ${file.name}`);
   assert.equal(eq.filters.length, bands, "The file holds as many filters as its name says"); assert.ok(eq.preamp < 0, "The file lowers the level before it boosts");
@@ -95,8 +95,9 @@ async function quick(page) {
   assert.ok(Math.max(...miss.map(db => Math.abs(db - middle))) < 0.5, "With the numbers in the file, the headphones follow the target within 0.5 dB up to 10 kHz");
   assert.ok(Math.max(...grid.map(hz => eq.preamp + eqLevel(eq, hz))) < 0, "The file never plays above full scale");
 
-  await page.getByText("Saved as").waitFor();
-  assert.deepEqual((await eqs(page)).map(row => row.filters), [bands], "The downloaded EQ is also in My Collection, with every filter");
+  assert.deepEqual(await eqs(page), [], "A download saves nothing on the site"); await button(page, "Keep a copy in My Collection").click(); await page.getByText("Kept in My Collection as").waitFor();
+  assert.deepEqual((await eqs(page)).map(row => row.filters), [bands], "The kept copy is in My Collection, with every filter");
+  assert.ok(await page.evaluate(() => document.activeElement?.classList.contains("pt-saved-note")), "The keyboard focus moves to the note, not to nothing");
 
   await open(page, "/eq-compare"); await button(page, /^Load EQ on A/).click();
   await page.locator("[role=dialog] input[type=file], dialog input[type=file]").first().setInputFiles({ name: file.name, mimeType: "text/plain", buffer: file.bytes });
@@ -211,7 +212,7 @@ async function tabs(page) {
   await second.close();
 }
 async function replaced(page) {
-  const make = async () => { await button(page, "Generate AutoEQ").click(); await button(page, "Download EQ").waitFor({ timeout: 60000 }); };
+  const make = async () => { await button(page, "Generate AutoEQ").click(); await button(page, "Download for Equalizer APO").waitFor({ timeout: 60000 }); };
   const go = async (name, path) => { await page.getByRole("link", { name }).first().click(); await page.waitForURL(url => url.pathname === path); await ready(page); };
   await open(page, "/preference-tuning/quick");
   await page.getByLabel("Import a headphone measurement").setInputFiles(curveFile("My Headphone.txt", headphone())); await page.getByLabel("Import target").setInputFiles(curveFile("My Target.txt", target)); await make();
@@ -227,8 +228,8 @@ async function outage(page) {
   await page.route("**/api/my-data?view=choices", route => route.fulfill({ json: { syncEnabled: false, submissionsEnabled: true, agreementVersion, agreedAt: Date.now(), sharedAdmin: false, testOnly: false, consentTestOnly: false } }));
   await page.route("**/api/preference-exports", route => { copies++; return route.fulfill({ status: 503, json: { error: "Exports are unavailable." } }); });
   await page.route("**/api/targets?view=list", route => route.fulfill({ json: [{ id: "public", name: "Public Target", creator: "Made up", description: "", curveKind: "original", rating: 1500, status: "approved", headphoneType: "oe", referenceSystem: "Unknown", submissionKind: "target", points: grid.map(hz => [hz, target(hz)]) }] }));
-  const generated = async () => { await button(page, "Generate AutoEQ").click(); await button(page, "Download EQ").waitFor({ timeout: 60000 }); await page.getByLabel("Making the other EQs").waitFor({ state: "detached", timeout: 60000 }); };
-  const download = async () => { const file = await saved(page, () => button(page, "Download EQ").click()); assert.ok(readEq(file.bytes.toString("utf8")).filters.length > 0, "The file arrives without the research copy"); };
+  const generated = async () => { await button(page, "Generate AutoEQ").click(); await button(page, "Download for Equalizer APO").waitFor({ timeout: 60000 }); await page.getByLabel("Making the other EQs").waitFor({ state: "detached", timeout: 60000 }); };
+  const download = async () => { const file = await saved(page, () => button(page, "Download for Equalizer APO").click()); assert.ok(readEq(file.bytes.toString("utf8")).filters.length > 0, "The file arrives without the research copy"); };
   await open(page, "/preference-tuning/quick"); await page.getByLabel("Import a headphone measurement").setInputFiles(curveFile("My Headphone.txt", headphone())); await page.getByLabel("Import target").setInputFiles(curveFile("My Target.txt", target));
   await generated(); await download(); await page.getByText("Downloaded on this device.").waitFor(); assert.equal(copies, 0, "An imported target is private: nothing is sent");
   await button(page, "Change").first().click(); await button(page, "Show targets").first().click(); await page.getByRole("option", { name: /Public Target/ }).first().click();
@@ -320,7 +321,7 @@ async function stopped(page) {
 async function hidden(page) {
   await open(page, "/preference-tuning/quick");
   await page.getByLabel("Import a headphone measurement").setInputFiles(curveFile("My Headphone.txt", headphone())); await page.getByLabel("Import target").setInputFiles(curveFile("My Target.txt", target));
-  await button(page, "Generate AutoEQ").click(); await button(page, "Download EQ").waitFor({ timeout: 60000 }); await page.getByLabel("Making the other EQs").waitFor({ state: "detached", timeout: 60000 });
+  await button(page, "Generate AutoEQ").click(); await button(page, "Download for Equalizer APO").waitFor({ timeout: 60000 }); await page.getByLabel("Making the other EQs").waitFor({ state: "detached", timeout: 60000 });
   await page.getByRole("link", { name: "All fits & export" }).click(); await button(page, /blind$/).first().click();
   const box = page.locator("dialog[open].generated-eq-dialog"), press = async name => { const item = box.getByRole("button", { name, exact: typeof name === "string" }).first(); await item.focus(); await page.keyboard.press("Enter"); };
   const focused = () => page.evaluate(() => document.activeElement === document.body ? "nothing" : document.activeElement?.textContent.trim()), count = async () => Number((await box.locator(".eq-progress").innerText()).match(/(\d+) comparisons?/)[1]);

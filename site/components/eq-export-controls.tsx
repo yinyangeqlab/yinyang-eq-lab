@@ -12,6 +12,7 @@ import {
 } from "@/lib/platform-eq-export";
 import { useChannelMatchFit } from "@/lib/qudelix-choice";
 import type { NameSettings } from "@/lib/export-name-settings";
+import { downloadLabel, formatFor, readFormatChoice, rememberFormat } from "@/lib/export-format-choice";
 import ExportNameEditor from "./export-name-editor";
 import { LOUDNESS_NOTE, loudnessText, savedEqLoudness, signedDb } from "@/lib/eq-loudness";
 import { labelEqFile, type ExportAbout } from "@/lib/export-label";
@@ -99,7 +100,7 @@ export function useEqExport({ basename, fit, match, matchPriority = "recommended
 
   function changeContents(next: ExportContents) {
     setContents(next);
-    if (!supportsContents(destination, next)) setDestination(destination === "easyeffects" ? "easy-effects-json" : "equalizerapo");
+    setDestination(formatFor(destination, next));
   }
 
   const label = { ...about, part: contents, destination, fit: alone ? undefined : fit, sampleRate: rate, made: usesMain(contents) || match?.channelMatchMode !== "custom" };
@@ -132,9 +133,11 @@ export function useEqExport({ basename, fit, match, matchPriority = "recommended
 
 export default function EqExportControls({ basename, fit, match, matchName, matchPriority, limits, sampleRate, onRecordedDownload, savesLocally, title, save, exact, start, about, waiting }: EqExportProps) {
   const helpId = useId();
-  const [exactChosen, setExactChosen] = useState(true);
+  /** The format chosen last time, unless this panel is opened for one device. */
+  const [last] = useState(() => start ? undefined : readFormatChoice());
+  const [exactChosen, setExactChosen] = useState(!last || last.exact);
   const { easedHighsDb, contents, changeContents, destination, setDestination, model, setModel, exported, issue, recorded, help, shown, counts, needMatch, download, names } =
-    useEqExport({ basename, fit, match, matchPriority, limits, sampleRate, onRecordedDownload, about, waiting, start: start ?? { contents: fit ? "main" : "match", destination: fit ? "txt" : "equalizerapo" } });
+    useEqExport({ basename, fit, match, matchPriority, limits, sampleRate, onRecordedDownload, about, waiting, start: start ?? { contents: fit ? "main" : "match", destination: formatFor(last?.destination ?? (fit ? "txt" : "equalizerapo"), fit ? "main" : "match"), model: last?.model } });
   const isExact = !!exact && exactChosen, exactLoudness = useMemo(() => isExact && fit ? savedEqLoudness(fit) : null, [isExact, fit]);
 
   const offerEasyPreset = !isExact && !!fit && !!match && (destination === "easyeffects" || destination === "easy-effects-json");
@@ -151,13 +154,14 @@ export default function EqExportControls({ basename, fit, match, matchName, matc
         const value = event.target.value as ExportDestination | "exact";
         setExactChosen(value === "exact");
         if (value !== "exact") setDestination(value);
+        rememberFormat({ destination: value === "exact" ? destination : value, model }, value === "exact");
       }}>
         {exact && <option value="exact">Exact tuning (TXT)</option>}
         {(Object.entries(EXPORT_DESTINATIONS) as [ExportDestination, string][]).map(([value, name]) =>
           <option key={value} value={value} disabled={!isExact && !supportsContents(value, contents)}>{name}</option>
         )}
       </select></label>
-      {!isExact && destination === "qudelix" && <label>Qudelix model<select value={model} onChange={event => setModel(event.target.value as QudelixModel)}>
+      {!isExact && destination === "qudelix" && <label>Qudelix model<select value={model} onChange={event => { const next = event.target.value as QudelixModel; setModel(next); rememberFormat({ destination, model: next }); }}>
         <option value="5k">Qudelix 5K</option>
         <option value="5k-plus">Qudelix 5K Plus</option>
       </select></label>}
@@ -167,7 +171,7 @@ export default function EqExportControls({ basename, fit, match, matchName, matc
         )}
       </select></label>}
       <button type="button" className="eq-main-action" disabled={!isExact && !!issue} aria-describedby={helpId} onClick={isExact ? exact.onDownload : download}>
-        {!isExact && destination === "qudelix" && contents === "both" ? "Prepare Qudelix files" : !isExact && contents === "match" ? "Download Channel Match" : "Download"}
+        {isExact ? "Download" : downloadLabel(destination, model, contents)}
       </button>
       {besides && <button type="button" disabled={!!preset.issue} aria-describedby={helpId}
         onClick={preset.download}>Download EQ + Channel Match (JSON)</button>}
