@@ -5,7 +5,9 @@ import { releaseInfo, repositoryUrl } from "@/lib/release-info";
 import { archivedDeploymentReceipts, type ReleaseNotes } from "@/lib/release-history";
 import { searchReleases } from "@/lib/release-search";
 
-const releaseUrl = (tag: string) => `${repositoryUrl}/releases/tag/${encodeURIComponent(tag)}`;
+/** A link to a page of the source repository. */
+const repositoryLink = (path: string, text: string) => <a key={path} href={`${repositoryUrl}/${path}`}>{text}</a>;
+const releaseLink = (tag: string, text: string) => repositoryLink(`releases/tag/${encodeURIComponent(tag)}`, text);
 
 function revealEntry(entry: HTMLDetailsElement) {
   entry.open = true;
@@ -88,20 +90,19 @@ export default function ReleaseHistory({ entries, currentUpdate, currentReleaseL
               <div className="version-history-content">
                 <ul>{entry.changes.map(change => <li key={change}>{change}</li>)}</ul>
                 <div className="alpha-version-links">
-                  {releaseTag ? <a href={releaseUrl(releaseTag)}>GitHub release</a>
+                  {releaseTag ? releaseLink(releaseTag, "GitHub release")
                     : entry.update === currentUpdate && currentReleaseLink}
-                  {entry.refreshReleases?.map(({ tag, label }) => <a key={tag} href={releaseUrl(tag)}>{label}</a>)}
+                  {entry.refreshReleases?.map(({ tag, label }) => releaseLink(tag, label))}
                   {entry.github && !(baseline && entry.github.commit === releaseInfo.baseline.commit) && (entry.github.linkTaggedSource && releaseTag
-                    ? <a href={`${repositoryUrl}/tree/${encodeURIComponent(releaseTag)}`}>GitHub source</a>
-                    : <a href={`${repositoryUrl}/commit/${entry.github.commit}`}>GitHub commit</a>)}
-                  {entry.archivedSourceCommit && <a href={`${repositoryUrl}/commit/${entry.archivedSourceCommit}`}>GitHub commit</a>}
-                  {entry.publicationTag && <a href={`${repositoryUrl}/tree/${encodeURIComponent(entry.publicationTag)}`}>GitHub source</a>}
-                  {compareRef && previous && <a href={`${repositoryUrl}/compare/${previous.commit}..${encodeURIComponent(compareRef)}`}>Compare published updates</a>}
-                  {entry.github?.pull && <a href={`${repositoryUrl}/pull/${entry.github.pull}`}>Pull request #{entry.github.pull}</a>}
-                  {baseline && <a href={`${repositoryUrl}/tree/${releaseInfo.baseline.commit}`}>Published baseline snapshot</a>}
-                  {!entry.github && deploymentRecordRevision && (
-                    <a href={`${repositoryUrl}/blob/${deploymentRecordRevision}/docs/releases/${id}-verification.json`}>Deployment record</a>
-                  )}
+                    ? repositoryLink(`tree/${encodeURIComponent(releaseTag)}`, "GitHub source")
+                    : repositoryLink(`commit/${entry.github.commit}`, "GitHub commit"))}
+                  {entry.archivedSourceCommit && repositoryLink(`commit/${entry.archivedSourceCommit}`, "GitHub commit")}
+                  {entry.publicationTag && repositoryLink(`tree/${encodeURIComponent(entry.publicationTag)}`, "GitHub source")}
+                  {compareRef && previous && repositoryLink(`compare/${previous.commit}..${encodeURIComponent(compareRef)}`, "Compare published updates")}
+                  {entry.github?.pull && repositoryLink(`pull/${entry.github.pull}`, `Pull request #${entry.github.pull}`)}
+                  {baseline && repositoryLink(`tree/${releaseInfo.baseline.commit}`, "Published baseline snapshot")}
+                  {!entry.github && deploymentRecordRevision
+                    && repositoryLink(`blob/${deploymentRecordRevision}/docs/releases/${id}-verification.json`, "Deployment record")}
                   <a href={`#${id}`}>Link to {id}</a>
                 </div>
               </div>

@@ -206,6 +206,8 @@ html[data-site-theme="mono"] #tuning-page .pt-response-overlays i[data-curve="af
 #tuning-page .pt-tone-slider::-webkit-slider-thumb { width: 34px; height: 20px; margin: 0 0 0 -13px; border-radius: 6px; background: linear-gradient(var(--yy-bg), var(--yy-bg)) center / 16px 2px no-repeat, currentColor; }
 #tuning-page .pt-tone-slider::-moz-range-thumb { width: 34px; height: 20px; border-radius: 6px; background: linear-gradient(var(--yy-bg), var(--yy-bg)) center / 16px 2px no-repeat, currentColor; }
 #tuning-page .pt-tone-controls { container-type: inline-size; }
+/* Keeps the room of the sound wheel while its code loads, so what follows stays in place. */
+#tuning-page .pt-wheel-loading { display: grid; place-items: center; min-height: 32rem; margin: 0; color: var(--yy-text-dim); }
 #tuning-page input[type="range"] { border-radius: var(--yy-radius-sm); }
 #tuning-page .pt-tone-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--yy-space-4); }
 #tuning-page .pt-tone-intro strong { margin-inline-end: var(--yy-space-1); color: var(--yy-text); }
@@ -375,6 +377,7 @@ html[data-site-theme="mono"] #tuning-page .pt-response-overlays i[data-curve="af
   #tuning-page .pt-chart-surface { min-height: 0; }
   #tuning-page .pt-tone-controls { container: pt-panel / size; overflow: hidden auto; scrollbar-width: thin; }
   #tuning-page .pt-tone-controls .pt-wheel { min-height: 17rem; }
+  #tuning-page .pt-wheel-loading { min-height: 17rem; }
   #tuning-page :is(.pt-filter-editors, .pt-keep, .pt-finalize, .pt-sound-setup, .pt-playback-tools) { overflow: hidden auto; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-width: thin; }
   #tuning-page .pt-faders { min-height: 19rem; }
 }

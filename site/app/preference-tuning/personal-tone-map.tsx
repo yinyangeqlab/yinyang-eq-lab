@@ -1,14 +1,12 @@
 "use client";
 import { useMemo, useState, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { LIFT_DB, RIM_DB, levelAt, nearestPin, sameTone, tenth, toneGainsAt, toneLift, toneSpot, toneWordScales, toneWords, TONE_WORDS, type ToneGains, type TonePin, type ToneSpot } from "@/lib/tone-map";
+import { LIFT_DB, RIM_DB, SLIDER_KEYS, levelAt, nearestPin, sameTone, tenth, toneGainsAt, toneLift, toneSpot, toneWordScales, toneWords, TONE_WORDS, type ToneGains, type TonePin, type ToneSpot } from "@/lib/tone-map";
 import GuidedPad, { PadLooks } from "./guided/guided-pad";
 import { ADVANCED_PAD_KEY, usePadChoice } from "./guided/use-pad-choice";
 import "./personal-tone-map.css";
 
 /** One arrow-key step as a share of the radius, and how near a pin the dot settles onto it. */
 const KEY_STEP = .06, SETTLE = .055;
-/** The keys that move a slider. Any other key pressed on it, such as Ctrl+Z, is not an edit. */
-export const SLIDER_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"]);
 const PADS = ["well", "wheel"] as const;
 const START: ToneGains = { bass: 0, ear: 0, treble: 0 };
 const same = (gains: ToneGains) => gains;

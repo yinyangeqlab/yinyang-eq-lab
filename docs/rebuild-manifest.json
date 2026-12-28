@@ -1,18 +1,14 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "932386f3c418ad7144bf074da6c5895c3c03e65a",
+  "baseRevision": "cf944d57e0ecc1db1ab548ded81990170ee200d4",
   "recordedLiveUpdate": 288,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
     "node": "26.12.0",
     "npm": "npm@12.2.1"
   },
-  "reviewedUntrackedFiles": [
-    "docs/releases/update288-publication.json",
-    "docs/releases/update288-recovery-verification.json",
-    "docs/releases/update288-verification.json"
-  ],
+  "reviewedUntrackedFiles": [],
   "files": [
     {
       "path": ".github/workflows/checks.yml",
@@ -5041,7 +5037,7 @@
     },
     {
       "path": "scripts/checks/application/check_tuning_unified.mjs",
-      "sha256": "7477f56fef6b85239017574d08d2fad63296864b0459f224ddb3252ea4eb8fe6",
+      "sha256": "9917788562e1f88156024dd1baea84213be723e4a78974996695408832b82087",
       "executable": false
     },
     {
@@ -6941,7 +6937,7 @@
     },
     {
       "path": "site/app/preference-tuning/editor.tsx",
-      "sha256": "d62d0fe576d7fb60f4e4057b24741a8b6bf4aa5d512095542f862ca9756d8a1c",
+      "sha256": "05bfeb84cc2e9d7e0f8ebccaa1dbce068a713bf76a09be5c9f80479411f57afb",
       "executable": false
     },
     {
@@ -7021,7 +7017,7 @@
     },
     {
       "path": "site/app/preference-tuning/personal-tone-map.tsx",
-      "sha256": "9e33af6e3b8beca30c5bada83fe8a9f9fda0bae284e7affc979de04e0b56033b",
+      "sha256": "0b1b79f70984c1e2d5bd174c857644aa92e1c8e87e61cf0b3b1ebc0bbcbb4d45",
       "executable": false
     },
     {
@@ -7051,7 +7047,7 @@
     },
     {
       "path": "site/app/preference-tuning/style.css",
-      "sha256": "5f2896b305b94872a92159db4514cca370e603d59e9927914a0462236735a541",
+      "sha256": "abb7ba0b69c660179d4bd0fc72c76f583fbd4e5ced19b78d11c29de70eb147d2",
       "executable": false
     },
     {
@@ -7246,7 +7242,7 @@
     },
     {
       "path": "site/app/version/release-history.tsx",
-      "sha256": "d29df25638c3d10f645542829c74a06f7719cfce7f1c0ab24a66750a12461589",
+      "sha256": "9223c9b5b600c068695367daf22948e6a67ebf51b62275e2152620a0eddc1974",
       "executable": false
     },
     {
@@ -10806,7 +10802,7 @@
     },
     {
       "path": "site/lib/tone-map.ts",
-      "sha256": "2594d06b817ef27e20740ba3dc57fc68a62b8b978a586021451d2e8254c2c10f",
+      "sha256": "38a51205c98f0fe376044e37ba4b017acfcd77bc102496a07d498eacdd829f36",
       "executable": false
     },
     {

@@ -80,9 +80,9 @@ import { EQ_COMPARISON_PLAY_EVENT } from "@/lib/blind-eq-audio";
 import { listeningPool as curatedMusic } from "@/lib/music-catalog";
 import { claimTuningPlayback, TUNING_PLAYBACK_EVENT } from "@/lib/tuning-playback-owner";
 import { loadTuningTargets, tuningTargetOptions } from "@/lib/tuning-target-options";
-import PersonalToneMap, { SLIDER_KEYS } from "./personal-tone-map";
+import LoadPart from "@/components/load-part";
 import { GAIN_LIMITS } from "@/lib/tone-limits";
-import { TONE_LANDMARKS, toneLandmarks, tonePin } from "@/lib/tone-map";
+import { SLIDER_KEYS, TONE_LANDMARKS, toneLandmarks, tonePin } from "@/lib/tone-map";
 import { frequencyGrid, responseAt } from "@/lib/guided-tuning";
 import { useReducedMotion } from "@/lib/reduced-motion";
 import TuningTargetPicker, { RecommendedStarts, type TargetRanking } from "./target-picker";
@@ -93,6 +93,9 @@ import "@/components/kit/theme.css";
 import "@/components/kit/kit.css";
 import "./style.css";
 import "./tuning-dock.css";
+
+// The wheel and the Well come with their own drawing code. Quick AutoEQ opens this file too and never shows them.
+const loadSoundWheel = () => import("./personal-tone-map");
 
 /** A finished Quick AutoEQ, kept in this tab. `pick` is the fit chosen instead of the best one. */
 type QuickRun = { measurementId: string; targetId: string; pick?: string };
@@ -2881,10 +2884,10 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
               </div>
             {panel === "wheel" && <fieldset className="pt-tone-controls" id="pt-edit-controls">
               <legend className="pt-visually-hidden">Sound wheel</legend>
-              <PersonalToneMap bass={settings.bass} ear={settings.ear} treble={settings.treble} pins={wheelPins} startMark={wheelStartMark}
-                startName={wheelStartMark ? TONE_LANDMARKS[wheelStartMark].label : soundMode === "target" ? target.name : soundMode === "saved" ? savedEq?.name ?? "Saved EQ" : "Stock headphones"}
-                note={wheelStart.length ? undefined : <>See where YinYang EQ, PEQdB Diamond and Harman sit on this wheel. <button type="button" className="pt-link-button" onClick={() => openSetup(true)}>Choose your headphones</button></>} disabled={controlsDisabled} onBegin={beginGesture} onEnd={endGesture}
-                onChange={gains => { const current = editRef.current; applyEdit({ ...current, settings: { ...current.settings, ...gains } }); }}/>
+              <LoadPart name="The sound wheel" load={loadSoundWheel} loading={<p className="pt-wheel-loading">Loading the sound wheel…</p>} props={{ bass: settings.bass, ear: settings.ear, treble: settings.treble, pins: wheelPins, startMark: wheelStartMark,
+                startName: wheelStartMark ? TONE_LANDMARKS[wheelStartMark].label : soundMode === "target" ? target.name : soundMode === "saved" ? savedEq?.name ?? "Saved EQ" : "Stock headphones",
+                note: wheelStart.length ? undefined : <>See where YinYang EQ, PEQdB Diamond and Harman sit on this wheel. <button type="button" className="pt-link-button" onClick={() => openSetup(true)}>Choose your headphones</button></>, disabled: controlsDisabled, onBegin: beginGesture, onEnd: endGesture,
+                onChange: gains => { const current = editRef.current; applyEdit({ ...current, settings: { ...current.settings, ...gains } }); } }}/>
             </fieldset>}
             {panel === "sliders" && <fieldset className="pt-tone-controls" id="pt-edit-controls">
               <legend className="pt-visually-hidden">Added tuning adjustments</legend>

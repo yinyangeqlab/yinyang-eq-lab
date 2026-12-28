@@ -122,3 +122,6 @@ export const TONE_LANDMARKS = {
 } as const;
 export type ToneLandmark = keyof typeof TONE_LANDMARKS;
 export const toneLandmarks = (type: "ie" | "oe"): readonly ToneLandmark[] => ["yinyang", "diamond", type === "oe" ? "harmanOe" : "harmanIe"];
+
+/** The keys that move a slider. Any other key pressed on it, such as Ctrl+Z, is not an edit. */
+export const SLIDER_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"]);

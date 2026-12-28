@@ -275,7 +275,7 @@ const clickHistory=index=>{collect(sliderHistory(),n=>n.type==='button')[index].
 const commitFrequency=(label,value)=>{filterField(label).props.onBlur({currentTarget:{valueAsNumber:value,value:String(value)}});tones.render();};
 const toneRanges=()=>collect(tones.tree,n=>n.type==='input'&&n.props.className==='pt-tone-slider');
 tones.render();
-check(toneCurve().mode==='tone' && toneRanges().length===0 && tones.find(n=>typeof n.type==='function'&&n.type.name==='PersonalToneMap'),'The right side opens on the wheel');
+check(toneCurve().mode==='tone' && toneRanges().length===0 && tones.find(n=>n.props?.name==='The sound wheel'&&n.props.load),'The right side opens on the wheel');
 check(tones.find(n=>n.props?.className==='pt-strip-seek').props.hidden,'The idle player leaves out the unavailable seek row');
 check(!collect(tones.tree,n=>n.props?.['data-tab']==='save').length,'Save has no duplicate tab');
 setEditorView('export');
@@ -486,7 +486,7 @@ const panel=()=>currentEqPanel(draft,'export-controls');
 const settle=async view=>{for(let i=0;i<20;i++)await Promise.resolve();view.render();view.render();};
 let draft=personal();await settle(draft);
 const mode=()=>draft.find(n=>n.type==='@/components/sound-setup').props;
-const circle=()=>draft.find(n=>typeof n.type==='function'&&n.type.name==='PersonalToneMap').props;
+const circle=()=>draft.find(n=>n.props?.name==='The sound wheel'&&n.props.load).props.props;
 const selection=()=>draft.find(n=>typeof n.type==='function'&&n.type.name==='TuningTargetPicker').props.selected;
 check(mode().mode==='stock','Fresh headphone-only tuning starts from stock');
 circle().onBegin();circle().onChange({bass:3,ear:0,treble:-2});circle().onEnd();draft.render();
