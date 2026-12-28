@@ -66,6 +66,7 @@ export default function ChannelMatchOptions({ match, bands, priority, sampleRate
         {stackedHelpId && <p id={stackedHelpId}>When you export Main EQ and Channel Match together, Recommended limits extra attenuation to {MAX_STACKED_EXTRA_ATTENUATION_DB} dB compared with the original Recommended fit using the same Main EQ. {bands > CHANNEL_MATCH_WIDEBAND_REFERENCE_BANDS
           ? ` Within that limit, it looks for the closest left/right match it can find without raising wideband RMS above the ${CHANNEL_MATCH_WIDEBAND_REFERENCE_BANDS}-band fit.`
           : " If the cap kicks in, it picks the closest left/right match it finds within that limit."}</p>}
+        {stackedHelpId && <p>If matching above 10 kHz would make the whole EQ play much quieter, Recommended eases it there. The match from 100 Hz to 10 kHz stays about as good, but the highest treble can differ a little more between sides.</p>}
         <p id={id} role="status">{priority === "recommended" && "Channel Match alone. "}{explainSelection(priority, result.fits)}</p>
         <table className="pt-match-fit-table">
           <caption>Estimated comparison at up to {bands} {bands === 1 ? "filter" : "filters"} per side</caption>

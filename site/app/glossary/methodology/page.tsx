@@ -259,6 +259,14 @@ export default function ListeningMethodologyPage() {
             level difference stays visible.
           </p>
           <p>
+            A large difference above 10 kHz can need so much headroom that the whole EQ plays quieter. When Main EQ and
+            Channel Match are exported together and the match costs at least 1 dB, Recommended also tries a match that is
+            eased up there. It is used if the EQ then plays at least 1 dB louder, the left/right error from 100 Hz to
+            10 kHz grows by no more than 0.05 dB, and the wideband error by no more than 0.2 dB for each dB gained. A
+            smaller gain counts when neither error grows. Measurements in this range depend most on how the headphone
+            sat on the rig.
+          </p>
+          <p>
             Listeners can distinguish small left/right level changes, and sensitivity depends on the signal and
             frequency. A lab threshold for a tone does not establish a cutoff for an octave of headphone measurement
             error. Set aside fresh reseats to check whether a correction still helps, especially in the upper treble. To

@@ -19,6 +19,8 @@ export type ChannelMatchRankings = {
   refineStack: (closest: ChannelMatchPresetScore, ceiling: number) => ChannelMatchPresetScore[];
   attenuationReference?: () => ChannelMatchRankings;
   widebandGuard?: { match: ChannelMatch; reference: () => ChannelMatchRankings };
+  /** The same match with its highs held to the room that the EQ beside it leaves. Nothing when they already fit. */
+  heldHighs?: { match: ChannelMatch; beside: (mainGain: (hz: number) => number) => ChannelMatchRankings | undefined };
   choices: Record<ChannelMatchPriority, ChannelMatchPresetScore>;
 };
 
@@ -28,7 +30,9 @@ export const CHANNEL_MATCH_MIN_IMPROVEMENT = .95;
 export const CHANNEL_MATCH_BOOST_WEIGHT = .25;
 // Prefer measured channel accuracy unless a small compromise frees meaningful headroom.
 export const CHANNEL_MATCH_MIN_BOOST_SAVING_DB = 1.5;
-const rmsGrid = Array.from({ length: 161 }, (_, i) => 100 * 100 ** (i / 160));
+/** RMS error counts 100 Hz to here. Higher up, measurements depend most on how the headphone sat on the rig. */
+export const CHANNEL_MATCH_RMS_TOP_HZ = 10_000;
+const rmsGrid = Array.from({ length: 161 }, (_, i) => 100 * (CHANNEL_MATCH_RMS_TOP_HZ / 100) ** (i / 160));
 const peakGrid = [0, ...Array.from({ length: 241 }, (_, i) => 20 * 1000 ** (i / 240))];
 const byRms = (a: ChannelMatchPresetScore, b: ChannelMatchPresetScore) => a.rms - b.rms || a.peak - b.peak || a.bands - b.bands;
 const byPeak = (a: ChannelMatchPresetScore, b: ChannelMatchPresetScore) => a.peak - b.peak || a.rms - b.rms || a.bands - b.bands;
@@ -143,12 +147,29 @@ function withHeadroom(candidate: ChannelMatchPresetScore, device: boolean): Chan
   })) as ChannelMatchPreset["channels"] } };
 }
 
-/** Fit the available budgets together for one sample rate, retaining simpler candidates at larger limits. */
-export function rankAutomaticChannelMatches(match: ChannelMatch, requested: number[], device = false, rate = 48_000) {
+/**
+ * The most a match may move each ear above 10 kHz without needing more headroom than the main EQ and the match below 10 kHz
+ * already do. One ear gets the main EQ plus the match and the other gets it minus the match, so only the size counts.
+ */
+function highsWithinRoom(halfDifference: (hz: number) => number, mainGain: (hz: number) => number) {
+  const main = peakGrid.map(hz => mainGain(hz));
+  const used = Math.max(...main, ...peakGrid.map((hz, i) => hz >= 20 && hz <= CHANNEL_MATCH_RMS_TOP_HZ ? main[i] + Math.abs(halfDifference(hz)) : -Infinity));
+  const held = (hz: number) => {
+    const wanted = halfDifference(hz);
+    return hz <= CHANNEL_MATCH_RMS_TOP_HZ ? wanted : Math.sign(wanted) * Math.min(Math.abs(wanted), Math.max(0, used - mainGain(hz)));
+  };
+  return peakGrid.some(hz => held(hz) !== halfDifference(hz)) ? held : undefined;
+}
+
+/**
+ * Fit the available budgets together for one sample rate, retaining simpler candidates at larger limits.
+ * `wanted` replaces the measured half difference as the goal.
+ */
+export function rankAutomaticChannelMatches(match: ChannelMatch, requested: number[], device = false, rate = 48_000, wanted?: (hz: number) => number) {
   const { leftPoints, rightPoints, leftLevelDb = 0, rightLevelDb = 0 } = match;
   if (!leftPoints || !rightPoints) throw new Error("AutoMatch needs paired Left and Right responses.");
   const left = interpolate(leftPoints), right = interpolate(rightPoints);
-  const halfDifference = (hz: number) => (right(hz) + rightLevelDb - left(hz) - leftLevelDb) / 2;
+  const halfDifference = wanted ?? ((hz: number) => (right(hz) + rightLevelDb - left(hz) - leftLevelDb) / 2);
   if (Math.abs(halfDifference(1000)) >= 40) throw new Error("This match needs more level correction than the TXT format supports. Download the FIR WAV instead.");
   const budgets = [...new Set([...requested, ...[1, 3, 5, 10, 15, 20].filter(bands => bands < Math.max(...requested))])]
     .sort((a, b) => a - b);
@@ -258,6 +279,13 @@ export function rankAutomaticChannelMatches(match: ChannelMatch, requested: numb
             widebandReference ??= rankAutomaticChannelMatches(match, [CHANNEL_MATCH_WIDEBAND_REFERENCE_BANDS], device, rate)
               .get(CHANNEL_MATCH_WIDEBAND_REFERENCE_BANDS)!;
             return widebandReference;
+          },
+        } : undefined,
+        heldHighs: policy === accuracyFirstPolicy && !wanted ? {
+          match,
+          beside: mainGain => {
+            const held = highsWithinRoom(halfDifference, mainGain);
+            return held && rankAutomaticChannelMatches(match, [bands], device, rate, held).get(bands);
           },
         } : undefined,
       });

@@ -6,7 +6,7 @@ import { fitSampleRate } from "@/lib/fitter-settings";
 import { downloadLocalFile } from "@/lib/channel-match-export";
 import type { ChannelMatchPriority } from "@/lib/channel-match-ranking";
 import {
-  buildPlatformEq, EXPORT_CONTENTS, EXPORT_DESTINATIONS, platformEqIssue,
+  buildPlatformEq, easedHighsNote, EXPORT_CONTENTS, EXPORT_DESTINATIONS, platformEqIssue,
   qudelixChannelBudget, recordedEqFormat, supportsContents, usesMain, usesMatch,
   type EqExportFile, type ExportContents, type ExportDestination, type MatchRequest, type QudelixModel,
 } from "@/lib/platform-eq-export";
@@ -127,13 +127,13 @@ export function useEqExport({ basename, fit, match, matchPriority = "recommended
       setResult({ key: responseKey, message: error instanceof Error ? error.message : "Could not export this EQ." });
     }
   }
-  return { contents, changeContents, destination, setDestination, model, setModel, exported, issue, recorded, help, shown, counts, needMatch, download, names };
+  return { easedHighsDb: preset && matchFit?.easedHighsDb, contents, changeContents, destination, setDestination, model, setModel, exported, issue, recorded, help, shown, counts, needMatch, download, names };
 }
 
 export default function EqExportControls({ basename, fit, match, matchName, matchPriority, limits, sampleRate, onRecordedDownload, savesLocally, title, save, exact, start, about, waiting }: EqExportProps) {
   const helpId = useId();
   const [exactChosen, setExactChosen] = useState(true);
-  const { contents, changeContents, destination, setDestination, model, setModel, exported, issue, recorded, help, shown, counts, needMatch, download, names } =
+  const { easedHighsDb, contents, changeContents, destination, setDestination, model, setModel, exported, issue, recorded, help, shown, counts, needMatch, download, names } =
     useEqExport({ basename, fit, match, matchPriority, limits, sampleRate, onRecordedDownload, about, waiting, start: start ?? { contents: fit ? "main" : "match", destination: fit ? "txt" : "equalizerapo" } });
   const isExact = !!exact && exactChosen, exactLoudness = useMemo(() => isExact && fit ? savedEqLoudness(fit) : null, [isExact, fit]);
 
@@ -190,10 +190,12 @@ export default function EqExportControls({ basename, fit, match, matchName, matc
           <div><dt>Peak headroom</dt><dd>{exported.headroomDb.toFixed(1)} dB</dd></div>
           {exported.recoveredDb > 0 && <div><dt>Level recovered</dt><dd>{exported.recoveredDb.toFixed(1)} dB</dd></div>}
         </dl>}
+        {exported && !!easedHighsDb && <p>{easedHighsNote(easedHighsDb)}</p>}
         {besides && preset.exported && <dl className="eq-export-levels" aria-label="Levels of the EQ + Channel Match file">
           <div title={LOUDNESS_NOTE}><dt>Loudness change of EQ + Channel Match</dt><dd>{loudnessText(preset.exported.loudness)}</dd></div>
           <div><dt>Its peak headroom</dt><dd>{preset.exported.headroomDb.toFixed(1)} dB</dd></div>
         </dl>}
+        {besides && preset.exported && !!preset.easedHighsDb && <p>{easedHighsNote(preset.easedHighsDb)}</p>}
         {besides && <p role="status">{preset.issue ?? "Import the combined JSON once in EasyEffects. It includes both stages."}</p>}
         {besides && preset.shown && <p role="status">{preset.shown.message}</p>}
         {issue && <p role="status">{issue}</p>}

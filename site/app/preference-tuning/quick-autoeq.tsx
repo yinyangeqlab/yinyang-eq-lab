@@ -27,7 +27,7 @@ import { candidateKey, fitsWithinBandLimit } from "@/lib/eq-recommendation";
 import { FIT_BANDS, JOINT_FITTER, WEB_FIT_CANDIDATE_COUNT, fitSampleRate, fitterLabel, fitterName, isLouderFit, isPeqdbMethod, sampleRateLabel, type EqSampleRate, type FitterSettings } from "@/lib/fitter-settings";
 import type { HeadphoneMeasurement } from "@/lib/measurement";
 import { PERSONAL_AREA_TITLE } from "@/lib/personal-area";
-import { buildPlatformEq, EXPORT_DESTINATIONS, MAX_STACKED_EXTRA_ATTENUATION_DB, supportsContents, type EqExportFile, type ExportDestination, type QudelixModel } from "@/lib/platform-eq-export";
+import { buildPlatformEq, easedHighsNote, EXPORT_DESTINATIONS, MAX_STACKED_EXTRA_ATTENUATION_DB, supportsContents, type EqExportFile, type ExportDestination, type QudelixModel } from "@/lib/platform-eq-export";
 import { levelMatchedExportFit, type FinalizedVariant } from "@/lib/preference-finalize";
 import { useQudelixChoice, type QudelixChoice } from "@/lib/qudelix-choice";
 import { FIRST_TARGET_ID } from "@/lib/tuning-target-options";
@@ -129,6 +129,7 @@ function QuickSave({ fit, qudelix, onDevice, result, busy: fitting, sampleRate, 
     {levels?.loudness && levels.mainPreampDb !== undefined && <p className="qa-note" title={LOUDNESS_NOTE}>Preamp <b>{signedDb(levels.mainPreampDb)}</b> · Loudness change <b>{loudnessText(levels.loudness)}</b>{qudelix?.matchFile && ", both files together"}{easy && match && ", EQ alone"}</p>}
     {choosing && <p className="qa-note" role="status">Choosing the best EQ for your Qudelix…</p>}
     {qudelix?.capGainRecoveredDb !== undefined && <p className="qa-note" role="status">{MAX_STACKED_EXTRA_ATTENUATION_DB} dB cap applied. Recovered {qudelix.capGainRecoveredDb.toFixed(2)} dB of gain in the combined export.</p>}
+    {!!qudelix?.easedHighsDb && <p className="qa-note" role="status">{easedHighsNote(qudelix.easedHighsDb)}</p>}
     <div className="qa-actions">
       <button type="button" className="pt-btn pt-primary" disabled={busy || !!eqIssue} onClick={downloadEq}><Download size={18} aria-hidden="true"/>Download EQ</button>
       <button type="button" className="pt-btn" disabled={busy || !!matchIssue} aria-describedby={`${id}-match`} onClick={downloadMatch}><Download size={18} aria-hidden="true"/>Download Channel Match</button>
@@ -140,6 +141,7 @@ function QuickSave({ fit, qudelix, onDevice, result, busy: fitting, sampleRate, 
       }}><Download size={18} aria-hidden="true"/>Download EQ + Channel Match (JSON)</button>
     </div>}
     {easy && match && combined.exported && <p className="qa-note" title={LOUDNESS_NOTE}>Loudness change <b>{loudnessText(combined.exported.loudness)}</b>, EQ and Channel Match together</p>}
+    {easy && match && combined.exported && !!combined.easedHighsDb && <p className="qa-note" role="status">{easedHighsNote(combined.easedHighsDb)}</p>}
     <ExportNameEditor names={names}/>
     <p className="qa-note" id={`${id}-match`}>{matchIssue ? matchIssue
       : qudelix?.score ? <>Import both files in <strong>YYEQ 5K</strong>. USR holds {Math.min(10, fit.filters.length)} Main filters. SPK holds {fit.filters.length > 10 && <>the other {fit.filters.length - 10} Main filters and </>}{qudelix.score.count} matching filters per ear.</>

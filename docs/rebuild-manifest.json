@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "59478aba19af8e9ff419cb70a7892013b3abc54d",
+  "baseRevision": "03163c87b5bc387640a36f93f6ca31ad637d7ed8",
   "recordedLiveUpdate": 286,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
@@ -5061,6 +5061,11 @@
       "executable": false
     },
     {
+      "path": "scripts/checks/audio/check_channel_match_highs.mjs",
+      "sha256": "0ea6ab867dac33e26c400fe03dc9094f665334a4e0011b44003c6e397915ffe4",
+      "executable": false
+    },
+    {
       "path": "scripts/checks/audio/check_close_dynamics.mjs",
       "sha256": "bbe0fc1ff6ae135144971ad8f2e379865b7ab8d13b2711cb6a21e5ed1ae202f0",
       "executable": false
@@ -5947,7 +5952,7 @@
     },
     {
       "path": "scripts/verification-registry.json",
-      "sha256": "a1b0098726a1b13eedadccc1cc58791f80de59476e61a2050761ea78c5d97622",
+      "sha256": "ddf132fc4fc2f11a8b86af19777c1584cda917db4973d4ee93610a505aa33a06",
       "executable": false
     },
     {
@@ -6732,7 +6737,7 @@
     },
     {
       "path": "site/app/glossary/methodology/page.tsx",
-      "sha256": "6728c9367ceaeddf858e029778309383220408e9a0a1a374436383c04bf31bbb",
+      "sha256": "831196e24003c5c905c880767aade86daff0c765d9d1c740f0e77ce0927578e6",
       "executable": false
     },
     {
@@ -6907,7 +6912,7 @@
     },
     {
       "path": "site/app/preference-tuning/guide.tsx",
-      "sha256": "8c5acdd1d16917fe3238b3f6daae88cec68c00294534214799d8f35fcede2095",
+      "sha256": "bf9f0838dc55156ac48de539b34779ab933aa64214df9977d15a810b4b403916",
       "executable": false
     },
     {
@@ -6982,7 +6987,7 @@
     },
     {
       "path": "site/app/preference-tuning/quick-autoeq.tsx",
-      "sha256": "68019793092c16ac4fe6d4b6a7c7bf4e6dd7e4463634f249d6ec3feb1047429a",
+      "sha256": "c30056d019db6e14e775808b84474db0586a40ee47e5495e692e89312711b332",
       "executable": false
     },
     {
@@ -7397,7 +7402,7 @@
     },
     {
       "path": "site/components/channel-match-options.tsx",
-      "sha256": "4e8e7f61391e512dd74a7e88b9e5dae9958d220d9171479ca2a57236859c0c0f",
+      "sha256": "99761427083213bf694dbda417853d6d14c82610335a1951137ac7c8399567c9",
       "executable": false
     },
     {
@@ -7537,7 +7542,7 @@
     },
     {
       "path": "site/components/eq-export-controls.tsx",
-      "sha256": "e4cbb676cb296387968d3cd24db96d2c9eb026c9c14c27882a3e7e73b6ab38cb",
+      "sha256": "93aa2f05ec0c0e4817490eeccb94eeb9ac22f3772ac0c150b36a130174b83ce7",
       "executable": false
     },
     {
@@ -9697,7 +9702,7 @@
     },
     {
       "path": "site/lib/channel-match-ranking.ts",
-      "sha256": "51ce08af913bdef45fbc77f1b7fc6d3a4b03739f30281ff32c6f1e8c093983da",
+      "sha256": "a0417b525cb6f9def162e85cc2e0c5ce773583133ba08218d4fa3bcb759a1f9f",
       "executable": false
     },
     {
@@ -10397,7 +10402,7 @@
     },
     {
       "path": "site/lib/platform-eq-export.ts",
-      "sha256": "b5ebcd9924e328a09ee8b0a97d3525b66630a0009ace8b8b5a8e2f2525bd3786",
+      "sha256": "f4886dd3c5c936e3004f2c14ffd36230ba3b56a258eb7441942c72b094c8f323",
       "executable": false
     },
     {
