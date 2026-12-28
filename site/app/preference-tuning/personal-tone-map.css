@@ -29,6 +29,12 @@
 .pt-wheel [fill="#2f6bd8"] { fill: var(--yy-mono-ground, #2f6bd8); }
 .pt-wheel [fill="#e8edf5"] { fill: var(--yy-mono-ink, #e8edf5); }
 .pt-wheel [stroke="#1b2130"] { stroke: var(--yy-mono-ground, #1b2130); }
+/* The well has its words around it and needs more room than the disc. */
+.pt-wheel-well { width: min(100%, 24rem); }
+.pt-wheel-well .gt-pad-mark { color: var(--yy-mono-ink, #fff); filter: drop-shadow(0 0 2px var(--yy-mono-ground, rgb(0 0 0 / .8))) drop-shadow(0 0 1px var(--yy-mono-ground, rgb(0 0 0 / .8))); }
+/* The water is dark on white paper too. */
+[data-mono-ground="white"] .pt-wheel-well .gt-pad-mark { color: var(--yy-mono-ground); filter: drop-shadow(0 0 2px var(--yy-mono-ink)); }
+.pt-wheel-looks { display: grid; justify-items: center; gap: var(--yy-space-2); text-align: center; }
 .pt-wheel-targets { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--yy-space-1); }
 .pt-wheel-targets button { display: inline-flex; align-items: center; gap: var(--yy-space-2); min-height: 38px; padding: 0 var(--yy-space-3) 0 var(--yy-space-2); border: 0; border-radius: var(--yy-radius-sm); background: none; color: var(--yy-text-dim); font: 600 var(--yy-text-sm) / 1.2 var(--yy-font); cursor: pointer; }
 .pt-wheel-targets button:hover { background: var(--yy-glass-strong); color: var(--yy-text); }
@@ -56,15 +62,25 @@
   .pt-wheel .pt-wheel-note { text-align: start; }
   .pt-wheel-gains { grid-area: gains; justify-self: center; }
   .pt-wheel .pt-wheel-lift { grid-area: lift; justify-self: center; }
+  .pt-wheel .pt-wheel-looks { grid-column: 1 / -1; justify-self: center; }
+  /* The well gets a row of its own, so its bowl is large enough for a finger. The sides stay free for scrolling past it. */
+  .pt-wheel[data-kind="well"] { grid-template: "words" auto "disc" auto "targets" auto "gains" auto "lift" auto / minmax(0, 1fr); justify-items: center; }
+  .pt-wheel-well { grid-area: disc; width: min(100%, 18.5rem); }
+  .pt-wheel[data-kind="well"] .pt-wheel-words { justify-items: center; text-align: center; }
+  .pt-wheel[data-kind="well"] .pt-wheel-targets { display: flex; }
+  .pt-wheel[data-kind="well"] .pt-wheel-note { text-align: center; }
 }
 /* In the one-screen layout the wheel takes the height that is left. When that is little, the words and targets move beside it. */
 @container pt-panel (min-height: 34rem) {
   .pt-wheel { height: 100%; align-content: space-evenly; }
-  .pt-wheel-disc { width: round(down, min(100cqw, 26rem, 100cqh - 16.5rem), 2px); }
+  .pt-wheel-disc { width: round(down, min(100cqw, 26rem, 100cqh - 19.5rem), 2px); }
+  .pt-wheel-well { width: min(100cqw, 28rem, (100cqh - 19rem) / .96); margin-block: -.4rem; }
 }
 @container pt-panel (max-height: 33.99rem) {
   .pt-wheel { height: 100%; grid-template: "disc words" auto "disc targets" auto "gains gains" auto "lift lift" auto / auto minmax(0, 1fr); align-content: space-evenly; gap: var(--yy-space-2) var(--yy-space-3); }
-  .pt-wheel-disc { grid-area: disc; width: round(down, min(58cqw, 100cqh - 6.5rem), 2px); }
+  .pt-wheel-disc { grid-area: disc; width: round(down, min(58cqw, 100cqh - 9.5rem), 2px); }
+  .pt-wheel-well { grid-area: disc; width: min(60cqw, (100cqh - 9rem) / .96); margin-inline: .4rem var(--yy-space-1); }
+  .pt-wheel-looks { grid-column: 1 / -1; justify-self: center; }
   .pt-wheel-words { grid-area: words; align-self: end; justify-items: start; text-align: start; }
   .pt-wheel :is(.pt-wheel-targets, .pt-wheel-note) { grid-area: targets; align-self: start; }
   .pt-wheel-targets { display: grid; justify-content: stretch; gap: 0; }

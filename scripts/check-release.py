@@ -75,7 +75,7 @@ reviewed_synthetic_target_fixtures = {
     "scripts/checks/research/check_community_v2_scope.mjs": "7f1ccca211a653fba283391bbe0ac56c1fa3c7a1308ed4d1b85865e97d2187ae",
     "scripts/checks/application/check_target_context_and_changes.mjs": "8a461b0ec764ef1c31d3d0e2d4bec0f1b96f9a59f8723a55b065e86b90cde2ae",
     "scripts/checks/application/check_yinyangeq_history.mjs": "f2483f1b9642069fce1d9a88ebaf3d8d3df02e86dd985c25d1be433d61e0c37a",
-    "scripts/checks/research/check_guided_research.mjs": "c8a9e94bed6f34f75b6a0726f288987ec0b825180a91e7b0556d0efa8b5776cf",
+    "scripts/checks/research/check_guided_research.mjs": "b48d011eb0d289286d07add8923f6fc90605b25198e8b28b508c84707fd06683",
 }
 
 issues = []

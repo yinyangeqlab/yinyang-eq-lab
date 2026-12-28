@@ -3,27 +3,15 @@ import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } 
 import { EyeOff } from "lucide-react";
 import { Button, Segmented } from "@/components/kit";
 import PlayButton from "@/components/play-button";
-import { canDrawGraphics } from "@/lib/graphics-check";
-import { PAD_KINDS, type PadKind } from "@/lib/guided-pad/look";
+import { PAD_KINDS } from "@/lib/guided-pad/look";
 import type { Spot } from "@/lib/guided-pad/math";
-import { loadWell } from "@/lib/guided-pad/scene";
 import { CHOOSE_AT, HIDDEN_FROM, PLAN, REGIONS, TRIES_METHOD, bandLabel, triesAreClose, walkOn, type Answer, type Bands, type GuidedDraft, type Tries } from "@/lib/guided-tuning";
 import type { GuidedTuner, Heard } from "@/lib/guided-tuning-audio";
 import { bandsAt, enterStep, wantsMore, type Place } from "@/lib/guided-walk";
-import { useSiteTheme } from "@/lib/graph-theme";
 import { TONE_WORDS } from "@/lib/tone-map";
 import GuidedGraph from "./guided-graph";
-import GuidedPad, { soundWords, type PadWords } from "./guided-pad";
-
-const PAD_KEY = "guided-tuning-pad", COLOR_KEY = "guided-tuning-well-color";
-const PAD_NAMES: Record<PadKind, string> = { well: "Well", wheel: "Wheel", square: "Square" };
-const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
-const write = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* The choice lasts for this visit. */ } };
-
-/** Gets the well ready while the listener is still choosing headphones and music. */
-export function prepareWell() {
-  void canDrawGraphics().then(allowed => { if (allowed && (read(PAD_KEY) ?? "well") === "well") return loadWell(); }).catch(() => {});
-}
+import GuidedPad, { PadLooks, soundWords, type PadWords } from "./guided-pad";
+import { GUIDED_PAD_KEY, usePadChoice } from "./use-pad-choice";
 
 /** The first run, the blind run over the same bands, and the choice between the two. */
 const STEPS = PLAN.map((step, at) => ({ at, name: step.kind === "band" ? REGIONS[step.band].name : step.kind === "overall" ? "Overall" : "" }));
@@ -65,16 +53,13 @@ export default function GuidedTune({ draft, engine, playing, busy, volume, headi
   music: ReactNode; status: ReactNode;
   onPlay: () => void; onStep: (next: Next) => void; onFinish: (tries: Tries, walk: Answer[]) => void; onSetup: () => void;
 }) {
-  const { step, bands, first } = draft, now = PLAN[step], theme = useSiteTheme();
+  const { step, bands, first } = draft, now = PLAN[step], choice = usePadChoice(GUIDED_PAD_KEY, PAD_KINDS);
   const [place, setPlace] = useState<Place>(() => enterStep(step, bands, Math.random)), [at, setAt] = useState<Spot>(MIDDLE);
   const [moved, setMoved] = useState(false), [hear, setHear] = useState<Heard>("tuned"), [past, setPast] = useState<Moment[]>([]);
   /** Counts the steps taken, so each one is heard afresh and the handle travels to where it begins. */
   const [leg, setLeg] = useState(0), [heard, setHeard] = useState<string[]>([]);
   const [side, setSide] = useState<0 | 1>(0), [firstIs, setFirstIs] = useState<0 | 1>(() => Math.random() < .5 ? 0 : 1);
-  const [chosen, setChosen] = useState<PadKind>(() => { const saved = read(PAD_KEY) as PadKind | null; return saved && PAD_KINDS.includes(saved) ? saved : "well"; });
-  const [color, setColor] = useState(() => read(COLOR_KEY) === "on"), [drawn, setDrawn] = useState<boolean | null>(null);
   const pad = useRef<HTMLDivElement>(null);
-  useEffect(() => { let open = true; void canDrawGraphics().then(allowed => { if (open) setDrawn(current => current === false ? false : allowed); }); return () => { open = false; }; }, []);
 
   const choosing = now.kind === "choose", hidden = choosing || now.kind === "band" && now.pass === 2;
   const live = useMemo(() => choosing ? side === firstIs && first ? first : bands : bandsAt(step, place, bands, at), [choosing, side, firstIs, first, bands, step, place, at]);
@@ -131,25 +116,22 @@ export default function GuidedTune({ draft, engine, playing, busy, volume, headi
   }
   const [ask, tip] = question(step, place.more), words: PadWords = choosing ? "choose" : hidden ? "hidden" : now.kind === "band" ? REGIONS[now.band].words : TONE_WORDS;
   const value = choosing ? `Version ${"AB"[side]}` : hidden ? "Directions hidden" : now.kind === "band" ? bandLabel(live[now.band]) : soundWords(live);
-  const kind: PadKind = chosen === "well" && drawn === false ? "wheel" : chosen, kinds = PAD_KINDS.filter(name => name !== "well" || drawn !== false);
   const main = busy ? "Loading…" : !playing ? "Play music" : !volume ? "Turn the volume up" : choosing ? heardAll ? `Keep ${"AB"[side]}` : "Listen to both first" : !moved ? "Drag to begin" : heardAll || hear === "tuned" ? "This sounds best" : "Listen to Your Tuning";
   return <main className="gt gt-tune" data-hidden={hidden || undefined}>
     <header className="gt-head"><Track step={step}/><h1 ref={heading} tabIndex={-1}>{ask}</h1><p id="gt-tip">{tip}</p></header>
     <div className="gt-stage">
       {!hidden && <GuidedGraph baseline={draft.baseline} bands={live} slim/>}
       <div className="gt-work">
-        {drawn === null && kind === "well" ? <div className="gt-pad"/> : <GuidedPad ref={pad} kind={kind} color={color} turn={now.kind === "band" && !hidden ? REGIONS[now.band].turn : 0} words={words}
+        {choice.waiting ? <div className="gt-pad"/> : <GuidedPad ref={pad} kind={choice.kind} color={choice.color} turn={now.kind === "band" && !hidden ? REGIONS[now.band].turn : 0} words={words}
           at={choosing ? SIDES[side] : at} leg={leg} label={ask} value={value} describedBy="gt-tip" hint={!moved && !choosing}
-          onMove={choosing ? undefined : spot => { setAt(spot); setMoved(true); setHear("tuned"); }} onSide={choosing ? setSide : undefined} onLost={() => setDrawn(false)}/>}
+          onMove={choosing ? undefined : spot => { setAt(spot); setMoved(true); setHear("tuned"); }} onSide={choosing ? setSide : undefined} onLost={choice.lost}/>}
         <div className="gt-hear"><PlayButton playing={playing} disabled={busy} onClick={onPlay}/>
           {choosing ? <Segmented label="Version to hear" value={side ? "B" : "A"} options={[{ value: "A", label: "A" }, { value: "B", label: "B" }]} onChange={letter => setSide(letter === "B" ? 1 : 0)}/>
             : <Segmented label="Sound to hear" value={hear} options={[{ value: "tuned", label: "Your Tuning" }, { value: "start", label: "Starting Sound" }]} onChange={setHear}/>}</div>
         <div className="gt-actions"><Button weight="quiet" onClick={back}>Back</Button>
           <Button weight="primary" aria-disabled={waiting || undefined} onClick={advance}>{main}</Button></div>
         {status}
-        <div className="gt-looks"><Segmented label="Tune with" value={kind} options={kinds.map(name => ({ value: name, label: PAD_NAMES[name] }))} onChange={name => { setChosen(name); write(PAD_KEY, name); }}/>
-          {kind === "well" && theme !== "mono" && <Button aria-pressed={color} onClick={() => { setColor(!color); write(COLOR_KEY, color ? "off" : "on"); }}>Show color</Button>}</div>
-        {drawn === false && chosen === "well" && <p className="gt-quiet" role="status">The well can’t be drawn on this device, so you have the wheel.</p>}
+        <PadLooks choice={choice}/>
       </div>
       {music}
     </div>

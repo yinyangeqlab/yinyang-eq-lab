@@ -34,7 +34,7 @@ const tries = {method:g.TRIES_METHOD,first:settings,again:otherTry,kept:'first',
 const d = {protocol:g.GUIDED_PROTOCOL,baseline:target,sound:{kind:'noise',seed:867},bands:settings,step:0,tries,stage:'result',chosen:'start',savedId:'fixture-saved',blind:{state:'chosen',differenceLu:.012,rounds:Array.from({length:5},()=>({tunedSide:'B',preferred:'start'}))}};
 assert.deepEqual(copy(g.parseDraft(JSON.stringify(d))), d, 'Continue preserves the frozen baseline, both tries and the finished selection, exactly');
 assert.equal(g.parseDraft(JSON.stringify({...d,baseline:{...target,filters:[]}})),null);
-assert.equal(g.GUIDED_PROTOCOL,'guided-steps-2');assert.equal(g.parseDraft(JSON.stringify({...d,protocol:'guided-steps-1'})).protocol,'guided-steps-1','runs made over a fixed passage still open under their own name');assert.equal(g.GUIDED_WHEEL_PROTOCOL,'guided-sound-wheel-1');assert.equal(g.GUIDED_BANDS_PROTOCOL,'guided-three-bands-1');
+assert.equal(g.GUIDED_PROTOCOL,'guided-steps-3');for(const protocol of ['guided-steps-1','guided-steps-2'])assert.equal(g.parseDraft(JSON.stringify({...d,protocol})).protocol,protocol,'runs made over a fixed passage or with narrower limits still open under their own name');assert.equal(g.GUIDED_WHEEL_PROTOCOL,'guided-sound-wheel-1');assert.equal(g.GUIDED_BANDS_PROTOCOL,'guided-three-bands-1');
 assert.equal(g.parseDraft(JSON.stringify({...d,protocol:'guided-other-1'})),null);
 assert.match(g.exactEqText([],-12,'Old',g.GUIDED_BANDS_PROTOCOL),/^# Old\n# guided-three-bands-1\n/);
 // Runs saved by the two earlier methods open with their name and settings, a flat fourth band, and no invented tries.
@@ -64,18 +64,28 @@ for (const patch of [{runId:'not-a-uuid'},{runId:undefined,shared:sharedDraft.sh
 // The steps: the whole sound, four bands, the same four with hidden directions, and one choice.
 assert.deepEqual(copy(g.PLAN.map(step=>step.kind==='band'?g.REGIONS[step.band].name+' '+step.pass:step.kind)),['overall','Bass 1','Treble 1','Ear gain 1','Mids 1','Bass 2','Treble 2','Ear gain 2','Mids 2','choose']);
 assert.deepEqual([g.HIDDEN_FROM,g.CHOOSE_AT],[5,9]);
+// Guided and Advanced Tuning share their limits, on the bands, the sliders and both wheels.
+const {GAIN_LIMITS,RIM_DB}=load('site/lib/tone-limits.ts'), LIMITS=g.REGIONS.map(region=>region.limit);
+assert.deepEqual(copy(GAIN_LIMITS),{sub:12,bass:12,body:6,ear:10,air:6,treble:12});assert.deepEqual(copy(LIMITS),[12,10,12,6]);assert.equal(RIM_DB,8);
+{
+  const editor=fs.readFileSync('site/app/preference-tuning/editor.tsx','utf8'), {toneGainsAt}=load('site/lib/tone-map.ts');
+  assert.deepEqual([...editor.matchAll(/\{ key: "(\w+)", limit: GAIN_LIMITS\.(\w+),/g)].map(([,key,limit])=>[key,limit]),Object.keys(GAIN_LIMITS).map(key=>[key,key]),'every Advanced slider takes its limit from the shared list');
+  const place={center:[0,0],spin:0,flip:1,more:false};
+  for (const [x,y] of [[0,1],[.6,-.8],[-1,0],[.3,.2]]) { const guided=walk.bandsAt(0,place,g.freshBands(),[x,y]),advanced=toneGainsAt({x,y:-y},0);[advanced.bass,advanced.ear,advanced.treble].forEach((gain,i)=>near(guided[i].gain,gain,.051)); }
+}
+for (const [i,region] of g.REGIONS.entries()) { const [low,high]=[-99,99].map(gain=>g.quantizeBand(region,region.low,gain).gain);assert.deepEqual([low,high],[-LIMITS[i],LIMITS[i]]);assert.equal(g.validBand({hz:region.low,gain:LIMITS[i]+.1},i),false,'nothing past the limit is accepted'); }
 let seed=1;const random=()=>(seed=seed*16807%2147483647)/2147483647;
 const dots=[];for(let x=-1;x<=1;x+=.04)for(let y=-1;y<=1;y+=.04)if(Math.hypot(x,y)<=1)dots.push([x,y]);
 for (const [step,now] of g.PLAN.entries()) if (now.kind==='band') {
   const i=now.band,region=g.REGIONS[i],ways=new Set();
   for (let turn=0;turn<(now.pass===2?60:12);turn++) {
-    const start=settings.with(i,g.quantizeBand(region,region.low*(region.high/region.low)**random(),12*random()-6)),place=walk.enterStep(step,start,random),before=JSON.stringify(start);
+    const start=settings.with(i,g.quantizeBand(region,region.low*(region.high/region.low)**random(),region.limit*(2*random()-1))),place=walk.enterStep(step,start,random),before=JSON.stringify(start);
     const opens=walk.bandsAt(step,place,start,[0,0]);
     assert.ok(Math.abs(opens[i].gain-start[i].gain)>=(now.pass===2?.85:1.75),'the middle never gives the present sound away');
     for (const dot of [[1,0],[0,1],[-.6,.8],[0,0]]) walk.bandsAt(step,place,start,dot).forEach((band,j)=>{assert.ok(g.validBand(band,j));if(j!==i)assert.deepEqual(copy(band),start[j],'only the band being tuned moves');});
     assert.equal(JSON.stringify(start),before);
     if (now.pass===1) {
-      assert.deepEqual([[0,1],[0,-1]].map(dot=>walk.bandsAt(step,place,start,dot)[i].gain),[6,-6],'up is more, over the whole range');
+      assert.deepEqual([[0,1],[0,-1]].map(dot=>walk.bandsAt(step,place,start,dot)[i].gain),[region.limit,-region.limit],'up is more, over the whole range');
       assert.deepEqual([[-1,0],[1,0]].map(dot=>walk.bandsAt(step,place,start,dot)[i].hz),[region.low,region.high],'across is the frequency, over the whole range');
       assert.deepEqual([place.spin,place.flip],[0,1]);assert.equal(walk.wantsMore(step,place,start,[1,0]),false);
     } else {
@@ -94,13 +104,19 @@ for (const [step,now] of g.PLAN.entries()) if (now.kind==='band') {
 { // At the edge of a hidden round there is more room, unless the band is already at its limit.
   const place={center:[0,0],spin:0,flip:1,more:false};
   assert.equal(walk.wantsMore(5,place,settings,[0,1]),true);assert.equal(walk.wantsMore(5,place,settings,[0,.5]),false);
-  assert.equal(walk.wantsMore(5,{...place,center:[0,5]},settings,[0,1]),false);assert.equal(walk.wantsMore(5,{...place,center:[0,5]},settings,[0,-1]),true);assert.equal(walk.wantsMore(9,place,settings,[0,1]),false);
+  assert.equal(walk.wantsMore(5,{...place,center:[0,5]},settings,[0,1]),true);assert.equal(walk.wantsMore(5,{...place,center:[0,11]},settings,[0,1]),false);assert.equal(walk.wantsMore(5,{...place,center:[0,11]},settings,[0,-1]),true);assert.equal(walk.wantsMore(9,place,settings,[0,1]),false);
   // The first wheel moves three bands together and leaves the mids and every frequency alone.
   for (const dot of dots.filter((_,i)=>i%7===0)) {
     const next=walk.bandsAt(0,place,settings.map(band=>({...band,gain:0})),dot),{spot}=walk.overallSpot(next);
     near(spot[0],dot[0],.03);near(spot[1],dot[1],.03);assert.equal(next[3].gain,0);assert.deepEqual(copy(next.map(band=>band.hz)),settings.map(band=>band.hz));
   }
-  const up=walk.bandsAt(0,place,g.freshBands(),[0,1]);assert.ok(up[1].gain===4&&up[0].gain===-2&&up[2].gain===-2,'up brings voices closer');
+  const up=walk.bandsAt(0,place,g.freshBands(),[0,1]);assert.ok(up[1].gain===8&&up[0].gain===-4&&up[2].gain===-4,'up brings voices closer');
+  // Wherever the first step begins, its middle is a little away from the present sound and every direction ends at the edge of the wheel.
+  for (let turn=0;turn<40;turn++) {
+    const start=walk.bandsAt(0,place,g.freshBands(),dots[Math.floor(random()*dots.length)]),begins=walk.enterStep(0,start,random),sound=dot=>walk.overallSpot(walk.bandsAt(0,begins,start,dot)).spot,present=walk.overallSpot(start).spot,opens=sound([0,0]);
+    const away=RIM_DB*Math.hypot(opens[0]-present[0],opens[1]-present[1]);assert.ok(Math.hypot(...present)>.7||away>.7&&away<1.7,'the start is off by about 1 dB, but was '+away);
+    for (const way of [0,1,2,3,4,5]) near(Math.hypot(...sound([Math.sin(way),Math.cos(way)])),1,.02);
+  }
 }
 // Two tries agree within 1 dB anywhere in the band's response. One of them is kept as it is.
 assert.equal(g.CLOSE_DB,1);assert.equal(g.bandGap(0,settings[0],settings[0]),0);near(g.bandGap(1,{hz:1000,gain:3},{hz:1000,gain:0}),3,.05);
@@ -138,7 +154,7 @@ assert.equal(rawNeutral.preamp, -1.5);
 for (const hz of g.frequencyGrid(81)) near(g.responseAt(hz,rawNeutral.filters,48000),0,1e-8);
 // The finished EQ is as loud as its own highest boost allows: never above -1 dB at any rate, never more than 1.7 dB below full level.
 const finishedPeak=chain=>Math.max(0,...[44100,48000,96000].flatMap(rate=>g.frequencyGrid(2001).map(hz=>g.responseAt(hz,chain,rate))));
-for (const base of [stock,target]) for (const gains of [[0,0,0,0],[3,-2,1,-1],[6,6,6,6],[-6,-6,-6,-6],[6,-6,6,-6],[-3,5,-2,2]]) {
+for (const base of [stock,target]) for (const gains of [[0,0,0,0],[3,-2,1,-1],[6,6,6,6],LIMITS,LIMITS.map(limit=>-limit),[12,-10,12,-6],[-3,5,-2,2]]) {
   const chain=g.portableFilters(base,settings.map((band,i)=>({hz:band.hz,gain:gains[i]})),'tuned'), level=g.finishedPreamp(chain)+finishedPeak(chain);
   assert.ok(level<=-1&&level>=-1.7,'finished level '+level);
 }
@@ -149,7 +165,7 @@ for (const choice of ['start','tuned']) {
 for (const rate of [32000,44100,48000,96000]) {
   const grid=g.frequencyGrid(141).filter(hz=>hz<rate/2);
   for (const bassHz of [40,105,250]) for (const midHz of [600,1100,4000]) for (const highHz of [4000,7000,12000]) for (const mids of [200,320,500]) {
-    const max=g.guidedFilters([{hz:bassHz,gain:6},{hz:midHz,gain:6},{hz:highHz,gain:6},{hz:mids,gain:6}]);
+    const max=g.guidedFilters([bassHz,midHz,highHz,mids].map((hz,i)=>({hz,gain:LIMITS[i]})));
     for (const hz of grid) assert.ok(g.responseAt(hz,max,rate)<=g.GUIDED_HEADROOM_DB+1e-6,'four boosted bands stay inside the headroom');
   }
 }
@@ -183,7 +199,7 @@ const startPower=heardPower(target.filters);
 for (const bands of [settings,otherTry,g.freshBands().with(0,{hz:250,gain:6}),g.freshBands().with(1,{hz:2200,gain:-6}),g.freshBands().with(3,{hz:320,gain:6})]) {
   tuner.setBands(bands);near(tuner.matchDb,-10*Math.log10(heardPower([...target.filters,...g.guidedFilters(bands)])/startPower),.1);
 }
-const loudest=[{hz:250,gain:6},{hz:600,gain:6},{hz:4000,gain:6},{hz:500,gain:6}],quietest=loudest.map(band=>({...band,gain:-6}));
+const loudest=[250,600,4000,500].map((hz,i)=>({hz,gain:LIMITS[i]})),quietest=loudest.map(band=>({...band,gain:-band.gain}));
 for (const bands of [loudest,quietest]) { tuner.setBands(bands);const peak=Math.max(0,...g.frequencyGrid(241).map(hz=>g.responseAt(hz,[...target.filters,...g.guidedFilters(bands)],48000)));assert.ok(tuner.preampDb+tuner.matchDb+peak<=g.GUIDED_CEILING_DB+.05,'matching never lifts a boost above the ceiling'); }
 near(loudness.loudnessChange([[100,1],[1000,3]],[10,0]),10*Math.log10(13/4),1e-9);assert.equal(loudness.loudnessChange([],[]),0);
 tuner.setBands(settings,'tuned');
@@ -304,7 +320,7 @@ assert.match(ui,/<Download size=\{18\} aria-hidden="true"\/>\{row\.label\}<\/But
 }
 // Exercise the real erasure and replacement functions with independent storage fixtures.
 function draftStorage() {
-  const values = new Map([[g.DRAFT_KEY, JSON.stringify(d)], [g.LEGACY_DRAFT_KEY, 'legacy-only'], ['unrelated-key', 'keep'], ['guided-tuning-pad', 'wheel'], ['guided-tuning-well-color', 'on']]);
+  const values = new Map([[g.DRAFT_KEY, JSON.stringify(d)], [g.LEGACY_DRAFT_KEY, 'legacy-only'], ['unrelated-key', 'keep'], ['guided-tuning-pad', 'wheel'], ['preference-tuning-pad', 'wheel'], ['guided-tuning-well-color', 'on']]);
   return {
     get length() { return values.size; }, key: i => [...values.keys()][i] ?? null,
     getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)), removeItem: key => values.delete(key),
@@ -312,7 +328,7 @@ function draftStorage() {
 }
 const localStore = draftStorage(), session = draftStorage();
 const payload = browserSync.captureSyncPayload(localStore);
-for (const key of ['guided-tuning-pad','guided-tuning-well-color']) assert.equal(Object.hasOwn(payload.values,key), false, 'The look of the control stays on this device');
+for (const key of ['guided-tuning-pad','preference-tuning-pad','guided-tuning-well-color']) assert.equal(Object.hasOwn(payload.values,key), false, 'The look of the control stays on this device');
 for (const key of [g.DRAFT_KEY, g.LEGACY_DRAFT_KEY]) {
   assert.equal(Object.hasOwn(payload.values,key), false, 'Neither draft can be captured');
   assert.throws(() => browserSync.validateSyncPayload({version:1, values:{...payload.values,[key]:localStore.getItem(key)}}), /Unsupported browser data/);

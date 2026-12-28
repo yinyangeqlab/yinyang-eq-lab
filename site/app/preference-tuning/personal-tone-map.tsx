@@ -1,12 +1,15 @@
 "use client";
-import { useState, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useMemo, useState, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { LIFT_DB, RIM_DB, levelAt, nearestPin, sameTone, tenth, toneGainsAt, toneLift, toneSpot, toneWordScales, toneWords, TONE_WORDS, type ToneGains, type TonePin, type ToneSpot } from "@/lib/tone-map";
+import GuidedPad, { PadLooks } from "./guided/guided-pad";
+import { ADVANCED_PAD_KEY, usePadChoice } from "./guided/use-pad-choice";
 import "./personal-tone-map.css";
 
 /** One arrow-key step as a share of the radius, and how near a pin the dot settles onto it. */
 const KEY_STEP = .06, SETTLE = .055;
 /** The keys that move a slider. Any other key pressed on it, such as Ctrl+Z, is not an edit. */
 export const SLIDER_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"]);
+const PADS = ["well", "wheel"] as const;
 const START: ToneGains = { bass: 0, ear: 0, treble: 0 };
 const same = (gains: ToneGains) => gains;
 const db = (value: number) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(tenth(value))} dB`;
@@ -39,8 +42,10 @@ export default function PersonalToneMap({ bass, ear, treble, pins, startName, st
   const spot = kept?.spot ?? toneSpot(gains, rimDb), mood = kept?.mood ?? toneLift(gains) - levelAt(spot, pins);
   const reach = Math.hypot(spot.x, spot.y), shown = reach > 1 ? { x: spot.x / reach, y: spot.y / reach } : spot;
   const near = nearestPin(gains, pins), at = near && near.away <= .25 ? near.pin : null, atStart = sameTone(gains, START);
-  const words = at ? at.name : toneWords(gains, mood, rimDb), sizes = toneWordScales(shown);
-  const drag = useRef<number | null>(null);
+  const words = at ? at.name : toneWords(gains, mood, rimDb), sizes = toneWordScales(shown), spoken = `${words}. Bass ${db(bass)}, ${midName.toLowerCase()} ${db(ear)}, treble ${db(treble)}`;
+  const drag = useRef<number | null>(null), choice = usePadChoice(ADVANCED_PAD_KEY, PADS), well = choice.kind === "well";
+  /** Counts the jumps to a named sound, so the well's ball travels there. */
+  const [leg, setLeg] = useState(0), wellSpot = useMemo((): [number, number] => [shown.x, -shown.y], [shown.x, shown.y]);
   const spots = [{ id: "start", spot: { x: 0, y: 0 } }, ...pins.map(pin => ({ id: pin.id, spot: toneSpot(pin.gains, rimDb) }))];
   /** A word slides along the edge, or steps in, when a target sits where it would be. */
   const wordPlaces = TONE_WORDS.map((word, index) => {
@@ -57,9 +62,11 @@ export default function PersonalToneMap({ bass, ear, treble, pins, startName, st
     const box = event.currentTarget.getBoundingClientRect();
     // The dot stays inside the disc, so the edge of its travel is a little inside the edge of the color.
     const next = { x: ((event.clientX - box.left) / box.width - .5) / .43, y: ((event.clientY - box.top) / box.height - .5) / .43 };
-    place(spots.find(row => Math.hypot(row.spot.x - next.x, row.spot.y - next.y) < SETTLE)?.spot ?? next, mood);
+    place(settled(next), mood);
   }
-  function go(target: ToneGains) { onBegin(); setHeld({ gains: target, spot: toneSpot(target, rimDb), mood: 0 }); onChange(target); onEnd(); }
+  /** The mark a pointer is on, or the place itself. */
+  function settled(next: ToneSpot) { return spots.find(row => Math.hypot(row.spot.x - next.x, row.spot.y - next.y) < SETTLE)?.spot ?? next; }
+  function go(target: ToneGains) { onBegin(); setLeg(leg + 1); setHeld({ gains: target, spot: toneSpot(target, rimDb), mood: 0 }); onChange(target); onEnd(); }
   function end(event: PointerEvent<HTMLDivElement>) { if (drag.current === event.pointerId) { drag.current = null; onEnd(); } }
   function keyDown(event: KeyboardEvent<HTMLDivElement>) {
     const size = KEY_STEP * (event.shiftKey ? 3 : 1);
@@ -68,11 +75,15 @@ export default function PersonalToneMap({ bass, ear, treble, pins, startName, st
     event.preventDefault(); event.stopPropagation(); onBegin();
     if (step) place({ x: shown.x + step[0], y: shown.y + step[1] }, mood); else place({ x: 0, y: 0 }, 0);
   }
-  return <section className="pt-wheel" aria-label="Sound wheel" data-disabled={disabled || undefined}>
+  return <section className="pt-wheel" data-kind={choice.kind} aria-label="Sound wheel" data-disabled={disabled || undefined}>
     <div className="pt-wheel-words" role="status"><strong>{words}</strong>
       <small>{at ? `Within about ${Math.max(.1, at.miss).toFixed(1)} dB of it on average` : atStart ? startName : near ? `Nearest: ${near.pin.name}` : ""}</small></div>
-    <div className="pt-wheel-disc" role="slider" tabIndex={disabled ? -1 : 0} aria-disabled={disabled || undefined} aria-label="Sound wheel" aria-describedby="pt-wheel-help"
-      aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(1, reach) * 100)} aria-valuetext={`${words}. Bass ${db(bass)}, ${midName.toLowerCase()} ${db(ear)}, treble ${db(treble)}`}
+    {well ? <div className="pt-wheel-well">{choice.waiting ? <div className="gt-pad"/> : <GuidedPad kind="well" color={choice.color} words={TONE_WORDS} at={wellSpot} leg={leg} label="Sound wheel" describedBy="pt-wheel-help" disabled={disabled} onLost={choice.lost}
+      value={spoken} marks={spots.map(({ id, spot: { x, y } }) => { const far = Math.max(1, Math.hypot(x, y)); return { id, at: [x / far, -y / far], on: id === (at ? at.id : atStart && "start"), sign: <Mark id={id === "start" ? startMark ?? "start" : id}/> }; })}
+      snap={([x, y]) => { const { x: right, y: down } = settled({ x, y: -y }), far = Math.max(1, Math.hypot(right, down)); return [right / far, -down / far]; }}
+      onMove={([x, y]) => place({ x, y: -y }, mood)} onHome={() => place({ x: 0, y: 0 }, 0)} onBegin={onBegin} onEnd={onEnd}/>}</div>
+    : <div className="pt-wheel-disc" role="slider" tabIndex={disabled ? -1 : 0} aria-disabled={disabled || undefined} aria-label="Sound wheel" aria-describedby="pt-wheel-help"
+      aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(1, reach) * 100)} aria-valuetext={spoken}
       onKeyDown={keyDown} onKeyUp={onEnd} onBlur={() => { if (drag.current === null) onEnd(); }}
       onPointerDown={event => {
         if (disabled || !event.isPrimary || event.button > 0 || drag.current !== null) return;
@@ -86,7 +97,7 @@ export default function PersonalToneMap({ bass, ear, treble, pins, startName, st
         style={{ left: `${(50 + x).toFixed(2)}%`, top: `${(50 + y).toFixed(2)}%`, scale: sizes[index].toFixed(3) }}>{word}</span>)}
       <span className="pt-wheel-dot" data-on-mark={!!at || atStart && !!startMark || undefined} style={{ left: `${(50 + shown.x * 43).toFixed(2)}%`, top: `${(50 + shown.y * 43).toFixed(2)}%` }}/>
       {spots.map(({ id, spot: { x, y } }) => { const far = Math.max(1, Math.hypot(x, y)); return <span key={id} className="pt-wheel-mark" style={{ left: `${(50 + x / far * 43).toFixed(2)}%`, top: `${(50 + y / far * 43).toFixed(2)}%` }}><Mark id={id === "start" ? startMark ?? "start" : id}/></span>; })}
-    </div>
+    </div>}
     <p id="pt-wheel-help" className="pt-visually-hidden">Drag toward a word or a marked target, or use the arrow keys. Up brings voices forward, down and left adds bass, down and right adds treble. Home returns to your starting sound.</p>
     {pins.length > 0 ? <div className="pt-wheel-targets" role="group" aria-label="Go to a sound on the wheel">
       <button type="button" aria-pressed={atStart} disabled={disabled} title={`Back to ${startName}`} onClick={() => go(START)}><Mark id={startMark ?? "start"}/>{startMark ? startName : "Start"}</button>
@@ -103,6 +114,7 @@ export default function PersonalToneMap({ bass, ear, treble, pins, startName, st
           setHeld({ gains: result, spot, mood: next }); onChange(result);
         }}/>
       <span>Energetic</span></label>
+    <div className="pt-wheel-looks"><PadLooks choice={choice}/></div>
     {reach > (settle === same ? 1.02 : 1.07) && <p className="pt-wheel-note">This sound is past the edge of the wheel. Moving the dot brings it back inside.</p>}
   </section>;
 }

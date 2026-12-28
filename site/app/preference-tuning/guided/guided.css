@@ -112,24 +112,10 @@ html[data-site-theme="mono"] .gt-track i[data-at="now"] b { background: linear-g
 .gt-work .gt-actions { justify-content: space-between; }
 .gt-work .gt-actions [data-weight="primary"] { min-width: 10.5rem; }
 .gt-work .gt-actions [data-weight="quiet"] { padding-inline: .6rem; }
-.gt-looks { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-2) var(--yy-space-3); }
 .gt-stage .gt-song { padding-top: var(--yy-space-4); border-top: 1px solid var(--yy-line); }
 
-/* The control. The words and the hint stand over its drawing and let every touch through. */
-.gt-pad { position: relative; width: 100%; aspect-ratio: 1 / .96; border-radius: var(--yy-radius-md); user-select: none; -webkit-user-select: none; }
 .gt-tune .gt-pad { width: min(100%, max(14rem, (var(--gt-room) - var(--gt-around)) / .96)); }
-.gt-pad[data-active] { touch-action: none; cursor: grab; }
-.gt-pad[data-active]:active { cursor: grabbing; }
-.gt-pad[data-choose] { cursor: pointer; }
-.gt .gt-pad[tabindex]:focus-visible { outline: 2px solid var(--yy-accent); outline-offset: 2px; }
-.gt-pad-view, .gt-pad-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.gt-pad-view canvas[hidden] { display: none; }
 [data-site-theme="mono"] .gt-steps li:not([aria-current]) span { background: none; box-shadow: inset 0 0 0 1px var(--yy-line); }
-[data-site-theme="mono"] .gt-pad-view canvas { filter: grayscale(1); }
-.gt-pad-word, .gt-pad-hint { position: absolute; line-height: 1; white-space: nowrap; pointer-events: none; }
-.gt-pad-hint { translate: -50% -50%; padding: .3rem .55rem; border-radius: 99px; background: var(--yy-text); color: var(--yy-bg); font-size: min(.9rem, 4.3vw); font-weight: 700; }
-/* The wheel's disc has the color of the text in Mono, so the hint on it is the other way around. */
-[data-site-theme="mono"] .gt-pad[data-kind="wheel"] .gt-pad-hint { background: var(--yy-bg); color: var(--yy-text); }
 
 @media (max-width: 40rem) {
   /* The site's bar scrolls away with the page here instead of staying over it, so the curve, the control and its buttons fit together. */

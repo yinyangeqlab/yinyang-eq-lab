@@ -4,7 +4,7 @@ import EqCurvePreview, { type EqPreviewCurves } from "@/components/eq-curve-prev
 import { BANDS, bandColor, SHORT_REGION } from "@/app/preference-tuning/regions";
 import type { Point } from "@/lib/curves";
 import { tuningResponsePlot } from "@/lib/eq-response";
-import { MAX_GAIN, frequencyGrid, guidedFilters, responseAt, type Bands, type Baseline } from "@/lib/guided-tuning";
+import { frequencyGrid, guidedFilters, responseAt, type Bands, type Baseline } from "@/lib/guided-tuning";
 
 const GUIDED_LABELS = { after: "With your tuning", change: "What your tuning turns up and down", changeShort: "What your tuning changes" };
 /** Beside the control there is room for the whole preview. Above it there is only room for what the tuning changes. The width matches guided.css. */
@@ -21,7 +21,7 @@ function ChangeStrip({ change }: { change: Point[] }) {
     if (box.current) observer.observe(box.current);
     return () => observer.disconnect();
   }, []);
-  const left = 30, right = width - 4, top = 20, bottom = height - 18, zero = (top + bottom) / 2, reach = Math.max(MAX_GAIN, Math.ceil(Math.max(...change.map(([, db]) => Math.abs(db))) / 3) * 3);
+  const left = 30, right = width - 4, top = 20, bottom = height - 18, zero = (top + bottom) / 2, reach = Math.max(6, Math.ceil(Math.max(...change.map(([, db]) => Math.abs(db))) / 3) * 3);
   const x = (hz: number) => left + (right - left) * Math.log(hz / 20) / Math.log(1000), y = (db: number) => zero - db / reach * (bottom - top) / 2;
   const line = change.map(([hz, db], i) => `${i ? "L" : "M"}${x(hz).toFixed(1)} ${y(db).toFixed(1)}`).join("");
   return <div ref={box} className="gt-strip"><svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${GUIDED_LABELS.change}, in decibels from 20 hertz to 20 kilohertz.`}>

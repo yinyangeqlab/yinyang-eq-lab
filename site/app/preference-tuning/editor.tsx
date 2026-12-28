@@ -81,6 +81,7 @@ import { listeningPool as curatedMusic } from "@/lib/music-catalog";
 import { claimTuningPlayback, TUNING_PLAYBACK_EVENT } from "@/lib/tuning-playback-owner";
 import { loadTuningTargets, tuningTargetOptions } from "@/lib/tuning-target-options";
 import PersonalToneMap, { SLIDER_KEYS } from "./personal-tone-map";
+import { GAIN_LIMITS } from "@/lib/tone-limits";
 import { TONE_LANDMARKS, toneLandmarks, tonePin } from "@/lib/tone-map";
 import { frequencyGrid, responseAt } from "@/lib/guided-tuning";
 import { useReducedMotion } from "@/lib/reduced-motion";
@@ -134,7 +135,6 @@ const defaults: Settings = {
 };
 const CURVE_VIEW = { min: 55, max: 90, anchor: 75 } as const;
 const EXPANDED_GAIN_LIMIT = 20;
-const BASS_GAIN_LIMIT = 12;
 type AxisView = { freqMin: number; freqMax: number; dbMin: number; dbMax: number; autoDb: boolean; width: number; height: number; alignPrediction: boolean };
 const defaultAxis: AxisView = { freqMin: 20, freqMax: 20000, dbMin: 55, dbMax: 90, autoDb: true, width: 100, height: 0, alignPrediction: true };
 const formatHz = (hz: number) => hz >= 1000 ? `${hz / 1000}k` : String(hz);
@@ -147,12 +147,12 @@ const fallback: Target = { id: "flat", name: "Flat reference", creator: "Referen
 type EditSnapshot = { settings: Settings; selected: string; expanded: boolean };
 type PlacementKey = "bassHz" | "earHz" | "trebleHz";
 const GAIN_CONTROLS: { key: GainKey; limit: number; hint: string; placement?: PlacementKey }[] = [
-  { key: "sub", limit: 12, hint: "Deep rumble and the lowest bass notes" },
-  { key: "bass", limit: BASS_GAIN_LIMIT, hint: "Weight and drum impact", placement: "bassHz" },
-  { key: "body", limit: 6, hint: "Fullness in voices and instruments" },
-  { key: "ear", limit: 10, hint: "Vocal presence", placement: "earHz" },
-  { key: "air", limit: 6, hint: "Crisp sounds and sharp “s” sounds" },
-  { key: "treble", limit: 12, hint: "Cymbal detail", placement: "trebleHz" },
+  { key: "sub", limit: GAIN_LIMITS.sub, hint: "Deep rumble and the lowest bass notes" },
+  { key: "bass", limit: GAIN_LIMITS.bass, hint: "Weight and drum impact", placement: "bassHz" },
+  { key: "body", limit: GAIN_LIMITS.body, hint: "Fullness in voices and instruments" },
+  { key: "ear", limit: GAIN_LIMITS.ear, hint: "Vocal presence", placement: "earHz" },
+  { key: "air", limit: GAIN_LIMITS.air, hint: "Crisp sounds and sharp “s” sounds" },
+  { key: "treble", limit: GAIN_LIMITS.treble, hint: "Cymbal detail", placement: "trebleHz" },
 ];
 const FOCUSED_FILTER_LIMIT = BAND_LIMIT - GAIN_CONTROLS.length;
 const FIT_CHOICES: readonly FitterSettings["method"][] = [JOINT_FITTER.method, ...WEB_FIT_METHODS];
@@ -2470,7 +2470,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
       const available = window.location.pathname.replace(/\/$/, "") === TUNING_ROUTE &&
         axisLoaded && !controlsDisabled && !comparing && !resetOpen && !instructionsOpen && !gestureRef.current;
       const current = editRef.current;
-      const limit = current.expanded ? EXPANDED_GAIN_LIMIT : BASS_GAIN_LIMIT;
+      const limit = current.expanded ? EXPANDED_GAIN_LIMIT : GAIN_LIMITS.bass;
 
       switch (request.phase) {
         case "prepare": {

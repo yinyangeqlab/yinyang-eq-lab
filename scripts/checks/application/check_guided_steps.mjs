@@ -14,7 +14,7 @@ function open(draft) {
   const timers = new Map(), given = props(draft, { onStep: next => { Object.assign(given.draft, { first: undefined }, next); } });
   let last = 0;
   const h = mount('site/app/preference-tuning/guided/guided-tune.tsx', {
-    imports: { './guided-pad': { default: 'guided-pad', soundWords: () => '' }, './guided-graph': { default: 'guided-graph' }, '@/components/kit': names, '@/lib/graph-theme': { useSiteTheme: () => 'dark' }, '@/lib/graphics-check': { canDrawGraphics: async () => true } },
+    imports: { './guided-pad': { default: 'guided-pad', PadLooks: 'pad-looks', soundWords: () => '' }, './guided-graph': { default: 'guided-graph' }, '@/components/kit': names, '@/lib/graph-theme': { useSiteTheme: () => 'dark' }, '@/lib/graphics-check': { canDrawGraphics: async () => true } },
     props: given, globals: { setTimeout: fn => { timers.set(++last, fn); return last; }, clearTimeout: at => timers.delete(at) },
   });
   const again = () => { h.render(); h.render(); }, main = () => all(h.tree, n => n.type === 'Button' && n.props.weight === 'primary')[0];
@@ -44,4 +44,20 @@ function open(draft) {
   page.hear('tuned'); assert.equal(page.waits(), true); page.wait(); assert.equal(page.waits(), false); assert.equal(text(page.main()), 'This sounds best');
   page.hear('start'); assert.equal(page.waits(), false); page.h.unmount();
 }
-console.log('PASS Guided steps: Back from the blind run after a reload restores the first run, and only the listener’s own setting unlocks a step.');
+// Where the Well cannot be drawn, Guided and Advanced both show the Wheel and say why. The Well stays on offer, and picking it tries again.
+for (const page of ['guided/guided-tune.tsx', 'personal-tone-map.tsx']) {
+  const kept = new Map(), advanced = page === 'personal-tone-map.tsx', key = advanced ? 'preference-tuning-pad' : 'guided-tuning-pad';
+  const h = mount(`site/app/preference-tuning/${page}`, {
+    imports: { './guided-pad': { default: 'guided-pad', PadLooks: 'pad-looks', soundWords: () => '' }, './guided/guided-pad': { default: 'guided-pad', PadLooks: 'pad-looks' }, './guided-graph': { default: 'guided-graph' }, '@/components/kit': names, '@/lib/graphics-check': { canDrawGraphics: async () => false } },
+    props: advanced ? { bass: 0, ear: 0, treble: 0, pins: [], startName: 'Start', disabled: false, onChange() {}, onBegin() {}, onEnd() {} } : props({ step: 1, bands: bands(0, 0, 0, 0) }),
+    globals: { localStorage: { getItem: key => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) } },
+  });
+  const again = () => { h.render(); h.render(); }, looks = () => all(h.tree, n => n.type === 'pad-looks')[0].props.choice, pad = () => all(h.tree, n => n.type === 'guided-pad')[0];
+  const flat = () => advanced ? all(h.tree, n => n.props?.className === 'pt-wheel-disc').length === 1 : pad()?.props.kind === 'wheel';
+  for (let i = 0; i < 4; i++) { await Promise.resolve(); again(); }
+  assert.ok(flat(), `${page}: the Wheel stands in`); assert.equal(looks().missing, true); assert.deepEqual([...looks().options].map(option => option.value), advanced ? ['well', 'wheel'] : ['well', 'wheel', 'square']);
+  looks().choose('well'); again(); assert.equal(pad().props.kind, 'well', `${page}: picking the Well tries again`); assert.equal(looks().missing, false);
+  pad().props.onLost(); again(); assert.ok(flat()); assert.equal(looks().missing, true);
+  looks().choose('wheel'); again(); assert.ok(flat()); assert.equal(looks().missing, false, `${page}: a chosen Wheel needs no explanation`); assert.equal(kept.get(key), 'wheel'); h.unmount();
+}
+console.log('PASS Guided steps: Back from the blind run after a reload restores the first run, and only the listener’s own setting unlocks a step. Without the Well, both pages offer the Wheel and another try.');

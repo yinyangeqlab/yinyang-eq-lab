@@ -1,6 +1,7 @@
 import type { Point } from "./curves";
 import { curveAt } from "./guided-tuning";
 import { presetFilterResponse, type PresetFilter } from "./peq-preset";
+import { GAIN_LIMITS, RIM_DB } from "./tone-limits";
 
 /** Bass, ear gain and treble, in dB. */
 export type ToneGains = { bass: number; ear: number; treble: number };
@@ -8,9 +9,10 @@ export type ToneSpot = { x: number; y: number };
 /** A real target on the wheel: the three gains that bring the starting sound closest to it, and what those three controls cannot reach. */
 export type TonePin = { id: string; name: string; gains: ToneGains; miss: number };
 
-/** What the edge of the wheel is worth, how far Relaxed to energetic reaches, and what the sliders allow. */
-export const RIM_DB = 8, LIFT_DB = 3;
-const LIMIT: ToneGains = { bass: 12, ear: 10, treble: 12 };
+export { RIM_DB };
+/** How far Relaxed to energetic reaches. */
+export const LIFT_DB = 3;
+const LIMIT: ToneGains = GAIN_LIMITS;
 // Like a color wheel, with three parts of the sound instead of three colors, a third of a turn apart: ear gain up, treble down and to the right,
 // bass down and to the left. The place on the wheel is the balance between the three. How far all three move together is the third direction.
 const AXES: Record<keyof ToneGains, ToneSpot> = { bass: { x: -Math.sqrt(3) / 2, y: .5 }, ear: { x: 0, y: -1 }, treble: { x: Math.sqrt(3) / 2, y: .5 } };

@@ -4,31 +4,33 @@ import { libraryEqPreamp } from "./music-library-eq";
 import { presetFilterResponse, type PresetFilter } from "./peq-preset";
 import { PLAY_CEILING_DB } from "./song-peaks";
 import type { HeadphoneType } from "./target-type";
+import { GAIN_LIMITS } from "./tone-limits";
 
 /** Runs tuned step by step: the whole sound, each band, then each band again with the directions hidden. */
-export const GUIDED_PROTOCOL = "guided-steps-2";
-/** The same steps over a fixed fifteen-second part of the song. Now the whole song plays unless the listener loops a part. */
+export const GUIDED_PROTOCOL = "guided-steps-3";
+/** The same steps when every band stopped at 6 dB and the first wheel ended at 4 dB. */
+export const GUIDED_NARROW_PROTOCOL = "guided-steps-2";
+/** Before that, the steps ran over a fixed fifteen-second part of the song. Now the whole song plays unless the listener loops a part. */
 export const GUIDED_PASSAGE_PROTOCOL = "guided-steps-1";
 /** Runs that went through the steps, so they have both tries. */
-export const isStepsRun = (protocol: unknown): boolean => protocol === GUIDED_PROTOCOL || protocol === GUIDED_PASSAGE_PROTOCOL;
+export const isStepsRun = (protocol: unknown): boolean => protocol === GUIDED_PROTOCOL || protocol === GUIDED_NARROW_PROTOCOL || protocol === GUIDED_PASSAGE_PROTOCOL;
 /** Runs tuned on one sound wheel screen, and before that one band at a time. Saved runs keep their name until they are tuned again. */
 export const GUIDED_WHEEL_PROTOCOL = "guided-sound-wheel-1";
 export const GUIDED_BANDS_PROTOCOL = "guided-three-bands-1";
-export type GuidedProtocol = typeof GUIDED_PROTOCOL | typeof GUIDED_PASSAGE_PROTOCOL | typeof GUIDED_WHEEL_PROTOCOL | typeof GUIDED_BANDS_PROTOCOL;
+export type GuidedProtocol = typeof GUIDED_PROTOCOL | typeof GUIDED_NARROW_PROTOCOL | typeof GUIDED_PASSAGE_PROTOCOL | typeof GUIDED_WHEEL_PROTOCOL | typeof GUIDED_BANDS_PROTOCOL;
 export const DRAFT_KEY = "guided-tuning-three-bands-v1";
 export const LEGACY_DRAFT_KEY = "guided-tuning-draft-v1";
 export const BLIND_ROUNDS = 5;
-export const MAX_GAIN = 6;
 
 /**
  * Two shelves and two bells. Across the control is where the change sits, and up is more of it. "turn" is the direction the band has on the
- * whole color wheel, so it keeps that color on its own step. "words" go clockwise from the top. Mids came last, so earlier runs keep their order.
+ * whole color wheel, so it keeps that color on its own step. "words" go clockwise from the top. "limit" is the most it goes up or down, the same as in Advanced Tuning. Mids came last, so earlier runs keep their order.
  */
 export const REGIONS = [
-  { key: "bass", name: "Bass", type: "LSC", low: 40, high: 250, hz: 105, q: Math.SQRT1_2, turn: 240, ask: "How much bass feels right?", listen: "Listen to the kick drum and the bass line.", words: ["More bass", "Punchier", "Less bass", "Deeper"] },
-  { key: "presence", name: "Ear gain", type: "PK", low: 600, high: 4000, hz: 2200, q: .9, turn: 0, ask: "How close should voices be?", listen: "Listen to where the singer stands.", words: ["Closer", "Clearer", "Further back", "Fuller"] },
-  { key: "treble", name: "Treble", type: "HSC", low: 4000, high: 12000, hz: 7000, q: Math.SQRT1_2, turn: 120, ask: "How much treble feels right?", listen: "Listen to cymbals and the edges of words.", words: ["More treble", "Airier", "Less treble", "Crisper"] },
-  { key: "mids", name: "Mids", type: "PK", low: 200, high: 500, hz: 320, q: .9, turn: 300, ask: "How full should it sound?", listen: "Listen to guitars, piano and low voices.", words: ["Fuller", "Denser", "Leaner", "Warmer"] },
+  { key: "bass", name: "Bass", limit: GAIN_LIMITS.bass, type: "LSC", low: 40, high: 250, hz: 105, q: Math.SQRT1_2, turn: 240, ask: "How much bass feels right?", listen: "Listen to the kick drum and the bass line.", words: ["More bass", "Punchier", "Less bass", "Deeper"] },
+  { key: "presence", name: "Ear gain", limit: GAIN_LIMITS.ear, type: "PK", low: 600, high: 4000, hz: 2200, q: .9, turn: 0, ask: "How close should voices be?", listen: "Listen to where the singer stands.", words: ["Closer", "Clearer", "Further back", "Fuller"] },
+  { key: "treble", name: "Treble", limit: GAIN_LIMITS.treble, type: "HSC", low: 4000, high: 12000, hz: 7000, q: Math.SQRT1_2, turn: 120, ask: "How much treble feels right?", listen: "Listen to cymbals and the edges of words.", words: ["More treble", "Airier", "Less treble", "Crisper"] },
+  { key: "mids", name: "Mids", limit: GAIN_LIMITS.body, type: "PK", low: 200, high: 500, hz: 320, q: .9, turn: 300, ask: "How full should it sound?", listen: "Listen to guitars, piano and low voices.", words: ["Fuller", "Denser", "Leaner", "Warmer"] },
 ] as const;
 /** The order the bands are tuned in. */
 const BAND_ORDER = [0, 2, 1, 3];
@@ -45,7 +47,7 @@ export const bound = (value: number, low: number, high: number) => Math.max(low,
 /** A band as it is played, kept and exported: whole hertz and tenths of a decibel. */
 export const quantizeBand = (region: Region, hz: number, gain: number): Band => ({
   hz: bound(Math.round(hz), region.low, region.high),
-  gain: bound(Math.round(gain * 10) / 10, -MAX_GAIN, MAX_GAIN) || 0,
+  gain: bound(Math.round(gain * 10) / 10, -region.limit, region.limit) || 0,
 });
 export const guidedFilters = (bands: Bands) => bands.flatMap((band, i): PresetFilter[] => band.gain === 0 ? [] : [{ ...band, type: REGIONS[i].type, q: REGIONS[i].q }]);
 export const exactFilters = (baseline: Baseline, bands: Bands, chosen: "tuned" | "start" = "tuned"): PresetFilter[] => [...baseline.filters, ...(chosen === "tuned" ? guidedFilters(bands) : [])];
@@ -101,16 +103,15 @@ export function bandGap(index: number, a: Band, b: Band) {
 export const triesAreClose = (first: Bands, again: Bands) => first.every((band, i) => bandGap(i, band, again[i]) <= CLOSE_DB);
 export const sameBands = (a: readonly Band[], b: readonly Band[]) => a.length === b.length && a.every((band, i) => band.hz === b[i].hz && band.gain === b[i].gain);
 
-/** Each band is bounded by +6 dB. The two unity-slope shelves have disjoint corner ranges
- * and together can boost at most 6 dB (complementary shelves at the same corner sum to 6 dB).
- * The ear gain peak adds at most another 6, and the mids sit where the others leave room for them.
- * So a finished EQ never needs more than this below its starting sound. */
-export const GUIDED_HEADROOM_DB = 12;
+/** The most all four bands can boost together. Each is highest where the others leave room for it, so their limits never
+ * add up in one place: with every band at its limit, no choice of frequencies passes 16.9 dB. */
+export const GUIDED_HEADROOM_DB = 17;
 /** The highest level a song's peaks reach while tuning: the clipping margin of every saved EQ. */
 export const GUIDED_CEILING_DB = PLAY_CEILING_DB;
-/** How far below that ceiling the starting sound plays, so a boosted setting can match its loudness. 6 dB is enough for
- * nearly every tuning (96 to 100% of simulated settings). A setting that needs more plays a little quieter instead of clipping. */
-export const GUIDED_ROOM_DB = 6;
+/** How far below that ceiling the starting sound plays, so a boosted setting can match its loudness. 8 dB is enough for
+ * nearly every tuning (98 to 100% of simulated settings on the library's songs, 92% when all four bands are set at random).
+ * A setting that needs more plays a little quieter instead of clipping. */
+export const GUIDED_ROOM_DB = 8;
 /** The preamp of a finished EQ: only as low as its own highest boost needs, with the same clipping margin as every saved EQ. */
 export const finishedPreamp = (filters: PresetFilter[]) => libraryEqPreamp(filters, 0);
 

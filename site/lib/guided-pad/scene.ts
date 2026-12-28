@@ -28,7 +28,8 @@ export type Scene = ReturnType<typeof createScene>;
 /** `onTravel` reports the position while the handle travels on its own. `onLost` is called when the well cannot be drawn on this device. */
 export function createScene(host: HTMLElement, first: { look: PadLook; at: Spot; still: boolean }, on: { travel: (at: Spot) => void; lost: () => void }) {
   const canvasFor = () => { const canvas = document.createElement("canvas"); canvas.setAttribute("aria-hidden", "true"); canvas.hidden = true; host.insertBefore(canvas, host.firstChild); return canvas; };
-  const wellCanvas = canvasFor(), flatCanvas = canvasFor();
+  const flatCanvas = canvasFor();
+  let wellCanvas = canvasFor();
   const pad: Pad = { look: first.look, at: [...first.at], still: first.still, width: 0, pixels: 0, ball: { x: 0, y: 0, zoom: first.look.zoom, hue: ballColor(first.look, first.at), lift: 0 } };
   const flat = createFlat(flatCanvas, pad);
   let well: Well | null = null, asked = false, page: Light = [0, 0, 0], travel: { t: number; from: Spot; to: Spot; done?: () => void } | null = null;
@@ -46,13 +47,20 @@ export function createScene(host: HTMLElement, first: { look: PadLook; at: Spot;
     void loadWell().then(({ createWell }) => {
       if (gone) return;
       well = createWell(wellCanvas, pad, () => page);
-      if (!well) { on.lost(); return; }
+      if (!well) { fail(); return; }
       well.land();
       for (let i = 0; i < 90; i++) well.move(1 / 60);
       if (!pad.still) well.push(0, 0, .12, 4);
       refresh();
-    }).catch(() => { if (!gone) on.lost(); });
+    }).catch(() => { if (!gone) fail(); });
   }
+  /** A canvas that failed once never draws again, so another try gets a new one. */
+  function fail() {
+    wellCanvas.removeEventListener("webglcontextlost", lost); wellCanvas.remove();
+    well = null; asked = false; wellCanvas = canvasFor(); wellCanvas.addEventListener("webglcontextlost", lost);
+    on.lost();
+  }
+  const lost = () => { if (!gone) fail(); };
   const showing = () => pad.look.kind === "well";
   function draw() {
     if (!pad.pixels) return;
@@ -113,7 +121,6 @@ export function createScene(host: HTMLElement, first: { look: PadLook; at: Spot;
     flatCanvas.hidden = showing(); wellCanvas.hidden = !showing() || !well;
     wake();
   }
-  const lost = (event: Event) => { event.preventDefault(); if (!gone) { well = null; on.lost(); } };
   wellCanvas.addEventListener("webglcontextlost", lost);
   const sized = new ResizeObserver(() => { measure(); wake(); }), watched = new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; if (seen) { last = 0; wake(); } });
   sized.observe(host); watched.observe(host); refresh();

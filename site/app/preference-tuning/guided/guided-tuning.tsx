@@ -36,7 +36,8 @@ import { MusicSheet } from "@/components/jukebox-button";
 import { SoundPicture } from "./guided-pad";
 import { useGuidedAgreement } from "./guided-agreement";
 import { useRecordedRun } from "./use-recorded-run";
-import GuidedTune, { prepareWell } from "./guided-tune";
+import GuidedTune from "./guided-tune";
+import { prepareWell } from "./use-pad-choice";
 
 const stages = ["Setup", "Tune", "Review", "Save"] as const;
 function GuidedSteps({ current }: { current: typeof stages[number] }) {

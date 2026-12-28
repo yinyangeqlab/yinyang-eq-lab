@@ -96,7 +96,7 @@ await check('Both tries, a changed song and the headphone type are recorded, and
   assert.deepEqual(copy(old.tries),{state:'none'});assert.ok(r.parseGuidedResearchRecord(copy(old)));
   const done=copy(record.tries);
   for(const patch of [{headphoneType:'earbud'},{headphoneType:undefined},{songChanged:undefined},{songChanged:'yes'},{tries:undefined},{tries:{state:'none'}},{tuningProtocol:g.GUIDED_WHEEL_PROTOCOL},{pass:2},
-    {tries:{...done,kept:'again'}},{tries:{...done,kept:'average'}},{tries:{...done,how:'close'}},{tries:{...done,note:'x'}},{tries:{...done,again:otherTry.slice(1)}},{tries:{...done,again:otherTry.with(0,{hz:105,gain:9})}},{tries:{...done,first:otherTry}},{tries:{...done,method:'other'}}])
+    {tries:{...done,kept:'again'}},{tries:{...done,kept:'average'}},{tries:{...done,how:'close'}},{tries:{...done,note:'x'}},{tries:{...done,again:otherTry.slice(1)}},{tries:{...done,again:otherTry.with(0,{hz:105,gain:13})}},{tries:{...done,first:otherTry}},{tries:{...done,method:'other'}}])
     assert.equal(r.parseGuidedResearchRecord({...copy(record),...patch}),null,JSON.stringify(patch));
 });
 await check('Records shared in the first version still read, but cannot carry the new fields',()=>{

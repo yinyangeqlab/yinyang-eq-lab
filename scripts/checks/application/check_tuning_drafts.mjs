@@ -321,7 +321,7 @@ let silent = true; class Audio extends EventTarget { constructor() { super(); if
 
 // 21. On the sound wheel, only the keys that move something begin an undo step, and shortcuts such as Alt+Left stay with the browser.
 {
-  const calls = [], wheel = mount("site/app/preference-tuning/personal-tone-map.tsx", { props: { bass: 0, ear: 0, treble: 0, pins: [], startName: "Start", disabled: false, onChange: () => calls.push("change"), onBegin: () => calls.push("begin"), onEnd: () => calls.push("end") } });
+  const calls = [], wheel = mount("site/app/preference-tuning/personal-tone-map.tsx", { props: { bass: 0, ear: 0, treble: 0, pins: [], startName: "Start", disabled: false, onChange: () => calls.push("change"), onBegin: () => calls.push("begin"), onEnd: () => calls.push("end") }, imports: { "./guided/guided-pad": { default: "guided-pad", PadLooks: "pad-looks" } }, globals: { localStorage: { getItem: key => key === "preference-tuning-pad" ? "wheel" : null, setItem() {} } } });
   const disc = wheel.find(node => node.props?.className === "pt-wheel-disc").props, lift = wheel.find(node => node.props?.["aria-label"] === "Relaxed to energetic").props, key = (name, more = {}) => ({ key: name, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault: () => calls.push("taken"), stopPropagation() {}, ...more }), told = () => calls.splice(0);
   for (const name of ["Control", "z", "Tab", "Shift"]) { lift.onKeyDown(key(name)); lift.onKeyUp(key(name)); assert.deepEqual(told(), [], name); }
   for (const name of ["ArrowUp", "ArrowLeft", "Home", "End", "PageUp", "PageDown"]) { lift.onKeyDown(key(name)); lift.onKeyUp(key(name)); assert.deepEqual(told(), ["begin", "end"], name); }
