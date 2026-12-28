@@ -3,6 +3,8 @@ import vm from "node:vm";
 import { webcrypto } from "node:crypto";
 import ts from "typescript";
 import { pageSource } from './checks/page-source.mjs';
+import { saveSentRow } from '../site/lib/account-sync.mjs';
+import { moveMissingRowsLocked } from '../site/lib/account-sync-cache.mjs';
 
 // Execute the shipped handlers with controlled API responses, without writing votes
 // to production or depending on a browser's audio hardware.
@@ -35,11 +37,11 @@ function harness({ mode = "blind", voteStatus = 200, runStatus = 201, failure,pa
     allTargets: [{ id: "a", name: "Alpha", status: "approved", points: [[20, 1]] }, { id: "b", name: "Beta", status: "approved", points: [[20, 2]] }],
     requireMeasurement: () => true, touchBlind() {}, browserVoterId: () => "voter", openFeedbackId: () => "feedback",
     canTest:true, keepLocal:false, setReviewVoteData:value=>{state.reviewVoteData=value;}, submissionsEnabled: true, openFeedbackId: () => "local-open-id", VOTE_DATA_NOTICE_VERSION: "test", crypto: webcrypto,
-    AbortSignal,
+    AbortSignal, saveSentRow, moveMissingRowsLocked,
     curveVersion:async points=>JSON.stringify(points),
     fitAutoEq: (_measurement, points) => ({ filters: [{ hz: 100, q: 1, gain: points[0][1] }], rms: 1, preamp: -1 }),
     musicPanelRef: { current: { heard: () => [6, 6], snapshot:()=>({overlapSeconds:6}), isHashing: () => false, finish: () => ({ heardA: 6, heardB: 6, intervals: [] }), stop() {} } },
-    localStorage: { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) },
+    localStorage: { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value), removeItem: key => stored.delete(key) },
     setTrials: update => { state.trials = typeof update === "function" ? update(state.trials) : update; },
     setRevealed: value => { state.revealed = value; }, setBusy: value => { state.busy = value; },
     setMessage: value => { state.message = value; }, setSendAgain: value => { state.sendAgain = typeof value === "function" ? value() : value; }, setSessionFinished: value => { state.sessionFinished = value; },
@@ -143,6 +145,17 @@ for (const [label, answers, sent, counted, message] of [
   state.fetch = async () => { const answer = plan.shift(); if (answer === "lost") throw new TypeError("Failed to fetch"); return { ok: true, status: answer, json: async () => ({}) }; };
   await vm.runInContext("vote(0)", context); state.trials = []; stored.set("target-lab-trials", "[]"); await state.sendAgain();
   assert.match(state.message, /counted toward the leaderboard/); assert.equal(state.trials.length, 0); assert.equal(stored.get("target-lab-trials"), "[]");
+}
+// One that Sync set aside meanwhile, because the server did not have it yet, goes back into the list when the server confirms it.
+{
+  const { state, context, stored } = harness(), plan = [201, "lost", "lost", 200];
+  state.fetch = async () => { const answer = plan.shift(); if (answer === "lost") throw new TypeError("Failed to fetch"); return { ok: true, status: answer, json: async () => ({}) }; };
+  await vm.runInContext("vote(0)", context);
+  const waiting = JSON.parse(stored.get("target-lab-trials")); stored.set("target-lab-trials", "[]");
+  stored.set("yinyang-sync-waiting-v1", JSON.stringify({ trials: waiting, reviews: [{ recordId: waiting[0].id }] }));
+  await state.sendAgain();
+  assert.deepEqual([stored.has("yinyang-sync-waiting-v1"), JSON.parse(stored.get("target-lab-browser-reviews"))], [false, [{ recordId: waiting[0].id }]]);
+  assert.deepEqual(JSON.parse(stored.get("target-lab-trials")).map(row => [row.id, row.recorded]), [[waiting[0].id, true]]);
 }
 // Next pair does not wait for the refreshed target list.
 for (const choice of [0, 2]) {

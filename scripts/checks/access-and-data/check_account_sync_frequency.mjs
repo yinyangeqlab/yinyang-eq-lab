@@ -35,6 +35,7 @@ function mount(pathname = '/my-profile') {
     setStatus: value => stats.statuses.push(value), setConflicts() {}, setRefresh() {}, setAccountSyncActivity() {},
     readSyncBase: async () => { stats.baseReads++; return synced ? { epoch: 'e1', revision: 3, accountKey: 'k', values: { ...remote.values } } : null; },
     writeSyncBase: async () => {},
+    moveMissingRows: async () => false, olderTabsHeld: async () => false, releaseOlderTabs: async () => {}, returnSyncBase: async () => {},
     captureAccountValues: () => { stats.captures++; return { 'target-lab-trials': values.get('target-lab-trials') }; },
     applyAccountValues() {}, syncBaseline, markOtherAccountRows: () => false, validateAccountValues() {}, mergeAccountValues: (_b, local) => ({ values: local, conflicts: [] }),
     accountDataDigest: async () => 'digest-1',

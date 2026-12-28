@@ -1,5 +1,4 @@
-import {clearSyncBase} from '@/lib/account-sync-cache.mjs';
-import { isSiteBrowserKey } from '@/lib/browser-sync.mjs';
+import { dropSetAsideRows, setAsideRows } from '@/lib/account-sync.mjs';
 import type { Trial } from "@/components/results-profile";
 // A tie/check has a server trial ID but no vote: review its listening-run ID.
 export function comparisonLookup(row: Pick<Trial,"id"|"serverTrialId"|"recorded"|"mode">) {
@@ -16,35 +15,24 @@ export function savedBrowserTrials(raw: string | null): { rows: Trial[]; unread:
   const rows = saved.filter((row): row is Trial => !!row && typeof row === "object" && typeof row.id === "string");
   return { rows, unread: rows.length < saved.length };
 }
+/** Results that wait for an answer in Sync, or were just answered. They are kept apart and listed with the others, each of them once. */
+export function waitingBrowserTrials(): Trial[] {
+  const listed = new Set(savedBrowserTrials(localStorage.getItem("target-lab-trials")).rows.map(row => row.id));
+  return setAsideRows(localStorage).filter(row => typeof row.id === "string" && !listed.has(row.id)) as Trial[];
+}
 export function deleteBrowserTrial(id: string) {
   const rows = JSON.parse(localStorage.getItem("target-lab-trials") || "[]") as Trial[];
   const reviews = JSON.parse(localStorage.getItem("target-lab-browser-reviews") || "[]") as {recordId:string}[];
   localStorage.setItem("target-lab-trials", JSON.stringify(rows.filter(row => row?.id !== id)));
   localStorage.setItem("target-lab-browser-reviews", JSON.stringify(reviews.filter(row => row?.recordId !== id)));
+  dropSetAsideRows(localStorage, [id]);
 }
 /** Personal covers were removed from the site. This deletes any a listener saved in this browser earlier. */
 export function clearOldPersonalCovers() {
   try { indexedDB.deleteDatabase("yinyang-personal-music-covers"); } catch { /* Blocked storage holds no covers. */ }
 }
-/** Session entry naming what this tab finished. My Data shows it once after the reload; a tab without it was cleared from another one. */
-export const FINISHED_ACTION_KEY = "yinyang-finished-data-action";
-export function clearSiteBrowserData(finished = "browser") {
-  clearOldPersonalCovers();
-  void clearSyncBase(localStorage).catch(()=>{/* Existing saved data was explicitly cleared; a fresh account identity still isolates any inaccessible cache. */});
-  for (const storage of [localStorage, sessionStorage]) {
-    const keys = Array.from({ length:storage.length }, (_,i) => storage.key(i)).filter((key): key is string => Boolean(key));
-    for (const key of keys) if (isSiteBrowserKey(key)) storage.removeItem(key);
-  }
-  // Other tabs must drop in-memory copies rather than writing stale state back.
-  if (typeof BroadcastChannel !== "undefined") {
-    // This tab hears the message too and reloads, so its result has to be kept before the message goes out.
-    try { sessionStorage.setItem(FINISHED_ACTION_KEY, finished); } catch { /* The reload then shows the general message. */ }
-    const channel = new BroadcastChannel("yinyang-privacy-erasure"); channel.postMessage({ cleared:true }); channel.close();
-  }
-  signalOtherTabs("yinyang-erasure-event");
-}
 /** The change itself is already done, so full or blocked storage must not make it look as if it failed. */
-function signalOtherTabs(key: string, value: string = crypto.randomUUID()) {
+export function signalOtherTabs(key: string, value: string = crypto.randomUUID()) {
   try { localStorage.setItem(key, value); localStorage.removeItem(key); } catch { /* Other tabs see it when they load again. */ }
 }
 /** `kept` says that no permission changed, as after a new name or one deleted result: other tabs show it and keep playing. */

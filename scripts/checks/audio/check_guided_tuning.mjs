@@ -317,11 +317,11 @@ for (const key of [g.DRAFT_KEY, g.LEGACY_DRAFT_KEY]) {
   assert.equal(Object.hasOwn(payload.values,key), false, 'Neither draft can be captured');
   assert.throws(() => browserSync.validateSyncPayload({version:1, values:{...payload.values,[key]:localStore.getItem(key)}}), /Unsupported browser data/);
 }
-const siteData = {exports:{}};
-vm.runInNewContext(ts.transpileModule(fs.readFileSync('site/lib/browser-data.ts','utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,
-  {module:siteData,exports:siteData.exports,crypto:globalThis.crypto,localStorage:localStore,sessionStorage:session,
-    require(name) { if (name.endsWith('/browser-sync.mjs')) return browserSync; if (name.endsWith('/account-sync-cache.mjs')) return {clearSyncBase}; throw Error(name); }});
-siteData.exports.clearSiteBrowserData();
+const siteData = {exports:{}}, sharedData = {exports:{}};
+for (const [file, module] of [['site/lib/browser-data.ts', sharedData], ['site/lib/clear-browser-data.ts', siteData]]) vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,
+  {module,exports:module.exports,crypto:globalThis.crypto,localStorage:localStore,sessionStorage:session,AbortSignal,navigator:{locks:{request:async(_name,_options,work)=>work()}},
+    require(name) { if (name.endsWith('/browser-sync.mjs')) return browserSync; if (name.endsWith('/account-sync-cache.mjs')) return {clearSyncBase}; if (name.endsWith('/account-sync.mjs')) return {}; if (name.endsWith('/browser-data')) return sharedData.exports; throw Error(name); }});
+await siteData.exports.clearSiteBrowserData();
 for (const store of [localStore,session]) {
   assert.equal(store.getItem(g.DRAFT_KEY), null);
   assert.equal(store.getItem(g.LEGACY_DRAFT_KEY), null);

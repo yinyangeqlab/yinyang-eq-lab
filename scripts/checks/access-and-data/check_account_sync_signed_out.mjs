@@ -35,6 +35,7 @@ function browser({ stored = {}, base = null } = {}) {
       same: sameJson,
       setStatus(text) { state.status = text; }, setConflicts() {}, setRefresh() {}, setAccountSyncActivity() {},
       readSyncBase: async () => state.base, writeSyncBase: async (_storage, saved) => { state.base = { ...saved }; },
+      moveMissingRows: async () => false, olderTabsHeld: async () => false, releaseOlderTabs: async () => {}, returnSyncBase: async () => {},
       captureAccountValues: () => ({ 'target-lab-trials': values.get('target-lab-trials') }),
       applyAccountValues() {}, syncBaseline, markOtherAccountRows: () => false, validateAccountValues() {}, mergeAccountValues: (_b, local) => ({ values: local, conflicts: [] }),
       accountDataDigest: async () => 'digest',

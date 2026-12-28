@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from 'react';
+import { moveMissingRowsLocked } from '@/lib/account-sync-cache.mjs';
 import { missingRows, settleMissingRows, type MissingRow } from '@/lib/account-sync.mjs';
 
 const SHOWN = 10;
@@ -21,13 +22,16 @@ export default function MissingResults({ rows, onSettled }: { rows: MissingRow[]
   function settle(keep: boolean) {
     setProblem('');
     try { settleMissingRows(localStorage, rows.map(row => row.id), keep); }
-    catch { setProblem('Your answer could not be saved. Nothing was removed. Free some browser storage, then try again.'); return; }
+    catch { setProblem('Your answer could not be saved. Nothing was removed. Free some browser storage, then try again.'); onSettled(); return; }
     setAnswer(`${one ? '1 result' : `${rows.length} results`} ${keep ? 'kept as private.' : 'removed from this browser.'}`);
     onSettled();
     // The buttons are gone now, so the keyboard continues at the answer.
     requestAnimationFrame(() => said.current?.focus());
-    window.dispatchEvent(new Event('yinyang-data-changed'));
-    window.dispatchEvent(new Event('yinyang-sync-check-now'));
+    // The answer is saved. If kept results cannot return to the list yet, the next check does it, or says that space is missing.
+    void moveMissingRowsLocked(localStorage).catch(() => {}).then(() => {
+      window.dispatchEvent(new Event('yinyang-data-changed'));
+      window.dispatchEvent(new Event('yinyang-sync-check-now'));
+    });
   }
   if (!rows.length) return answer ? <p ref={said} tabIndex={-1} role="status" className="sync-missing">{answer}</p> : null;
   return <div role="group" className="sync-missing" aria-labelledby="sync-missing-title">

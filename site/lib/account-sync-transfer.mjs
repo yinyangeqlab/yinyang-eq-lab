@@ -110,11 +110,11 @@ async function post(fetcher, body) {
  * The server is asked about records that only this browser names. `everything` asks about all records in both copies. That
  * finds a withdrawn target that the account copy still names: the account refuses every upload until it is private again.
  * `elsewhere` lists what markOtherAccountRows needs to keep submissions of an earlier account out of the copy, and `missing`
- * the results that markMissingRows keeps in this browser until the listener decides.
+ * the results that parkMissingRows keeps in this browser until the listener decides.
  */
 export async function withoutErasedRows({ base, local, remote, reset = false, deletion = false, everything = false }, fetcher = fetch) {
     const unsent = unsentRecordIds(local, remote), ids = everything ? [...new Set([local, remote].flatMap(copy => unsentRecordIds(copy, {})))] : unsent;
-    const erased = new Set(), foreign = new Set();
+    const erased = new Set(), foreign = new Set(), unowned = new Set();
     for (let start = 0; start < ids.length; start += ERASED_IDS) {
         const answer = await post(fetcher, { action: 'erased', ids: ids.slice(start, start + ERASED_IDS) });
         for (const id of answer.erased)
@@ -122,9 +122,11 @@ export async function withoutErasedRows({ base, local, remote, reset = false, de
         for (const id of answer.foreign ?? [])
             if (unsent.includes(id))
                 foreign.add(id);
+        for (const id of answer.unowned ?? [])
+            unowned.add(id);
     }
     const copies = erased.size || reset ? dropErasedRows({ base, local, remote, erased, reset, deletion }) : { base, local, remote };
-    return foreign.size ? { ...copies, elsewhere: { erased, foreign } } : copies;
+    return foreign.size ? { ...copies, elsewhere: { erased, foreign, unowned } } : copies;
 }
 export async function writeAccountState(state, values, fetcher = fetch, progress = (_message) => { }, storage = typeof sessionStorage === 'undefined' ? null : sessionStorage) {
     const manifest = await describeValues(values);

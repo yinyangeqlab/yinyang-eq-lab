@@ -1,6 +1,7 @@
 // Saving the data choices through the real /api/my-data: a name on the form never holds up someone who stops sharing,
 // monitoring ends at once, and published ranked scores can be taken back alone. Also what this browser can list when
 // one of its saved results is damaged.
+import * as accountSync from '../../../site/lib/account-sync.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -79,8 +80,8 @@ for (const [name, body, on] of [
 
 // One damaged saved result must not hide the page that can delete it.
 {
-  const saved = new Map(), localStorage = { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) };
-  const loaded = { exports: {} }, load = name => ({ '@/lib/account-sync-cache.mjs': {}, '@/lib/browser-sync.mjs': {} })[name];
+  const saved = new Map(), localStorage = { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value), removeItem: key => saved.delete(key) };
+  const loaded = { exports: {} }, load = name => ({ '@/lib/account-sync.mjs': accountSync, '@/lib/account-sync-cache.mjs': {}, '@/lib/browser-sync.mjs': {} })[name];
   vm.runInNewContext(ts.transpileModule(readFileSync('site/lib/browser-data.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { ...loaded, require: load, localStorage });
   const read = value => { const { rows, unread } = loaded.exports.savedBrowserTrials(value); return [rows.map(row => row.id), unread].flat(); };
   assert.deepEqual(read(null), [false]);
@@ -91,5 +92,12 @@ for (const [name, body, on] of [
   saved.set('target-lab-browser-reviews', '[null,{"recordId":"y"}]');
   loaded.exports.deleteBrowserTrial('y');
   assert.deepEqual([...saved.values()], ['[null,{"id":"z"}]', '[null]'], 'a result beside a damaged one can be deleted');
+  // A result that waits for an answer in Sync is listed with the others and can be deleted here, with its review.
+  saved.set('yinyang-sync-waiting-v1', '{"trials":[{"id":"w"},{"id":"v"}],"reviews":[{"recordId":"w"}]}');
+  assert.deepEqual(loaded.exports.waitingBrowserTrials().map(row => row.id), ['w', 'v']);
+  loaded.exports.deleteBrowserTrial('w');
+  assert.equal(saved.get('yinyang-sync-waiting-v1'), '{"trials":[{"id":"v"}],"reviews":[]}');
+  loaded.exports.deleteBrowserTrial('v');
+  assert.equal(saved.has('yinyang-sync-waiting-v1'), false);
 }
 console.log('PASS data choices: withdrawal with a name that is not allowed, monitoring that ends at once, ranked scores taken back alone, and damaged saved results.');

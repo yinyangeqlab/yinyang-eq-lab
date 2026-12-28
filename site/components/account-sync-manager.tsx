@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AccountDeviceStatus from '@/components/account-device-status';
 import { setAccountSyncActivity } from '@/lib/account-sync-activity';
-import { readSyncBase, writeSyncBase } from '@/lib/account-sync-cache.mjs';
+import { moveMissingRowsLocked, readSyncBase, writeSyncBase } from '@/lib/account-sync-cache.mjs';
 import { readAccountState, withoutErasedRows, writeAccountState } from '@/lib/account-sync-transfer.mjs';
-import { ACCOUNT_ARRAY_KEYS, applyAccountValues, captureAccountValues, markMissingRows, markOtherAccountRows, removedEntries, sectionChoices, syncBaseline } from '@/lib/account-sync.mjs';
+import { ACCOUNT_ARRAY_KEYS, applyAccountValues, captureAccountValues, markOtherAccountRows, removedEntries, sectionChoices, syncBaseline } from '@/lib/account-sync.mjs';
 import { loadError, saveError } from '@/lib/request-error';
 import { savedSectionName, savedSectionSummary } from '@/lib/saved-section-summary';
 
@@ -125,6 +125,7 @@ export default function AccountSyncManager({ admin = false }: { admin?: boolean 
         const loaded = { ...result, values: result.values || {} };
         let compared: Copies = { base: {}, local: {}, remote: loaded.values };
         if (!admin) {
+          await moveMissingRowsLocked(localStorage);
           let saved: Values = captureAccountValues(localStorage);
           if (loaded.enabled !== false) {
             const prior = await readSyncBase(localStorage).catch(() => null) as State | null;
@@ -132,7 +133,7 @@ export default function AccountSyncManager({ admin = false }: { admin?: boolean 
             if (controller.signal.aborted) return;
             // Submissions of an earlier account and results that wait for an answer stay in this browser and are not compared.
             const other = !!found.elsewhere && !!loaded.accountKey && markOtherAccountRows(localStorage, loaded.accountKey, found.elsewhere, loaded.values);
-            const waiting = !!found.missing && markMissingRows(localStorage, found.missing);
+            const waiting = !!found.missing && await moveMissingRowsLocked(localStorage, found.missing);
             if (other || waiting) {
               saved = captureAccountValues(localStorage);
               found = await currentCopies(loaded, saved, prior, get);

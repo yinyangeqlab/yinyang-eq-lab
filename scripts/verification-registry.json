@@ -2370,6 +2370,214 @@
       "scope": "Every key the source saves in the browser is covered by clearing this browser's data"
     },
     {
+      "id": "sync-earlier-account",
+      "path": "scripts/checks/access-and-data/check_sync_earlier_account.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "Results that an earlier account submitted, ranked or Open, stay in their browser when it is linked to another account"
+    },
+    {
+      "id": "sync-older-tabs",
+      "path": "scripts/checks/access-and-data/check_sync_older_tabs.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "A tab still open on update286 cannot upload a result that waits for an answer; the unchanged update286 client against the current routes"
+    },
+    {
+      "id": "sync-send-again",
+      "path": "scripts/checks/access-and-data/check_sync_send_again.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 180000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "Send again while Sync asks about a deleted result: failed, refused and lost answers, both checking orders with the update286 client, Keep and Remove"
+    },
+    {
+      "id": "sync-interrupted-writes",
+      "path": "scripts/checks/access-and-data/check_sync_interrupted_writes.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "A browser closed or out of space at every storage write while results are set aside or kept, and again during recovery"
+    },
+    {
+      "id": "sync-old-tab-resume",
+      "path": "scripts/checks/access-and-data/check_sync_old_tab_lock.mjs",
+      "runtime": "node",
+      "args": [
+        "resume"
+      ],
+      "profile": "public",
+      "timeoutMs": 180000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "An open update286 tab resumes Sync after a pause without storage space"
+    },
+    {
+      "id": "sync-old-tab-set-aside",
+      "path": "scripts/checks/access-and-data/check_sync_old_tab_lock.mjs",
+      "runtime": "node",
+      "args": [
+        "closing",
+        "Set aside"
+      ],
+      "profile": "public",
+      "timeoutMs": 180000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "The current tab closes after every storage step while it sets results aside, with an update286 tab open"
+    },
+    {
+      "id": "sync-old-tab-keep",
+      "path": "scripts/checks/access-and-data/check_sync_old_tab_lock.mjs",
+      "runtime": "node",
+      "args": [
+        "closing",
+        "Keep"
+      ],
+      "profile": "public",
+      "timeoutMs": 180000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "The current tab closes after every storage step while it keeps results, with an update286 tab open"
+    },
+    {
+      "id": "sync-old-tab-remove",
+      "path": "scripts/checks/access-and-data/check_sync_old_tab_lock.mjs",
+      "runtime": "node",
+      "args": [
+        "closing",
+        "Remove"
+      ],
+      "profile": "public",
+      "timeoutMs": 180000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "The current tab closes after every storage step while it removes results, with an update286 tab open"
+    },
+    {
+      "id": "sync-old-tab-late",
+      "path": "scripts/checks/access-and-data/check_sync_old_tab_lock.mjs",
+      "runtime": "node",
+      "args": [
+        "closing",
+        "Late confirmation"
+      ],
+      "profile": "public",
+      "timeoutMs": 180000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "The current tab closes after every storage step while it saves a late confirmation, with an update286 tab open"
+    },
+    {
+      "id": "sync-old-tab-release",
+      "path": "scripts/checks/access-and-data/check_sync_old_tab_lock.mjs",
+      "runtime": "node",
+      "args": [
+        "release"
+      ],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "The current tab closes, or another page reads, while it releases an open update286 tab: an EQ deleted in another browser stays deleted, and a nearly full browser still syncs"
+    },
+    {
+      "id": "sync-clearing",
+      "path": "scripts/checks/access-and-data/check_sync_clearing.mjs",
+      "runtime": "node",
+      "args": [
+        "steps"
+      ],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "My Data clears the browser at every step of a Sync check, in a current and an update286 tab: no results and no saved Sync state are left or come back"
+    },
+    {
+      "id": "sync-clearing-stops",
+      "path": "scripts/checks/access-and-data/check_sync_clearing.mjs",
+      "runtime": "node",
+      "args": [
+        "stops"
+      ],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "My Data runs out of time, or its database fails, at any step of the clearing: either everything is gone or nothing is, an EQ deleted in another browser stays deleted, and the page says what happened"
+    },
+    {
+      "id": "sync-old-tab-recovery",
+      "path": "scripts/checks/access-and-data/check_sync_old_tab_lock.mjs",
+      "runtime": "node",
+      "args": [
+        "recovery",
+        "Set aside,Keep,Remove"
+      ],
+      "profile": "public",
+      "timeoutMs": 180000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "The current tab closes, and closes again after every storage step of the recovery, with an update286 tab open"
+    },
+    {
+      "id": "sync-old-tab-recovery-late",
+      "path": "scripts/checks/access-and-data/check_sync_old_tab_lock.mjs",
+      "runtime": "node",
+      "args": [
+        "recovery",
+        "Late confirmation"
+      ],
+      "profile": "public",
+      "timeoutMs": 180000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "access-and-data",
+      "scope": "The current tab closes, and closes again after every storage step of the recovery, after a late confirmation, with an update286 tab open"
+    },
+    {
       "id": "sync-after-deletion",
       "path": "scripts/checks/access-and-data/check_sync_after_deletion.mjs",
       "runtime": "node",

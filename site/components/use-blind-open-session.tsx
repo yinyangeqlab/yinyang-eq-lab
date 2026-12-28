@@ -29,7 +29,9 @@ import { moderationIndex } from "@/lib/moderation";
 
 import type {ConsentStudy} from "@/lib/consent-studies";
 
-import { deleteBrowserTrial } from "@/lib/browser-data";
+import { deleteBrowserTrial, waitingBrowserTrials } from "@/lib/browser-data";
+import { saveSentRow } from "@/lib/account-sync.mjs";
+import { moveMissingRowsLocked } from "@/lib/account-sync-cache.mjs";
 import { HEADPHONES_GONE, changeStoredRows, patchRow, putRow, removeRow, sameRows, storedRows, usableRows } from "@/lib/stored-rows";
 
 import { type Trial } from "@/components/results-profile";
@@ -586,7 +588,7 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
       try { setMeasurements(usableRows(storedRows<HeadphoneMeasurement>(MEASUREMENTS_KEY))); } catch { setMeasurements([]); }
       try {
         const browserReviews = moderationIndex(JSON.parse(localStorage.getItem("target-lab-browser-reviews") || "[]"));
-        setTrials((JSON.parse(localStorage.getItem("target-lab-trials") || "[]") as Trial[]).filter(row => browserReviews.get(`browser:${row.id}`)?.action !== "remove"));
+        setTrials([...JSON.parse(localStorage.getItem("target-lab-trials") || "[]") as Trial[], ...waitingBrowserTrials()].filter(row => browserReviews.get(`browser:${row.id}`)?.action !== "remove"));
       } catch { setTrials([]); }
       try {
         setMeasurementId(localStorage.getItem("target-lab-active-measurement") || "");
@@ -821,10 +823,10 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
   const poolCountDetail = "Available with either headphone type";
   useEffect(() => {
     const sync = (event: StorageEvent) => {
-      if (event.key !== "target-lab-trials" && event.key !== "target-lab-browser-reviews") return;
+      if (!["target-lab-trials", "target-lab-browser-reviews", "yinyang-sync-waiting-v1"].includes(event.key ?? "")) return;
       try {
         const reviews = moderationIndex(JSON.parse(localStorage.getItem("target-lab-browser-reviews") || "[]"));
-        setTrials((JSON.parse(localStorage.getItem("target-lab-trials") || "[]") as Trial[]).filter(row=>reviews.get(`browser:${row.id}`)?.action!=="remove"));
+        setTrials([...JSON.parse(localStorage.getItem("target-lab-trials") || "[]") as Trial[], ...waitingBrowserTrials()].filter(row=>reviews.get(`browser:${row.id}`)?.action!=="remove"));
       } catch { setTrials([]); }
     };
     window.addEventListener("storage",sync); return ()=>window.removeEventListener("storage",sync);
@@ -841,13 +843,19 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
   }
   /**
    * False when this browser cannot keep the result. It then stays on the page only.
-   * `late`: the server's answer for a result that is stored already. One that was deleted meanwhile stays deleted.
+   * `late`: news about a result that is stored already, see `saveSentRow`. Sending it again does not answer the question that
+   * Sync may be asking about it.
    */
   function saveTrial(row: Trial, late = false) {
     setTrials(current => late && !current.some(item => item.id === row.id) ? current : [...current.filter(item => item.id !== row.id), row]);
     try {
+      if (late) {
+        saveSentRow(localStorage, row);
+        // If it cannot return to the list now, the next Sync check does it.
+        void moveMissingRowsLocked(localStorage).catch(() => {});
+        return true;
+      }
       const stored = JSON.parse(localStorage.getItem("target-lab-trials") || "[]") as Trial[];
-      if (late && !stored.some(item => item.id === row.id)) return true;
       localStorage.setItem("target-lab-trials", JSON.stringify([...stored.filter(item => item.id !== row.id), row]));
       return true;
     } catch { setStorageProblem(STORAGE_PROBLEM); return false; }

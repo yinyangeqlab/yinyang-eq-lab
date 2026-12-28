@@ -135,7 +135,7 @@ for (const protectedAccount of [false, true]) {
   await settle(desk, phone);
   assert.deepEqual(phone.missing(), [result.run, run, open].sort(), 'The browser asks about the results that the server no longer has');
   assert.deepEqual((await world.account()).ids(TRIALS), [kept, 'finished-offline', 'shared'].sort(), 'An unsent result whose record was deleted is not sent');
-  assert.deepEqual(phone.ids(REVIEWS), [run, kept].sort(), 'Its review waits with it');
+  assert.deepEqual([phone.ids(REVIEWS), phone.waiting().reviews.map(row => row.recordId)], [[kept], [run]], 'Its review waits with it');
   phone.answer(false);
   await settle(phone, desk);
   await everywhere(both, TRIALS, [kept, 'finished-offline', 'shared'].sort(), 'After "Remove" they are gone');
@@ -296,7 +296,7 @@ for (const choice of ['Keep browser copy', 'Keep account copy']) {
   await phone.check();
   assert.ok(phone.ids(TRIALS).includes('saved-meanwhile'), 'A result saved during the question is not overwritten');
   await phone.check();
-  assert.deepEqual(phone.ids(TRIALS), [run, 'saved-meanwhile', 'shared'].sort());
+  assert.deepEqual(phone.ids(TRIALS), ['saved-meanwhile', 'shared']);
   assert.deepEqual(phone.missing(), [run], 'The question comes with the next check');
   assert.equal(String(phone.conflicts), TRIALS);
 }
@@ -334,9 +334,9 @@ for (const choice of ['Keep browser copy', 'Keep account copy']) {
   await settle(phone, desk);
   await everywhere(both, TRIALS, [first.run, second.run, run, 'shared', 'unshared'].sort(), 'Kept results reach every browser');
   await everywhere(both, REVIEWS, [first.run], 'So does the review');
-  for (const row of desk.rows(TRIALS)) assert.ok(row.recorded === false && !row.researchRecorded && !row.missingOnServer, 'They are private results');
+  for (const row of desk.rows(TRIALS)) assert.ok(row.recorded === false && !row.researchRecorded, 'They are private results');
   assert.equal(desk.rows(TRIALS).find(row => row.id === first.run).notes, 'mine');
-  assert.ok(!phone.rows(REVIEWS)[0].missingOnServer);
+  assert.deepEqual(phone.waiting(), { trials: [], reviews: [] });
 }
 
 {
@@ -653,7 +653,7 @@ for (const waiting of ['paused', 'after an error']) for (const section of [TRIAL
   await world.deleteLinkedData();
   await world.recreate();
   await desk.relink();
-  desk.values.clear();
+  desk.clear();
   desk.save(EQS, { id: 'new', name: 'New EQ' });
   desk.save(TRIALS, local('new-result'));
   desk.values.set(STARS, '{"new":{"starred":true}}');
@@ -693,7 +693,7 @@ for (const refilled of [false, true]) {
   await world.recreate();
   assert.notEqual(world.subject, previous);
   await desk.relink();
-  desk.values.clear();
+  desk.clear();
   if (refilled) {
     desk.save(EQS, { id: 'new', name: 'Replacement' });
     await desk.check();

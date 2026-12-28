@@ -7,9 +7,9 @@ import MissingResults,{missingTitle,waitingResults} from '@/components/missing-r
 import {usePathname} from 'next/navigation';
 import './account-auto-sync.css';
 import {readAccountState,withoutErasedRows,writeAccountState} from '@/lib/account-sync-transfer.mjs';
-import {readSyncBase,writeSyncBase} from '@/lib/account-sync-cache.mjs';
+import {moveMissingRows,olderTabsHeld,readSyncBase,releaseOlderTabs,returnSyncBase,writeSyncBase} from '@/lib/account-sync-cache.mjs';
 import {accountDataDigest} from '@/lib/device-sync.mjs';
-import {captureAccountValues,applyAccountValues,markMissingRows,markOtherAccountRows,syncBaseline,mergeAccountValues,otherAccountRowCount,settledBase,validateAccountValues} from '@/lib/account-sync.mjs';
+import {captureAccountValues,applyAccountValues,markOtherAccountRows,syncBaseline,mergeAccountValues,otherAccountRowCount,settledBase,validateAccountValues} from '@/lib/account-sync.mjs';
 import {savedSectionName} from '@/lib/saved-section-summary';
 import {saveError} from '@/lib/request-error';
 type State={segmented?:boolean;enabled?:boolean;devicePaused?:boolean;protectedAccount?:boolean;accountKey?:string;consent?:{stamp:string;monitoring:boolean};epoch:string;revision:number;initialized:boolean;values:Record<string,string>};
@@ -53,21 +53,29 @@ export default function AccountAutoSync({inline=false,slot=null}:{inline?:boolea
  // browser signs in again or the listener dismisses the message.
  const ENDED_KEY='yinyang-account-sync-ended',ENDED='Sync has stopped on this browser. New results are saved here only.';
  async function report(state:State|undefined,phase:string){if(Date.now()-lastReport<25000&&phase==='paused')return;lastReport=Date.now();try{if(!stopped)setAccountSyncActivity('confirming',phase==='synced'?'Confirming this browser’s data and consent…':'Reporting this browser’s sync status…');const digest=await accountDataDigest(captureAccountValues(localStorage));const signature=[phase,state?.epoch||'',state?.revision||0,digest,observedConsent].join('|');try{const last=JSON.parse(localStorage.getItem(LAST_REPORT_KEY)||'null') as {at:number;signature:string}|null;if(last&&last.signature===signature&&Date.now()-last.at<HEARTBEAT_MS)return;}catch{/* A damaged hint only causes one extra report. */}const response=await fetch('/api/my-profile/devices',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'report',epoch:state?.epoch||'',revision:state?.revision||0,dataDigest:digest,consentStamp:observedConsent||null,state:phase})});if(phase==='paused'&&(response.status===401||response.status===403)){disabled=true;disabledAt=Date.now();writeKnown(false);setStatus(PAUSED);}if(!response.ok)return;try{localStorage.setItem(LAST_REPORT_KEY,JSON.stringify({at:lastReport,signature}));}catch{/* Optional heartbeat hint. */}window.dispatchEvent(new Event('yinyang-device-status'));}catch{/* Status reporting never interrupts or overwrites saved listening data. */}finally{if(phase==='paused'&&!stopped)setAccountSyncActivity('idle');}}
- const PAUSED='Automatic sync is paused on this browser.',DEVICE_PAUSED='Sync is paused for this browser.';
+ // No room to move results that are missing from the server. Tabs from before update287 can take the pause back, so they are also
+ // stopped another way: see `moveMissingRows`.
+ const PAUSED_KEY='yinyang-account-sync-paused',NO_SPACE_KEY='yinyang-account-sync-no-space';
+ const pauseWithoutSpace=()=>{try{for(const key of [LAST_REPORT_KEY,LAST_POLL_KEY])localStorage.removeItem(key);localStorage.setItem(PAUSED_KEY,'true');localStorage.setItem(NO_SPACE_KEY,'true');}catch{/* The pause alone is enough. Without it, the check is repeated later. */}return localStorage.getItem(PAUSED_KEY)==='true';};
+ const PAUSED='Automatic sync is paused on this browser.',NO_SPACE=PAUSED+' It has no space left to move results that are missing from the server. Nothing was removed. Free some browser storage, then resume.',DEVICE_PAUSED='Sync is paused for this browser.';
  const OFF='Account sync is off. Review your data choices to enable it.';
- async function tick(){if(stopped||busy||disabled||document.visibilityState!=='visible'||Date.now()<Math.max(retryAt,readStamp(RETRY_KEY)))return;busy=true;
+ async function tick(){if(stopped||busy||disabled||document.visibilityState!=='visible'||Date.now()<retryAt)return;busy=true;
+ // A tab from before update287 that is stopped fails at every check and renews the shared waiting time. That is not for this one.
+ if(Date.now()<readStamp(RETRY_KEY)&&!await olderTabsHeld().catch(()=>false)){busy=false;return;}
  let wasSynced=false;
  try{let known:string|null=null;try{known=localStorage.getItem(KNOWN_KEY);}catch{/* Treated as unknown. */}
  // An ordinary page in a browser that is known to be signed out has nothing to check, so it reads no saved data.
  const signedOut=!manualCheck&&!accountPage&&known==='false';
- if(localStorage.getItem('yinyang-account-sync-paused')==='true'){setStatus(known==='false'?PAUSED:PAUSED+' Your account copy is retained.');if(!signedOut)await report(lastState,'paused');return;}
+ if(localStorage.getItem('yinyang-account-sync-paused')==='true'){setStatus(localStorage.getItem(NO_SPACE_KEY)==='true'?NO_SPACE:known==='false'?PAUSED:PAUSED+' Your account copy is retained.');if(!signedOut)await report(lastState,'paused');return;}
+ localStorage.removeItem(NO_SPACE_KEY);
  if(signedOut){if(localStorage.getItem(ENDED_KEY)==='true')setStatus(ENDED);return;}
  wasSynced=known==='true'||localStorage.getItem(ENDED_KEY)==='true';
  await navigator.locks.request('yinyang-account-auto-sync',async()=>{
   if(stopped)return;
-  let previous:State|null=null;try{previous=await readSyncBase(localStorage) as State|null;if(previous)validateAccountValues(previous.values);}catch{throw Error('Saved sync state could not be read. Local data is unchanged.');}
+  let previous:State|null=null;try{previous=await readSyncBase(localStorage) as State|null;if(previous)validateAccountValues(previous.values);await returnSyncBase(localStorage,previous);}catch{throw Error('Saved sync state could not be read. Local data is unchanged.');}
   if(!manualCheck&&!accountPage&&known===null&&!previous&&!readStamp(LAST_POLL_KEY))return;
   wasSynced||=!!previous;
+  await moveMissingRows(localStorage);
   let local=captureAccountValues(localStorage);const dirty=previous&&!same(local,previous.values);
   if(!manualCheck&&(!dirty||same(local,waitingLocal))&&Date.now()-(previous?Math.max(lastPoll,readStamp(LAST_POLL_KEY)):lastPoll)<POLL_MS)return;
   manualCheck=false;
@@ -97,7 +105,7 @@ export default function AccountAutoSync({inline=false,slot=null}:{inline?:boolea
   // listener decides. Everything else syncs.
   if((copies.elsewhere||copies.missing)&&same(local,captureAccountValues(localStorage))){
    const other=!!copies.elsewhere&&!!remote.accountKey&&markOtherAccountRows(localStorage,remote.accountKey,copies.elsewhere,remote.values);
-   const waiting=!!copies.missing&&markMissingRows(localStorage,copies.missing);
+   const waiting=!!copies.missing&&await moveMissingRows(localStorage,copies.missing);
    if(other||waiting){local=captureAccountValues(localStorage);copies=await compare();}
   }
   const {base:synced,local:mine,remote:account}=copies;
@@ -121,14 +129,14 @@ export default function AccountAutoSync({inline=false,slot=null}:{inline?:boolea
   if(!same(local,current)){
    // Rebase edits made during an upload before acknowledging remote values here.
    // Recording unapplied values as the base would turn those missing values into deletions.
-   if(!incoming){await writeSyncBase(localStorage,settled);return;}
+   if(!incoming){await writeSyncBase(localStorage,settled);await releaseOlderTabs(localStorage);return;}
    const rebased=mergeAccountValues(local,current,desired);
    if(rebased.conflicts.length)return;
    desired=rebased.values;
   }
   const applied=!same(desired,current);
   if(applied){setAccountSyncActivity('applying','Applying verified account updates to this browser…');applyAccountValues(localStorage,desired);setRefresh(true);window.dispatchEvent(new Event('yinyang-data-changed'));}
-  await writeSyncBase(localStorage,settled);
+  await writeSyncBase(localStorage,settled);await releaseOlderTabs(localStorage);
   if(held.length){
    failures=0;retryAt=0;writeStamp(RETRY_KEY,0);waitingLocal=captureAccountValues(localStorage);
    setStatus((base?'The same data changed on two devices. Both copies are kept until you choose.':'This browser and the account have different saved values. Both copies are kept until you choose.')+' Everything else is synced.');
@@ -136,7 +144,7 @@ export default function AccountAutoSync({inline=false,slot=null}:{inline?:boolea
   }
   if(!same(desired,saved.values))return;
   failures=0;retryAt=0;writeStamp(RETRY_KEY,0);setStatus(incoming?'Account data updated on this browser. Refresh to show it in any open tools.':'✓ This browser matches the account');setAccountSyncActivity('confirming','Confirming this browser’s data and consent…');await report(saved,'synced');
- });}catch(cause){const error=cause as Error&{status?:number};if(error.status===409||error.status===422)refused=true;if(error.status===401||error.status===403){disabled=true;disabledAt=Date.now();writeKnown(false);if(wasSynced)try{localStorage.setItem(ENDED_KEY,'true');}catch{/* The message then shows on this page only. */}setStatus(wasSynced?ENDED:'Sign in with an approved listening account to sync this browser.');setConflicts([]);}else if(error.status===429){retryAt=Date.now()+RATE_LIMIT_WAIT_MS;writeStamp(RETRY_KEY,retryAt);setStatus('Sync is waiting a minute to stay within the request limit. Your browser data is saved locally.');}else if(error.status===409){lastPoll=0;writeStamp(LAST_POLL_KEY,0);setStatus('Another device saved changes. Retrying safely…');}else{await report(lastState,'pending');failures++;retryAt=Date.now()+Math.min(60000,3000*2**Math.min(failures,4));writeStamp(RETRY_KEY,retryAt);setStatus(error.name==='SecurityError'?'Sync paused because browser storage is unavailable. Allow site storage, then retry.':error.status===422?error.message:error.name==='TypeError'||error.name==='SyntaxError'?'The account could not be reached. Your browser data is saved locally and syncs later by itself.':'Sync paused. Your browser data is saved locally. '+error.message);}}
+ });}catch(cause){const error=cause as Error&{status?:number;noSpace?:boolean};if(error.noSpace&&pauseWithoutSpace()){setStatus(NO_SPACE);return;}if(error.status===409||error.status===422)refused=true;if(error.status===401||error.status===403){disabled=true;disabledAt=Date.now();writeKnown(false);if(wasSynced)try{localStorage.setItem(ENDED_KEY,'true');}catch{/* The message then shows on this page only. */}setStatus(wasSynced?ENDED:'Sign in with an approved listening account to sync this browser.');setConflicts([]);}else if(error.status===429){retryAt=Date.now()+RATE_LIMIT_WAIT_MS;writeStamp(RETRY_KEY,retryAt);setStatus('Sync is waiting a minute to stay within the request limit. Your browser data is saved locally.');}else if(error.status===409){lastPoll=0;writeStamp(LAST_POLL_KEY,0);setStatus('Another device saved changes. Retrying safely…');}else{await report(lastState,'pending');failures++;retryAt=Date.now()+Math.min(60000,3000*2**Math.min(failures,4));writeStamp(RETRY_KEY,retryAt);setStatus(error.name==='SecurityError'?'Sync paused because browser storage is unavailable. Allow site storage, then retry.':error.status===422?error.message:error.name==='TypeError'||error.name==='SyntaxError'?'The account could not be reached. Your browser data is saved locally and syncs later by itself.':'Sync paused. Your browser data is saved locally. '+error.message);}}
  finally{busy=false;if(!stopped)setAccountSyncActivity('idle');}}
  void tick();const timer=window.setInterval(()=>void tick(),3000);// Only an explicit permission change bypasses the check interval and error backoff; focus, tab visibility and data events do not.
  const explicit=()=>{lastPoll=0;writeStamp(LAST_POLL_KEY,0);retryAt=0;writeStamp(RETRY_KEY,0);disabled=false;manualCheck=true;void tick();};const focus=()=>{if(disabled&&Date.now()-disabledAt>60000)disabled=false;void tick();};

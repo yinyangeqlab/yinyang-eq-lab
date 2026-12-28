@@ -11,7 +11,7 @@ import { checkReliability } from "@/lib/preference-ranking";
 
 export type Trial = {
   id: string; adminTestOnly?:boolean; matchedPassageRequired?:boolean;matchedPassage?:boolean; serverTrialId?: string; sessionId?: string; result?: "a" | "b" | "tie"; catchTrial?: boolean; createdAt: number; pair: [string, string]; pairNames: [string, string]; winnerId: string;
-  winnerName: string; loserName: string; recorded: boolean; researchRecorded?: boolean; sent?: boolean; missingOnServer?: boolean; mode?: "blind" | "bring" | "open"; type: string;
+  winnerName: string; loserName: string; recorded: boolean; researchRecorded?: boolean; sent?: boolean; mode?: "blind" | "bring" | "open"; type: string;
   reasonSide?: "a" | "b"; reasonTags?: string[]; otherReason?: string;
   measurementId?: string; measurementName: string | null; device: string | null; rig: string | null;
   heardA: number; heardB: number; overlapSeconds: number; songTitle: string;

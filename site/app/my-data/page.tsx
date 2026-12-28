@@ -1,5 +1,5 @@
 "use client";
-import {clearSyncBase,readSyncBase} from '@/lib/account-sync-cache.mjs';
+import {readSyncBase} from '@/lib/account-sync-cache.mjs';
 import AccountDeviceStatus from "@/components/account-device-status";
 import {personalSharingLabel} from "@/lib/personal-sharing-notice";
 import HistoryCapture from "@/components/yinyangeq-history-capture";
@@ -10,7 +10,8 @@ import { useInvitesEnabled } from "@/components/invite-mode";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Trial } from "@/components/results-profile";
 import { BrowserCopies, SubmissionList, type RecordRow } from "@/components/my-data-lists";
-import { clearSiteBrowserData, deleteBrowserTrial, FINISHED_ACTION_KEY, notifySharingChoicesChanged, savedBrowserTrials } from "@/lib/browser-data";
+import { clearSiteBrowserData, FINISHED_ACTION_KEY } from "@/lib/clear-browser-data";
+import { deleteBrowserTrial, notifySharingChoicesChanged, savedBrowserTrials, waitingBrowserTrials } from "@/lib/browser-data";
 import "@/components/kit/theme.css";
 import "./style.css";
 import AccountPageHeading from "@/components/account-page-heading";
@@ -56,6 +57,7 @@ const FINISHED: Record<string,string> = {
   "browser-paused": "This browser’s saved site data was cleared. Automatic sync is paused here; the account copy and server submissions are retained.",
   all: "Data linked to this sign-in was deleted from the active site database, including associated admin notes. This browser’s site data was cleared. Access was signed out. Older unlinked records still require admin assistance."
 };
+FINISHED["all-unfinished"] = FINISHED.all.replace("This browser’s site data was cleared.", "Browser storage still needs manual clearing: remove this site’s data in your browser settings.");
 const monitoringOn = (data: MyData) => data.submissionsEnabled && data.activityMonitoringEnabled
   && data.activityMonitoringVersion === ACTIVITY_MONITORING_NOTICE_VERSION;
 /** Pages send activity only while this browser holds the account's choice, and clearing the browser removes it. */
@@ -89,7 +91,7 @@ export default function MyDataPage() {
     try {
       setBrowserId(localStorage.getItem("target-lab-voter"));
       const saved = savedBrowserTrials(localStorage.getItem("target-lab-trials"));
-      setLocal(saved.rows);
+      setLocal([...saved.rows, ...waitingBrowserTrials()]);
       setLocalFailed(saved.unread);
     } catch { setLocalFailed(true); }
   }, []);
@@ -125,7 +127,7 @@ export default function MyDataPage() {
       if (params.has("browser-cleared")) {
         let finished = "";
         try { finished = sessionStorage.getItem(FINISHED_ACTION_KEY) || ""; sessionStorage.removeItem(FINISHED_ACTION_KEY); } catch { /* The general message is shown. */ }
-        accountDeleted.current = finished === "all";
+        accountDeleted.current = finished.startsWith("all");
         focusDeletionResult.current = true;
         // eslint-disable-next-line react-hooks/set-state-in-effect -- The address and the tab's note can be read only in the browser.
         setMessage(FINISHED[finished] || "This browser was cleared in another tab.");
@@ -147,7 +149,7 @@ export default function MyDataPage() {
       const refresh=()=>{void load(true);loadLocal();};
       // Sync writes its timing keys often. A change of the account in another tab arrives as yinyang-data-changed.
       const stored=(event:StorageEvent)=>{
-        if(event.key===null||event.key==='target-lab-trials'||event.key==='target-lab-voter')loadLocal();
+        if(event.key===null||event.key==='target-lab-trials'||event.key==='yinyang-sync-waiting-v1'||event.key==='target-lab-voter')loadLocal();
       };
       window.addEventListener('yinyang-data-changed',refresh);
       window.addEventListener('focus',refresh);
@@ -184,9 +186,7 @@ export default function MyDataPage() {
       if (pending === "browser") {
         const synced = data ? data.syncEnabled : await hasSyncTraces(), finished = synced ? "browser-paused" : "browser";
         if(synced)try{localStorage.setItem(SYNC_PAUSED_KEY,"true");}catch{/* Full storage takes it after the clearing. */}
-        await clearSyncBase(localStorage);
-        clearSiteBrowserData(finished);
-        if(synced)localStorage.setItem(SYNC_PAUSED_KEY,"true");
+        await clearSiteBrowserData(finished);
         loadLocal();
         setMessage(FINISHED[finished]);
       }
@@ -208,11 +208,9 @@ export default function MyDataPage() {
         // Clear local copies only after the server confirms successful erasure.
         if (all) {
           setData(null); accountDeleted.current = true;
-          let cleared = false;
-          try { clearSiteBrowserData("all"); loadLocal(); cleared = true; } catch { /* Said in the message. */ }
-          setMessage(cleared
-            ? FINISHED.all
-            : FINISHED.all.replace("This browser’s site data was cleared.", "Browser storage still needs manual clearing: remove this site’s data in your browser settings."));
+          let finished = "all-unfinished";
+          try { finished = await clearSiteBrowserData("all"); loadLocal(); } catch { /* Said in the message. */ }
+          setMessage(FINISHED[finished]);
         }
         else {
           const ids = new Set([pending.id,pending.localId,pending.trialId,...(result.browserIds||[])].filter(Boolean));

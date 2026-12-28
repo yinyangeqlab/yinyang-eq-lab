@@ -206,7 +206,19 @@ async function stage(db: D1Database, account: Account, id: unknown) { if (typeof
       const current = (await readAccountSync(db, account, true))!;
       if (current.epoch !== version!.epoch || current.revision !== version!.base_revision)
     fail('Account changed during transfer. Merge with its current copy before retrying.'); return { version: version!, current }; }
-async function entryOwner(db: D1Database, account: Account, key: string, value: Record<string, unknown> | null) {
+/** Whether the account copy that this transfer replaces already names a row. Older versions of the site checked ranked results only. */
+async function inAccountCopy(db: D1Database, account: Account, current: SyncState, key: string, id: string) {
+    const head = segmentedHead(current.payload);
+    if (!head)
+        return (JSON.parse(JSON.parse(current.payload)[key] ?? '[]') as { id?: unknown }[]).some(row => row?.id === id);
+    return !!await db.prepare(
+      `SELECT 1 FROM account_sync_versions v JOIN json_each(v.manifest) j ON j.key=? JOIN account_sync_entries e ON e.version_id=json_extract(j.value,'$.version') AND e.storage_key=j.key WHERE v.id=? AND v.subject_id=? AND EXISTS(SELECT 1 FROM json_each(e.source_ids) s WHERE s.value=?) LIMIT 1`
+    )
+      .bind(key, head.version, account.subject_id, id)
+      .first();
+}
+/** The submission behind a saved row, which has to be this account's. A deleted one, or one of another account, is refused. */
+async function entryOwner(db: D1Database, account: Account, current: SyncState, key: string, value: Record<string, unknown> | null) {
     if (!value || typeof value !== 'object')
         return null;
     if (key === 'target-lab-trials' && value.recorded === true) {
@@ -225,6 +237,14 @@ async function entryOwner(db: D1Database, account: Account, key: string, value: 
         if (!row)
             fail('A saved result belongs to another account or was erased. Local data is unchanged.', 422);
         return row;
+    }
+    if (key === 'target-lab-trials' && (value.researchRecorded === true || value.sent === true) && typeof value.id === 'string') {
+        const { erased, foreign, unowned } = await submissionStates(db, account.subject_id, [value.id.slice(0, 100)]);
+        // `sent` alone is not confirmed: the submission may never have arrived. A row that the account copy has already stays valid.
+        if ((foreign.length && !unowned.length || erased.length && value.researchRecorded === true)
+          && !await inAccountCopy(db, account, current, key, value.id))
+            fail('A saved result belongs to another account or was erased. Local data is unchanged.', 422);
+        return null;
     }
     const kind = key === 'target-lab-measurements' && value.researchContributionId
       ? 'measurement'
@@ -249,7 +269,8 @@ async function entryOwner(db: D1Database, account: Account, key: string, value: 
 /**
  * Which of these records no longer exist for any account, and which exist but were not submitted by this one. A browser asks
  * this about its submissions before it merges: a deleted one must not come back, and one from an earlier account stays in
- * the browser, because entryOwner refuses it.
+ * the browser, because entryOwner refuses it. `unowned` names the ones among the latter that no account is known for: they
+ * are from before the site recorded that.
  */
 export async function submissionStates(db: D1Database, subject: string, ids: unknown) {
   if (!Array.isArray(ids) || ids.length > ERASED_IDS || ids.some(id => typeof id !== 'string' || id.length > 100))
@@ -257,9 +278,10 @@ export async function submissionStates(db: D1Database, subject: string, ids: unk
   const exists = ['votes', 'listening_runs', 'comparison_choices', 'research_measurements', 'targets']
     .map(table => `EXISTS(SELECT 1 FROM ${table} WHERE id=j.value)`).join(' OR ');
   const own = "EXISTS(SELECT 1 FROM submission_owners WHERE record_kind IN('vote','run','open','measurement','target') AND record_id=j.value AND subject_id=?)";
-  const rows = (await db.prepare(`SELECT j.value AS id,(${exists}) AS stored,${own} AS own FROM json_each(?) j`)
-    .bind(subject, JSON.stringify(ids)).all<{ id: string; stored: number; own: number }>()).results;
-  return { erased: rows.filter(row => !row.stored).map(row => row.id), foreign: rows.filter(row => row.stored && !row.own).map(row => row.id) };
+  const rows = (await db.prepare(`SELECT j.value AS id,(${exists}) AS stored,${own} AS own,${own.replace(' AND subject_id=?', '')} AS owned FROM json_each(?) j`)
+    .bind(subject, JSON.stringify(ids)).all<{ id: string; stored: number; own: number; owned: number }>()).results;
+  return { erased: rows.filter(row => !row.stored).map(row => row.id), foreign: rows.filter(row => row.stored && !row.own).map(row => row.id),
+    unowned: rows.filter(row => row.stored && !row.owned).map(row => row.id) };
 }
 export async function segmentedSyncWrite(db: D1Database, account: Account, body: Record<string, unknown>, companionGuard?: {sql:string;args:string[]}) {
     const auth = companionGuard ?? authorization(account), at = syncLocation(account);
@@ -441,7 +463,7 @@ export async function segmentedSyncWrite(db: D1Database, account: Account, body:
             try {
                 value = JSON.parse(rows.map(row => row.payload).join(''));
                 validateAccountValues({ [key]: JSON.stringify(manifest[key].kind === 'array' ? [value] : value) });
-                owner = await entryOwner(db, account, key, value as Record<string, unknown> | null);
+                owner = await entryOwner(db, account, current, key, value as Record<string, unknown> | null);
             }
             catch (error) {
                 await db.prepare('DELETE FROM account_sync_entries WHERE version_id=? AND storage_key=? AND entry_index=?').bind(
