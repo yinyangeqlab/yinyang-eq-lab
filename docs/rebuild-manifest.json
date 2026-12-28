@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "cf944d57e0ecc1db1ab548ded81990170ee200d4",
+  "baseRevision": "b3fb3e96dec690b4715bb56ad705a9d755be57e2",
   "recordedLiveUpdate": 288,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
@@ -7012,7 +7012,7 @@
     },
     {
       "path": "site/app/preference-tuning/personal-tone-map.css",
-      "sha256": "41373230f5133c19d62be9946aa4eaaf27cb84681b4b0f039ea38848a82b2a9d",
+      "sha256": "175b5823947ca2e931fd47ba13ab73ced2a10e30bd542b75b931c441ec40091a",
       "executable": false
     },
     {

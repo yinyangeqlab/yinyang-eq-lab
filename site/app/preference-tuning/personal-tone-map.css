@@ -74,11 +74,14 @@
 @container pt-panel (min-height: 34rem) {
   .pt-wheel { height: 100%; align-content: space-evenly; }
   .pt-wheel-disc { width: round(down, min(100cqw, 26rem, 100cqh - 19.5rem), 2px); }
+  /* The message that the Well cannot be drawn needs a little of the height. */
+  .pt-wheel:has(.gt-looks-note) .pt-wheel-disc { width: round(down, min(100cqw, 26rem, 100cqh - 20.25rem), 2px); }
   .pt-wheel-well { width: min(100cqw, 28rem, (100cqh - 19rem) / .96); margin-block: -.4rem; }
 }
 @container pt-panel (max-height: 33.99rem) {
   .pt-wheel { height: 100%; grid-template: "disc words" auto "disc targets" auto "gains gains" auto "lift lift" auto / auto minmax(0, 1fr); align-content: space-evenly; gap: var(--yy-space-2) var(--yy-space-3); }
   .pt-wheel-disc { grid-area: disc; width: round(down, min(58cqw, 100cqh - 9.5rem), 2px); }
+  .pt-wheel:has(.gt-looks-note) .pt-wheel-disc { width: round(down, min(58cqw, 100cqh - 13.25rem), 2px); }
   .pt-wheel-well { grid-area: disc; width: min(60cqw, (100cqh - 9rem) / .96); margin-inline: .4rem var(--yy-space-1); }
   .pt-wheel-looks { grid-column: 1 / -1; justify-self: center; }
   .pt-wheel-words { grid-area: words; align-self: end; justify-items: start; text-align: start; }
