@@ -1,7 +1,7 @@
 // Fails when a page downloads more than its limit. Reads the finished build only, so it runs next to client-assets.
 // Sizes are gzip level 6 in KB of 1,000 bytes. When a change makes a page smaller, lower its limit in the same change.
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { posix, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
@@ -19,6 +19,8 @@ const PAGE_SCRIPTS = {
   'app/preference-tuning/quick/page.tsx': 574,
   'app/shootout/page.tsx': 540,
 };
+// The limits are for a build without the private song covers. With them, the pages that show songs also load the list of covers.
+const COVER_LIST = 8, COVERS = 'artifacts/recording-thumbnails/index.json';
 // The site layout opens these on the page itself, so the page's own module does not name them.
 const EDITOR = 'app/preference-tuning/editor.tsx';
 const OPENED_BY_LAYOUT = { 'app/preference-tuning/page.tsx': EDITOR, 'app/preference-tuning/quick/page.tsx': EDITOR };
@@ -65,9 +67,13 @@ function pageScripts(page) {
   return scripts;
 }
 
-for (const [page, limit] of Object.entries(PAGE_SCRIPTS)) {
+const coverKeys = existsSync(COVERS) ? [...new Set(Object.values(JSON.parse(text(COVERS))).map(cover => cover.key))] : [];
+const hasCovers = url => coverKeys.length > 0 && coverKeys.every(key => text(resolve(client, '.' + url)).includes(key));
+
+for (const [page, base] of Object.entries(PAGE_SCRIPTS)) {
   assert.ok(serverModules[page], `The build has ${page}`);
   const scripts = pageScripts(page), size = [...scripts].reduce((sum, url) => sum + kilobytes(url), 0);
+  const limit = base + ([...scripts].some(hasCovers) ? COVER_LIST : 0);
   console.log(`${page}: ${size.toFixed(1)} of ${limit} KB in ${scripts.size} scripts`);
   if (size > limit) failures.push(`${page} loads ${size.toFixed(1)} KB of scripts, limit ${limit} KB. Largest: ${largest(scripts)}`);
   if (scripts.size > SCRIPTS_PER_PAGE) failures.push(`${page} loads ${scripts.size} scripts, limit ${SCRIPTS_PER_PAGE}. Largest: ${largest(scripts)}`);

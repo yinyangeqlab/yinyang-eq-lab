@@ -1,18 +1,14 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "cf08fe945b90ffe50bf39b63c824b5b7504bc289",
+  "baseRevision": "17b61a2548de114fe7727672afdb75a15b0e8e31",
   "recordedLiveUpdate": 286,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
     "node": "26.12.0",
     "npm": "npm@12.2.1"
   },
-  "reviewedUntrackedFiles": [
-    "docs/releases/update286-publication.json",
-    "docs/releases/update286-recovery-verification.json",
-    "docs/releases/update286-verification.json"
-  ],
+  "reviewedUntrackedFiles": [],
   "files": [
     {
       "path": ".github/workflows/checks.yml",
@@ -4221,7 +4217,7 @@
     },
     {
       "path": "scripts/check_client_budgets.mjs",
-      "sha256": "7afd0d714ce091f2d29aae7e882bbc68bcf9bc000ba2c40faffdf829c1468221",
+      "sha256": "d7c574df404bebe1499a26634f74e0e77db7060a82a998cfd3579a32f4b8e7fc",
       "executable": false
     },
     {
