@@ -1,6 +1,7 @@
 /* The homepage's artwork across the top, then what the site does in three panels that overlap the water. */
 .about-page { --night: var(--yy-mono-ground, #070e12); --about-inline: clamp(16px, 4vw, 40px); width: 100%; padding-block-end: clamp(2.5rem, 6vw, 4.5rem); }
-.about-hero { position: relative; isolation: isolate; height: clamp(27rem, 66svh, 42rem); padding: clamp(1.75rem, 4.5svh, 3rem) var(--about-inline) 0; overflow: hidden; }
+/* Without a player the waterline is near the bottom, so the picture is lined up from its top. */
+.about-hero { --scene-y: 0%; position: relative; isolation: isolate; height: clamp(27rem, 66svh, 42rem); padding: clamp(1.75rem, 4.5svh, 3rem) var(--about-inline) 0; overflow: hidden; }
 /* The water runs into the page instead of ending at a line. */
 .about-hero::after { content: ""; position: absolute; inset: 78% 0 0; background: linear-gradient(transparent, var(--yy-bg)); pointer-events: none; }
 .about-hero .intro { position: relative; z-index: 1; width: fit-content; max-width: 100%; margin-inline: auto; color: var(--yy-mono-ink, #edf7f5); text-align: center; text-shadow: var(--yy-mono-none, 0 0 2px #03070a, 0 1px 3px #03070a, 0 0 16px rgb(3 7 10 / .9)); }

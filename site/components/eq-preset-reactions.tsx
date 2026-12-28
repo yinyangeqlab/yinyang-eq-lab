@@ -12,6 +12,7 @@ import { listeningPool } from "@/lib/music-catalog";
 import { curatedSongPeaks } from "@/lib/curated-song-peaks";
 import { loudestGainDb } from "@/lib/play-level";
 import { START_VOLUME } from "@/lib/song-peaks";
+import { exportName } from "@/lib/export-label";
 
 type Preview = NonNullable<PublishedPreset["preview"]>;
 type Reaction = "up" | "down";
@@ -39,7 +40,7 @@ async function loadPreset(url: string, sha256: string, name: string, signal: Abo
   return parseLibraryEq(new TextDecoder("utf-8", { fatal: true }).decode(bytes), name);
 }
 
-function ReactionPreview({ modelId, presetId, name, preview }: { modelId: string; presetId: string; name: string; preview: Preview }) {
+function ReactionPreview({ modelId, modelName, presetId, name, preview }: { modelId: string; modelName: string; presetId: string; name: string; preview: Preview }) {
   const [eq, setEq] = useState<LibraryEq | null>(null);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [heard, setHeard] = useState(false);
@@ -156,7 +157,7 @@ function ReactionPreview({ modelId, presetId, name, preview }: { modelId: string
     <JukeboxButton selectedUrl={previewTrack?.url}/>
     {previewTrack && <MusicPreview song={{...previewTrack, catalogUrl: previewTrack.url, url: previewTrack.fileUrl}} audio={audio} playing={playing} onSeek={seconds => { if (audio.current) audio.current.currentTime = seconds; }}/>}
     <button type="button" disabled={!eq || !previewTrack} aria-disabled={starting || undefined} onClick={() => void togglePlayback()}>{starting ? "Starting preview…" : playing ? "Pause preview" : "Play preview"}</button>
-    {eq && <p><a href={previewUrl} download={`${presetId}.txt`}>Download EQ preset</a></p>}
+    {eq && <p><a href={previewUrl} download={exportName({ headphones: modelName, target: { name }, part: "main", fit: eq, format: "Parametric-EQ" }, "txt")}>Download EQ preset</a></p>}
     {audioError && <p role="alert">{audioError}</p>}
     <p>Reactions contribute to public preset totals. Model rankings use level-matched A/B results.</p>
     {!heard ? <p>Play the preview to react.</p> : snapshot && !snapshot.canReact && <p>Participating accounts can save reactions. <a href="/my-data">Review your data choices</a>.</p>}
@@ -171,7 +172,7 @@ function ReactionPreview({ modelId, presetId, name, preview }: { modelId: string
   </div>;
 }
 
-export default function EqPresetReactions({ modelId, preset }: { modelId: string; preset: PublishedPreset }) {
+export default function EqPresetReactions({ modelId, modelName, preset }: { modelId: string; modelName: string; preset: PublishedPreset }) {
   const [open, setOpen] = useState(false);
   const details = useRef<HTMLDetailsElement>(null);
   // The panel may have been opened before this script ran.
@@ -179,6 +180,6 @@ export default function EqPresetReactions({ modelId, preset }: { modelId: string
   if (!preset.preview) return null;
   return <details ref={details} className="eq-preset-reactions" onToggle={event => setOpen(event.currentTarget.open)}>
     <summary>Try preset and react</summary>
-    {open && <ReactionPreview key={preset.preview.sha256} modelId={modelId} presetId={preset.id} name={preset.name} preview={preset.preview}/>}
+    {open && <ReactionPreview key={preset.preview.sha256} modelId={modelId} modelName={modelName} presetId={preset.id} name={preset.name} preview={preset.preview}/>}
   </details>;
 }

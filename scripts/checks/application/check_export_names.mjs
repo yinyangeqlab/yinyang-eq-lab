@@ -80,6 +80,18 @@ const long = label.exportName({ headphones: 'æ¼¢'.repeat(90), target: { name: 'å
 assert.ok(new TextEncoder().encode(long).length <= 210 && !/[\\/:*?"<>|\s]/.test(long));
 assert.doesNotMatch(label.exportName({ headphones: '../../a:b*c?', part: 'main', fit }, 'txt', names.DEFAULT_NAMES, now), /[\\/:*?"<>|]|\.\./);
 
+// A plus in a model name says which headphones these are. One between two words does not.
+for (const [name, part] of [['Galaxy Buds+', 'Galaxy-Buds-Plus'], ['Beats Studio Buds +', 'Beats-Studio-Buds-Plus'], ['UE18+ Pro', 'UE18-Plus-Pro'], ['Zero RED (Bass+)', 'Zero-RED-Bass-Plus'], ['A (Bass++)', 'A-Bass-Plus-Plus'],
+  ['T+A Solitaire P', 'T-A-Solitaire-P'], ['Massdrop + Grell OAE1', 'Massdrop-Grell-OAE1'], ['X (EQ -2 +3)', 'X-EQ-2-3']]) assert.equal(label.namePart(name), part);
+assert.equal(label.namePart('Truthear x Crinacle Zero RED (Bass+)'), 'Truthear-x-Crinacle-Zero-RED-Bass-Plus');
+// Presets saved from the Companion app follow the same names, and a name this site already made stays as it is.
+const saved = 'Preamp: -3 dB\nFilter 1: ON PK Fc 100 Hz Gain 2 dB Q 1\nFilter 2: OFF PK Fc 200 Hz Gain 0 dB Q 1\n';
+assert.equal(label.companionFileName('My: Buds+', '5K Plus', 'main', saved, names.DEFAULT_NAMES, now), 'My-Buds-Plus_1-band_USR_Qudelix-5K-Plus_yinyangeq.txt');
+assert.equal(label.companionFileName('My: Buds+', '5K', 'match', saved, names.DEFAULT_NAMES, now), 'My-Buds-Plus_SPK_Qudelix-5K_yinyangeq.txt');
+assert.equal(label.companionFileName('Buds_10-band_USR_Qudelix-5K_yinyangeq.txt', '5K', 'main', saved, names.DEFAULT_NAMES, now), 'Buds_10-band_USR_Qudelix-5K_yinyangeq.txt');
+// Every page that hands over an EQ asks for its name here.
+for (const file of ['eq-preset-reactions', 'companion-preset-history']) assert.match(fs.readFileSync(`site/components/${file}.tsx`, 'utf8'), /exportName\(|companionFileName\(/, file);
+
 // The listener's own parts and order.
 const mine = { order: names.parseNameSettings(JSON.stringify({ order: [{ id: 'date', on: true }, { id: 'time', on: true }, { id: 'headphones', on: true }, { id: 'rate', on: true }, { id: 'fitter', on: true }, { id: 'nope', on: true }, { id: 'date', on: false }, { id: 'kind', on: false }] })).order, presets: [] };
 assert.equal(mine.order.length, Object.keys(names.NAME_PARTS).length);

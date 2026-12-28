@@ -35,9 +35,12 @@ export type Label = ExportAbout & {
 const SITE = "yinyangeq.com";
 const PARTS = { main: "Main EQ", match: "Channel Match (evens out left and right)", both: "Main EQ and Channel Match" } as const;
 const clean = (text: string) => text.replace(/\s+/g, " ").trim();
+/** Buds and Buds+ are different headphones, so a plus that belongs to a name is spelled out. One that joins two words is not. */
+const spellPlus = (text: string) => text.replace(/([\p{L}\p{N}])(\++)(?![\p{L}\p{N}+])/gu, (_all, letter: string, signs: string) => letter + "-Plus".repeat(signs.length))
+  .replace(/\+(?=\s*(?:$|[^\p{L}\p{N}\s]))/gu, "-Plus");
 /** One part of a file name: letters and numbers of any script, cut at a word where possible. */
-export function namePart(text = "", max = 36) {
-  const all = text.normalize("NFC").replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
+export function namePart(text = "", max = 40) {
+  const all = spellPlus(text.normalize("NFC")).replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
   const letters = [...all];
   if (letters.length <= max) return all;
   const cut = letters.slice(0, max).join(""), word = cut.lastIndexOf("-");
@@ -61,7 +64,7 @@ export function exportName(label: Label, extension: string, { order }: NameSetti
     return order.flatMap(row => row.on && values[row.id] || []).join("_") || (match ? "Channel-Match" : "EQ");
   };
   // Phones and computers refuse names over 255 bytes, which long names in some scripts can reach.
-  let max = 36, name = build(max);
+  let max = 40, name = build(max);
   while (new TextEncoder().encode(name).length > 200 && max > 8) name = build(max -= 4);
   return name + "." + extension;
 }
@@ -114,6 +117,14 @@ export function labelEqFile<T extends EqFile>(file: T, label: Label & { destinat
     ...file, filename: exportName({ ...label, part, format, kind: bank ? bank[2].toUpperCase() : label.kind }, file.mime === "application/json" ? "json" : "txt", settings, now),
     text: NOTED.has(destination) ? noteEqText(file.text, label, now) : file.text,
   };
+}
+/** The name for a preset saved from the Companion app. The listener's own name for it comes first. */
+export function companionFileName(name: string, model: string, part: "main" | "match", text: string, settings?: NameSettings, now?: Date) {
+  const own = name.replace(/\.txt$/i, "");
+  // A preset that came from one of this site's files already has a full name.
+  if (/^[^\\/:*?"<>|]+_yinyangeq$/.test(own)) return own + ".txt";
+  const filters = text.match(/^Filter \d+:\s*ON\b/gim) ?? [];
+  return exportName({ headphones: own, part, fit: { filters }, kind: part === "main" ? "USR" : "SPK", format: `Qudelix-${namePart(model)}` }, "txt", settings, now);
 }
 /** A WAV with its notes in a standard comment block after the sound, where players and convolvers skip it. */
 export function noteWav(wav: ArrayBuffer, label: Label, now?: Date): ArrayBuffer {

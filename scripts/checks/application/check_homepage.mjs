@@ -41,6 +41,8 @@ assert.match(scene, /dataset\.state = "still"/);
 const stills = [...read("components/night-scene.css").matchAll(/url\("\.\/(first-listen\/[\w-]+\.webp)"\)/g)].map(match => match[1]);
 const looks = ["night-scene", "day-scene", "mono-scene", "mono-day-scene"];
 assert.deepEqual(stills.map(name => name.split("/")[1]), [...looks.map(name => `${name}.webp`), ...looks.map(name => `${name}-phone.webp`)]);
+// The picture stays behind the live scene while that fades in. Tied to one state, it left the art blank for half a second.
+assert.doesNotMatch(read("components/night-scene.css"), /data-state="still"/, "the picture must not go away when the live scene starts");
 for (const name of stills) assert.ok(existsSync(new URL(`../../../site/components/${name}`, import.meta.url)), `missing ${name}`);
 
 // Play first, then choose: the controls start locked, and only the first sound unlocks them.

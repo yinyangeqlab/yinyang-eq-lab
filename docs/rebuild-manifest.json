@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "03163c87b5bc387640a36f93f6ca31ad637d7ed8",
+  "baseRevision": "1f33725dd709d1208eb4e8d9c682216f03731e98",
   "recordedLiveUpdate": 286,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
@@ -4657,7 +4657,7 @@
     },
     {
       "path": "scripts/checks/application/check_export_names.mjs",
-      "sha256": "940d75503b755e9430680405b2e091999c306177c9abe331d1d85a6d57a2d61b",
+      "sha256": "73db879d28cbb29a045939867b99149a6caced1d881b322a78eb8b04bc4fb88b",
       "executable": false
     },
     {
@@ -4717,7 +4717,7 @@
     },
     {
       "path": "scripts/checks/application/check_homepage.mjs",
-      "sha256": "c4805853d07e48c05462d81d7af6d3158082eb224e362fe19f8c9659bdcfbfd4",
+      "sha256": "3d7fd9e29826f340e34384ec6d73a841597b024074b49a118bdf11ed583a0d5c",
       "executable": false
     },
     {
@@ -6067,7 +6067,7 @@
     },
     {
       "path": "site/app/about/style.css",
-      "sha256": "6124d052d9c18339a3b95f50ad404ae5690387e0c1906b053273a5844361c35b",
+      "sha256": "8b1263c1815bf1bcdabd26c03345bad3a56c6563d09c5c6e18f812c87e4b2641",
       "executable": false
     },
     {
@@ -7432,7 +7432,7 @@
     },
     {
       "path": "site/components/companion-preset-history.tsx",
-      "sha256": "c24110e1785368d7fd54412bf33e2f74c77f44cecab1597693623b21603e15f7",
+      "sha256": "cc6547121a43460f24e1acb3e7e0bb408ffacb55c098ecdd5ecb8f3647fc6bdc",
       "executable": false
     },
     {
@@ -7557,12 +7557,12 @@
     },
     {
       "path": "site/components/eq-preset-rankings.tsx",
-      "sha256": "cd4ed9b1c1e0ed3b7ebca2deb74c2df73dffe7e4b8f0ccb16a7392c00a4c673b",
+      "sha256": "71f7d729c510cd8bac787e0b4e423b48640be244ebb86a15737c7268061e5eb7",
       "executable": false
     },
     {
       "path": "site/components/eq-preset-reactions.tsx",
-      "sha256": "82be292a07231a4c44fc489e368d3f755ef2de03188e4dfde4538fae0aaab0a5",
+      "sha256": "993fb246d2d90821ccd7e24e6593923fed49ee92c55953de9b9586d340026e51",
       "executable": false
     },
     {
@@ -7967,7 +7967,7 @@
     },
     {
       "path": "site/components/night-scene.css",
-      "sha256": "7205290f2898d36e6373e1d40dfe82cc108b480039b95b7983f76778865be85a",
+      "sha256": "846763222310f053e0f87faa91dafea147c1b99454a7c75b2807b6ae60f7d797",
       "executable": false
     },
     {
@@ -9932,7 +9932,7 @@
     },
     {
       "path": "site/lib/export-label.ts",
-      "sha256": "fbc0dd5f0f929fb56caaeaf72b7de8abf581bccafc0796ed638e2974610f066d",
+      "sha256": "56faa66c3aef7e185c71788e076f8b9177bec9dfe0a4a1abe23f88aedfdc5bba",
       "executable": false
     },
     {
