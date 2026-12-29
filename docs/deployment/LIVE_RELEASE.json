@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "34564ca43c97ff59ac8d1d764b3cb4bbc6880fdc",
+  "baselineCommit": "9d42024fdb9bd333b78b394921a4003bca26f989",
   "cpuLimitMs": 2500,
   "documentationFiles": [
     {
@@ -15,20 +15,20 @@
       "sha256": "f5bad268f049158768a11a7d53f8037803d37189f28105d0220b1371859b07a6"
     }
   ],
-  "evidence": "docs/releases/update289-verification.json",
+  "evidence": "docs/releases/update290-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "work/combined-289",
+    "branch": "work/combined-290",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "9d42024fdb9bd333b78b394921a4003bca26f989",
+    "implementationCommit": "d80896faa307310e3b995057fe933374e562ccb7",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update289-publication.json",
+    "publicationEvidence": "docs/releases/update290-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publicationTag": "update289",
-    "publishedSourceCommit": "9d42024fdb9bd333b78b394921a4003bca26f989",
+    "publicationTag": "update290",
+    "publishedSourceCommit": "d80896faa307310e3b995057fe933374e562ccb7",
     "pushed": true,
-    "releaseTag": "update289",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update289",
+    "releaseTag": "update290",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update290",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -65,24 +65,24 @@
     "metadataValidationPassed": true,
     "newDataExport": false,
     "nextScheduledRunMayRefuseBaselineMismatch": false,
-    "previousSchemaUpdate": 288,
+    "previousSchemaUpdate": 289,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 289,
-    "sourceBaselineVerifiedAt": "2026-12-28T21:16:47Z",
+    "sourceBaselineUpdate": 290,
+    "sourceBaselineVerifiedAt": "2026-12-29T10:30:13Z",
     "sourceOnlyHandoverPending": false,
-    "update289SourceOnlyHandover": {
+    "update290SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update289-recovery-verification.json",
+      "evidence": "docs/releases/update290-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "Advanced Tuning now has the Well too, with a choice between Well and Wheel. Guided Personal EQ reaches as far as Advanced Tuning: up to 12 dB for bass and treble, and 10 dB for ear gain. Bigger boosts need more room, so some songs start about 2 dB quieter in Guided. If a browser cannot draw the Well, the page says so and shows the Wheel, and choosing Well tries again.",
+  "scope": "Headphones and EQs are solid lines on the graphs in every listening and EQ tool. Only targets are dashed or dotted. Where a graph shows both ears, the right one has a darker shade. In A/B EQs it is also thinner, and in Mono it is gray. In Mono, the EQ results tell several EQs apart by shade and number instead of dashes.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "work/combined-289",
-  "sourceCommit": "9d42024fdb9bd333b78b394921a4003bca26f989",
-  "update": 289,
-  "verifiedAt": "2026-12-28T21:01:31.212839Z",
+  "sourceBranch": "work/combined-290",
+  "sourceCommit": "d80896faa307310e3b995057fe933374e562ccb7",
+  "update": 290,
+  "verifiedAt": "2026-12-29T10:17:09.731374Z",
   "version": "0.2.0-beta.1"
 }

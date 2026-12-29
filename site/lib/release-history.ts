@@ -850,6 +850,17 @@ const update277Changes = [
 ] as const;
 
 export const candidateChanges = [
+  "Guided Personal EQ starts from PEQdB Diamond. You can pick another target or No EQ, and start before choosing headphones. \"Why this default?\" explains the choice.",
+  "Guided's review and result graphs also show Harman and our own target, so you can see where yours lands.",
+  "The players in Quick, Advanced, Guided and the Peak & Dip Finder have Back, Next, volume and song votes. Next skips songs you voted down.",
+  "In Advanced Tuning the bold line is what you are hearing. Drag anywhere on the graph to add or move a point, on a phone too, and drag the divider for a larger graph or wheel.",
+  "Previewing a song no longer swaps it in by accident. When you close the music list, choose Use song or Discard preview.",
+  "The wheel in Advanced Tuning now says YinYang II instead of YY Target 2.",
+  "The Android page shows the current apps, with 25 screens of YYEQ 5K in nine themes.",
+  "In Mono, buttons you cannot use right now show a clear outline when you reach them with the keyboard.",
+] as const;
+
+const update290Changes = [
   "Headphones and EQs are solid lines on the graphs in every listening and EQ tool. Only targets are dashed or dotted.",
   "Where a graph shows both ears, the right one has a darker shade. In A/B EQs it is also thinner, and in Mono it is gray.",
   "In Mono, the EQ results tell several EQs apart by shade and number instead of dashes.",
@@ -996,10 +1007,17 @@ const update278Changes = [
 
 export const releaseHistory: readonly ReleaseNotes[] = [
   {
+    update: 291,
+    date: "2026-12-29",
+    title: "Guided starts from PEQdB Diamond, and better players",
+    changes: candidateChanges
+  },
+  {
     update: 290,
     date: "2026-12-29",
     title: "Solid graph lines, and dashes only for targets",
-    changes: candidateChanges
+    changes: update290Changes,
+    github: { commit: "d80896faa307310e3b995057fe933374e562ccb7", releaseTag: "update290" }
   },
   {
     update: 289,
