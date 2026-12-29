@@ -102,7 +102,7 @@
     },
     {
       "path": "docs/PEQDB_AUTOEQ.md",
-      "sha256": "aa4fea698d8b1f0d0fed75f59ff55d416ee37ba48d752c523e3508b9a9c73822",
+      "sha256": "5b5288d22fcc9dfc29232eb3a6a0005c3edad73af98d33c41224a99c48f1c28f",
       "executable": false
     },
     {
@@ -487,7 +487,7 @@
     },
     {
       "path": "infra/cost-guard/worker.mjs",
-      "sha256": "93974d593c0973f4250ded122bcef4e1737f808587d4ad87c7ea74f4bf74f27d",
+      "sha256": "71b550545f987d30b70707252ef8963380a4033969146ca40d6f6aa41ace07c6",
       "executable": false
     },
     {
@@ -522,7 +522,7 @@
     },
     {
       "path": "infra/pulumi/private-gate.mjs",
-      "sha256": "8b5aebd31d74f495a31d57bc6e29a709128f413b16c3cdab10c7acb172913806",
+      "sha256": "58cd4f2ef2f8c0f9eb55b245cb969e19613066c1263aa015de7558fa1ab846db",
       "executable": false
     },
     {
@@ -4722,7 +4722,7 @@
     },
     {
       "path": "scripts/build/companion-fitter.mjs",
-      "sha256": "eb8457fdaeda1285133f1e1482fe2e687362ec10d7e4a27d2e8b98a3cff50253",
+      "sha256": "b4577ece95ab9bb6ba81aae7ca661aae2131b6bfa691fae68d079ccacb37f646",
       "executable": false
     },
     {
@@ -4947,7 +4947,7 @@
     },
     {
       "path": "scripts/checks/access-and-data/check_cost_guard.mjs",
-      "sha256": "f421322f8842c72d8a23de9d993feba81f625d1d3c5e24e74bce865963b31c88",
+      "sha256": "2c8e80a05a02419118ca946dc0bc5eb1ae5bbd2cb91936980dc62d966eecf8e6",
       "executable": false
     },
     {
@@ -4987,7 +4987,7 @@
     },
     {
       "path": "scripts/checks/access-and-data/check_open_access_identity.mjs",
-      "sha256": "e7f4a0492e915fe402a8b4d97c7942531706733269b5f6175afc432efd41a134",
+      "sha256": "c9ce05d340bc737a45a234eaebbaa16ae591e6f8e97671735a437631cb0470bc",
       "executable": false
     },
     {
@@ -5651,6 +5651,11 @@
       "executable": false
     },
     {
+      "path": "scripts/checks/audio/check_companion_fitter.mjs",
+      "sha256": "b1d79ecc02edef0b30fa393b6ce73437fc03fd54f5621e6f51ded7e5ee280c63",
+      "executable": false
+    },
+    {
       "path": "scripts/checks/audio/check_comparison_passage.mjs",
       "sha256": "8b924710ec9ff92db9178ce713645292f32265ce0e1cb53fd777b15fce7190d3",
       "executable": false
@@ -5922,7 +5927,7 @@
     },
     {
       "path": "scripts/checks/release/check_peqdb_package.mjs",
-      "sha256": "baa97a99bde6c26a6a876a83ede4770b284f9e106ad9060dec13e13306b36d32",
+      "sha256": "2bc669d50e3b664c6596f363171719c28ee9cdbdddec7711f255fdc79329e77d",
       "executable": false
     },
     {
@@ -6282,7 +6287,7 @@
     },
     {
       "path": "scripts/peqdb-source-allowlist.json",
-      "sha256": "f5c1b248dd2862c04b0265396af2d0b2a5940c0d7014cb8fb963297428c0e6db",
+      "sha256": "da25797cbd350d694533689bc1ca4eb8d31c3e1db2efdf99619ee00ab24b443e",
       "executable": false
     },
     {
@@ -6537,7 +6542,7 @@
     },
     {
       "path": "scripts/verification-registry.json",
-      "sha256": "e7694377395eebdc676a3b6812b5882dbf9117257470906c1f6374178cf18a86",
+      "sha256": "e20489c70dea28833c26164369c5df238356baabf1d9eb314088b4add6e86e41",
       "executable": false
     },
     {
@@ -10402,7 +10407,7 @@
     },
     {
       "path": "site/lib/companion-fitter.js",
-      "sha256": "f8e76f3c8ec8299969a7c546df8db689136127397764a447e6a60dbe26b944a5",
+      "sha256": "bd9fe5512e34c25e0ac1b71cca7c88fe767f7bb3b850c93513c0f15dc0a2dcee",
       "executable": false
     },
     {
@@ -11207,7 +11212,7 @@
     },
     {
       "path": "site/lib/release-history.ts",
-      "sha256": "db38b639b6dce859d2f96004e1a7ac5414eb5b29cab5509d30715ea5ae838611",
+      "sha256": "4dad1042904675a3a907243e877345e6583f0685611377eb549c0702e126910c",
       "executable": false
     },
     {
@@ -11622,7 +11627,7 @@
     },
     {
       "path": "site/vite.config.ts",
-      "sha256": "0217c6a5a1897bdd4bb62a3d305e4aab3ebbe1befb85e1dbdf4f76ec2fd77194",
+      "sha256": "9cc32ff12a89c618114ece8bae57595d02567bbea890d5bbbe8ea7e1f1ee41b7",
       "executable": false
     }
   ]

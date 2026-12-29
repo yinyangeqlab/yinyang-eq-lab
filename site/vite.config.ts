@@ -61,8 +61,8 @@ const sharedClientChunks: Plugin = {
         // The players share four small control modules. Keep their dependencies in the existing shared chunks.
         {
           name: "playback-controls",
+          minSize: 0, // vinext normally leaves groups smaller than 10 KB split apart.
           test: /[\\/]site[\\/](?:lib[\\/](?:playback-shortcuts|use-playback-shortcut-context|tuning-playback-owner)\.ts|components[\\/]play-button\.tsx)$/,
-          minSize: 0,
           includeDependenciesRecursively: false,
         },
       ],

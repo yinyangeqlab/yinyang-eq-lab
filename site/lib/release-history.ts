@@ -857,6 +857,7 @@ export const candidateChanges = [
   "Previewing a song no longer swaps it in by accident. When you close the music list, choose Use song or Discard preview.",
   "The wheel in Advanced Tuning now says YinYang II instead of YY Target 2.",
   "In Listen, Open mode can raise the volume sooner when you choose Loudest. It checks the music ahead for both EQs and turns the level back down if it needs more room for peaks.",
+  "Compatible phone apps can download the website’s All-Band Fit and headroom calculations. Older apps can still download the original version.",
   "The Android page shows the current apps, with 25 screens of YYEQ 5K in nine themes.",
   "In Mono, buttons you cannot use right now show a clear outline when you reach them with the keyboard.",
 ] as const;

@@ -324,7 +324,7 @@ const privateGate = {
       }
       const enabled = await invitesEnabled(env.DB);
       // Offline fitter updates contain only the public calculation program. Respect private-site mode.
-      if (!enabled && ["GET","HEAD"].includes(request.method) && ["/vendor/peqdb-autoeq/companion-v1.json","/vendor/peqdb-autoeq/companion-v1.mjs"].includes(path)) {
+      if (!enabled && ["GET","HEAD"].includes(request.method) && /^\/vendor\/peqdb-autoeq\/companion-v[12]\.(?:json|mjs)$/.test(path)) {
         return env.ASSETS.fetch(new Request(url.origin+path,{method:request.method}));
       }
       if (path === "/api/invite-system" && request.method === "GET") return json({enabled});

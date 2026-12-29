@@ -1,4 +1,4 @@
-import { cycleStart, decide, groupSum, usageDollars } from './policy.mjs';
+import { cycleStart, decide, groupSum, usageDollars, LIMITS } from './policy.mjs';
 
 export const EXPRESSION = '(http.host in {"yinyangeq.com" "www.yinyangeq.com" "staging.yinyangeq.com"})';
 export const DESCRIPTION = 'Listening pool budget circuit breaker — manual reset only';
@@ -38,7 +38,7 @@ export async function api(env, path, init = {}, fetcher = fetch) {
   } catch(error) { throw error?.detail ? error : issue(stage); }
 }
 
-export async function readMetrics(env, now = new Date(), fetcher = fetch) {
+async function readCore(env, now, fetcher) {
   const start = cycleStart(now, Number(env.BILLING_CYCLE_DAY || 18));
   const end = now.toISOString();
   const date = d => d.toISOString().slice(0, 10);
@@ -55,15 +55,32 @@ export async function readMetrics(env, now = new Date(), fetcher = fetch) {
       ${d1('dbCycle', start)}
     } }
   }`;
-  const [billing, analytics] = await Promise.all([
-    api(env, `/accounts/${env.ACCOUNT_ID}/billable-usage`, {}, fetcher),
-    api(env, '/graphql', { method: 'POST', body: JSON.stringify({query, variables: {account: env.ACCOUNT_ID, script: env.APP_SCRIPT, database: env.DATABASE_ID, end}}) }, fetcher),
+  // A failed endpoint must not mask a measured overage on the other one.
+  const [billing, analytics] = await Promise.allSettled([
+    api(env, `/accounts/${env.ACCOUNT_ID}/billable-usage`, {}, fetcher).then(usageDollars),
+    api(env, '/graphql', { method: 'POST', body: JSON.stringify({query, variables: {account: env.ACCOUNT_ID, script: env.APP_SCRIPT, database: env.DATABASE_ID, end}}) }, fetcher).then(analyticsMetrics),
   ]);
+  const metrics = {};
+  if (billing.status === 'fulfilled') metrics.usageDollars = billing.value;
+  if (analytics.status === 'fulfilled') Object.assign(metrics, analytics.value);
+  const failure = billing.status === 'rejected' ? detail(billing.reason, 'billing')
+    : analytics.status === 'rejected' ? detail(analytics.reason, 'analytics') : null;
+  // Partial data may force a block but can never certify a healthy site.
+  const measured = Object.fromEntries(Object.entries(LIMITS).filter(([key]) => Object.hasOwn(metrics, key)));
+  return {metrics, failure, decision:decide(metrics, failure ? measured : LIMITS)};
+}
+
+export async function readMetrics(env, now = new Date(), fetcher = fetch) {
+  const {metrics, failure} = await readCore(env, now, fetcher);
+  if (failure) throw issue(failure.stage, failure.status, failure.codes);
+  return metrics;
+}
+
+function analyticsMetrics(analytics) {
   const accounts = analytics.data?.viewer?.accounts;
   if (!Array.isArray(accounts) || accounts.length !== 1) throw new Error('Analytics account missing');
   const a = accounts[0];
   return {
-    usageDollars: usageDollars(billing),
     requests15m: groupSum(a.short, 'requests'),
     requests24h: groupSum(a.day, 'requests'),
     requestsCycle: groupSum(a.cycle, 'requests'),
@@ -134,7 +151,11 @@ export function assertRule(rule, expression = EXPRESSION) {
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-export async function runGuard(env, {now = new Date(), fetcher = fetch, dryRun = false, sleep = delay} = {}) {
+// Keep these waits inside one scheduled run. A cold start cannot forget the
+// deadline. Concurrent runs may only enable a block, never clear one.
+const CORE_BACKOFF = [500, 1000, 30_000, 60_000];
+export async function runGuard(env, {now, clock = () => new Date(), fetcher = fetch,
+  dryRun = false, sleep = delay, onDegraded = () => {}} = {}) {
   const base = `/zones/${env.ZONE_ID}/rulesets/${env.RULESET_ID}`;
   const expression = env.BUDGET_EXPRESSION || EXPRESSION;
   async function readRule() {
@@ -144,32 +165,61 @@ export async function runGuard(env, {now = new Date(), fetcher = fetch, dryRun =
     if (typeof rule.enabled !== 'boolean') throw issue('rule-state');
     return rule;
   }
-  const rule = await retry('rule-identity', readRule, sleep);
+  let rule = await retry('rule-identity', readRule, sleep);
   if (rule.enabled === true) return {status: 'latched', changed: false};
-  let metrics, decision, failure;
-  try {
-    decision = await retry('core-metrics', async () => {
-      metrics = await readMetrics(env, now, fetcher);
-      return decide(metrics);
-    }, sleep);
-  } catch (error) {
-    failure = detail(error,'core-metrics');
-    // Loss of monitoring requests a shutdown too. If the credential or WAF
-    // API itself is unavailable, shutdown can fail: this is not a hard cap.
-    decision = {trip: true, reasons: ['Monitoring unavailable or response invalid']};
-  }
-  if (!decision.trip && env.STUDIO_BUCKET_NAME) {
-    metrics.studio = await retry('studio', () => studioUsage(env, now, fetcher), sleep).catch(error => ({status:'unavailable', failure:detail(error,'studio')}));
-    const count = metrics.studio.operations24h;
-    if (count >= STUDIO_DAY_LIMIT) {
-      decision = {trip:true, reasons:[`Studio operations24h: ${count} >= ${STUDIO_DAY_LIMIT}`]};
+  let metrics, decision, failure, degraded = false;
+  for (let i = 0; ; i++) {
+    const sampleTime = now ?? clock();
+    try {
+      ({metrics, decision, failure} = await readCore(env, sampleTime, fetcher));
+    } catch (error) {
+      // Invalid local settings or an unexpected parser error are not proof of safety.
+      metrics = {};
+      failure = detail(error,'core-metrics');
+      decision = {trip:false};
+    }
+    if (decision.trip) break;
+    if (env.STUDIO_BUCKET_NAME) {
+      const studio = () => studioUsage(env, sampleTime, fetcher);
+      // During a core outage still honor a confirmed Studio limit. Do not
+      // multiply optional retries when the analytics service is unavailable.
+      metrics.studio = await (failure ? studio() : retry('studio', studio, sleep))
+        .catch(error => ({status:'unavailable', failure:detail(error,'studio')}));
+      const count = metrics.studio.operations24h;
+      if (count >= STUDIO_DAY_LIMIT) {
+        decision = {trip:true, reasons:[`Studio operations24h: ${count} >= ${STUDIO_DAY_LIMIT}`]};
+        break;
+      }
+    }
+    if (!failure) break;
+    const wait = CORE_BACKOFF[i];
+    if (!wait || (failure.status >= 400 && failure.status < 500 && ![408,429].includes(failure.status))) {
+      decision = {trip:true, monitoringLost:true, reasons:['Monitoring unavailable or response invalid']};
+      break;
+    }
+    console.warn(JSON.stringify({event:'guard-retry', attempt:i+1, waitMs:wait, ...failure}));
+    if (wait >= 30_000 && !degraded) {
+      degraded = true;
+      console.warn(JSON.stringify({event:'guard-alert',kind:'monitoring-delayed', ...failure}));
+      if (!dryRun) {
+        try { onDegraded(); }
+        catch { console.warn(JSON.stringify({event:'guard-alert',kind:'email-failed'})); }
+      }
+    }
+    await sleep(wait);
+    if (degraded) {
+      rule = await retry('rule-identity', readRule, sleep);
+      if (rule.enabled) return {status:'latched', changed:false};
     }
   }
   const studioStatus = metrics?.studio?.status;
-  if (!decision.trip || dryRun) return {...(studioStatus ? {studioStatus} : {}), status: decision.trip ? 'would-trip' : 'healthy', changed: false, metrics, reasons: decision.reasons};
+  if (!decision.trip || dryRun) return {...(studioStatus ? {studioStatus} : {}),
+    ...(degraded && !decision.trip ? {recovered:true} : {}),
+    status: decision.trip ? 'would-trip' : 'healthy', changed: false, metrics, reasons: decision.reasons};
   // No position change. Always retain the rule identity and confirm the live
   // enabled state, including when a successful write lost its response.
-  const context = {reasons:decision.reasons, ...(failure ? {failure} : {})};
+  const context = {reasons:decision.reasons, ...(failure ? {failure} : {}),
+    ...(decision.monitoringLost ? {monitoringLost:true} : {})};
   console.error(JSON.stringify({event:'guard-alert',kind:'shutdown-requested', ...context}));
   await retry('confirm-block', async () => {
     let writeError;
@@ -191,19 +241,30 @@ export async function emailAlert(env,kind,now=Date.now()) {
   if(!env.ALERT_EMAIL || (previous.get(kind)??0)>now)return;
   const messages={
     failed:'A guard check failed. Check the Cloudflare logs and confirm the emergency rule state immediately.',
-    tripped:'The cost guard confirmed the emergency block. Review usage before a manual reset.',
+    delayed:'Usage data is unavailable. The guard will check again in 30 seconds and, if needed, 60 seconds later. A continued failure will block the site.',
+    recovered:'A fresh check succeeded after the delay. The guard did not need to block the site on this check.',
+    tripped:'The cost guard confirmed the emergency block after a measured limit was reached. Review usage and the guard logs before a manual reset.',
+    unmonitored:'The cost guard confirmed the emergency block because it could not verify usage. Review analytics, billing and guard logs before a manual reset.',
+    latched:'The emergency firewall rule is still blocking visitors. Check the cost guard logs and usage. The rule requires a manual reset.',
     warning:'Studio usage crossed a warning threshold. Check the cost guard metrics.',
     unavailable:'Studio usage analytics are unavailable. Core site monitoring continues.',
     test:'The YinYang EQ cost guard email test succeeded. No action is required.'
   };
   if(!Object.hasOwn(messages,kind))return;
-  previous.set(kind, now+3600000);
+  // Never let a previous incident suppress a new confirmed shutdown.
+  const urgent = kind==='tripped' || kind==='unmonitored';
+  if (!urgent) previous.set(kind, now + (kind==='latched' ? 3_000_000 : 3_600_000));
+  const labels = {
+    tripped:'SITE BLOCKED - usage limit reached', unmonitored:'SITE BLOCKED - monitoring failed',
+    latched:'SITE STILL BLOCKED - manual reset needed', delayed:'Monitoring delayed - retrying',
+    recovered:'Monitoring recovered',
+  };
   try {
     await env.ALERT_EMAIL.send({from:'guard@alerts.yinyangeq.com',to:'yinyangeqlab@gmail.com',
-      subject:'YinYang EQ cost guard — '+kind,text:messages[kind]});
+      subject:'YinYang EQ cost guard — '+(labels[kind] ?? kind),text:messages[kind]});
     console.log(JSON.stringify({event:'guard-email',kind,status:'accepted'}));
   } catch {
-    previous.set(kind, now+300000);
+    if (!urgent) previous.set(kind, now+300000);
     console.error(JSON.stringify({event:'guard-alert',kind:'email-failed'}));
   }
 }
@@ -212,11 +273,18 @@ const worker = {
   // No public administrative endpoint. workers.dev, previews and routes must
   // remain disabled, with only the one-minute Cloudflare Cron Trigger enabled.
   async fetch() { return new Response('Not found', {status: 404}); },
-  async scheduled(_controller, env) {
+  async scheduled(controller, env, ctx) {
     try {
-      const result = await runGuard(env);
+      const result = await runGuard(env, {onDegraded:() => ctx.waitUntil(emailAlert(env,'delayed'))});
       console.log(JSON.stringify({event: 'cost-guard', ...result}));
-      if (result.status==='tripped') await emailAlert(env,'tripped');
+      if (result.status==='tripped') {
+        await emailAlert(env,result.monitoringLost ? 'unmonitored' : 'tripped');
+      } else if (result.status==='latched' && new Date(controller.scheduledTime).getUTCMinutes()===0) {
+        // Use the scheduled minute even on a cold start. No per-minute mail.
+        await emailAlert(env,'latched');
+      } else if (result.recovered) {
+        await emailAlert(env,'recovered');
+      }
       if (result.studioStatus === 'unavailable' || result.studioStatus === 'warning') {
         console.error(JSON.stringify({event:'guard-alert',kind:'studio',studio:result.metrics.studio}));
         await emailAlert(env,result.studioStatus);

@@ -165,8 +165,17 @@ for (const path of enginePaths) {
     assert.equal(response.status, 200, path); assert.deepEqual(assetPaths, [path]);
   }
 }
-for (const path of ['/vendor/peqdb-autoeq/', '/vendor/peqdb-autoeq/other.js', '/vendor/peqdb-autoeq/COPYING/extra', '/vendor/peqdb-autoeq/source.tar.gz.bak', '/vendor/peqdb-autoeq/license', '/vendor/peqdb-autoeq/companion-v1.json', '/vendor/peqdb-autoeq/../peqdb-autoeq/LICENSE', '/vendor/LICENSE']) {
+for (const path of ['/vendor/peqdb-autoeq/', '/vendor/peqdb-autoeq/other.js', '/vendor/peqdb-autoeq/COPYING/extra', '/vendor/peqdb-autoeq/source.tar.gz.bak', '/vendor/peqdb-autoeq/license', '/vendor/peqdb-autoeq/companion-v1.json', '/vendor/peqdb-autoeq/companion-v2.json', '/vendor/peqdb-autoeq/../peqdb-autoeq/LICENSE', '/vendor/LICENSE']) {
   assert.equal(isOpenSiteDownload(path), false, path + ' is not an engine download');
+}
+// The phone apps fetch their fitter files without an identity.
+for (const path of ['companion-v1.json', 'companion-v1.mjs', 'companion-v2.json', 'companion-v2.mjs'].map(name => '/vendor/peqdb-autoeq/' + name)) {
+  assetPaths.length = 0;
+  assert.equal((await unchanged('companion fitter ' + path, () => send(path))).status, 200, path); assert.deepEqual(assetPaths, [path]);
+}
+for (const path of ['companion-v3.json', 'companion-v2.mjs.map'].map(name => '/vendor/peqdb-autoeq/' + name)) {
+  assetPaths.length = 0;
+  await unchanged('other companion file ' + path, () => send(path)); assert.deepEqual(assetPaths, [], path + ' has no exception');
 }
 assert.equal((await unchanged('engine POST', () => send('/vendor/peqdb-autoeq/LICENSE', inAppFetch, '', { method: 'POST' }))).status, 401, 'only GET and HEAD are served');
 for (const path of ['/wallpapers/nested/file.jpg', '/music/shantae/fixture.flac', '/vendor/peqdb-autoeq/autoeq-wasm.wasm', '/fonts/public-sans/other.woff2', '/dynamic-range-worklet.js', '/eq-presets/fixture.json']) {
