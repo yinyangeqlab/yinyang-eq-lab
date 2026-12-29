@@ -3,7 +3,7 @@ import { channelBalance, type ChannelMatch } from './channel-balance';
 export type EqStage = { input: GainNode; nodes: IIRFilterNode[]; boostDb: number; dispose: () => void };
 
 /** Explicit IIR coefficients retain variable-Q shelves; native shelf nodes ignore Q. */
-export function replaceEqStage(context: AudioContext, upstream: AudioNode, output: AudioNode, filters: PeqFilter[], previous?: EqStage, match?: ChannelMatch): EqStage {
+export function replaceEqStage(context: BaseAudioContext, upstream: AudioNode, output: AudioNode, filters: PeqFilter[], previous?: EqStage, match?: ChannelMatch): EqStage {
   const coefficients = filters.map(filter => peqCoefficients(filter, context.sampleRate));
   const input = context.createGain();
   const nodes = coefficients.map(({ b, a }) => context.createIIRFilter(b, a));

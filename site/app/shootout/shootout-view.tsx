@@ -3,7 +3,7 @@
 import { LOUDNESS_TARGETS, loudnessTargetText } from "@/lib/personal-playback";
 import { ShootoutBallot, ShootoutVote } from "@/components/shootout-ballot";
 import { graphColor } from "@/lib/graph-theme";
-import EqRunExports from "@/components/eq-run-exports";
+import EqRunExports from "@/components/deferred-eq-run-exports";
 import SoundGuide from "@/components/sound-guide";
 import { ListenerName } from "@/components/listener-name";
 import ResearchHeader from "@/components/research-header";

@@ -51,12 +51,21 @@ const localBindingConfig = {
 
 // One file for the icons that several parts of the site use. Alone, each is a download of about 0.2 KB.
 // It runs after vinext, whose own groups come first: otherwise React, which the icons import, would move into this file.
-const iconChunk: Plugin = {
-  name: "yinyang-icon-chunk",
+const sharedClientChunks: Plugin = {
+  name: "yinyang-shared-chunks",
   enforce: "post",
   config: () => ({
     environments: { client: { build: { rolldownOptions: { output: { codeSplitting: {
-      groups: [{ name: "icons", test: /[\\/]node_modules[\\/]lucide-react[\\/]/, minShareCount: 2 }],
+      groups: [
+        { name: "icons", test: /[\\/]node_modules[\\/]lucide-react[\\/]/, minShareCount: 2 },
+        // The players share four small control modules. Keep their dependencies in the existing shared chunks.
+        {
+          name: "playback-controls",
+          test: /[\\/]site[\\/](?:lib[\\/](?:playback-shortcuts|use-playback-shortcut-context|tuning-playback-owner)\.ts|components[\\/]play-button\.tsx)$/,
+          minSize: 0,
+          includeDependenciesRecursively: false,
+        },
+      ],
     } } } } } },
   }),
 };
@@ -97,7 +106,7 @@ export default defineConfig(async () => {
     plugins: [
       peqdbLocalAssets({ buildDir: siteBuildRoot }),
       vinext({ nextConfig: { htmlLimitedBots } }),
-      iconChunk,
+      sharedClientChunks,
       sites({ mockAuth: !managedLinux, repositoryRoot, buildRoot: siteBuildRoot, migrationsRoot }),
       cloudflare({
         viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },

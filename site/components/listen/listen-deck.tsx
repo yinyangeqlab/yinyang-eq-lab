@@ -346,6 +346,7 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(
             if (levelMatchPassage && passage) seconds = Math.max(passage.start, Math.min(passage.end, seconds));
             cancelPassage();
             closeInterval();
+            engine.current?.headroom.withdrawBoost();
             if (audioRef.current) audioRef.current.currentTime = seconds;
             setPosition(seconds);
             if (personalOnly) setWaveformFocus(seconds);

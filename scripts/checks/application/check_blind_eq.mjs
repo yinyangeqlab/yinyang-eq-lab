@@ -82,6 +82,11 @@ for (const match of [true, false]) {
   check(passage[1] > 1 && song[1] < passage[1] && unknown[1] === 1, 'Raised by the passage, by the whole song, or not at all');
   check([passage, song, unknown].every(gains => Math.abs(ratio(gains) - .5) < 1e-12), 'The sides stay matched at every level');
   check(Math.abs(Math.max(.4 * song[0], .3 * song[1]) - 10 ** (-1.5 / 20)) < 1e-10, 'The whole song stays below the ceiling');
+  const burst = [{ level: .02, peak: .1 }, { level: .01, peak: 1.4 }];
+  const guarded = comparisonGains(burst, true, [.4, .3]);
+  check(Math.abs(1.4 * guarded[1] - 10 ** (-1.5 / 20)) < 1e-10, 'A measured passage peak overrides a lower song estimate');
+  check(ratio(guarded) === .5, 'Protecting the higher passage peak keeps both trims intact');
+  rejects(() => comparisonGains(burst, true, [NaN, .3]), /invalid/);
 }
 rejects(() => comparisonGains([{ level: 0, peak: 0 }, { level: .1, peak: .2 }], true), /silent/);
 rejects(() => comparisonGains([{ level: NaN, peak: 0 }, { level: .1, peak: .2 }], true), /invalid/);

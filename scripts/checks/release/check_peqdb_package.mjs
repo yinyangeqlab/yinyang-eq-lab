@@ -9,6 +9,8 @@ const manifest = verifyPeqdbAssets();
 assert.ok(manifest.assets['RUNTIME-NOTICES.txt']);
 assert.ok(manifest.sourceFiles['site/lib/autoeq.worker.ts']);
 assert.ok(manifest.sourceFiles['public/dynamic-range-worklet.js'], 'Standalone playback worklet must be included in application source');
+assert.ok(manifest.sourceFiles['public/listen-peak-worklet.js'], 'Standalone playback worklet must be included in application source');
+assert.ok(manifest.sourceFiles['public/listen-stream.js'], 'Listen stream observer must be included in application source');
 assert.ok(manifest.sourceFiles['docs/PEQDB_AUTOEQ.md']);
 assert.ok(manifest.sourceFiles['docs/legal/NOTICE']);
 assert.ok(manifest.sourceFiles['.nvmrc']);

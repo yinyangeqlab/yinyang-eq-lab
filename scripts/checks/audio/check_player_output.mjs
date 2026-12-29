@@ -69,7 +69,90 @@ async function shared(open, signal) {
 }
 const filters = (type, hz, gain) => { const channel = { preampDb: -Math.max(0, gain), filters: [{ type, hz, gain, q: .7 }] }; return [channel, channel]; };
 
+// Observe the real meter and shared gain. Hold any full-file worker so a
+// streaming check cannot accidentally pass because the song was decoded twice.
+function watchHeadroom() {
+  const Real = Worker, connect = AudioNode.prototype.connect, links = new WeakMap();
+  window.Worker = class extends Real {
+    postMessage(message, ...rest) {
+      if (!message?.start?.chains) return super.postMessage(message, ...rest);
+      this.addEventListener('message', event => { if (Array.isArray(event.data)) window.scanResult = event.data; });
+      window.releaseScan = () => super.postMessage(message, ...rest);
+    }
+  };
+  AudioNode.prototype.connect = function (to, ...args) {
+    if (to instanceof AudioWorkletNode && to.numberOfInputs === 2 && to.numberOfOutputs === 0) {
+      const trim = links.get(this), gate = links.get(trim);
+      window.sharedLevel = links.get(gate).gain;
+      to.port.addEventListener('message', event => {
+        if (event.data.peaks?.every(value => value > 0)) window.meterReady = true;
+        if (event.data.completed) window.completePass = event.data.completed;
+      });
+    } else links.set(this, to);
+    return connect.call(this, to, ...args);
+  };
+}
 await run({
+  'Open, stream replay uses both EQs without a second download': async open => {
+    const { page, server } = await open('/listen?mode=open', { seconds: 8.69843, sound: 'tone', init: watchHeadroom });
+    await ready(page);
+    await page.waitForFunction(() => window.sharedLevel, null, SLOW);
+    const selected = () => /\/(?:shantae-2120905335|2120905335\.flac)$/.test(document.querySelector('.yy-deck audio').src);
+    if (!await page.evaluate(selected)) {
+      await page.locator('.yy-song').first().click();
+      await page.getByLabel('Search Jukebox').fill('Stage Clear');
+      await page.locator('.jb-title').getByText('Stage Clear', { exact: true }).waitFor(SLOW);
+      await page.locator('.jb-deck').press('Enter');
+      await pause(600);
+      server.songs.length = 0; // Exclude the picker's metadata preview.
+      await page.locator('.jb-use').click();
+      await page.waitForFunction(selected, null, SLOW);
+      await page.keyboard.press('Escape');
+    }
+    await ready(page);
+    const play = page.locator('.yy-play'), gain = () => page.evaluate(() => 20 * Math.log10(window.sharedLevel.value));
+    await press(page, play); await playing(page);
+    await page.waitForFunction(() => window.meterReady, null, SLOW);
+    await pause(600);
+    const before = await gain();
+    await page.waitForFunction(() => window.completePass, null, SLOW);
+    assert.ok(await gain() <= before + .01, 'finishing the song cannot raise the preamp');
+    assert.ok(await page.evaluate(() => !window.releaseScan), 'no full file scan needed');
+    await press(page, play); await playing(page); await pause(600);
+    const restart = await gain();
+    assert.ok(restart > before + .1 && restart <= before + 6.01, 'a fresh replay can use the complete stream');
+    await page.evaluate(() => { document.querySelector('.yy-deck audio').currentTime = 3; });
+    await pause(350);
+    assert.ok(await gain() <= before + .01, 'seeking withdraws the extra gain');
+    assert.ok(server.songs.some(s => s.path.includes('2120905335')));
+    once(server.songs);
+  },
+  'Open, background EQ scan never gates playback or raises a playing song': async open => {
+    const { page } = await open('/listen?mode=open', { width: 375, height: 812, record: true, init: watchHeadroom });
+    await ready(page); await own(page, 'beat', 'My Music'); await loud(page);
+    const play = page.locator('.yy-play');
+    await press(page, play); await playing(page);
+    await page.waitForFunction(() => window.meterReady && window.releaseScan && window.sharedLevel, null, SLOW);
+    await pause(900);
+    const gain = () => page.evaluate(() => 20 * Math.log10(window.sharedLevel.value));
+    const before = await gain();
+    await page.evaluate(() => window.releaseScan());
+    await page.waitForFunction(() => window.scanResult?.length === 2, null, SLOW);
+    await pause(600);
+    const after = await gain();
+    assert.ok(after <= before + .01, 'a late scan raised the playing song');
+    await page.locator('.yy-tile[data-tone=b]').click(); await pause(300);
+    assert.ok(await gain() <= after + .01, 'switching sides raised the song');
+    await press(page, play);
+    await page.waitForFunction(() => document.querySelector('.yy-deck audio').paused, null, SLOW);
+    await page.evaluate(() => { document.querySelector('.yy-deck audio').currentTime = 0; });
+    await page.waitForFunction(() => !document.querySelector('.yy-deck audio').seeking, null, SLOW);
+    await press(page, play); await playing(page); await pause(600);
+    const restart = await gain();
+    console.log('      Shared gain in dB, before scan, after scan, fresh Play:', [before, after, restart].map(n => n.toFixed(3)));
+    assert.ok(restart > before + .1 && restart <= before + 6.01, 'only a fresh play may recover the available headroom');
+    await compare(page, 'Open after recovery', tiles(page), { pair: await page.evaluate(() => JSON.parse(localStorage['target-lab-page-state']).pair) });
+  },
   'Open, own song': async open => { const { page } = await open('/listen?mode=open', { record: true }); await ready(page); await own(page, 'beat', 'My Music'); await loud(page); await compare(page, 'Open', tiles(page), { settled: 5000, pair: await page.evaluate(() => JSON.parse(localStorage['target-lab-page-state']).pair) }); },
   'Open, a song that is measured late': async open => {
     // The measurement begins 16 s after the song was chosen. Open does not wait that long, says so, and matches A and B while the song goes on.

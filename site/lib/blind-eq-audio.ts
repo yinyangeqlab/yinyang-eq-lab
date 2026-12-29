@@ -1,5 +1,6 @@
 import { comparisonGains, eqCoefficients, type EqPreset } from "./blind-eq";
 import { estimateLufs } from "./loudness";
+import { bufferTruePeak } from "./listen-headroom";
 import { channelBalance, type ChannelMatch } from "./channel-balance";
 import { filterResponse } from "./eq-response";
 import { PLAY_CEILING_DB, peakLimitDb, type SongPeaks } from "./song-peaks";
@@ -24,7 +25,7 @@ async function loudnessStats(buffers: readonly [AudioBuffer, AudioBuffer]): Prom
 }
 
 /** The highest peak a whole song can reach through a preset. The headphone correction never adds level, so it is left out. */
-const presetPeak = (song: SongPeaks, preset: EqPreset, rate: number) => Math.max(...preset.channels.map(({ preampDb, filters }) => 10 ** ((preampDb + peakLimitDb(song, filterResponse(filters, rate))) / 20)));
+const presetPeak = (song: SongPeaks, preset: EqPreset, rate: number) => Math.max(...preset.channels.map(({ preampDb, filters }) => 10 ** ((preampDb + peakLimitDb(song, filterResponse(filters, rate), { filters, rate })) / 20)));
 
 export function connectPreset(context: BaseAudioContext, input: AudioNode, channels: number, preset: EqPreset, balance: ReturnType<typeof channelBalance>) {
   const splitter = context.createChannelSplitter(2), merger = context.createChannelMerger(2);
@@ -76,9 +77,13 @@ async function renderComparison(source: AudioBuffer, presets: [EqPreset, EqPrese
 export async function prepareComparison(source: AudioBuffer, presets: [EqPreset, EqPreset], start: number, seconds: number, match: boolean, signal?: AbortSignal, sharedMatch?: ChannelMatch, freeListening = false, song?: SongPeaks): Promise<PreparedComparison> {
   const balance = sharedMatch ? channelBalance(sharedMatch, source.sampleRate) : null;
   const buffers = await renderComparison(source, presets, start, seconds, balance, signal, freeListening);
-  // Free listening plays the whole song at these gains, so its loudest moment counts, not the passage's.
+  // Free listening can leave the passage. Keep the whole-song estimate as well as the measured passage peak.
   const whole = !freeListening ? undefined : song ? [presetPeak(song, presets[0], source.sampleRate), presetPeak(song, presets[1], source.sampleRate)] as const : null;
-  const gains = comparisonGains(await loudnessStats(buffers), match, whole);
+  const measured = await loudnessStats(buffers);
+  if (freeListening) {
+    for (const side of [0, 1]) measured[side].peak = await bufferTruePeak(buffers[side], signal);
+  }
+  const gains = comparisonGains(measured, match, whole);
   if (signal?.aborted) throw Error("Comparison preparation was cancelled.");
   applyComparisonGains(buffers, gains);
   return { buffers, seconds: buffers[0].duration, gains };

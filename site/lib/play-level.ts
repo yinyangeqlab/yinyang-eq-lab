@@ -17,8 +17,7 @@ export function ceilingGuard(context: BaseAudioContext) {
   return { node, addsDb: .6 * -PLAY_CEILING_DB * (1 - 1 / ratio) };
 }
 
-/** The gain, in dB, that plays a song as loud as it can go through these filters. It is never below `safeDb`, the gain
- * that fits any song at all, and it is `safeDb` while the song has not been measured. */
+/** Use the fallback while a song is unknown. An actual overload can require a lower gain. */
 export function loudestGainDb(song: SongPeaks | undefined, filters: readonly PeqFilter[], rate: number, safeDb: number) {
   return loudestSharedGainDb(song, [{ filters, trimDb: 0 }], rate, safeDb);
 }
@@ -38,9 +37,14 @@ export function matchedTrimsDb(song: SongPeaks | undefined, sides: readonly (rea
 /** One gain for sides that were matched with their own trims, so the comparison stays as it is and the higher peak fits. */
 export function loudestSharedGainDb(song: SongPeaks | undefined, sides: readonly { filters: readonly PeqFilter[]; trimDb: number }[], rate: number, safeDb: number) {
   if (!song || !(song.peak > 0)) return safeDb;
-  const highest = Math.max(...sides.map(({ filters, trimDb }) => trimDb + peakLimitDb(song, filterResponse([...filters], rate))));
+  const highest = Math.max(...sides.map(({ filters, trimDb }) => trimDb + peakLimitDb(song, filterResponse([...filters], rate), { filters, rate })));
   // A nearly silent recording is not raised without end.
-  return Math.max(safeDb, Math.min(safeDb + 40, PLAY_CEILING_DB - highest));
+  const estimated = Math.max(safeDb, Math.min(safeDb + 40, PLAY_CEILING_DB - highest));
+  // The fallback assumes a source at or below full scale. A packaged recording
+  // can already exceed it between samples, even on a side with no processing.
+  if (!song.truePeak48) return estimated;
+  const dryTrim = Math.max(...sides.filter(side => side.filters.every(filter => filter.gain === 0)).map(side => side.trimDb));
+  return Math.min(estimated, PLAY_CEILING_DB - 20 * Math.log10(song.truePeak48) - dryTrim);
 }
 
 /** One recording: its measured loudness and its peaks, each if known. */

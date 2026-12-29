@@ -5,7 +5,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { Headphones } from "lucide-react";
 import AutoEqCurveStatus from "@/components/autoeq-curve-status";
 import BeforeYouListen from "@/components/before-you-listen";
-import EqRunExports from "@/components/eq-run-exports";
+import EqRunExports from "@/components/deferred-eq-run-exports";
 import HeadphonePicker from "@/components/headphone-picker";
 import PersonalAppearanceBar from "@/components/personal-appearance";
 import PersonalPodium, { PersonalTuneLink } from "@/components/personal-podium";

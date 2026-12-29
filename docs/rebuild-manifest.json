@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "8cad97e1fc4b94a854301d9210eff8841b1726ed",
+  "baseRevision": "183998537ce5b960414fbf2cd4399f90df6b37fd",
   "recordedLiveUpdate": 290,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
@@ -4181,6 +4181,16 @@
       "executable": false
     },
     {
+      "path": "public/listen-peak-worklet.js",
+      "sha256": "a6c2e18e150be4d5d58d035826f7b78c947b3acae419530d5a7ead24e16d3271",
+      "executable": false
+    },
+    {
+      "path": "public/listen-stream.js",
+      "sha256": "b5e87d970f66c602c8f5c9edd26a4dba0b962829ac82971fe1434b70cf80635f",
+      "executable": false
+    },
+    {
       "path": "public/share/about-motion.gif",
       "sha256": "7db7a5dd871b9247bfce112b61f50a8101f95f25c318d6c1ec337473d039dba6",
       "executable": false
@@ -5137,12 +5147,12 @@
     },
     {
       "path": "scripts/checks/application/check_blind_eq.mjs",
-      "sha256": "be4e3e57929ced54af3a41fc1a9d3673dfb7b3a566cb61229fb60d1e9d5ed999",
+      "sha256": "acf494c56383a12ac0e7b2616be7b8443d05ad7e283fd06236f613e414375e4e",
       "executable": false
     },
     {
       "path": "scripts/checks/application/check_blind_eq_workflow.mjs",
-      "sha256": "1f9272168dce72b786004cbd9cbe64a9d39df65a67d7e998e4720be2745d7348",
+      "sha256": "1663eebc21fc2fa26348f51fb7d40506a2207b8bac3613c8417843cdc2b37713",
       "executable": false
     },
     {
@@ -5372,7 +5382,7 @@
     },
     {
       "path": "scripts/checks/application/check_open_music_source.mjs",
-      "sha256": "60dfd31b572fef9ef4e5da21fc4e9cfae83d1ddab9217dc0e0e0f5b460bc20b1",
+      "sha256": "8860e70c8cd4bb0931883f858929903c3c28f1a67d542493f1799f0fcdab4a25",
       "executable": false
     },
     {
@@ -5702,7 +5712,7 @@
     },
     {
       "path": "scripts/checks/audio/check_listening_audio.cjs",
-      "sha256": "538d7343a5813d2b93729fdd98d8c7f05e6563b448dd08b6004a79159c87812d",
+      "sha256": "0ba0d7f2d7d416150288e579d0977fa39f790b03fe19eec521bba77efd14aad5",
       "executable": false
     },
     {
@@ -5812,7 +5822,7 @@
     },
     {
       "path": "scripts/checks/audio/check_play_level.mjs",
-      "sha256": "8c989f17331f7be7c34a02c822b552f3944f00e1a34106692d920b2e4bba2cba",
+      "sha256": "8bccb343d67d2176ec406e73e64dc1a1a4c25a40de4eaaac672fd526b2adc1f4",
       "executable": false
     },
     {
@@ -5827,7 +5837,7 @@
     },
     {
       "path": "scripts/checks/audio/check_player_output.mjs",
-      "sha256": "bb4b2158772ac1cd037223e46603a06517cd06677c4721a3103a2b3ed8cacaee",
+      "sha256": "4c718d453c8989eb50ab216a2f67be123d980d27d852a746d2e11ce2e1334a3f",
       "executable": false
     },
     {
@@ -5912,7 +5922,7 @@
     },
     {
       "path": "scripts/checks/release/check_peqdb_package.mjs",
-      "sha256": "46df64dea6f0411066c5ebd1120a10bb2697b4e7608d20afa48f1db01050e274",
+      "sha256": "baa97a99bde6c26a6a876a83ede4770b284f9e106ad9060dec13e13306b36d32",
       "executable": false
     },
     {
@@ -6267,12 +6277,17 @@
     },
     {
       "path": "scripts/peqdb-assets.mjs",
-      "sha256": "693c6105ff7bcb94832856c15f4348dbb81f3d20f15f9dc2234377501607178b",
+      "sha256": "2244d6d22fc18586a2dea4af55081454765c8e83b1a15a9b2e5fa39ef05f0ec2",
       "executable": false
     },
     {
       "path": "scripts/peqdb-source-allowlist.json",
       "sha256": "f5c1b248dd2862c04b0265396af2d0b2a5940c0d7014cb8fb963297428c0e6db",
+      "executable": false
+    },
+    {
+      "path": "scripts/prepare-listen-packets.mjs",
+      "sha256": "08b5e8e3bc21b401486690af079cf334eac47f6fb918cb30d52ecdceb93e3268",
       "executable": false
     },
     {
@@ -6282,7 +6297,7 @@
     },
     {
       "path": "scripts/prepare-peqdb-autoeq.py",
-      "sha256": "905ae4003fa6e547f2d96cb7d4755dbc5f6c81fd3e295f9c2d755b2cb71eeebc",
+      "sha256": "0f75a2273256b666aebc26851bf3806cc2a4f55624128b7f68de0c12c71099c9",
       "executable": false
     },
     {
@@ -6317,7 +6332,7 @@
     },
     {
       "path": "scripts/prepare-song-peaks.mjs",
-      "sha256": "783dd2f3e76d05b8cb4da8b9921e9ee0a6911347e4337407b6cbae9e5093cf75",
+      "sha256": "4fd935015baaf1f1c9b595ba45394c3d6e491f01315760b275c3dfd30a2ab702",
       "executable": false
     },
     {
@@ -7717,7 +7732,7 @@
     },
     {
       "path": "site/app/shootout/shootout-view.tsx",
-      "sha256": "95ea5ddf6853999029f50868664fd168efce7578e45252fe0086d3c37a6d5a8c",
+      "sha256": "2c61ca8a34cbb2411a4c590bd0426abc918e93c8fa0b820d0726a54a2b055de2",
       "executable": false
     },
     {
@@ -8051,6 +8066,11 @@
       "executable": false
     },
     {
+      "path": "site/components/deferred-eq-run-exports.tsx",
+      "sha256": "4c9e6522de79441e238b097b6c38b670d916f4b7f9144469fa435fee5d0ab98d",
+      "executable": false
+    },
+    {
       "path": "site/components/display-preferences-panel.tsx",
       "sha256": "8289e31d08839446716dc5eab023cd9e579093f8d06240e5ea84f59da4a2bf1a",
       "executable": false
@@ -8372,7 +8392,7 @@
     },
     {
       "path": "site/components/listen/blind-open-listen.tsx",
-      "sha256": "2621802892a08ce5672b0dc78a00717af45523f9369ea0c0e587623cb1fa6d8b",
+      "sha256": "669bfdab1e3d05f2800926e2f8e546f5e2cb47e7ee0f39ce1bfa663f44e68cfe",
       "executable": false
     },
     {
@@ -8387,7 +8407,7 @@
     },
     {
       "path": "site/components/listen/listen-deck.tsx",
-      "sha256": "90168e8408d4ebe891992b4c2664637a2ee124a1d7e8fce34b80a398598524ef",
+      "sha256": "e681ab270b866fa1d763216df5834d6d363dbeb66d4aefef0e0176ffddf76cdb",
       "executable": false
     },
     {
@@ -8407,7 +8427,7 @@
     },
     {
       "path": "site/components/listen/personal-listen.tsx",
-      "sha256": "d0807771095ec71612f862ca33cdcf80844c563f08ca7c9e7ba0bc84c4e6049a",
+      "sha256": "4c4fc2460a2874584afbd4c118f2d9c3f4d6f029f2d8a3037a47276d791c3c9e",
       "executable": false
     },
     {
@@ -8527,7 +8547,7 @@
     },
     {
       "path": "site/components/music-panel.tsx",
-      "sha256": "f8a69f66560d2d150c658ddaf1c1b6870dacdf464be5f1cc9f78e614123123c2",
+      "sha256": "57b9e97e231473ecdaf2709cca317dde65b6b458db3a15f831f268f0865f8b54",
       "executable": false
     },
     {
@@ -9047,7 +9067,7 @@
     },
     {
       "path": "site/components/use-music-engine.tsx",
-      "sha256": "ba90529b08681d45bbd2cf9a26d0d8f1953f34a07ca69fbe5c2abddfc87564b4",
+      "sha256": "3e55b06febe2f4b49369dfa1f87cb0691eac4444834bd913d6d450d5db5f7322",
       "executable": false
     },
     {
@@ -9168,6 +9188,11 @@
     {
       "path": "site/data/jaysaudio-catalog.json",
       "sha256": "db569a4743c5d500e7e16866abf2fc02d3d0fd475dc3bb75a3826ecd8e858402",
+      "executable": false
+    },
+    {
+      "path": "site/data/listen-packets.json",
+      "sha256": "f3aae7e1ae500929d40bdd9d771f7dcda955e6ebcd025069153c943cca078cfc",
       "executable": false
     },
     {
@@ -9432,7 +9457,7 @@
     },
     {
       "path": "site/data/song-peaks.json",
-      "sha256": "0ca6b18796fe3d6c9bd1581a5527785034bbdbc57555060c610c1bc785324a40",
+      "sha256": "46aacb7cd40e1d3d889e5d3a6022d2271708bfaf5fa8bad9870d865a695919f7",
       "executable": false
     },
     {
@@ -10252,12 +10277,12 @@
     },
     {
       "path": "site/lib/blind-eq-audio.ts",
-      "sha256": "0c3b2ae5156582b241161b69693bc392d3538cfc93b2011112047e3f93b200f5",
+      "sha256": "544d099fc483f1d719cc25db9e050b717ae1d3dc17504376de578f2675e3cfb4",
       "executable": false
     },
     {
       "path": "site/lib/blind-eq.ts",
-      "sha256": "f6ef8491c963fd3749c71b4d542893c1f77d25c01369798ddcb7d3fbe09fa203",
+      "sha256": "76862d8a9c7ad8ed9e1b2645b9595e932989fd68c39286e21fa11811af4ecd7e",
       "executable": false
     },
     {
@@ -10517,7 +10542,7 @@
     },
     {
       "path": "site/lib/eq-playback.ts",
-      "sha256": "6da3cf63b58216bdc1b0ce9f4e608601450098db7246ebabbfcd7a3e9806f4a9",
+      "sha256": "5aba8e5b57c187466fc959cfb585e15e4076f49c41fe7c0a8ac292e749aebce0",
       "executable": false
     },
     {
@@ -10766,6 +10791,76 @@
       "executable": false
     },
     {
+      "path": "site/lib/listen-headroom-catalog.ts",
+      "sha256": "aed832a6606dcd4944a8ca94f54ca525b65cd8dad64ad24b2cafd9e6e416d7a5",
+      "executable": false
+    },
+    {
+      "path": "site/lib/listen-headroom-download.ts",
+      "sha256": "54dedfb9fedafb252886f825586d46d95462b1fcddc85ac2eb3835909ff2eef3",
+      "executable": false
+    },
+    {
+      "path": "site/lib/listen-headroom-flac.ts",
+      "sha256": "3e6e3122994a6c335da2a18fce0f59f616f71995e56423084b512fe43c6b0367",
+      "executable": false
+    },
+    {
+      "path": "site/lib/listen-headroom-library.ts",
+      "sha256": "8b272a742ba034dd8f70c60ce18f9573bf33e42353997a5253cebf4e496abb50",
+      "executable": false
+    },
+    {
+      "path": "site/lib/listen-headroom-packets.ts",
+      "sha256": "0e9bd0a71f8e7826ae9f53dda0c5b2900b7cd1379c892625243da48b35cebd90",
+      "executable": false
+    },
+    {
+      "path": "site/lib/listen-headroom-packets.worker.ts",
+      "sha256": "d2b1cd553c686ac5ff40c413656505d4d8e16ec986d4ad5ad345ffcb6976dbb0",
+      "executable": false
+    },
+    {
+      "path": "site/lib/listen-headroom-player.ts",
+      "sha256": "934be4137db88cfad528b3b069c52799ff3f7ea11f2286144afcc325682b94a9",
+      "executable": false
+    },
+    {
+      "path": "site/lib/listen-headroom-ranges.ts",
+      "sha256": "99749e2b0e3fb7c6f163642148b6ac9e312bd6a2e6a3904996a72477e45ab811",
+      "executable": false
+    },
+    {
+      "path": "site/lib/listen-headroom-render.ts",
+      "sha256": "fcda5236eb7eb5f2f07fad62d254f1c9673fb6caca055a267125f5c3b026c55f",
+      "executable": false
+    },
+    {
+      "path": "site/lib/listen-headroom-resample.ts",
+      "sha256": "82a5b61ece6ab859c7d8264f4af9cbee5b1537a44c1f5e5d2833dc5a6a134fd3",
+      "executable": false
+    },
+    {
+      "path": "site/lib/listen-headroom-storage.ts",
+      "sha256": "b1350afa5209533b03d1390fe70334f2060980cf5a881c0ae7b8254e553a760b",
+      "executable": false
+    },
+    {
+      "path": "site/lib/listen-headroom-stream.ts",
+      "sha256": "47b1d631c7fe93074ac0f6d9ae224169caf7ec502934a893c0d0679405c0cea8",
+      "executable": false
+    },
+    {
+      "path": "site/lib/listen-headroom.ts",
+      "sha256": "5817a3889740b04ffef819913555e41c2d506bc5c34611f8d7a52db7e82bb162",
+      "executable": false
+    },
+    {
+      "path": "site/lib/listen-headroom.worker.ts",
+      "sha256": "8e7e9f9e5ed332a7a70f7cba943757d74d726fe63b70175e605ade00dd06bb3f",
+      "executable": false
+    },
+    {
       "path": "site/lib/listen-session.ts",
       "sha256": "0390d643ceb9c4d5b457396320a07cdcc6bcb5261bc5cd5c3fa097bce08f9182",
       "executable": false
@@ -10777,7 +10872,7 @@
     },
     {
       "path": "site/lib/listening-audio.ts",
-      "sha256": "866c194a0d369cb12f52bf9488c8817c12b0cf1d8bba124bec66e4d1f68c0bd8",
+      "sha256": "83d3587a8be4372505bb93101b221280a204d718ad667c293972f557d1fea9c6",
       "executable": false
     },
     {
@@ -11017,7 +11112,7 @@
     },
     {
       "path": "site/lib/play-level.ts",
-      "sha256": "de2b153ef9a593912f8fc0e2a268fb5518810f18062aa8a821151c8b62ddd375",
+      "sha256": "f0afaa0e437dade450ae3a2ff20222d8952a7aedae347a81d8f961244308379d",
       "executable": false
     },
     {
@@ -11112,7 +11207,7 @@
     },
     {
       "path": "site/lib/release-history.ts",
-      "sha256": "6f01ca256b075c8451cb976a8dd5a30de3084ab13fc311ca875dbadc77b022c1",
+      "sha256": "db38b639b6dce859d2f96004e1a7ac5414eb5b29cab5509d30715ea5ae838611",
       "executable": false
     },
     {
@@ -11277,7 +11372,7 @@
     },
     {
       "path": "site/lib/song-peaks.ts",
-      "sha256": "061207d8304cfe55421146b888acf90e20647479bcbd03ed1a9e6eaea396fb27",
+      "sha256": "1ade8907f06026d7187a8005b23ff81a59be27f1786472ec5fe539871e6723b0",
       "executable": false
     },
     {
@@ -11527,7 +11622,7 @@
     },
     {
       "path": "site/vite.config.ts",
-      "sha256": "ce27e3ed0d636b7e5fd309c5db749d33c6faed876ff9435e1dffc029d6b670ff",
+      "sha256": "0217c6a5a1897bdd4bb62a3d305e4aab3ebbe1befb85e1dbdf4f76ec2fd77194",
       "executable": false
     }
   ]

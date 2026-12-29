@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { Headphones, Shuffle } from "lucide-react";
 import BeforeYouListen from "@/components/before-you-listen";
 import ConsentSheet from "@/components/consent-sheet";
-import EqRunExports from "@/components/eq-run-exports";
+import EqRunExports from "@/components/deferred-eq-run-exports";
 import FeedbackPanel from "@/components/feedback-panel";
 import HeadphonePicker from "@/components/headphone-picker";
 import { navigateFresh } from "@/lib/browser-navigation";
