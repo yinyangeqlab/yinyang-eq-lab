@@ -34,12 +34,10 @@ import FitEq, { downloadFit, type FitCurve } from "./fit-eq";
 import GraphPlot, { createPointed, hzLabel, ReadHz, readNow, useReading, type PlotCurve, type Reading } from "./graph-plot";
 import "./graph-viewer.css";
 
-// Line style says what a curve is, so curves can be told apart without color: headphones solid, targets long dashes, EQs dash-dot.
-// When left and right are shown together, the right one has short dashes. Broken lines are a little heavier, to read as well as solid ones.
+// Only targets are dashed. Headphones and EQs are solid, on both sides. The dashed line is a little heavier, to read as well as a solid one.
+// When left and right are shown together, the right one has its own shade of the row's color, or gray in Mono.
 type Line = { dash?: string; /** The same pattern cut to fit a short sample. */ sample?: string; weight: number; /** The curve's shape in the Mono theme. */ mark?: number };
-const LINES: Record<CurveKind | "right", Line> = {
-  headphone: { weight: 2.25 }, target: { dash: "12 5", sample: "11.5 5", weight: 2.6 }, eq: { dash: "14 4 3 4", sample: "8.5 4 3 4", weight: 2.4 }, right: { dash: "4 4", sample: "4 4", weight: 2.4 },
-};
+const LINES: Record<CurveKind, Line> = { headphone: { weight: 2.25 }, target: { dash: "12 5", sample: "11.5 5", weight: 2.6 }, eq: { weight: 2.25 } };
 const COLUMNS: { value: CurveColumn; label: string; empty: string }[] = [
   { value: "headphone", label: "Headphones", empty: "Add a headphone to compare it with a target." },
   { value: "target", label: "Targets", empty: "Add a target to compare it with a headphone." },
@@ -48,18 +46,19 @@ const SEEN: Record<Visibility, { name: string; Icon: typeof Eye }> = { full: { n
 const CHANNELS: { value: Channel; label: string }[] = [{ value: "both", label: "Left & right" }, { value: "average", label: "Average" }, { value: "left", label: "Left" }, { value: "right", label: "Right" }];
 /** The frequencies in the table of levels. */
 const TABLE_HZ = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000];
-/** A curve as listed: its color on the page, and in Mono its shape. */
-type ListedCurve = GraphEntry & { ink: string; mark?: number };
+/** A curve as listed: its color on the page, the one for its right side beside its left, and in Mono its shape. */
+type ListedCurve = GraphEntry & { ink: string; rightInk: string; mark?: number };
 /** The saved level of each side. Without both, nothing is known about the difference between them. */
 /** An average is drawn heavier, so it stands out from the curves it was made from. */
-const lineStyle = ({ kind, averageOf, mark }: ListedCurve, side: Side, apart: boolean): Line => { const line = LINES[apart && side === "right" ? "right" : kind]; return { ...line, weight: line.weight + (averageOf ? 1.25 : 0), mark }; };
+const lineStyle = ({ kind, averageOf, mark }: ListedCurve): Line => ({ ...LINES[kind], weight: LINES[kind].weight + (averageOf ? 1.25 : 0), mark });
+const lineInk = ({ ink, rightInk }: ListedCurve, side: Side, apart: boolean) => apart && side === "right" ? rightInk : ink;
 
 /** A piece of a curve's line, which makes its row the graph's legend. */
 function Sample({ entry, side = "average", apart = false, short = false }: { entry: ListedCurve; side?: Side; /** Left and right are drawn as two lines. */ apart?: boolean; /** Beside a level, where there is less room. */ short?: boolean }) {
-  const line = lineStyle(entry, side, apart), width = short ? 20 : 28;
-  return <svg width={width} height="14" aria-hidden="true" opacity={entry.visibility === "faded" ? FADED : undefined}><line x1={line.mark === undefined ? 0 : 6} x2={width} y1="7" y2="7" stroke={entry.ink} strokeWidth={line.weight} strokeDasharray={line.sample}/>
+  const line = lineStyle(entry), ink = lineInk(entry, side, apart), width = short ? 20 : 28;
+  return <svg width={width} height="14" aria-hidden="true" opacity={entry.visibility === "faded" ? FADED : undefined}><line x1={line.mark === undefined ? 0 : 6} x2={width} y1="7" y2="7" stroke={ink} strokeWidth={line.weight} strokeDasharray={line.sample}/>
     {/* At the start, so the pattern of the line still shows beside it. */}
-    {line.mark !== undefined && <polygon className="graph-mark" data-hollow={isHollow(line.mark) || undefined} points={markShape(line.mark, 6, 7, 5).join(" ")}/>}</svg>;
+    {line.mark !== undefined && <polygon className="graph-mark" color={ink} data-hollow={isHollow(line.mark) || undefined} points={markShape(line.mark, 6, 7, 5).join(" ")}/>}</svg>;
 }
 /** A row's level where the graph is being read. Left and right each show their own line. */
 function RowLevel({ entry, lines, reading, relative }: { entry: ListedCurve; lines: PlotCurve[]; reading: Reading; relative: boolean }) {
@@ -407,7 +406,7 @@ export default function GraphViewer() {
     const names = curveNames(entries), rows = stacked(entries, front);
     return rows.map(entry => {
       const title = names.get(entry.id)!, name = (side: Side) => `${title}${SIDE_NAME[side] && ` (${SIDE_NAME[side]})`}${entry.kind === "headphone" && eqInUse(entry) ? " with EQ" : ""}`;
-      return { ...entry, ink: mono ? "var(--yy-text)" : drawnColor(entry.color), mark: mono ? entry.slot : undefined, title, label: name(mainSide(entry)), response: drawnPoints(entry), goal: drawnPoints(forFit(entry)), lines: shownSides(entry).map(side => ({ side, name: name(side), points: drawnPoints(entry, side) })) };
+      return { ...entry, ink: mono ? "var(--yy-text)" : drawnColor(entry.color), rightInk: mono ? "var(--yy-mono-line)" : drawnColor(entry.color, true), mark: mono ? entry.slot : undefined, title, label: name(mainSide(entry)), response: drawnPoints(entry), goal: drawnPoints(forFit(entry)), lines: shownSides(entry).map(side => ({ side, name: name(side), points: drawnPoints(entry, side) })) };
     });
   }, [entries, front, mono]);
   const baseline = shown.find(entry => entry.id === baselineId);
@@ -419,7 +418,7 @@ export default function GraphViewer() {
     const together = entry.lines.length > 1 ? entry.lines.reduce((sum, line) => sum + alignmentLevel(cleanCurve(line.points), fixed), 0) / entry.lines.length : undefined;
     return entry.lines.map((line): PlotCurve => ({
       ...placeCurve(line.points, fixed, entry.offset - (baseline?.offset ?? 0), baseline?.response, level, together), id: `${entry.id}:${line.side}`, row: entry.id, rank: drawn.length > 1 ? index + 1 : undefined, side: line.side, name: line.name, faded: entry.visibility === "faded",
-      color: entry.ink, line: lineStyle(entry, line.side, together !== undefined),
+      color: lineInk(entry, line.side, together !== undefined), line: lineStyle(entry),
     }));
   }), [drawn, fixed, baseline, level]);
   const centre = baseline ? 0 : level;
@@ -487,7 +486,7 @@ export default function GraphViewer() {
   /** The graph as it is now, without the reading line, in the colors of the current theme. */
   async function saveImage() {
     const page = document.querySelector(".graph-page")!, style = getComputedStyle(page), own = (name: string) => style.getPropertyValue(name).trim();
-    const line = (entry: typeof shown[number], side: Side, apart: boolean) => ({ ...lineStyle(entry, side, apart), color: mono ? own("--yy-text") : hexFor(entry.color, theme === "light"), faded: entry.visibility === "faded" });
+    const line = (entry: typeof shown[number], side: Side, apart: boolean) => { const right = apart && side === "right"; return { ...lineStyle(entry), color: mono ? own(right ? "--yy-mono-line" : "--yy-text") : hexFor(entry.color, theme === "light", right), faded: entry.visibility === "faded" }; };
     try {
       const image = await pictureFile({
         curves: curves.map(curve => { const entry = shown.find(row => row.id === curve.row)!, apart = entry.lines.length > 1; return { points: curve.points, line: line(entry, curve.side, apart), rank: ranks.get(curve.row)! }; }),

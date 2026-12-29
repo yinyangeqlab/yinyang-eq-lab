@@ -29,7 +29,7 @@ export default function EqCurve({ preset, span, hidden }: { preset?: EqPreset; s
       <span className="quick-curve-db" data-at="bottom">−{span}</span>
       {TICKS.map(([hz, label]) => <span key={hz} className="quick-curve-hz" data-side={hz >= 10000 ? "before" : undefined} style={{ left: `${eqCurveX(hz) * 100}%` }}>{label}</span>)}
       {(lines?.right || lines?.past) && <span className="quick-curve-notes">
-        {lines.right && <span>Right dashed</span>}
+        {lines.right && <span>Right thinner</span>}
         {lines.past && <span>Goes past {span} dB</span>}
       </span>}
     </>}

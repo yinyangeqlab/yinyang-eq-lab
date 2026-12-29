@@ -39,7 +39,8 @@ button.quick-side { position: relative; width: 100%; min-width: 0; padding: 0; t
 /* Without a curve the lines would only run through the words. */
 .quick-curve:not([data-state=curve]) > svg { display: none; }
 .quick-curve-line { fill: none; stroke: var(--side); stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
-.quick-curve-right { stroke-width: 1.5; stroke-dasharray: 5 4; opacity: .85; }
+/* Solid like the left one, because only targets are dashed. Darker in the side’s color, gray in Mono, and thinner in both. */
+.quick-curve-right { stroke: var(--yy-mono-line, color-mix(in srgb, var(--side) 65%, #000)); stroke-width: 1.5; }
 .quick-curve-db, .quick-curve-hz, .quick-curve-notes { position: absolute; color: var(--muted); font-size: .8125rem; font-weight: 500; line-height: 1; white-space: nowrap; pointer-events: none; }
 .quick-curve-db { left: 6px; }
 .quick-curve-db[data-at=top] { top: 5px; }

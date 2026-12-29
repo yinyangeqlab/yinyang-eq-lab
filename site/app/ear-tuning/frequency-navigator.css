@@ -35,11 +35,11 @@
 
 .ear-frequency-legend i {
   width: 15px;
-  border-top: 2px dashed var(--workbench-line-bright);
+  border-top: 2px solid var(--workbench-line-bright);
 }
 
 .ear-frequency-legend i[data-measured="true"] {
-  border-top: 2px solid var(--workbench-teal-edge);
+  border-top: 2px solid var(--workbench-teal);
 }
 
 .ear-frequency-outside {
@@ -93,7 +93,6 @@
 
 .ear-frequency-reference {
   stroke: var(--workbench-muted);
-  stroke-dasharray: 4 5;
   opacity: .8;
 }
 
@@ -188,15 +187,21 @@
   pointer-events: none;
 }
 
+/* What you started from is a lighter gray than the line after the adjustments. */
+.ear-frequency-navigator { --ear-raw: var(--yy-mono-line, light-dark(#78828f, #7f8999)); --ear-start: var(--yy-mono-ink, light-dark(#78828f, #7f8999)); }
 .ear-frequency-plot[data-seek="false"] { cursor: default; touch-action: auto; }
 .ear-frequency-legend i[data-measured="true"][data-before="true"],
-.ear-frequency-curve[data-before="true"] { border-color: var(--workbench-line-bright); stroke: var(--workbench-muted); }
-.ear-frequency-legend i[data-measured="true"][data-before="true"] { border-top-style: dashed; }
-.ear-frequency-curve[data-before="true"] { stroke-dasharray: 7 4; stroke-linecap: butt; }
+.ear-frequency-curve[data-before="true"] { border-color: var(--ear-start); stroke: var(--ear-start); }
 .ear-frequency-curve[data-after="true"] { stroke-width: 2.6; }
-/* Dots, because the line before the adjustments is dashed. */
-.ear-frequency-legend i.ear-frequency-raw { border-top: 2px dotted var(--workbench-muted); }
-.ear-frequency-curve.ear-frequency-raw { stroke: var(--workbench-muted); stroke-dasharray: .1 5; }
+/* No line here is a target, so all are solid. The measurement is the thin gray one. */
+.ear-frequency-legend i.ear-frequency-raw { border-top: 1px solid var(--ear-raw); }
+.ear-frequency-curve.ear-frequency-raw { stroke: var(--ear-raw); stroke-width: 1.25; }
+/* Mono has one ink for the lines before and after the adjustments, so the one after is much thicker. */
+[data-site-theme="mono"] .ear-frequency-curve[data-before="true"] { stroke-width: 1.25; }
+[data-site-theme="mono"] .ear-frequency-curve[data-after="true"] { stroke-width: 3.5; }
+[data-site-theme="mono"] .ear-frequency-legend i[data-before="true"] { border-top-width: 1px; }
+.ear-frequency-legend span:has(> i[data-before="true"]) + span > i { border-top-width: 3px; }
+[data-site-theme="mono"] .ear-frequency-legend span:has(> i[data-before="true"]) + span > i { border-top-width: 4px; }
 .ear-frequency-legend i[data-measured="true"][data-reference="true"],
 .ear-frequency-curve[data-reference="true"] { border-color: var(--yy-mono-ink, light-dark(#2b62a8, #8fb8ff)); stroke: var(--yy-mono-ink, light-dark(#2b62a8, #8fb8ff)); }
 .ear-frequency-stage { position: relative; }

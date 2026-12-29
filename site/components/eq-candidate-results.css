@@ -136,16 +136,9 @@
   border-radius: 2px;
 }
 .eq-curve-number { min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums; }
-/* Mono draws every fit in one ink, so they differ by line pattern and by number there. The selected fit stays solid and thicker. */
-[data-site-theme="mono"] [data-eq-curve][data-line="1"] { stroke-dasharray: 9 4; }
-[data-site-theme="mono"] [data-eq-curve][data-line="2"] { stroke-dasharray: 3 3; }
-[data-site-theme="mono"] [data-eq-curve][data-line="3"] { stroke-dasharray: 9 3 2 3; }
 [data-site-theme="mono"] .eq-plot-series > div { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
 [data-site-theme="mono"] .eq-curve-swatch { flex-basis: 26px; width: 26px; height: 2px; border-radius: 0; }
-[data-site-theme="mono"] .eq-curve-swatch:not([data-line]) { height: 4px; }
-[data-site-theme="mono"] .eq-curve-swatch[data-line="1"] { mask: repeating-linear-gradient(90deg, #000 0 9px, #0000 9px 13px); }
-[data-site-theme="mono"] .eq-curve-swatch[data-line="2"] { mask: repeating-linear-gradient(90deg, #000 0 3px, #0000 3px 6px); }
-[data-site-theme="mono"] .eq-curve-swatch[data-line="3"] { mask: repeating-linear-gradient(90deg, #000 0 9px, #0000 9px 12px, #000 12px 14px, #0000 14px 17px); }
+[data-site-theme="mono"] .eq-curve-swatch[data-chosen] { height: 4px; }
 
 .eq-results-section {
   margin-top: 18px;

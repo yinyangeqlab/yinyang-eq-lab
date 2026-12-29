@@ -38,8 +38,8 @@
 .graph-plot text { fill: var(--yy-text-dim); font: 500 13px var(--yy-font); }
 .graph-grid { stroke: var(--yy-grid, var(--yy-line)); stroke-width: 1; }
 /* The shapes that tell lines apart in Mono, each with an edge that keeps it clear of the lines behind it. */
-.graph-mark { fill: var(--yy-text); stroke: var(--yy-bg); stroke-width: 2.5; stroke-linejoin: round; paint-order: stroke; }
-.graph-mark[data-hollow] { fill: var(--yy-bg); stroke: var(--yy-text); stroke-width: 1.75; paint-order: normal; }
+.graph-mark { fill: currentColor; stroke: var(--yy-bg); stroke-width: 2.5; stroke-linejoin: round; paint-order: stroke; }
+.graph-mark[data-hollow] { fill: var(--yy-bg); stroke: currentColor; stroke-width: 1.75; paint-order: normal; }
 /* A row's number at the end of its line. */
 .graph-tag :is(line, rect) { fill: var(--yy-bg); stroke-width: 1.5; }
 .graph-plot .graph-tag text { fill: var(--yy-text); stroke: none; font-weight: 650; }

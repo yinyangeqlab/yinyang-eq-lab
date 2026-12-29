@@ -144,7 +144,7 @@ const TOPICS: Topic[] = [
       ["Starting target / Saved EQ (gray)", "The sound you started from. Your adjustments add to it."],
       ["Your curve (colored)", "Your adjusted sound, with the same color for each region as its slider. The graph leaves out playback volume and headroom."],
       ["Live spectrum", "Unless reduced motion is on, the moving shapes while music plays show where the music has energy, in the same region colors."],
-      ["Raw measurement", "The dashed line shows the headphone measurement before EQ."],
+      ["Raw measurement", "The headphone measurement before EQ."],
       ["Predicted EQ", "The overlay estimates the result on your headphones for what you are hearing now. It follows the EQ switch, channel match and the sound being compared."],
       ["Saved target", "Overlay, with a saved EQ only: the target stored with that EQ, when it has one."],
       ["Align prediction to target", "Shifts the prediction to the target’s midrange level so you can compare shapes. Turn it off to see the level offset from the EQ filters and their gain settings. This affects the graph only."],

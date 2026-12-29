@@ -42,15 +42,17 @@ async function open(files, theme, { saved = [], session = new Map() } = {}) {
 // 1. Every row that is drawn has one number at the end of its line, also with left and right apart.
 for (const theme of [undefined, "light", "mono"]) {
   const page = await open([phone(1), phone(2), phone(3), file("Pair L.txt", octave => octave), file("Pair R.txt", octave => -octave), target], theme), rows = () => all(page.tree, node => node.type === "li" && node.props["data-curve"]);
+  assert.deepEqual(page.lines().map(node => node.props.strokeDasharray).filter(Boolean), ["12 5"], "only the target is dashed");
   assert.equal(rows().length, 5); assert.equal(page.lines().length, 6); assert.deepEqual(page.numbers(), [1, 2, 3, 4, 5]);
   const colors = new Set(page.lines().map(node => node.props.stroke)), pickers = all(page.tree, node => node.props?.["data-color-button"] !== undefined).length, samples = all(rows(), node => node.type === "polygon");
   if (theme === "mono") {
-    assert.deepEqual([...colors], ["var(--yy-text)"], "every line is white, or black on a white ground"); assert.equal(pickers, 0, "Mono has no colors to choose"); assert.equal(page.marks().length, 6);
+    assert.deepEqual([...colors].sort(), ["var(--yy-mono-line)", "var(--yy-text)"], "every line is white, or black on a white ground, and a right side is gray");
+    assert.equal(page.lines().filter(node => node.props.stroke === "var(--yy-mono-line)").length, 1); assert.deepEqual(page.marks().map(node => node.props.color).sort(), page.lines().map(node => node.props.stroke).sort(), "a shape has the color of its line"); assert.equal(pickers, 0, "Mono has no colors to choose"); assert.equal(page.marks().length, 6);
     const look = node => `${node.props["data-hollow"]} ${node.props.points}`, own = rows().map(row => look(all(row, node => node.type === "polygon")[0])); assert.equal(samples.length, 7, "each row and both of its sides"); assert.equal(new Set(own.slice(1)).size, 4, "headphones have different shapes");
-    assert.deepEqual(page.lines().map(node => node.props.strokeDasharray).filter(Boolean).sort(), ["12 5", "4 4"], "the dash still says what a line is");
-  } else { assert.equal(colors.size, 5); assert.equal(pickers, 5); assert.equal(page.marks().length + samples.length, 0); }
+  } else { assert.equal(colors.size, 6, "five rows, and a right side with its own shade"); assert.equal(pickers, 5); assert.equal(page.marks().length + samples.length, 0); }
   page.unmount();
 }
+{ const page = await open([target, eq]); assert.deepEqual(page.lines().map(node => node.props.strokeDasharray).filter(Boolean), ["12 5"], "an EQ is solid"); page.unmount(); }
 { const page = await open([phone(1)]); assert.deepEqual(page.numbers(), [], "a single curve needs no number"); page.unmount(); }
 
 // 2. The slider reads out the levels it stops at, and the table has a column for each line.

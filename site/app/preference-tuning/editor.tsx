@@ -451,6 +451,8 @@ function CurveChart({ mode, points, baselineLabel, relativeDb = false, curveBase
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
+  // Only a target is dotted. Stock headphones, no EQ and a saved EQ are solid.
+  const fromTarget = !saved && !baselineLabel;
   const filters = useMemo(() => filtersFor(settings), [settings]);
   // As text, because dragging a narrow correction up or down moves none of these.
   const focusedKnots = settings.focused.flatMap(filter => [filter.hz, ...peakingHalfGainEdges(Math.min(filter.hz, sampleRate * .49), filter.q, sampleRate)]).join();
@@ -585,7 +587,7 @@ function CurveChart({ mode, points, baselineLabel, relativeDb = false, curveBase
     {/* Under the line being edited, so its colors stay in view where the two agree. */}
     {overlayPaths}
     <path className="pt-overlay-dots" d={predictedDots} clipPath="url(#pt-plot-clip)" aria-hidden="true"/>
-    <path className={saved ? "pt-saved-line" : undefined} d={paths.base} clipPath="url(#pt-plot-clip)" fill="none" stroke={inkInMono(graphColor("#8a999c", "#56656d"))} strokeWidth="2" strokeDasharray={saved ? undefined : "1 5"} strokeLinecap="round" />
+    <path className={fromTarget ? undefined : "pt-saved-line"} d={paths.base} clipPath="url(#pt-plot-clip)" fill="none" stroke={inkInMono(graphColor("#8a999c", "#56656d"))} strokeWidth="2" strokeDasharray={fromTarget ? "1 5" : undefined} strokeLinecap="round" />
     {visibleBands.map((b, index) => <g key={b.name}><text className="pt-region-label" x={regionLabels[index].x} y={16 + regionLabels[index].row * 16} textAnchor="middle" fill={bandColor(b)} fontSize="12.5" fontWeight="650">{regionName(b.name)}</text></g>)}
     <path className="pt-curve-change" d={paths.change} clipPath="url(#pt-plot-clip)" fill="url(#pt-curve-colors)" fillOpacity=".24"/>
     <path className="pt-curve-line" d={paths.adjusted} clipPath="url(#pt-plot-clip)" fill="none" stroke="url(#pt-curve-colors)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/>
@@ -701,7 +703,7 @@ function CurveChart({ mode, points, baselineLabel, relativeDb = false, curveBase
       ? "Pull the curve up or down anywhere. Move a named dot sideways to shift where it works."
       : "Drag at a frequency to add a narrow cut or boost, or drag a white point to adjust it. The dashed area shows changes of at least 0.1 dB. Scroll over the graph to change the selected band’s Q."}<span> Shift-drag {mode === "tone" ? "adds a narrow correction" : "moves the whole region"}.</span></p>}
     {mode === "filters" && selectedRegion && selectedGraphBand && <p className="pt-wheel-band" role="status">Scroll adjusts {BANDS[selectedRegionIndex].name} Q · {Number(settings[`${selectedGraphBand}Q`].toFixed(4))}</p>}
-    <div className="pt-graph-keys"><div className="pt-legend"><span><i className={saved ? "baseline saved" : "baseline"}/>{baselineLabel ?? (saved ? "Saved EQ" : "Starting target")}</span><span><i className="adjusted"/>Your curve</span></div>{overlays.some(row => row.points?.length) && <div className="pt-response-overlays" role="group" aria-label="Response curves">{overlays.filter(row => row.points?.length).map(row => <label key={row.key}><input type="checkbox" checked={comparison[row.key]} disabled={!row.points?.length} onChange={event => setComparison(state => ({ ...state, [row.key]: event.target.checked }))}/><i aria-hidden="true" data-curve={row.key} style={{ borderTop: `3px ${row.key === "raw" ? "dashed" : row.key === "target" ? "dotted" : "solid"} ${row.color}` }}/>{row.label}</label>)}</div>}</div>
+    <div className="pt-graph-keys"><div className="pt-legend"><span><i className={fromTarget ? "baseline" : "baseline saved"}/>{baselineLabel ?? (saved ? "Saved EQ" : "Starting target")}</span><span><i className="adjusted"/>Your curve</span></div>{overlays.some(row => row.points?.length) && <div className="pt-response-overlays" role="group" aria-label="Response curves">{overlays.filter(row => row.points?.length).map(row => <label key={row.key}><input type="checkbox" checked={comparison[row.key]} disabled={!row.points?.length} onChange={event => setComparison(state => ({ ...state, [row.key]: event.target.checked }))}/><i aria-hidden="true" data-curve={row.key} style={{ borderTop: `3px ${row.key === "target" ? "dotted" : "solid"} ${row.color}` }}/>{row.label}</label>)}</div>}</div>
     {fitterControls}
   </div></div>;
 }
@@ -1395,7 +1397,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   }, [showGraph, responseRaw, measurement, normalized, savedEq, fit, heardFilters, previewRate, soundMode, eqOn, toneOn, playbackMatch, axis.alignPrediction, basePreamp, dragging]);
   const responseReady = !preparingEq && (soundMode === "stock" || (soundMode === "saved" ? !!savedEq : !!fit));
   const responseOverlays = useMemo<CurveOverlay[]>(() => responsePlot ? [
-    { key: "raw", label: "Raw measurement", dash: "7 4", points: responsePlot.raw, color: inkInMono(graphColor("#d6e0e7", "#425a6b")) },
+    { key: "raw", label: "Raw measurement", points: responsePlot.raw, color: `var(--yy-mono-line, ${graphColor("#d6e0e7", "#7c8994")})` },
     { key: "after", label: "Predicted EQ", points: responseReady ? responsePlot.after : undefined, color: inkInMono(graphColor("#a4ffe4", "#086751")) },
     ...(soundMode === "saved" ? [{ key: "target" as const, label: "Saved target", points: responsePlot.target, color: inkInMono(graphColor("#aeb7be", "#68727a")), dash: "1 5" }] : []),
   ] : [], [responsePlot, responseReady, soundMode]);

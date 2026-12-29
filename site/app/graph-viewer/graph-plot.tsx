@@ -81,7 +81,7 @@ export default function GraphPlot({ curves, view, range, active, reading, onHold
       <text x={left} y={top - 10}>{unit}</text><text x={right} y={top - 10} textAnchor="end">Hz</text>
       <g clipPath={`url(#${clip})`}>
         {drawn.map(({ curve, d }) => <path key={curve.id} d={d} fill="none" stroke={curve.color} strokeDasharray={curve.line.dash} strokeWidth={curve.line.weight + (curve.row === active ? 1.75 : 0)} opacity={strength(curve)} strokeLinejoin="round"/>)}
-        {drawn.map(({ curve, marks }) => marks && <path key={curve.id} className="graph-mark" data-hollow={isHollow(curve.line.mark!) || undefined} d={marks} opacity={strength(curve)}/>)}
+        {drawn.map(({ curve, marks }) => marks && <path key={curve.id} className="graph-mark" color={curve.color} data-hollow={isHollow(curve.line.mark!) || undefined} d={marks} opacity={strength(curve)}/>)}
       </g>
       <Inspect reading={reading} layout={layout} unit={unit}/>
       {layout.tags.map(({ rank, x: at, y: middle, end }) => { const curve = curves.find(row => row.rank === rank)!; return <g key={rank} className="graph-tag" stroke={curve.color} strokeOpacity={strength(curve)}>

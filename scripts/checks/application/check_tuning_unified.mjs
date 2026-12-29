@@ -194,6 +194,13 @@ check(collect(chart,n=>n.type==='path'&&n.props.stroke==='#d6e0e7').length===1,'
 collect(chart,n=>n.type==='input'&&n.props.type==='checkbox')[0].props.onChange({target:{checked:false}});
 chartHost.render();chart=chartNode.type(chartProps);
 check(collect(chart,n=>n.type==='path'&&n.props.stroke==='#d6e0e7').length===0,'Each response overlay can be turned off');
+for (const [start,dash] of [[{saved:false,baselineLabel:undefined},'1 5'],[{saved:false,baselineLabel:'Stock headphones'},undefined],[{saved:true,baselineLabel:undefined},undefined]]) {
+  chartHost.render();const drawn=chartNode.type({...chartProps,...start}),[line]=collect(drawn,n=>n.type==='path'&&n.props.strokeWidth==='2'&&n.props.strokeLinecap==='round');
+  check(line.props.strokeDasharray===dash&&collect(drawn,n=>n.type==='i'&&/^baseline/.test(n.props.className))[0].props.className===(dash?'baseline':'baseline saved'),'The sound you started from is dotted only when it is a target');
+}
+check(JSON.stringify(collect(chart,n=>n.type==='i'&&n.props['data-curve']).map(n=>n.props.style.borderTop.split(' ')[1]))==='["solid","solid","dotted"]','The samples beside the names match the lines');
+check(!/key: "(raw|after)"[^}]*dash:/.test(source)&&/key: "target"[^}]*dash:/.test(source),'Of the overlays, only the saved target is dotted');
+chartHost.render();chart=chartNode.type(chartProps);
 const primary=collect(chart,n=>n.type==='path'&&n.props.strokeWidth==='3').map(n=>n.props.d);
 collect(chart,n=>n.type==='input'&&n.props.type==='checkbox')[0].props.onChange({target:{checked:true}});
 chartHost.render();chart=chartNode.type(chartProps);

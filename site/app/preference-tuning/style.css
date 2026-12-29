@@ -148,7 +148,7 @@
 #tuning-page .pt-legend i.saved { border-top-style: solid; }
 #tuning-page .pt-legend i.adjusted { height: 4px; border: 0; border-radius: 2px; background: var(--yy-mono-ink, linear-gradient(90deg, #62b0ff, #f08fc0, #ffb45e, #6fe6b0)); }
 #tuning-page .pt-response-overlays i { width: 16px; height: 3px; border-radius: 2px; }
-/* All curves are one ink in Mono: yours is the thick line, a saved EQ the thin one, and the predicted EQ carries dots. */
+/* All curves are one ink in Mono: yours is the thick line, the sound you started from the thin one, and the predicted EQ carries dots. The raw measurement is gray. */
 html[data-site-theme="mono"] #tuning-page .pt-saved-line { stroke-width: 1; }
 html[data-site-theme="mono"] #tuning-page .pt-legend i.saved { border-top-width: 1px; }
 html[data-site-theme="mono"] #tuning-page .pt-curve-line { stroke-width: 3.5; }

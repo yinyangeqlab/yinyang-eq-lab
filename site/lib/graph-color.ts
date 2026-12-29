@@ -15,8 +15,8 @@ export type Hsv = { hue: number; saturation: number; value: number };
 
 const preset = (color: number) => GRAPH_COLORS[((color % GRAPH_COLORS.length) + GRAPH_COLORS.length) % GRAPH_COLORS.length];
 /** The color for SVG and CSS. Presets follow the theme; a chosen color stays exactly as chosen. */
-export const drawnColor = (color: CurveColor) => typeof color === "number" ? graphColor(preset(color).dark, preset(color).light) : color;
-export const hexFor = (color: CurveColor, light: boolean) => typeof color === "number" ? preset(color)[light ? "light" : "dark"] : color;
+export const drawnColor = (color: CurveColor, right = false) => typeof color === "number" ? graphColor(hexFor(color, false, right), hexFor(color, true, right)) : hexFor(color, false, right);
+export const hexFor = (color: CurveColor, light: boolean, right = false) => { const own = typeof color === "number" ? preset(color)[light ? "light" : "dark"] : color; return right ? rightShade(own) : own; };
 export const colorName = (color: CurveColor) => typeof color === "number" ? preset(color).name : color.toUpperCase();
 
 /** #rrggbb from 3 or 6 hex digits, with or without "#". Anything else is null, so no other text can reach a style. */
@@ -40,6 +40,13 @@ export function hsvToHex({ hue, saturation, value }: Hsv): string {
     return Math.round(255 * (value - value * saturation * Math.max(0, Math.min(at, 4 - at, 1)))).toString(16).padStart(2, "0");
   };
   return `#${part(5)}${part(3)}${part(1)}`;
+}
+
+/** The right side of a headphone, beside its left: a darker shade of the same color, or a lighter one where the color is too dark for that to show. */
+export function rightShade(hex: string): string {
+  // A bright color keeps more of itself, to stay readable on a dark ground. A dark one needs a bigger step to look different.
+  const kept = contrast(hex, "#000000") >= 7 ? .6 : .5, toward = (end: number) => `#${channels(hex).map(value => Math.round(255 * (value * kept + end * (1 - kept))).toString(16).padStart(2, "0")).join("")}`, darker = toward(0);
+  return contrast(hex, darker) >= 1.6 ? darker : toward(1);
 }
 
 /** WCAG contrast between two colors, from 1 (the same) to 21. */

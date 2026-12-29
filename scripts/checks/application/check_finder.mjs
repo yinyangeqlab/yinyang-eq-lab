@@ -289,7 +289,7 @@ function focusLog() {
   check(labels.at(-1).endsWith(' dB') && !labels.some(label => label.startsWith('+')), `The top level carries the unit, and levels have no plus sign (${labels})`);
   const [before, after] = all(h.tree, n => n.type === 'path').map(n => n.props);
   const css = fs.readFileSync('site/app/ear-tuning/frequency-navigator.css', 'utf8'), rule = selector => css.slice(css.indexOf(selector + ' {')).split('}')[0];
-  check(before['data-before'] && after['data-after'] && css.includes('.ear-frequency-curve[data-before="true"] { stroke-dasharray: 7 4;') && !/curve\[data-after="true"\] \{[^}]*dasharray/.test(css), 'The line before adjustments is dashed, the one after them is solid');
+  check(before['data-before'] && after['data-after'] && !/dasharray|dashed|dotted/.test(css), 'No line is a target, so every line is solid');
   check(/touch-action: pan-y/.test(rule('\n.ear-frequency-plot')) && /touch-action: none/.test(rule('.ear-band-handle')) && /touch-action: pan-y/.test(rule('\n.ear-band-edge')), 'Up and down scrolls the page everywhere except on the gain handle');
   // The inset counts from inside the 1px border.
   const size = Number(/width: (\d+)px/.exec(rule('.ear-band-handle'))[1]), reach = Number(/::before \{[^}]*inset: -(\d+)px/.exec(css.split('(pointer: coarse)')[1])[1]);

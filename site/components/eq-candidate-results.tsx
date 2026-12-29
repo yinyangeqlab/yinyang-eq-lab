@@ -55,6 +55,8 @@ function loudnessOf(fit: FinalizedVariant, preset: MatchFit["preset"],
 /** How many Channel Match filters a Qudelix file holds for an ear. Main EQ filters after the first 10 are in it as well and do not count. */
 const filtersPerEar = (matchFile: string, mainCount: number) =>
   Math.max(0, ...[...matchFile.matchAll(/^Filter (\d+): ON/gm)].map(([, slot]) => Number(slot))) - Math.max(0, mainCount - 10);
+/** Mono has no colors, so the fits differ by shade and by number there. The chosen one is always the thick line in full ink. */
+const monoShades = ["var(--yy-text)", "var(--yy-text-faint)", "var(--yy-line)"];
 const targetColor = graphColor("#c0c5cb", "#58656f");
 const rawColor = graphColor("#839ba9", "#466170");
 const gridColor = graphColor("#253946", "#c5d4d5");
@@ -103,8 +105,8 @@ function EqResultsPlot({ plots, activeKey, levelMatched, alignment }: { plots: P
     rows,
     rms: fit.rms,
     number: index + 1,
-    color: mono ? "var(--yy-text)" : curveColors[index % curveColors.length],
-    line: id === activeKey ? undefined : index % 4,
+    color: !mono ? curveColors[index % curveColors.length] : id === activeKey ? monoShades[0] : monoShades[index % monoShades.length],
+    chosen: id === activeKey || undefined,
     label,
   }));
   const visible = series.filter(row => selection === "all" || (selection === "selected" ? row.id === activeKey : selection.has(row.id)));
@@ -156,8 +158,8 @@ function EqResultsPlot({ plots, activeKey, levelMatched, alignment }: { plots: P
         {(width < 380 ? [20, 100, 1000, 5000, 20000] : [20, 100, 1000, 10000, 20000]).map(hz => <text key={hz} x={x(hz)} y="227" textAnchor={hz === 20000 ? "end" : "middle"}>{hz >= 1000 ? `${hz / 1000}k` : hz}</text>)}
         <text x={right} y="244" textAnchor="end">Hz</text>
         <text x={left - 7} y="6" textAnchor="end">dB</text>
-        {!deviation && <path d={path(base, row => row.raw)} fill="none" stroke={mono ? "var(--yy-text-faint)" : rawColor} strokeWidth="1.6"/>}
-        {drawn.map(row => <path key={row.id} data-eq-curve={row.id} data-line={row.line} d={path(row.rows(), levels)} fill="none"
+        {!deviation && <path d={path(base, row => row.raw)} fill="none" stroke={mono ? "var(--yy-text-faint)" : rawColor} strokeWidth={mono ? 1 : 1.6}/>}
+        {drawn.map(row => <path key={row.id} data-eq-curve={row.id} d={path(row.rows(), levels)} fill="none"
           stroke={row.color} opacity={mono || row.id === activeKey ? 1 : .88} strokeWidth={row.id === activeKey ? mono ? 4 : 2.8 : 1.7} strokeLinejoin="round">
           <title>{row.label} · {row.rms.toFixed(2)} dB average deviation from target</title>
         </path>)}
@@ -189,7 +191,7 @@ function EqResultsPlot({ plots, activeKey, levelMatched, alignment }: { plots: P
             setSelection(keys);
           }}/>
           {mono && <b className="eq-curve-number" aria-hidden="true">{row.number}</b>}
-          <span className="eq-curve-swatch" data-line={row.line} style={{ backgroundColor: row.color }} aria-hidden="true"/>
+          <span className="eq-curve-swatch" data-chosen={row.chosen} style={{ backgroundColor: row.color }} aria-hidden="true"/>
           <span>{row.label}<small>{row.rms.toFixed(2)} dB from target</small></span>
         </label>)}
       </div>

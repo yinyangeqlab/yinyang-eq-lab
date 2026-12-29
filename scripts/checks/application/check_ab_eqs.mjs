@@ -2,6 +2,7 @@
 // equally loud in a loop too, its results say when loudness was not matched, focus stays with the player, the curves are
 // described in words, and pausing fades out.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { all, mount, text } from './workflow-harness.mjs';
 
 let count = 0;
@@ -292,5 +293,15 @@ let librarySong;
   start(); context.currentTime = 6; context.state = 'suspended'; player.pause(); check(sources[2].gone, 'Without a running clock nothing waits for a fade');
   context.state = 'running'; start(); context.currentTime = 70; sources[3].onended(); check(sources[3].gone && player.time === 60 && !player.playing, 'A song that ends by itself is disconnected too');
   page.h.unmount();
+}
+{
+  // Two different ears: both lines are solid, because only targets are dashed, and the note tells them apart.
+  const preset = { name: 'Two ears', channels: [4, -3].map(gain => ({ preampDb: 0, filters: [{ type: 'PK', hz: 105, gain, q: 1 }] })) };
+  const card = mount('site/app/eq-compare/eq-curve.tsx', { props: { preset, span: 6 } }), lines = all(card.tree, n => n.type === 'path');
+  check(lines.length === 2 && lines[0].props.className !== lines[1].props.className && !lines.some(line => line.props.strokeDasharray), 'Each ear has its own line, and neither is dashed');
+  check(text(card.tree).includes('Right thinner'), 'The card says which line is the right ear');
+  const [right] = fs.readFileSync('site/app/eq-compare/quick-compare.css', 'utf8').match(/\.quick-curve-right \{[^}]*\}/);
+  check(!/dash/.test(right) && /stroke: /.test(right) && /stroke-width: 1\.5/.test(right), 'The right ear is a thinner, solid line in its own shade');
+  card.unmount();
 }
 console.log(`PASS ${count} A/B EQs checks: votes, kept sessions, hidden names, loudness notes, focus, curves in words, waveforms, loudness in a loop and fades.`);

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "b3fb3e96dec690b4715bb56ad705a9d755be57e2",
+  "baseRevision": "9d42024fdb9bd333b78b394921a4003bca26f989",
   "recordedLiveUpdate": 288,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
@@ -4577,7 +4577,7 @@
     },
     {
       "path": "scripts/checks/application/check_ab_eqs.mjs",
-      "sha256": "e4527894e3ff034323e4da8f29b3fc95eace43d718ece946c9de3aeff6eda2b4",
+      "sha256": "23be80b10b20bf983c752700f7615dcc1d0319c4381092721c278e80d845b735",
       "executable": false
     },
     {
@@ -4677,7 +4677,7 @@
     },
     {
       "path": "scripts/checks/application/check_eq_results.mjs",
-      "sha256": "d16f849f730139cac126b4919ff6b6e56053aa5c340a036f71121d1265a59d0b",
+      "sha256": "d77c350017cc85985c08894ab19da1c8387abd38e72ad9fe59b938ca9824ae61",
       "executable": false
     },
     {
@@ -4697,7 +4697,7 @@
     },
     {
       "path": "scripts/checks/application/check_finder.mjs",
-      "sha256": "47856fd30a57765afff002982b5c2cae89571c444b005f5609768a767bae3428",
+      "sha256": "f1781bf6960842c032b625293dc00dcf23fa518d9dbdd85e51c19d78ed3f9785",
       "executable": false
     },
     {
@@ -4712,12 +4712,12 @@
     },
     {
       "path": "scripts/checks/application/check_graph_viewer.mjs",
-      "sha256": "31dec00c133d7d2abfdc5bb7e1f9bcd49182873f64176109bd7a62679a16a2f9",
+      "sha256": "5161850a2d02f58c3d7b53cd4feed83cb8c2bfa01a8fb430115d6af49c8424d5",
       "executable": false
     },
     {
       "path": "scripts/checks/application/check_graph_viewer_page.mjs",
-      "sha256": "3ad21b714a54b82b701c9aeeb37ec9345f60629f0e31207548dd12b5af272752",
+      "sha256": "4e1d8bc50dcfa7c437da180487ba0f6754356ba285273bc7368b70f6665fb0a2",
       "executable": false
     },
     {
@@ -5037,7 +5037,7 @@
     },
     {
       "path": "scripts/checks/application/check_tuning_unified.mjs",
-      "sha256": "9917788562e1f88156024dd1baea84213be723e4a78974996695408832b82087",
+      "sha256": "25d8911869530a46f22bb9b5971d62fb711decd89db8769c58d88fd4954c7112",
       "executable": false
     },
     {
@@ -6562,7 +6562,7 @@
     },
     {
       "path": "site/app/ear-tuning/frequency-navigator.css",
-      "sha256": "bdff7f6949f4b2d01d0cdbba5565ddc28239f1437c9859da5eab99535fca107d",
+      "sha256": "c1ec86142debf67377d51712a507fe4ab821a3ad309ad7803c209cff812c3c8b",
       "executable": false
     },
     {
@@ -6572,7 +6572,7 @@
     },
     {
       "path": "site/app/ear-tuning/guide.css",
-      "sha256": "0b40d93e2f87c48c88201137ab13be785d879874ea10f23198c078829d545e89",
+      "sha256": "633c9e3062d7c915092e2974da80f0b55e3992ae0af4d549c8113bd9ae2135cf",
       "executable": false
     },
     {
@@ -6652,7 +6652,7 @@
     },
     {
       "path": "site/app/eq-compare/eq-curve.tsx",
-      "sha256": "c8c6c0c353e391bd3e9df9103b1b10f29d3cb07c6c509e86d0c94cf26fad5a0c",
+      "sha256": "061cea8440f02284ba3919ad73457d8f9e8db5b2490e7596e209a4752a588d23",
       "executable": false
     },
     {
@@ -6682,7 +6682,7 @@
     },
     {
       "path": "site/app/eq-compare/quick-compare.css",
-      "sha256": "1e46708704f486521c9d6a3c8d6831785a3cd19cdd4589c03eb9406f6d7bd2de",
+      "sha256": "443a2b0f7a538d14841bfbbfe3d35c32318f2221ec9a53ff51586a3bcc2dddd9",
       "executable": false
     },
     {
@@ -6797,12 +6797,12 @@
     },
     {
       "path": "site/app/graph-viewer/graph-plot.tsx",
-      "sha256": "d8dd41eaddba6d290f161dead213e12d971cbd27d1f8e57278e54d2aaea74d84",
+      "sha256": "2c8408d666371330392f56e96e4e3f336f68aafa95226c1890c309b60385b6dc",
       "executable": false
     },
     {
       "path": "site/app/graph-viewer/graph-viewer.css",
-      "sha256": "9ee50589747b19cef2534af6bf002d9ecdc4188eb0977dd320942b1b4f53a953",
+      "sha256": "682f03d567e49fdcd9eeb4d9c662aea1c04490c3429c14e590f09f69dcce5bc5",
       "executable": false
     },
     {
@@ -6812,7 +6812,7 @@
     },
     {
       "path": "site/app/graph-viewer/page.tsx",
-      "sha256": "4fd60ae473ba7367ad0de54470fcf0e120104130c73e64d89302676197fe8e5d",
+      "sha256": "08e13ceb11fdb7bc356413cea163e32cfde23463cb2ca2974256158fbe468544",
       "executable": false
     },
     {
@@ -6937,12 +6937,12 @@
     },
     {
       "path": "site/app/preference-tuning/editor.tsx",
-      "sha256": "05bfeb84cc2e9d7e0f8ebccaa1dbce068a713bf76a09be5c9f80479411f57afb",
+      "sha256": "8c2456f7aa988c3767aa662e7dec14a7249c4d9dd6e889c6328d21d2e69f6f35",
       "executable": false
     },
     {
       "path": "site/app/preference-tuning/guide.tsx",
-      "sha256": "f5a7d24d4b52a3b04190e0a85777a2b2d3f45582a2133e79cf32ba27b3d60e94",
+      "sha256": "fe69c936c3e14afeacd523d2b680ba5bb6a5b718bc3abe720d2ff14e6ecbb28c",
       "executable": false
     },
     {
@@ -7047,7 +7047,7 @@
     },
     {
       "path": "site/app/preference-tuning/style.css",
-      "sha256": "abb7ba0b69c660179d4bd0fc72c76f583fbd4e5ced19b78d11c29de70eb147d2",
+      "sha256": "b67aca730fbeedfe2a437610c1a6b086cf2b221a8b8e14e7da396359cfb9c132",
       "executable": false
     },
     {
@@ -7557,12 +7557,12 @@
     },
     {
       "path": "site/components/eq-candidate-results.css",
-      "sha256": "1442d9b9ec81539724277c8e38992b8f8fb38ac93e21dee94afff374f7c04cb3",
+      "sha256": "8778f28c11438a7761f7ffc9402b9ef03cae6cdde47ce17a75116f5f8ea8c318",
       "executable": false
     },
     {
       "path": "site/components/eq-candidate-results.tsx",
-      "sha256": "e1814e4d0c31e7681ee4a5e852b98a37cb0ff74b8588b65253134240e86efcc4",
+      "sha256": "aa17d83beff58dd1cd126b20d47136707a86218218e8176390320a5c69395add",
       "executable": false
     },
     {
@@ -7852,7 +7852,7 @@
     },
     {
       "path": "site/components/listen/listen.css",
-      "sha256": "344d9e5860d2e1c00d9b8900b9eabb3e74d74496fe7c4f21ab6b90005bd34b31",
+      "sha256": "d888d0a38888fb7c9e0b7f7596ecec942dc8aa8c3c7cc567eefdbcc501c871e0",
       "executable": false
     },
     {
@@ -8482,7 +8482,7 @@
     },
     {
       "path": "site/components/use-music-engine.tsx",
-      "sha256": "58cebb37a0efc7794b197a305158e098ccea0d360d3b2d6d0c9b3b55570d14f8",
+      "sha256": "ba90529b08681d45bbd2cf9a26d0d8f1953f34a07ca69fbe5c2abddfc87564b4",
       "executable": false
     },
     {
@@ -10032,7 +10032,7 @@
     },
     {
       "path": "site/lib/graph-color.ts",
-      "sha256": "521f1991bd74ebfcbb48a7e3a4be23f723e9b0b414ec8ed1cea5d7d3e578ff71",
+      "sha256": "d892123e4b4ca99ce53fab1d7dfdac6f35840fc6e813df9c187a1059a0841100",
       "executable": false
     },
     {

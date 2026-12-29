@@ -1578,8 +1578,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
         const ink = Number(/\d+/.exec(getComputedStyle(canvas).color)?.[0] ?? 255) > 127, white = document.documentElement.dataset.monoGround === "white";
         pen.strokeStyle = !active ? "#8c8c8c" : ink === white ? "#000" : "#fff";
         pen.lineWidth = active ? 3 : 1.5; pen.lineJoin = "round"; pen.lineCap = "butt";
-        // A solid, B dashed.
-        pen.setLineDash(branch === 1 ? [16, 9] : []); pen.stroke(); pen.setLineDash([]);
+        pen.stroke();
         continue;
       }
       pen.lineTo(plotEnd,y(count-1));

@@ -73,10 +73,9 @@
    clear on the tinted selected tile. */
 .yy-tile-curve { position: absolute; inset: 3.5rem var(--yy-space-3) var(--yy-space-6); place-self: stretch; pointer-events: none; }
 .yy-tile-curve svg { width: 100%; height: 100%; border: 0; border-radius: var(--yy-radius-md); background: color-mix(in srgb, var(--yy-bg) 62%, transparent); }
-/* Black and white: in the color of the words on the pad. A solid, B dashed. */
+/* Black and white: in the color of the words on the pad. */
 [data-site-theme="mono"] .yy-tile-curve :is(line, path) { stroke: currentColor; }
 [data-site-theme="mono"] .yy-tile-curve :is(circle, text) { fill: currentColor; stroke: none; }
-[data-site-theme="mono"] .yy-tile[data-tone="b"] .yy-tile-curve path { stroke-dasharray: 16 9; stroke-linecap: butt; }
 .yy-tile-letter { position: relative; grid-row: 1 / span 2; align-self: center; font-size: 2rem; font-weight: 700; line-height: 1; }
 .yy-sound[data-tone="a"] .yy-tile-letter { color: var(--yy-a-text); }
 .yy-sound[data-tone="b"] .yy-tile-letter { color: var(--yy-b-text); }

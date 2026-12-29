@@ -131,6 +131,10 @@ for (let i = 0; i < 4096; i++) { const hex = `#${[i >> 8, i >> 4 & 15, i & 15].m
 for (const { dark, light } of c.GRAPH_COLORS) { assert.equal(c.hsvToHex(c.hexToHsv(dark)), dark); assert.ok(c.contrast(dark, '#090b10') >= 4.5 && c.contrast(light, '#f3f5f8') >= 4.5, 'presets are readable on both themes'); }
 assert.deepEqual(['5ED3BD', '#5ed3bd', ' #5Ed3bD ', '#abc', 'F00'].map(c.parseHex), ['#5ed3bd', '#5ed3bd', '#5ed3bd', '#aabbcc', '#ff0000']);
 for (const text of ['', '#', '#12', '#1234', '#12345', '#1234567', 'red', '#ggg', 'url(x)', '#fff;}', 'rgb(1,2,3)', '#fff"onload=1']) assert.equal(c.parseHex(text), null, `${text} is not a color`);
+// The right side is solid like the left, so its shade has to differ from the left one's and still be readable.
+for (const { name, dark, light } of c.GRAPH_COLORS) for (const [own, ground] of [[dark, '#090b10'], [light, '#f3f5f8']]) { const right = c.rightShade(own); assert.ok(c.contrast(own, right) >= 1.7 && c.contrast(right, ground) >= 3, `${name}: ${own} and ${right}, ${c.contrast(own, right)} and ${c.contrast(right, ground)}`); }
+for (const own of ['#000000', '#ffffff', '#123456', '#1f1f1f', '#ff0000', '#0000ff', '#808080']) assert.ok(c.contrast(own, c.rightShade(own)) >= 1.6, `a chosen color too: ${own}`);
+assert.equal(c.hexFor(0, true, true), c.rightShade(c.GRAPH_COLORS[0].light)); assert.equal(c.drawnColor(0, true), `light-dark(${c.rightShade(c.GRAPH_COLORS[0].light)}, ${c.rightShade(c.GRAPH_COLORS[0].dark)})`); assert.equal(c.drawnColor('#808080', true), c.rightShade('#808080'));
 near(c.contrast('#000000', '#ffffff'), 21, 'contrast'); assert.equal(c.drawnColor('#123456'), '#123456'); assert.match(c.drawnColor(1), /^light-dark\(#94600a, #f2b84b\)$/); assert.equal(c.hexFor(12, false), c.GRAPH_COLORS[0].dark);
 
 // 10. The list: order, columns, repeated names, and EQs that belong to a headphone.

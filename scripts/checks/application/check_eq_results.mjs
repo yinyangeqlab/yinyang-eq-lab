@@ -307,8 +307,13 @@ function workshop() {
   assert.equal(new Set(showAll(dark).map(line => line.props.stroke)).size, 5, 'Every fit keeps its color in Dark');
   assert.equal(all(dark.tree, node => node.props?.className === 'eq-curve-number').length, 0);
   const lines = showAll(mono); assert.equal(lines.length, 5);
-  assert.deepEqual([...new Set(lines.map(line => line.props.stroke))], ['var(--yy-text)']);
-  assert.deepEqual(lines.filter(line => line.props['data-line'] === undefined).map(line => line.props.strokeWidth), [4], 'The chosen fit is solid and thick');
+  assert.equal(new Set(lines.map(line => line.props.stroke)).size, 3, 'The other fits differ by shade');
+  assert.deepEqual(lines.filter(line => line.props.strokeWidth === 4).map(line => line.props.stroke), ['var(--yy-text)'], 'The chosen fit is thick, in full ink');
+  for (const page of [dark, mono]) {
+    const dashed = all(page.tree, node => node.type === 'path' && node.props.strokeDasharray), fits = all(page.tree, node => node.props?.['data-eq-curve']);
+    assert.ok(dashed.length && !fits.some(line => line.props.strokeDasharray), 'Only the target is dotted');
+  }
+  assert.doesNotMatch(fs.readFileSync('site/components/eq-candidate-results.css', 'utf8'), /dasharray|repeating-linear/, 'No pattern comes from the styles');
   assert.deepEqual(all(mono.tree, node => node.props?.className === 'eq-curve-number').map(text), ['1', '2', '3', '4', '5']);
   const svg = mono.find(node => node.type === 'svg'), end = 720 - 38 + 19, tags = all(svg, node => node.type === 'text' && node.props.x === end);
   assert.deepEqual(tags.map(text).sort(), ['1', '2', '3', '4', '5'], 'Every line ends in its number');

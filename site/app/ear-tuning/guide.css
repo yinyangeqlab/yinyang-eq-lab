@@ -55,7 +55,7 @@
 .ear-guide-response svg text { fill: var(--workbench-muted); font-size: 12px; }
 .ear-guide-response svg path { fill: none; vector-effect: non-scaling-stroke; }
 .ear-guide-grid { stroke: var(--yy-mono-grid, #31505a); }
-.ear-guide-reference { stroke: var(--workbench-muted); stroke-dasharray: 4 4; }
+.ear-guide-reference { stroke: var(--workbench-muted); }
 .ear-guide-peak, .ear-guide-dip { stroke-width: 2; }
 .ear-guide-peak { stroke: var(--workbench-teal); }
 .ear-guide-dip { stroke: var(--workbench-amber); }
