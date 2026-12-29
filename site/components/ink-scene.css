@@ -1,0 +1,71 @@
+/* The homepage print. One unit (--u) is one pixel of the original 1586-wide drawing: its middle is at 792 and its water line at 221.
+   It fills the page's width. On a phone it stops shrinking and both sides move towards the middle instead, so the peak and the
+   crest stay in view; in a short, wide window it stops growing and its outer edges fade. */
+.ink-scene {
+  --u: min(max(100cqw / 1586, .44px), .13 * var(--vh, 1vh));
+  --pull: max(0px, 612 * var(--u) - 50cqw);
+  --short: max(0px, 50cqw - 797 * var(--u));
+  --rise: min(.34 * var(--pull), 46 * var(--u));
+  --fade: min(40 * var(--short), 120 * var(--u));
+  /* Each side has the ink, and the body behind it: paper by day, dark rock and pale foam by night. */
+  --a: var(--yy-mono-ink, #d2473d); --a-body: var(--yy-mono-ground, #371a1c); --b: var(--yy-mono-ink, #3d68d4); --b-body: var(--yy-mono-ground, #ece5d6);
+  --rest: 30%;
+  position: relative;
+  height: calc(322 * var(--u));
+  margin-block: calc(.5 * var(--rise)) calc(-24 * var(--u)); /* the last ripples are few, so the player may sit close */
+  overflow-x: clip;
+  pointer-events: none;
+}
+:root[data-site-theme="light"] .ink-scene { --a: #c2352f; --a-body: var(--yy-bg); --b: #1d4391; --b-body: var(--yy-bg); }
+:root[data-site-theme="mono"] .ink-scene { --rest: 38%; }
+/* A phone on its side: a smaller print, so Play is in view. */
+@media (height < 30em) { .ink-scene { --u: min(max(100cqw / 1586, .44px), .105 * var(--vh, 1vh)); } }
+.ink-land {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  mask: linear-gradient(90deg, #000, #000);
+}
+.ink-land::before, .ink-land::after { content: ""; position: absolute; inset: 0; mask-size: 100% 100%; mask-repeat: no-repeat; }
+.ink-mountain { left: calc(50% - 792 * var(--u) + var(--pull)); width: calc(860 * var(--u)); mask: linear-gradient(90deg, transparent, #000 var(--fade)); }
+.ink-mountain::before { background: var(--a-body); mask-image: url("./ink/mountain-body.webp"); }
+.ink-mountain::after { background: var(--a); mask-image: url("./ink/mountain-ink.webp"); }
+.ink-wave { left: calc(50% - 62 * var(--u) - var(--pull)); width: calc(856 * var(--u)); mask: linear-gradient(270deg, transparent, #000 var(--fade)); }
+.ink-wave::before { background: var(--b-body); mask-image: url("./ink/wave-body.webp"); }
+.ink-wave::after { background: var(--b); mask-image: url("./ink/wave-ink.webp"); }
+/* The same width as in app/page.tsx, which asks for the pictures early. */
+@media (width < 45em) {
+  .ink-mountain::before { mask-image: url("./ink/mountain-body-phone.webp"); }
+  .ink-mountain::after { mask-image: url("./ink/mountain-ink-phone.webp"); }
+  .ink-wave::before { mask-image: url("./ink/wave-body-phone.webp"); }
+  .ink-wave::after { mask-image: url("./ink/wave-ink-phone.webp"); }
+}
+.ink-sun, .ink-ripples { position: absolute; left: calc(50% - 80 * var(--u)); width: calc(160 * var(--u)); overflow: visible; }
+/* Where the sides move together, the sun rises clear of the wave. */
+.ink-sun { top: calc(41 * var(--u) - var(--rise)); height: calc(160 * var(--u)); }
+.ink-ripples { top: calc(221 * var(--u)); height: calc(82 * var(--u)); }
+.ink-a { fill: var(--a); }
+.ink-b { fill: var(--b); }
+.ink-rim { fill: none; }
+/* In black and white one half is ink and the other paper, with a rim around both. */
+[data-site-theme="mono"] .ink-sun .ink-b { fill: var(--yy-mono-ground); }
+[data-site-theme="mono"] .ink-rim { stroke: var(--yy-mono-ink); stroke-width: 2; }
+
+/* While a sound plays, only its side keeps its color. The mark is the player's own (first-listen/audio.js). */
+:has(#transport[data-playing]):has([data-side="B"][data-sounding]) > .ink-scene {
+  --a-now: color-mix(in srgb, var(--a) var(--rest), var(--yy-bg)); --a-body-now: color-mix(in srgb, var(--a-body) 45%, var(--yy-bg));
+}
+:has(#transport[data-playing]):has([data-side="A"][data-sounding]) > .ink-scene {
+  --b-now: color-mix(in srgb, var(--b) var(--rest), var(--yy-bg)); --b-body-now: color-mix(in srgb, var(--b-body) 24%, var(--yy-bg));
+}
+.ink-mountain::before { background: var(--a-body-now, var(--a-body)); }
+.ink-mountain::after { background: var(--a-now, var(--a)); }
+.ink-wave::before { background: var(--b-body-now, var(--b-body)); }
+.ink-wave::after { background: var(--b-now, var(--b)); }
+.ink-ripples .ink-a { fill: var(--a-now, var(--a)); }
+.ink-ripples .ink-b { fill: var(--b-now, var(--b)); }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion=reduced]) :is(.ink-land::before, .ink-land::after) { transition: background-color .3s ease; }
+  :root:not([data-motion=reduced]) .ink-ripples g { transition: fill .3s ease; }
+}
+@media (forced-colors: active) { .ink-land::before, .ink-land::after, :is(.ink-sun, .ink-ripples) { forced-color-adjust: none; } }

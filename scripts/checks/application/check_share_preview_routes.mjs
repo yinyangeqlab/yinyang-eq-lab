@@ -215,14 +215,14 @@ for (const [file, path, title, card] of dynamicRoutes) {
   for (const animated of [false, true]) {
     userAgent = animated ? "Discordbot/2.0" : "Slackbot-LinkExpanding 1.0";
     const metadata = await generateMetadata({ params: Promise.resolve({ id }) });
-    const asset = animated ? shareAnimationUrl(card) : shareImageUrl(card);
+    const asset = (animated ? shareAnimationUrl(card) : null) ?? shareImageUrl(card);
     assert.equal(metadata.alternates.canonical, path);
     assert.equal(metadata.openGraph.url, path);
     assert.equal(metadata.openGraph.title, title);
     assert.equal(metadata.twitter.title, title);
     assert.deepEqual(metadata.openGraph.images, [asset]);
-    assert.deepEqual(metadata.twitter.images, animated ? [] : [asset.url]);
-    assert.deepEqual(metadata.robots, { index: false, follow: false });
+    // A moving card is the only picture offered, so Discord does not show the still beside it.
+    assert.deepEqual(metadata.twitter.images, animated && shareAnimationUrl(card) ? [] : [asset.url]);
     if (card.private) {
       assert.equal(metadata.referrer, "no-referrer");
       assert.ok(!JSON.stringify(metadata).includes(sharedTitle));

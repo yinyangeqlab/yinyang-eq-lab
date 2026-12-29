@@ -101,7 +101,7 @@ const checks = {
     home.press(home.transport); assert.match(home.said().join(), /Loading/); assert.equal(home.transport.getAttribute('aria-busy'), 'true'); await home.pass(400); assert.ok(home.desk.hasAttribute('data-loading'), 'A longer wait is shown.'); assert.ok(home.sides.every(side => !side.hasAttribute('data-sounding')), 'Nothing is marked as playing while it loads.');
     assert.deepEqual(home.asked.map(({ url }) => url.replace(/\?.*/, '')), ['/sample-assets/a.flac', '/sample-assets/b.flac'], 'Each file is asked for once.');
     await home.answer(); assert.equal(home.heard().file, 'a'); assert.match(label(home), /Pause/); assert.notEqual(home.transport.getAttribute('aria-busy'), 'true'); assert.ok(!home.desk.hasAttribute('data-loading'));
-    assert.match(home.said().join(), /Playing sound A.*choose/); assert.ok(home.sides.every(side => !side.disabled && side.getAttribute('aria-pressed') === 'false'), 'Playing is not choosing.');
+    assert.match(home.said().join(), /Playing sound A.*You can now switch/); assert.ok(home.sides.every(side => !side.disabled && side.getAttribute('aria-pressed') === 'false'), 'Playing is not choosing.');
   },
   async 'A fast double press starts the sample, and a later press stops it'() {
     const slow = visit(); slow.press(slow.transport); await slow.pass(120); slow.press(slow.transport); await slow.pass(200); await slow.answer(); assert.equal(slow.heard()?.file, 'a', 'The second press must not cancel the first.');
@@ -115,7 +115,7 @@ const checks = {
   },
   async 'A sound chosen while the files load is the one that plays'() {
     const home = visit(); home.press(home.transport); await home.pass(50); home.press(home.sides[1]); await home.answer(); const { file } = home.heard(), text = home.said().join(' ');
-    if (home.sides[1].getAttribute('aria-pressed') === 'true') { assert.equal(file, 'b'); assert.doesNotMatch(text, /You can now choose/, 'Nobody is asked for a choice already made.'); } else assert.equal(file, 'a', 'A press that could not count changes nothing.');
+    if (home.sides[1].getAttribute('aria-pressed') === 'true') { assert.equal(file, 'b'); assert.doesNotMatch(text, /You can now switch/, 'Nobody is asked for a choice already made.'); } else assert.equal(file, 'a', 'A press that could not count changes nothing.');
   },
   async 'Changing the sound keeps the place in the music'() {
     const home = await playing(); await home.pass(3000); const before = home.heard(); home.press(home.sides[1]); assert.deepEqual(home.heard(), { file: 'b', at: before.at }); assert.match(home.said().join(), /less bass, more treble/); assert.deepEqual(home.sides.map(side => side.getAttribute('aria-pressed')), ['false', 'true']);

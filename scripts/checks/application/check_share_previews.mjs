@@ -4,9 +4,9 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { isPublicAsset, publicAssetBypassPatterns, serveCompanionTrailer } from '../../../infra/pulumi/public-assets.mjs';
-import { FITTER_GUIDE_PATH, SHARE_MOTION_FPS, SHARE_MOTION_SECONDS, SHARE_SCENE_SHA256, LISTENING_METHODOLOGY_PATH, sharePages, sharePreviewCards, shareStillCards, sharePageFor, shareHtml, shareImageUrl, shareAnimationUrl, shareMetadataFields, isUnfurlCrawler, isPublicAudioFactRoute, previewTitle } from '../../../site/lib/share-pages.mjs';
+import { FITTER_GUIDE_PATH, SHARE_MOTION_FPS, SHARE_SCENE_SHA256, LISTENING_METHODOLOGY_PATH, sharePages, sharePreviewCards, shareStillCards, sharePageFor, shareHtml, shareImageUrl, shareAnimationUrl, shareMetadataFields, isUnfurlCrawler, isPublicAudioFactRoute, previewTitle } from '../../../site/lib/share-pages.mjs';
 
-assert.equal(createHash("sha256").update(readFileSync(new URL('../../share-artwork/mountain-lake.webp', import.meta.url))).digest("hex"), SHARE_SCENE_SHA256, "Homepage artwork changed: regenerate the still and motion cards, then update SHARE_SCENE_SHA256 and SHARE_ART_REVISION.");
+assert.equal(createHash("sha256").update(readFileSync(new URL('../../share-artwork/ink-print.webp', import.meta.url))).digest("hex"), SHARE_SCENE_SHA256, "Homepage artwork changed: regenerate the still and motion cards, then update SHARE_SCENE_SHA256 and SHARE_ART_REVISION.");
 
 // Every page route in app/ has its own preview entry (or is a documented alias / dynamic route).
 const routes = [];
@@ -89,13 +89,21 @@ assert.equal(shareMetadataFields('/owner-research').robots.index, false);
 const tuningStill = shareImageUrl(sharePageFor('/preference-tuning'));
 assert.deepEqual(shareMetadataFields('/preference-tuning').openGraph.images, [tuningStill]);
 assert.deepEqual(shareMetadataFields('/preference-tuning').twitter.images, [tuningStill.url]);
-assert.match(shareAnimationUrl(sharePageFor('/owner-research')).url, /private-motion\.webp\?v=/);
-assert.equal(shareAnimationUrl(sharePageFor('/owner-research')).url, shareAnimationUrl(sharePageFor('/my-data')).url);
+assert.match(shareImageUrl(sharePageFor('/owner-research')).url, /\/share\/private\.jpg\?v=/);
+for (const page of sharePages.filter(page => page.private)) {
+  assert.equal(shareImageUrl(page).url, shareImageUrl(sharePageFor('/my-data')).url, 'Private pages share one card');
+  assert.equal(shareAnimationUrl(page), null);
+}
 assert.doesNotMatch(priv, /-motion\./);
 assert.equal(isPublicAsset('/share/a/b-motion.webp'), false);
 assert.equal(isPublicAsset('/share/card.gif'), false);
 assert.equal(isPublicAsset('/share/card.webp'), false);
 assert.equal(isPublicAsset('/share/../private-motion.avif'), false);
+
+// The drawing scripts and the page list agree: each card has a scene, and each scene belongs to a card.
+const sceneSource = readFileSync(new URL('../../share-scenes/render.mjs', import.meta.url), 'utf8');
+const scenes = [...sceneSource.slice(sceneSource.indexOf('SCENE_REST = {'), sceneSource.indexOf('};', sceneSource.indexOf('SCENE_REST = {'))).matchAll(/"?([a-z][a-z-]*)"?: [.\d]+/g)].map(match => match[1]);
+assert.deepEqual(scenes.sort(), [...sharePreviewCards, ...shareStillCards].map(page => page.slug).sort());
 
 const openGraphImages = html => [...html.matchAll(/property="og:image" content="([^"]+)"/g)].map(match => match[1]);
 assert.equal(new Set(sharePreviewCards.map(page => page.slug)).size, sharePreviewCards.length);
@@ -116,9 +124,9 @@ for (const page of sharePreviewCards) {
   for (const delay of metadata.delay) {
     duration += delay;
     const tick = Math.round(duration / frameMs);
-    assert.ok(Math.abs(duration - tick * frameMs) <= 1.1, `${page.slug} frame is off the 60 Hz timeline`);
+    assert.ok(Math.abs(duration - tick * frameMs) <= 1.1, `${page.slug} frame is off the ${SHARE_MOTION_FPS} Hz timeline`);
   }
-  assert.ok(Math.abs(duration - SHARE_MOTION_SECONDS * 1000) <= 1.1, `${page.slug} has the wrong loop duration`);
+  assert.ok(Math.abs(duration - motion.seconds * 1000) <= 1.1, `${page.slug} has the wrong loop duration`);
   const firstFrame = await sharp(fileURLToPath(card), { page: 0 }).resize(128, 68).raw().toBuffer();
   const otherFrame = await sharp(fileURLToPath(card), { page: Math.floor(metadata.pages * .45) }).resize(128, 68).raw().toBuffer();
   assert.ok(!firstFrame.equals(otherFrame), `${page.slug} frames must visibly change`);
@@ -187,7 +195,8 @@ for (const [path, title, assetPath] of refreshedPreviews) {
   const page = sharePageFor(path);
   const image = shareImageUrl(page);
   assert.equal(previewTitle(page), title);
-  assert.equal(shareAnimationUrl(page), null);
+  const motion = shareAnimationUrl(page);
+  assert.equal(Boolean(motion), path === '/preference-tuning/quick', `${path} animation`);
   assert.equal(new URL(image.url).pathname, assetPath);
   const filename = fileURLToPath(new URL('../../../public' + assetPath, import.meta.url));
   const jpeg = await sharp(filename).metadata();
@@ -202,7 +211,7 @@ for (const [path, title, assetPath] of refreshedPreviews) {
     assert.equal(response.status, 200);
     assert.equal(forwarded, null);
     assert.equal(response.headers.get('X-Robots-Tag'), page.noIndex ? 'noindex, nofollow' : null);
-    assert.deepEqual(openGraphImages(html), [image.url]);
+    assert.deepEqual(openGraphImages(html), [headers === discord && motion ? motion.url : image.url]);
     assert.ok(html.includes(`property="og:url" content="https://yinyangeq.com${path}"`));
     assert.doesNotMatch(html, /fixture-secret/);
   }
@@ -260,7 +269,12 @@ for (const headers of [discord, { 'User-Agent': 'Slackbot-LinkExpanding 1.0' }, 
   assert.ok(html.includes(`property="og:url" content="https://yinyangeq.com${measurementPath}"`));
 }
 
-assert.match(await (await run('/shootout?tab=rankings', { headers: discord })).text(), /rankings-motion\.webp/);
+assert.match(await (await run('/shootout?mode=open', { headers: discord })).text(), /open-comparison-motion\.webp/);
+for (const [path, slug] of [['/shootout?tab=rankings', 'rankings'], ['/my-data', 'private']]) {
+  const page = sharePageFor(new URL(path, 'https://yinyangeq.com').pathname, new URL(path, 'https://yinyangeq.com').search);
+  assert.equal(page.slug, slug);
+  assert.deepEqual(openGraphImages(await (await run(path, { headers: discord })).text()), [shareImageUrl(page).url], `${path} has a still card in Discord too`);
+}
 assert.equal((await run('/preference-tuning', { method: 'HEAD', headers: discord })).status, 200);
 assert.equal(await run('/preference-tuning', { method: 'POST', headers: discord }), null, 'crawler shortcut is read-only');
 assert.equal(await run('/preference-tuning'), null, 'ordinary visitors still hit the gate');

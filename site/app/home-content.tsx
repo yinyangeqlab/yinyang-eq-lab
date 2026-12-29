@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type AnimationEvent, type MouseEvent, type RefObject } from 'react';
+import { useEffect, useRef, useState, type AnimationEvent, type MouseEvent } from 'react';
 import { mountSample } from '@/components/first-listen/audio';
 import { liveLevels } from '@/components/first-listen/live-levels';
 import { sampleCredit, sampleWaveform } from '@/components/first-listen/sample-waveform';
@@ -10,11 +10,9 @@ import { FieldDayArt, GroveArt, RetroArcadeArt } from '@/components/personal-the
 import { listenHref } from '@/lib/site-nav';
 import '@/components/play-button.css';
 import '@/components/first-listen/home.css';
-import { Pause, Play, Sparkles } from 'lucide-react';
 import { BANDS } from './preference-tuning/regions';
 import { graphColor } from '@/lib/graph-theme';
-import NightScene from '@/components/night-scene';
-import { writeDisplayPreferences } from '@/lib/display-preferences';
+import InkScene from '@/components/ink-scene';
 import { reducedMotionQuery, useSceneMotion } from '@/lib/use-scene-motion';
 import '@/app/welcome.css';
 
@@ -54,45 +52,6 @@ function GuideSlides() {
   </>;
 }
 
-type SceneState = "live" | "still";
-
-// The live artwork fills the width of the page and stays in place while the page scrolls over it (home.css pins it).
-// It rests once the first screen has scrolled away, so a covered picture costs no battery.
-function FrozenScene({ hero, onState }: { hero: RefObject<HTMLElement | null>; onState: (state: SceneState) => void }) {
-  const { flights, running } = useSceneMotion();
-  const [covered, setCovered] = useState(false);
-  useEffect(() => {
-    if (!hero.current || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(([entry]) => setCovered(!entry.isIntersecting));
-    observer.observe(hero.current);
-    return () => observer.disconnect();
-  }, [hero]);
-  return <div className="scene-track"><div className="scene-pin">
-    <section id="scene" className="landscape">
-      {/* The side that is playing lights up and its lines and water follow the music; the other side dims. */}
-      <NightScene hero={hero} moving={running} covered={covered} showFlights={flights} audio={liveLevels} onState={onState} />
-    </section>
-  </div></div>;
-}
-
-// The artwork's two controls as faint icons in its corner: flying carpets and pause. Carpets only fly in the live scene.
-function SceneControls({ scene }: { scene: SceneState }) {
-  const { flights, systemReduced, running } = useSceneMotion();
-  if (systemReduced) return null;
-  const motionLabel = running ? 'Pause motion' : 'Resume motion';
-  return <div className="scene-corner" role="group" aria-label="Artwork controls">
-    {scene === "live" && <button type="button" disabled={!running} aria-pressed={flights}
-      aria-label="Flying carpets" title={flights ? 'Hide flying carpets' : 'Show flying carpets'}
-      onClick={() => writeDisplayPreferences({ welcomeFlights: !flights })}><Sparkles aria-hidden="true"/></button>}
-    <button type="button" className="motion-control" aria-label={motionLabel} aria-describedby="motion-benefit"
-      title={running ? 'Pause motion (saves battery and processing)' : 'Resume motion'}
-      onClick={() => writeDisplayPreferences({ motion: running ? 'reduced' : 'auto' })}>
-      {running ? <Pause aria-hidden="true"/> : <Play aria-hidden="true"/>}
-      <span id="motion-benefit" className="sr-only">{running ? 'Pausing saves battery and processing.' : 'Paused to save battery and processing.'}</span>
-    </button>
-  </div>;
-}
-
 // Each slide's fade starts over as it comes into view. That marks the slide on view, so the drawings behind it can rest.
 // The fades also begin anew, together and with the first slide on view, whenever motion is allowed again.
 function markSlide({ type, target, currentTarget }: AnimationEvent<HTMLElement>) {
@@ -112,10 +71,9 @@ function showOffers(event: MouseEvent<HTMLAnchorElement>) {
 
 export default function FirstListenHome() {
   const root = useRef<HTMLElement>(null);
-  const hero = useRef<HTMLElement>(null);
   const toolGrid = useRef<HTMLUListElement>(null);
   const [showSlides,setShowSlides] = useState(false);
-  const [scene, setScene] = useState<SceneState>("still");
+  const { running } = useSceneMotion();
   useEffect(() => {
     const grid = toolGrid.current;
     if (!grid || typeof IntersectionObserver === "undefined") return;
@@ -132,52 +90,46 @@ export default function FirstListenHome() {
     if (root.current) return mountSample(root.current);
   }, []);
   return <main ref={root} id="first-listen-home" className="home-page">
-  <FrozenScene hero={hero} onState={setScene} />
-  <section ref={hero} className="first" aria-labelledby="home-title">
-    <div className="first-copy">
-      <SceneControls scene={scene} />
-      <div className="intro">
-        <h1 id="home-title">Find Your Sound</h1>
-        <p className="lead">Hear two EQ settings on the same song with your headphones or IEMs.</p>
-      </div>
-      {/* Locked until the music first starts: everything but Play is dimmed, so nobody picks a sound before hearing one.
-          audio.js lifts data-locked and enables the controls. */}
-      <section className="player stage" id="sample" data-locked="" tabIndex={-1} aria-labelledby="sample-title">
-        <div className="sample-head">
-          <h2 id="sample-title">Which sound do you prefer?</h2>
-          <p>Press play at a comfortable volume.</p>
-          <p className="sr-only" id="sample-status" role="status" />
-          {/* Appears once a sound button has been pressed; audio.js unhides it. Its space is kept from the start. */}
-          <button type="button" id="sample-reveal-toggle" className="sample-reveal-toggle" aria-expanded="false" aria-controls="sample-reveal" hidden>Show what changed</button>
-        </div>
-        {/* Opens above the heading, so the buttons stay where they are. */}
-        <div id="sample-reveal" className="sample-reveal" hidden>
-          <p>Same song at the same loudness. Only the EQ changed, by up to 3.5 dB in the bass and treble. A personal tournament finds the balance you prefer.</p>
-          <a className="sample-next" href={listenHref("personal")}>Set up a personal tournament</a>
-        </div>
-        <div className="now-playing">
-          <button id="transport" className="yy-playbtn" data-size="lg" aria-label="Play sample" title="Play sample"><span className="play-icon" aria-hidden="true"></span></button>
-          <div className="track">
-            {/* Hold and drag across the bar to loop a part, and click it to play the whole clip again; audio.js draws it here. */}
-            <div className="rail"><span className="rail-bar" aria-hidden="true"><i /></span><span className="rail-loop" aria-hidden="true" hidden><i data-edge="start" /><i data-edge="end" /></span><input id="seek" type="range" aria-label="Sample position" aria-valuetext="0 seconds" min="0" max={(sampleWaveform.duration - .01).toFixed(2)} step="0.01" defaultValue="0" aria-describedby="seek-keys" disabled /><span id="seek-keys" className="sr-only">To repeat a part, press the left bracket key at its start and the right bracket key at its end. Escape ends the loop.</span></div>
-            <span className="time"><span><span id="clock">0:00</span> / {sampleLength}</span><span className="time-loading">Loading…</span></span>
-            <p className="song">{sampleCredit ? <a href={sampleCredit.sourceUrl}>{sampleCredit.title}</a> : 'Sample'}</p>
-            {/* Library excerpts carry their licence credit; the synthetic sample has none. */}
-            {sampleCredit ? <>
-              <p className="artist">{sampleCredit.artist}</p>
-              <p className="license"><a href={sampleCredit.licenseUrl} rel="license">{sampleCredit.license}</a> · Excerpt, EQ applied</p>
-            </> : null}
-          </div>
-        </div>
-        {/* A button names its EQ only once it has been pressed (audio.js sets data-named), so the name can't sway the
-            first choice. After that it shows both. The red one is the bass tilt and the blue one the treble tilt, as rendered by
-            scripts/build/first-listen-excerpt.py; keep the words and the audio in step. */}
-        <div className="channels" role="group" aria-label="Listen with either EQ setting">
-          <button type="button" data-side="A" aria-pressed="false" disabled><span className="side-pick">Prefer A</span><span className="side-eq"><span>More Bass /</span> <span>Less Treble</span></span></button>
-          <button type="button" data-side="B" aria-pressed="false" disabled><span className="side-pick">Prefer B</span><span className="side-eq"><span>Less Bass /</span> <span>More Treble</span></span></button>
-        </div>
-      </section>
+  <section className="first" aria-labelledby="home-title">
+    <div className="intro">
+      <h1 id="home-title">Hear the difference.</h1>
+      <p className="lead">Switch between two EQs on the same song.</p>
     </div>
+    <InkScene levels={liveLevels} moving={running} />
+    {/* Locked until the music first starts, so nobody picks a sound before hearing one. audio.js lifts data-locked and enables
+        the controls. */}
+    <section className="player stage" id="sample" data-locked="" tabIndex={-1} aria-labelledby="sample-title">
+      <h2 id="sample-title" className="sr-only">Sound A and Sound B</h2>
+      {/* A button names its EQ only once it has been pressed (audio.js sets data-named), so the name can't sway the first
+          listen. After that it shows both. The red one is the bass tilt and the blue one the treble tilt, as rendered by
+          scripts/build/first-listen-excerpt.py; keep the words and the audio in step. */}
+      <div className="channels" role="group" aria-label="Listen with either EQ setting">
+        <button type="button" data-side="A" aria-pressed="false" disabled><span className="side-pick">Sound A</span><span className="side-eq"><span>More Bass /</span> <span>Less Treble</span></span></button>
+        <button id="transport" className="yy-playbtn" data-size="lg" aria-label="Play sample" title="Play sample"><span className="play-icon" aria-hidden="true"></span></button>
+        <button type="button" data-side="B" aria-pressed="false" disabled><span className="side-pick">Sound B</span><span className="side-eq"><span>Less Bass /</span> <span>More Treble</span></span></button>
+      </div>
+      <div className="track">
+        <span className="time" id="clock">0:00</span>
+        {/* Hold and drag across the bar to loop a part, and click it to play the whole clip again; audio.js draws it here. */}
+        <div className="rail"><span className="rail-bar" aria-hidden="true"><i /></span><span className="rail-loop" aria-hidden="true" hidden><i data-edge="start" /><i data-edge="end" /></span><input id="seek" type="range" aria-label="Sample position" aria-valuetext="0 seconds" min="0" max={(sampleWaveform.duration - .01).toFixed(2)} step="0.01" defaultValue="0" aria-describedby="seek-keys" disabled /><span id="seek-keys" className="sr-only">To repeat a part, press the left bracket key at its start and the right bracket key at its end. Escape ends the loop.</span></div>
+        <span className="time">{sampleLength}</span>
+      </div>
+      {/* Library excerpts carry their licence credit; the synthetic sample has none. */}
+      <p className="credit">{sampleCredit ? <>
+        <a href={sampleCredit.sourceUrl}>{sampleCredit.title}</a><i> · </i><span>{sampleCredit.artist} ·</span> <span><a href={sampleCredit.licenseUrl} rel="license">{sampleCredit.license}</a> ·</span> <span>Excerpt, EQ applied</span>
+      </> : 'Sample'}</p>
+      <div className="sample-head">
+        <p>Start at a comfortable volume.</p>
+        <span className="sample-loading" aria-hidden="true">Loading…</span>
+        <p className="sr-only" id="sample-status" role="status" />
+        {/* Takes the hint's place once a sound button has been pressed; audio.js unhides it. */}
+        <button type="button" id="sample-reveal-toggle" className="sample-reveal-toggle" aria-expanded="false" aria-controls="sample-reveal" hidden>Show what changed</button>
+      </div>
+      <div id="sample-reveal" className="sample-reveal" hidden>
+        <p>Same song at the same loudness. Only the EQ changed, by up to 3.5 dB in the bass and treble. A personal tournament finds the balance you prefer.</p>
+        <a className="sample-next" href={listenHref("personal")}>Set up a personal tournament</a>
+      </div>
+    </section>
   </section>
   {/* One scroll cue leads to the four panels. */}
   <h2 className="home-next"><a id="home-offers-title" href="#home-offers" onClick={showOffers}>What You Can Do Here</a></h2>

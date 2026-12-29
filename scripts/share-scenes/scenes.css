@@ -1,0 +1,42 @@
+/* The cards are 1200 by 630 and often shown about 430 wide, so type and lines are larger than on the page. */
+html, body { margin: 0; overflow: hidden; background: var(--yy-bg); }
+#tuning-page.card { box-sizing: border-box; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 14px; width: 1200px; height: 630px; min-height: 0; margin: 0; padding: 30px 40px 24px; background: var(--yy-bg); color: var(--yy-text); font-family: "YinYang UI", sans-serif; }
+.card header { display: flex; align-items: center; gap: 22px; }
+.card header img { width: 78px; height: 78px; }
+.card header > div:first-of-type { flex: 1; }
+.card h1 { margin: 0; font: 700 56px/1 "YinYang UI", sans-serif; letter-spacing: -.02em; }
+.card header p { margin: 8px 0 0; color: var(--yy-text-dim); font-size: 27px; line-height: 1.1; }
+.score { display: grid; justify-items: end; font-variant-numeric: tabular-nums; }
+.score strong { font-size: 58px; line-height: 1; }
+.score span { margin-top: 6px; color: var(--yy-text-dim); font-size: 26px; }
+.card .eqp { min-height: 0; height: 100%; gap: 8px; }
+#tuning-page.card .eqp-plot { flex: 1; height: auto; min-height: 0; font-size: 22px; }
+.card :is(.eqp-line-reference, .eqp-legend li:last-child) { display: none; }
+.card .eqp-line-after { stroke-width: 7px; }
+.card .eqp-line-raw { stroke-width: 3px; }
+.card .eqp-line-target { stroke-width: 3px; stroke-dasharray: 14 10; }
+.card .eqp-legend { gap: 0 40px; justify-content: center; font-size: 26px; }
+.card .eqp-legend svg { width: 52px; height: 12px; }
+.fit { min-height: 0; }
+.fit .eqp-plot > svg > path { transform: scaleY(var(--amount)); }
+.desk { display: contents; }
+#tuning-page.card-advanced { grid-template-columns: minmax(0, 1fr) 380px; column-gap: 34px; padding-right: 34px; }
+.controls { grid-column: 2; grid-row: 1 / 3; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 18px; min-height: 0; }
+.card .pt-wheel { gap: 8px; }
+.card .pt-wheel :is(.pt-wheel-words small, .pt-wheel-note, .pt-wheel-gains, .pt-wheel-lift, .pt-wheel-looks) { display: none; }
+.card .pt-wheel-words strong { font-size: 30px; }
+#tuning-page.card .pt-wheel .pt-wheel-disc { width: 334px; }
+.card .pt-wheel-word { font-size: 21px; }
+.faders { display: grid; grid-template-columns: repeat(3, 1fr); min-height: 0; }
+.faders label { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; gap: 2px; min-height: 0; font-size: 22px; font-variant-numeric: tabular-nums; }
+.faders span { color: var(--yy-text); font-weight: 650; }
+#tuning-page.card .faders input.pt-tone-slider { min-height: 0; }
+.card-advanced h1 { font-size: 52px; }
+.card-advanced header { gap: 18px; }
+.card-advanced header p { font-size: 25px; }
+.card-advanced .eqp-legend { gap: 0 24px; font-size: 24px; }
+.graphs { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; min-height: 0; }
+.graphs .graph-plot { zoom: 1.7; height: 100%; }
+.graphs ol { display: flex; justify-content: center; gap: 0 30px; margin: 0; padding: 0; list-style: none; font-size: 23px; white-space: nowrap; }
+.graphs li { display: flex; align-items: center; gap: 8px; }
+.graphs li svg { width: 40px; height: 9px; }

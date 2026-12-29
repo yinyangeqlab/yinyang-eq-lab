@@ -118,293 +118,177 @@
 #first-listen-home.misc-page { padding-block: clamp(20px, 3cqw, 40px) 28px; }
 #first-listen-home .misc-title { margin-bottom: clamp(14px, 2cqw, 24px); font-size: clamp(30px, 3.4cqw, 44px); font-weight: 600; letter-spacing: -.03em; line-height: 1.1; }
 
-/* ---- Homepage: the artwork is frozen behind the page and everything else scrolls over it. ----
-
-   .scene-pin is as tall as the window under the top bar and sticks there. Its track is as tall as the page
-   content, so it leaves with it when the footer arrives. It is sticky, not fixed, so it takes the page's own
-   width (no scrollbar gutter, no sideways scroll) at every zoom level.
+/* ---- Homepage: the headline, the print (components/ink-scene.css) and the player below it, on one plain ground. ----
    --bar matches the bar in app-shell.css: 56px (48px with the phone tabs) and its 1px border. */
+:root[data-site-theme="light"]:has(#first-listen-home.home-page) { --yy-bg: #faf8f3; } /* paper, for the bars around the page too */
 #first-listen-home.home-page {
-  --night: var(--yy-mono-ground, #070e12);
   --bar: 57px;
   --tabs: 0px;
   --view-h: calc(100svh / var(--display-scale, 1) - var(--bar) - var(--tabs));
   --vh: calc(1svh / var(--display-scale, 1));
-  --pin-h: calc(100lvh / var(--display-scale, 1) - var(--bar));
-  /* Sizes on the first screen. They follow the window's height as well as its width, so the artwork always has room. */
-  --h1: clamp(min(2.625rem, 13cqw), min(5cqw, 7.6 * var(--vh)), 116px);
-  --lead: clamp(1.0625rem, min(1.45cqw, 2.7 * var(--vh)), 2.125rem);
-  --pad: clamp(14px, 1.25cqw, 24px);
-  --sample-text: clamp(1rem, min(1.05cqw, 2.2 * var(--vh)), 1.5rem);
-  /* A sound button's label, name, padding and border, so it doesn't grow when the name appears. */
-  --button-h: max(60px, 2.43 * var(--sample-text) + 18px);
-  --toggle-h: 36px;
-  /* The least height between the headline and the player, where the yin-yang rises. */
-  --art-room: clamp(146px, 20 * var(--vh), 420px);
+  --ground: var(--yy-bg);
+  --fg: var(--yy-text); --soft: var(--yy-text-dim); --base: var(--ground);
+  /* Sound A is red and Sound B blue. The first is for words and outlines on the ground, the second for a fill under white words. */
+  --sound-a: var(--yy-mono-ink, #ee7a6e); --sound-a-fill: var(--yy-mono-ink, #b83a35);
+  --sound-b: var(--yy-mono-ink, #8facf5); --sound-b-fill: var(--yy-mono-ink, #2c55b8);
+  /* Sizes on the first screen. They follow the window's height as well as its width, so the print always has room. */
+  --h1: clamp(min(2.625rem, 12.4cqw), min(6.6cqw, 9 * var(--vh)), 132px);
+  --lead: clamp(1.0625rem, min(1.9cqw, 3.2 * var(--vh)), 2.25rem);
+  --sample-text: clamp(1rem, min(1.05cqw, 2.1 * var(--vh)), 1.5rem);
+  /* A sound button's label and its EQ name, so it doesn't grow when the name appears. */
+  --button-h: max(64px, 3 * var(--sample-text) + 14px);
   /* Leave a slice of the actual panels in view. Content can grow on short screens or at large text sizes. */
-  --peek: clamp(92px, min(10cqw, 15 * var(--vh)), 196px);
+  --peek: clamp(40px, 7 * var(--vh), 120px);
   /* The strip that ends the first screen: "What you can do here". */
   --next-h: clamp(52px, min(3.4cqw, 8 * var(--vh)), 96px);
   position: relative;
   padding-bottom: 0;
-  background: var(--night);
+  background: var(--ground);
 }
+[data-site-theme="light"] #first-listen-home.home-page { --sound-a: #b3302f; --sound-a-fill: #b3302f; --sound-b: #244d9e; --sound-b-fill: #244d9e; }
 @media (width < 45em) { #first-listen-home.home-page { --bar: 49px; --tabs: calc(56px + env(safe-area-inset-bottom)); } }
-/* Phones: tighter edges, taller sound buttons for a name on two lines, and a smaller gap for the artwork, so the whole
-   player fits above the strip. */
-@media (width < 37.5em) { #first-listen-home.home-page { --button-h: 74px; --art-room: clamp(108px, 17 * var(--vh) - 14px, 306px); --peek: clamp(62px, 10 * var(--vh), 98px); } }
-/* Very short windows (a small phone, a laptop at 200% zoom): the artwork gives up most of its room, so Play is in view. */
-@media (height < 37em) { #first-listen-home.home-page { --art-room: 60px; } }
-@media (height < 30em) { #first-listen-home.home-page { --art-room: 40px; } }
-@media (pointer: coarse) { #first-listen-home.home-page { --toggle-h: 44px; } }
+/* Phones: the EQ's name takes two lines there. */
+@media (width < 37.5em) { #first-listen-home.home-page { --button-h: 78px; --peek: 0px; } }
+@media (height < 30em) { #first-listen-home.home-page { --h1: clamp(2.125rem, 12 * var(--vh), 2.625rem); } }
 
-#first-listen-home .scene-track { position: absolute; inset: 0; z-index: 0; }
-#first-listen-home .scene-pin { position: sticky; top: var(--bar); height: min(100%, var(--pin-h)); overflow: hidden; }
-/* The scene is drawn for the exact size of the window (night-scene.tsx), so nothing is cropped or stretched. */
-#first-listen-home .landscape { position: absolute; inset: 0; isolation: isolate; }
-/* Flying carpets pass behind the mountains and the yin-yang; night-scene.tsx cuts their sky to fit. */
-#first-listen-home .night-scene-sky { position: absolute; inset: 0; }
-/* .welcome-art (welcome.css) animates the carpets; its box and background are not wanted here. */
-#first-listen-home .night-scene-plate { position: absolute; margin: 0; overflow: visible; aspect-ratio: auto; background: none; filter: none; container-type: size; }
-#first-listen-home .night-scene .welcome-landscape-flights { clip-path: none; mask-image: none; }
-/* With reduced motion the picture scrolls away with the page instead of staying behind it. */
-@media (prefers-reduced-motion: reduce) { #first-listen-home .scene-pin { position: relative; top: 0; } }
-:root[data-motion=reduced] #first-listen-home .scene-pin { position: relative; top: 0; }
-
-/* First screen: the headline, the yin-yang, the player on the water and, along the bottom edge of the window, the line that leads
-   to the panels. The first row peeks out below the strip when space permits.
-   This is the night palette; the light theme's daylight one is at the end of this file. */
 #first-listen-home .first {
-  --fg: var(--yy-mono-ink, #edf7f5); --soft: var(--yy-mono-dim, #b2c4c9); --rule: var(--yy-mono-line, #2c3d45); --mint: var(--yy-mono-ink, #d3d8e2); --base: var(--yy-mono-ground, #03070a);
-  /* The mountains' red and blue, deep enough for white text. */
-  --sound-a: var(--yy-mono-ground, #b53d4e);
-  --sound-b: var(--yy-mono-ground, #355fb0);
-  /* The Play button's light circle. */
-  --yy-text: var(--yy-mono-ink, #f1f3f7); --yy-bg: var(--yy-mono-ground, #090b10); --yy-accent: var(--yy-mono-ink, #cdd2dd);
-  position: relative;
-  z-index: 1;
   display: grid;
+  align-content: space-evenly;
+  row-gap: clamp(10px, 2 * var(--vh), 40px);
   min-height: calc(var(--view-h) - var(--next-h) - var(--peek));
-  padding: clamp(18px, 3.2 * var(--vh), 64px) clamp(12px, 3cqw, 48px) clamp(14px, 2.4 * var(--vh), 48px);
-  color: var(--fg);
-  color-scheme: dark;
+  padding-block: clamp(16px, 3 * var(--vh), 56px) clamp(14px, 2 * var(--vh), 36px);
 }
-@media (width < 37.5em) { #first-listen-home .first { padding-block: 14px 10px; } }
-#first-listen-home .first-copy {
-  display: grid;
-  grid-template: auto minmax(var(--art-room), 1fr) auto / minmax(0, 1fr);
-  justify-items: center;
-  min-width: 0;
-}
-#first-listen-home .intro {
-  position: relative;
-  isolation: isolate;
-  text-align: center;
-  text-shadow: var(--yy-mono-none, 0 0 2px #03070a, 0 1px 3px #03070a, 0 0 16px rgb(3 7 10 / .9));
-}
-#first-listen-home .intro::before {
-  content: "";
-  position: absolute;
-  inset: -22% -2% -34%;
-  z-index: -1;
-  background: var(--yy-mono-ground, radial-gradient(closest-side, rgb(3 7 10 / .66), rgb(3 7 10 / .5) 42%, rgb(3 7 10 / .2) 74%, transparent));
-  pointer-events: none;
-}
-[data-site-theme="light"] #first-listen-home .intro::before { background: radial-gradient(closest-side, rgb(255 255 255 / .62), rgb(255 255 255 / .46) 42%, rgb(255 255 255 / .18) 74%, transparent); }
-/* In a very short window the yin-yang rises behind the sentence, and its silent half is dark. */
-@media (height < 37em) { [data-site-theme="light"] #first-listen-home .intro::before { background: radial-gradient(closest-side, rgb(255 255 255 / .74) 66%, rgb(255 255 255 / .4) 84%, transparent); } }
-#first-listen-home .intro :is(h1, .lead) { text-shadow: inherit; }
-#first-listen-home .intro h1 { font-size: var(--h1); font-weight: 600; letter-spacing: -.02em; line-height: 1.02; text-wrap: balance; }
-#first-listen-home .lead { max-width: 34em; margin: 12px auto 0; color: var(--yy-mono-ink, #dde2e0); font-size: var(--lead); line-height: 1.4; text-wrap: balance; }
+#first-listen-home .intro { padding-inline: clamp(12px, 3cqw, 48px); text-align: center; }
+#first-listen-home .intro h1 { font-size: var(--h1); font-weight: 700; letter-spacing: -.035em; line-height: 1; text-wrap: balance; }
+#first-listen-home .lead { max-width: 34em; margin: .5em auto 0; font-size: var(--lead); line-height: 1.35; text-wrap: balance; }
 
-/* The player keeps the proportions of a player: the full width of a phone, then a compact panel that grows again
-   only on ultrawide and 4K screens. */
+/* No box around the player: it sits on the same ground as the print. */
 #first-listen-home .player.stage {
-  grid-row: 3;
-  display: flex;
-  flex-direction: column;
-  width: min(100%, clamp(600px, 54cqw, 860px));
-  padding: var(--pad);
-  border: 1px solid var(--yy-mono-line, #2b343b);
-  border-radius: var(--yy-radius-md);
-  background: var(--yy-mono-ground, #0d1318);
+  display: grid;
+  justify-items: center;
+  width: min(100% - 28px, clamp(560px, 46cqw, 920px));
+  margin-inline: auto;
 }
-@container first-listen (min-width: 2000px) { #first-listen-home .player.stage { width: clamp(920px, 48cqw, 1120px); } }
-/* Heading and note on the left; "Show what changed" keeps its place on the right until the first choice.
-   The two sound buttons are the only filled controls here besides Play. The other two are quiet outlined buttons. */
-#first-listen-home .sample-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; margin-bottom: 14px; }
-#first-listen-home .sample-head h2 { font-size: calc(1.36 * var(--sample-text)); font-weight: 600; line-height: 1.2; letter-spacing: -.005em; }
-#first-listen-home .sample-head p { margin-top: 3px; color: var(--yy-mono-dim, #b8c1c4); font-size: var(--sample-text); line-height: 1.35; }
-#first-listen-home .sample-head h2 { grid-area: 1 / 1; }
-#first-listen-home .sample-head p { grid-area: 2 / 1; }
-#first-listen-home .sample-reveal-toggle { grid-area: 1 / 2 / span 2; }
-/* On a phone the button takes the note's place, which has done its job by then. */
-@media (width < 37.5em) {
-  #first-listen-home .sample-head { grid-template-columns: minmax(0, 1fr); }
-  #first-listen-home .sample-head :is(p, .sample-reveal-toggle) { grid-area: 2 / 1; }
-  #first-listen-home .sample-reveal-toggle { justify-self: start; }
-  #first-listen-home .sample-head:has(.sample-reveal-toggle:not([hidden])) p:not(#sample-status) { visibility: hidden; }
-  /* The button has the hint's place, so a failure goes below it. */
-  #first-listen-home .sample-head:has(.sample-reveal-toggle:not([hidden])) #sample-status:not(.sr-only) { grid-area: 3 / 1; }
+#first-listen-home .channels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  --play: max(64px, 5 * var(--sample-text));
+  gap: clamp(12px, 2.6cqw, 48px);
+  width: min(100%, 45 * var(--sample-text));
 }
-#first-listen-home .channels { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-#first-listen-home .channels button {
+#first-listen-home .channels [data-side] {
+  --side: var(--sound-a); --side-fill: var(--sound-a-fill);
   display: grid;
   place-items: center;
+  align-content: center;
+  row-gap: 3px;
   min-height: var(--button-h);
   padding: 5px 10px;
-  --channel-fill: var(--sound-a);
-  border: 3px solid transparent;
-  border-radius: 6px;
-  background: var(--channel-fill);
-  filter: none;
+  border: 2px solid var(--side);
+  border-radius: 14px;
+  background: none;
   box-shadow: none;
+  filter: none;
+  transform: none;
   transition: none;
-  color: var(--yy-mono-ink, #fff);
-  font-size: calc(1.2 * var(--sample-text));
+  color: var(--side);
+  font-size: calc(1.3 * var(--sample-text));
   font-weight: 600;
   line-height: 1.15;
 }
-/* The EQ's name takes no room until the button has been pressed. The button is tall enough for it from the start (on a
-   phone the name takes two lines), so nothing moves when the name appears. */
+#first-listen-home .channels [data-side="B"] { --side: var(--sound-b); --side-fill: var(--sound-b-fill); }
+#first-listen-home .side-pick { white-space: nowrap; }
+@container first-listen (width < 350px) {
+  #first-listen-home .channels { gap: 8px; }
+  #first-listen-home .channels [data-side] { padding-inline: 4px; font-size: 1.125rem; }
+  #first-listen-home .channels { --play: 60px; }
+}
+/* The EQ's name takes no room until the button has been pressed. The button is tall enough for it from the start, so nothing
+   moves when the name appears. */
 #first-listen-home .channels .side-eq { display: none; font-size: calc(.875 * var(--sample-text)); line-height: 1.2; }
 #first-listen-home .channels .side-eq span { white-space: nowrap; }
-#first-listen-home .channels [data-named] { align-content: center; row-gap: 2px; }
 #first-listen-home .channels [data-named] .side-eq { display: block; }
-#first-listen-home .channels [data-side="B"] { --channel-fill: var(--sound-b); }
-/* The sound that is on has a frame of two lines, one light and one dark, so it shows on either color. */
-#first-listen-home .channels button[data-sounding] { border-color: color-mix(in srgb, var(--fg) 75%, transparent); box-shadow: inset 0 0 0 2px var(--base); }
-#first-listen-home .channels button[aria-pressed="true"],
-#first-listen-home .channels button:active {
-  background: var(--yy-mono-ink, color-mix(in srgb, var(--channel-fill) 76%, #111921));
-  border-color: var(--fg);
-  color: var(--yy-mono-ground, white);
-  transform: none;
+#first-listen-home .channels [data-side]:hover:enabled:not([data-sounding]) { background: color-mix(in srgb, var(--side) 10%, transparent); }
+/* The sound that is on is filled, with a second line inside its edge, so it shows without its color too. */
+#first-listen-home .channels [data-side]:is([data-sounding], :active:enabled) {
+  background: var(--side-fill);
+  border-color: var(--side-fill);
+  box-shadow: inset 0 0 0 2px var(--yy-mono-ground, #fff);
+  color: var(--yy-mono-ground, #fff);
 }
-/* Before the first press of Play, only Play glows. The sound buttons wait in a deeper shade of their own color, so they
-   already read as the choice to make, and every word stays readable. */
-#first-listen-home .player.stage :is(.sample-head, .channels, .track) { transition: opacity .35s ease; }
-#first-listen-home .player[data-locked] .track { opacity: .78; }
-#first-listen-home .player[data-locked] .rail { cursor: not-allowed; }
-#first-listen-home .channels button:disabled { background: var(--yy-mono-ground, color-mix(in srgb, var(--channel-fill) 52%, #0d1318)); color: var(--yy-mono-faint, #e3e9ea); opacity: 1; cursor: not-allowed; }
-/* The glow keeps its own mint, like the northern lights behind it. It does not follow the accent color. */
-#first-listen-home .player[data-locked] #transport { box-shadow: var(--yy-mono-none, 0 0 0 4px rgb(158 233 223 / .4), 0 0 26px 6px rgb(158 233 223 / .5)); }
-@media (prefers-reduced-motion: reduce) { #first-listen-home .player.stage :is(.sample-head, .channels, .track) { transition: none; } }
-/* A failure takes the place of the hint, so Play and the sound buttons stay where they are. */
-#first-listen-home .sample-head #sample-status:not(.sr-only) { grid-area: 2 / 1; color: var(--yy-mono-ink, #ffcdaf); }
-#first-listen-home .sample-head:has(#sample-status:not(.sr-only)) p:not(#sample-status) { visibility: hidden; }
-/* Play comes before the two choices, visually and by keyboard. */
-#first-listen-home .now-playing { display: flex; align-items: center; gap: var(--yy-space-4); margin-bottom: var(--yy-space-4); }
-#first-listen-home .track {
-  flex: 1;
-  display: grid;
-  grid-template: "rail rail time" auto "song song song" auto "artist license license" auto / auto minmax(0, 1fr) auto;
-  align-items: baseline;
-  column-gap: 12px;
-  min-width: 0;
-}
-@media (width < 37.5em) { #first-listen-home .track { grid-template: "rail time" auto "song song" auto "artist artist" auto "license license" auto / minmax(0, 1fr) auto; } #first-listen-home .license.license { justify-self: start; } }
-#first-listen-home .song { grid-area: song; font-size: calc(1.25 * var(--sample-text)); font-weight: 600; line-height: 1.25; }
-#first-listen-home .artist { grid-area: artist; color: var(--yy-mono-dim, #c8cfd1); font-size: var(--sample-text); }
-#first-listen-home .license { grid-area: license; justify-self: end; color: var(--yy-mono-dim, #a0abaf); font-size: calc(.875 * var(--sample-text)); }
-/* A link inside a line of text stands out by its weight and color, without an underline. */
-#first-listen-home .license a { color: var(--fg); font-weight: 600; }
-#first-listen-home :is(.song, .license) a:hover { color: var(--mint); }
-/* #transport is the shared PlayButton circle (components/play-button.css); only its CSS-drawn icon is set here. */
-#first-listen-home .play-icon { display: inline-block; width: 0; height: 0; border-block: 10px solid transparent; border-left: 16px solid currentColor; transform: translateX(2px); }
-#first-listen-home #transport[data-playing] .play-icon { width: 17px; height: 20px; border: 0; border-inline: 5px solid currentColor; transform: none; }
-/* While the sample loads, a ring turns around Play and "Loading…" takes the place of the time. audio.js shows both after a
-   short wait. A press that came before the page was ready shows them at once (public/theme-init.js). Play itself stays bright:
+/* Before the first press of Play both sounds wait: thinner, but every word stays readable. */
+#first-listen-home .channels [data-side]:disabled { border-width: 1px; opacity: 1; cursor: not-allowed; }
+/* #transport is the shared PlayButton circle (components/play-button.css); its size and CSS-drawn icon are set here. */
+#first-listen-home .channels #transport { --play-size: var(--play); position: relative; opacity: 1; }
+#first-listen-home .play-icon { display: inline-block; width: 0; height: 0; border-block: 12px solid transparent; border-left: 20px solid currentColor; transform: translateX(3px); }
+#first-listen-home #transport[data-playing] .play-icon { width: 21px; height: 24px; border: 0; border-inline: 7px solid currentColor; transform: none; }
+/* While the sample loads, a ring turns around Play and "Loading…" takes the hint's place. audio.js shows both after a short
+   wait. A press that came before the page was ready shows them at once (public/theme-init.js). Play itself stays bright:
    dimmed like other busy ones (play-button.css), it would flicker at every quick start. */
-#first-listen-home #transport { position: relative; opacity: 1; }
 #first-listen-home .player:is([data-loading], [data-early-play] *) #transport::after { content: ""; position: absolute; inset: -7px; border: 3px solid var(--yy-text); border-top-color: transparent; border-radius: 50%; }
-#first-listen-home .player:is([data-loading], [data-early-play] *) .time > *,
-#first-listen-home .time > .time-loading { visibility: hidden; }
-#first-listen-home .player:is([data-loading], [data-early-play] *) .time > .time-loading { visibility: visible; }
+#first-listen-home .sample-loading { visibility: hidden; }
+#first-listen-home .player:is([data-loading], [data-early-play] *) .sample-loading { visibility: visible; }
+#first-listen-home .player:is([data-loading], [data-early-play] *) .sample-head :is(p:not(#sample-status), .sample-reveal-toggle) { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion=reduced]) #first-listen-home .player:is([data-loading], [data-early-play] *) #transport::after { animation: home-loading 1s linear infinite; }
 }
 @keyframes home-loading { to { transform: rotate(1turn); } }
+
+#first-listen-home .track { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; width: 100%; margin-top: clamp(8px, 1.6 * var(--vh), 24px); }
+#first-listen-home .time { font-size: var(--sample-text); font-variant-numeric: tabular-nums; }
 /* The bar is slim; the strip you can press and drag is taller. The dot is the visible end of a box as wide as the bar, so audio.js can
    move it with a transform alone. */
-#first-listen-home .rail { grid-area: rail; align-self: center; position: relative; min-width: 0; height: 28px; margin-top: -4px; border-radius: 6px; cursor: pointer; touch-action: pan-y; }
-#first-listen-home .rail-bar { position: absolute; inset: calc(50% - 2.5px) 0 auto; height: 5px; border-radius: 3px; background: var(--yy-mono-ground, #66737b); }
-#first-listen-home .rail-bar::after { content: ""; position: absolute; top: 50%; left: 6px; width: 100%; height: 12px; clip-path: circle(6px at calc(100% - 6px)); background: var(--yy-mono-ink, #e6e4dc); translate: 0 -50%; transform: translateX(calc((var(--played, 0) - 1) * 100%)); }
-#first-listen-home .rail:has(:focus-visible) .rail-bar { outline: 3px solid var(--yy-mono-ink, #e6eaf1); outline-offset: 6px; }
-#first-listen-home .rail-bar i { display: block; height: 100%; border-radius: inherit; background: var(--yy-mono-ink, #e6e4dc); transform: scaleX(var(--played, 0)); transform-origin: left; }
+#first-listen-home .rail { position: relative; min-width: 0; height: 32px; border-radius: 6px; cursor: pointer; touch-action: pan-y; }
+#first-listen-home .player[data-locked] .rail { cursor: not-allowed; }
+#first-listen-home .rail-bar { position: absolute; inset: calc(50% - 1.5px) 0 auto; height: 3px; border-radius: 2px; background: var(--yy-mono-line, color-mix(in srgb, var(--fg) 45%, var(--ground))); }
+#first-listen-home .rail-bar::after { content: ""; position: absolute; top: 50%; left: 7px; width: 100%; height: 14px; clip-path: circle(7px at calc(100% - 7px)); background: var(--fg); translate: 0 -50%; transform: translateX(calc((var(--played, 0) - 1) * 100%)); }
+#first-listen-home .rail:has(:focus-visible) .rail-bar { outline: 3px solid var(--yy-accent); outline-offset: 7px; }
+#first-listen-home .rail-bar i { display: block; height: 100%; border-radius: inherit; background: var(--fg); transform: scaleX(var(--played, 0)); transform-origin: left; }
 #first-listen-home .rail input { position: absolute; inset: 0; width: 100%; height: 100%; appearance: none; margin: 0; opacity: 0; pointer-events: none; }
 /* The part that repeats. Its ends can be dragged. */
-#first-listen-home .rail-loop { position: absolute; inset-block: 4px; border-radius: 4px; background: var(--yy-mono-none, rgb(217 222 232 / .24)); box-shadow: var(--yy-mono-none, inset 0 0 0 1px rgb(217 222 232 / .8)); cursor: grab; touch-action: none; }
+#first-listen-home .rail-loop { position: absolute; inset-block: 5px; border-radius: 4px; background: var(--yy-mono-none, color-mix(in srgb, var(--fg) 16%, transparent)); box-shadow: inset 0 0 0 1px var(--yy-mono-ink, color-mix(in srgb, var(--fg) 75%, transparent)); cursor: grab; touch-action: none; }
 #first-listen-home .rail-loop[hidden] { display: none; }
 #first-listen-home .rail-loop i { position: absolute; inset-block: 0; left: -8px; width: 16px; cursor: ew-resize; }
 #first-listen-home .rail-loop i[data-edge="end"] { left: auto; right: -8px; }
-#first-listen-home .time { grid-area: time; display: grid; align-self: center; justify-self: end; margin-top: -4px; color: var(--yy-mono-dim, #c8cfd1); font-size: var(--sample-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
-#first-listen-home .time > * { grid-area: 1 / 1; justify-self: end; }
-/* Two quiet buttons: a thin outline, no fill and no underline, so Prefer A and Prefer B stay the obvious choice. They
+
+/* Links inside a line of text stand out by their weight, without an underline. */
+#first-listen-home .credit { margin-top: 4px; color: var(--soft); font-size: var(--sample-text); line-height: 1.4; text-align: center; text-wrap: balance; }
+#first-listen-home .credit i { font-style: normal; }
+/* On a phone the title has a line of its own. */
+@media (width < 37.5em) { #first-listen-home .credit > a { display: block; width: fit-content; margin-inline: auto; } #first-listen-home .credit i { display: none; } }
+#first-listen-home .credit span { white-space: nowrap; }
+#first-listen-home .credit a { color: var(--fg); font-weight: 600; }
+#first-listen-home .credit a:hover { background: color-mix(in srgb, var(--fg) 12%, transparent); }
+/* The hint, "Loading…", a failure and "Show what changed" share one place, so nothing above or below them moves. */
+#first-listen-home .sample-head { display: grid; place-items: center; min-height: 44px; margin-top: 8px; font-size: var(--sample-text); line-height: 1.35; text-align: center; }
+#first-listen-home .sample-head > * { grid-area: 1 / 1; }
+#first-listen-home .sample-head:has(.sample-reveal-toggle:not([hidden])) p:not(#sample-status) { visibility: hidden; }
+#first-listen-home .sample-head #sample-status:not(.sr-only) { color: var(--yy-danger); font-weight: 600; }
+#first-listen-home .sample-head:has(#sample-status:not(.sr-only)) p:not(#sample-status) { visibility: hidden; }
+#first-listen-home .sample-head:has(.sample-reveal-toggle:not([hidden])) #sample-status:not(.sr-only) { grid-area: 2 / 1; }
+/* Two quiet buttons: a thin outline, no fill and no underline, so Sound A and Sound B stay the obvious choice. They
    answer the pointer with a light fill instead of the ring and glow other buttons get. */
 #first-listen-home :is(.sample-reveal-toggle, .sample-next) {
   display: inline-flex;
   align-items: center;
-  min-height: var(--toggle-h);
-  padding: 4px 14px;
-  border: 1px solid var(--yy-mono-line, rgb(200 207 209 / .3));
+  min-height: 40px;
+  padding: 4px 16px;
+  border: 1px solid var(--yy-line-strong);
   border-radius: 8px;
   background: none;
-  color: var(--yy-mono-ink, #dde2e0);
+  color: var(--fg);
   font-size: var(--sample-text);
   font-weight: 500;
   line-height: 1.2;
   text-decoration: none;
 }
-#first-listen-home :is(.sample-reveal-toggle, .sample-next):hover { border-color: var(--yy-mono-line, rgb(200 207 209 / .5)); background: var(--yy-mono-none, rgb(200 207 209 / .1)); color: var(--fg); box-shadow: none; filter: none; }
-/* Hidden, it still holds its place, so the sound buttons don't move under the pointer when it appears. */
-#first-listen-home .sample-reveal-toggle[hidden] { display: inline-flex; visibility: hidden; }
-/* It opens at the top of the player, which grows upwards over the artwork, so nothing moves under the pointer. Where
-   there is no room above, audio.js scrolls the page along. */
-#first-listen-home .sample-reveal { order: -1; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--yy-mono-line, #2b343b); }
-@media (height >= 37em) { #first-listen-home .first-copy:has(.sample-reveal:not([hidden])) { --art-room: 96px; } }
-/* Clear of the top bar when audio.js scrolls to it. Up to 800px, alpha.css leaves that room on every page. */
-@media (width > 800px) { #first-listen-home .sample-reveal { scroll-margin-top: calc(var(--bar) + 8px); } }
-@media (width >= 37.5em) { #first-listen-home .sample-reveal:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 20px; } }
-#first-listen-home .sample-reveal p { max-width: 64ch; color: var(--yy-mono-ink, #d5e1e4); font-size: calc(1.05 * var(--sample-text)); line-height: 1.45; }
-@media (width < 37.5em) { #first-listen-home .sample-next { margin-top: 10px; } }
-
-/* Artwork controls: two small icons in the artwork's corner (flying carpets, pause), faint until you
-   point at the art or tab to them. Touch screens, with no hover, keep them a little more visible. */
-#first-listen-home .scene-corner {
-  position: absolute;
-  top: 10px;
-  right: clamp(10px, 1.6cqw, 28px);
-  z-index: 3;
-  display: flex;
-  gap: 6px;
-  opacity: .5;
-  transition: opacity .2s ease;
-}
-#first-listen-home .first:hover .scene-corner,
-#first-listen-home .scene-corner:focus-within { opacity: 1; }
-#first-listen-home .scene-corner button {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--yy-mono-ground, rgb(4 10 14 / .5));
-  color: var(--yy-mono-ink, #f3fbfa);
-}
-#first-listen-home .scene-corner button svg { width: 15px; height: 15px; }
-#first-listen-home .scene-corner button:is(:hover, :focus-visible):enabled { background: var(--yy-mono-wash, rgb(4 10 14 / .8)); }
-#first-listen-home .scene-corner button[aria-pressed="true"] { color: var(--yy-mono-ink, #e6eaf1); }
-#first-listen-home .scene-corner button:disabled { opacity: .45; cursor: default; }
-/* On a phone the headline reaches that corner, so they sit at the water's edge, just above the player. */
-@media (width < 37.5em) { #first-listen-home .scene-corner { position: relative; inset: auto; grid-area: 2 / 1; align-self: end; justify-self: end; margin: -40px 0 6px; } #first-listen-home .first-copy:has(.sample-reveal:not([hidden])) .scene-corner { visibility: hidden; } }
-@media (hover: none) {
-  #first-listen-home .scene-corner { opacity: .75; }
-  #first-listen-home .scene-corner button { width: 40px; height: 40px; }
-}
-@media (prefers-reduced-motion: reduce) { #first-listen-home .scene-corner { transition: none; } }
+@media (pointer: coarse) { #first-listen-home :is(.sample-reveal-toggle, .sample-next) { min-height: 44px; } }
+#first-listen-home :is(.sample-reveal-toggle, .sample-next):hover { background: var(--yy-glass-strong); color: var(--fg); box-shadow: none; filter: none; }
+#first-listen-home .sample-reveal-toggle[hidden] { display: none; }
+#first-listen-home .sample-reveal { display: grid; justify-items: center; gap: 12px; margin-top: 12px; scroll-margin-bottom: calc(var(--next-h) + var(--tabs) + 12px); text-align: center; }
+#first-listen-home .sample-reveal[hidden] { display: none; }
+#first-listen-home .sample-reveal p { max-width: 58ch; font-size: calc(1.05 * var(--sample-text)); line-height: 1.45; text-wrap: pretty; }
 
 /* It stays at the bottom edge while the first screen is taller than the window, then scrolls with the page. Very short
    windows (a phone on its side, a small laptop at 200% zoom, a phone whose browser bars are showing) need the room, so there it keeps its place in the page. */
@@ -413,8 +297,8 @@
   z-index: 2;
   display: grid;
   min-height: var(--next-h);
-  border-top: 1px solid var(--yy-mono-line, rgb(237 247 245 / .16));
-  background: var(--yy-mono-ground, rgb(5 10 14 / .92));
+  border-top: 1px solid var(--yy-line);
+  background: var(--ground);
   font-size: clamp(1.25rem, min(1.7cqw, 4.2 * var(--vh)), 2.75rem);
   font-weight: 600;
   line-height: 1.1;
@@ -425,17 +309,11 @@
   /* Tabbing to a control scrolls it clear of the strip. */
   #first-listen-home .first :is(a, button, input) { scroll-margin-bottom: calc(var(--next-h) + var(--tabs) + 12px); }
 }
-#first-listen-home .home-next a { display: flex; align-items: center; justify-content: center; gap: .45em; color: var(--yy-mono-ink, #edf7f5); }
-#first-listen-home .home-next a:hover { color: var(--yy-mono-ink, #d3d8e2); }
-#first-listen-home .home-next a:focus-visible { outline-color: var(--yy-mono-ink, #e6eaf1); outline-offset: -5px; }
+#first-listen-home .home-next a { display: flex; align-items: center; justify-content: center; gap: .45em; color: var(--fg); }
+#first-listen-home .home-next a:hover { background: var(--yy-glass-strong); }
+#first-listen-home .home-next a:focus-visible { outline-offset: -5px; }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: scroll(root block)) {
-    :root:not([data-motion=reduced]) #first-listen-home .player.stage {
-      transform-origin: top center;
-      animation: home-player-recede linear both;
-      animation-timeline: scroll(root block);
-      animation-range: 0px 44svh;
-    }
     :root:not([data-motion=reduced]) #first-listen-home .offers {
       animation: home-panels-rise ease-out both;
       animation-timeline: scroll(root block);
@@ -443,23 +321,17 @@
     }
   }
 }
-@keyframes home-player-recede { to { transform: scale(.955); } }
 @keyframes home-panels-rise { from { transform: translateY(8px); } to { transform: translateY(0); } }
 
-/* Let the pinned landscape show through the gaps. The panel tint keeps the
-   copy legible independently of blur support and the brightest part of the scene. */
+/* The panels sit on the same ground as the print. */
 #first-listen-home .home-offers {
   --gutter: clamp(12px, 2.4cqw, 64px);
   --gap: clamp(12px, 1.3cqw, 28px);
-  --veil: 7 10 17;
-  --pane: var(--yy-mono-ground, rgb(14 18 29 / .68));
-  --edge: var(--yy-mono-line, rgb(255 255 255 / .23));
+  --pane: var(--yy-mono-ground, #12151c);
+  --edge: var(--yy-line-strong);
   --copy: var(--yy-mono-ink, #e3e7f0);
-  position: relative;
-  z-index: 1;
   padding: var(--gap) var(--gutter) var(--gutter);
   scroll-margin-top: calc(var(--bar) + var(--next-h));
-  background: var(--yy-mono-none, linear-gradient(rgb(var(--veil) / .9), rgb(var(--veil) / .34) 22%, rgb(var(--veil) / .34) 80%, rgb(var(--veil) / .68)));
 }
 #first-listen-home .home-offers:focus { outline: none; }
 #first-listen-home .offers {
@@ -704,92 +576,15 @@
   #first-listen-home .eq-paths a + a .eq-art { margin-inline: var(--inset); }
   #first-listen-home .eq-paths p { margin-inline: auto; }
 }
-@media (prefers-reduced-transparency: reduce) {
-  #first-listen-home .offers .offer { background: var(--yy-menu); backdrop-filter: none; }
-}
 
-/* ---- Light theme: the same coast by day (night-scene.ts paints it), with dark type and white panels. ---- */
-[data-site-theme="light"] #first-listen-home.home-page { --night: #eef2f5; }
-[data-site-theme="light"] #first-listen-home .first {
-  --fg: var(--site-light-ink); --soft: var(--site-light-muted); --rule: var(--site-light-line); --mint: var(--site-light-accent); --base: var(--site-light-page);
-  --yy-text: #131722; --yy-bg: #fff; --yy-accent: #646972;
-  color-scheme: light;
-}
-[data-site-theme="light"] #first-listen-home .first :focus-visible { outline-color: #3e4859; }
-[data-site-theme="light"] #first-listen-home .intro { text-shadow: 0 1px 6px rgb(255 255 255 / .8); }
-[data-site-theme="light"] #first-listen-home .lead { color: #2d3442; }
-[data-site-theme="light"] #first-listen-home .player.stage { border-color: var(--site-light-line); background: var(--site-light-surface); }
-[data-site-theme="light"] #first-listen-home .sample-head p,
-[data-site-theme="light"] #first-listen-home :is(.artist, .time, .license) { color: var(--site-light-muted); }
-[data-site-theme="light"] #first-listen-home .channels button:is([aria-pressed="true"], :active) { background: color-mix(in srgb, var(--channel-fill) 82%, #000); }
-[data-site-theme="light"] #first-listen-home .channels button:disabled { background: color-mix(in srgb, var(--channel-fill) 24%, #fff); color: #303949; }
-[data-site-theme="light"] #first-listen-home .player[data-locked] .track { opacity: .86; }
-[data-site-theme="light"] #first-listen-home .player[data-locked] #transport { box-shadow: 0 0 0 4px rgb(15 122 102 / .3), 0 0 22px 5px rgb(15 122 102 / .3); }
-[data-site-theme="light"] #first-listen-home .sample-head #sample-status:not(.sr-only) { color: #8a3d0a; }
-[data-site-theme="light"] #first-listen-home .rail-bar { background: #858d9b; }
-[data-site-theme="light"] #first-listen-home .rail:has(:focus-visible) .rail-bar { outline-color: #3e4859; }
-[data-site-theme="light"] #first-listen-home .rail-bar i,
-[data-site-theme="light"] #first-listen-home .rail-bar::after { background: #131722; }
-[data-site-theme="light"] #first-listen-home .rail-loop { background: rgb(62 72 89 / .16); box-shadow: inset 0 0 0 1px rgb(62 72 89 / .75); }
-[data-site-theme="light"] #first-listen-home :is(.sample-reveal-toggle, .sample-next) { border-color: rgb(74 82 98 / .35); color: #3b4049; }
-[data-site-theme="light"] #first-listen-home :is(.sample-reveal-toggle, .sample-next):hover { border-color: rgb(74 82 98 / .55); background: rgb(74 82 98 / .08); color: var(--site-light-ink); }
-[data-site-theme="light"] #first-listen-home .sample-reveal { border-bottom-color: var(--site-light-line); }
-[data-site-theme="light"] #first-listen-home .sample-reveal p { color: #2d3442; }
-[data-site-theme="light"] #first-listen-home .scene-corner button { background: rgb(255 255 255 / .6); color: #131722; }
-[data-site-theme="light"] #first-listen-home .scene-corner button:is(:hover, :focus-visible):enabled { background: rgb(255 255 255 / .92); }
-[data-site-theme="light"] #first-listen-home .scene-corner button[aria-pressed="true"] { color: #3e4859; }
-[data-site-theme="light"] #first-listen-home .home-next { border-top-color: rgb(16 24 40 / .14); background: rgb(243 245 248 / .94); }
-[data-site-theme="light"] #first-listen-home .home-next a { color: var(--site-light-ink); }
-[data-site-theme="light"] #first-listen-home .home-next a:hover { color: var(--site-light-accent); }
-[data-site-theme="light"] #first-listen-home .home-next a:focus-visible { outline-color: #3e4859; }
-[data-site-theme="light"] #first-listen-home .home-offers {
-  --veil: 243 245 248;
-  --pane: rgb(255 255 255 / .68);
-  --edge: rgb(255 255 255 / .9);
-  --copy: #303949;
-}
-[data-site-theme="light"] #first-listen-home .offer-media img { border-color: var(--site-light-line); }
+/* ---- Light theme: ink on paper, with white panels. ---- */
+[data-site-theme="light"] #first-listen-home .home-offers { --pane: #fff; --edge: var(--site-light-line); --copy: #303949; }
 /* ---- Black and white, on a black or a white ground. Only the site's own tokens, so one set of rules serves both. ---- */
 [data-site-theme="mono"] #first-listen-home { color-scheme: inherit; }
-[data-site-theme="mono"] #first-listen-home.home-page { --night: var(--yy-bg); }
 [data-site-theme="mono"] #first-listen-home :focus-visible { outline-color: var(--yy-accent); }
-[data-site-theme="mono"] #first-listen-home .first { --fg: var(--yy-text); --base: var(--yy-bg); --yy-text: inherit; --yy-bg: inherit; --yy-accent: inherit; color-scheme: inherit; }
-[data-site-theme="mono"] #first-listen-home .intro { text-shadow: 0 0 2px var(--yy-bg), 0 1px 3px var(--yy-bg), 0 0 16px var(--yy-bg); }
-[data-site-theme="mono"] #first-listen-home .intro::before { background: var(--yy-bg); mask: radial-gradient(closest-side, rgb(0 0 0 / .66), rgb(0 0 0 / .5) 42%, rgb(0 0 0 / .2) 74%, transparent); }
-[data-site-theme="mono"] #first-listen-home .lead { color: var(--yy-text); }
-[data-site-theme="mono"] #first-listen-home .player.stage { border-color: var(--yy-line); background: var(--yy-bg); }
-[data-site-theme="mono"] #first-listen-home .player[data-locked] .track { opacity: 1; }
-[data-site-theme="mono"] #first-listen-home .player[data-locked] #transport { box-shadow: none; }
-[data-site-theme="mono"] #first-listen-home :is(.sample-head p, .sample-reveal p, .artist, .time, .license) { color: var(--yy-text-dim); }
-[data-site-theme="mono"] #first-listen-home :is(.song, .license) a:hover { background: var(--yy-glass-strong); color: var(--yy-text); }
-[data-site-theme="mono"] #first-listen-home .sample-head #sample-status:not(.sr-only) { color: var(--yy-text); font-weight: 700; }
-/* Both sounds rest alike. Only the one that plays or is pressed turns around, like every selected item in this theme. */
-[data-site-theme="mono"] #first-listen-home .channels button { padding: 7px 12px; border: 1px solid var(--yy-line-strong); background: var(--yy-bg); color: var(--yy-text); }
-[data-site-theme="mono"] #first-listen-home .channels button:is([data-sounding], [aria-pressed="true"], :active) { border-color: var(--yy-accent); background: var(--yy-accent); color: var(--yy-accent-ink); }
-[data-site-theme="mono"] #first-listen-home .channels button:disabled { border-style: dashed; color: var(--yy-text-faint); }
-[data-site-theme="mono"] #first-listen-home .rail-bar { background: var(--yy-bg); box-shadow: inset 0 0 0 1px var(--yy-line-strong); }
-[data-site-theme="mono"] #first-listen-home .rail:has(:focus-visible) .rail-bar { outline-color: var(--yy-accent); }
-[data-site-theme="mono"] #first-listen-home .rail-bar i,
-[data-site-theme="mono"] #first-listen-home .rail-bar::after { background: var(--yy-text); }
-[data-site-theme="mono"] #first-listen-home .rail-loop { background: none; box-shadow: inset 0 0 0 1px var(--yy-line-strong); }
-[data-site-theme="mono"] #first-listen-home :is(.sample-reveal-toggle, .sample-next) { border-color: var(--yy-line-strong); color: var(--yy-text); }
-[data-site-theme="mono"] #first-listen-home :is(.sample-reveal-toggle, .sample-next):hover { background: var(--yy-glass-strong); }
-[data-site-theme="mono"] #first-listen-home .sample-reveal { border-bottom-color: var(--yy-line); }
-[data-site-theme="mono"] #first-listen-home .scene-corner button { background: var(--yy-bg); color: var(--yy-text); }
-[data-site-theme="mono"] #first-listen-home .scene-corner button:is(:hover, :focus-visible):enabled { background: var(--yy-glass-strong); }
-[data-site-theme="mono"] #first-listen-home .scene-corner { opacity: 1; }
-[data-site-theme="mono"] #first-listen-home .scene-corner button[aria-pressed="true"]:enabled { background: var(--yy-accent); color: var(--yy-accent-ink); }
-[data-site-theme="mono"] #first-listen-home .scene-corner button:disabled { border: 1px dashed var(--yy-line); color: var(--yy-text-faint); opacity: 1; }
-[data-site-theme="mono"] #first-listen-home .home-next { border-top-color: var(--yy-line); background: var(--yy-bg); }
-[data-site-theme="mono"] #first-listen-home .home-next a { color: var(--yy-text); outline-color: var(--yy-accent); }
-[data-site-theme="mono"] #first-listen-home .home-next a:hover { background: var(--yy-glass-strong); }
-[data-site-theme="mono"] #first-listen-home .home-offers {
-  --pane: var(--yy-bg);
-  --edge: var(--yy-line);
-  --copy: var(--yy-text);
-  background: color-mix(in srgb, var(--yy-bg) 34%, transparent);
-}
-[data-site-theme="mono"] #first-listen-home .offer { background: var(--pane); box-shadow: none; backdrop-filter: none; }
+[data-site-theme="mono"] #first-listen-home .credit a:hover { background: var(--yy-glass-strong); }
+[data-site-theme="mono"] #first-listen-home .channels [data-side]:disabled { border-style: dashed; color: var(--yy-text-faint); }
+[data-site-theme="mono"] #first-listen-home .offer { box-shadow: none; }
 
 /* High contrast mode replaces backgrounds and shadows, so the sounding button, the bar and the loop are drawn with borders. */
 @media (forced-colors: active) {

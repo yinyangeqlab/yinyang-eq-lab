@@ -10,16 +10,36 @@ assert.doesNotMatch(read("app/layout.tsx"), /cloudflare:workers|invitesEnabled|e
 assert.match(read("app/my-data/layout.tsx"), /InviteModeProvider enabled=/, "My Data still receives the current invitation mode");
 const shell = read("components/app-shell.css"), shellSource = read("components/app-shell.tsx");
 
-// The artwork is pinned under the top bar, so both sides must use the same bar height (plus its 1px border).
+// The strip and the panels scroll clear of the top bar, so both files must use the same bar height (plus its 1px border).
 for (const [inside, height] of [["", 56], ["@media (width < 45em)", 48]]) {
   const bar = styleRules(css).filter(rule => rule.inside === inside && "--bar" in rule.values).at(-1);
-  assert.equal(pixels(styleOf(shell, ".yy-bar-row", inside)["min-height"]), height); assert.equal(pixels(bar?.values["--bar"]), height + 1, `the artwork starts under the bar ${inside}`);
+  assert.equal(pixels(styleOf(shell, ".yy-bar-row", inside)["min-height"]), height); assert.equal(pixels(bar?.values["--bar"]), height + 1, `the page starts under the bar ${inside}`);
 }
-// The scene arranges itself around the first screen, so the parts it measures must exist under those names.
+// The print: a mountain for Sound A, a wave for Sound B and a yin-yang sun (owner, 2026-12-29). Its pictures are masks, so one set serves
+// every theme. The page asks early for the two largest, at the same widths as the styles, in the way masks are fetched.
+const page = read("app/page.tsx"), ink = read("components/ink-scene.tsx"), inkCss = read("components/ink-scene.css"), maker = readFileSync(new URL("../../generate-ink-scene.py", import.meta.url), "utf8");
+assert.match(home, /<InkScene levels=\{liveLevels\} moving=\{running\} \/>/); assert.match(ink, /className="ink-scene" aria-hidden="true"/);
+const masks = [...inkCss.matchAll(/url\("\.\/(ink\/[\w-]+\.webp)"\)/g)].map(match => match[1]);
+assert.deepEqual(masks.map(name => name.slice(4, -5)).sort(), ["mountain", "wave"].flatMap(side => ["body", "ink"].flatMap(part => ["", "-phone"].map(size => `${side}-${part}${size}`))).sort());
+const [full, small] = maker.match(/SIZES = \{"": ([\d.]+), "-phone": ([\d.]+)\}/).slice(1).map(Number);
+for (const name of masks) {
+  const file = new URL(`../../../site/components/${name}`, import.meta.url), { width, height, hasAlpha } = await sharp(fileURLToPath(file)).metadata(), scale = name.includes("phone") ? small : full;
+  assert.ok(hasAlpha, `${name} is a mask`); assert.deepEqual([width, height], [(name.includes("mountain") ? 860 : 856) * scale, 322 * scale].map(Math.round), `${name} fits its box`);
+  assert.ok(readFileSync(file).length < 110_000, `${name} stays small`);
+}
+assert.match(inkCss, /width: calc\(860 \* var\(--u\)\)/); assert.match(inkCss, /width: calc\(856 \* var\(--u\)\)/);
+for (const name of ["mountain-ink", "wave-ink", "mountain-ink-phone", "wave-ink-phone"]) {
+  const variable = page.match(new RegExp(`import (\\w+) from "@/components/ink/${name}\\.webp\\?url&no-inline"`))?.[1];
+  assert.ok(page.includes(`[${variable}, "(width ${name.endsWith("phone") ? "<" : ">="} 45em)"]`), `${name} is asked for early`);
+}
+assert.match(page, /rel="preload" as="image"[^\n]*crossOrigin="anonymous"/); assert.match(inkCss, /@media \(width < 45em\) \{\s*\.ink-mountain::before/);
+// Only the side that plays keeps its color, and only while it plays. The other side's rule names the button that is on.
+for (const [on, dimmed] of [["B", "a"], ["A", "b"]]) assert.match(inkCss, new RegExp(`:has\\(#transport\\[data-playing\\]\\):has\\(\\[data-side="${on}"\\]\\[data-sounding\\]\\) > \\.ink-scene \\{\\s*--${dimmed}-now:`));
+// Nothing moves at rest: the reflection's loop ends with the sound, and Pause Motion or reduced motion never starts it.
+assert.match(ink, /if \(!moving \|\| !button \|\| !rows\) return;/); assert.match(ink, /frame = button\.hasAttribute\("data-playing"\) \|\| lit \? requestAnimationFrame\(draw\) : 0;/); assert.doesNotMatch(inkCss, /animation/);
+
+// The About page still shows the mountains by night.
 const scene = read("components/night-scene.tsx"), engine = read("lib/night-scene.ts"), levels = read("components/first-listen/live-levels.js");
-const measured = [...scene.matchAll(/querySelector\("\.([\w-]+)"\)/g)].map(match => match[1]);
-assert.deepEqual(measured, ["intro", "player", "sample-head"]);
-for (const name of measured) assert.match(home, new RegExp(`className="(?:[^"]* )?${name}[ "]`), `the first screen has .${name}`);
 // The music reaches the shader as 64 bands.
 assert.match(levels, /LIVE_BANDS = 64;/); assert.match(engine, /gl\.RG8, 64, 1, /); assert.match(engine, /mix\(\.5\/64\., 63\.5\/64\./);
 // The mountains are pictures made ahead of time (scripts/generate-mountains.mjs). The painter's sizes must match them, and
@@ -53,8 +73,6 @@ for (const side of ["A", "B"]) assert.ok(elements(home, "button").some(element =
 assert.ok(elements(home, "input").some(element => has(element, { id: "seek", disabled: true })));
 assert.match(audio, /async function play\(\) \{\s*if \(pending \|\| active\(\)\) return;/);
 assert.match(audio, /\n      startVoices\(\);\n      unlock\(\);\n/); assert.equal(audio.match(/\bunlock\(\);/g).length, 1, "nothing else unlocks the choice");
-// The carpets fly only in the live scene, so their button is there only then.
-assert.match(home, /\{scene === "live" && <button type="button" disabled=\{!running\} aria-pressed=\{flights\}/);
 // The sample loops like every other player: a drag chooses the part with the shared rules, and it changes once, when the drag ends.
 assert.ok(!home.includes("sample-loop"), "the homepage sample has no Loop button (owner, 2026-12-23)");
 assert.match(audio, /else if \(type === 'pointerup'\) \{ loop = null; seekTo\(from\); \}/, "a click ends a dragged loop");
@@ -96,15 +114,16 @@ assert.doesNotMatch(notice, /Active Development|beta version/i);
 assert.ok(notice.includes('href="/shortcuts#report-or-request"'), "short footer keeps feedback available");
 assert.ok(read("app/shortcuts/page.tsx").includes('id="report-or-request"'), "the notice links to a section that exists");
 
-// The A/B buttons lead. The note and the tournament are quiet outlined buttons, the scrubber comes straight after them, and an EQ is
-// named on its button only once it has been chosen, so the first choice is by ear.
+// Sound A, Play and Sound B in one row, then the scrubber. The note and the tournament are quiet outlined buttons, and an EQ is named on
+// its button only once it has been chosen, so the first listen is by ear. A press is not a vote, so nothing says "Prefer".
 const quiet = styleOf(css, "#first-listen-home :is(.sample-reveal-toggle, .sample-next)"), pointed = styleOf(css, "#first-listen-home :is(.sample-reveal-toggle, .sample-next):hover");
 assert.match(quiet.border, /^1px solid/); assert.deepEqual([quiet.background, quiet["text-decoration"]], ["none", "none"], "both are outlined, with no fill and no underline");
 assert.deepEqual([pointed["box-shadow"], pointed.filter], ["none", "none"], "they get no ring or glow on hover");
 assert.ok(!/\.sample-(?:next|reveal-toggle)[^{]*\{[^}]*text-decoration[^:]*:\s*underline/.test(css), "neither is underlined");
-assert.ok(home.indexOf('id="transport"') < home.indexOf('className="rail"') && home.indexOf('className="rail"') < home.indexOf('className="channels'), "play, then scrubber, then choices");
+assert.deepEqual(['data-side="A"', 'id="transport"', 'data-side="B"', 'className="rail"', 'className="credit"'].map(part => home.indexOf(part)).toSorted((a, b) => a - b), ['data-side="A"', 'id="transport"', 'data-side="B"', 'className="rail"', 'className="credit"'].map(part => home.indexOf(part)), "A, Play, B, scrubber, credit");
+assert.doesNotMatch(home + audio, /Prefer [AB]/); assert.match(home, /Start at a comfortable volume\./); assert.match(home, /rel="license"[^\n]*Excerpt, EQ applied/);
 // The fit example reads as sentences wherever the lines break, and to a screen reader.
 assert.match(home, /<strong>0\.006 dB from target<\/strong>\. Thanks to/);
 // What the number means and whose measurement it is can be read without a pointer.
 assert.match(home, /<small id="fit-example">[\s\S]*?<span>Weighted RMS error before device rounding\. Measurement: Hi End Portable, via AutoEq\.<\/span>\s*<\/small>/);
-console.log("Homepage passed: pinned artwork sizes, scene measurements, mountain pictures and music bands, play-first choice, EQ names, direct links for both EQ paths, next-section strip, centred sections, one Settings menu and no build labels.");
+console.log("Homepage passed: the print's masks, early pictures, colors and rest, the About page's mountain pictures and music bands, play-first choice, EQ names, direct links for both EQ paths, next-section strip, centred sections, one Settings menu and no build labels.");

@@ -12,7 +12,7 @@ const PREFERENCES = 'yinyang-display-preferences';
 const AGREEMENT = readFileSync('site/lib/vote-data-notice.ts', 'utf8').match(/VOTE_DATA_NOTICE_VERSION\s*=\s*"([^"]+)"/)[1];
 
 const PAGES = {
-  '/': /Find Your Sound/,
+  '/': /Hear the difference/,
   '/listen': /./,
   '/eq-compare': /./,
   '/preference-tuning/quick': /./,

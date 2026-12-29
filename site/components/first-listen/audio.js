@@ -66,8 +66,8 @@ export function mountSample(root) {
     status.classList.toggle('sr-only', !errorMessage);
     status.textContent = errorMessage ?? ((active() ? 'Playing ' + (named.has(selected) ? 'with ' + sideNames[selected] : 'sound ' + selected) + '.'
       : pending ? 'Loading preview.' : selected ? 'Preview paused.' : '') + loopNews
-      + (choiceJustUnlocked && active() ? ' You can now choose Prefer A or Prefer B.' : '')
-      + (revealJustUnlocked ? ' Show what changed is above the sound buttons.' : ''));
+      + (choiceJustUnlocked && active() ? ' You can now switch between Sound A and Sound B.' : '')
+      + (revealJustUnlocked ? ' Show what changed is below the player.' : ''));
     revealJustUnlocked = false;
     if (!pending) announcedLoop = loop;
     if (active()) choiceJustUnlocked = false;
@@ -319,8 +319,7 @@ export function mountSample(root) {
     reveal.hidden = !open;
     revealToggle.setAttribute('aria-expanded', String(open));
     revealToggle.textContent = open ? 'Hide what changed' : 'Show what changed';
-    // Where the player has no room to grow upwards, the page scrolls along, so nothing moves under the pointer. On a very small
-    // screen the text itself comes first. Scrolling also shrinks the player a little (home.css), which shows in the next frame.
+    // The text opens below the button. If anything above it changes height, the page scrolls along, so nothing moves under the pointer.
     const hold = () => {
       window.scrollBy({ top: revealToggle.getBoundingClientRect().top - before, behavior: 'instant' });
       if (open) reveal.scrollIntoView({ block: 'nearest', behavior: 'instant' });

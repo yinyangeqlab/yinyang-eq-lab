@@ -105,7 +105,7 @@ assert.equal(rankings.jointFit.louder, 'yinyang-louder-fit-v1');
 // The share card and its description state the same 10-band result as the page.
 const [closest] = byScore(10, measures[0]);
 const card = read('site/lib/share-pages.mjs');
-assert.ok(card.includes(`The four closest of ${at(10).length} fitter setups at 10 bands`) && card.includes(`first at ${closest.medians[measures[0]].toFixed(3)} dB`));
+assert.ok(card.includes(`The five closest of ${at(10).length} fitter setups at 10 bands`) && card.includes(`first at ${closest.medians[measures[0]].toFixed(3)} dB`));
 assert.ok(card.includes(`Compare how closely ${new Set(rankings.scores.map(row => row.tool)).size} AutoEQ tools match`));
 
 const sample = json('site/data/eq-fitter-studio-sample.json');

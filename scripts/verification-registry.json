@@ -2804,7 +2804,7 @@
       "timeoutMs": 60000,
       "requires": [],
       "owner": "application",
-      "scope": "The homepage's first picture is asked for once for the right theme and screen, and the carpets draw as joined strips"
+      "scope": "The flying carpets draw as joined strips that end where they began"
     },
     {
       "id": "mono-theme",

@@ -1,11 +1,12 @@
 export type SharePage = {
   path: string; slug: string; title: string; description: string;
-  ogTitle?: string; kind?: string; tagline?: string; private?: boolean; noIndex?: boolean;
+  ogTitle?: string; private?: boolean; noIndex?: boolean;
   image?: { path: string; width: number; height: number; alt: string };
   video?: { path: string; width: number; height: number };
   artworkSlug?: string;
   imageAlt?: string;
-  stillOnly?: boolean;
+  /** The length of the loop. A page without one has a still picture only. */
+  motionSeconds?: number;
   canonicalPath?: string;
   canonicalSearch?: string;
 };
@@ -18,7 +19,6 @@ export const SHARE_SCENE_SHA256: string;
 export const SHARE_IMAGE_SIZE: { width: number; height: number };
 export const SHARE_MOTION_SIZE: typeof SHARE_IMAGE_SIZE;
 export const SHARE_MOTION_FPS: number;
-export const SHARE_MOTION_SECONDS: number;
 export const sharePages: SharePage[];
 export const sharePreviewCards: SharePage[];
 export const shareStillCards: SharePage[];
@@ -28,7 +28,7 @@ export function sharePageFor(pathname: string, search?: string): SharePage | nul
 export function isPublicAudioFactRoute(pathname: string): boolean;
 export function previewTitle(page: SharePage): string;
 export function shareImageUrl(page: SharePage): { url: string; width: number; height: number; alt: string };
-export function shareAnimationUrl(page: SharePage): (ReturnType<typeof shareImageUrl> & { type: string }) | null;
+export function shareAnimationUrl(page: SharePage): (ReturnType<typeof shareImageUrl> & { type: string; seconds: number }) | null;
 export function shareHtml(page: SharePage, options?: { origin?: string; pathname?: string; animated?: boolean }): string;
 export function shareMetadataFields(path: string, search?: string): Record<string, unknown>;
 export function isUnfurlCrawler(userAgent: string | null | undefined): boolean;
