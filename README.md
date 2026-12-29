@@ -6,6 +6,16 @@ YinYang EQ is a free, noncommercial website for finding the headphone sound you 
 
 [![Advanced Tuning in YinYang EQ, with bass raised, ear gain lowered and treble raised on the frequency graph beside a tone wheel](docs/images/advanced-tuning.jpg)](https://yinyangeq.com/preference-tuning)
 
+## How the design evolved
+
+The [interactive design history](https://yinyangeqlab.github.io/) follows the homepage from an invitation to a playable A/B comparison. It also shows how a screen full of sliders became a tuning wheel, with the exact filters still available. The December 29 [desktop and phone redesigns](https://yinyangeqlab.github.io/#concept) are concept sketches.
+
+| Design question | Implementation | How to check it |
+| --- | --- | --- |
+| Can I change EQ without losing my place in a song? | [Two synchronized sources and a crossfade](site/components/first-listen/audio.js) | [Repeated presses, slow loading and looping](scripts/checks/application/check_homepage_sample.mjs) |
+| What happens when I drag toward “Warm”? | [Wheel position to bass, ear gain and treble](site/lib/tone-map.ts) | [Shared limits in Guided and Advanced](scripts/checks/audio/check_guided_tuning.mjs) |
+| What can I hear or see before signing in? | [Public assets](infra/pulumi/public-assets.mjs) | [Signed-out access tests](scripts/checks/access-and-data/check_open_access_identity.mjs) |
+
 ## What you can do
 
 A *target* is the overall sound balance an EQ aims for. YinYang EQ fits each target to a measurement of your headphones so you can hear it on them.
@@ -83,11 +93,7 @@ The repository doesn't include the hosted music files or target data, so listeni
 
 ## Development
 
-YinYang EQ Lab is developed with extensive assistance from AI coding tools, including OpenAI Codex and Anthropic Claude.
-
-The project maintainer sets the direction and feature requirements, and oversees testing, infrastructure and deployment.
-
-[How YinYang EQ changed](https://yinyangeqlab.github.io/) shows how the design developed and why.
+The maintainer sets product direction, designs the interactions, tests by ear and on different devices, and reviews consent, infrastructure and releases. OpenAI Codex and Anthropic Claude wrote most of the code under that direction.
 
 ## License and credits
 

@@ -21,7 +21,7 @@
 [data-site-theme="light"] .credits-rationale{background:var(--yy-mono-ground, #f2fbff)}
 [data-site-theme="light"] .badge-credited{color:var(--yy-mono-dim, #264049);border-color:var(--yy-mono-line, #94b2bd);background:var(--yy-mono-ground, #e0eef4)}
 
-/* site/app/android/style.css (22 rules) */
+/* site/app/android/style.css (23 rules) */
 [data-site-theme="light"] .companion-page{--page-ink:var(--yy-mono-ink, #121817);--page-muted:var(--yy-mono-dim, #2e3d3d);--page-accent:var(--yy-mono-ink, #00352d);--page-line:var(--yy-mono-line, #a2babe);--page-surface:var(--yy-mono-ground, #eff8fc)}
 [data-site-theme="light"] .companion-page :focus-visible, [data-site-theme="light"] .companion-film-page :focus-visible{outline:3px solid var(--yy-mono-ink, #311e00)}
 [data-site-theme="light"] .companion-page ::selection{color:var(--yy-mono-ground, #eff8fc);background:var(--yy-mono-ink, #002a24)}
@@ -32,6 +32,7 @@
 [data-site-theme="light"] .tour-screens button[aria-pressed="true"], [data-site-theme="light"] .gallery-themes button[aria-pressed="true"]{color:var(--yy-mono-ground, #0f1918);background:var(--yy-mono-ink, #c7d6da);border-color:var(--yy-mono-ink, #466a6a)}
 [data-site-theme="light"] .tour-groups button:hover, [data-site-theme="light"] .tour-screens button:hover, [data-site-theme="light"] .gallery-themes button:hover, [data-site-theme="light"] .tour-pager button:hover{background:var(--yy-mono-wash, #c9d5da);color:var(--yy-mono-ink, #0f0f0f)}
 [data-site-theme="light"] .tour-figure img{border:1px solid var(--yy-mono-line, #97a8ac);background:var(--yy-mono-ground, #e8f1f5)}
+@media (max-width: 710px){[data-site-theme="light"] .gallery-themes select{color-scheme:light}}
 [data-site-theme="light"] .gallery-themes button span{border:1px solid var(--yy-mono-ink, #5a6b71)}
 [data-site-theme="light"] .companion-share button{color:var(--yy-mono-ink, #00302a)}
 [data-site-theme="light"] .companion-share input{background:var(--yy-mono-ground, #d5e1e5);color:var(--yy-mono-ink, #0f0f0f)}

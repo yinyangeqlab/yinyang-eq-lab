@@ -34,7 +34,7 @@ const publicPageFiles = [
   "/sample-assets/guide-figure-16.webp", "/sample-assets/wallpaper-swatch.webp",
   "/theme-init.js", "/fonts/public-sans/bold-latin-dace7416.woff2", "/fonts/public-sans/OFL.txt",
   "/android/qudelix-5k-cutout.webp", "/android/qudelix-5k-plus-cutout.webp",
-  "/android/screens/phone-eq/home.webp", "/android/screens/phone-eq/create-eq.webp",
+  "/android/screens/manager.webp", "/android/screens/phone-eq/home.webp", "/android/screens/phone-eq/create-eq.webp",
 ];
 // The Android page's theme gallery (site/app/android/gallery.tsx).
 const themeTourPattern = /^\/android\/screens\/theme-tour\/(?:yinyangeq|blue|amoled|light|green)\/[a-z0-9-]+\.png$/;
@@ -44,7 +44,7 @@ const companionTourScreenIds = [
   "audio-meters", "original-usb", "original-mic", "channel-swap", "device", "sync", "sync-library",
   "sync-backup", "sync-history", "debug", "themes",
 ];
-const companionTourWebpPaths = new Set(["yinyangeq", ...companionThemes].flatMap(theme =>
+const companionTourWebpPaths = new Set(["dark", "mono", "mono-white", "soft-light", "yinyangeq", ...companionThemes].flatMap(theme =>
   companionTourScreenIds.map(screen => `/android/screens/theme-tour/${theme}/${screen}.webp`)));
 // Wallpaper downloads follow normal site access: they are not public assets,
 // but while the site is open to everyone they need no visitor identity.

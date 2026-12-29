@@ -53,6 +53,7 @@
 .companion-app-versions dt { font-weight: 700; }
 .companion-app-versions dd { margin: 0; color: var(--page-muted); font-variant-numeric: tabular-nums; }
 .companion-release-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font-size: .875rem; }
+.companion-release-links { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .companion-install [role="status"] { margin-top: 12px; }
 .companion-jumps { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 10px; }
 .companion-jumps a, .companion-guide-link, .companion-share button { display: inline-flex; align-items: center; min-height: 44px; }
@@ -131,6 +132,17 @@
 .tour-figure img { display: block; width: 100%; height: auto; border: 1px solid var(--yy-mono-line, #48595d); border-radius: 10px; background: var(--yy-mono-ground, #101c21); }
 .tour-figure figcaption { margin-top: 8px; color: var(--page-muted); font-size: .85rem; }
 .companion-page .gallery-themes { margin: 0 0 16px; min-width: 0; padding: 0; border: 0; scroll-margin-top: 1rem; }
+.gallery-themes select { display: none; }
+@media (max-width: 710px) {
+  .companion-page .gallery-themes button { display: none; }
+  .gallery-themes select {
+    display: block; color-scheme: dark; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit;
+    border-radius: 6px; border: 1px solid var(--page-line);
+    color: var(--page-ink); background-color: var(--page-surface);
+  }
+  [data-mono-ground="white"] .gallery-themes select { color-scheme: light; }
+  .gallery-themes option { color: var(--page-ink); background-color: var(--page-surface); }
+}
 .gallery-themes legend { margin-bottom: 6px; color: var(--page-muted); font-size: .85rem; }
 .gallery-themes button { display: inline-flex; align-items: center; gap: 8px; }
 .gallery-themes button span { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--yy-mono-ink, #80949a); }
@@ -157,10 +169,12 @@
 @media (max-width: 600px) {
   .companion-page { padding: 24px clamp(16px,5vw,24px); }
   .companion-page h1 { font-size: min(clamp(2.4rem,9vw,3rem), 14vw); }
-  .tour-workspace { grid-template-columns: minmax(0,1fr); gap: 18px; }
-  .tour-story { margin-top: 16px; }
-  .tour-screens { margin-top: 8px; }
-  .tour-pager { margin-top: 12px; }
+  .tour-workspace { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .tour-copy { display: contents; }
+  .tour-story { order: 1; margin-top: 8px; }
+  .tour-screens, .tour-pager { margin-top: 0; }
+  .tour-pager { justify-self: center; }
+  .tour-figure { width: min(100%, clamp(240px, 35svh, 310px)); }
 }
 .companion-trailer {
   width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px;

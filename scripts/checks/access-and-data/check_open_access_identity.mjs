@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import ts from 'typescript';
@@ -100,20 +101,27 @@ assert.deepEqual(await (await unchanged('my-data without navigation', () => send
 const tourRoot = 'public/android/screens/theme-tour';
 const baselineScreens = readdirSync(tourRoot + '/yinyangeq').filter(file => file.endsWith('.webp')).sort();
 assert.equal(baselineScreens.length, 25, 'all 25 Companion panels are available');
-for (const theme of ['yinyangeq', 'blue', 'amoled', 'light', 'green']) {
+const tourThemes = ['dark', 'light', 'mono', 'mono-white', 'yinyangeq', 'blue', 'amoled', 'soft-light', 'green'];
+const gallery = readFileSync('site/app/android/gallery.tsx', 'utf8');
+assert.deepEqual([...gallery.matchAll(/\{ id: "([a-z-]+)", name:/g)].map(match => match[1]), tourThemes);
+assert.deepEqual([...gallery.matchAll(/group: "[^"]+", id: "([a-z0-9-]+)"/g)].map(match => match[1] + '.webp').sort(), baselineScreens);
+for (const theme of tourThemes) {
   const files = readdirSync(tourRoot + '/' + theme);
   assert.deepEqual(files.filter(file => file.endsWith('.webp')).sort(), baselineScreens, theme + ' has every panel');
+  const captures = baselineScreens.map(file => createHash('sha256').update(readFileSync(tourRoot + '/' + theme + '/' + file)).digest('hex'));
+  assert.equal(new Set(captures).size, baselineScreens.length, theme + ' shows a distinct image for each panel');
   for (const file of files) assert.ok(isPublicAsset(`/android/screens/theme-tour/${theme}/${file}`), theme + '/' + file);
 }
 const rejectedScreens = [
   '/sample-assets/guide-figure-03.webp', '/sample-assets/unlisted.webp',
+  '/android/screens/manager.png', '/android/screens/theme-tour/mono/unlisted.webp',
   '/android/screens/theme-tour/other/main-eq.webp', '/android/screens/theme-tour/blue/unlisted.webp',
   '/android/screens/theme-tour/blue/nested/main-eq.webp', '/android/screens/theme-tour/other/main-eq.png',
   '/android/screens/theme-tour/blue/main-eq.jpg', '/android/screens/theme-tour/blue/../../private.png',
   '/android/screens/feature-tour/blue/main-eq.png', '/android/screens/phone-eq/unlisted.webp',
 ];
 for (const path of rejectedScreens) assert.equal(isPublicAsset(path), false, path);
-const phoneScreens = ['/android/screens/phone-eq/home.webp', '/android/screens/phone-eq/create-eq.webp'];
+const phoneScreens = ['/android/screens/manager.webp', '/android/screens/phone-eq/home.webp', '/android/screens/phone-eq/create-eq.webp'];
 for (const path of phoneScreens) assert.ok(existsSync('public' + path), path + ' exists');
 const pageFiles = [
   '/sample-assets/guide-figure-02.webp', '/sample-assets/guide-figure-04.webp',

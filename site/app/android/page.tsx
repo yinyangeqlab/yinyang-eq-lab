@@ -11,7 +11,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Android
   return shareMetadata("/android", tour === "phone-eq" || tour === "qudelix" ? new URLSearchParams({ tour }).toString() : "");
 }
 const repository = "https://github.com/yinyangeqlab/yinyang-android";
-const releaseTag = "android-20261216-0187";
+const releaseTag = "android-20261228-0191";
 
 export default async function AndroidPage({ searchParams }: { searchParams: AndroidQuery }) {
   const { download, tour } = await searchParams;
@@ -63,7 +63,7 @@ export default async function AndroidPage({ searchParams }: { searchParams: Andr
               {
                 src: "/android/screens/phone-eq/home.webp",
                 name: "Home",
-                alt: "PhoneEQ Home with Create EQ, preset import, and Shizuku setup"
+                alt: "PhoneEQ Home with Shizuku setup, Create EQ, Import TXT and Restore Library"
               },
               {
                 src: "/android/screens/phone-eq/create-eq.webp",
@@ -77,7 +77,7 @@ export default async function AndroidPage({ searchParams }: { searchParams: Andr
               </a>
             ))}
           </div>
-          <p>These screens show version 0.4.4.</p>
+          <p>These screens show version 0.5.1 (build 27).</p>
         </div>
       </section>
   );
@@ -109,11 +109,14 @@ export default async function AndroidPage({ searchParams }: { searchParams: Andr
               App Manager requires Android 9 or newer. Use it to install and update YYEQ 5K and YYEQ PhoneEQ.
             </p>
             <dl className="companion-app-versions" aria-label="Android app versions">
-              <div><dt>YYEQ App Manager</dt><dd>1.6.11 (Build 33)</dd></div>
-              <div><dt>YYEQ 5K</dt><dd>0.18.7 (Build 92)</dd></div>
-              <div><dt>YYEQ PhoneEQ</dt><dd>0.4.7 (Build 25)</dd></div>
+              <div><dt>YYEQ App Manager</dt><dd>1.7.0 (Build 34)</dd></div>
+              <div><dt>YYEQ 5K</dt><dd>0.19.1 (Build 94)</dd></div>
+              <div><dt>YYEQ PhoneEQ</dt><dd>0.5.1 (Build 27)</dd></div>
             </dl>
-            <a className="companion-release-link" href={repository + "/releases/tag/" + releaseTag}>View this Android release on GitHub</a>
+            <div className="companion-release-links">
+              <a className="companion-release-link" href={repository + "/releases/tag/" + releaseTag}>Release notes on GitHub</a>
+              <a className="companion-release-link" href="/android/screens/manager.webp">View App Manager screenshot</a>
+            </div>
             {(download === "testing" || download === "unavailable") &&
               <p role="status">The App Manager download is temporarily unavailable. Try again later.</p>}
           </div>
@@ -121,7 +124,7 @@ export default async function AndroidPage({ searchParams }: { searchParams: Andr
             <a href="/android?tour=phone-eq">YYEQ PhoneEQ</a>
             <a href="#trailer">Watch trailer</a>
             <a href="#companion-gallery">Tour the app</a>
-            <a href="#themes">Try five themes</a>
+            <a href="#themes">Preview themes</a>
           </nav>
         </div>
 
@@ -196,7 +199,8 @@ export default async function AndroidPage({ searchParams }: { searchParams: Andr
             <dt>Qudelix 5K Plus</dt>
             <dd>
               Control it over USB or Bluetooth. Share band slots between Main EQ and the two ears, or use the full
-              30-band Main EQ bank. On firmware 1.0.3, the companion can turn off automatic pairing at the DAC and close
+              30-band Main EQ bank. Channel Swap moves the left and right corrections with the outputs on firmware
+              1.0.3 and 1.0.4. On firmware 1.0.3, the companion can turn off automatic pairing at the DAC and close
               an open pairing window. Previously paired devices can reconnect, and you can start a new pairing manually
               on the 5K Plus. <a href="https://support-qudelix.github.io/Qudelix-5K_Plus_User_Manual_EN.pdf">
                 5K Plus manual
