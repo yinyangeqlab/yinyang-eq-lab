@@ -16,4 +16,4 @@
   .eqp-legend { gap: 0 var(--yy-space-3); }
   .eqp-legend svg { width: 18px; }
 }
-html[data-site-theme="mono"] :is(.eqp-line-raw, .eqp-key-raw, .eqp-line-target, .eqp-key-target) { stroke: var(--yy-text); }
+html[data-site-theme="mono"] :is(.eqp-line-raw, .eqp-key-raw, .eqp-line-target, .eqp-key-target, .eqp-line-reference, .eqp-key-reference) { stroke: var(--yy-text); }

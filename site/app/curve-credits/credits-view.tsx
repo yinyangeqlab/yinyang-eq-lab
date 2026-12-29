@@ -82,6 +82,25 @@ export default function CreditsView({ view }: { view: "targets" | "music" }) {
       </p>
     </section>
     </details>
+    <section className="credits-rationale" id="why-diamond" aria-labelledby="why-diamond-title">
+      <h2 id="why-diamond-title">Why Guided Starts With PEQdB Diamond</h2>
+      <p>
+        A starting point works best when many listeners already like it. In PEQdB’s live blind shootout, PEQdB Diamond was
+        first of four targets for over-ear and third for in-ear headphones on December 29, 2026. The scores were too close to
+        name a clear winner, so it is a good place to begin and not a proven best. You can choose any other target, or turn the
+        target off, and tune from there.
+      </p>
+      <p>
+        Its maker, Saurav Chala (Sharur), studied music, science and technology at Stanford’s CCRMA and is the founder and CEO of
+        PEQdB. His 2026 capstone paper tested the closely related Diamond β, not Diamond itself. In loudness-matched blind
+        comparisons, listeners preferred Diamond β over Harman IE 2019 82.3% of the time with in-ear and 84.4% of the time with
+        over-ear headphones. PEQdB ran that test on its own target, and the paper is a student project, not a journal article.
+      </p>
+      <p className="credits-source-links">
+        <a className="credits-link" href="https://doi.org/10.25740/bp189zs9642" target="_blank" rel="noreferrer">Read the paper</a>
+        <a className="credits-link" href="https://peqdb.com/#shootout" target="_blank" rel="noreferrer">PEQdB’s live shootout</a>
+      </p>
+    </section>
     <section className="credits-inventory" aria-labelledby="credits-pool-title">
       <div className="credits-section-head">
         <div><h2 id="credits-pool-title">Curve Credits</h2></div>

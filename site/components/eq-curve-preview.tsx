@@ -29,6 +29,8 @@ const CURVES = {
   after: { color: "", width: 6, dash: undefined },
   target: { color: graphColor("#ffffff", "#10161b"), width: 2, dash: "9 8" },
 } as const;
+/** Other targets, for comparison only: thin, gray and each with its own pattern. */
+const REFERENCE = { color: graphColor("#93a1ad", "#6b7a86"), width: 1.5, dashes: ["1 5", "10 4 1 4", "4 4"] };
 const ORDER = ["raw", "after", "target"] as const;
 const TICKS: readonly [number, string][] = [
   [20, "20"],
@@ -52,8 +54,10 @@ const QUICK_LABELS: EqPreviewLabels = {
 };
 
 /** The curve preview shared by Quick AutoEQ and Guided tuning: the sound before, the sound with EQ and the target, with the EQ's own change underneath. */
-export default function EqCurvePreview({ curves, working, labels, className, relative = false }: {
+export default function EqCurvePreview({ curves, working, labels, className, relative = false, references = [] }: {
   curves: EqPreviewCurves | null;
+  /** Named targets to compare with, at the same level as the target. */
+  references?: readonly { name: string; points: Point[] }[];
   /** The curves are changes around 0 dB, not levels. The change is then the graph itself, so it is not drawn again underneath. */
   relative?: boolean;
   working?: ReactNode;
@@ -78,7 +82,7 @@ export default function EqCurvePreview({ curves, working, labels, className, rel
     return () => observer.disconnect();
   }, []);
   const narrow = width < 520, snug = width < 680, stagger = width < 375, shown = ORDER.filter(key => curves?.[key]?.length);
-  const levels = shown.flatMap(key => inRange(curves![key]!).map(([, db]) => db));
+  const levels = [...shown.map(key => curves![key]!), ...references.map(row => row.points)].flatMap(points => inRange(points).map(([, db]) => db));
   // At least 30 dB tall, so a small difference never looks like a big one. Changes keep 0 dB in the middle.
   const high = Math.ceil(Math.max(relative ? 15 : 90, ...levels.map(db => relative ? Math.abs(db) : db)) / 5) * 5, low = relative ? -high : Math.max(high - 60, Math.floor(Math.min(60, ...levels) / 5) * 5);
   const reach = Math.max(6, Math.ceil(Math.max(0, ...inRange(curves?.change ?? []).map(([, db]) => Math.abs(db))) / 3) * 3);
@@ -153,6 +157,8 @@ export default function EqCurvePreview({ curves, working, labels, className, rel
         </text>)}
         <text x={left + 6} y={top + 16}>dB</text>
         <g clipPath={`url(#${clip})`}>
+          {references.map((row, i) => <path key={row.name} className="eqp-line eqp-line-reference" d={path(row.points, y)} fill="none" stroke={REFERENCE.color}
+            strokeWidth={REFERENCE.width} strokeDasharray={REFERENCE.dashes[i % 3]} strokeLinecap="round" strokeLinejoin="round"/>)}
           {shown.map(key => <path
             key={key}
             className={`eqp-line eqp-line-${key}`}
@@ -203,6 +209,8 @@ export default function EqCurvePreview({ curves, working, labels, className, rel
           strokeDasharray={CURVES[key].dash}
           strokeLinecap="round"
         />}
-    </svg>{text[key]}</li>)}</ul>
+    </svg>{text[key]}</li>)}
+      {references.map((row, i) => <li key={row.name}><svg width="34" height="8" aria-hidden="true"><line className="eqp-key-reference" x1="3" x2="31" y1="4" y2="4"
+        stroke={REFERENCE.color} strokeWidth={REFERENCE.width} strokeDasharray={REFERENCE.dashes[i % 3]} strokeLinecap="round"/></svg>{row.name}</li>)}</ul>
   </div>;
 }

@@ -259,7 +259,7 @@ assert.equal(ui.match(/if \(next\.stage === "tune"\) next = \{ \.\.\.next, proto
 assert.match(ui,/savedFitter \? \{ method: savedFitter\.method, bands: savedFitter\.bands \} : readDefaultFitter\("tuning"\)/);
 // Resume reopens the setup with the original choices and continues only over the same starting sound.
 assert.match(ui,/findSavedMeasurement\(b\.measurementId\)/);
-assert.match(ui,/restoreTargetId=\{r\?\.mode === "target" \? r\.targetId : undefined\}/);
+assert.match(ui,/restoreTargetId=\{!r \? GUIDED_TARGET_ID : r\.mode === "target" \? r\.targetId : undefined\}/);
 assert.match(ui,/setSource\(sourceFor\(run\.sound\)\)/);
 assert.match(ui,/Before you continue, choose again:/);
 assert.match(ui,/disabled=\{waiting \|\| missing\.length > 0\}/);

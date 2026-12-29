@@ -71,3 +71,5 @@
   :is(.tuning-baseline.tuning-baseline button[aria-pressed="true"], .gt :is(.gt-comparators, .gt-pair) .yy-button[aria-pressed="true"]) :is(span, small, b, strong, svg) { color: inherit; }
   :is(.tuning-baseline.tuning-baseline button[aria-pressed="true"], .gt :is(.gt-comparators, .gt-pair) .yy-button[aria-pressed="true"]):focus-visible { outline-color: HighlightText; outline-offset: -4px; }
 }
+.tuning-why { justify-self: start; align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; padding-inline: 12px; border: 1px solid var(--yy-line-strong); border-radius: 10px; color: var(--yy-text-dim); font: 550 .9rem var(--yy-font); text-decoration: none; }
+.tuning-why:hover { border-color: var(--yy-text); color: var(--yy-text); }

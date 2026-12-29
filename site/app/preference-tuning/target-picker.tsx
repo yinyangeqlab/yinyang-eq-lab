@@ -175,16 +175,18 @@ export default function TuningTargetPicker({ targets, selected, onSelect, inputI
   </div>;
 }
 
-export function RecommendedStarts({type, targets, selected, onSelect}: {
+export function RecommendedStarts({type, first, targets, selected, onSelect}: {
   type: "ie" | "oe";
+  /** The target this page starts on, which leads the row. */
+  first?: string;
   targets: readonly {id:string; name:string}[];
   selected: string;
   onSelect: (id:string) => void;
 }) {
-  const choices = recommendedTuningTargets(type).flatMap(option => {
+  const choices = recommendedTuningTargets(type, first).flatMap(option => {
     const row = targets.find(t => t.id === option.id) ?? targets.find(t => t.name === option.name);
     if (!row) return [];
-    const short = option.id === FIRST_TARGET_ID ? "YY Target 2" : option.name.startsWith("Harman") ? "Harman" : "Diamond";
+    const short = option.id === FIRST_TARGET_ID ? "YinYang II" : option.name.startsWith("Harman") ? "Harman" : "Diamond";
     return <button key={row.id} type="button" title={row.name} aria-label={option.name}
       aria-pressed={selected === row.id} onClick={() => onSelect(row.id)}>
       <span>{option.name}</span><span>{short}</span>

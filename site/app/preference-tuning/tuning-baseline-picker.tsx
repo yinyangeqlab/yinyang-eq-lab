@@ -1,6 +1,7 @@
 "use client";
 
 import { Headphones, Target, Upload, FileUp, Plus, Check } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import HeadphonePicker from "@/components/headphone-picker";
 import AutoEqCurveStatus from "@/components/autoeq-curve-status";
@@ -15,7 +16,7 @@ import { pairedMeasurement, sideLevels, singleMeasurement } from "@/lib/file-mea
 import { currentSetup, importedTargetId, sameHeadphone, setupChanges, setupNames, setupSeen, shareSetup, type SetupTool } from "@/lib/shared-setup";
 import { isSourceAutoEqTarget } from "@/lib/autoeq-target-sources";
 import { useAutoEqSourceCurves } from "@/lib/use-autoeq-source-curves";
-import { loadTuningTargets, tuningTargetOptions, type TuningTargetOption } from "@/lib/tuning-target-options";
+import { GUIDED_TARGET_ID, loadTuningTargets, tuningTargetOptions, type TuningTargetOption } from "@/lib/tuning-target-options";
 import TuningTargetPicker, { RecommendedStarts, type TargetRanking } from "./target-picker";
 import "./tuning-baseline.css";
 import "@/components/setup-offer.css";
@@ -23,7 +24,7 @@ import "@/components/setup-offer.css";
 type StartingTarget = { id: string; name: string; points: Point[]; localOnly?: boolean };
 export type TargetStart = { mode: "target"; measurement: HeadphoneMeasurement | null; target: StartingTarget | null };
 export type TuningBaseline = { mode: "stock" } | TargetStart;
-/** restoreTargetId preselects a target by ID when the picker opens, for a resumed run; it is found once the catalog loads. */
+/** restoreTargetId preselects a target by ID when the picker opens: the default, or a resumed run's own; it is found once the catalog loads. */
 type Props = { value: TuningBaseline; onChange: (next: TuningBaseline) => void; disabled?: boolean; restoreTargetId?: string; tool?: SetupTool };
 
 export default function TuningBaselinePicker({ value, onChange, disabled, restoreTargetId, tool }: Props) {
@@ -352,7 +353,8 @@ export function TargetSetup({ ranking, value, onChange, disabled, restoreTargetI
     </div>
     {value.measurement && !upload && <small role={pairedUpload ? undefined : "status"}>{value.measurement.name} · {value.measurement.rig || "Rig unknown"}</small>}
     {pairedUpload ? step(3, "Choose a target", !needsMeasurement) : <h3>Target</h3>}
-    <RecommendedStarts type={type} targets={options} selected={targetId} onSelect={chooseTarget}/>
+    <RecommendedStarts type={type} first={pairedUpload ? undefined : GUIDED_TARGET_ID} targets={options} selected={targetId} onSelect={chooseTarget}/>
+    {!pairedUpload && selected?.id === GUIDED_TARGET_ID && <Link className="tuning-why" href="/curve-credits#why-diamond">Why this default?</Link>}
     <TuningTargetPicker targets={options} selected={selected ?? null} onSelect={chooseTarget} inputId={inputId} ranking={ranking} measurementId={value.measurement?.id}/>
     <AutoEqCurveStatus {...source}/>
     {catalogError && <p role="status">Some public targets could not be loaded. <button type="button" onClick={() => { setCatalogError(false); setRetry(n => n + 1); }}>Retry catalog</button></p>}

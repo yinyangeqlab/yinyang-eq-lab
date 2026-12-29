@@ -11,9 +11,12 @@ const harman = {
 
 /** The target Quick AutoEQ starts on. */
 export const FIRST_TARGET_ID = yinyang.id;
+/** The target Guided Personal EQ starts on. The Credits page says why. */
+export const GUIDED_TARGET_ID = diamond.id;
 
-export function recommendedTuningTargets(type: "ie" | "oe") {
-  return [yinyang, harman[type], diamond];
+/** The page's own first target leads. */
+export function recommendedTuningTargets(type: "ie" | "oe", first = FIRST_TARGET_ID) {
+  return first === GUIDED_TARGET_ID ? [diamond, harman[type], yinyang] : [yinyang, harman[type], diamond];
 }
 
 export function tuningTargetOptions(approved: TuningTargetOption[], storage?: Pick<Storage, "getItem">): TuningTargetOption[] {

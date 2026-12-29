@@ -17,6 +17,8 @@
 
 .credits-rationale{margin:0 0 34px;padding:22px;border:1px solid var(--credit-line);border-radius:12px;background:var(--yy-mono-ground, #091519)}.credits-rationale h2{font-size:20px;font-weight:550;margin:0 0 12px}.credits-rationale p{font-size:13px;color:var(--credit-muted);max-width:900px}.credits-rationale p:last-child{margin-bottom:0}.badge-credited{color:var(--yy-mono-dim, #a7c9d4);border-color:var(--yy-mono-line, #35545f);background:var(--yy-mono-ground, #0b2028)}
 
+#why-diamond { scroll-margin-top: 8rem; }
+#why-diamond p + p { margin-top: 12px; }
 .autoeq-source-library { margin-top: 3rem; scroll-margin-top: 5rem; }
 .autoeq-source-library > p { color: var(--credit-muted); }
 .autoeq-source-library input[type=file] { width: 100%; min-width: 0; }

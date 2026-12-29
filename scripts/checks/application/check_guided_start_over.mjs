@@ -131,6 +131,18 @@ for (const [eqs, there] of [[[{ id: id(9) }], true], [[], false]]) {
   await page.press('Continue tuning'); assert.equal(page.starts.length, 1);
   await page.press('Start a new tuning instead'); assert.match(text(page.h.tree), /Your Last Result/); page.h.unmount();
 }
+// A new tuning opens on Diamond. Without headphones it still starts, on the headphones as they are, and says so. A run from before keeps its own start.
+{
+  const { GUIDED_TARGET_ID } = load('site/lib/tuning-target-options.ts'), page = await open(disk(null)), picker = () => all(page.h.tree, n => n.type === 'baseline-picker')[0].props;
+  assert.deepEqual(JSON.parse(JSON.stringify(picker().value)), { mode: 'target', measurement: null, target: null }); assert.equal(picker().restoreTargetId, GUIDED_TARGET_ID);
+  assert.match(text(page.h.tree), /No headphones chosen yet/); assert.equal(page.offered('Start tuning'), true);
+  picker().onChange({ mode: 'target', measurement: { id: 'm' }, target: null }); page.h.render();
+  assert.equal(page.offered('Start tuning'), false, 'with headphones it waits for the target'); assert.doesNotMatch(text(page.h.tree), /No headphones chosen yet/);
+  picker().onChange({ mode: 'target', measurement: { id: 'm' }, target: { id: GUIDED_TARGET_ID } }); page.h.render(); assert.equal(page.offered('Start tuning'), true);
+  picker().onChange({ mode: 'stock' }); page.h.render(); assert.equal(page.offered('Start tuning'), true); assert.doesNotMatch(text(page.h.tree), /No headphones chosen yet/); page.h.unmount();
+  const old = await open(disk(run({ stage: 'review' }))); await old.press('Continue this session');
+  const kept = all(old.h.tree, n => n.type === 'baseline-picker')[0].props; assert.equal(kept.value.mode, 'stock'); assert.equal(kept.restoreTargetId, undefined); old.h.unmount();
+}
 // Leaving the page while the agreement is looked up starts nothing.
 {
   const page = await open(disk(null)); await page.press('Start now'); assert.match(text(all(page.h.tree, n => n.props?.className === 'gt-quick')[0]), /Start now/);

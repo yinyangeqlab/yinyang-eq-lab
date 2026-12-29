@@ -119,7 +119,7 @@ export function tonePin(target: { id: string; name: string; points: readonly Poi
 
 /** The targets the wheel marks, by kind of headphone. */
 export const TONE_LANDMARKS = {
-  yinyang: { id: "fefbaa8f-563f-4c1b-ace9-74b299afa2fe", label: "YinYang EQ" },
+  yinyang: { id: "fefbaa8f-563f-4c1b-ace9-74b299afa2fe", label: "YinYang II" },
   diamond: { id: "f4024bf1-87f3-4702-abdd-633dbd947da7", label: "PEQdB Diamond" },
   harmanIe: { id: "2fb53ce2-3011-4021-aa26-f724771ff571", label: "Harman in-ear" },
   harmanOe: { id: "4b82f50a-5bf3-484a-ac85-8d4f30a17e0b", label: "Harman over-ear" },

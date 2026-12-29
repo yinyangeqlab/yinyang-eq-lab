@@ -4,7 +4,8 @@ import EqCurvePreview, { type EqPreviewCurves } from "@/components/eq-curve-prev
 import { BANDS, bandColor, SHORT_REGION } from "@/app/preference-tuning/regions";
 import type { Point } from "@/lib/curves";
 import { tuningResponsePlot } from "@/lib/eq-response";
-import { frequencyGrid, guidedFilters, responseAt, type Bands, type Baseline } from "@/lib/guided-tuning";
+import { recommendedTuningTargets, loadTuningTargets, type TuningTargetOption } from "@/lib/tuning-target-options";
+import { curveAt, frequencyGrid, guidedFilters, responseAt, type Bands, type Baseline } from "@/lib/guided-tuning";
 
 const GUIDED_LABELS = { after: "With Your Tuning", change: "What your tuning turns up and down", changeShort: "What your tuning changes" };
 /** Beside the control there is room for the whole preview. Above it there is only room for what the tuning changes. The width matches guided.css. */
@@ -36,10 +37,28 @@ function ChangeStrip({ change }: { change: Point[] }) {
   </svg></div>;
 }
 
+/** Harman, YinYang II and Diamond, without the one the run started from. They load with the page and are never kept with the run. */
+function useReferences(baseline: Baseline, type?: "ie" | "oe") {
+  const wanted = !!type && !!baseline.predicted && !!baseline.target, [rows, setRows] = useState<TuningTargetOption[]>([]);
+  useEffect(() => {
+    if (!wanted) return;
+    let here = true;
+    // Without them the graph is still complete, so a list that cannot be read is left out quietly.
+    loadTuningTargets().then(list => { if (here) setRows(list); }, () => {});
+    return () => { here = false; };
+  }, [wanted]);
+  return useMemo(() => !wanted ? [] : recommendedTuningTargets(type).flatMap(({ id, name }) => {
+    const row = id !== baseline.targetId && rows.find(item => item.id === id);
+    if (!row || row.points.length < 2) return [];
+    const points = [...row.points].sort((a, b) => a[0] - b[0]), level = curveAt(points, 1000);
+    return [{ name, points: points.map(([hz, db]): Point => [hz, db - level + 75]) }];
+  }), [wanted, type, rows, baseline.targetId]);
+}
+
 /** The same curve preview as Quick AutoEQ. The tuning is drawn with the same biquads and sample rate as the live chain.
  * For a target kept here, the starting sound is the measured headphone with its fitted filters, at the target's level. */
-export default function GuidedGraph({ baseline, bands, slim }: { baseline: Baseline; bands: Bands; /** Only what the tuning changes, wherever the whole preview would push the control off the screen. */ slim?: boolean }) {
-  const { predicted, target, sampleRate } = baseline, room = useRoom();
+export default function GuidedGraph({ baseline, bands, slim, compare }: { baseline: Baseline; bands: Bands; /** Also draws the well-known targets for these headphones, to compare with. */ compare?: "ie" | "oe"; /** Only what the tuning changes, wherever the whole preview would push the control off the screen. */ slim?: boolean }) {
+  const { predicted, target, sampleRate } = baseline, room = useRoom(), references = useReferences(baseline, compare);
   const start = useMemo(() => {
     // Without a measurement only the changes are known, so they are drawn around 0 dB, like in Advanced Tuning.
     if (!predicted) return { raw: frequencyGrid(181).map((hz): Point => [hz, 0]), target: undefined };
@@ -50,5 +69,5 @@ export default function GuidedGraph({ baseline, bands, slim }: { baseline: Basel
   const change = start.raw.map(([hz]): Point => [hz, responseAt(hz, filters, sampleRate)]);
   if (slim && !room) return <ChangeStrip change={change}/>;
   const curves: EqPreviewCurves = { raw: start.raw, target: start.target, after: start.raw.map(([hz, db], i): Point => [hz, db + change[i][1]]), change };
-  return <EqCurvePreview relative={!predicted} curves={curves} labels={{ ...GUIDED_LABELS, raw: predicted ? "Starting Sound" : "Starting Sound (0 dB)" }}/>;
+  return <EqCurvePreview references={references} relative={!predicted} curves={curves} labels={{ ...GUIDED_LABELS, ...(references.length ? { target: `Target: ${baseline.name}` } : {}), raw: predicted ? "Starting Sound" : "Starting Sound (0 dB)" }}/>;
 }

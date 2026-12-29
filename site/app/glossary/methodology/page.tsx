@@ -204,7 +204,7 @@ export default function ListeningMethodologyPage() {
             In <a href="/preference-tuning">Advanced Tuning</a>
             , start with your headphones as they are, match a measurement to a target, or open a saved EQ. The sound
             control, drawn as a well or a plain wheel, moves bass, ear gain and treble together, up to 8 dB each way,
-            with words marking what each direction sounds like. The marks for YinYang EQ, PEQdB Diamond and Harman sit
+            with words marking what each direction sounds like. The marks for YinYang II, PEQdB Diamond and Harman sit
             where those three gains bring your starting sound closest to each target, from 20 Hz to 12 kHz. The page
             shows how close that gets. Choosing a target as your starting sound gives its full curve. The wheel is our
             own design. It builds on a <a href="https://pseeth.github.io/public/papers/seetharaman_pardo_audealize_jaes.pdf"
