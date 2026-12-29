@@ -5,7 +5,8 @@ import ts from 'typescript';
 import * as presetLimits from '../../../site/lib/peq-preset.ts';
 let checks = 0;
 const check = (value, message) => { assert.ok(value, message); checks++; };
-const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+// Drain the deferred level catalog import as well as decoding and passage preparation.
+const flush = async () => { for (let i = 0; i < 32; i++) await Promise.resolve(); };
 const deferred = () => { let resolve, reject; const promise = new Promise((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; };
 const flat = name => ({ name, channels: [{ preampDb: 0, filters: [] }, { preampDb: 0, filters: [] }] });
 const compile = path => ts.transpileModule(readFileSync(new URL('../../../' + path, import.meta.url), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;

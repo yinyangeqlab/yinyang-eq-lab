@@ -297,18 +297,20 @@ html .jb button[aria-disabled=true]:focus-visible { outline: 2px solid var(--yy-
 .yy-sheet .jb[data-compact] .jb-now { position: sticky; bottom: calc(var(--sheet-pad, var(--yy-space-6)) * -1); z-index: 3; gap: 4px; padding-block: 10px; border-top: 1px solid var(--yy-line); background: var(--yy-menu); }
 .yy-sheet:has(> .yy-sheet-actions) .jb[data-compact] .jb-now { bottom: calc(var(--yy-control) - 1px); }
 
-/* Inside a Music sheet the Jukebox is for choosing. Its preview player is one line until Player options opens the rest. */
+/* Inside a Music sheet the Jukebox is for choosing. Playback modes stay visible even when the waveform is folded. */
 .jb[data-compact] .jb-stage[data-view="Flow"] { --cf: min(44cqw, clamp(112px, 15dvh, 200px)); }
-.jb[data-compact] .jb-player[data-expanded=false] :is(.jb-before-wave,.track-waveform) { display: none; }
+.jb[data-compact] .jb-player[data-expanded=false] :is(.jb-passage,.track-waveform) { display: none; }
 .jb[data-compact] .jb-controls button.jb-options { display: inline-flex; padding: 6px; min-width: 38px; }
 .jb[data-compact] .jb-controls[data-expanded=false] > :not(.jb-main) { display: none; }
 .jb[data-compact] .jb-main { width: 100%; }
 .jb[data-compact] .jb-main label { flex: 1; max-width: 14rem; margin-left: auto; }
 .jb[data-compact] .jb-main input { width: 100%; min-width: 0; }
-/* The smallest phones: the docked bar stays two lines. Song details stay on press and hold. */
+/* Leave room for the title and genre above the actions on narrow screens. */
 @container (max-width: 330px) {
-  .jb[data-compact] .jb-now .jb-song { flex-wrap: nowrap; }
-  .jb[data-compact] .jb-now .jb-song > button[aria-label="Song details"] { display: none; }
+  .jb[data-compact] .jb-now .jb-song { flex-wrap: wrap; }
+  .jb[data-compact] .jb-now .jb-song > div:first-child { flex-basis: 100%; }
+  .jb[data-compact] .jb-now .jb-use { margin-left: auto; }
+  .jb[data-compact] .jb-main .jb-time { flex-basis: 100%; text-align: center; order: -1; }
   .jb[data-compact] .jb-main { gap: 4px; }
   .jb[data-compact] .jb-main button:not(.jb-play) { min-width: 36px; padding-inline: 8px; }
   .jb[data-compact] .jb-main label { min-width: 36px; }
@@ -337,3 +339,15 @@ button.jb-launch[data-song]{width:100%;max-width:26rem;min-height:56px;justify-c
   .jb.jb.jb.jb button:is([aria-pressed=true],[aria-current]):not(.jb-deck *,.waveform-clip-toggle) * { color: inherit; }
   .jb.jb.jb.jb button:is([aria-pressed=true],[aria-current]):not(.jb-deck *,.waveform-clip-toggle):focus-visible { outline: 2px solid HighlightText; outline-offset: -4px; }
 }
+
+.jb .jb-behavior > span, .jb .jb-preview-note { color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
+.jb .jb-preview-note { text-align: center; }
+.jb-confirm { overflow-wrap: anywhere; }
+.jb[data-compact] .jb-player[data-expanded=false] .jb-before-wave { display: flex; justify-content: center; }
+.jb .jb-behavior > span { white-space: nowrap; }
+@container (max-width: 500px) {
+  .jb .jb-behavior > span { display: none; }
+  .jb .jb-before-wave { flex-wrap: wrap; }
+  .jb .jb-behavior { flex-basis: 100%; }
+}
+@media (pointer: coarse) { .jb .jb-behavior .jb-switch button { min-height: 44px; } }

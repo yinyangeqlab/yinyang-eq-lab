@@ -26,7 +26,7 @@ const failing = (selector, words, framed) => async open => {
     const page = await open('/glossary', { look: name, width }), where = `${name} ${width}`; await page.waitForSelector(selector, SLOW);
     if (name === 'mono-white' && !await page.evaluate(() => document.documentElement.dataset.monoGround)) { await page.context().close(); continue; }
     await breakPart(page, selector); await page.getByRole('heading', { name: words }).waitFor(SLOW); await pause(200); const found = await look(page);
-    assert.equal(await page.locator('.yy-tabs a').count(), framed ? 7 : 0, `${where}: the menu`); assert.equal(await page.locator('h1').count(), 1, where);
+    assert.equal(await page.locator('.yy-tabs a').count(), framed ? 6 : 0, `${where}: the menu`); assert.equal(await page.locator('h1').count(), 1, where);
     assert.equal(found.theme, name.replace('-white', ''), where); assert.ok(GROUND[name].split(' ').includes(String(found.ground)), `${where}: the page is ${found.ground}.`);
     assert.ok(found.words >= 7 && found.second >= 4.5, `${where}: ${JSON.stringify(found)}`); assert.equal(found.focus, 'H1', `${where}: the focus`); assert.match(found.alert, /Try again/); assert.ok(found.button >= 44 && found.wide <= 0, `${where}: ${JSON.stringify(found)}`);
     assert.equal(await page.locator('main a[href="/"]').innerText(), 'Home');

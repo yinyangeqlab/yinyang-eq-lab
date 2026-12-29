@@ -334,13 +334,13 @@ let silent = true; class Audio extends EventTarget { constructor() { super(); if
   const { open } = browser(noNames), page = await open(store()), slot = () => page.find(node => node.props?.className === "pt-slot").props, press = props => { props.onClick(); page.render(); }, now = () => text(page.find(node => node.props?.id === "pt-listening-status"));
   setup(page).onMode("stock"); page.render(); set(page, "Bass", 3); part(page, "export"); press(page.find(node => node.props?.className?.includes("pt-snapshot-save")).props); set(page, "Bass", 5); part(page, "export");
   press(page.button("EQ on").props); assert.match(now(), /EQ is off/); assert.equal(slot().disabled, false); press(slot()); assert.match(now(), /Hearing Snapshot A/); assert.equal(slot()["aria-pressed"], true);
-  part(page, "music"); const reason = page.find(node => node.props?.["aria-label"] === "Dynamics: show or hide the adjustment slider").props; assert.ok(reason.disabled); assert.equal(text(page.find(node => node.props?.id === reason["aria-describedby"])), "Press Play first to use Dynamics."); page.unmount();
+  part(page, "music"); const reason = page.find(node => node.props?.["aria-label"] === "Dynamics: show or hide the adjustment slider").props; assert.ok(reason.disabled); assert.equal(text(page.find(node => node.props?.id === reason["aria-describedby"])), "Choose a song and press Play to enable dynamics."); page.unmount();
 }
 
-// 23. The instructions name the real limit of narrow corrections.
+// 23. The instructions name the shared limit of additional graph points.
 {
   const source = readFileSync("site/app/preference-tuning/editor.tsx", "utf8"), limit = Number(/const BAND_LIMIT = (\d+);/.exec(source)[1]) - (/const GAIN_CONTROLS[^=]*= \[([^]*?)\n\];/.exec(source)[1].match(/key:/g).length);
-  assert.match(source, /FOCUSED_FILTER_LIMIT = BAND_LIMIT - GAIN_CONTROLS\.length;/); assert.match(readFileSync("site/app/preference-tuning/guide.tsx", "utf8"), new RegExp(`Up to ${limit} narrow corrections can exist`));
+  assert.match(source, /FOCUSED_FILTER_LIMIT = BAND_LIMIT - GAIN_CONTROLS\.length;/); assert.match(readFileSync("site/app/preference-tuning/guide.tsx", "utf8"), new RegExp(`Added points appear in Filters, where you can edit or remove them. There is room for ${limit}\\.`));
 }
 // 24. What is saved and downloaded for a target is the headphone fit and the adjustments, with both sides of the Channel Match.
 {

@@ -187,6 +187,11 @@
   .yy-nav-long { display: none; }
   .yy-nav-short { display: inline; }
 }
+/* Leave room for Finder beside Advanced on the smallest phones. */
+@media (max-width: 360px) {
+  .yy-shell[data-alpha-destination="tune"] .yy-subnav a { padding-inline: 4px; gap: 3px; }
+  .yy-shell .yy-subnav .tune-icon { width: 16px; height: 16px; }
+}
 @property --nav-fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --nav-fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @keyframes yy-nav-fade {
@@ -225,3 +230,15 @@
 .yy-listener-name:hover { color:var(--yy-accent); }
 .yy-public-name div { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
 .yy-public-name input { flex:1 1 12rem; min-width:0; }
+
+/* The brand links home on desktop. Keep Home in the thumb bar on phones. */
+.yy-brand { min-height: 44px; }
+.yy-tabs a { border-radius: var(--yy-radius-sm); }
+@media (hover: hover) {
+  .yy-tabs a:hover { --tab-glow: none; }
+}
+@media (width < 360px) {
+  .yy-tabbar { grid-template-columns: 1fr 1.25fr .8fr 1fr 1fr 1.15fr .8fr; }
+  .yy-tabbar a { margin-inline: 1px; }
+  .yy-tabbar a::after { inset-inline: -1px; }
+}

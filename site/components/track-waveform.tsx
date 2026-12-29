@@ -296,9 +296,9 @@ export default function TrackWaveform({
     },
     []
   );
-  const rangeText = dynamicRange > .01
+  const rangeText = dynamicRange >= .005
     ? `Expand +${Math.round(dynamicRange * 100)}%`
-    : dynamicRange < -.01 ? `Compress ${Math.round(-dynamicRange * 100)}%` : "Dynamics 0%";
+    : dynamicRange <= -.005 ? `Compress ${Math.round(-dynamicRange * 100)}%` : "Dynamics 0%";
   const adjusted = Math.abs(dynamicRange) >= .0001 && !dynamicRangeDisabled;
   const expanding = adjusted && dynamicRange > 0;
   const preview = useMemo(
@@ -608,7 +608,7 @@ export default function TrackWaveform({
   return <div
     data-waveform-detail={detailStatus}
     data-paper={theme === "light" ? "" : undefined}
-    title={detailStatus==="loading"
+    title={adjusted ? previewKey : detailStatus==="loading"
       ?"Loading finer waveform detail"
       :detailStatus==="unavailable"
         ?"Detailed waveform unavailable; showing the available overview"
@@ -659,7 +659,7 @@ export default function TrackWaveform({
             <button type="button" disabled={zoom === maxZoom || !analysis} onClick={() => setZoom(Math.min(maxZoom, zoom * 2))} aria-label="Zoom waveform in">+</button>
           </div>}
       </div>}
-    {showLevelKey && <div className="waveform-level-key" role="group" aria-label="Waveform levels">
+    {showLevelKey && (!adjusted || hideHeading) && <div className="waveform-level-key" role="group" aria-label="Waveform levels">
       {adjusted ? <span title="Set Dynamics to 0% to see measured source levels">Dynamics preview</span> :
         !analysis ? !failed && <span>Waiting for audio</span> : <>
           <span title="Outer shape of each channel"><i style={{background:peakColor}}/>
@@ -812,6 +812,7 @@ export default function TrackWaveform({
           ? `Drag down to compress peaks. ${previewKey}`
           : `Drag up to expand quiet parts; drag down to compress peaks. ${mono ? previewKey : "Blue estimates compressed output; gray is the original."}`}
         aria-label="Track dynamic range"
+        aria-orientation="vertical"
         aria-valuemin={-100}
         aria-valuemax={100}
         aria-valuenow={Math.round(dynamicRange * 100)}
@@ -838,6 +839,7 @@ export default function TrackWaveform({
           dragging.current = null;
           if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
         }}
+        onLostPointerCapture={() => { dragging.current = null; rangeTap.current = null; }}
         onPointerCancel={event => { if (event.isPrimary) { dragging.current = null; rangeTap.current = null; } }}
         onDoubleClick={() => onDynamicRangeChange(0)}
         onKeyDown={event => {

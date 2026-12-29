@@ -6,6 +6,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { elements, has, pixels, styleOf, styleRules } from "../source-reader.mjs";
 const read = file => readFileSync(new URL(`../../../site/${file}`, import.meta.url), "utf8");
 const home = read("app/home-content.tsx"), css = read("components/first-listen/home.css"), audio = read("components/first-listen/audio.js");
+assert.doesNotMatch(read("app/layout.tsx"), /cloudflare:workers|invitesEnabled|env\.DB/, "the shared shell renders independently of the invitation database");
+assert.match(read("app/my-data/layout.tsx"), /InviteModeProvider enabled=/, "My Data still receives the current invitation mode");
 const shell = read("components/app-shell.css"), shellSource = read("components/app-shell.tsx");
 
 // The artwork is pinned under the top bar, so both sides must use the same bar height (plus its 1px border).
@@ -90,7 +92,8 @@ for (const kept of ["Pause Motion", "Sync & Devices", "My Data", "Privacy Notice
 for (const theme of ["light", "dark", "system", "mono"]) assert.ok(menu.includes(`"${theme}"`), `Settings keeps the ${theme} theme`);
 for (const [name, source] of Object.entries({ menu, topbar, footer })) assert.ok(!/\{[^{}]*(?:buildLabel|updateLabel|releaseInfo)[^{}]*\}<\//.test(source), `the ${name} shows no build label`);
 const notice = read("components/site-beta-notice.tsx");
-assert.match(notice, /<strong>Active Development<\/strong> — New features and target curves are added regularly\. Have feedback or spot an issue\? <a className="site-beta-notice-link" href="\/shortcuts#report-or-request">Let us know<\/a>\./);
+assert.doesNotMatch(notice, /Active Development|beta version/i);
+assert.ok(notice.includes('href="/shortcuts#report-or-request"'), "short footer keeps feedback available");
 assert.ok(read("app/shortcuts/page.tsx").includes('id="report-or-request"'), "the notice links to a section that exists");
 
 // The A/B buttons lead. The note and the tournament are quiet outlined buttons, the scrubber comes straight after them, and an EQ is
@@ -99,7 +102,7 @@ const quiet = styleOf(css, "#first-listen-home :is(.sample-reveal-toggle, .sampl
 assert.match(quiet.border, /^1px solid/); assert.deepEqual([quiet.background, quiet["text-decoration"]], ["none", "none"], "both are outlined, with no fill and no underline");
 assert.deepEqual([pointed["box-shadow"], pointed.filter], ["none", "none"], "they get no ring or glow on hover");
 assert.ok(!/\.sample-(?:next|reveal-toggle)[^{]*\{[^}]*text-decoration[^:]*:\s*underline/.test(css), "neither is underlined");
-assert.ok(home.indexOf('className="channels') < home.indexOf('className="rail"') && home.indexOf('className="rail"') < home.indexOf('className="song'), "choices, then scrubber, then credits");
+assert.ok(home.indexOf('id="transport"') < home.indexOf('className="rail"') && home.indexOf('className="rail"') < home.indexOf('className="channels'), "play, then scrubber, then choices");
 // The fit example reads as sentences wherever the lines break, and to a screen reader.
 assert.match(home, /<strong>0\.006 dB from target<\/strong>\. Thanks to/);
 // What the number means and whose measurement it is can be read without a pointer.

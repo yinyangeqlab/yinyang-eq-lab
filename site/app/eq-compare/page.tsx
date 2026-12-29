@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Eye, EyeClosed, Headphones } from "lucide-react";
 import BeforeYouListen from "@/components/before-you-listen";
 import PlayButton from "@/components/play-button";
+import { SongVote } from "@/components/song-controls";
 import type { LoudnessTarget } from "./levels";
 import { START_VOLUME } from "@/lib/song-peaks";
 import LoopToggle from "@/components/loop-toggle";
@@ -402,6 +403,7 @@ export default function EqCompare() {
             zoom={zoom} maxZoom={8} zoomDisabled={!wave} onZoom={setZoom} tools={<LoopToggle loop={loop} disabled={!duration} onToggle={() => changeLoop(loop ? null : loopAt(audio.current?.player.time ?? position, duration))}/>} status={<span id="quick-status">{status}</span>} alert={!!error}
             ballot={active && <Ballot locked={heard !== 3} reason={volume === 0 ? "Raise the volume to listen before voting." : heard ? `Listen to ${heard & (1 << order[0]) ? "B" : "A"} to unlock voting.` : "Listen to both first"} onVote={choice => vote(choice === "a" ? 0 : choice === "b" ? 1 : null)}
           after={<p className="yy-ballot-reason" role="status">{completed + 1 === session?.total ? "Vote to see your results." : "Vote to start the next trial."}</p>}/>}
+            votes={!song.file && song.catalogUrl && <SongVote url={song.catalogUrl}/>}
             lead={<>
               <PlayButton size="lg" className="yy-play" playing={inProgress} disabled={playDisabled} aria-describedby={playDisabled ? "quick-status" : undefined} playLabel={`Play with EQ ${nameOf(transportSide)}`} pauseLabel="Pause playback" data-player-toggle onClick={() => { if (inProgress) stopPlayback(); else requestListen(transportSide); }}/>
               <button type="button" className="yy-song quick-song" disabled={active} aria-haspopup="dialog" aria-label={`Choose song, ${musicDisplayTitle(song.title, song.catalogUrl)}`} onClick={() => setPicker({ kind: "song" })}>

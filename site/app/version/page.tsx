@@ -70,8 +70,8 @@ export default function VersionPage() {
       </section>
 
       <section className="alpha-help-card" aria-labelledby="version-beta">
-        <h2 id="version-beta">Beta Feedback</h2>
-        <p>Some listening, tuning and account features are still in development. If you find a problem, include what happened, how to reproduce it, and your browser and device. GitHub reports are public. Leave out personal and account information.</p>
+        <h2 id="version-beta">Report a Bug</h2>
+        <p>Include what happened, how to reproduce it, and your browser and device. GitHub reports are public. Leave out personal and account information.</p>
         <div className="alpha-version-links"><a href={bugReportUrl}>Report a bug on GitHub</a></div>
       </section>
 

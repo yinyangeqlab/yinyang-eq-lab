@@ -52,45 +52,30 @@
 .pt-wheel-gains [data-part="bass"] dt { color: var(--yy-mono-ink, light-dark(#145f9d, #62b0ff)); }
 .pt-wheel-gains [data-part="ear"] dt { color: var(--yy-mono-ink, light-dark(#8a5200, #ffb45e)); }
 .pt-wheel-gains [data-part="treble"] dt { color: var(--yy-mono-ink, light-dark(#1f6b45, #6fe6b0)); }
-@media (max-width: 40rem) {
-  .pt-wheel { grid-template: "disc words" auto "disc targets" 1fr "gains gains" auto "lift lift" auto / minmax(0, min(50%, 10rem)) minmax(0, 1fr); gap: var(--yy-space-2) var(--yy-space-3); align-items: start; }
-  .pt-wheel-disc { grid-area: disc; width: 100%; }
-  .pt-wheel .pt-wheel-words { grid-area: words; justify-items: start; text-align: start; }
-  .pt-wheel :is(.pt-wheel-targets, .pt-wheel-note) { grid-area: targets; }
-  .pt-wheel .pt-wheel-targets { display: grid; gap: 0; width: 100%; }
-  .pt-wheel .pt-wheel-targets button { padding-inline: var(--yy-space-2); text-align: start; }
-  .pt-wheel .pt-wheel-note { text-align: start; }
-  .pt-wheel-gains { grid-area: gains; justify-self: center; }
-  .pt-wheel .pt-wheel-lift { grid-area: lift; justify-self: center; }
-  .pt-wheel .pt-wheel-looks { grid-column: 1 / -1; justify-self: center; }
-  /* The well gets a row of its own, so its bowl is large enough for a finger. The sides stay free for scrolling past it. */
-  .pt-wheel[data-kind="well"] { grid-template: "words" auto "disc" auto "targets" auto "gains" auto "lift" auto / minmax(0, 1fr); justify-items: center; }
-  .pt-wheel-well { grid-area: disc; width: min(100%, 18.5rem); }
-  .pt-wheel[data-kind="well"] .pt-wheel-words { justify-items: center; text-align: center; }
-  .pt-wheel[data-kind="well"] .pt-wheel-targets { display: flex; }
-  .pt-wheel[data-kind="well"] .pt-wheel-note { text-align: center; }
+/* Keep a scroll margin around the touch surface. A wide pane puts the readouts beside the pad. */
+.pt-wheel { flex: none; align-content: start; grid-template-columns: minmax(0, 1fr); }
+.pt-wheel :is(.pt-wheel-disc, .pt-wheel-well) { width: round(down, min(86%, 24rem), 2px); }
+@container pt-desk (height < 31rem) {
+  .pt-wheel :is(.pt-wheel-disc, .pt-wheel-well) { order: -1; width: round(down, min(86%, max(11rem, 100cqh - 7rem)), 2px); }
 }
-/* In the one-screen layout the wheel takes the height that is left. When that is little, the words and targets move beside it. */
-@container pt-panel (min-height: 34rem) {
-  .pt-wheel { height: 100%; align-content: space-evenly; }
-  .pt-wheel-disc { width: round(down, min(100cqw, 26rem, 100cqh - 19.5rem), 2px); }
-  /* The message that the Well cannot be drawn needs a little of the height. */
-  .pt-wheel:has(.gt-looks-note) .pt-wheel-disc { width: round(down, min(100cqw, 26rem, 100cqh - 20.25rem), 2px); }
-  .pt-wheel-well { width: min(100cqw, 28rem, (100cqh - 19rem) / .96); margin-block: -.4rem; }
+@container pt-panel (min-width: 1px) {
+  .pt-wheel { min-height: 100%; align-content: safe center; gap: var(--yy-space-2); }
+  .pt-wheel :is(.pt-wheel-disc, .pt-wheel-well) {
+    width: round(down, min(94cqw, max(16rem, min(100cqh - 1rem, 44cqw + 28cqh))), 2px);
+  }
 }
-@container pt-panel (max-height: 33.99rem) {
-  .pt-wheel { height: 100%; grid-template: "disc words" auto "disc targets" auto "gains gains" auto "lift lift" auto / auto minmax(0, 1fr); align-content: space-evenly; gap: var(--yy-space-2) var(--yy-space-3); }
-  .pt-wheel-disc { grid-area: disc; width: round(down, min(58cqw, 100cqh - 9.5rem), 2px); }
-  .pt-wheel:has(.gt-looks-note) .pt-wheel-disc { width: round(down, min(58cqw, 100cqh - 13.25rem), 2px); }
-  .pt-wheel-well { grid-area: disc; width: min(60cqw, (100cqh - 9rem) / .96); margin-inline: .4rem var(--yy-space-1); }
-  .pt-wheel-looks { grid-column: 1 / -1; justify-self: center; }
-  .pt-wheel-words { grid-area: words; align-self: end; justify-items: start; text-align: start; }
-  .pt-wheel :is(.pt-wheel-targets, .pt-wheel-note) { grid-area: targets; align-self: start; }
-  .pt-wheel-targets { display: grid; justify-content: stretch; gap: 0; }
-  .pt-wheel-targets button { text-align: start; }
-  .pt-wheel-note { text-align: start; }
-  .pt-wheel-gains { grid-area: gains; justify-self: center; }
-  .pt-wheel-lift { grid-area: lift; justify-self: center; }
+@container pt-panel (min-width: 40rem) and (min-aspect-ratio: 23/20) {
+  .pt-wheel {
+    grid-template: "disc words" auto "disc targets" auto "disc gains" auto "disc lift" auto "disc looks" auto / minmax(0, 1fr) clamp(13rem, 31%, 21rem);
+    gap: var(--yy-space-4); align-items: center;
+  }
+  .pt-wheel :is(.pt-wheel-disc, .pt-wheel-well) { grid-area: disc; width: round(down, min(98%, max(18rem, 100cqh - 1rem)), 2px); }
+  .pt-wheel-words { grid-area: words; }
+  .pt-wheel-targets, .pt-wheel-note:not(:last-child) { grid-area: targets; }
+  .pt-wheel-gains { grid-area: gains; gap: var(--yy-space-3); }
+  .pt-wheel-lift { grid-area: lift; }
+  .pt-wheel-looks { grid-area: looks; }
+  .pt-wheel-note:last-child { grid-column: 1 / -1; }
 }
 
 /* High contrast colors of the system take every fill away. What is chosen gets the system's own fill. */

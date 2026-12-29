@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } 
 import { EyeOff } from "lucide-react";
 import { Button, Segmented } from "@/components/kit";
 import PlayButton from "@/components/play-button";
+import { SongTransport } from "@/components/song-controls";
 import { PAD_KINDS } from "@/lib/guided-pad/look";
 import type { Spot } from "@/lib/guided-pad/math";
 import { CHOOSE_AT, HIDDEN_FROM, PLAN, REGIONS, TRIES_METHOD, bandLabel, triesAreClose, walkOn, type Answer, type Bands, type GuidedDraft, type Tries } from "@/lib/guided-tuning";
@@ -35,7 +36,7 @@ function question(step: number, more: boolean): [string, string] {
   if (now.kind === "choose") return ["Which one is you?", "These are your first run and your blind run, unnamed and equally loud."];
   const region = REGIONS[now.band];
   if (more) return ["A little further?", "You reached the edge, so here’s more room that way."];
-  return now.pass === 1 ? [region.ask, region.listen] : [`Blind run: ${region.name.toLowerCase()}`, "The directions are hidden and shuffled. Move around until it sounds right."];
+  return now.pass === 1 ? [region.ask, `${region.listen} Up and down is how much, sideways is where. The volume stays even.`] : [`Blind run: ${region.name.toLowerCase()}`, "The directions are hidden and shuffled. Move around until it sounds right."];
 }
 
 type Next = Partial<Pick<GuidedDraft, "step" | "bands" | "first" | "walk">>;
@@ -48,10 +49,10 @@ const SIDES: readonly [Spot, Spot] = [[-.62, 0], [.62, 0]];
  * The tuning itself: one question at a time on one control. Every setting is heard while it is being moved, as loud as the starting sound.
  * The second time round the directions are hidden, turned and mirrored, so only hearing can lead back to the same place.
  */
-export default function GuidedTune({ draft, engine, playing, busy, volume, heading, music, status, onPlay, onStep, onFinish, onSetup }: {
+export default function GuidedTune({ draft, engine, playing, busy, volume, heading, music, status, onPlay, onSong, onStep, onFinish, onSetup }: {
   draft: GuidedDraft; engine: GuidedTuner | null; playing: boolean; busy: boolean; volume: number; heading: RefObject<HTMLHeadingElement | null>;
   music: ReactNode; status: ReactNode;
-  onPlay: () => void; onStep: (next: Next) => void; onFinish: (tries: Tries, walk: Answer[]) => void; onSetup: () => void;
+  onPlay: () => void; /** Back or Next. */ onSong: (direction: 1 | -1) => void; onStep: (next: Next) => void; onFinish: (tries: Tries, walk: Answer[]) => void; onSetup: () => void;
 }) {
   const { step, bands, first } = draft, now = PLAN[step], choice = usePadChoice(GUIDED_PAD_KEY, PAD_KINDS);
   const [place, setPlace] = useState<Place>(() => enterStep(step, bands, Math.random)), [at, setAt] = useState<Spot>(MIDDLE);
@@ -125,7 +126,7 @@ export default function GuidedTune({ draft, engine, playing, busy, volume, headi
         {choice.waiting ? <div className="gt-pad"/> : <GuidedPad ref={pad} kind={choice.kind} color={choice.color} turn={now.kind === "band" && !hidden ? REGIONS[now.band].turn : 0} words={words}
           at={choosing ? SIDES[side] : at} leg={leg} label={ask} value={value} describedBy="gt-tip" hint={!moved && !choosing}
           onMove={choosing ? undefined : spot => { setAt(spot); setMoved(true); setHear("tuned"); }} onSide={choosing ? setSide : undefined} onLost={choice.lost}/>}
-        <div className="gt-hear"><PlayButton playing={playing} disabled={busy} onClick={onPlay}/>
+        <div className="gt-hear"><SongTransport onStep={onSong} disabled={busy}><PlayButton playing={playing} disabled={busy} onClick={onPlay}/></SongTransport>
           {choosing ? <Segmented label="Version to hear" value={side ? "B" : "A"} options={[{ value: "A", label: "A" }, { value: "B", label: "B" }]} onChange={letter => setSide(letter === "B" ? 1 : 0)}/>
             : <Segmented label="Sound to hear" value={hear} options={[{ value: "tuned", label: "Your Tuning" }, { value: "start", label: "Starting Sound" }]} onChange={setHear}/>}</div>
         <div className="gt-actions"><Button weight="quiet" onClick={back}>Back</Button>

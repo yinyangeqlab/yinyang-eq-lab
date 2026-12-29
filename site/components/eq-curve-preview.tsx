@@ -52,8 +52,10 @@ const QUICK_LABELS: EqPreviewLabels = {
 };
 
 /** The curve preview shared by Quick AutoEQ and Guided tuning: the sound before, the sound with EQ and the target, with the EQ's own change underneath. */
-export default function EqCurvePreview({ curves, working, labels, className }: {
+export default function EqCurvePreview({ curves, working, labels, className, relative = false }: {
   curves: EqPreviewCurves | null;
+  /** The curves are changes around 0 dB, not levels. The change is then the graph itself, so it is not drawn again underneath. */
+  relative?: boolean;
   working?: ReactNode;
   labels?: Partial<EqPreviewLabels>;
   className?: string
@@ -77,8 +79,8 @@ export default function EqCurvePreview({ curves, working, labels, className }: {
   }, []);
   const narrow = width < 520, snug = width < 680, stagger = width < 375, shown = ORDER.filter(key => curves?.[key]?.length);
   const levels = shown.flatMap(key => inRange(curves![key]!).map(([, db]) => db));
-  // At least 30 dB tall, so a small difference never looks like a big one.
-  const high = Math.ceil(Math.max(90, ...levels) / 5) * 5, low = Math.max(high - 60, Math.floor(Math.min(60, ...levels) / 5) * 5);
+  // At least 30 dB tall, so a small difference never looks like a big one. Changes keep 0 dB in the middle.
+  const high = Math.ceil(Math.max(relative ? 15 : 90, ...levels.map(db => relative ? Math.abs(db) : db)) / 5) * 5, low = relative ? -high : Math.max(high - 60, Math.floor(Math.min(60, ...levels) / 5) * 5);
   const reach = Math.max(6, Math.ceil(Math.max(0, ...inRange(curves?.change ?? []).map(([, db]) => Math.abs(db))) / 3) * 3);
   const left = 40, right = width - 12, top = stagger ? 40 : 26, bottom = height - 22;
   const frequencyTicks = TICKS.filter(([hz]) => {
@@ -88,7 +90,7 @@ export default function EqCurvePreview({ curves, working, labels, className }: {
     if (hz === 100) return width >= 200;
     return true;
   });
-  const stripHeight = Math.round((bottom - top) * .24), plotBottom = bottom - stripHeight - 30, stripTop = bottom - stripHeight, zero = stripTop + stripHeight / 2;
+  const stripHeight = Math.round((bottom - top) * .24), plotBottom = relative ? bottom : bottom - stripHeight - 30, stripTop = bottom - stripHeight, zero = stripTop + stripHeight / 2;
   const x = (hz: number) => left + (right - left) * Math.log(hz / 20) / Math.log(1000);
   const y = (db: number) => top + (plotBottom - top) * (high - db) / (high - low);
   const change = (db: number) => zero - db / reach * stripHeight / 2;
@@ -96,17 +98,17 @@ export default function EqCurvePreview({ curves, working, labels, className }: {
     .join(
     ""
   );
-  const step = (high - low) / (plotBottom - top) * 34 > 10 ? 20 : 10;
+  const step = relative ? 5 : (high - low) / (plotBottom - top) * 34 > 10 ? 20 : 10;
   const ticks = Array.from({ length: Math.floor((high - low) / step) + 1 }, (_, i) => Math.ceil(low / step) * step + i * step)
     .filter(db => db <= high);
-  const changeLine = curves?.change && path(curves.change, change);
+  const changeLine = relative ? undefined : curves?.change && path(curves.change, change);
   return <div className={className ? `eqp ${className}` : "eqp"}>
     <div className="eqp-plot" ref={box}>
       <svg
         viewBox={`0 0 ${width} ${height}`}
         role="img"
         aria-label={shown.length
-          ? `Two graphs from 20 hertz to 20 kilohertz. The first shows level in decibels with every curve at the target’s level: ${shown.map(key => text[key].toLowerCase()).join(", ")}.${changeLine ? ` The second shows how much the EQ turns each part up or down, within ${reach} decibels.` : ""}`
+          ? relative ? `Graph from 20 hertz to 20 kilohertz of how much each part is turned up or down, within ${high} decibels: ${shown.map(key => text[key].toLowerCase()).join(", ")}.` : `Two graphs from 20 hertz to 20 kilohertz. The first shows level in decibels with every curve at the target’s level: ${shown.map(key => text[key].toLowerCase()).join(", ")}.${changeLine ? ` The second shows how much the EQ turns each part up or down, within ${reach} decibels.` : ""}`
           : "Empty graph. Choose your headphones to see their sound."}
       >
         <defs>
@@ -138,7 +140,7 @@ export default function EqCurvePreview({ curves, working, labels, className }: {
           })}
         {ticks.map(db => <g key={db}>
           <line x1={left} x2={right} y1={y(db)} y2={y(db)} className="eqp-grid"/>
-          <text x={left - 7} y={y(db) + 4} textAnchor="end">{db}</text>
+          <text x={left - 7} y={y(db) + 4} textAnchor="end">{relative && db > 0 ? "+" : ""}{db < 0 ? "−" : ""}{Math.abs(db)}</text>
         </g>)}
         {frequencyTicks.map(([hz, label]) => <text
           key={hz}
@@ -163,14 +165,14 @@ export default function EqCurvePreview({ curves, working, labels, className }: {
             strokeLinejoin="round"
           />)}
         </g>
-        <text x={left} y={stripTop - 8} className="eqp-strip-title">
+        {!relative && <><text x={left} y={stripTop - 8} className="eqp-strip-title">
           {width < 200 ? "EQ change" : narrow ? text.changeShort : text.change}
         </text>
         <line x1={left} x2={right} y1={zero} y2={zero} className="eqp-zero"/>
         {[reach, 0, -reach].map(db => <text key={db} x={left - 7} y={change(db) + (db > 0 ? 8 : db < 0 ? 0 : 4)} textAnchor="end">
           {db > 0 ? "+" : db < 0 ? "−" : ""}
           {Math.abs(db)}
-        </text>)}
+        </text>)}</>}
         {changeLine
           && <>
             <path d={`${changeLine}L${right} ${zero}L${left} ${zero}Z`} fill={`url(#${colors})`} fillOpacity=".35"/>

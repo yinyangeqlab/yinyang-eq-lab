@@ -1,4 +1,4 @@
-type Waveform = { minL: Float32Array; maxL: Float32Array; minR: Float32Array; maxR: Float32Array };
+type Waveform = { rmsL?: Float32Array; rmsR?: Float32Array; minL: Float32Array; maxL: Float32Array; minR: Float32Array; maxR: Float32Array };
 
 /** Difference between the 90th and 10th percentile of waveform-bin peaks, in dB. */
 export function estimateWaveformSpread(waves: Waveform): number {
@@ -27,7 +27,10 @@ export function previewDynamics(source: Waveform, amount: number, duration: numb
   for (let i = 0; i < count; i++) {
     const peak = Math.max(Math.abs(source.minL[i]), Math.abs(source.maxL[i]), Math.abs(source.minR[i]), Math.abs(source.maxR[i]));
     envelope = peak + (envelope - peak) * (peak > envelope ? attack : release);
-    expanderEnvelope = peak + (expanderEnvelope - peak) * (peak > expanderEnvelope ? expanderAttack : expanderRelease);
+    // A single transient can dominate a whole outline bin. Use its sustained level for the slow
+    // expander detector when available, while drawing the actual peaks on the original scale.
+    const sustained = source.rmsL && source.rmsR ? Math.max(source.rmsL[i], source.rmsR[i]) : peak;
+    expanderEnvelope = sustained + (expanderEnvelope - sustained) * (sustained > expanderEnvelope ? expanderAttack : expanderRelease);
     const levelDb = 20 * Math.log10(Math.max(envelope, 1e-5));
     let gainDb = 0;
     if (amount < 0) {

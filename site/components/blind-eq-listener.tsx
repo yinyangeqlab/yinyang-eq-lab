@@ -10,7 +10,6 @@ import { BlindEqPlayer, EQ_COMPARISON_PLAY_EVENT, prepareComparison, type Prepar
 import type { EqPreset } from "@/lib/blind-eq";
 import type { ChannelMatch } from "@/lib/channel-balance";
 import { measureFilePeaks } from "@/lib/file-song-peaks";
-import { curatedSongPeaks } from "@/lib/curated-song-peaks";
 import { START_VOLUME } from "@/lib/song-peaks";
 
 export type EqSong = { id: string; title: string; artist: string; url?: string; catalogUrl?: string; file?: File };
@@ -109,7 +108,11 @@ export default function BlindEqListener({
 
   async function renderPassage(decoded: AudioBuffer, at: number, token: number, signal: AbortSignal, length = 15, from = 0) {
     const seconds = Math.min(length, decoded.duration);
-    const peaks = curatedSongPeaks(song.url) ?? await measureFilePeaks(decoded);
+    // Quick and Advanced also import this player. Only a library audition needs the catalog of levels.
+    const catalog = song.url && !song.file ? await import("@/lib/curated-song-peaks").catch(() => null) : null;
+    if (token !== generation.current || signal.aborted) return;
+    const peaks = catalog?.curatedSongPeaks(song.url) ?? await measureFilePeaks(decoded);
+    if (token !== generation.current || signal.aborted) return;
     const value = await prepareComparison(decoded, presets, at, seconds, match, signal, sharedMatch, true, peaks);
     if (token !== generation.current || signal.aborted) return;
     if (sourceCache?.current?.id === song.id) sourceCache.current.start = at;

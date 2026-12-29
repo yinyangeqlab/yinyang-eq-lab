@@ -1,8 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, Shuffle } from "lucide-react";
-import { Sheet } from "@/components/kit";
+import { Button, Sheet } from "@/components/kit";
 import LoadPart from "@/components/load-part";
 import { Cover } from "@/components/music-cover";
 import { musicDisplayTitle } from "@/lib/music-display";
@@ -38,15 +38,44 @@ export function RandomSongButton({ onClick }: { onClick: () => void }) {
   return <button type="button" className="jb-word" title="Choose a random song" aria-label="Random song" onClick={onClick}><Shuffle aria-hidden="true"/>Random</button>;
 }
 
+type Choice = Parameters<NonNullable<JukeboxProps["onPick"]>>[0];
+
+/** Closing an untouched picker is silent. A new preview is never applied or discarded by accident. */
+export function useMusicChoice(onClose: () => void, pick?: JukeboxProps["onPick"]) {
+  const pending = useRef<{ song: Choice; pause: () => void } | null>(null);
+  const remember = useCallback<NonNullable<JukeboxProps["pendingChoice"]>>(preview => { pending.current = preview; }, []);
+  const [question, ask] = useState<Choice | null>(null);
+  const dismiss = () => {
+    if (!pending.current || !pick) return onClose();
+    pending.current.pause();
+    ask(pending.current.song);
+  };
+  const confirm = question && <Sheet open title="Use this song?" onClose={() => ask(null)} actions={<>
+    <Button onClick={() => { ask(null); onClose(); }}>Discard preview</Button>
+    <Button weight="primary" onClick={() => { ask(null); pick?.(question); }}>Use song</Button>
+  </>}>
+    <p className="jb-confirm">{musicDisplayTitle(question.title, question.url)} · {question.artist}</p>
+    <Button weight="quiet" onClick={() => ask(null)}>Keep browsing</Button>
+  </Sheet>;
+  return { pending: remember, dismiss, confirm };
+}
+
 /** The site's one Music sheet: the Jukebox under the same title and close button wherever a page opens it. */
 export function MusicSheet({ open, onClose, note, ...props }: JukeboxProps & { open: boolean; onClose: () => void; note?: string }) {
   if (!open) return null;
+  return <OpenMusicSheet {...props} note={note} onClose={onClose}/>;
+}
+
+function OpenMusicSheet({ onClose, note, ...props }: JukeboxProps & { onClose: () => void; note?: string }) {
+  const pick = props.onPick && ((row: Choice) => { onClose(); props.onPick?.(row); });
+  const choice = useMusicChoice(onClose, pick);
   // Rendered at the end of the page, so no page's own styles reach it. Drops and keys stay with the sheet.
   return createPortal(<div className="jb-sheet" onDrop={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
-    <Sheet wide open onClose={onClose} title="Music">
+    <Sheet wide open onClose={choice.dismiss} title="Music">
       {note && <p className="jb-sheet-note">{note}</p>}
-      <JukeboxPicker compact heading="" {...props} onPick={props.onPick && (row => { onClose(); props.onPick?.(row); })}/>
+      <JukeboxPicker compact heading="" {...props} onPick={pick} pendingChoice={choice.pending}/>
     </Sheet>
+    {choice.confirm}
   </div>, document.body);
 }
 

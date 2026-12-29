@@ -36,9 +36,14 @@ const drop = (page, name, type) => page.evaluate(([name, type, bytes]) => {
 await run({
   'Advanced Tuning: arrow keys and Space in the Jukebox leave the page\'s song alone': async open => {
     const { page } = await open('/preference-tuning', { storage: { 'yy-jukebox-details': 'off' } }); await started(page);
-    await press(page, 'Music'); await page.locator('.jb input[type=file]').setInputFiles(own, SLOW); await page.locator('.jb-song strong', { hasText: 'own' }).waitFor(SLOW);
-    await press(page, 'Use song'); await page.waitForFunction(() => [...document.querySelectorAll('audio')].some(node => !node.closest('.jb') && node.duration > 50), null, SLOW);
-    assert.equal(await focused(page), 'In use', 'The button of the chosen song keeps the focus.');
+    await press(page, 'Music'); await press(page, 'Open Jukebox'); await page.locator('.jb input[type=file]').setInputFiles(own, SLOW); await page.locator('.jb-song strong', { hasText: 'own' }).waitFor(SLOW);
+    await press(page, 'Play Jukebox'); await page.waitForFunction(() => document.querySelector('.jb audio').currentTime > .2, null, SLOW);
+    await page.keyboard.press('Escape'); await page.getByText('Use this song?', { exact: true }).waitFor(SLOW);
+    await page.waitForFunction(() => document.querySelector('.jb audio').paused, null, SLOW);
+    await press(page, 'Keep browsing'); await page.keyboard.press('Escape');
+    await press(page, page.getByRole('dialog', { name: 'Use this song?' }).getByRole('button', { name: 'Use song' })); await page.waitForFunction(() => [...document.querySelectorAll('audio')].some(node => !node.closest('.jb') && node.duration > 50), null, SLOW);
+    assert.equal(await focused(page), 'Open Jukebox', 'The opener gets focus after choosing a song.');
+    await press(page, 'Open Jukebox');
     const player = () => page.evaluate(() => { const node = [...document.querySelectorAll('audio')].find(node => !node.closest('.jb') && node.duration > 50); return { at: node.currentTime, paused: node.paused }; });
     const untouched = async what => assert.deepEqual(await player(), { at: 0, paused: true }, `${what} moved or started the page's song.`);
     await press(page, page.locator('.jb-tabs button').first(), 'Enter');
@@ -53,8 +58,52 @@ await run({
       assert.notEqual(await focused(page), from, `ArrowRight does not move in the ${what}.`); await untouched(`An arrow key in the ${what}`);
     }
     await press(page, page.locator('.jb-tabs button').first()); await page.locator('.jb-stage [data-jb-song]').first().focus(); const row = await focused(page); await page.keyboard.press('ArrowRight'); assert.notEqual(await focused(page), row, 'ArrowRight does not move in the list.'); await untouched('An arrow key in the list');
-    // Outside these groups the keys still belong to the page's song.
-    await page.locator('.jb-use').focus(); await page.keyboard.press('ArrowRight'); await pause(100); assert.equal((await player()).at, .25, 'Elsewhere the arrow keys move the page\'s song.');
+    await page.locator('.jb-use').focus(); await page.keyboard.press('ArrowRight'); await untouched('A key inside the music sheet');
+    await page.keyboard.press('Escape'); await press(page, 'Discard preview');
+    await page.locator('.jb').waitFor({ state: 'hidden', ...SLOW });
+    await page.keyboard.press('ArrowRight'); await pause(100); assert.equal((await player()).at, .25, 'Elsewhere the arrow keys move the page\'s song.');
+  },
+
+  'Advanced Tuning: a narrow screen keeps views reachable and arrows leave the song alone': async open => {
+    const { page } = await open('/preference-tuning', { width: 320, height: 600 });
+    await started(page);
+    const desk = page.locator('.pt-desk'), tabs = page.locator('.pt-stage-switch');
+    const view = name => page.locator('button[data-tab="' + name + '"]');
+    assert.ok(await tabs.evaluate(row => row.scrollWidth <= row.clientWidth &&
+      new Set([...row.children].map(item => item.offsetTop)).size === 1), 'All four views fit on one line');
+    await view('graph').press('ArrowRight');
+    await page.locator('.pt-music-actions input[aria-label="Audio file"]').setInputFiles(own, SLOW);
+    await page.waitForFunction(() => document.querySelector('#tuning-page audio').duration > 1, null, SLOW);
+    await view('music').press('ArrowRight');
+    await page.locator('[data-tab="sound"][aria-pressed="true"]').waitFor(SLOW);
+    assert.equal(await page.locator('#tuning-page audio').evaluate(audio => audio.currentTime), 0);
+    await view('sound').press('Home');
+    await press(page, 'Controls');
+    await page.waitForFunction(() => document.activeElement?.dataset.tab === 'wheel', null, SLOW);
+    await page.keyboard.press('ArrowRight');
+    await page.locator('[data-tab="sliders"][aria-pressed="true"]').waitFor(SLOW);
+    await page.keyboard.press('End');
+    await page.locator('.pt-filter-editors').waitFor(SLOW);
+    assert.ok(await desk.evaluate(el => el.scrollTop > 0 && el.scrollWidth <= el.clientWidth));
+    const nav = await tabs.boundingBox(), tools = await view('filters').boundingBox();
+    assert.ok(nav.y >= (await desk.boundingBox()).y - 1 && nav.y + nav.height <= tools.y + 1);
+    await press(page, 'Graph');
+    assert.equal(await desk.evaluate(el => el.scrollTop), 0);
+  },
+
+  'Advanced Tuning: imported songs and genre survive closing the sheet and changing tabs': async open => {
+    const { page } = await open('/preference-tuning', { width: 375, storage: { 'yy-jukebox-view': 'Text only' } });
+    await started(page); await press(page, 'Music'); await press(page, 'Open Jukebox');
+    const genre = page.getByLabel('Genre for this song'), mine = page.locator('.jb-tabs button', { hasText: 'Your Music' });
+    await page.locator('.jb input[type=file]').setInputFiles([own, { ...own, name: 'another.wav' }], SLOW);
+    await genre.selectOption('Vocals'); await press(page, 'Use song');
+    for (const tab of ['Graph', 'Music']) {
+      await press(page, tab); await press(page, 'Open Jukebox'); await press(page, mine);
+      await page.locator('.jb-stage [data-jb-song]').nth(1).waitFor(SLOW);
+      assert.equal(await genre.inputValue(), 'Vocals');
+      assert.match(await page.locator('.jb-stage').innerText(), /another/);
+      await page.keyboard.press('Escape'); await page.locator('.jb').waitFor({ state: 'hidden', ...SLOW });
+    }
   },
 
   'covers: browsing says the song in front, and nothing is said before or while dragging': async open => {
@@ -155,7 +204,7 @@ await run({
 
   'a waveform nobody sees is not moved': async open => {
     const { page } = await open('/preference-tuning', { storage: { 'yy-jukebox-details': 'off' } }); await started(page);
-    await press(page, 'Music'); await page.locator('.jb input[type=file]').setInputFiles(own, SLOW); await page.locator('.jb-song strong', { hasText: 'own' }).waitFor(SLOW); await press(page, 'Play Jukebox');
+    await press(page, 'Music'); await press(page, 'Open Jukebox'); await page.locator('.jb input[type=file]').setInputFiles(own, SLOW); await page.locator('.jb-song strong', { hasText: 'own' }).waitFor(SLOW); await press(page, 'Play Jukebox');
     await page.waitForFunction(() => document.querySelector('.jb audio').currentTime > .3, null, SLOW);
     const moves = () => page.evaluate(async () => { let count = 0; const watch = new MutationObserver(list => { count += list.length; }); watch.observe(document.querySelector('.jb .track-waveform'), { subtree: true, attributes: true, attributeFilter: ['style'] }); await new Promise(resolve => setTimeout(resolve, 1500)); watch.disconnect(); return count; });
     assert.ok(await moves() < 8, 'The hidden waveform rests.'); await press(page, 'Player options'); await pause(200); assert.ok(await moves() > 8, 'It moves when it is shown.');

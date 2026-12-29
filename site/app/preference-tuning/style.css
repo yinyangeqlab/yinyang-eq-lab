@@ -18,7 +18,7 @@
 /* The page clears text margins, so its sharing question sets its own. */
 #tuning-page .yy-sheet:has(.yy-consent-uses) :is(p, ul) { margin-bottom: var(--yy-space-4); }
 #tuning-page :is(h2, h3) { color: var(--yy-text); font: 650 var(--yy-text-lg) / 1.25 var(--yy-font); letter-spacing: 0; text-transform: none; }
-#tuning-page h3 { font-size: var(--yy-text-md); }
+#tuning-page h3, #tuning-page .pt-panel-title h2 { font-size: var(--yy-text-md); }
 #tuning-page a { color: var(--yy-accent); }
 #tuning-page [hidden] { display: none; }
 #tuning-page :is(button, a, input, select, summary, [tabindex]):focus-visible { outline: 2px solid var(--yy-accent); outline-offset: 2px; }
@@ -107,13 +107,23 @@
 
 /* The desk: what you look at on the left, what you change on the right. Each side has its own tabs, so nothing has to open over the page or push it down. */
 #tuning-page .pt-desk { flex: 1; min-width: 0; min-height: 0; }
-#tuning-page .pt-workspace { display: grid; grid-template-columns: minmax(0, 1fr) clamp(21.5rem, 27vw, 28rem); gap: clamp(var(--yy-space-4), 2vw, var(--yy-space-8)); }
+#tuning-page .pt-workspace { display: grid; grid-template-columns: minmax(0, var(--pt-split, 62%)) 24px minmax(0, 1fr); }
+#tuning-page .pt-divider {
+  display: grid; place-items: center; position: relative; cursor: col-resize; touch-action: none;
+  color: var(--yy-text-dim); user-select: none; border-radius: var(--yy-radius-sm);
+}
+#tuning-page .pt-divider::before, #tuning-page .pt-divider::after { content: ""; position: absolute; }
+#tuning-page .pt-divider::before { width: 1px; height: 100%; background: var(--yy-line-strong); }
+#tuning-page .pt-divider::after { width: 4px; height: 48px; border-inline: 2px solid currentColor; background: var(--yy-bg); }
+#tuning-page .pt-divider:is(:hover, :focus-visible, :active) { background: var(--yy-glass-strong); color: var(--yy-accent); }
+#tuning-page .pt-divider:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#tuning-page .pt-divider:active::before { width: 2px; background: currentColor; }
 #tuning-page .pt-stage { container: pt-stage / inline-size; display: flex; flex-direction: column; gap: var(--yy-space-2); min-width: 0; min-height: 0; }
-/* The tabs and the edit buttons go on two lines when one cannot hold both, so none is pushed out of reach. */
-#tuning-page .pt-stage-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-2); min-height: 46px; }
-#tuning-page .pt-stage-switch { grid-auto-columns: auto; flex: none; }
-#tuning-page .pt-stage-switch button { display: inline-flex; align-items: center; justify-content: center; gap: var(--yy-space-2); padding-inline: var(--yy-space-4); }
-#tuning-page .pt-editor-actions { margin-inline-start: auto; }
+/* Keep the page switcher distinct from the listening and editing controls. */
+#tuning-page .pt-stage-head, #tuning-page .pt-graph-tools { display: flex; align-items: center; gap: var(--yy-space-2); }
+#tuning-page .pt-stage-head { flex-wrap: wrap; justify-content: space-between; }
+#tuning-page .pt-graph-tools { margin-inline-start: auto; }
+#tuning-page .pt-graph-tools .pt-jump { display: none; }
 #tuning-page .pt-stage > :is(.pt-playback-tools, .pt-sound-setup, .pt-finalize, .pt-chart-column) { flex: 1; outline: none; animation: pt-slide-back var(--yy-slow) var(--yy-ease); }
 #tuning-page .pt-stage > [hidden] { display: none; }
 @keyframes pt-slide-back { from { opacity: 0; translate: -14px 0; } }
@@ -122,7 +132,6 @@
   #tuning-page .pt-stage-head :is(.pt-history button, .pt-axis-button) { width: 44px; padding: 0; gap: 0; font-size: 0; }
   #tuning-page .pt-stage-head :is(.pt-history button, .pt-axis-button) svg { width: 18px; height: 18px; }
 }
-@container pt-stage (max-width: 50rem) { #tuning-page .pt-stage-switch button svg { display: none; } #tuning-page .pt-stage-switch button { padding-inline: var(--yy-space-3); } }
 #tuning-page .pt-chart-column, #tuning-page .pt-chart-wrap { display: flex; flex-direction: column; flex: 1; gap: var(--yy-space-1); min-width: 0; min-height: 0; }
 #tuning-page .pt-history { display: flex; gap: var(--yy-space-1); }
 #tuning-page .pt-history button { padding-inline: var(--yy-space-3); background: none; color: var(--yy-text-dim); }
@@ -130,7 +139,9 @@
 #tuning-page .pt-chart-surface { position: relative; flex: 1 1 0; min-height: 13rem; margin-inline: auto; }
 #tuning-page .pt-chart-surface > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; font-family: var(--yy-font); user-select: none; -webkit-user-select: none; }
 #tuning-page .pt-spectrum { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: .5; }
-#tuning-page .pt-curve-drag { cursor: ns-resize; touch-action: pan-y; }
+/* Chromium can cancel a touch drag if only the inner SVG rectangle owns the gesture. */
+#tuning-page #pt-response-graph > svg { touch-action: none; }
+#tuning-page .pt-curve-drag { cursor: crosshair; }
 #tuning-page .pt-placement-marker { cursor: grab; touch-action: none; outline: none; }
 #tuning-page .pt-placement-marker:active { cursor: grabbing; }
 #tuning-page .pt-marker-halo { transition: fill-opacity var(--yy-fast) var(--yy-ease); }
@@ -140,18 +151,21 @@
 #tuning-page .pt-curve-handle circle { fill: var(--yy-text); stroke: var(--yy-bg); stroke-width: 2.5; }
 #tuning-page .pt-curve-handle path { fill: none; stroke: var(--yy-text); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 #tuning-page .pt-graph-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--yy-space-6); min-height: 28px; }
-#tuning-page .pt-graph-footer > p { flex: 1 1 18rem; }
+/* Moving the pointer must not resize the plot when the readout wraps. */
+#tuning-page .pt-graph-footer .pt-graph-readout { flex: 1 1 18rem; min-width: 0; block-size: 2lh; overflow: auto; scrollbar-width: thin; }
 #tuning-page .pt-graph-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--yy-space-6); color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
 #tuning-page :is(.pt-legend, .pt-response-overlays) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--yy-space-4); }
 #tuning-page .pt-legend span { display: inline-flex; align-items: center; gap: var(--yy-space-2); }
 #tuning-page .pt-legend i { width: 24px; height: 0; border-top: 2px dotted var(--yy-text-dim); }
 #tuning-page .pt-legend i.saved { border-top-style: solid; }
 #tuning-page .pt-legend i.adjusted { height: 4px; border: 0; border-radius: 2px; background: var(--yy-mono-ink, linear-gradient(90deg, #62b0ff, #f08fc0, #ffb45e, #6fe6b0)); }
+#tuning-page .pt-legend i.own { height: 2px; border: 0; background: var(--yy-mono-ink, linear-gradient(90deg, #62b0ff, #f08fc0, #ffb45e, #6fe6b0)); opacity: .6; }
 #tuning-page .pt-response-overlays i { width: 16px; height: 3px; border-radius: 2px; }
 /* All curves are one ink in Mono: yours is the thick line, the sound you started from the thin one, and the predicted EQ carries dots. The raw measurement is gray. */
 html[data-site-theme="mono"] #tuning-page .pt-saved-line { stroke-width: 1; }
 html[data-site-theme="mono"] #tuning-page .pt-legend i.saved { border-top-width: 1px; }
 html[data-site-theme="mono"] #tuning-page .pt-curve-line { stroke-width: 3.5; }
+html[data-site-theme="mono"] #tuning-page .pt-curve-own { stroke-opacity: .8; stroke-width: 1; }
 html[data-site-theme="mono"] #tuning-page .pt-overlay-after { stroke-width: 1.5; }
 #tuning-page .pt-overlay-dots { display: none; }
 html[data-site-theme="mono"] #tuning-page .pt-overlay-dots { display: inline; fill: none; stroke: var(--yy-text); stroke-width: 7; stroke-linecap: round; }
@@ -173,13 +187,25 @@ html[data-site-theme="mono"] #tuning-page .pt-response-overlays i[data-curve="af
 #tuning-page .pt-view-switch button { min-height: 44px; }
 #tuning-page .pt-view-switch button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--yy-line-strong); }
 #tuning-page .pt-compare button:disabled[aria-pressed="true"] { background: var(--yy-glass-strong); color: var(--yy-text); }
-#tuning-page .pt-view-switch span { margin-inline-start: var(--yy-space-1); opacity: .8; }
+
 
 /* Sliders: six upright faders, like a mixing desk, in the order and colors of the graph */
 #tuning-page .pt-faders { flex: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--yy-space-1); min-height: 15rem; }
 #tuning-page .pt-tone-row { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; gap: var(--yy-space-2); min-width: 0; padding: var(--yy-space-2) 2px; border-radius: var(--yy-radius-md); }
 #tuning-page .pt-tone-row[data-active="true"] { background: var(--yy-glass); }
-#tuning-page .pt-tone-row > strong { display: grid; place-items: center; min-height: 2.5em; font: 650 clamp(.75rem, 4cqw, var(--yy-text-sm)) / 1.2 var(--yy-font); text-align: center; text-wrap: balance; }
+#tuning-page .pt-band-button {
+  display: grid; justify-items: center; align-items: center; width: 100%; min-width: 44px; gap: 3px; padding: 4px 0;
+  background: var(--yy-glass); color: inherit; border: none; border-radius: var(--yy-radius-sm); cursor: pointer;
+  font: 600 clamp(.75rem, 4cqw, var(--yy-text-sm)) / 1.15 var(--yy-font);
+}
+#tuning-page .pt-band-button:is(:hover, [aria-expanded=true]) { background: var(--yy-glass-strong); box-shadow: inset 0 0 0 1px currentColor; }
+#tuning-page .pt-band-button strong { display: grid; align-items: center; min-height: 2.3em; font-weight: 650; text-wrap: balance; }
+#tuning-page .pt-band-button span { color: var(--yy-text); font-variant-numeric: tabular-nums; font-size: .75rem; }
+@container pt-desk (height < 31rem) {
+  #tuning-page .pt-tone-controls > .pt-tone-intro { order: 1; }
+  #tuning-page .pt-tone-controls .pt-faders { min-height: 0; height: max(18rem, 100cqh - 7rem); flex: none; }
+  #tuning-page .pt-faders .pt-tone-row { padding-block: 0; gap: 2px; }
+}
 #tuning-page .pt-tone-track { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; min-height: 0; color: inherit; }
 #tuning-page .pt-tone-track > span { color: var(--yy-text-dim); font-size: .8125rem; font-variant-numeric: tabular-nums; line-height: 1.3; }
 #tuning-page .pt-signed { display: grid; grid-template-columns: 1fr 1fr; justify-items: center; align-items: center; width: 100%; color: var(--yy-text-dim); }
@@ -215,8 +241,11 @@ html[data-site-theme="mono"] #tuning-page .pt-response-overlays i[data-curve="af
 
 /* The player sits along the bottom, where the small Tuning player sits on every other page */
 #tuning-page .pt-dock { flex: none; display: grid; gap: var(--yy-space-2); min-width: 0; padding: var(--yy-space-2) var(--yy-space-3) var(--yy-space-2) var(--yy-space-2); border-radius: var(--yy-radius-lg); background: color-mix(in srgb, var(--yy-bg) 91%, var(--yy-text)); }
-#tuning-page .pt-transport { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--yy-space-2) var(--yy-space-4); }
+#tuning-page .pt-transport { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--yy-space-2) var(--yy-space-4); }
 #tuning-page .pt-transport-play { --play-size: 52px; }
+#tuning-page .pt-transport > .pt-vol { flex: none; min-width: 0; width: 9rem; }
+#tuning-page .pt-transport > .pt-vol input { min-width: 0; flex: 1; width: 0; }
+#tuning-page .pt-transport > .pt-vol output { display: none; }
 #tuning-page .pt-now { min-width: 0; }
 #tuning-page .pt-now-line { display: flex; align-items: center; gap: var(--yy-space-2); }
 #tuning-page .pt-strip-now { margin-inline-end: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; line-height: 1.35; }
@@ -239,12 +268,13 @@ html[data-site-theme="mono"] #tuning-page .pt-response-overlays i[data-curve="af
 /* The waveform takes the height that is left. */
 #tuning-page .pt-playback-deck { flex: 1; display: grid; min-width: 0; min-height: min-content; }
 #tuning-page .pt-playback-deck .track-waveform { display: flex; flex-direction: column; gap: var(--yy-space-1); margin: 0; padding: 0 0 0 24px; border: 0; border-radius: 0; background: none; }
-#tuning-page .pt-playback-deck .waveform-canvas-area { flex: 1; min-height: 6rem; }
+#tuning-page .pt-playback-deck .waveform-canvas-area { flex: 1; min-height: clamp(8rem, 22svh, 15rem); }
 #tuning-page .pt-playback-deck canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: var(--yy-radius-md); }
 #tuning-page .pt-playback-deck :is(.waveform-head, .waveform-head small) { font-family: var(--yy-font); font-size: .8125rem; letter-spacing: 0; text-transform: none; }
 #tuning-page .pt-loop-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-2) var(--yy-space-3); }
 #tuning-page .pt-loop-row .pt-zoom { margin-inline-start: auto; }
-#tuning-page .pt-wave-notes { display: flex; flex-wrap: wrap; gap: 0 var(--yy-space-6); }#tuning-page :is(.pt-music-actions, .pt-loop-bounds, .pt-wave-bar, .pt-zoom, .pt-wave-dynamics) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-2) var(--yy-space-3); }
+#tuning-page .pt-wave-notes { display: flex; flex-wrap: wrap; gap: 0 var(--yy-space-6); }
+#tuning-page :is(.pt-music-actions, .pt-loop-bounds, .pt-wave-bar, .pt-zoom, .pt-wave-dynamics) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-2) var(--yy-space-3); }
 #tuning-page .pt-music-folder select { flex: 1 1 14rem; }
 #tuning-page .pt-loop-field { display: inline-flex; align-items: center; gap: var(--yy-space-2); color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
 #tuning-page .pt-loop-field input { width: 6rem; }
@@ -283,6 +313,15 @@ html[data-site-theme="mono"] #tuning-page .pt-response-overlays i[data-curve="af
   #tuning-page :is(.pt-fx-head,.pt-fx-row) { grid-template-columns: 5.9rem minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr) 44px; gap:3px; }
   #tuning-page .pt-fx-head span:first-child { display:none; }
   #tuning-page .pt-fx-row strong { grid-column:1/-1; font-size:.8rem; margin-top:3px; }
+}
+/* When the five fields no longer fit, group the numeric values below the band and shape. */
+#tuning-page .pt-fx-units { display: none; }
+@container pt-filters (width < 20rem) {
+  #tuning-page .pt-fx-head { display: none; }
+  #tuning-page .pt-fx-row { grid-template-columns: repeat(3, minmax(0, 1fr)) 44px; gap: 4px; padding-block: var(--yy-space-1); }
+  #tuning-page .pt-fx-row strong { grid-column: 1; overflow-wrap: anywhere; }
+  #tuning-page .pt-fx-row select { grid-column: 2 / -1; }
+  #tuning-page .pt-fx-units { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; color: var(--yy-text-dim); }
 }
 @media (pointer:coarse), (max-width:40rem) {
   #tuning-page .pt-fx-row :is(input, select, button.pt-fx-remove) { min-height:44px; }
@@ -399,8 +438,14 @@ html[data-site-theme="mono"] #tuning-page .pt-response-overlays i[data-curve="af
   #tuning-page .pt-now-line:has(> .pt-player-note[data-error="true"]) > .pt-strip-now { display: none; }
   /* The same problem occurs before Generate, when its disabled button covers the search field. */
   #tuning-page .pt-content .qa-go { position: static; }
-  #tuning-page .pt-workspace { grid-template-columns: minmax(0, 1fr); gap: var(--yy-space-3); }
-  #tuning-page .pt-workspace:not([data-stage="graph"]) > .pt-panel { display: none; }
+  /* The tab row and editor share a scrollport. Keep the tabs above both the graph and the controls. */
+  #tuning-page .pt-divider { display: none; }
+  #tuning-page .pt-workspace { container: pt-stage / inline-size; display: flex; flex-direction: column; gap: var(--yy-space-2); }
+  #tuning-page :is(.pt-stage, .pt-stage-head) { display: contents; container: none; }
+  #tuning-page .pt-workspace:not([data-stage="graph"]) :is(.pt-graph-tools, .pt-panel) { display: none; }
+  #tuning-page .pt-graph-tools { margin: 0; gap: 0; }
+  #tuning-page .pt-graph-tools .pt-jump { display: inline-flex; margin-inline: auto var(--yy-space-3); min-height: 44px; }
+  #tuning-page .pt-history { gap: 0; }
   #tuning-page .pt-chart-surface { flex: none; height: clamp(12rem, 30dvh, 24rem); }
   #tuning-page .pt-panel { width: 100%; max-width: 44rem; margin-inline: auto; }
   #tuning-page .pt-dock { margin-inline: calc(-1 * var(--yy-space-2)); padding: var(--yy-space-1) var(--yy-space-2); border-radius: var(--yy-radius-md); }
@@ -418,25 +463,13 @@ html[data-site-theme="mono"] #tuning-page .pt-response-overlays i[data-curve="af
   #tuning-page .pt-top .pt-sound-now { display: none; }
   #tuning-page .pt-top .pt-instructions-button { width: 48px; min-height: 48px; padding: 0; gap: 0; font-size: 0; }
   #tuning-page .pt-top .pt-instructions-button svg { width: 20px; height: 20px; }
-  #tuning-page .pt-stage-switch { grid-auto-columns: auto; justify-content: stretch; }
-  #tuning-page .pt-view-switch button { padding-inline: var(--yy-space-2); }
-  /* Over the graph: the tabs, then undo and the graph settings. The names of the curves go under it, where all of them fit. */
-  #tuning-page .pt-stage { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0; align-content: start; }
-  #tuning-page .pt-workspace[data-stage="graph"] .pt-stage { grid-template-rows: auto auto minmax(0, 1fr) auto; align-content: stretch; }
-  #tuning-page :is(.pt-stage-head, .pt-stage > .pt-chart-column:not([hidden]), .pt-chart-wrap, .pt-graph-footer) { display: contents; }
-  #tuning-page .pt-stage-switch { grid-area: 1 / 1 / auto / -1; }
-  #tuning-page .pt-editor-actions { grid-area: 2 / 1; margin: 0; }
-  #tuning-page .pt-history { gap: 0; }
-  #tuning-page .pt-stage-head :is(.pt-history button, .pt-axis-button) { width: 40px; }
-  #tuning-page .pt-workspace:not([data-stage="graph"]) .pt-editor-actions, #tuning-page .pt-graph-footer > p { display: none; }
-  #tuning-page .pt-graph-keys { grid-area: 4 / 1 / auto / -1; justify-content: center; }
-  #tuning-page .pt-axis-button { grid-area: 2 / 3; }
-  #tuning-page .pt-chart-surface { grid-area: 3 / 1 / auto / -1; min-height: 0; height: clamp(10rem, 20dvh, 18rem); }
-  #tuning-page .pt-graph-keys { gap: 0 var(--yy-space-4); }
+  #tuning-page .pt-graph-footer > p { display: none; }
+  #tuning-page .pt-graph-footer { justify-content: center; min-height: 0; }
+  #tuning-page .pt-chart-surface { min-height: 0; height: clamp(10rem, 20dvh, 18rem); }
+  #tuning-page .pt-graph-keys { gap: 0 var(--yy-space-4); justify-content: center; }
   #tuning-page .pt-legend { gap: 0 var(--yy-space-2); }
   #tuning-page .pt-legend span { gap: var(--yy-space-1); }
   #tuning-page .pt-legend i { width: 14px; }
-  #tuning-page .pt-stage > :is(.pt-playback-tools, .pt-sound-setup, .pt-finalize):not([hidden]) { grid-area: 2 / 1 / auto / -1; padding-top: var(--yy-space-3); }
   /* The player is one row: play, the song with its position, another song. */
   #tuning-page .pt-transport { gap: var(--yy-space-3); }
   #tuning-page .pt-compare button { padding-inline: var(--yy-space-1); white-space: normal; }
@@ -462,8 +495,8 @@ html[data-site-theme="mono"] #tuning-page .pt-response-overlays i[data-curve="af
 @media (prefers-reduced-motion: reduce) { #tuning-page :is(.pt-tone-controls, .pt-filter-editors, .pt-keep, .pt-stage > *) { animation: none !important; } }
 html[data-motion="reduced"] #tuning-page :is(.pt-tone-controls, .pt-filter-editors, .pt-keep, .pt-stage > *) { animation: none !important; }
 /* Very large screens: the whole page steps up together */
-@media (min-width: 160rem) { #tuning-page { --yy-text-sm: 1rem; --yy-text-md: 1.125rem; --yy-text-lg: 1.5rem; } #tuning-page .pt-content { max-width: 160rem; } #tuning-page .pt-top h1 { font-size: 1.875rem; } #tuning-page .pt-workspace { grid-template-columns: minmax(0, 1fr) 34rem; } }
-@media (min-width: 300rem) { #tuning-page { --yy-text-sm: 1.375rem; --yy-text-md: 1.5rem; --yy-text-lg: 2rem; } #tuning-page .pt-content { max-width: 280rem; } #tuning-page .pt-top h1 { font-size: 2.5rem; } #tuning-page .pt-workspace { grid-template-columns: minmax(0, 1fr) 46rem; } }
+@media (min-width: 160rem) { #tuning-page { --yy-text-sm: 1rem; --yy-text-md: 1.125rem; --yy-text-lg: 1.5rem; } #tuning-page .pt-content { max-width: 160rem; } #tuning-page .pt-top h1 { font-size: 1.875rem; } }
+@media (min-width: 300rem) { #tuning-page { --yy-text-sm: 1.375rem; --yy-text-md: 1.5rem; --yy-text-lg: 2rem; } #tuning-page .pt-content { max-width: 280rem; } #tuning-page .pt-top h1 { font-size: 2.5rem; } }
 
 /* Graph display and menus open in a layer outside the page */
 .pt-axis-positioner { z-index: 120; }
@@ -476,6 +509,13 @@ html[data-motion="reduced"] #tuning-page :is(.pt-tone-controls, .pt-filter-edito
 .pt-axis-actions label { display: inline-flex; align-items: center; gap: var(--yy-space-2); min-height: 44px; }
 .pt-axis-actions input { width: 18px; height: 18px; accent-color: var(--yy-accent); }
 .pt-axis-actions button { min-height: 40px; padding: 0 var(--yy-space-4); border: 0; border-radius: var(--yy-radius-sm); background: var(--yy-glass-strong); color: var(--yy-text); font: 600 var(--yy-text-sm) / 1 var(--yy-font); cursor: pointer; }
+.pt-band-panel { display: grid; gap: var(--yy-space-3); }
+.pt-band-panel :is(h2, p) { margin: 0; }
+.pt-band-panel > label { display: flex; justify-content: space-between; align-items: center; gap: var(--yy-space-2); }
+.pt-band-panel select, .pt-band-panel option { color-scheme: inherit; background: var(--yy-menu); color: var(--yy-text); }
+.pt-band-panel select { min-width: 0; min-height: 44px; padding-inline: var(--yy-space-3); border-radius: var(--yy-radius-sm); border: 1px solid var(--yy-line-strong); font: inherit; }
+.pt-band-panel .pt-axis-actions { margin: 0; justify-content: space-between; }
+.pt-band-panel .pt-axis-actions button { min-height: 44px; }
 .pt-axis-panel :focus-visible { outline: 2px solid var(--yy-accent); outline-offset: 2px; }
 
 #tuning-page .pt-match-options-body { display: grid; gap: var(--yy-space-2); min-width: 0; }
@@ -514,10 +554,54 @@ html[data-motion="reduced"] #tuning-page :is(.pt-tone-controls, .pt-filter-edito
   #tuning-page :is(.pt-view-switch button, .qa-actions .pt-btn) { min-height: 36px; }
 }
 @media (max-width: 480px) {
-  #tuning-page .pt-stage-switch { grid-template-columns: repeat(2,minmax(0,1fr)); grid-auto-flow: row; border-radius: 14px; }
-  #tuning-page .pt-stage-switch button svg { display: block; }
   #tuning-page .pt-edit-card .pt-view-switch { grid-template-columns: repeat(3,minmax(0,1fr)); }
   #tuning-page .pt-view-switch button { padding-inline: 4px; }
+}
+#tuning-page .pt-stage-switch {
+  grid-auto-columns: auto; gap: var(--yy-space-1); padding: 0; border-radius: 0;
+  background: transparent; border-bottom: 1px solid var(--yy-line);
+}
+#tuning-page .pt-stage-switch button {
+  position: relative; min-height: 44px; padding-inline: var(--yy-space-3); border-radius: var(--yy-radius-sm);
+}
+#tuning-page .pt-stage-switch button[aria-pressed="true"] { color: var(--yy-text); background: transparent; box-shadow: none; }
+#tuning-page .pt-stage-switch button[aria-pressed="true"]::after {
+  content: ""; position: absolute; inset: auto var(--yy-space-1) -1px; height: 3px; border-radius: 3px; background: var(--yy-accent);
+}
+#tuning-page .pt-stage-switch button:focus-visible { outline-offset: -3px; }
+@media (hover: hover) {
+  #tuning-page .pt-stage-switch button:hover { background: var(--yy-glass-strong); }
+}
+@container pt-stage (max-width: 48rem) {
+  #tuning-page .pt-stage-switch button { padding-inline: var(--yy-space-2); }
+  #tuning-page .pt-stage-switch button svg { display: none; }
+}
+@container pt-stage (max-width: 36rem) {
+  #tuning-page .pt-stage-switch button { padding-inline: var(--yy-space-1); }
+  #tuning-page .pt-stage-switch .pt-save-prefix { display: none; }
+}
+@media (max-width: 61.99rem) and (min-height: 28rem) {
+  #tuning-page .pt-content > .pt-desk { container: pt-desk / size; scroll-padding-top: 52px; padding-top: 0; }
+  #tuning-page .pt-stage-switch { position: sticky; top: 0; z-index: 3; background: var(--yy-bg); }
+}
+@media (max-width: 40rem) {
+  #tuning-page .pt-music-choices { flex: 1; }
+  #tuning-page .pt-music-actions:not(.pt-music-folder) { gap: var(--yy-space-1); }
+  #tuning-page .pt-music-actions > .pt-file-btn { flex: 1; gap: var(--yy-space-1); padding-inline: var(--yy-space-1); }
+  #tuning-page .pt-full > .pt-full-hint { min-height: 3rem; padding: var(--yy-space-2); font-size: var(--yy-text-sm); }
+  #tuning-page .pt-vol { flex-grow: 1; }
+  #tuning-page .pt-vol input { min-width: 0; flex: 1; }
+}
+@container pt-stage (max-width: 21rem) {
+  #tuning-page .pt-file-prefix { display: none; }
+  #tuning-page .pt-file-btn > span { text-transform: capitalize; }
+}
+@media (pointer: coarse) { #tuning-page .pt-playback-shortcut { display: none; } }
+@container (width < 18rem) {
+  #tuning-page .pt-edit-card .pt-view-switch button svg { display: none; }
+  #tuning-page .pt-graph-tools { flex-wrap: wrap; }
+  #tuning-page .pt-graph-tools .pt-jump { margin-inline-end: 0; }
+  #tuning-page .pt-content > .pt-desk { scroll-padding-top: 100px; }
 }
 /* Size each export group to its controls, even when the stage scrolls. */
 #tuning-page .pt-stage .pt-finalize {
@@ -531,15 +615,35 @@ html[data-motion="reduced"] #tuning-page :is(.pt-tone-controls, .pt-filter-edito
    the transport row and give the entire width below it to seeking. */
 #tuning-page .pt-strip-seek .waveform-canvas-area,
 #tuning-page .pt-strip-seek .waveform-ruler { margin-inline-start:16px; }
-@media(max-width: 48rem) {
+@media(max-width: 56rem) {
   #tuning-page .pt-transport:has(.pt-strip-seek:not([hidden])) {row-gap: 2px}
   #tuning-page .pt-transport:not(:has([data-error="true"])) .pt-now {display:contents}
-  #tuning-page .pt-transport .pt-now-line {grid-area:1/2;min-width:0}
-  #tuning-page .pt-transport:not(:has([data-error="true"])) .jb-dock {grid-area:1/3}
+  /* The song and its votes, then the waveform, then the playback buttons and the volume. */
+  #tuning-page .pt-dock {grid-template-columns:minmax(0,1fr)}
+  #tuning-page .pt-transport {display:flex;flex-wrap:wrap;min-width:0}
+  #tuning-page .pt-transport .pt-now-line {flex:1 1 0;min-width:0}
+  #tuning-page .pt-transport:has([data-error="true"]) .pt-now {flex:1 1 100%}
+  #tuning-page .pt-transport .jb-dock {order:1;margin-inline-start:auto}
+  #tuning-page .pt-transport .pt-strip-seek {order:2;flex:1 1 100%;min-width:0}
+  #tuning-page .pt-transport .pt-steps {order:3}
+  #tuning-page .pt-transport:has([data-error="true"]) .jb-dock {order:5}
+  #tuning-page .pt-transport > .pt-vol {order:4;flex:1 1 6rem;width:auto;max-width:16rem}
   #tuning-page .pt-strip-seek:not([hidden]) {grid-area:2/1/auto/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--yy-space-2)}
   #tuning-page .pt-strip-seek .track-waveform {grid-area:1/1}
   #tuning-page .pt-strip-seek .pt-strip-loop {grid-area:1/2;padding-inline:10px}
   #tuning-page .pt-strip-seek .pt-strip-time {grid-area:1/1;align-self:start;justify-self:start;line-height:30px;font-size:.75rem;pointer-events:none}
+  /* In Advanced the ruler and level key live in Music. Give the mini waveform its own seek area. */
+  #tuning-page [data-compact-seek="true"] .pt-strip-seek:not([hidden]) { grid-template-columns: minmax(0,1fr) auto auto; }
+  #tuning-page [data-compact-seek="true"] .pt-strip-seek .pt-strip-time { grid-area: 1/2; align-self: center; }
+  #tuning-page [data-compact-seek="true"] .pt-strip-seek .pt-strip-loop { grid-area: 1/3; }
+}
+/* Small tablets and phones held sideways: everything but the waveform and the volume goes on the first row. */
+@media(min-width: 36rem) and (max-width: 56rem) {
+  #tuning-page .pt-transport .pt-steps {order:0}
+  #tuning-page .pt-transport .pt-now-line {order:1}
+  #tuning-page .pt-transport:has([data-error="true"]) .pt-now {flex:1 1 60%;order:1}
+  #tuning-page .pt-transport .pt-strip-seek {flex:1 1 60%}
+  #tuning-page .pt-transport > .pt-vol {flex:0 1 9rem}
 }
 @media(max-width: 22rem) {
   #tuning-page .pt-strip-seek .pt-strip-time {font-size:.69rem}
@@ -571,8 +675,10 @@ html[data-motion="reduced"] #tuning-page :is(.pt-tone-controls, .pt-filter-edito
   #tuning-page .pt-monitor { flex: 1; }
   #tuning-page .pt-switches { flex: none; }
   #tuning-page .pt-switches:has(label) { flex: 1 1 100%; }
-  #tuning-page .pt-top:not(:has(.pt-compare, .pt-match-switch)) h1 {
-    position: static; clip-path: none; width: auto; height: auto; font-size: 1rem;
+  @container (width >= 18rem) {
+    #tuning-page .pt-top:not(:has(.pt-compare, .pt-match-switch)) h1 {
+      position: static; clip-path: none; width: auto; height: auto; font-size: 1rem;
+    }
   }
   #tuning-page .pt-monitor { justify-content: end; }
   #tuning-page .pt-monitor .pt-compare { flex: 1 1 11rem; }
@@ -610,4 +716,25 @@ html[data-site-theme="mono"] #tuning-page :is(.pt-tone-row, .pt-fx-row)[data-act
   #tuning-page :is(.pt-tone-slider, .pt-tone-slider-track)::-webkit-slider-runnable-track { forced-color-adjust: none; background: CanvasText; }
   #tuning-page :is(.pt-tone-slider, .pt-tone-slider-track)::-moz-range-track { forced-color-adjust: none; background: CanvasText; }
   #tuning-page#tuning-page :is(.pt-tone-row, .pt-fx-row)[data-active="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+
+/* The two controls share one amount. The level below them is the worklet's actual gain. */
+#tuning-page .pt-playback-deck .dynamic-range-control { opacity: 1; height: 44px; }
+#tuning-page .pt-dynamics-range, #tuning-page .pt-dynamics-change {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--yy-space-3);
+  color: var(--yy-text); font: 500 var(--yy-text-sm)/1.4 var(--yy-font);
+}
+#tuning-page .pt-dynamics-range input { min-width: 0; flex: 1; height: 44px; accent-color: var(--yy-accent); }
+#tuning-page .pt-dynamics-change { flex-wrap: wrap; color: var(--yy-text-dim); }
+#tuning-page .pt-dynamics-change output {
+  display: inline-block; min-width: 6em; text-align: center; font-variant-numeric: tabular-nums;
+  color: var(--yy-text); padding-bottom: 4px;
+  background: linear-gradient(currentColor,currentColor) left bottom / var(--change, 0%) 3px no-repeat;
+}
+#tuning-page .pt-full-track strong { overflow-wrap: anywhere; }
+#tuning-page .pt-music-folder select { max-width: 100%; }
+#tuning-page .pt-music-actions .jb-launch { min-height: 44px; }
+@media (max-width: 40rem) {
+  #tuning-page :is(.pt-music-actions, .pt-wave-dynamics, .pt-zoom) :is(.pt-btn, button) { min-height: 44px; padding-inline: 10px; }
+  #tuning-page .pt-zoom button { width: 44px; }
 }

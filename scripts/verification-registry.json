@@ -884,6 +884,19 @@
       "scope": "Song choice and ratings: all 208 versions, complete cycles, results that do not change with votes, review limits and score bounds"
     },
     {
+      "id": "song-steps",
+      "path": "scripts/checks/application/check_song_steps.mjs",
+      "runtime": "node",
+      "args": [],
+      "profile": "public",
+      "timeoutMs": 60000,
+      "requires": [
+        "node_modules/typescript/package.json"
+      ],
+      "owner": "application",
+      "scope": "Back, Next and Random in the tuning players: heard songs, list order, own downvotes, own files and where the buttons are"
+    },
+    {
       "id": "music-rank-refresh",
       "path": "scripts/checks/application/check_music_rank_refresh.mjs",
       "runtime": "node",

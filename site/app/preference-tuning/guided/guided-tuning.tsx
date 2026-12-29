@@ -19,7 +19,6 @@ import { musicDisplayTitle } from "@/lib/music-display";
 import { LIBRARY_EQ_KEY, libraryEqPreamp, loadLibraryEqs, saveLibraryEq } from "@/lib/music-library-eq";
 import { BlindEqPlayer, EQ_COMPARISON_PLAY_EVENT, preparePassageLevelMatch } from "@/lib/blind-eq-audio";
 import { measureFilePeaks } from "@/lib/file-song-peaks";
-import { curatedSongPeaks } from "@/lib/curated-song-peaks";
 import { START_VOLUME, type SongPeaks } from "@/lib/song-peaks";
 import type { EqPreset } from "@/lib/blind-eq";
 import { TUNING_PLAYBACK_EVENT, claimTuningPlayback } from "@/lib/tuning-playback-owner";
@@ -31,7 +30,9 @@ import { GuidedTuner, PASSAGE_MIN_SECONDS, comparisonSource, guidedWaveform } fr
 import TuningBaselinePicker, { findSavedMeasurement, type TuningBaseline } from "../tuning-baseline-picker";
 import GuidedGraph from "./guided-graph";
 import type { MusicRow } from "@/components/music-cover";
-import { firstJukeboxTrack } from "@/components/jukebox";
+import { randomSong, songsByTitle } from "@/lib/song-steps";
+import { useSongSteps } from "@/lib/use-song-steps";
+import { SongTransport, SongVote } from "@/components/song-controls";
 import { MusicSheet } from "@/components/jukebox-button";
 import { SoundPicture } from "./guided-pad";
 import { useGuidedAgreement } from "./guided-agreement";
@@ -98,14 +99,15 @@ type Source = string;
 /** A blind comparison needs five seconds to match loudness, so a loop here is never shorter. */
 const GUIDED_LOOP_BOUNDS = { minimum: PASSAGE_MIN_SECONDS, endPadding: 0 };
 const soundName = (s: Sound) => s.kind === "noise" ? "Pink noise" : s.kind === "track" ? musicDisplayTitle(s.name, listeningPool.find(t => t.filename === s.trackKey)?.url) : s.name;
-const FIRST_SOURCE: Source = firstJukeboxTrack ?? "";
+// Keep the first title in sync with the picker without loading its player, voting code and artwork.
+const FIRST_SOURCE: Source = songsByTitle[0]?.filename ?? "";
 /** The song a saved run played, or "" when its library track is no longer offered. Pink noise is not offered either, so a run that used it asks for a song again. */
 const sourceFor = (s: Sound): Source => s.kind === "noise" ? "" : s.kind === "file" ? "file" :
   listeningPool.some(row => row.filename === s.trackKey) ? s.trackKey ?? "" : "";
-/** Any library song except the one already chosen. */
+/** Any library song except the one already chosen and the listener’s own downvotes. */
 function randomSource(current: Source): Source {
-  const songs = listeningPool.filter(track => track.filename !== current);
-  return songs[Math.floor(Math.random() * songs.length)]?.filename ?? current;
+  const url = randomSong(listeningPool.find(track => track.filename === current)?.url);
+  return listeningPool.find(track => track.url === url)?.filename ?? current;
 }
 const sameSound = (a: Sound, b: Sound) => a.kind === "noise" ? b.kind === "noise" : b.kind === a.kind && a.digest === b.digest;
 /** Two fits give the same starting sound when every filter and the preamp agree to well under what anyone can hear. */
@@ -148,10 +150,13 @@ async function loadSound(audio: GuidedTuner, source: Source, file: File | null, 
   } else {
     const track = listeningPool.find(row => row.filename === source);
     if (!track) throw Error("This song is no longer in the library. Choose another one.");
-    const r = await fetch(track.fileUrl, {signal});
+    const [r, measured] = await Promise.all([
+      fetch(track.fileUrl, {signal}),
+      import("@/lib/curated-song-peaks").catch(() => null),
+    ]);
     if (!r.ok) throw Error("This song could not be loaded. Try again, or choose another one.");
     bytes = await r.arrayBuffer();
-    peaks = curatedSongPeaks(track.fileUrl);
+    peaks = measured?.curatedSongPeaks(track.fileUrl);
     desc = {kind:"track", name: musicDisplayTitle(track.title), trackKey: track.filename, digest:""};
   }
   desc.digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), b=>b.toString(16).padStart(2,"0")).join("");
@@ -211,7 +216,7 @@ function GuidedSongPlayer({ engine, playing, getTime, seek, fixedLoop = false }:
   const { duration } = track, position = () => Math.max(0, Math.min(duration, getTime()));
   const changeLoop = (next: LoopRange | null) => { engine.setLoop(next); redraw(value => value + 1); };
   return <div className="gt-song-player" role="group" aria-label="Song player">
-    <TrackWaveform compact hideZoom hideHeading analysis={analysis} position={position()} duration={duration} playing={playing} getPlaybackPosition={position}
+    <TrackWaveform compact hideZoom={fixedLoop} hideHeading={fixedLoop} analysis={analysis} position={position()} duration={duration} playing={playing} getPlaybackPosition={position}
       passage={loop} passageActive passageBounds={GUIDED_LOOP_BOUNDS} onLoopChange={fixedLoop ? undefined : changeLoop}
       onSeek={seconds => { seek(seconds); redraw(value => value + 1); }} dynamicRange={0} onDynamicRangeChange={() => {}}/>
     <div><small>{playbackClock(position())} / {playbackClock(duration)}{loop ? ` · Loop ${playbackClock(loop.start)}–${playbackClock(loop.end)}` : fixedLoop ? "" : " · Hold and drag to loop a part"}</small>
@@ -433,6 +438,12 @@ export default function GuidedTuning() {
     stop(); void tuner.current?.close(); tuner.current = null; setEngine(null); setDraft(null); setMessage(""); setPicking(false);
     requestAnimationFrame(() => focusStage(setupTitle.current));
   }
+  const onNow = draft?.sound, songUrl = onNow?.kind === "track" ? listeningPool.find(row => row.filename === onNow.trackKey)?.url : undefined;
+  const stepSong = useSongSteps(onNow?.kind === "file" ? file : songUrl ?? null, own.map(row => row.file), song => {
+    if (typeof song !== "string") { void changeMusic("file", song); return; }
+    const track = listeningPool.find(row => row.url === song);
+    if (track) void changeMusic(track.filename, null);
+  });
   const selection = {
     files: own, addFiles: add, selectedFile: file ?? undefined,
     selectedUrl: listeningPool.find(track => track.filename === source)?.url,
@@ -515,13 +526,15 @@ export default function GuidedTuning() {
   const nowPlaying: MusicRow | null = sound.kind === "noise" ? null
     : ownRow ? { ...ownRow, own: true } : libraryRow ?? { title: sound.name.replace(/\.[^.]+$/, ""), artist: sound.kind === "file" ? "Your music" : "", own: sound.kind === "file" };
   /** The song and its Change music control. While tuning and in the review, the player and volume are here too. */
-  const music = (note: string) => <section className="gt-song" aria-label="Music">{draft.stage === "review" && <PlayButton playing={playing} onClick={() => void togglePlay()}/>}
-    {nowPlaying ? <p className="gt-now"><Cover row={nowPlaying} size={48} eager/><span><strong>{musicDisplayTitle(nowPlaying.title, nowPlaying.url)}</strong><small>{nowPlaying.artist}</small></span></p> : <p className="gt-now">{soundName(draft.sound)}</p>}{changeButton}
+  const music = (note: string) => <section className="gt-song" aria-label="Music">{draft.stage === "review" && <SongTransport onStep={stepSong} disabled={busy}><PlayButton playing={playing} onClick={() => void togglePlay()}/></SongTransport>}
+    {nowPlaying ? <p className="gt-now"><Cover row={nowPlaying} size={48} eager/><span><strong>{musicDisplayTitle(nowPlaying.title, nowPlaying.url)}</strong><small>{nowPlaying.artist}</small></span></p> : <p className="gt-now">{soundName(draft.sound)}</p>}{songUrl && <SongVote url={songUrl}/>}{changeButton}
+    {plays && listeningPool.length > 1 && <button type="button" className="gt-change-button" disabled={busy}
+      onClick={() => void changeMusic(randomSource(source), null)}><Shuffle size={18} aria-hidden="true"/>Random song</button>}
     {plays && <label className="gt-volume"><span className="gt-label"><Volume2 size={18} aria-hidden="true"/>Volume</span><input type="range" min={0} max={1} step={.01} value={volume} aria-valuetext={volumeText(volume)} onChange={e=>changeVolume(Number(e.target.value))}/></label>}
     {plays && <GuidedSongPlayer engine={engine} playing={playing} getTime={() => engine?.time ?? 0} seek={seconds => engine?.seek(seconds)}/>}
     {busy && <p className="gt-quiet" role="status">Loading the song…</p>}{messageLine}{changePanel(note)}</section>;
   if (draft.stage==="tune") return <GuidedTune draft={draft} engine={engine} playing={playing} busy={busy} volume={volume} heading={heading} status={storageStatus}
-    music={music("Your tuning is kept when you change the song.")} onPlay={() => void togglePlay()} onSetup={showSetup} onStep={next => setDraft({...draft, ...next})}
+    music={music("Your tuning is kept when you change the song.")} onPlay={() => void togglePlay()} onSong={stepSong} onSetup={showSetup} onStep={next => setDraft({...draft, ...next})}
     onFinish={(tries, walk) => { stop(); setDraft({...draft, walk, bands:tries[tries.kept], tries, first:undefined, step:0, stage:"review"}); }}/>;
   if (draft.stage==="review") return <main className="gt"><header className="gt-head"><GuidedSteps current="Review"/><h1 ref={heading} tabIndex={-1}>{draft.tries ? "This Is Your Sound" : "Review Your Tuning"}</h1>
       {draft.tries && <p>{draft.tries.how === "blind" ? "You chose this run by ear, without knowing which one it was. These are its exact values." : "Your first run and blind run matched on every band. These are the exact values of the blind run."}</p>}

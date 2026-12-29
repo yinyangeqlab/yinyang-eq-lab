@@ -38,7 +38,7 @@ function Section({ id, children }: { id: keyof typeof SECTIONS; children: ReactN
 }
 
 export default async function PrivacyPage() {
-  const invites = env.DB ? await invitesEnabled(env.DB) : false;
+  const invites = env.DB ? await invitesEnabled(env.DB).catch(() => null) : null;
   return <main className="my-data">
     {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Use full-document navigation so access checks and unsaved-listening beforeunload guards run. */}
     <nav className="data-links"><a href="/">Home</a><a href="/listen">Compare</a><a href="/my-data">My Data</a></nav>
@@ -173,7 +173,7 @@ export default async function PrivacyPage() {
       </p>
       <p>
         Deleting all linked data removes linked submissions, associated admin notes, contributed measurement bytes,
-        privacy settings, data sessions and your {invites ? "tester invitation" : "browser access"}
+        privacy settings, data sessions and your {invites === null ? "access to this site" : invites ? "tester invitation" : "browser access"}
         . Your synced account copy, phone app preset backups, public username, ranked scores and recovery code are erased
         too, and every linked browser and phone is signed out. It also clears this browser’s saved site data. Sharing again requires valid access and the
         current participation agreement. It does not create a deletion-based blacklist.

@@ -4,7 +4,7 @@ import { canDrawGraphics } from "@/lib/graphics-check";
 import type { PadKind } from "@/lib/guided-pad/look";
 import { loadWell } from "@/lib/guided-pad/scene";
 
-/** Which control the listener picked, on this device only. Guided has three and Advanced Tuning two, so each page keeps its own. */
+/** Which control the listener picked, on this device only. Keep existing choices until the listener picks a shared control. Square is Guided only. */
 export const GUIDED_PAD_KEY = "guided-tuning-pad", ADVANCED_PAD_KEY = "preference-tuning-pad";
 const COLOR_KEY = "guided-tuning-well-color";
 export const PAD_NAMES: Record<PadKind, string> = { well: "Well", wheel: "Wheel", square: "Square" };
@@ -33,7 +33,11 @@ export function usePadChoice(key: string, kinds: readonly PadKind[]) {
     /** Whether it is still being found out if this device can draw the well. */
     waiting: chosen === "well" && drawn === null,
     options: kinds.map(value => ({ value, label: PAD_NAMES[value] })),
-    choose(kind: PadKind) { if (kind === "well" && drawn === false) setDrawn(true); write(key, kind); },
+    choose(kind: PadKind) {
+      if (kind === "well" && drawn === false) setDrawn(true);
+      write(key, kind);
+      if (kind !== "square") write(key === ADVANCED_PAD_KEY ? GUIDED_PAD_KEY : ADVANCED_PAD_KEY, kind);
+    },
     toggleColor() { write(COLOR_KEY, color ? "off" : "on"); },
     lost() { setDrawn(false); },
   };

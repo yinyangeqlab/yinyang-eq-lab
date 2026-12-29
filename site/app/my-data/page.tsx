@@ -459,7 +459,7 @@ export default function MyDataPage() {
         <p>
           The data-management cookie lets this browser manage linked data for up to a year after ordinary listening
           access expires. If you lose that cookie or used another sign-in, contact the admin. Deleting all linked data
-          also removes your {invites ? "tester invitation" : "browser access"} and signs this browser out.
+          also removes your {invites === null ? "access to this site" : invites ? "tester invitation" : "browser access"} and signs this browser out.
         </p>
         <p>
           Deletion affects the active site database and this browser. Previously downloaded files, screenshots and

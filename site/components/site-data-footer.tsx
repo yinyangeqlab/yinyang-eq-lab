@@ -8,7 +8,7 @@ const repository = `${repositoryUrl}/blob/main`;
 // /shootout also covers Leaderboards, which shares its path.
 const TOOL_PAGE = /^\/(?:listen|shootout|preference-tuning|personal-tuning|graph-viewer|ear-tuning|music-library|test-history|you|my-data|my-profile|profile-access|account-sync|sync-recovery|companion-link)(?:\/|$)/;
 
-/** The short footer keeps the development notice, the legal links and both licence attributions. The notice links to
+/** The short footer keeps the feedback link, legal links and both licence attributions. The link leads to
  * bug reports, ideas and email; the full list stays one step away on Version & Release Notes and About Us. */
 function CompactFooter() {
   return <footer className="site-data-footer" data-compact="" aria-label="Site footer">
@@ -31,7 +31,6 @@ export default function SiteDataFooter({ pathname }: { pathname?: string | null 
   if (pathname && TOOL_PAGE.test(pathname)) return <CompactFooter />;
   return <footer className="site-data-footer" aria-label="Site footer">
     <div className="site-footer-inner">
-      <SiteBetaNotice />
       <nav className="site-footer-links" aria-label="Footer links">
         <div>
           <strong>Project</strong>

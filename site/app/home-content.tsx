@@ -62,7 +62,7 @@ function FrozenScene({ hero, onState }: { hero: RefObject<HTMLElement | null>; o
   const { flights, running } = useSceneMotion();
   const [covered, setCovered] = useState(false);
   useEffect(() => {
-    if (!hero.current) return;
+    if (!hero.current || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(([entry]) => setCovered(!entry.isIntersecting));
     observer.observe(hero.current);
     return () => observer.disconnect();
@@ -118,7 +118,7 @@ export default function FirstListenHome() {
   const [scene, setScene] = useState<SceneState>("still");
   useEffect(() => {
     const grid = toolGrid.current;
-    if (!grid) return;
+    if (!grid || typeof IntersectionObserver === "undefined") return;
     // Start with the equipment photo. Vary the order of the next two guide figures per visit.
     grid.toggleAttribute('data-photo-first', Math.random() < .5);
     let inView = false;
@@ -138,14 +138,14 @@ export default function FirstListenHome() {
       <SceneControls scene={scene} />
       <div className="intro">
         <h1 id="home-title">Find Your Sound</h1>
-        <p className="lead">Compare tunings with music. Turn your favorite into an EQ for your headphones or IEMs.</p>
+        <p className="lead">Hear two EQ settings on the same song with your headphones or IEMs.</p>
       </div>
       {/* Locked until the music first starts: everything but Play is dimmed, so nobody picks a sound before hearing one.
           audio.js lifts data-locked and enables the controls. */}
       <section className="player stage" id="sample" data-locked="" tabIndex={-1} aria-labelledby="sample-title">
         <div className="sample-head">
-          <h2 id="sample-title">Try It: Which Do You Prefer?</h2>
-          <p>Press play, then choose. Start at a comfortable volume.</p>
+          <h2 id="sample-title">Which sound do you prefer?</h2>
+          <p>Press play at a comfortable volume.</p>
           <p className="sr-only" id="sample-status" role="status" />
           {/* Appears once a sound button has been pressed; audio.js unhides it. Its space is kept from the start. */}
           <button type="button" id="sample-reveal-toggle" className="sample-reveal-toggle" aria-expanded="false" aria-controls="sample-reveal" hidden>Show what changed</button>
@@ -155,17 +155,9 @@ export default function FirstListenHome() {
           <p>Same song at the same loudness. Only the EQ changed, by up to 3.5 dB in the bass and treble. A personal tournament finds the balance you prefer.</p>
           <a className="sample-next" href={listenHref("personal")}>Set up a personal tournament</a>
         </div>
-        {/* A button names its EQ only once it has been pressed (audio.js sets data-named), so the name can't sway the
-            first choice. After that it shows both. The red one is the bass tilt and the blue one the treble tilt, as rendered by
-            scripts/build/first-listen-excerpt.py; keep the words and the audio in step. */}
-        <div className="channels" role="group" aria-label="Listen with either EQ setting">
-          <button type="button" data-side="A" aria-pressed="false" disabled><span className="side-pick">Prefer A</span><span className="side-eq"><span>More Bass /</span> <span>Less Treble</span></span></button>
-          <button type="button" data-side="B" aria-pressed="false" disabled><span className="side-pick">Prefer B</span><span className="side-eq"><span>Less Bass /</span> <span>More Treble</span></span></button>
-        </div>
         <div className="now-playing">
           <button id="transport" className="yy-playbtn" data-size="lg" aria-label="Play sample" title="Play sample"><span className="play-icon" aria-hidden="true"></span></button>
           <div className="track">
-            {/* The position bar comes first, in the markup too, so Play, the bar and the sound buttons sit together. */}
             {/* Hold and drag across the bar to loop a part, and click it to play the whole clip again; audio.js draws it here. */}
             <div className="rail"><span className="rail-bar" aria-hidden="true"><i /></span><span className="rail-loop" aria-hidden="true" hidden><i data-edge="start" /><i data-edge="end" /></span><input id="seek" type="range" aria-label="Sample position" aria-valuetext="0 seconds" min="0" max={(sampleWaveform.duration - .01).toFixed(2)} step="0.01" defaultValue="0" aria-describedby="seek-keys" disabled /><span id="seek-keys" className="sr-only">To repeat a part, press the left bracket key at its start and the right bracket key at its end. Escape ends the loop.</span></div>
             <span className="time"><span><span id="clock">0:00</span> / {sampleLength}</span><span className="time-loading">Loading…</span></span>
@@ -176,6 +168,13 @@ export default function FirstListenHome() {
               <p className="license"><a href={sampleCredit.licenseUrl} rel="license">{sampleCredit.license}</a> · Excerpt, EQ applied</p>
             </> : null}
           </div>
+        </div>
+        {/* A button names its EQ only once it has been pressed (audio.js sets data-named), so the name can't sway the
+            first choice. After that it shows both. The red one is the bass tilt and the blue one the treble tilt, as rendered by
+            scripts/build/first-listen-excerpt.py; keep the words and the audio in step. */}
+        <div className="channels" role="group" aria-label="Listen with either EQ setting">
+          <button type="button" data-side="A" aria-pressed="false" disabled><span className="side-pick">Prefer A</span><span className="side-eq"><span>More Bass /</span> <span>Less Treble</span></span></button>
+          <button type="button" data-side="B" aria-pressed="false" disabled><span className="side-pick">Prefer B</span><span className="side-eq"><span>Less Bass /</span> <span>More Treble</span></span></button>
         </div>
       </section>
     </div>

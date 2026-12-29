@@ -5,6 +5,7 @@ import { keepDraft, readDraft } from "@/lib/tuning-draft";
 import { savedCopy, savedEqFingerprint } from "@/lib/eq-fingerprint";
 import { currentSetup, forgetHeadphone, importedTargetId, inputFingerprint, newSetup, sameHeadphone, setupChanges, setupNames, setupSeen, shareSetup, type SharedSetup } from "@/lib/shared-setup";
 import JukeboxButton from "@/components/jukebox-button";
+import { useOwnMusic } from "@/lib/use-own-music";
 import { PERSONAL_AREA_TITLE } from "@/lib/personal-area";
 import { graphColor } from "@/lib/graph-theme";
 import { shortcutDecision } from "@/lib/playback-shortcuts";
@@ -69,9 +70,9 @@ import PlayButton from "@/components/play-button";
 import LoopToggle from "@/components/loop-toggle";
 import TrackWaveform from "@/components/track-waveform";
 import { insideLoop } from "@/lib/playback-loop";
-import { analyzeTrack, type TrackAnalysis } from "@/lib/loudness";
-import { curatedSongPeaks } from "@/lib/curated-song-peaks";
-import { measureFilePeaks } from "@/lib/file-song-peaks";
+import type { TrackAnalysis } from "@/lib/loudness";
+import { canAnalyzePreview, localPreviewWaveform } from "@/lib/local-preview-waveform";
+import { closeWithDynamics } from "@/lib/close-dynamics";
 import { ceilingGuard, loudestGainDb } from "@/lib/play-level";
 import { attachPauseFade } from "@/lib/pause-fade";
 import { START_VOLUME, type SongPeaks } from "@/lib/song-peaks";
@@ -92,6 +93,9 @@ import { Button, Sheet } from "@/components/kit";
 import "@/components/kit/theme.css";
 import "@/components/kit/kit.css";
 import "./style.css";
+import { SongTransport, SongVote } from "@/components/song-controls";
+import { useSongSteps } from "@/lib/use-song-steps";
+import { randomSong } from "@/lib/song-steps";
 import "./tuning-dock.css";
 
 // The wheel and the Well come with their own drawing code. Quick AutoEQ opens this file too and never shows them.
@@ -138,7 +142,7 @@ const defaults: Settings = {
 };
 const CURVE_VIEW = { min: 55, max: 90, anchor: 75 } as const;
 const EXPANDED_GAIN_LIMIT = 20;
-type AxisView = { freqMin: number; freqMax: number; dbMin: number; dbMax: number; autoDb: boolean; width: number; height: number; alignPrediction: boolean };
+type AxisView = { dragBands?: boolean; freqMin: number; freqMax: number; dbMin: number; dbMax: number; autoDb: boolean; width: number; height: number; alignPrediction: boolean };
 const defaultAxis: AxisView = { freqMin: 20, freqMax: 20000, dbMin: 55, dbMax: 90, autoDb: true, width: 100, height: 0, alignPrediction: true };
 const formatHz = (hz: number) => hz >= 1000 ? `${hz / 1000}k` : String(hz);
 const formatHzWithUnit = (hz: number) => hz >= 1000 ? `${hz / 1000} kHz` : `${hz} Hz`;
@@ -180,6 +184,25 @@ const PANEL_TABS: readonly { id: PanelTab; icon: typeof Music2; label: string; t
   { id: "filters", icon: ListFilter, label: "Filters", title: "Exact shape, frequency, Q and narrow corrections" },
 ];
 const TONE_GAIN_STEP = .5;
+
+/** Both switch rows keep native buttons and reserve arrows for navigation even during playback. */
+function switchView(event: ReactKeyboardEvent<HTMLDivElement>) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.nativeEvent.isComposing) return;
+  const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button[data-tab]"));
+  const current = buttons.findIndex(button => button === event.target);
+  if (current < 0) return;
+  let next: number;
+  switch (event.key) {
+    case "Home": next = 0; break;
+    case "End": next = buttons.length - 1; break;
+    case "ArrowLeft": next = (current + buttons.length - 1) % buttons.length; break;
+    case "ArrowRight": next = (current + 1) % buttons.length; break;
+    default: return;
+  }
+  event.preventDefault();
+  buttons[next].focus({ preventScroll: true });
+  buttons[next].click();
+}
 
 function finishNumberEdit(event: ReactKeyboardEvent<HTMLInputElement>) {
   if (event.key === "Escape") {
@@ -255,9 +278,9 @@ function SecondsField({ label, value, min, max, onCommit }: { label: string; val
     onBlur={() => setText(null)}/></label>;
 }
 /** One number of the graph's scale or size. Typing applies on Enter or on leaving the field, so an unfinished number is never corrected. Steps apply at once. */
-function AxisField({ label, unit, value, onCommit, ...range }: { label: string; unit: string; value: number; min: number; max: number; step: number; disabled?: boolean; onCommit: (value: number) => void }) {
+function AxisField({ label, unit, value, precision = 2, onCommit, ...range }: { label: string; unit: string; value: number; precision?: number; min: number; max: number; step: number; disabled?: boolean; onCommit: (value: number) => void }) {
   const field = useRef<HTMLInputElement>(null);
-  const shown = String(Number(value.toFixed(2)));
+  const shown = String(Number(value.toFixed(precision)));
   useEffect(() => { if (field.current) field.current.value = shown; }, [shown]);
   function commit(input: HTMLInputElement) {
     const typed = input.valueAsNumber;
@@ -277,6 +300,41 @@ function AxisField({ label, unit, value, onCommit, ...range }: { label: string; 
     }}
     onBlur={event => commit(event.currentTarget)}/></label>;
 }
+/** The six faders and Filters edit the same settings. The drawing identifies the filter shape. */
+function BandButton({ name, filter, disabled, onSelect, onShape, onFrequency, onQ, onReset }: {
+  name: string; filter: PresetFilter; disabled: boolean; onSelect: () => void; onShape: (type: FilterType) => void;
+  onFrequency: (value: number) => void; onQ: (value: number) => void; onReset: () => void;
+}) {
+  const { hz, type, q } = filter;
+  const shape = FILTER_SHAPE[type];
+  const description = shape + " · " + FILTER_RELATION[type].toLowerCase() + " " + formatHzWithUnit(hz);
+  const path = { PK: "M1 11C9 11 8 2 14 2S19 11 27 11", LSC: "M1 2H9C15 2 13 11 20 11H27", HSC: "M1 11H9C15 11 13 2 20 2H27" }[type];
+  return <Popover.Root onOpenChange={open => { if (open) onSelect(); }}>
+    <Popover.Trigger className="pt-band-button" disabled={disabled} aria-label={name + " filter settings, " + description} title={description + " · Edit filter"}>
+      <strong>{SHORT_REGION[name] ?? name}</strong>
+      <svg viewBox="0 0 28 14" width="28" height="14" aria-hidden="true"><path d={path} stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round"/></svg>
+      <span>{formatHz(Number(hz.toPrecision(3)))}</span>
+    </Popover.Trigger>
+    <Popover.Portal>
+      <Popover.Positioner className="pt-axis-positioner" sideOffset={6} collisionPadding={12}>
+        <Popover.Popup className="pt-axis-panel pt-band-panel">
+          <Popover.Title>{name}</Popover.Title>
+          <Popover.Description>{type === "PK" ? "A peak changes the sound around its center. Higher Q makes it narrower." :
+            type === "LSC" ? "A low shelf changes the bass below its transition." : "A high shelf changes the treble above its transition."}</Popover.Description>
+          <label>Shape<select value={type} disabled={disabled} onChange={event => onShape(event.target.value as FilterType)}>
+            {Object.entries(FILTER_SHAPE).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select></label>
+          <div className="pt-axis-fields">
+            <AxisField label={type === "PK" ? "Center" : "Transition"} unit="Hz" value={hz} min={20} max={20000} step={1} disabled={disabled} onCommit={value => onFrequency(Math.min(20000, Math.max(20, value)))}/>
+            <AxisField label="Q" unit="" precision={4} value={q} min={.1} max={maxQ(type)} step={.05} disabled={disabled} onCommit={value => onQ(boundedQ(value, type))}/>
+          </div>
+          <div className="pt-axis-actions"><button type="button" disabled={disabled} onClick={onReset}>Reset filter settings</button><Popover.Close>Done</Popover.Close></div>
+        </Popover.Popup>
+      </Popover.Positioner>
+    </Popover.Portal>
+  </Popover.Root>;
+}
+
 /** Typed gain for one Tone band. Commits on Enter or blur, steps live with the arrow keys, and never rewrites a saved value the listener did not change. */
 function ToneGainField({ name, value, limit, disabled, onSelect, onCommit, onStepStart, onStepEnd }: { name: string; value: number; limit: number; disabled: boolean; onSelect: () => void; onCommit: (gain: number) => void; onStepStart: () => void; onStepEnd: () => void }) {
   const field = useRef<HTMLInputElement>(null), sign = useRef<HTMLButtonElement>(null);
@@ -404,7 +462,7 @@ function bandCurve(frequencies: number[], filter: PresetFilter, sampleRate: numb
   return curve;
 }
 type CurveOverlay = { key: "raw" | "after" | "target"; label: string; points?: Point[]; color: string; dash?: string };
-function CurveChart({ mode, points, baselineLabel, relativeDb = false, curveBase, overlays = [], saved = false, editable = true, idleNote, settings, expanded, axis, sampleRate = 48000, analyser, playing, fitterControls, onBandSelect, selectedGraphBand, selectedFocusHz, onFocusSelection, onGraphBandChange, onWheelQ, onFocusedChange, onDragStart, onDrag, onDragEnd }: { mode: EditorView; points: Point[]; baselineLabel?: string; relativeDb?: boolean; curveBase?: Point[]; overlays?: CurveOverlay[]; saved?: boolean; editable?: boolean; idleNote?: string; settings: Settings; expanded: boolean; axis: AxisView; sampleRate?: number; analyser: AnalyserNode | null; playing: boolean; fitterControls?: import("react").ReactNode; onBandSelect: (index: number) => void; selectedGraphBand: GainKey | null; selectedFocusHz: number | null; onFocusSelection: (hz: number | null) => void; onGraphBandChange: (key: GainKey | null) => void; onWheelQ: (key: GainKey, delta: number) => void; onFocusedChange: (filter: FocusedFilter) => void; onDragStart: () => void; onDrag: (key: keyof Settings, value: number) => void; onDragEnd: () => void }) {
+function CurveChart({ mode, points, playingLabel, playingSettings, baselineLabel, relativeDb = false, curveBase, overlays = [], saved = false, editable = true, idleNote, settings, expanded, axis, sampleRate = 48000, analyser, playing, fitterControls, onBandSelect, selectedGraphBand, selectedFocusHz, onFocusSelection, onGraphBandChange, onWheelQ, onFocusedChange, onDragStart, onDrag, onDragEnd }: { mode: EditorView; points: Point[]; /** What plays when it is not the curve being edited. */ playingLabel?: string; /** Its settings, or null when it has none of the listener’s. Without them there is no line for it. */ playingSettings?: Settings | null; baselineLabel?: string; relativeDb?: boolean; curveBase?: Point[]; overlays?: CurveOverlay[]; saved?: boolean; editable?: boolean; idleNote?: string; settings: Settings; expanded: boolean; axis: AxisView; sampleRate?: number; analyser: AnalyserNode | null; playing: boolean; fitterControls?: import("react").ReactNode; onBandSelect: (index: number) => void; selectedGraphBand: GainKey | null; selectedFocusHz: number | null; onFocusSelection: (hz: number | null) => void; onGraphBandChange: (key: GainKey | null) => void; onWheelQ: (key: GainKey, delta: number) => void; onFocusedChange: (filter: FocusedFilter, previousHz: number) => void; onDragStart: () => void; onDrag: (key: keyof Settings, value: number) => void; onDragEnd: () => void }) {
   const surface = useRef<HTMLDivElement>(null);
   const [comparison, setComparison] = useState({ raw: true, after: true, target: true });
   const [size, setSize] = useState({ width: 800, height: 230 });
@@ -412,7 +470,11 @@ function CurveChart({ mode, points, baselineLabel, relativeDb = false, curveBase
   const selectedRegion = selectedRegionIndex < 0 ? null : BANDS[selectedRegionIndex];
   const [hover, setHover] = useState<{ hz: number; shift: boolean } | null>(null);
   const [dragPreview, setDragPreview] = useState<DragPreview | null>(null);
-  const drag = useRef<{ key: GainKey; bandIndex: number; startY: number; startGain: number; focused?: FocusedFilter; height: number; scale: number; plotHeight: number; limit: number } | null>(null);
+  const drag = useRef<{
+    pointer: number; key: GainKey; bandIndex: number; startX: number; startY: number; startHz: number; startGain: number;
+    focused?: FocusedFilter; previousHz: number; otherFilters: PresetFilter[]; startLevel: number;
+    pixelsPerDb: number; viewMin: number; viewMax: number; limit: number;
+  } | null>(null);
   const markerDrag = useRef<{key: PlacementKey; min: number; max: number; step: number; gainKey: GainKey; startX: number; startY: number; startGain: number; sideways: boolean; upright: boolean } | null>(null);
   useEffect(() => {
     const node = surface.current;
@@ -468,6 +530,12 @@ function CurveChart({ mode, points, baselineLabel, relativeDb = false, curveBase
     const curves = filters.map(filter => bandCurve(frequencies, filter, sampleRate));
     return base.map((db, i) => db + curves.reduce((sum, curve) => sum + curve[i], 0));
   }, [base, filters, frequencies, sampleRate]);
+  // The bold line is what plays. While that is another sound, the listener's own curve stays in view as a thin one.
+  const played = useMemo(() => {
+    if (!playingLabel || playingSettings === undefined) return undefined;
+    const curves = (playingSettings ? filtersFor(playingSettings) : []).map(filter => bandCurve(frequencies, filter, sampleRate));
+    return base.map((db, i) => db + curves.reduce((sum, curve) => sum + curve[i], 0));
+  }, [playingLabel, playingSettings, base, frequencies, sampleRate]);
   const [lowest, highest] = useMemo(() => {
     let low = Infinity, high = -Infinity;
     function include(value: number) {
@@ -475,7 +543,7 @@ function CurveChart({ mode, points, baselineLabel, relativeDb = false, curveBase
       high = Math.max(high, value);
     }
     frequencies.forEach((hz, i) => {
-      if (hz >= axis.freqMin && hz <= axis.freqMax) { include(base[i]); include(adjusted[i]); }
+      if (hz >= axis.freqMin && hz <= axis.freqMax) { include(base[i]); include(adjusted[i]); if (played) include(played[i]); }
     });
     if (low === Infinity) { base.forEach(include); adjusted.forEach(include); }
     for (const row of visibleOverlays) {
@@ -485,10 +553,11 @@ function CurveChart({ mode, points, baselineLabel, relativeDb = false, curveBase
       for (const [hz, db] of points) if (hz >= axis.freqMin && hz <= axis.freqMax) include(db);
     }
     return [low, high];
-  }, [frequencies, base, adjusted, axis.freqMin, axis.freqMax, visibleOverlays]);
+  }, [frequencies, base, adjusted, played, axis.freqMin, axis.freqMax, visibleOverlays]);
   // A graph of changes has 0 dB in the middle, so a boost and a cut of the same size look the same.
-  const viewMin = axis.autoDb ? Math.min(relativeDb ? CURVE_VIEW.anchor - 15 : CURVE_VIEW.min, Math.floor((lowest - 2) / 5) * 5) : axis.dbMin;
-  const viewMax = axis.autoDb ? Math.max(relativeDb ? CURVE_VIEW.anchor + 15 : CURVE_VIEW.max, Math.ceil((highest + 2) / 5) * 5) : axis.dbMax;
+  // Keep the vertical scale steady under the pointer until release.
+  const viewMin = drag.current?.viewMin ?? (axis.autoDb ? Math.min(relativeDb ? CURVE_VIEW.anchor - 15 : CURVE_VIEW.min, Math.floor((lowest - 2) / 5) * 5) : axis.dbMin);
+  const viewMax = drag.current?.viewMax ?? (axis.autoDb ? Math.max(relativeDb ? CURVE_VIEW.anchor + 15 : CURVE_VIEW.max, Math.ceil((highest + 2) / 5) * 5) : axis.dbMax);
   const unitOffset = relativeDb ? CURVE_VIEW.anchor : 0;
   const plotLeft = 48, plotRight = size.width - 17, plotBottom = size.height - 38;
   const plotWidth = plotRight - plotLeft;
@@ -518,9 +587,9 @@ function CurveChart({ mode, points, baselineLabel, relativeDb = false, curveBase
   const frequencyTicks = [axis.freqMin, ...standardTicks.filter(hz => x(hz) - plot.left > 32 && plot.right - x(hz) > 32), axis.freqMax];
   const path = useCallback((dbs: number[]) => dbs.map((db, i) => `${i ? "L" : "M"}${x(frequencies[i]).toFixed(2)} ${y(db).toFixed(2)}`).join(" "), [frequencies, x, y]);
   const paths = useMemo(() => {
-    const line = path(adjusted), back = frequencies.map((hz, i) => `L${x(hz).toFixed(2)} ${y(base[i]).toFixed(2)}`).reverse().join(" ");
-    return { base: path(base), adjusted: line, change: `${line} ${back} Z` };
-  }, [path, base, adjusted, frequencies, x, y]);
+    const own = path(adjusted), line = playingLabel ? played && path(played) : own, back = frequencies.map((hz, i) => `L${x(hz).toFixed(2)} ${y(base[i]).toFixed(2)}`).reverse().join(" ");
+    return { base: path(base), own: playingLabel ? own : undefined, playing: line, change: line && `${line} ${back} Z` };
+  }, [path, base, adjusted, played, playingLabel, frequencies, x, y]);
   const adjustedAt = (hz: number) => baseAt(hz) + filters.reduce((sum, filter) => sum + presetFilterResponse(hz, filter, sampleRate), 0);
   const placementMarkers = [
     { key: "bassHz" as const, min: 20, max: 20000, step: 5, name: placementName("bassHz", settings), tag: "Bass", hz: settings.bassHz, color: bandColor(BANDS[1]) },
@@ -537,7 +606,7 @@ function CurveChart({ mode, points, baselineLabel, relativeDb = false, curveBase
   function focusedAt(hz: number): FocusedFilter {
     const nearest = settings.focused.reduce<FocusedFilter | undefined>((best, filter) =>
       Math.abs(x(filter.hz) - x(hz)) < 12 && (!best || Math.abs(x(filter.hz) - x(hz)) < Math.abs(x(best.hz) - x(hz))) ? filter : best, undefined);
-    return nearest ?? { hz: Math.round(Math.max(20, Math.min(20000, sampleRate * .49, hz))), gain: 0, q: FOCUSED_Q };
+    return nearest ?? { hz: Math.round(Math.max(20, Math.min(20000, sampleRate * .49, hz))), gain: 0, q: mode === "filters" ? FOCUSED_Q : 1.4 };
   }
   function finishDrag() {
     if (!drag.current) return;
@@ -552,7 +621,7 @@ function CurveChart({ mode, points, baselineLabel, relativeDb = false, curveBase
     if ("bandIndex" in dragPreview) inspectedRegionIndex = dragPreview.bandIndex;
     else focusPreview = dragPreview.filter;
   } else if (hover) {
-    if ((mode === "tone") !== hover.shift) inspectedRegionIndex = regionIndexAt(hover.hz);
+    if (!!axis.dragBands !== hover.shift) inspectedRegionIndex = regionIndexAt(hover.hz);
     else focusPreview = focusedAt(hover.hz);
   } else if (selectedFocus) {
     focusPreview = selectedFocus;
@@ -589,8 +658,9 @@ function CurveChart({ mode, points, baselineLabel, relativeDb = false, curveBase
     <path className="pt-overlay-dots" d={predictedDots} clipPath="url(#pt-plot-clip)" aria-hidden="true"/>
     <path className={fromTarget ? undefined : "pt-saved-line"} d={paths.base} clipPath="url(#pt-plot-clip)" fill="none" stroke={inkInMono(graphColor("#8a999c", "#56656d"))} strokeWidth="2" strokeDasharray={fromTarget ? "1 5" : undefined} strokeLinecap="round" />
     {visibleBands.map((b, index) => <g key={b.name}><text className="pt-region-label" x={regionLabels[index].x} y={16 + regionLabels[index].row * 16} textAnchor="middle" fill={bandColor(b)} fontSize="12.5" fontWeight="650">{regionName(b.name)}</text></g>)}
+    {paths.own && <path className="pt-curve-own" d={paths.own} clipPath="url(#pt-plot-clip)" fill="none" stroke="url(#pt-curve-colors)" strokeWidth="1.5" strokeOpacity=".55" strokeLinejoin="round"/>}
     <path className="pt-curve-change" d={paths.change} clipPath="url(#pt-plot-clip)" fill="url(#pt-curve-colors)" fillOpacity=".24"/>
-    <path className="pt-curve-line" d={paths.adjusted} clipPath="url(#pt-plot-clip)" fill="none" stroke="url(#pt-curve-colors)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/>
+    <path className="pt-curve-line" d={paths.playing} clipPath="url(#pt-plot-clip)" fill="none" stroke="url(#pt-curve-colors)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/>
     {frequencyTicks.map(hz => <text key={hz} x={x(hz)} y={plot.bottom + 16} textAnchor="middle" fill={graphColor("#a8afbd", "#4a5262")} fontSize="12">{formatHz(hz)}</text>)}
     <text x={plot.right} y={size.height - 5} textAnchor="end" fill={graphColor("#a8afbd", "#4a5262")} fontSize="12">Frequency (Hz) · {relativeDb ? "change (dB)" : "level (dB)"}</text>
     <g clipPath="url(#pt-plot-clip)" pointerEvents="none" aria-hidden="true">
@@ -602,18 +672,22 @@ function CurveChart({ mode, points, baselineLabel, relativeDb = false, curveBase
     </g>
     {hoverHz !== undefined && <text pointerEvents="none" x={Math.max(plot.left + 3, Math.min(plot.right - 3, x(hoverHz)))} y={plot.top + 12} textAnchor={x(hoverHz) > (plot.left + plot.right) / 2 ? "end" : "start"} fill={graphColor("#fff", "#061116")} stroke={groundInMono(graphColor("#061116", "#fff"))} strokeWidth="3" paintOrder="stroke" fontSize="11">{Math.round(hoverHz)} Hz</text>}
     <rect x={plot.left} y={plot.top} width={plotWidth} height={plotHeight} fill="transparent" className="pt-curve-drag" aria-hidden="true" onPointerDown={event => {
-      if (!editable || event.button > 0) return;
+      if (!editable || event.button > 0 || drag.current || markerDrag.current) return;
       const hz = pointerFrequency(event);
       const index = regionIndexAt(hz);
       const control = GAIN_CONTROLS[index];
-      selectGraphBand(index);
-      // Tone drags move the whole region; Filters drags place a narrow correction. Shift swaps the two.
-      const focused = (mode === "filters") !== event.shiftKey ? focusedAt(hz) : undefined;
-      if (focused && !settings.focused.some(filter => filter.hz === focused.hz) && settings.focused.length >= FOCUSED_FILTER_LIMIT) return;
+      const focused = !!axis.dragBands === !!event.shiftKey ? focusedAt(hz) : undefined;
+      const existing = settings.focused.findIndex(filter => filter.hz === focused?.hz);
+      if (focused && existing < 0 && settings.focused.length >= FOCUSED_FILTER_LIMIT) return;
+      if (focused) onFocusSelection(focused.hz);
+      else { onFocusSelection(null); selectGraphBand(index); }
       const bounds = event.currentTarget.ownerSVGElement!.getBoundingClientRect();
       drag.current = {
-        key: control.key, bandIndex: index, startY: event.clientY, startGain: focused?.gain ?? settings[control.key], focused,
-        height: bounds.height, scale: viewMax - viewMin, plotHeight,
+        pointer: event.pointerId, key: control.key, bandIndex: index, startX: event.clientX, startY: event.clientY, startHz: hz,
+        startGain: focused?.gain ?? settings[control.key], focused, previousHz: focused?.hz ?? hz,
+        otherFilters: existing < 0 ? filters : filters.filter((_, i) => i !== GAIN_CONTROLS.length + existing),
+        startLevel: focused ? adjustedAt(focused.hz) : 0, viewMin, viewMax,
+        pixelsPerDb: bounds.height / size.height * plotHeight / (viewMax - viewMin),
         limit: expanded ? EXPANDED_GAIN_LIMIT : focused ? 12 : control.limit,
       };
       setDragPreview(focused ? { filter: focused, delta: 0 } : { bandIndex: index, delta: 0 });
@@ -626,24 +700,36 @@ function CurveChart({ mode, points, baselineLabel, relativeDb = false, curveBase
         const inside = event.clientX >= bounds.left && event.clientX <= bounds.right && event.clientY >= bounds.top && event.clientY <= bounds.bottom;
         setHover(inside ? { hz: pointerFrequency(event), shift: event.shiftKey } : null);
       }
-      if (!active) return;
-      const delta = (active.startY - event.clientY) * size.height / active.height * active.scale / active.plotHeight;
-      const gain = Math.round(Math.max(-active.limit, Math.min(active.limit, active.startGain + delta)) * 1000) / 1000;
+      if (!active || event.pointerId !== active.pointer) return;
+      const delta = (active.startY - event.clientY) / active.pixelsPerDb;
+      const bounded = (value: number) => Math.round(Math.max(-active.limit, Math.min(active.limit, value)) * 1000) / 1000;
       if (active.focused) {
-        const filter = { ...active.focused, gain };
-        onFocusSelection(filter.hz);
+        // Keep a point grabbed slightly off-center under the same part of the pointer.
+        const original = active.focused;
+        const moved = Math.abs(event.clientX - active.startX) > 3;
+        const hz = moved ? Math.round(Math.max(20, Math.min(20000, sampleRate * .49, original.hz * pointerFrequency(event) / active.startHz))) : original.hz;
+        if (hz !== active.previousHz && settings.focused.some(row => row.hz === hz)) return;
+        // At its center a peak contributes its full gain, a shelf contributes half.
+        // Subtract the other bands so dragging across a slope follows the pointer.
+        const rest = baseAt(hz) + active.otherFilters.reduce((sum, row) => sum + presetFilterResponse(hz, row, sampleRate), 0);
+        const factor = original.type && original.type !== "PK" ? 2 : 1;
+        const gain = bounded(hz === original.hz ? active.startGain + delta * factor : (active.startLevel + delta - rest) * factor);
+        const filter = { ...original, hz, gain };
+        onFocusSelection(hz);
         setDragPreview({ filter, delta: gain - active.startGain });
-        onFocusedChange(filter);
+        onFocusedChange(filter, active.previousHz);
+        active.previousHz = hz;
       } else {
+        const gain = bounded(active.startGain + delta);
         onFocusSelection(null);
         setDragPreview({ bandIndex: active.bandIndex, delta: gain - active.startGain });
         onDrag(active.key, gain);
       }
     }} onPointerUp={event => {
-      if (!drag.current) return;
+      if (drag.current?.pointer !== event.pointerId) return;
       finishDrag(); event.currentTarget.releasePointerCapture(event.pointerId);
     }} onPointerCancel={finishDrag} onLostPointerCapture={finishDrag}/>
-    {editable && mode === "tone" && hover && !hover.shift && !dragPreview && (() => { const hx = x(hover.hz), hy = Math.max(plot.top + 26, Math.min(plot.bottom - 26, y(adjustedAt(hover.hz)))); return <g className="pt-curve-handle" pointerEvents="none" aria-hidden="true"><circle cx={hx} cy={hy} r="8"/><path d={`M${hx - 6} ${hy - 15}l6-6 6 6M${hx - 6} ${hy + 15}l6 6 6-6`}/></g>; })()}
+    {editable && hover && focusPreview && !dragPreview && !focusFull && (() => { const hx = x(focusPreview.hz), hy = Math.max(plot.top + 26, Math.min(plot.bottom - 26, y(adjustedAt(focusPreview.hz)))); return <g className="pt-curve-handle" pointerEvents="none" aria-hidden="true"><circle cx={hx} cy={hy} r="8"/><path d={`M${hx - 6} ${hy - 15}l6-6 6 6M${hx - 6} ${hy + 15}l6 6 6-6`}/></g>; })()}
     {(editable ? visibleMarkers : []).map((marker, index) => {
       const mx = marker.x, my = marker.y, label = markerLabels[index], labelCenter = label.x + label.width / 2, labelEdge = my < label.y ? label.y : label.y + label.height;
       const gainKey = PLACEMENTS[marker.key].gain, control = GAIN_CONTROLS.find(row => row.key === gainKey)!, limit = expanded ? EXPANDED_GAIN_LIMIT : control.limit;
@@ -657,7 +743,7 @@ function CurveChart({ mode, points, baselineLabel, relativeDb = false, curveBase
           if (lift) setGain(settings[gainKey] + lift); else onDrag(marker.key, Math.max(marker.min, Math.min(marker.max, next!)));
         }} onKeyUp={onDragEnd} onBlur={onDragEnd}
         onPointerDown={event => {
-          if (event.button > 0) return;
+          if (event.button > 0 || drag.current || markerDrag.current) return;
           event.stopPropagation();
           selectGraphBand(GAIN_CONTROLS.indexOf(control));
           markerDrag.current = { ...marker, gainKey, startX: event.clientX, startY: event.clientY, startGain: settings[gainKey], sideways: false, upright: false };
@@ -694,16 +780,15 @@ function CurveChart({ mode, points, baselineLabel, relativeDb = false, curveBase
         {effectEdges ? <> · ≥{minimumChangeDb} dB change: {formatRange(effectEdges)}</> : <> · Under {minimumChangeDb} dB change across this view</>}
         {(mode === "filters" || focusPreview) && <> · Q {Number(inspectedFilter.q.toFixed(4))}</>}
         {" · "}{formatGraphGain(inspectedFilter.gain)} gain
-        {hoverHz !== undefined && <> · {formatGraphGain(presetFilterResponse(hoverHz, inspectedFilter, sampleRate))} at {formatHzWithUnit(Math.round(hoverHz))}</>}
-      </> : hoverHz !== undefined ? `${Math.round(hoverHz)} Hz` : editable ? mode === "tone" ? "Pull the curve, or move a named dot sideways." : "Drag on the graph to add a narrow cut or boost." : idleNote ?? "Choose a saved EQ to start"}
+        {hoverHz !== undefined && !focusPreview && <> · {formatGraphGain(presetFilterResponse(hoverHz, inspectedFilter, sampleRate))} at {formatHzWithUnit(Math.round(hoverHz))}</>}
+      </> : hoverHz !== undefined ? `${Math.round(hoverHz)} Hz` : editable ? axis.dragBands ? "Drag a band · Shift-drag a point" : mode === "tone" ? "Drag a point · Shift-drag a band" : "Drag for a narrow peak · Shift-drag a band" : idleNote ?? "Choose a saved EQ to start"}
       {dragPreview && <> · change {formatGraphGain(dragPreview.delta)}</>}
       {focusFull && " · Remove a narrow correction to add another"}
-    </output></p>
-    {editable && <p className="pt-visually-hidden" id="pt-curve-drag-help">{mode === "tone"
-      ? "Pull the curve up or down anywhere. Move a named dot sideways to shift where it works."
-      : "Drag at a frequency to add a narrow cut or boost, or drag a white point to adjust it. The dashed area shows changes of at least 0.1 dB. Scroll over the graph to change the selected band’s Q."}<span> Shift-drag {mode === "tone" ? "adds a narrow correction" : "moves the whole region"}.</span></p>}
-    {mode === "filters" && selectedRegion && selectedGraphBand && <p className="pt-wheel-band" role="status">Scroll adjusts {BANDS[selectedRegionIndex].name} Q · {Number(settings[`${selectedGraphBand}Q`].toFixed(4))}</p>}
-    <div className="pt-graph-keys"><div className="pt-legend"><span><i className={fromTarget ? "baseline" : "baseline saved"}/>{baselineLabel ?? (saved ? "Saved EQ" : "Starting target")}</span><span><i className="adjusted"/>Your curve</span></div>{overlays.some(row => row.points?.length) && <div className="pt-response-overlays" role="group" aria-label="Response curves">{overlays.filter(row => row.points?.length).map(row => <label key={row.key}><input type="checkbox" checked={comparison[row.key]} disabled={!row.points?.length} onChange={event => setComparison(state => ({ ...state, [row.key]: event.target.checked }))}/><i aria-hidden="true" data-curve={row.key} style={{ borderTop: `3px ${row.key === "target" ? "dotted" : "solid"} ${row.color}` }}/>{row.label}</label>)}</div>}</div>
+    </output>
+      {mode === "filters" && selectedRegion && selectedGraphBand && <span className="pt-wheel-band" role="status"> · Scroll adjusts {BANDS[selectedRegionIndex].name} Q · {Number(settings[`${selectedGraphBand}Q`].toFixed(4))}</span>}
+    </p>
+    {editable && <p className="pt-visually-hidden" id="pt-curve-drag-help">Drag to {axis.dragBands ? "move a whole band" : "add or move a point"}. Hold Shift to {axis.dragBands ? "move a point instead" : "move the whole band"}. Graph display changes the default. Named dots move slider bands. The dashed area shows changes of at least 0.1 dB.</p>}
+    <div className="pt-graph-keys"><div className="pt-legend"><span><i className={fromTarget ? "baseline" : "baseline saved"}/>{baselineLabel ?? (saved ? "Saved EQ" : "Starting target")}</span>{playingLabel && paths.playing && <span><i className="adjusted"/>Playing: {playingLabel}</span>}<span><i className={playingLabel ? "own" : "adjusted"}/>Your curve{playingLabel && " (not playing)"}</span></div>{overlays.some(row => row.points?.length) && <div className="pt-response-overlays" role="group" aria-label="Response curves">{overlays.filter(row => row.points?.length).map(row => <label key={row.key}><input type="checkbox" checked={comparison[row.key]} disabled={!row.points?.length} onChange={event => setComparison(state => ({ ...state, [row.key]: event.target.checked }))}/><i aria-hidden="true" data-curve={row.key} style={{ borderTop: `3px ${row.key === "target" ? "dotted" : "solid"} ${row.color}` }}/>{row.label}</label>)}</div>}</div>
     {fitterControls}
   </div></div>;
 }
@@ -873,6 +958,53 @@ function folderSongNames(files: File[]) {
   for (const { name } of files) (seen.has(name) ? twice : seen).add(name);
   return files.map(file => twice.has(file.name) && file.webkitRelativePath ? file.webkitRelativePath.split("/").slice(1).join("/") : file.name);
 }
+/** A layout preference for this editor session. Resizing never touches the EQ undo stack. */
+function WorkspaceDivider() {
+  const grip = useRef<HTMLDivElement>(null);
+  const grab = useRef<{ pointer: number; offset: number } | null>(null);
+  const [width, setWidth] = useState(0);
+  const [split, setSplit] = useState(62);
+  const min = width ? Math.max(32, Math.ceil(40000 / width)) : 42;
+  const max = width ? Math.min(80, Math.floor(100 - 34400 / width)) : 66;
+  const current = Math.max(min, Math.min(max, split));
+  useEffect(() => {
+    const workspace = grip.current?.parentElement;
+    if (!workspace) return;
+    const observer = new ResizeObserver(() => {
+      if (workspace.clientWidth >= 800) setWidth(workspace.clientWidth);
+    });
+    observer.observe(workspace);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    grip.current?.parentElement?.style.setProperty("--pt-split", current + "%");
+  }, [current]);
+  const resize = (value: number) => setSplit(Math.max(min, Math.min(max, value)));
+  return <div ref={grip} className="pt-divider" role="separator" tabIndex={0} aria-orientation="vertical"
+    aria-label="Resize graph and tuning controls" aria-controls="pt-stage" aria-valuemin={min} aria-valuemax={max}
+    aria-valuenow={current} aria-valuetext={Math.round(current) + "% for the left pane"} data-arrow-keys=""
+    title="Drag to resize · Double-click or press Enter to reset"
+    onDoubleClick={() => setSplit(62)}
+    onKeyDown={event => {
+      const step = event.shiftKey ? 5 : 1;
+      const value = { ArrowLeft: current - step, ArrowRight: current + step, Home: min, End: max, Enter: 62 }[event.key];
+      if (value === undefined) return;
+      event.preventDefault();
+      resize(value);
+    }}
+    onPointerDown={event => {
+      if (event.button !== 0 || grab.current) return;
+      grab.current = { pointer: event.pointerId, offset: event.clientX - event.currentTarget.getBoundingClientRect().left };
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }}
+    onPointerMove={event => {
+      const box = event.currentTarget.parentElement?.getBoundingClientRect();
+      if (!box?.width || grab.current?.pointer !== event.pointerId) return;
+      resize(100 * (event.clientX - grab.current.offset - box.left) / box.width);
+    }}
+    onLostPointerCapture={() => { grab.current = null; }}/>
+}
+
 /**
  * The whole Tuning page. The site keeps one instance mounted across client navigation (see components/tuning-session.tsx):
  * `visible` is false on other routes, where the page is hidden but the audio element, Web Audio graph and all editing state live on,
@@ -889,6 +1021,10 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   const [axisLoaded, setAxisLoaded] = useState(false);
   const [audioName, setAudioName] = useState("");
   const [localAudioFile, setLocalAudioFile] = useState<File>();
+  // The dock and Music tab open the same library. Sheets unmount on close, the editor lasts for the visit.
+  const { own, add } = useOwnMusic();
+  const genreChoice = useState(() => new Map<string, string>());
+  const jukeboxFiles = { files: own, addFiles: add, genreChoice, selectedFile: localAudioFile };
   const [audioUrl, setAudioUrl] = useState("");
   const [audioAnalysis, setAudioAnalysis] = useState<Pick<TrackAnalysis, "waveform"> | null>(null);
   const [analysisFailed, setAnalysisFailed] = useState(false);
@@ -904,7 +1040,8 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   const dynamicRangeRef = useRef(0);
   const [dynamicSliderEnabled, setDynamicSliderEnabled] = useState(false);
   const [dynamicsReady, setDynamicsReady] = useState(false);
-  const lastCuratedIndex = useRef(-1);
+  const [dynamicsFailed, setDynamicsFailed] = useState(false);
+  const dynamicsMeter = useRef<HTMLOutputElement>(null);
   const [playing, setPlaying] = useState(false);
   const [past, setPast] = useState<EditSnapshot[]>([]);
   const [future, setFuture] = useState<EditSnapshot[]>([]);
@@ -946,9 +1083,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   const [stage, setStage] = useState<StageTab>("graph");
   const advancedVisible = visible && !quick;
   const [advancedOpened, setAdvancedOpened] = useState(advancedVisible);
-  const [musicOpened, setMusicOpened] = useState(false);
   if (advancedVisible && !advancedOpened) setAdvancedOpened(true);
-  if (advancedVisible && stage === "music" && !musicOpened) setMusicOpened(true);
   const addBandButton = useRef<HTMLButtonElement>(null);
   /** The sound being auditioned. "start" mutes only the added tuning, keeping the target fit or saved EQ; a slot plays a saved snapshot without touching the live draft. */
   const [audition, setAudition] = useState<Audition>(LIVE_AUDITION);
@@ -960,7 +1095,6 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   const snapshotGroup = useRef<HTMLDivElement>(null);
   const [trackError, setTrackError] = useState("");
   const musicChooser = useRef<HTMLDivElement>(null);
-  const songList = useRef<HTMLDivElement>(null);
   const [snapshotState, setSnapshotState] = useState<{ scope: string | null; rows: TuningSnapshot[] }>({ scope: null, rows: NO_SNAPSHOTS });
   /** Set while the browser could not keep this tab's snapshots, so the stored ones do not replace them. */
   const snapshotsTabOnly = useRef(false);
@@ -1172,7 +1306,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     } catch {}
     setAxisLoaded(true);
     const generationRef = sourceGeneration, intentRef = playbackIntent, audio = media.current;
-    return () => { generationRef.current++; intentRef.current++; audio?.pause(); if (graph.current) { graph.current.fade?.dispose(); graph.current.fitAbort?.abort(); graph.current.stopInterruptions?.(); void graph.current.context.close(); } graph.current = null; if (objectUrl.current) URL.revokeObjectURL(objectUrl.current); };
+    return () => { generationRef.current++; intentRef.current++; audio?.pause(); if (graph.current) { graph.current.fade?.dispose(); graph.current.fitAbort?.abort(); graph.current.stopInterruptions?.(); closeWithDynamics(graph.current.context, graph.current.media, graph.current.dynamics); } graph.current = null; if (objectUrl.current) URL.revokeObjectURL(objectUrl.current); };
   }, []);
   useEffect(() => {
     if (!visible) return;
@@ -1739,20 +1873,29 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     graph.current?.dynamics?.port.postMessage({ amount });
   }, []);
   const setupDynamics = useCallback((current: AudioGraph) => {
-    if (!current.context.audioWorklet || current.dynamics || current.dynamicsLoading) return;
+    if (!current.context.audioWorklet) { setDynamicsFailed(true); return; }
+    if (current.dynamics || current.dynamicsLoading) return;
+    setDynamicsFailed(false);
     current.dynamicsLoading = true;
     void current.context.audioWorklet.addModule("/dynamic-range-worklet.js").then(() => {
       if (graph.current !== current || !current.media) return;
       const node = new AudioWorkletNode(current.context, "target-dynamic-range", { outputChannelCount: [2] });
+      // The processor already reports actual gain six times a second. Paint only the readout, not the editor.
+      node.port.onmessage = ({ data }) => {
+        const meter = dynamicsMeter.current;
+        if (!meter || current.dynamics !== node || data?.type !== "dynamics" || !Number.isFinite(data.netGainDb)) return;
+        meter.value = (data.netGainDb > .05 ? "+" : "") + data.netGainDb.toFixed(1) + " dB";
+        meter.style.setProperty("--change", Math.min(100, Math.abs(data.netGainDb) * 5) + "%");
+      };
       node.port.postMessage({ amount: dynamicRangeRef.current });
       node.onprocessorerror = () => {
         if (graph.current !== current || current.dynamics !== node || !current.media) return;
         current.media.disconnect(node); node.disconnect(); current.media.connect(current.input);
-        current.dynamics = undefined; setDynamicsReady(false); setDynamicSliderEnabled(false); updateDynamicRange(0);
+        current.dynamics = undefined; setDynamicsFailed(true); setDynamicsReady(false); setDynamicSliderEnabled(false); updateDynamicRange(0);
       };
       current.media.disconnect(current.input); current.media.connect(node); node.connect(current.input);
       current.dynamics = node; setDynamicsReady(true);
-    }).catch(() => { if (graph.current !== current) return; setDynamicsReady(false); setDynamicSliderEnabled(false); updateDynamicRange(0); }).finally(() => { current.dynamicsLoading = false; });
+    }).catch(() => { if (graph.current !== current) return; setDynamicsFailed(true); setDynamicsReady(false); setDynamicSliderEnabled(false); updateDynamicRange(0); }).finally(() => { current.dynamicsLoading = false; });
   }, [updateDynamicRange]);
   const stop = useCallback(() => {
     playbackAllowed.current = false; playbackIntent.current++;
@@ -1866,7 +2009,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   }
   async function loadAudio(file: File | undefined) {
     if (!file) return;
-    const generation = ++sourceGeneration.current;
+    ++sourceGeneration.current;
     loopRef.current = null;
     if (media.current) media.current.loop = false;
     setLoop(null);
@@ -1877,12 +2020,26 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     setLocalAudioFile(file);
     setAudioUrl(objectUrl.current); setAudioName(file.name); setSongPeaks(undefined); setAudioAnalysis(null); setAnalysisFailed(false);
     setPosition(0); setDuration(0); setWaveZoom(1); setMessage("");
-    void analyzeTrack(file, undefined, song => void measureFilePeaks(song).then(peaks => { if (generation === sourceGeneration.current) setSongPeaks(peaks); })).then(result => { if (generation === sourceGeneration.current) setAudioAnalysis(result); }).catch(() => { if (generation === sourceGeneration.current) setAnalysisFailed(true); });
+  }
+  function readTrack() {
+    const audio = media.current;
+    if (!audio) return;
+    const total = Number.isFinite(audio.duration) ? audio.duration : 0;
+    setDuration(total);
+    setLoop(current => current && total > 0 ? boundedLoop(current, total) : current);
+    audio.volume = 1;
+    const file = localAudioFile;
+    if (!file || audio.currentSrc !== objectUrl.current) return;
+    if (!canAnalyzePreview(file, total)) { setAnalysisFailed(true); return; }
+    // A waveform does not need a full stereo loudness analysis. Reuse the Jukebox decode, including mono.
+    const generation = sourceGeneration.current, active = () => generation === sourceGeneration.current;
+    void localPreviewWaveform(file, active, setSongPeaks).then(result => {
+      if (active() && result) setAudioAnalysis(result);
+    }).catch(() => { if (active()) setAnalysisFailed(true); });
   }
   function loadCurated(index: number, autoPlay = false) {
     const track = curatedMusic[index]; if (!track) return;
     const generation = ++sourceGeneration.current;
-    lastCuratedIndex.current = index;
     loopRef.current = null;
     if (media.current) media.current.loop = false;
     setLoop(null);
@@ -1890,17 +2047,21 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     if (media.current) { try { ensureGraph(); } catch { /* Play reports unsupported audio initialization. */ } media.current.src = track.fileUrl; media.current.load(); }
     setTrackError("");
     setLocalAudioFile(undefined);
-    setAudioUrl(track.fileUrl); setAudioName(musicDisplayTitle(track.title, track.url) + " · " + track.artist); setSongPeaks(curatedSongPeaks(track.fileUrl)); setAudioAnalysis(null); setAnalysisFailed(false); setPosition(0); setDuration(0); setWaveZoom(1);
-    void loadCuratedWaveform(track.fileUrl).then(drawn => { if (generation === sourceGeneration.current) setAudioAnalysis(drawn); }).catch(() => { if (generation === sourceGeneration.current) setAnalysisFailed(true); });
-    setMessage(autoPlay ? "Starting random curated track…" : "Curated track ready. Press Play music.");
+    setAudioUrl(track.fileUrl); setAudioName(musicDisplayTitle(track.title, track.url) + " · " + track.artist); setSongPeaks(undefined); setAudioAnalysis(null); setAnalysisFailed(false); setPosition(0); setDuration(0); setWaveZoom(1);
+    void import("@/lib/curated-song-peaks").then(({ curatedSongPeaks }) => {
+      if (generation === sourceGeneration.current) setSongPeaks(curatedSongPeaks(track.fileUrl));
+    }).catch(() => { /* Keep the conservative level for an unmeasured song. */ });
+    void loadCuratedWaveform(track.fileUrl).then(drawn => {
+      if (generation !== sourceGeneration.current) return;
+      setAudioAnalysis(drawn); setAnalysisFailed(!drawn);
+    }).catch(() => { if (generation === sourceGeneration.current) setAnalysisFailed(true); });
+    setMessage("");
     if (autoPlay) void play();
-
   }
   function playRandomCurated() {
     if (!curatedMusic.length) return;
-    const pick = Math.floor(Math.random() * (curatedMusic.length > 1 ? curatedMusic.length - 1 : 1));
-    const index = curatedMusic.length > 1 && pick >= lastCuratedIndex.current && lastCuratedIndex.current >= 0 ? pick + 1 : pick;
-    loadCurated(index, true);
+    const url = randomSong(curatedMusic[selectedCuratedIndex]?.url);
+    loadCurated(curatedMusic.findIndex(track => track.url === url), true);
   }
   function loadFolder(chosen: FileList | null) {
     const files = Array.from(chosen ?? []).filter(file => /\.(mp3|m4a|flac|wav|ogg|opus|aac)$/i.test(file.name));
@@ -2012,10 +2173,11 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     const qKey = `${key}Q` as const;
     applyEdit({ ...editRef.current, settings: { ...settings, [`${key}Type`]: type, [qKey]: boundedQ(settings[qKey], type) } });
   }
-  function changeFocusedFilter(filter: FocusedFilter, keepZero = false) {
+  function changeFocusedFilter(filter: FocusedFilter, keepZero = false, previousHz = filter.hz) {
     const current = editRef.current;
     const rows = current.settings.focused;
-    const index = rows.findIndex(item => item.hz === filter.hz);
+    if (previousHz !== filter.hz && rows.some(item => item.hz === filter.hz)) return;
+    const index = rows.findIndex(item => item.hz === previousHz);
     if (index === -1 && rows.length >= FOCUSED_FILTER_LIMIT) return;
     const focused = rows.slice();
     if (!keepZero && filter.gain === 0) {
@@ -2097,7 +2259,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   }
   function chooseAnotherTrack() {
     setStage("music");
-    requestAnimationFrame(() => (songList.current?.querySelector<HTMLElement>("input[type=search]") ?? musicChooser.current?.querySelector<HTMLElement>("input[type=file]"))?.focus());
+    requestAnimationFrame(() => (musicChooser.current?.querySelector<HTMLElement>(".jb-launch") ?? musicChooser.current?.querySelector<HTMLElement>("input[type=file]"))?.focus());
   }
   const listenTo = (key: Audition["key"]) => setAudition(key === "live" ? LIVE_AUDITION : { key, scope: snapshotScope });
   const undo = useCallback(() => {
@@ -2391,7 +2553,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     if (!visible) return;
     const openFromHash = () => {
       const hash = window.location.hash;
-      if (hash === "#filters") { setStage("graph"); setPanel("filters"); return; }
+      if (hash === "#filters") { setStage("graph"); showPanel("filters"); return; }
       if (hash === "#saved-eq-listening") {
         setStage("music");
         requestAnimationFrame(() => document.getElementById("saved-eq-listening")?.scrollIntoView({ block: "start" }));
@@ -2415,18 +2577,36 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     window.addEventListener("hashchange", openFromHash);
     return () => window.removeEventListener("hashchange", openFromHash);
   }, [visible, route]);
+  function showStage(next: StageTab) {
+    setStage(next);
+    const desk = document.querySelector<HTMLElement>("#tuning-page .pt-desk");
+    if (!desk) return;
+    desk.scrollTop = 0;
+    // Wider screens scroll each page independently of the editing tools.
+    requestAnimationFrame(() => {
+      const page = desk.querySelector<HTMLElement>(".pt-stage > :not([hidden], .pt-stage-head)");
+      if (page) page.scrollTop = 0;
+    });
+  }
+
   // On one-column screens the graph and controls share a scroll area. Bring the selected
   // controls into it without moving the page, the player or keyboard focus.
-  function showPanel(next: PanelTab) {
+  function showPanel(next: PanelTab, focus = false) {
     setPanel(next);
     const desk = document.querySelector<HTMLElement>("#tuning-page .pt-desk");
     if (!desk) return;
     requestAnimationFrame(() => {
       const card = desk.querySelector<HTMLElement>(".pt-edit-card");
-      if (!card || desk.scrollHeight <= desk.clientHeight) return;
+      if (!card) return;
+      if (focus) card.querySelector<HTMLButtonElement>("button[aria-pressed=true]")?.focus({ preventScroll: true });
+      const tabs = desk.querySelector<HTMLElement>(".pt-stage-switch");
+      if (!tabs || getComputedStyle(tabs).position !== "sticky") {
+        if (focus) card.scrollIntoView({ block: "nearest" });
+        return;
+      }
       const view = desk.getBoundingClientRect(), controls = card.getBoundingClientRect();
-      const distance = Math.min(controls.top - view.top - 4, controls.bottom - view.bottom + 4);
-      if (distance > 0) desk.scrollTop += distance;
+      const top = view.top + tabs.offsetHeight + 4;
+      if (focus || controls.top < top || controls.bottom > view.bottom) desk.scrollTop += controls.top - top;
     });
   }
   function openSetup(focusSearch = false) {
@@ -2521,7 +2701,16 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
       setMessage(error instanceof Error ? error.message : "Could not download the channel match.");
     }
   }
-  const selectedCuratedIndex = curatedMusic.findIndex(track => track.fileUrl === audioUrl);
+  const selectedCuratedIndex = curatedMusic.findIndex(track => track.fileUrl === audioUrl), songUrl = curatedMusic[selectedCuratedIndex]?.url;
+  const inFolder = !!localAudioFile && queue.includes(localAudioFile);
+  /** Back and Next keep the music going, or leave it paused. */
+  const stepSong = useSongSteps(localAudioFile ?? songUrl ?? null, inFolder ? queue : own.map(row => row.file), song => {
+    if (typeof song === "string") { loadCurated(curatedMusic.findIndex(track => track.url === song), playing); return; }
+    if (queue.includes(song)) setFolderTrack(String(queue.indexOf(song)));
+    const resume = playing;
+    void loadAudio(song);
+    if (resume) void play();
+  });
   const historyControls = (label: string) => <div className="pt-history" role="group" aria-label={label}><button type="button" disabled={!past.length} onClick={undo} title="Undo (Ctrl/⌘ Z)"><Undo2 size={16} aria-hidden="true"/>Undo</button><button type="button" disabled={!future.length} onClick={redo} title="Redo (Ctrl/⌘ Shift Z)"><Redo2 size={16} aria-hidden="true"/>Redo</button><button type="button" className="pt-reset" title="Reset EQ" aria-haspopup="dialog" aria-expanded={resetOpen} onClick={() => setResetOpen(true)}><RotateCcw size={16} aria-hidden="true"/>Reset EQ</button></div>;
   function seekPlayback(seconds: number) {
     if (media.current) media.current.currentTime = seconds;
@@ -2550,7 +2739,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
           onChange={event => setMatchEnabled(event.target.checked)}/>Channel match {matchEnabled ? "on" : "off"}
       </label>}
     </div>
-    {hasAdjustments && <div className="pt-compare">
+    {(tweaksChanged || auditionSlot) && <div className="pt-compare">
       <button type="button" className="pt-compare-start" disabled={!eqAvailable} aria-pressed={eqOn && comparing}
         onClick={() => hear("start")}>{startLabel}</button>
       <button type="button" disabled={!eqAvailable} aria-pressed={eqOn && heardKey === "live"}
@@ -2558,11 +2747,13 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     </div>}
     {listenNote}
   </div>;
+  const volumePercent = Math.round(volume * 100);
+  const volumeSlider = <label className="pt-vol" title="Volume"><Volume2 size={15} aria-hidden="true"/><span className="pt-visually-hidden">Volume</span><input type="range" aria-label="Volume" min={0} max={1} step={.01} value={volume} aria-valuetext={`${volumePercent} percent`} style={{ "--pt-level": `${volumePercent}%` } as import("react").CSSProperties} onChange={event => setVolume(Number(event.target.value))}/><output aria-hidden="true">{volumePercent}%</output></label>;
   const transport = <div className={`pt-transport pt-strip${playing ? " is-playing" : ""}`} id="tuning-listen" role="group" aria-label="Player">
-    <PlayButton className="pt-transport-play" id="saved-eq-listening" playing={playing} aria-label={playing ? "Pause music" : "Play music"}
+    <SongTransport className="pt-steps" onStep={stepSong} disabled={!audioUrl}><PlayButton className="pt-transport-play" id="saved-eq-listening" playing={playing} aria-label={playing ? "Pause music" : "Play music"}
       disabled={!axisLoaded || (!playing && (!eqAvailable || preparingEq)) || (!audioUrl && !curatedMusic.length)}
       title={playing ? "Pause music" : audioUrl ? "Play music" : "Play music · starts a random library song"}
-      onClick={() => { if (!audioUrl) playRandomCurated(); else if (media.current?.paused) void play(); else stop(); }}/>
+      onClick={() => { if (!audioUrl) playRandomCurated(); else if (media.current?.paused) void play(); else stop(); }}/></SongTransport>
     <div className="pt-now">
       <div className="pt-now-line">
         {audioUrl && <Cover row={curatedMusic[selectedCuratedIndex] ?? { title: audioName, artist: "Your music", own: true, file: localAudioFile }} size={32} eager/>}
@@ -2572,15 +2763,16 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
           : playerNote ? <p className="pt-player-note" role="status">{playerNote}</p>
           : matchLoudness && <p className="pt-loudness-status" role="status">Match loudness · {loudnessStatus}</p>}</div>
       <div className="pt-strip-seek" hidden={!audioUrl || !(duration > 0) || (!quick && shown === "music")}>
-        {visible && audioUrl && duration > 0 && (quick || shown !== "music") && <TrackWaveform playing={playing} getPlaybackPosition={() => media.current?.currentTime ?? position} compact hideZoom hideHeading analysis={audioAnalysis} sourceUrl={audioUrl} position={position} duration={duration} passage={loop} onLoopChange={changeLoop} onSeek={seekPlayback} dynamicRange={dynamicRange} onDynamicRangeChange={updateDynamicRange} dynamicRangeDisabled={!dynamicsReady} placeholder={analysisFailed ? "Waveform unavailable" : "Preparing waveform…"}/>}
+        {visible && audioUrl && duration > 0 && (quick || shown !== "music") && <TrackWaveform playing={playing} getPlaybackPosition={() => media.current?.currentTime ?? position} compact hideZoom hideHeading showRuler={quick} showLevelKey={quick} analysis={audioAnalysis} sourceUrl={audioUrl} position={position} duration={duration} passage={loop} onLoopChange={changeLoop} onSeek={seekPlayback} dynamicRange={dynamicRange} onDynamicRangeChange={updateDynamicRange} dynamicRangeDisabled={!dynamicsReady} placeholder={analysisFailed ? "Waveform unavailable" : "Preparing waveform…"}/>}
         {duration > 0 && <LoopToggle className="pt-tool pt-strip-loop" loop={loop} onToggle={toggleLoop}/>}
         <span className="pt-strip-time">{duration > 0 ? `${playbackClock(position)} / ${playbackClock(duration)}` : ""}</span>
       </div>
     </div>
-    <div className="jb-dock"><JukeboxButton compact selectedFile={localAudioFile} selectedUrl={curatedMusic[selectedCuratedIndex]?.url} onPick={song=>{if(song.file)void loadAudio(song.file);else loadCurated(song.index);}}/>
+    {(quick || shown !== "music") && volumeSlider}
+    <div className="jb-dock">{songUrl && <SongVote url={songUrl}/>}{(quick || shown !== "music") && <JukeboxButton compact {...jukeboxFiles} selectedUrl={curatedMusic[selectedCuratedIndex]?.url} onPick={song=>{if(song.file)void loadAudio(song.file);else loadCurated(song.index);}}/>}
     <button type="button" className="pt-tool pt-random" disabled={!axisLoaded || (!playing && (!eqAvailable || preparingEq)) || !curatedMusic.length} onClick={playRandomCurated} title="Load and play a random song from the music library"><Shuffle size={16} aria-hidden="true"/>Random song</button></div>
   </div>;
-  const playerBar = <div className="pt-dock">
+  const playerBar = <div className="pt-dock" data-compact-seek={!quick}>
     {message && <p className="pt-message" role="status">{message}<button type="button" aria-label="Dismiss this message" onClick={() => setMessage("")}><X size={16} aria-hidden="true"/></button></p>}
     {transport}
   </div>;
@@ -2596,10 +2788,11 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   const audioFileTypes = "audio/*,.wav,.mp3,.flac,.m4a,.ogg,.opus";
   /** Music files from this device, opened from the player options. */
   const musicChoices = <div className="pt-music-choices" id="pt-music-choices" ref={musicChooser}>
-      <div className="pt-full-group" role="group" aria-label="Music from your device">
+      <div className="pt-full-group" role="group" aria-label="Music sources">
         <div className="pt-music-actions">
-          <label className="pt-btn pt-file-btn"><FileAudio size={14} aria-hidden="true"/>Audio file<input type="file" accept={audioFileTypes} onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; void loadAudio(file); }}/></label>
-          <label className="pt-btn pt-file-btn"><FolderOpen size={14} aria-hidden="true"/>Music folder<input type="file" accept={audioFileTypes} multiple {...{ webkitdirectory: "" }} onChange={e => { loadFolder(e.target.files); e.target.value = ""; }}/></label>
+          {advancedVisible && shown === "music" && <TuningMusicList {...jukeboxFiles} libraryIndex={selectedCuratedIndex} onLibrary={index => loadCurated(index)} onFile={file => void loadAudio(file)}/>}
+          <label className="pt-btn pt-file-btn"><FileAudio size={14} aria-hidden="true"/><span><span className="pt-file-prefix">Audio </span>file</span><input aria-label="Audio file" type="file" accept={audioFileTypes} onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; void loadAudio(file); }}/></label>
+          <label className="pt-btn pt-file-btn"><FolderOpen size={14} aria-hidden="true"/><span><span className="pt-file-prefix">Music </span>folder</span><input aria-label="Music folder" type="file" accept={audioFileTypes} multiple {...{ webkitdirectory: "" }} onChange={e => { loadFolder(e.target.files); e.target.value = ""; }}/></label>
         </div>
         {queue.length > 0 && <div className="pt-music-actions pt-music-folder">
           <button type="button" className="pt-btn" onClick={shuffleFolder}><Shuffle size={14} aria-hidden="true"/>Shuffle folder</button>
@@ -2612,23 +2805,28 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
         <p className="pt-full-hint">Files play in this browser and stay on your device.</p>
       </div>
   </div>;
-  const volumePercent = Math.round(volume * 100);
-  const dynamicsNeedsPlay = !dynamicsReady && !playing;
+  const dynamicsNeedsPlay = !dynamicsReady && !dynamicsFailed && !playing;
   const dynamicsChanged = Math.abs(dynamicRange) >= .0001;
   /** Time, volume and dynamics in one row directly under the waveform. Volume drives the same Web Audio gain as before. */
   const waveBar = <div className="pt-wave-bar">
     {audioUrl && <div className="pt-wave-clock"><PlaybackTime position={position} duration={duration}/></div>}
-    <label className="pt-vol" title="Volume"><Volume2 size={15} aria-hidden="true"/><span className="pt-visually-hidden">Volume</span><input type="range" aria-label="Volume" min={0} max={1} step={.01} value={volume} aria-valuetext={`${volumePercent} percent`} style={{ "--pt-level": `${volumePercent}%` } as import("react").CSSProperties} onChange={event => setVolume(Number(event.target.value))}/><output aria-hidden="true">{volumePercent}%</output></label>
+    {volumeSlider}
     <button type="button" className="pt-chip-toggle pt-loudness-toggle" aria-pressed={matchLoudness} onClick={() => setMatchLoudness(value => !value)} title="Turns the louder sounds down so they play at about the same level. Nothing is made louder, and your tuning and exports are not changed."><Scale size={14} aria-hidden="true"/>Match loudness</button>
     <div className="pt-wave-dynamics" role="group" aria-label="Dynamics">
-      <button type="button" className="pt-chip-toggle" aria-label="Dynamics: show or hide the adjustment slider" aria-pressed={dynamicSliderEnabled} aria-describedby={dynamicsNeedsPlay ? "pt-dynamics-play" : undefined} disabled={!dynamicsReady || !duration} onClick={() => setDynamicSliderEnabled(value => !value)} title="Adjust the difference between quiet and loud moments"><AudioLines size={14} aria-hidden="true"/>Dynamics</button>
+      <button type="button" className="pt-chip-toggle" aria-label="Dynamics: show or hide the adjustment slider" aria-pressed={dynamicSliderEnabled} aria-describedby={dynamicsNeedsPlay ? "pt-dynamics-play" : undefined} disabled={!dynamicsReady || !duration} onClick={() => {
+        setDynamicSliderEnabled(value => !value);
+        const tools = document.querySelector("#tuning-page .pt-playback-tools");
+        if (tools && !dynamicSliderEnabled) requestAnimationFrame(() => {
+          tools.querySelector(".pt-dynamics-range")?.scrollIntoView({ block: "nearest" });
+        });
+      }} title="Adjust the difference between quiet and loud moments"><AudioLines size={14} aria-hidden="true"/>Dynamics</button>
       {dynamicsChanged && <button type="button" className="pt-chip-toggle pt-chip-reset" aria-label="Reset track dynamics" title="Back to the original dynamics (0%)" disabled={!dynamicsReady} onClick={() => updateDynamicRange(0)}><RotateCcw size={13} aria-hidden="true"/>Reset · {dynamicRange > 0 ? "+" : ""}{Math.round(dynamicRange * 100)}%</button>}
     </div>
   </div>;
   const dockNotice = message && message !== awayMessage ? message : "";
   const dockSound = !eqOn ? bypassLabel : heardLabel;
   return <><main ref={shell} className="pt-shell" id="tuning-page" hidden={!visible}>
-    <audio ref={media} crossOrigin="anonymous" preload="metadata" onLoadedMetadata={() => { const total = media.current?.duration || 0; setDuration(total); setLoop(current => current && total > 0 ? boundedLoop(current, total) : current); if (media.current) media.current.volume = 1; }} onTimeUpdate={() => { const now = media.current?.currentTime || 0; setPosition(visible ? now : Math.floor(now)); }} onPlay={handleMediaPlay} onPause={() => setPlaying(false)} onEnded={handleMediaEnded} onError={() => { setTrackError("This track could not be played here."); }}/>
+    <audio ref={media} crossOrigin="anonymous" preload="metadata" onLoadedMetadata={readTrack} onTimeUpdate={() => { const now = media.current?.currentTime || 0; setPosition(visible ? now : Math.floor(now)); }} onPlay={handleMediaPlay} onPause={() => setPlaying(false)} onEnded={handleMediaEnded} onError={() => { setTrackError("This track could not be played here."); }}/>
     {savedEqSharing.dialog}
     {storageNotice && <p role="status" className="pt-message">{storageNotice}</p>}
     {quick && <QuickAutoEq ranking={targetRanking} ready={axisLoaded} headphones={targetHeadphones} targetId={selected} ownTarget={quickOwnTarget} busy={(finalizing || refitting) && !early} making={finalizing && !!early} progress={finalProgress} message={finalizing || refitting ? "" : message}
@@ -2647,12 +2845,17 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
       {!quick && <AutoEqCurveStatus {...sourceCurves}/>}
       <section className="pt-desk" id="tuning-curve" aria-label="Tune by ear">
           <div className="pt-workspace" data-stage={shown}>
-          <div className="pt-stage">
+          <div className="pt-stage" id="pt-stage">
             <div className="pt-stage-head">
-              <div className="pt-view-switch pt-stage-switch" role="group" aria-label="Show">
-                {STAGE_TABS.map(tab => <button type="button" key={tab.id} data-tab={tab.id} aria-pressed={shown === tab.id} aria-controls={tab.id === "export" ? "tuning-export" : undefined} title={tab.title} onClick={() => setStage(tab.id)}><tab.icon size={16} aria-hidden="true"/>{tab.label}</button>)}
+              <div className="pt-view-switch pt-stage-switch" role="group" aria-label="Advanced Tuning" data-arrow-keys="" onKeyDown={switchView}>
+                {STAGE_TABS.map(tab => <button type="button" key={tab.id} data-tab={tab.id} aria-pressed={shown === tab.id} aria-controls={tab.id === "export" ? "tuning-export" : undefined} title={tab.title} aria-label={tab.label} onClick={() => showStage(tab.id)}>
+                  <tab.icon size={16} aria-hidden="true"/>
+                  {tab.id === "export" ? <span><span className="pt-save-prefix">Save &amp; </span>Export</span> : tab.label}
+                </button>)}
               </div>
-              <div className="pt-editor-actions">{historyControls("Tuning history")}</div>
+              <div className="pt-graph-tools">
+                <div className="pt-editor-actions">{historyControls("Tuning history")}</div>
+                <button type="button" className="pt-link-button pt-jump" aria-controls="tuning-edit" onClick={() => showPanel(panel, true)}>Controls<ChevronDown size={16} aria-hidden="true"/></button>
               {shown === "graph" && <Popover.Root>
                 <Popover.Trigger className="pt-axis-button" title="Graph display"><SlidersHorizontal size={14} aria-hidden="true"/>Graph display</Popover.Trigger>
                 <Popover.Portal>
@@ -2669,6 +2872,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
                       </div>
                       <div className="pt-axis-actions">
                         <label><input type="checkbox" checked={axis.autoDb} onChange={e => setAxis(current => ({ ...current, autoDb: e.target.checked }))}/>Auto-fit dB to curve</label>
+                        <label><input type="checkbox" checked={!!axis.dragBands} onChange={e => setAxis(current => ({ ...current, dragBands: e.target.checked }))}/>Drag whole bands</label>
                         <label className="pt-align-toggle">
                           <input type="checkbox" checked={axis.alignPrediction} onChange={event => setAlignPrediction(event.target.checked)}
                             disabled={!measurement || soundMode === "saved" && !savedEq?.target?.points.length}/>
@@ -2693,20 +2897,20 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
                   </Popover.Positioner>
                 </Popover.Portal>
               </Popover.Root>}
+              </div>
             </div>
           <div className="pt-chart-column" hidden={shown !== "graph"}>
           {preparingEq && <div className="pt-generating" role="status"><span>Generating AutoEQ for {target.name}…</span><i aria-hidden="true"/></div>}
-          <CurveChart mode={view} points={normalized} curveBase={soundMode === "target" ? undefined : responsePlot?.base} overlays={responseOverlays} saved={soundMode === "saved"} editable={!controlsDisabled} idleNote={editLocked ? `Editing is paused while ${heardLabel} plays` : undefined} settings={settings} expanded={expanded} axis={axis} sampleRate={previewRate} relativeDb={!!unitOffset} baselineLabel={soundMode === "stock" ? (measurement ? "Stock headphones" : "No EQ · 0 dB change") : undefined} analyser={analyser} playing={playing && advancedVisible && shown === "graph"} onBandSelect={setActiveBand} selectedGraphBand={selectedGraphBand} selectedFocusHz={selectedFocusHz} onFocusSelection={selectFocusedFilter} onGraphBandChange={setSelectedGraphBand} onWheelQ={adjustQFromWheel} onFocusedChange={changeFocusedFilter} onDragStart={beginGesture} onDrag={(key,value) => { set(key,value); const index = GAIN_CONTROLS.findIndex(control => control.key === key); if (index >= 0) setActiveBand(index); }} onDragEnd={endGesture}/>
+          <CurveChart mode={view} points={normalized} playingLabel={!eqOn ? eqAvailable && tweaksChanged ? "EQ off" : undefined : comparing && tweaksChanged ? startLabel : auditionSlot ? heardLabel : undefined} playingSettings={eqOn ? auditionSlot?.settings ?? null : soundMode === "stock" ? null : undefined} curveBase={soundMode === "target" ? undefined : responsePlot?.base} overlays={responseOverlays} saved={soundMode === "saved"} editable={!controlsDisabled} idleNote={editLocked ? `Editing is paused while ${heardLabel} plays` : undefined} settings={settings} expanded={expanded} axis={axis} sampleRate={previewRate} relativeDb={!!unitOffset} baselineLabel={soundMode === "stock" ? (measurement ? "Stock headphones" : "No EQ · 0 dB change") : undefined} analyser={analyser} playing={playing && advancedVisible && shown === "graph"} onBandSelect={setActiveBand} selectedGraphBand={selectedGraphBand} selectedFocusHz={selectedFocusHz} onFocusSelection={selectFocusedFilter} onGraphBandChange={setSelectedGraphBand} onWheelQ={adjustQFromWheel} onFocusedChange={(filter, previousHz) => changeFocusedFilter(filter, false, previousHz)} onDragStart={beginGesture} onDrag={(key,value) => { set(key,value); const index = GAIN_CONTROLS.findIndex(control => control.key === key); if (index >= 0) setActiveBand(index); }} onDragEnd={endGesture}/>
           </div>
           <section className="pt-playback-tools pt-unified-player" id="tuning-playback-tools" role="group" aria-label="Music and listening options" hidden={shown !== "music"} tabIndex={-1}>
             <div className="pt-player-row">
               {musicChoices}
             </div>
-            <div ref={songList}>{musicOpened && <TuningMusicList playingName={audioName} libraryIndex={selectedCuratedIndex} onLibrary={index => loadCurated(index)} onFile={file => void loadAudio(file)}/>}</div>
             <div className="pt-full" id="pt-playback-full" role="group" aria-label="Waveform and level" hidden={shown !== "music"}>{advancedVisible && shown === "music" && <>
               {audioUrl ? <div className={`pt-playback-deck${playing ? " is-playing" : ""}`}>
-                <TrackWaveform playing={playing && visible} getPlaybackPosition={()=>media.current?.currentTime??position} compact hideZoom zoom={waveZoom} onZoom={setWaveZoom} analysis={audioAnalysis} sourceUrl={audioUrl} position={position} duration={duration} passage={loop} onLoopChange={changeLoop} onSeek={seekPlayback} dynamicRange={dynamicRange} onDynamicRangeChange={updateDynamicRange} dynamicSliderEnabled={dynamicSliderEnabled} dynamicRangeDisabled={!dynamicsReady} placeholder={trackError ? "No waveform for this track" : analysisFailed ? "No waveform for this track. It can still play." : "Reading the waveform…"}/>
-              </div> : <p className="pt-full-hint">Choose a song to see its waveform.</p>}
+                <TrackWaveform key={audioUrl} failed={analysisFailed || !!trackError} playing={playing && visible} getPlaybackPosition={()=>media.current?.currentTime??position} compact hideZoom zoom={waveZoom} onZoom={setWaveZoom} analysis={audioAnalysis} sourceUrl={audioUrl} position={position} duration={duration} passage={loop} onLoopChange={changeLoop} onSeek={seekPlayback} dynamicRange={dynamicRange} onDynamicRangeChange={updateDynamicRange} dynamicSliderEnabled={dynamicSliderEnabled} dynamicRangeDisabled={!dynamicsReady} placeholder={trackError ? "No waveform for this track" : analysisFailed ? "No waveform for this track. It can still play." : "Reading the waveform…"}/>
+              </div> : <p className="pt-full-hint">Choose a song in Jukebox or open a file.</p>}
               <div className="pt-loop-row">
               <LoopToggle className="pt-tool pt-loop-toggle" loop={loop} disabled={!audioUrl} onToggle={toggleLoop}/>
               {loop && <div className="pt-loop-bounds" role="group" aria-label="Loop passage range">
@@ -2723,8 +2927,19 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
               </div>
               </div>
               {waveBar}
-              {dynamicsNeedsPlay && <p className="pt-dynamics-note" id="pt-dynamics-play">Press Play first to use Dynamics.</p>}
-              {dynamicSliderEnabled && <p className="pt-dynamics-note">Drag the Dynamics Slider up to expand or down to compress. 0% keeps the original.</p>}
+              {dynamicsNeedsPlay && <p className="pt-dynamics-note" id="pt-dynamics-play">{audioUrl ? "Press Play to enable dynamics." : "Choose a song and press Play to enable dynamics."}</p>}
+              {dynamicsFailed && <p className="pt-dynamics-note" role="status">Dynamics unavailable. You can still play music with EQ.</p>}
+              {dynamicSliderEnabled && <label className="pt-dynamics-range">
+                Compress
+                <input type="range" min={-100} max={100} step={1} value={Math.round(dynamicRange*100)}
+                  aria-label="Dynamics amount" aria-valuetext={dynamicRange === 0 ? "Original" : (dynamicRange > 0 ? "Expand " : "Compress ") + Math.round(Math.abs(dynamicRange)*100) + "%"}
+                  onChange={e => updateDynamicRange(Number(e.target.value)/100)}/>
+                Expand
+              </label>}
+              {dynamicsChanged && <div className="pt-dynamics-change">
+                <span>{dynamicRange > 0 ? "Expansion lowers quiet passages." : "Compression reduces peaks and adds gain."}</span>
+                {playing && <span>Live gain <output aria-live="off" ref={dynamicsMeter}>…</output></span>}
+              </div>}
               <div className="pt-wave-notes">
               {audioUrl && <p className="pt-full-track"><strong>{audioName}</strong><span>{trackSource}</span></p>}
               <p className="pt-active-sound" role="status">{eqOn ? soundMode === "stock" ? "Stock headphones with your adjustments" : soundMode === "saved" ? `Saved EQ: ${savedEq?.name}` : `Target: ${target.name}${measurement ? ` · ${measurement.name}` : " · choose headphones to apply this target"}` : bypassLabel}{soundMode === "saved" && tweaksChanged ? " · edited, not saved" : ""}{comparing ? " · without your adjustments" : auditionSlot ? ` · playing ${heardLabel}` : ""}{matchEnabled && activeMatch ? " · channel match on" : ""}{matchLoudness && eqOn ? " · loudness match on" : ""}{loop ? " · looping a passage" : ""}{preparingEq ? " · preparing EQ…" : ""}</p>
@@ -2877,11 +3092,12 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
           </div>
         </section>
           </div>
+          <WorkspaceDivider/>
           <section className="pt-panel" aria-label="Tuning controls">
             <div className="pt-panel-scroll" data-panel={panel}>
             {editLocked && <p className="pt-limit-note pt-lock-note" role="status">Editing is paused while {heardLabel} plays, so the snapshot and your tuning both stay as they are. <span className="pt-note-actions"><button type="button" className="pt-link-button" onClick={() => listenTo("live")}>Back to your adjustments</button><button type="button" className="pt-link-button" onClick={() => auditionSlot && applySnapshot(auditionSlot)}>Apply to tuning</button></span></p>}
             <section className="pt-panel-block pt-edit-card" id="tuning-edit" aria-label="Edit EQ">
-              <div className="pt-view-switch" role="group" aria-label="Editing view">
+              <div className="pt-view-switch" role="group" aria-label="Editing view" data-arrow-keys="" onKeyDown={switchView}>
                 {PANEL_TABS.map(tab => <button type="button" key={tab.id} data-tab={tab.id} aria-pressed={panel === tab.id} aria-controls="pt-edit-controls" title={tab.title} onClick={() => showPanel(tab.id)}><tab.icon size={16} aria-hidden="true"/>{tab.label}{tab.id === "filters" && settings.focused.length > 0 && <span aria-hidden="true">{bandCount}</span>}</button>)}
               </div>
             {panel === "wheel" && <fieldset className="pt-tone-controls" id="pt-edit-controls">
@@ -2893,11 +3109,18 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
             </fieldset>}
             {panel === "sliders" && <fieldset className="pt-tone-controls" id="pt-edit-controls">
               <legend className="pt-visually-hidden">Added tuning adjustments</legend>
+              <p className="pt-tone-intro">Select a band name to edit its shape, frequency (Hz) or Q.</p>
               <div className="pt-faders" id="pt-tone-bands">{GAIN_CONTROLS.map((control, index) => {
                 const band = BANDS[index], filter = filters[index], name = BANDS[index].name;
                 const limit = expanded ? EXPANDED_GAIN_LIMIT : control.limit, value = settings[control.key];
                 return <div className="pt-tone-row" key={control.key} data-tone-band={control.key} data-active={activeBand === index} title={control.hint} style={{ color: bandColor(band) }}>
-                  <strong>{name}</strong>
+                  <BandButton name={name} filter={filter} disabled={controlsDisabled} onSelect={() => selectBand(index)}
+                    onShape={type => changeFilterType(control.key, type)} onFrequency={hz => set(`${control.key}Hz`, hz)} onQ={q => set(`${control.key}Q`, q)}
+                    onReset={() => {
+                      const current = editRef.current, key = control.key;
+                      applyEdit({ ...current, settings: { ...current.settings, [`${key}Hz`]: defaults[`${key}Hz`],
+                        [`${key}Type`]: defaults[`${key}Type`], [`${key}Q`]: defaults[`${key}Q`] } });
+                    }}/>
                   <div className="pt-tone-track">
                     <span aria-hidden="true">+{limit}</span>
                     <input className="pt-tone-slider" type="range" aria-orientation="vertical" disabled={controlsDisabled} min={-limit} max={limit}
@@ -2915,7 +3138,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
                 </div>;
               })}</div>
               <div className="pt-tone-more">
-                <p className="pt-tone-intro"><strong>{BANDS[activeBand].name}</strong> {GAIN_CONTROLS[activeBand].hint}</p>
+                <p className="pt-tone-intro"><strong>{BANDS[activeBand].name}</strong> {FILTER_SHAPE[filters[activeBand].type]} · {FILTER_RELATION[filters[activeBand].type].toLowerCase()} {formatHzWithUnit(filters[activeBand].hz)}</p>
                 <label className="pt-range-toggle" title="Allow every gain to reach ±20 dB"><input type="checkbox" checked={expanded} disabled={editLocked} onChange={toggleExpanded}/>±20 dB range</label>
               </div>
               {!controlsDisabled && !expanded && Math.abs(settings[GAIN_CONTROLS[activeBand].key]) >= GAIN_CONTROLS[activeBand].limit && <p className="pt-limit-note" role="status">{BANDS[activeBand].name} is at its ±{GAIN_CONTROLS[activeBand].limit} dB limit. <button type="button" className="pt-link-button" onClick={toggleExpanded}>Allow ±20 dB</button></p>}
@@ -2940,7 +3163,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
                   </select>
                 </label>
               </div>}
-              <div className="pt-panel-title"><h3>PEQ · {bandCount}/{BAND_LIMIT}</h3><label className="pt-range-toggle"><input type="checkbox" checked={expanded} onChange={toggleExpanded}/>±20 dB</label>
+              <div className="pt-panel-title"><h2>PEQ · {bandCount}/{BAND_LIMIT}</h2><label className="pt-range-toggle"><input type="checkbox" checked={expanded} onChange={toggleExpanded}/>±20 dB</label>
                 <button type="button" className="pt-btn" ref={addBandButton} disabled={bandCount >= BAND_LIMIT} onClick={addBand}>Add band</button>
               </div>
               <div className="pt-fx">
@@ -2963,6 +3186,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
                     }}>
                       {(Object.keys(FILTER_SHAPE) as FilterType[]).map(type => <option key={type} value={type}>{FILTER_SHAPE[type]}</option>)}
                     </select>
+                    <div className="pt-fx-units" aria-hidden="true"><span>Hz</span><span>Q</span><span>dB</span></div>
                     <input key={`hz${filter.hz}`} data-hz="" aria-label={`${hzLabel} frequency`} title="20–20000 Hz" type="number" inputMode="decimal" min={20} max={20000} step="any" defaultValue={filter.hz}
                       onKeyDown={finishNumberEdit} onBlur={event => {
                         const value = event.currentTarget.valueAsNumber;
@@ -3062,6 +3286,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
               : <strong className="tuning-dock-sound">{dockSound}</strong>}
             {canCompare && auditionSlot && <strong className="tuning-dock-sound">{dockSound}</strong>}
           </div>
+          <div className="tuning-dock-group"><SongTransport onStep={stepSong}/>{songUrl && <SongVote url={songUrl}/>}</div>
           <LoopToggle className="tuning-dock-loop" size={13} loop={loop} onToggle={toggleLoop}/>
         </div>}
         {dockOpen && dockNotice && <p className="tuning-dock-notice" role="status">{dockNotice}</p>}

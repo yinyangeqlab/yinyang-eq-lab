@@ -102,9 +102,9 @@ await run({
   },
 
   'Menu: every section and page link leads somewhere and is marked there': async open => {
-    const page = await open('/version'), tabs = await page.$$eval('.yy-tabs a', nodes => nodes.map(node => node.getAttribute('href'))), visited = new Set(); assert.equal(tabs.length, 7);
+    const page = await open('/version'), tabs = await page.$$eval('.yy-brand, .yy-tabs a', nodes => nodes.map(node => node.getAttribute('href'))), visited = new Set(); assert.equal(tabs.length, 7);
     for (const tab of tabs) {
-      await page.goto(origin + tab, { waitUntil: 'load' }); await page.waitForSelector('.yy-tabs a[aria-current=page]', SLOW);
+      await page.goto(origin + tab, { waitUntil: 'load' }); await page.waitForSelector('.yy-brand[aria-current=page], .yy-tabs a[aria-current=page]', SLOW);
       for (const href of await page.$$eval('.yy-subnav a', nodes => nodes.map(node => node.getAttribute('href')))) if (!visited.has(href)) {
         visited.add(href); const answer = await page.goto(origin + href, { waitUntil: 'load' }); assert.ok(answer.ok(), `${href} answers ${answer.status()}.`);
         await page.waitForFunction(() => document.querySelectorAll('.yy-subnav a[aria-current=page]').length === 1, null, SLOW).catch(() => assert.fail(`${href} is not marked in its row.`));
@@ -202,7 +202,7 @@ await run({
     }
   },
   'A wrong address: its own title, the frame and a way on': async open => {
-    const page = await open('/there-is-no-such-page'); assert.match(await page.title(), /not found/i); assert.equal(await page.locator('.yy-tabs a').count(), 7); assert.ok(await page.locator('main a[href="/"], main a').count(), 'There is a link to go on.');
+    const page = await open('/there-is-no-such-page'); assert.match(await page.title(), /not found/i); assert.equal(await page.locator('.yy-brand, .yy-tabs a').count(), 7); assert.ok(await page.locator('main a[href="/"], main a').count(), 'There is a link to go on.');
     assert.match(await page.locator('meta[name=robots]').first().getAttribute('content'), /noindex/);
   },
   'Pages of the frame: no script error, one heading, a visible focus': async open => {

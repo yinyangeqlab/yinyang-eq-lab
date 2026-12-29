@@ -152,7 +152,7 @@ const helpPanel = element('section', { id: 'site-help-panel', hidden: true });
 function shellRequire(id) {
   if (id === 'next/navigation') return { usePathname: () => shellPath };
   if (id === '@/lib/blind-eq') return { BLIND_EQ_COMPARE_PATH: '/eq-compare' };
-  if (id === 'next/dynamic') return { default: loader => /site-help/.test(loader) ? ({ children }) => children(helpButton, helpPanel) : assert.fail('unexpected dynamic import') };
+  if (id === 'next/dynamic') return { default: loader => /sharing-welcome/.test(loader) ? shellRequire('@/components/sharing-welcome').default : /site-help/.test(loader) ? ({ children }) => children(helpButton, helpPanel) : assert.fail('unexpected dynamic import') };
     if (id === '@/lib/use-display-preferences') return { useDisplayPreferences() {} };
   if (id === '@/components/site-topbar') return { default: ({ helpControl }) => element('header', null, helpControl) };
   if (id.startsWith('@/components/')) return {
@@ -172,6 +172,8 @@ if (helpVisible) {
 } else {
   check(privateMarkup === '<aside data-site-effect="@/components/app-shell" data-private-comparison="true"><main>Private tool</main></aside>', 'Private EQ mounts no site help while it is switched off, and no tuning, privacy, service or footer effects');
 }
+shellPath = '/listen'; check(shellMarkup().includes('data-site-effect="@/components/sharing-welcome"'), 'Listening still offers the sharing choice');
+shellPath = '/'; check(!shellMarkup().includes('data-site-effect="@/components/sharing-welcome"'), 'The homepage does not load a sharing prompt');
 shellPath = '/home'; check(shellMarkup().includes('data-site-effect'), 'Ordinary site routes retain the existing shell and privacy controls');
 for (const route of ['/home', '/share-shootout']) {
   shellPath = route;

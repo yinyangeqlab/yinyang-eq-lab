@@ -58,6 +58,12 @@ for (const page of ['guided/guided-tune.tsx', 'personal-tone-map.tsx']) {
   assert.ok(flat(), `${page}: the Wheel stands in`); assert.equal(looks().missing, true); assert.deepEqual([...looks().options].map(option => option.value), advanced ? ['well', 'wheel'] : ['well', 'wheel', 'square']);
   looks().choose('well'); again(); assert.equal(pad().props.kind, 'well', `${page}: picking the Well tries again`); assert.equal(looks().missing, false);
   pad().props.onLost(); again(); assert.ok(flat()); assert.equal(looks().missing, true);
-  looks().choose('wheel'); again(); assert.ok(flat()); assert.equal(looks().missing, false, `${page}: a chosen Wheel needs no explanation`); assert.equal(kept.get(key), 'wheel'); h.unmount();
+  looks().choose('wheel'); again(); assert.ok(flat()); assert.equal(looks().missing, false, `${page}: a chosen Wheel needs no explanation`); assert.equal(kept.get(key), 'wheel');
+  assert.equal(kept.get(advanced ? 'guided-tuning-pad' : 'preference-tuning-pad'), 'wheel', 'Shared controls follow you between tuning modes');
+  if (!advanced) {
+    looks().choose('square'); again();
+    assert.equal(kept.get('preference-tuning-pad'), 'wheel', 'Square stays in Guided');
+  }
+  h.unmount();
 }
 console.log('PASS Guided steps: Back from the blind run after a reload restores the first run, and only the listener’s own setting unlocks a step. Without the Well, both pages offer the Wheel and another try.');

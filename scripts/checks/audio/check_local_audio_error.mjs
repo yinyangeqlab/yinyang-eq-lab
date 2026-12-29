@@ -75,7 +75,8 @@ function fixture({ own = false, resume = () => Promise.resolve(), server = false
     /** Time goes by, and what waited for it happens. */
     async pass(ms) { clock.now += ms; for (const [id, { fn, at }] of [...waits]) if (at <= clock.now && waits.delete(id)) fn(); await flush(); settle(); },
     get early() { return !!all(player.tree, node => node.props?.className === 'jb-play')[0].props['data-early']; },
-    find: name => all(player.tree, node => node.props?.['aria-label'] === name)[0], get text() { return all(player.tree, node => node.props?.role === 'status').map(text).join(''); }, get clock() { return text(all(player.tree, node => node.props?.className === 'jb-time')); }, get waveform() { return all(player.tree, node => node.type === 'waveform')[0].props; },
+    find: name => all(player.tree, node => node.props?.['aria-label'] === name)[0], get notices() { return all(player.tree, node => node.props?.role === 'status').map(text); },
+    get text() { return this.notices.filter(message => message !== 'Dynamics couldn’t load. The music plays without it.').join(''); }, get clock() { return text(all(player.tree, node => node.props?.className === 'jb-time')); }, get waveform() { return all(player.tree, node => node.type === 'waveform')[0].props; },
     get loop() { return all(player.tree, node => node.type === 'loop')[0].props; }, mode: name => all(player.tree, node => node.type === 'button' && text(node) === name)[0].props,
     /** Play or Pause. The answer arrives when the press is dealt with. */
     async press() { all(player.tree, node => node.props?.className === 'jb-play')[0].props.onClick(); await flush(); settle(); },
@@ -95,6 +96,7 @@ function fixture({ own = false, resume = () => Promise.resolve(), server = false
 {
   const h = fixture(); h.ready(); await h.press(); h.audio.currentTime = 42.1; h.tick(); h.audio.currentTime = 42.9; h.tick();
   check(h.clock === '0:42 / 3:20', 'The clock follows the song'); h.fail();
+  assert.ok(h.notices.includes('Dynamics couldn’t load. The music plays without it.'), 'The missing AudioWorklet is explained independently of playback errors');
   check(h.text === 'Playback interrupted. Wait a minute, then press Play to resume.', 'A library song that stops says what to do');
   check(h.find('Play Jukebox') && !h.find('Pause Jukebox'), 'The button offers Play after an error');
   h.tick(); await flush(); check(!h.calls.includes('load'), 'Nothing is loaded again before Play is pressed');

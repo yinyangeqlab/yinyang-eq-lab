@@ -82,7 +82,9 @@ export type JukeboxProps={
   filesOnly?:boolean;
   allowFiles?:boolean;
   addFiles?:ReturnType<typeof useOwnMusic>["add"];
+  genreChoice?: [Map<string,string>, React.Dispatch<React.SetStateAction<Map<string,string>>>];
   onPick?:(song:Song)=>void;
+  pendingChoice?: (preview: {song:Song;pause:()=>void} | null) => void;
   action?:string;
   /** Empty leaves the heading out, for a sheet whose title already says it. */
   heading?:string;
@@ -144,7 +146,7 @@ const library:Song[]=listeningPool.map((track,index)=>({
 const songTitle = (song: Song) => isAiMusic(song.url) ? "[AI] "+song.title : song.title;
 const titleOrder = (a:Song,b:Song) => byTitle(a.title,b.title) || byTitle(a.artist,b.artist);
 const firstTitle = [...library].sort(titleOrder)[0];
-export const firstJukeboxTrack = firstTitle?.filename;
+
 // Reduce both stereo lanes to 48 peak pairs, normalised per song for the record sleeve only.
 type Wave = TrackAnalysis["waveform"];
 function peakBins(data: Wave, count: number) {
@@ -238,7 +240,9 @@ export default function Jukebox({
   filesOnly=false,
   allowFiles=true,
   addFiles,
+  genreChoice,
   onPick,
+  pendingChoice,
   action="Use song",
   heading="Choose Music",
   picks,
@@ -254,7 +258,8 @@ export default function Jukebox({
 }:JukeboxProps){
   const {own,add}=useOwnMusic();
   // A local genre choice lasts for this visit and never modifies the source file.
-  const [localGenres,setLocalGenres]=useState<Map<string,string>>(()=>new Map());
+  const genresHere = useState(() => new Map<string,string>());
+  const [localGenres,setLocalGenres] = genreChoice ?? genresHere;
   const input=useRef<HTMLInputElement>(null);
   const [id,setId]=useState(selectedFile?fileId(selectedFile):selectedUrl??(filesOnly?"":firstTitle?.id??""));
   const [cursor,setCursor]=useState(id);
@@ -301,6 +306,8 @@ export default function Jukebox({
     void Promise.resolve().then(()=>{
       if(!active)return;
       try{
+        const behavior=localStorage.getItem("yy-jukebox-behavior");
+        if(behavior==="Off"||behavior==="Preview"||behavior==="Autoplay")setMode(behavior);
         setTips(localStorage.getItem("yy-jukebox-details")!=="off");
         const size=gridSizes.find(size=>size===localStorage.getItem(gridKey));
         if(size)setGridSize(size);
@@ -420,6 +427,8 @@ export default function Jukebox({
   },[shown]);
   const usable=!current||!filterSong||current.index<0||filterSong(listeningPool[current.index]);
   const inUse=!!current&&!picks&&(selectedFile?current.file===selectedFile:current.id===selectedUrl);
+  // The initial cover and a search result are suggestions. Track actual selections and manual playback only.
+  const [auditioned, setAuditioned] = useState("");
   const center=Math.max(0,shown.findIndex(s=>s.id===cursor));
   const front=shown[center];
   // Read out: the song in front, or the one that plays if the list in view does not show it.
@@ -503,7 +512,7 @@ export default function Jukebox({
     const control=document.activeElement;
     playerControl.current=control?.closest(".jb-player")?controlName(control):"";
     if(follow){clearTimeout(timer.current);show(null);setCursor(song.id);}
-    setId(song.id);
+    setId(song.id);setAuditioned(song.id);
     setRequest(old=>({id:song.id,mode:play,seq:old.seq+1}));
   }
   function select(song:Song){
@@ -580,7 +589,7 @@ export default function Jukebox({
     if(added.length){
       const key=fileId(added[0].file);
       setCursor(key);setTab(filesOnly?"All":"Your Music");search("");
-      if(!isPlaying()){clearTimeout(settle.current);setId(key);queue.current=[];trail.current=[];heard.current.clear();}
+      if(!isPlaying()){clearTimeout(settle.current);setId(key);setAuditioned(key);queue.current=[];trail.current=[];heard.current.clear();}
     }
   }
   function browse(index:number,passing=false){
@@ -697,7 +706,7 @@ export default function Jukebox({
               type="search"
               value={query}
               aria-label="Search Jukebox"
-              placeholder="Search songs or artists"
+              placeholder="Song or artist"
               onChange={e=>{search(e.target.value);show(null);}}
             />
           </label>
@@ -844,7 +853,9 @@ export default function Jukebox({
         </div>}
       </div>
     </div>
-    {current&&<><div className="jb-now"><div className="jb-song"><div>
+    {current&&<><div className="jb-now">
+    {onPick && !picks && !inUse && <small className="jb-preview-note">Preview only · Choose “{action}” to switch.</small>}
+    <div className="jb-song"><div>
       <button className="jb-locate" type="button" aria-label="Show loaded song in browser" title="Show loaded song" onClick={()=>{
         clearTimeout(settle.current);
         setTab(current.own&&!filesOnly?"Your Music":"All");search("");setCursor(current.id);show(null);
@@ -865,7 +876,7 @@ export default function Jukebox({
             });
           }}>
           <option value="">
-            {(own.find(row=>row.file===current.file)??files?.find(row=>row.file===current.file))?.genre||"Choose genre"}
+            {(own.find(row=>row.file===current.file)??files?.find(row=>row.file===current.file))?.genre||"Genre"}
           </option>
           {genres.map(([,name])=><option value={name} key={name}>{name}</option>)}
         </select>
@@ -882,8 +893,9 @@ export default function Jukebox({
         &&<button type="button" className="jb-use" disabled={!usable} aria-disabled={inUse} title={usable?undefined:"This recording cannot be used here"} onClick={()=>{if(!inUse)onPick(current);}}>{picks?picks.includes(current.id)?"Remove from playlist":"Add to playlist":inUse?"In use":action}</button>}
     </div>
     {voting.message&&<p className="jb-rated" role="status">{voting.message}</p>}
-    <Transport tools={playerTools} output={output} onSound={onSound} cancelBrowse={()=>{
+    <Transport pendingChoice={!inUse && usable && !picks && current.id === auditioned ? pendingChoice : undefined} tools={playerTools} output={output} onSound={onSound} cancelBrowse={()=>{
       clearTimeout(settle.current);
+      setAuditioned(current.id);
       if(!queue.current.length && shown.includes(current))queue.current=shown.map(song=>song.id);
     }}
       onWave={setLocalWaves}
@@ -897,7 +909,10 @@ export default function Jukebox({
       song={current}
       request={request.id===current.id?request:undefined}
       mode={mode}
-      setMode={setMode}
+      setMode={value=>{
+        setMode(value);
+        try { localStorage.setItem("yy-jukebox-behavior",value); } catch { /* This visit only. */ }
+      }}
       order={order}
       changeOrder={changeOrder}
       next={step}
@@ -937,6 +952,7 @@ function DynamicsStep({up,disabled,end,step}:{up:boolean;disabled:boolean;end:bo
 }
 
 function Transport({
+  pendingChoice,
   tools,
   output,
   onSound,
@@ -960,6 +976,7 @@ function Transport({
   setAmount
 }:{
   tools?:ReactNode;
+  pendingChoice?:JukeboxProps["pendingChoice"];
   cancelBrowse:()=>void;
   output?:JukeboxProps["output"];
   onSound?:JukeboxProps["onSound"];
@@ -987,6 +1004,12 @@ function Transport({
   const previewEnd=useRef(0), answered=useRef<typeof request>(undefined);
   /** Another player or leaving the page also ends a start that still waits for its song. */
   const giveWay=useEffectEvent(()=>{answered.current=request;});
+  // Freeze this exact preview while the listener decides, including a start still waiting for metadata.
+  useEffect(() => {
+    if (!pendingChoice) return;
+    pendingChoice({ song, pause: () => { cancelBrowse(); answered.current = request; pause(); } });
+    return () => pendingChoice(null);
+  }, [pendingChoice, song, cancelBrowse, request, pause]);
   const lastPosition=useRef(0);
   const resumeAt=useRef<number|null>(null);
   useEffect(()=>{
@@ -1055,10 +1078,11 @@ function Transport({
         gain.connect(fade.current.node);
         fade.current.output.connect(output?.(context,song.index>=0?listeningPool[song.index]:undefined)??context.destination);
         source.connect(gain);
+        if(!context.audioWorklet)setNoDynamics(true);
         void context.audioWorklet?.addModule("/dynamic-range-worklet.js").then(()=>{
           if(ctx.current!==context)return;
           const node=new AudioWorkletNode(context,"target-dynamic-range",{outputChannelCount:[2]});
-          node.onprocessorerror=()=>{source.disconnect();source.connect(gain);fx.current=null;setReady(false);setAmount(0);};
+          node.onprocessorerror=()=>{source.disconnect();source.connect(gain);fx.current=null;setReady(false);setNoDynamics(true);setAmount(0);};
           node.port.start(); // The worklet reports its meter all the time. Nothing here reads it, so it must not pile up.
           source.disconnect();source.connect(node).connect(gain);fx.current={input:source,node};setReady(true);
         }).catch(()=>{if(ctx.current===context){setAmount(0);setNoDynamics(true);}});
@@ -1186,8 +1210,21 @@ function Transport({
       />
     <div className="jb-before-wave">
       <div className="jb-behavior">
+        <span>On selection</span>
         <div className="jb-switch" aria-label="When selecting a recording" role="group" data-arrow-keys onKeyDown={stepChoice}>
-          {["Off","Preview","Autoplay"].map(m=><button type="button" key={m} title={m==="Preview"?"Play 15 seconds":m==="Off"?"Load without playing":"Play this song and continue"} aria-pressed={mode===m} onClick={()=>{setMode(m);previewEnd.current=0;if(m!=="Preview")answer(m==="Autoplay");}}>{m}</button>)}
+          {["Off","Preview","Autoplay"].map(m=><button type="button" key={m} title={m==="Preview"?"Play 15 seconds":m==="Off"?"Load without playing":"Play this song and continue"} aria-pressed={mode===m} onClick={()=>{
+            if(m===mode)return;
+            setMode(m);
+            if(m==="Off"){answer(false);previewEnd.current=0;pause();}
+            if(m==="Autoplay"){previewEnd.current=0;answer(true);}
+            if(m==="Preview" && !loop){
+              const el=audio.current!;
+              if(!el.paused || (request && request.mode!=="Off" && answered.current!==request)){
+                previewEnd.current=el.currentTime+15;
+                answer(true);
+              }
+            }
+          }}>{m==="Preview"?"Preview 15s":m}</button>)}
         </div>
       </div>
       <LoopToggle

@@ -1,5 +1,5 @@
 "use client";
-import { JukeboxPicker, RandomSongButton } from "@/components/jukebox-button";
+import { JukeboxPicker, RandomSongButton, useMusicChoice } from "@/components/jukebox-button";
 // The Listen screen's player: Play, the song, volume, the waveform and the passage on screen; everything else in two
 // sheets. PlayerFrame places the controls, so they sit in the same spot in Personal, Blind, Open and Compare EQs.
 // It draws the same engine as the old player (useMusicEngine) and takes the same props, so a session hook can
@@ -226,6 +226,8 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(
     else void chooseRandomSample("random", false, row.id);
   }
 
+  const musicChoice = useMusicChoice(closeChooser, pickSong);
+
   /** One file added to an empty player is the song to hear, so it loads without a second press. */
   async function addOwn(files: readonly File[], loaded?: File) {
     const added = await own.add(files, loaded);
@@ -430,7 +432,7 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(
     </PlayerFrame>
 
     {/* No Done button here: "Use song" closes the sheet, and the chosen song stays docked at its bottom edge. */}
-    <Sheet wide open={chooserOpen} onClose={closeChooser} title="Music">
+    <Sheet wide open={chooserOpen} onClose={musicChoice.dismiss} title="Music">
       {musicSource?.(closeChooser)}
       {testMode === "open" && !fixedReferenceProtocol && <Row label="Music From">
         <Segmented
@@ -451,6 +453,7 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(
           heading=""
           filterSong={onPickSong ? canPlay : inSelection}
           selectedUrl={candidateUrl ?? undefined}
+          pendingChoice={musicChoice.pending}
           onPick={pickSong}
         />
         : <JukeboxPicker
@@ -462,6 +465,7 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(
           files={ownFiles}
           addFiles={addOwn}
           selectedFile={sourceKindRef.current === "uploaded" ? file ?? undefined : undefined}
+          pendingChoice={musicChoice.pending}
           onPick={pickSong}
         />)}
       {testMode === "open" && openMusicSource === "own" && samples.length > FOLDER_COVERS && <Row label="Folder Song">
@@ -509,6 +513,7 @@ const ListenDeck = forwardRef<MusicPanelHandle, ListenDeckProps>(
         <p>A file fingerprint identifies exact file bytes. Audio is never uploaded.</p>
       </details>
     </Sheet>
+    {chooserOpen && musicChoice.confirm}
 
     <Sheet
       open={optionsOpen}

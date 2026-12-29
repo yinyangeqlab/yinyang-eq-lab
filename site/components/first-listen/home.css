@@ -226,7 +226,7 @@
   width: min(100%, clamp(600px, 54cqw, 860px));
   padding: var(--pad);
   border: 1px solid var(--yy-mono-line, #2b343b);
-  border-radius: 10px;
+  border-radius: var(--yy-radius-md);
   background: var(--yy-mono-ground, #0d1318);
 }
 @container first-listen (min-width: 2000px) { #first-listen-home .player.stage { width: clamp(920px, 48cqw, 1120px); } }
@@ -284,7 +284,7 @@
 /* Before the first press of Play, only Play glows. The sound buttons wait in a deeper shade of their own color, so they
    already read as the choice to make, and every word stays readable. */
 #first-listen-home .player.stage :is(.sample-head, .channels, .track) { transition: opacity .35s ease; }
-#first-listen-home .player[data-locked] :is(.sample-head, .track) { opacity: .78; }
+#first-listen-home .player[data-locked] .track { opacity: .78; }
 #first-listen-home .player[data-locked] .rail { cursor: not-allowed; }
 #first-listen-home .channels button:disabled { background: var(--yy-mono-ground, color-mix(in srgb, var(--channel-fill) 52%, #0d1318)); color: var(--yy-mono-faint, #e3e9ea); opacity: 1; cursor: not-allowed; }
 /* The glow keeps its own mint, like the northern lights behind it. It does not follow the accent color. */
@@ -293,9 +293,8 @@
 /* A failure takes the place of the hint, so Play and the sound buttons stay where they are. */
 #first-listen-home .sample-head #sample-status:not(.sr-only) { grid-area: 2 / 1; color: var(--yy-mono-ink, #ffcdaf); }
 #first-listen-home .sample-head:has(#sample-status:not(.sr-only)) p:not(#sample-status) { visibility: hidden; }
-/* Play and the position bar sit right under the sound buttons. What is playing follows: the song's name, who made it and
-   the small print. */
-#first-listen-home .now-playing { display: flex; align-items: center; gap: 16px; margin-top: 12px; }
+/* Play comes before the two choices, visually and by keyboard. */
+#first-listen-home .now-playing { display: flex; align-items: center; gap: var(--yy-space-4); margin-bottom: var(--yy-space-4); }
 #first-listen-home .track {
   flex: 1;
   display: grid;
@@ -482,12 +481,9 @@
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--edge);
-  border-radius: clamp(16px, 1.4cqw, 28px);
+  border-radius: var(--yy-radius-md);
   color: var(--yy-text);
-  background: var(--yy-mono-ground, linear-gradient(125deg, rgb(255 255 255 / .09), transparent 60%), var(--pane));
-  box-shadow: var(--yy-mono-none, inset 0 1px rgb(255 255 255 / .14), 0 8px 28px rgb(0 0 0 / .09));
-  -webkit-backdrop-filter: blur(22px) saturate(.8);
-  backdrop-filter: blur(22px) saturate(.8);
+  background: var(--pane);
   transition: border-color .15s ease, background-color .15s ease;
 }
 #first-listen-home .offer-copy {
@@ -727,7 +723,7 @@
 [data-site-theme="light"] #first-listen-home :is(.artist, .time, .license) { color: var(--site-light-muted); }
 [data-site-theme="light"] #first-listen-home .channels button:is([aria-pressed="true"], :active) { background: color-mix(in srgb, var(--channel-fill) 82%, #000); }
 [data-site-theme="light"] #first-listen-home .channels button:disabled { background: color-mix(in srgb, var(--channel-fill) 24%, #fff); color: #303949; }
-[data-site-theme="light"] #first-listen-home .player[data-locked] :is(.sample-head, .track) { opacity: .86; }
+[data-site-theme="light"] #first-listen-home .player[data-locked] .track { opacity: .86; }
 [data-site-theme="light"] #first-listen-home .player[data-locked] #transport { box-shadow: 0 0 0 4px rgb(15 122 102 / .3), 0 0 22px 5px rgb(15 122 102 / .3); }
 [data-site-theme="light"] #first-listen-home .sample-head #sample-status:not(.sr-only) { color: #8a3d0a; }
 [data-site-theme="light"] #first-listen-home .rail-bar { background: #858d9b; }
@@ -762,7 +758,7 @@
 [data-site-theme="mono"] #first-listen-home .intro::before { background: var(--yy-bg); mask: radial-gradient(closest-side, rgb(0 0 0 / .66), rgb(0 0 0 / .5) 42%, rgb(0 0 0 / .2) 74%, transparent); }
 [data-site-theme="mono"] #first-listen-home .lead { color: var(--yy-text); }
 [data-site-theme="mono"] #first-listen-home .player.stage { border-color: var(--yy-line); background: var(--yy-bg); }
-[data-site-theme="mono"] #first-listen-home .player[data-locked] :is(.sample-head, .track) { opacity: 1; }
+[data-site-theme="mono"] #first-listen-home .player[data-locked] .track { opacity: 1; }
 [data-site-theme="mono"] #first-listen-home .player[data-locked] #transport { box-shadow: none; }
 [data-site-theme="mono"] #first-listen-home :is(.sample-head p, .sample-reveal p, .artist, .time, .license) { color: var(--yy-text-dim); }
 [data-site-theme="mono"] #first-listen-home :is(.song, .license) a:hover { background: var(--yy-glass-strong); color: var(--yy-text); }

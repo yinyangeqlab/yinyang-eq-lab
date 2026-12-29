@@ -69,7 +69,9 @@
 /* The song's own waveform, the same for both blind sides. */
 .gt-song-player { display: grid; gap: var(--yy-space-1); flex: 1 1 100%; min-width: 0; }
 .gt-song-player .track-waveform { margin: 0; padding: 0; border: 0; background: transparent; min-width: 0; }
-.gt-song-player .track-waveform canvas { height: 54px; }
+.gt-song-player .track-waveform canvas { height: clamp(72px, 12svh, 128px); }
+.gt-song-player .waveform-head { flex-wrap: wrap; gap: var(--yy-space-2); }
+.gt-song-player .waveform-zoom button { min-width: 44px; min-height: 44px; }
 /* On a phone the channel letters beside the waveform would run off the page. */
 @media (max-width: 71.99rem) { .gt-song-player .track-waveform { margin-inline-start: .5rem; } }
 .gt-song-player > div:last-child { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--yy-space-1) var(--yy-space-3); }

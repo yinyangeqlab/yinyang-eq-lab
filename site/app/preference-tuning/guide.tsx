@@ -98,6 +98,7 @@ const TOPICS: Topic[] = [
   {
     id: "tone", title: "Sliders: gain by ear", where: "Sliders, on the right",
     rows: [
+      ["Band names", "Select a name above a slider to change the filter shape, frequency in Hz or Q. Sub starts as a peak around 40 Hz. Bass starts as a shelf below 105 Hz. Reset restores the original shape, frequency and Q for that band and keeps its gain."],
       ["Gain sliders", "Six upright sliders in the order of the graph. They move in 0.5 dB steps. Sub, Bass and Treble reach ±12 dB, Mids & ear gain ±10 dB, and Low mids and Sharpness ±6 dB. One slider movement is one Undo step."],
       ["dB field", "Type an exact gain and press Enter or leave the field. The ↑ and ↓ keys step by 0.5 dB, or 0.1 dB with Shift. Escape restores the saved value."],
       ["± button", "Switches the gain between boost and cut, for keyboards with no minus key. From 0 dB it starts a 0.5 dB cut."],
@@ -109,10 +110,9 @@ const TOPICS: Topic[] = [
   {
     id: "graph", title: "Graph dragging, selection and Q", where: "The graph",
     rows: [
-      ["Drag with Wheel or Sliders open", "Drag a region up or down to change that band’s gain, exactly like its slider."],
-      ["Drag with Filters open", "Drag at a frequency to add a narrow cut or boost there (a peak with Q 4), or drag an existing white point to adjust it. To remove a correction, use its ✕ button in Filters. Up to 24 narrow corrections can exist."],
-      ["Shift-drag", "Swaps the two behaviors: with Sliders open it adds a narrow correction, with Filters open it moves the whole region. On touch screens, switch between Sliders and Filters instead."],
-      ["Selection", "Pressing or dragging on the graph selects that band: its region is tinted and marked with a colored bar. Choosing a band or a correction in the controls selects it on the graph too."],
+      ["Drag a point", "Pull up or down to change the sound at the frequency you grab. Move sideways to change the frequency. Wheel and Sliders start a broad peak (Q 1.4). Filters starts a narrow one (Q 4). Drag an existing white dot to adjust it. Added points appear in Filters, where you can edit or remove them. There is room for 24."],
+      ["Drag whole bands", "Hold Shift while dragging to move the slider for that region. To make that the default, including on touch screens, turn on Drag whole bands in Graph display. Shift then edits points."],
+      ["Resize the graph", "With two panes side by side, drag the divider or focus it and use the left and right arrow keys. Double-click or press Enter to reset the split."],
       ["Mouse wheel (Filters only)", "With a band selected, scrolling over the graph changes that band’s Q. The line “Scroll adjusts … Q” shows the value. With another tab open, or with nothing selected, the wheel scrolls the page as usual."],
       ["Bass, Ear gain and Treble dots", "Move Bass, Ear gain or Treble between 20 Hz and 20 kHz. Drag a dot sideways, or focus it and use the ←, →, Home and End keys."],
       ["Readout under the graph", "Names the band or frequency under the pointer, then “≥0.1 dB change” with the frequency range over which that filter changes the level by at least 0.1 dB, its Q, its gain, and its effect at the pointer. The dashed area on the graph marks the same range. “Under 0.1 dB change across this view” means the filter changes the level by less than 0.1 dB throughout the visible range."],
@@ -142,7 +142,7 @@ const TOPICS: Topic[] = [
     id: "display", title: "Graph legend, overlays and Graph display", where: "Beside the graph",
     rows: [
       ["Starting target / Saved EQ (gray)", "The sound you started from. Your adjustments add to it."],
-      ["Your curve (colored)", "Your adjusted sound, with the same color for each region as its slider. The graph leaves out playback volume and headroom."],
+      ["Your curve (colored)", "Your adjusted sound, with the same color for each region as its slider. The bold line is always the one that plays: while you listen to AutoEQ, a snapshot or no EQ, your curve is thin. The graph leaves out playback volume and headroom."],
       ["Live spectrum", "Unless reduced motion is on, the moving shapes while music plays show where the music has energy, in the same region colors."],
       ["Raw measurement", "The headphone measurement before EQ."],
       ["Predicted EQ", "The overlay estimates the result on your headphones for what you are hearing now. It follows the EQ switch, channel match and the sound being compared."],

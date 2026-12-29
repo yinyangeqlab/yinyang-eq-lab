@@ -41,7 +41,8 @@ function ChangeStrip({ change }: { change: Point[] }) {
 export default function GuidedGraph({ baseline, bands, slim }: { baseline: Baseline; bands: Bands; /** Only what the tuning changes, wherever the whole preview would push the control off the screen. */ slim?: boolean }) {
   const { predicted, target, sampleRate } = baseline, room = useRoom();
   const start = useMemo(() => {
-    if (!predicted) return { raw: frequencyGrid(181).map((hz): Point => [hz, 75]), target: undefined };
+    // Without a measurement only the changes are known, so they are drawn around 0 dB, like in Advanced Tuning.
+    if (!predicted) return { raw: frequencyGrid(181).map((hz): Point => [hz, 0]), target: undefined };
     const plot = tuningResponsePlot(predicted, target && [...target].sort((a, b) => a[0] - b[0]), [], [], sampleRate, "shootout", true, 75, { alignPrediction: true });
     return { raw: plot.after ?? [], target: plot.target };
   }, [predicted, target, sampleRate]);
@@ -49,5 +50,5 @@ export default function GuidedGraph({ baseline, bands, slim }: { baseline: Basel
   const change = start.raw.map(([hz]): Point => [hz, responseAt(hz, filters, sampleRate)]);
   if (slim && !room) return <ChangeStrip change={change}/>;
   const curves: EqPreviewCurves = { raw: start.raw, target: start.target, after: start.raw.map(([hz, db], i): Point => [hz, db + change[i][1]]), change };
-  return <EqCurvePreview curves={curves} labels={{ ...GUIDED_LABELS, raw: predicted ? "Starting sound" : "Starting sound (not measured)" }}/>;
+  return <EqCurvePreview relative={!predicted} curves={curves} labels={{ ...GUIDED_LABELS, raw: predicted ? "Starting sound" : "Starting sound (0 dB)" }}/>;
 }

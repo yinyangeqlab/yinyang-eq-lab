@@ -79,6 +79,11 @@ function store(key: string, votes: Notes): boolean {
 
 /** The listener's votes as they are kept in this browser, for use before the server answers. Read only. */
 export function rememberedMusicChoices(): Votes { return storedVotes() ?? {}; }
+let loaded: Votes | undefined;
+/** The votes as the page last loaded them. An account can hold some that this browser does not have. */
+export function noteOwnVotes(votes: Votes) { loaded = votes; }
+/** The listener's votes, for a player that only needs to know which songs to skip. Read only. */
+export const currentMusicChoices = (): Votes => loaded ?? rememberedMusicChoices();
 
 /** Sent when a vote is saved in this browser only, so the other players and pickers on the page show it. */
 export const SONG_VOTES_CHANGED = "yinyang-song-votes-changed";

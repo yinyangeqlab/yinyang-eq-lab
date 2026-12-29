@@ -70,6 +70,7 @@ export default function AppShell({ children, helpControl, helpPanel, privateComp
       // A phone that was turned has a page row of another width.
       if (header.offsetWidth !== width) { width = header.offsetWidth; revealCurrent(header.querySelector<HTMLElement>(".yy-subnav")); }
     };
+    if (typeof ResizeObserver === "undefined") { update(); return; }
     const observer = new ResizeObserver(update);
     observer.observe(header, { box: "border-box" });
     update();
@@ -78,7 +79,7 @@ export default function AppShell({ children, helpControl, helpPanel, privateComp
   // Plain links: every section loads fresh, so a player never keeps running behind another page.
   const tabs = (className: string) => <nav className={className} aria-label="Sections">
     {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Home must unload the current audio graph like the other section links. */}
-    <a href="/" data-tab="home" aria-current={pathname === "/" ? "page" : undefined}><House size={22} aria-hidden="true"/><span>Home</span></a>
+    {className === "yy-tabbar" && <a href="/" data-tab="home" aria-current={pathname === "/" ? "page" : undefined}><House size={22} aria-hidden="true"/><span>Home</span></a>}
     {SITE_TABS.map(tab => { const Icon = icons[tab.id]; return <a key={tab.id} data-tab={tab.id} href={tab.id === "listen" ? compareTabHref(last, active === "listen") : tab.href} aria-current={active === tab.id ? "page" : undefined}><Icon size={22} aria-hidden="true"/><span>{tab.label}</span></a>; })}
   </nav>;
   const subnav = (undecided || section && section.items.length > 0) && <nav className="yy-subnav" ref={revealCurrent} aria-label={section && `${section.label} pages`}

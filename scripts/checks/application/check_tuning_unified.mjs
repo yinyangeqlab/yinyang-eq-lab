@@ -205,6 +205,14 @@ const primary=collect(chart,n=>n.type==='path'&&n.props.strokeWidth==='3').map(n
 collect(chart,n=>n.type==='input'&&n.props.type==='checkbox')[0].props.onChange({target:{checked:true}});
 chartHost.render();chart=chartNode.type(chartProps);
 check(collect(chart,n=>n.type==='path'&&n.props.stroke==='#d6e0e7').length===1,'Raw overlay is added to the existing plot only when requested');
+// The bold line is what plays. While that is something else, the listener's own curve is a thin line beside it.
+const line=(tree,name)=>collect(tree,n=>n.type==='path'&&n.props.className===name).map(n=>n.props.d), legend=tree=>JSON.stringify(collect(tree,n=>n.props?.className==='pt-legend')[0].props.children);
+const tuned={...chartProps,settings:{...chartNode.props.settings,bass:6}}, drawn=props=>{chartHost.render();return chartNode.type(props);};
+const mine=drawn(tuned), atStart=drawn({...tuned,playingLabel:'Original',playingSettings:null});
+check(line(mine,'pt-curve-line').length===1&&!line(mine,'pt-curve-own').length&&!legend(mine).includes('not playing'),'Hearing your own adjustments draws one bold line');
+check(line(atStart,'pt-curve-own')[0]===line(mine,'pt-curve-line')[0]&&line(atStart,'pt-curve-line')[0]!==line(mine,'pt-curve-line')[0],'Hearing the starting sound draws that sound in bold and keeps your curve as the thin line');
+check(legend(atStart).includes('Original')&&legend(atStart).includes('not playing'),'The legend names what plays');
+
 const rawPath=collect(chart,n=>n.type==='path'&&n.props.stroke==='#d6e0e7')[0].props.d;
 check((rawPath.match(/[ML]/g)||[]).length===plot.raw.length,'Every detailed raw response vertex reaches the rendered overlay without sparse resampling');
 check(['Bass','Ear gain','Treble'].every(label=>collect(chart,n=>n.type==='text'&&n.props.children===label&&!n.props.className).length===1),'Frequency markers are named in full');
@@ -226,6 +234,18 @@ const focusEvent={...event,clientX:48+(800-17-48)*Math.log(1500/20)/Math.log(200
 const broadChanges=drags.length;
 drag.props.onPointerDown(focusEvent);drag.props.onPointerMove({...focusEvent,clientY:90});drag.props.onPointerUp(focusEvent);
 check(focusedChanges.length===1 && focusedChanges[0].hz===1500 && focusedChanges[0].gain>0 && focusedChanges[0].q===4 && drags.length===broadChanges,'A plain drag creates a focused peak at the pointer while keeping whole-region gains separate');
+// Wheel and Sliders both start at the grabbed frequency. A diagonal pull follows a sloping base.
+chartHost.render();
+const freeChart=chartNode.type({...chartProps,mode:'tone',overlays:[],curveBase:[[20,70],[20000,80]],
+  axis:{...chartProps.axis,autoDb:false,dbMin:55,dbMax:90}});
+const free=collect(freeChart,n=>n.props?.className==='pt-curve-drag')[0].props;
+const slideX=48+(800-17-48)*Math.log(3000/20)/Math.log(20000/20);
+free.onPointerDown(focusEvent);
+free.onPointerMove({...focusEvent,clientY:90,clientX:slideX});
+free.onPointerUp(focusEvent);
+const point=focusedChanges.at(-1);
+check(point.hz===3000 && point.q===1.4 && drags.length===broadChanges,'A tone drag follows the pointer frequency and leaves the six faders alone');
+check(Math.abs(point.gain+10*Math.log(2)/Math.log(1000)-10*35/(230-38-25))<.002,'Point gain follows the pointer across a sloping curve');
 const focusMath=load('site/lib/peq-preset.ts');
 for (const rate of [44100,48000,96000]) {
   const filter={type:'PK',hz:1500,gain:-6,q:4};
@@ -368,6 +388,13 @@ check(toneCurve().settings.focused.length===1 && toneCurve().settings.focused[0]
 assert.deepEqual(['sub','bass','body','ear','air','treble'].map(key=>toneCurve().settings[key]),originalGains);checks++;
 clickHistory(0);check(toneCurve().settings.focused.length===0,'Undo removes a focused correction independently of whole-region gains');
 clickHistory(1);check(toneCurve().settings.focused[0].hz===1500,'Redo restores the focused correction');
+toneCurve().onDragStart();
+toneCurve().onFocusedChange({hz:1620,gain:1,q:4},1500);tones.render();
+toneCurve().onFocusedChange({hz:1780,gain:2,q:4},1620);tones.render();
+toneCurve().onDragEnd();tones.render();
+check(toneCurve().settings.focused.length===1 && toneCurve().settings.focused[0].hz===1780,'Moving a point updates one filter throughout a drag');
+clickHistory(0);
+check(toneCurve().settings.focused[0].hz===1500 && toneCurve().settings.focused[0].gain===-3,'Undo restores both frequency and gain in a single step');
 for(const hz of [...Array.from({length:23},(_,i)=>700+i*10),19000]){toneCurve().onFocusedChange({hz,gain:2,q:4});tones.render();}
 check(toneCurve().settings.focused.length===24 && !toneCurve().settings.focused.some(filter=>filter.hz===19000),'Focused corrections stay within the 30-band limit');
 toneCurve().onFocusedChange({hz:1500,gain:0,q:4});tones.render();
@@ -392,7 +419,7 @@ const controlsAudio={src:'',currentSrc:'',paused:true,duration:45,currentTime:0,
   player.find(node=>node.type==='audio').props.onPlay();
   if(this.paused) throw new DOMException('Playback was interrupted','AbortError');
 }};
-const controlsTracks=[{fileUrl:'/first-fixture.wav',title:'First fixture',artist:'Synthetic artist'},{fileUrl:'/second-fixture.wav',title:'Second fixture',artist:'Synthetic artist'}];
+const controlsTracks=[{url:'first',fileUrl:'/first-fixture.wav',title:'First fixture',artist:'Synthetic artist'},{url:'second',fileUrl:'/second-fixture.wav',title:'Second fixture',artist:'Synthetic artist'}];
 const player=mount('site/app/preference-tuning/editor.tsx',{audio:controlsAudio,imports:{'@/lib/music-catalog':{listeningPool:controlsTracks},'@/lib/loudness':{analyzeTrack:async()=>({})},'@/components/playback-transport':{default:'fixture-transport',NowPlaying:'fixture-now-playing',PlaybackTime:'fixture-playback-time',playbackClock:String}},globals:{AudioContext:ControlsAudioContext,AudioWorkletNode:ControlsWorklet,fetch:async()=>({ok:true,json:async()=>[],blob:async()=>new Blob()})}});
 const flushPlayer=async()=>{for(let i=0;i<30;i++)await Promise.resolve();player.render();};
 const playControl=()=>player.find(n=>['Play music','Pause music'].includes(n.props?.['aria-label']));
@@ -424,6 +451,16 @@ const another=player.button('Random song');
 check(collect(player.tree,n=>n.type==='button'&&n.props.onClick===another.props.onClick).length===1,'There is exactly one random library-song action');
 another.props.onClick();await flushPlayer();
 check(controlsAudio.src==='/second-fixture.wav' && trackLabel().startsWith('Second fixture · Synthetic artist · Music Library') && playControl().props['aria-label']==='Pause music' && pickerSelects(1),'Random song updates the player, current-song display and the Jukebox without repeating the selected track');
+const songSteps=()=>player.find(n=>n.props?.className==='pt-steps').props;
+check(player.find(n=>n.props?.url==='second'&&n.props.children===undefined&&typeof n.type!=='string'||String(n.type).includes('SongVote')).props.url==='second','The player offers the vote for the song that is on');
+songSteps().onStep(-1);await flushPlayer();
+check(controlsAudio.src==='/first-fixture.wav' && !controlsAudio.paused && playControl().props['aria-label']==='Pause music','Back returns to the song heard before and the music goes on');
+playControl().props.onClick();await flushPlayer();songSteps().onStep(1);await flushPlayer();
+check(controlsAudio.src==='/second-fixture.wav' && controlsAudio.paused,'Next goes forward again, and paused music stays paused');
+check(collect(player.tree,n=>n.type==='input'&&n.props['aria-label']==='Volume').length===1,'The Music view has one volume control');
+player.find(n=>n.props?.['data-tab']==='graph').props.onClick();player.render();
+check(collect(player.tree,n=>n.type==='input'&&n.props['aria-label']==='Volume').length===1,'The volume is in the player beside the graph too');
+player.find(n=>n.props?.['data-tab']==='music').props.onClick();player.render();
 const localFixture=Object.assign(new Blob(['synthetic audio'],{type:'audio/wav'}),{name:'local-fixture.wav'});
 player.find(n=>n.type==='input'&&n.props.type==='file'&&!n.props.multiple&&n.props.accept.startsWith('audio/')).props.onChange({target:{files:[localFixture]}});await flushPlayer();
 check(pickerSelects(-1) && controlsAudio.src.startsWith('blob:') && trackLabel().startsWith('local-fixture.wav · File on your device'),'Loading a local file clears the library selection and identifies the local audio source');

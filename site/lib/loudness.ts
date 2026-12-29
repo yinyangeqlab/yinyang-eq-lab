@@ -28,8 +28,8 @@ function clipsAtFullScale(channel: Float32Array, index: number, magnitude: numbe
 }
 
 /** Overview of a decoded source or passage, with mono mirrored to both displayed channels. */
-export function measureSourceWaveform(buffer: AudioBuffer, start = 0, end = buffer.length): TrackAnalysis["waveform"] {
-  const count = Math.max(1, Math.min(2048, end - start));
+export function measureSourceWaveform(buffer: AudioBuffer, start = 0, end = buffer.length, maxBins = 2048): TrackAnalysis["waveform"] {
+  const count = Math.max(1, Math.min(maxBins, end - start));
   const left = buffer.getChannelData(0), right = buffer.getChannelData(Math.min(1, buffer.numberOfChannels - 1));
   const minL = new Float32Array(count), maxL = new Float32Array(count);
   const minR = new Float32Array(count), maxR = new Float32Array(count);

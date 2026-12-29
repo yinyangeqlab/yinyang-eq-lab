@@ -88,6 +88,7 @@
 .ear-setup summary { cursor: pointer; overflow-wrap: anywhere; }
 .ear-music { display: grid; gap: 8px; min-width: 0; }
 .ear-music input[type=file] { width: 100%; }
+.ear-song-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .ear-signal { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; font-size: 12px; color: var(--workbench-teal-ink); }
 .ear-signal meter { width: 100px; height: 12px; accent-color: var(--workbench-teal); }
 .ear-mode { display: flex; flex-wrap: wrap; gap: 8px 15px; border: 0; padding: 9px 0; margin: 0; }

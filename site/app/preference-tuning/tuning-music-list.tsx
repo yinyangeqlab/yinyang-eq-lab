@@ -1,17 +1,12 @@
 "use client";
-import { useState } from "react";
-import { JukeboxPicker } from "@/components/jukebox-button";
-import { useOwnMusic } from "@/lib/use-own-music";
+import type { JukeboxProps } from "@/components/jukebox";
+import JukeboxButton from "@/components/jukebox-button";
 import { listeningPool } from "@/lib/music-catalog";
 
-/** Advanced Tuning's Jukebox: the library and the listener's own files, loaded into the page's player. */
-export default function TuningMusicList({ playingName, libraryIndex, onLibrary, onFile }: {
-  playingName: string; libraryIndex: number; onLibrary: (index: number) => void; onFile: (file: File) => void;
+/** Keep previews in the sheet. The waveform and dynamics in Music belong to the tuning player. */
+export default function TuningMusicList({ libraryIndex, onLibrary, onFile, ...library }: Pick<JukeboxProps, "files" | "addFiles" | "selectedFile" | "genreChoice"> & {
+  libraryIndex: number; onLibrary: (index: number) => void; onFile: (file: File) => void;
 }) {
-  const { own, add } = useOwnMusic();
-  const [file, setFile] = useState<File | null>(null);
-  // The player may have moved on to a library or folder song since this file was picked.
-  const mine = libraryIndex < 0 && file && file.name === playingName ? file : undefined;
-  return <JukeboxPicker compact files={own} addFiles={add} selectedFile={mine} selectedUrl={listeningPool[libraryIndex]?.url}
-    onPick={row => { if (row.file) { setFile(row.file); onFile(row.file); } else onLibrary(row.index); }}/>;
+  return <JukeboxButton {...library} selectedUrl={listeningPool[libraryIndex]?.url}
+    onPick={row => { if (row.file) onFile(row.file); else onLibrary(row.index); }}/>;
 }

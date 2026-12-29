@@ -8,6 +8,8 @@ import { AudioLines, Save, SlidersHorizontal, Trash2 } from "lucide-react";
 import BeforeYouListen from "@/components/before-you-listen";
 import MusicPreview from "@/components/music-preview";
 import PlayButton from "@/components/play-button";
+import { SongTransport, SongVote } from "@/components/song-controls";
+import { useSongSteps } from "@/lib/use-song-steps";
 import type { PeqFilter } from "@/lib/autoeq";
 import { fitAutoEqAsync } from "@/lib/autoeq-client";
 import type { AutoEqFit } from "@/lib/autoeq-fit";
@@ -59,6 +61,7 @@ function keptFinder(): KeptFinder | null {
 }
 const flat: Target = { id: "flat", name: "Flat reference", points: [[20, 0], [20000, 0]] };
 const emptyFilters: PeqFilter[] = [];
+const NO_FILES: File[] = [];
 const INITIAL_LISTENING_LEVEL = .10;
 const stimuli = [
   { id: "sine", name: "Sine tone", help: "Hear one pitch at a time to locate a peak or dip." },
@@ -110,6 +113,7 @@ export default function EarTuningPage() {
   const [adjustments, setAdjustments] = useState<Adjustment[]>([]);
   const [selectedAdjustment, setSelectedAdjustment] = useState<string>();
   const [songIndex, setSongIndex] = useState(-1);
+  const goingOn = useRef(false);
   const [localSong, setLocalSong] = useState<{ url: string; title: string; file: File } | null>(null);
   const [ownPeaks, setOwnPeaks] = useState<SongPeaks | undefined>();
   const [mode, setMode] = useState<ReferenceMode>("manual");
@@ -443,6 +447,21 @@ export default function EarTuningPage() {
     setMessage("");
   }
 
+  function chooseLibrarySong(index: number) {
+    stop();
+    if (fileUrl.current) URL.revokeObjectURL(fileUrl.current);
+    fileUrl.current = "";
+    setSongIndex(index); setLocalSong(null); setMessage("");
+  }
+  const songUrl = localSong ? undefined : listeningPool[songIndex]?.url, songKey = localSong?.file ?? songUrl ?? null;
+  const stepSong = useSongSteps(songKey, NO_FILES, song => {
+    goingOn.current = playing || starting;
+    if (typeof song === "string") chooseLibrarySong(listeningPool.findIndex(track => track.url === song)); else chooseFile(song);
+  });
+  // Playback goes on once the audio element has the new song.
+  const playNext = useEffectEvent(() => { if (signal === "music") requestListening(() => void play()); });
+  useEffect(() => { if (goingOn.current) { goingOn.current = false; playNext(); } }, [songKey]);
+
   function changeSetup() {
     stop();
     fitRequest.current?.abort();
@@ -593,9 +612,9 @@ export default function EarTuningPage() {
         <JukeboxButton song={localSong ? { title: localSong.title, artist: "Your music", file: localSong.file } : listeningPool[songIndex] ?? null}
           selectedFile={localSong?.file} selectedUrl={listeningPool[songIndex]?.url} onPick={song=>{
           if(song.file){chooseFile(song.file);return;}
-          stop();if(fileUrl.current)URL.revokeObjectURL(fileUrl.current);
-          fileUrl.current="";setSongIndex(song.index);setLocalSong(null);setMessage("");
+          chooseLibrarySong(song.index);
         }}/>
+        {songKey !== null && <div className="ear-song-controls"><SongTransport onStep={stepSong}/>{songUrl && <SongVote url={songUrl}/>}</div>}
         {chosenSong?.title && <MusicPreview key={chosenSong.url} song={{ ...chosenSong, artist: localSong ? "" : listeningPool[songIndex]?.artist ?? "" }} audio={audio} playing={playing} onPeaks={setOwnPeaks} onSeek={seconds => { if (audio.current) audio.current.currentTime = seconds; }}/>}
         <p>Your file stays on this device.</p>
       </div>}

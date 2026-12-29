@@ -56,7 +56,7 @@ assert.match(shell('/', ''), /href="\/" data-tab="home" aria-current="page"/);
 assert.doesNotMatch(shell('/preference-tuning', ''), /yy-nav-short">Compare</, 'No page in the EQ row shares the Compare tab\'s name');
 for (const name of ['yy-tabs', 'yy-tabbar']) {
   const nav = shell('/android', '').match(new RegExp(`<nav class="${name}"[^>]*>(.*?)</nav>`))[1];
-  assert.deepEqual([...nav.matchAll(/data-tab="(\w+)"/g)].map(match => match[1]), ['home', 'listen', 'tune', 'graphs', 'library', 'android', 'you'], `${name}: Home and the six sections stay together`);
+  assert.deepEqual([...nav.matchAll(/data-tab="(\w+)"/g)].map(match => match[1]), [...(name === 'yy-tabbar' ? ['home'] : []), 'listen', 'tune', 'graphs', 'library', 'android', 'you'], `${name}: six sections, Home through the brand or bottom tab`);
 }
 for (const path of ['/android', '/android/trailer']) assert.deepEqual(current(shell(path, '')), ['/android','/android'], path);
 // The Compare tab: four cards for a new listener, one click to the last comparison after that, and the cards again from inside one.

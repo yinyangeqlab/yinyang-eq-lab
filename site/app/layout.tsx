@@ -1,7 +1,4 @@
 import "./alpha.css";
-import { env } from "cloudflare:workers";
-import { invitesEnabled } from "@/lib/invite-settings.mjs";
-import { InviteModeProvider } from "@/components/invite-mode";
 import type { Metadata } from "next";
 import "./globals.css";
 // The kit's variables: the older pages' role colours (site-light.css) are defined from them.
@@ -31,12 +28,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const enabled = env.DB ? await invitesEnabled(env.DB) : false;
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -44,7 +40,7 @@ export default async function RootLayout({
         {/* eslint-disable-next-line @next/next/no-sync-scripts -- deferring it would show the dark theme first. */}
         <script src={`/theme-init.js?v=${buildLabel}`} />
       </head>
-      <body className="antialiased"><InviteModeProvider enabled={enabled}><SiteHelpActionsProvider><SiteChrome>{children}</SiteChrome></SiteHelpActionsProvider></InviteModeProvider></body>
+      <body className="antialiased"><SiteHelpActionsProvider><SiteChrome>{children}</SiteChrome></SiteHelpActionsProvider></body>
     </html>
   );
 }

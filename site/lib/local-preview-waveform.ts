@@ -39,7 +39,7 @@ export function localPreviewWaveform(file: File, active: () => boolean, onPeaks?
         if (active()) onPeaks(peaks);
       });
     }
-    const result = cached ?? { waveform: measureSourceWaveform(buffer) };
+    const result = cached ?? { waveform: measureSourceWaveform(buffer, 0, buffer.length, 16384) };
     previews.set(file, result);
     return result;
   });

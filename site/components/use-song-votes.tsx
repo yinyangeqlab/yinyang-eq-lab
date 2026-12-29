@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useConsentPrompt } from "@/components/use-consent-prompt";
 import { adminMusicChoices, saveAdminMusicChoice } from "@/lib/admin-test-store";
-import { keepSongVote, ownSongVotes, rememberAccountVotes, SONG_VOTES_CHANGED, type MusicChoice, type MusicCounts } from "@/lib/music-preferences";
+import { keepSongVote, noteOwnVotes, ownSongVotes, rememberAccountVotes, SONG_VOTES_CHANGED, type MusicChoice, type MusicCounts } from "@/lib/music-preferences";
 import { sharingDeclined, SHARING_ANSWERED } from "@/lib/sharing-choice";
 
 export type SongVotes = { testOnly?: boolean; byTrack?: MusicCounts; signedIn?: boolean; totals?: { keep: number; pass: number }; mine?: Record<string, MusicChoice>; error?: string };
@@ -49,6 +49,8 @@ export function useSongVotes(enabled = true) {
     return () => { requests.current++; for (const event of events) window.removeEventListener(event, reload); };
   }, [enabled, apply]);
 
+  // Next and Random in every player skip the downvotes, also where no thumbs are shown.
+  useEffect(() => { if (enabled && ready) noteOwnVotes(mine); }, [enabled, ready, mine]);
   const keepHere = useCallback((url: string, choice: MusicChoice | null) => {
     const next = keepSongVote(data?.mine, url, choice);
     if (!next) throw Error("This browser could not save the rating.");

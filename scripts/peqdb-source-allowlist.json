@@ -475,5 +475,11 @@
   "site/lib/tuning-draft.ts",
   "site/lib/use-display-preferences.ts",
   "site/lib/use-return-focus.ts",
-  "scripts/checks/audio/check_pause_fade.mjs"
+  "scripts/checks/audio/check_pause_fade.mjs",
+  "site/components/song-controls.css",
+  "site/components/song-controls.tsx",
+  "site/components/song-vote.tsx",
+  "site/lib/song-steps.ts",
+  "site/lib/use-song-steps.ts",
+  "scripts/checks/application/check_song_steps.mjs"
 ]

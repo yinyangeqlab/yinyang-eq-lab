@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { createNightScene, type NightScene as Engine, type NightSceneAudio } from "@/lib/night-scene";
+import type { NightScene as Engine, NightSceneAudio } from "@/lib/night-scene";
 import { WelcomeFlights } from "@/components/welcome-landscape";
 import "./night-scene.css";
 
@@ -31,14 +31,16 @@ export default function NightScene({ hero, moving, covered, showFlights, audio, 
 }) {
   const host = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | null>(null), state = useRef({ moving, covered });
-  const [canDraw, setCanDraw] = useState(false);
+  const [createNightScene, setRenderer] = useState<typeof import("@/lib/night-scene").createNightScene>();
   useEffect(() => {
-    if (!moving || canDraw || typeof WebGL2RenderingContext === "undefined") return;
+    if (!moving || createNightScene || typeof ResizeObserver === "undefined" || typeof WebGL2RenderingContext === "undefined") return;
     let worker: Worker | undefined;
-    let stopped = false;
+    let stopped = false, disposed = false;
     const finish = (allowed: boolean) => {
       worker?.terminate();
-      if (!stopped && allowed) setCanDraw(true);
+      if (!stopped && allowed) void import("@/lib/night-scene").then(module => {
+        if (!disposed) setRenderer(() => module.createNightScene);
+      }).catch(() => { /* The still picture stays in place. */ });
       stopped = true;
     };
     try {
@@ -49,15 +51,15 @@ export default function NightScene({ hero, moving, covered, showFlights, audio, 
       } else finish(true);
     } catch { finish(true); }
     const timeout = window.setTimeout(() => finish(false), 4000);
-    return () => { window.clearTimeout(timeout); stopped = true; worker?.terminate(); };
-  }, [moving, canDraw]);
+    return () => { disposed = true; window.clearTimeout(timeout); stopped = true; worker?.terminate(); };
+  }, [moving, createNightScene]);
   const [revision, setRevision] = useState(0);
   const [place, setPlace] = useState<Place | null>(null);
   const live = place !== null;
   useEffect(() => { onState?.(live ? "live" : "still"); }, [live, onState]);
 
   useEffect(() => {
-    if (!canDraw) return;
+    if (!createNightScene) return;
     const container = host.current, surface = canvas.current, first = hero.current;
     const intro = first?.querySelector(".intro"), player = first?.querySelector(".player"), head = first?.querySelector(".sample-head");
     if (!container || !surface || !first || !intro) return;
@@ -120,7 +122,7 @@ export default function NightScene({ hero, moving, covered, showFlights, audio, 
       document.removeEventListener("visibilitychange", sync);
       scene.dispose(); engine.current = null;
     };
-  }, [hero, audio, revision, canDraw]);
+  }, [hero, audio, revision, createNightScene]);
   useEffect(() => {
     state.current = { moving, covered };
     engine.current?.setMode(covered || document.hidden ? "off" : moving ? "moving" : "still");

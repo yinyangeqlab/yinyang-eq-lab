@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import AppShell from "@/components/app-shell";
 import PrivacyEvents from "@/components/privacy-events";
 import ServiceWarningPopup from "@/components/service-warning";
-import SharingWelcome from "@/components/sharing-welcome";
+import { LoadError } from "@/components/load-part";
 import SiteDataFooter from "@/components/site-data-footer";
 import SiteTopbar from "@/components/site-topbar";
 import TuningSession from "@/components/tuning-session";
@@ -17,7 +17,10 @@ import { useDisplayPreferences } from "@/lib/use-display-preferences";
  * SiteHelp cannot be loaded: today SiteHelp is drawn around the page. */
 export const SITE_HELP_VISIBLE = false;
 
-// Loaded only where it is shown, so its guide and styles stay out of every page while it is hidden.
+const SHARING_TOOLS = new Set(["/listen", "/preference-tuning", "/music-library", "/ear-tuning", "/community-preferences"]);
+const SharingWelcome = dynamic(() => import("@/components/sharing-welcome"), {
+  loading: ({ error, retry }) => error ? <LoadError name="Sharing choices" onRetry={() => retry?.()}/> : null,
+});
 const SiteHelp = dynamic(() => import("@/components/site-help"));
 
 type HelpRender = (helpControl: ReactNode, helpPanel: ReactNode) => ReactNode;
@@ -50,7 +53,9 @@ export default function SiteChrome({ children }: { children: ReactNode }) {
   return <WithSiteHelp>{(helpControl, helpPanel) => <>
     {!comparison && <PrivacyEvents />}
     <AppShell privateComparison={comparison} helpControl={helpControl} helpPanel={helpPanel}>
-      {!comparison && <><ServiceWarningPopup /><TuningSession pathname={pathname} /><SharingWelcome pathname={pathname} /></>}
+      {!comparison && <><ServiceWarningPopup /><TuningSession pathname={pathname} />
+        {pathname && SHARING_TOOLS.has(pathname) && <SharingWelcome/>}
+      </>}
       {children}
       {!comparison && <SiteDataFooter pathname={pathname} />}
     </AppShell>
