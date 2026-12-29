@@ -195,8 +195,11 @@ html[data-site-theme="mono"] :is(img, video, canvas):not([src^="/brand-mark"], [
 /* A button that cannot be used has a dashed edge and lighter words. Older pages fade theirs with rules of every
    strength, and a faded button looks like a gray one that works. The handles that lie over a waveform stay clear. */
 html[data-site-theme="mono"] button:is(:disabled, [aria-disabled="true"]):not(:is(.track-waveform, .waveform-passage, .waveform-dynamics) *) {
-  opacity: 1 !important; border-color: transparent; outline: 1px dashed var(--yy-line); outline-offset: -1px;
-  background: var(--yy-bg); color: var(--yy-text-faint); box-shadow: none;
+  opacity: 1 !important; border-color: transparent; background: var(--yy-bg); color: var(--yy-text-faint); box-shadow: none;
+}
+/* The dashes are an outline, so nothing moves. While the keyboard is on the button, its focus ring takes their place. */
+html[data-site-theme="mono"] button:is(:disabled, [aria-disabled="true"]):not(:is(.track-waveform, .waveform-passage, .waveform-dynamics) *):where(:not(:focus-visible)) {
+  outline: 1px dashed var(--yy-line); outline-offset: -1px;
 }
 /* Still the chosen one: it stays inverted, with the dashes inside. */
 html[data-site-theme="mono"] button:is(:disabled, [aria-disabled="true"]):is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"]):not(:is(.track-waveform, .waveform-passage, .waveform-dynamics) *) {

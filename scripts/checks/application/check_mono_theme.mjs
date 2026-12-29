@@ -133,6 +133,12 @@ for (const name of styles.filter(path => !wanted.length || wanted.some(part => p
 });
 if (!wanted.length) for (const wrapper of Object.keys(PICTURES)) need(gray.has(wrapper), `${wrapper}: this picture has no gray filter in Mono.`);
 
+// 4. The dashes of a button that cannot be used are an outline, like the focus ring. They must leave the ring alone, because
+// a button marked with aria-disabled keeps the keyboard focus.
+sheet('site/components/kit/theme.css').walkRules(rule => {
+  if (/aria-disabled/.test(rule.selector) && rule.nodes.some(node => node.prop === 'outline')) need(split(rule.selector).every(part => part.endsWith(':where(:not(:focus-visible))')), `site/components/kit/theme.css:${rule.source.start.line} hides the focus ring of a button that cannot be used; end the selector with :where(:not(:focus-visible))`);
+});
+
 for (const name of files.filter(path => /\.(css|ts|tsx|mjs)$/.test(path) && (!wanted.length || wanted.some(part => path.includes(part))))) if (/(?:html|:root)?\[data-site-theme=["']?mono["']?\]\s*\{[^{}]*filter\s*:\s*(?!none)/.test(read(name))) problems.push(`${name}: a filter over the whole page`);
 if (problems.length) { console.error([`Mono theme: ${problems.length} problems`, ...problems].join('\n  ')); process.exit(1); }
 console.log(`Mono theme passed: ${ROLES.ground.length + ROLES.ink.length + 9} values on two grounds, ${count} rules for Mono in ${scanned.size} files, ${others} other values.`);
