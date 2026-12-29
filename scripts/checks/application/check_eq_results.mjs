@@ -287,7 +287,7 @@ function workshop() {
 
 // 5. Deleting a file name preset by keyboard keeps the focus in the form
 {
-  const page = mount('site/components/export-name-editor.tsx', { props: { names: () => ['File.txt'] } }), focused = [];
+  const page = mount('site/components/export-name-choices.tsx', { props: { names: () => ['File.txt'] } }), focused = [];
   const watch = () => { for (const [type, name] of [['select', 'menu'], ['input', 'name']]) for (const node of all(page.tree, node => node.type === type && node.props.ref)) node.props.ref.current.focus = () => focused.push(name); };
   const save = name => {
     page.find(node => node.type === 'input' && node.props.placeholder === 'Preset name').props.onChange({ target: { value: name } }); page.render();

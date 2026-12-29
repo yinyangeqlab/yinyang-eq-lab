@@ -186,6 +186,7 @@ check(collect(savedSetup.tree,n=>n.type==='fixture-headphone-picker').length===0
 const chartHost=mount('site/app/preference-tuning/editor.tsx',{imports:{'@/lib/music-catalog':{listeningPool:[]}},globals:{ResizeObserver:class{observe(){}disconnect(){}},fetch:async()=>({ok:true,json:async()=>[]})}});
 chartHost.render();const chartNode=chartHost.find(n=>typeof n.type==='function'&&n.type.name==='CurveChart');
 const drags=[],focusedChanges=[];let starts=0,ends=0;
+check(/soundMode === "stock" \? \[\] : \[\{ key: "raw"/.test(source)&&!/Raw measurement|Your curve/.test(source),'From stock headphones the measurement is one line with one name');
 const chartProps={...chartNode.props,mode:'filters',overlays:[{key:'raw',label:'Raw headphones',points:plot.raw,color:'#d6e0e7'},{key:'after',label:'Predicted after EQ',points:plot.after,color:'#8ee8ca'},{key:'target',label:'Saved target',points:plot.raw,color:'#ababab'}],onDrag:(...args)=>drags.push(args),onFocusedChange:filter=>focusedChanges.push(filter),onDragStart:()=>starts++,onDragEnd:()=>ends++};
 
 let chart=chartNode.type(chartProps);
@@ -194,12 +195,12 @@ check(collect(chart,n=>n.type==='path'&&n.props.stroke==='#d6e0e7').length===1,'
 collect(chart,n=>n.type==='input'&&n.props.type==='checkbox')[0].props.onChange({target:{checked:false}});
 chartHost.render();chart=chartNode.type(chartProps);
 check(collect(chart,n=>n.type==='path'&&n.props.stroke==='#d6e0e7').length===0,'Each response overlay can be turned off');
-for (const [start,dash] of [[{saved:false,baselineLabel:undefined},'1 5'],[{saved:false,baselineLabel:'Stock headphones'},undefined],[{saved:true,baselineLabel:undefined},undefined]]) {
-  chartHost.render();const drawn=chartNode.type({...chartProps,...start}),[line]=collect(drawn,n=>n.type==='path'&&n.props.strokeWidth==='2'&&n.props.strokeLinecap==='round');
-  check(line.props.strokeDasharray===dash&&collect(drawn,n=>n.type==='i'&&/^baseline/.test(n.props.className))[0].props.className===(dash?'baseline':'baseline saved'),'The sound you started from is dotted only when it is a target');
+for (const [start,dash] of [[{saved:false,baselineLabel:undefined},'9 8'],[{saved:false,baselineLabel:'Stock headphones'},undefined],[{saved:true,baselineLabel:undefined},undefined]]) {
+  chartHost.render();const drawn=chartNode.type({...chartProps,...start,settings:{...chartNode.props.settings,bass:6}}),[line]=collect(drawn,n=>n.type==='path'&&n.props.strokeWidth==='2'&&n.props.strokeLinecap==='round');
+  check(line.props.strokeDasharray===dash&&collect(drawn,n=>n.type==='i'&&/^baseline/.test(n.props.className))[0].props.className===(dash?'baseline':'baseline saved'),'The sound you started from is dashed only when it is a target');
 }
-check(JSON.stringify(collect(chart,n=>n.type==='i'&&n.props['data-curve']).map(n=>n.props.style.borderTop.split(' ')[1]))==='["solid","solid","dotted"]','The samples beside the names match the lines');
-check(!/key: "(raw|after)"[^}]*dash:/.test(source)&&/key: "target"[^}]*dash:/.test(source),'Of the overlays, only the saved target is dotted');
+check(JSON.stringify(collect(chart,n=>n.type==='i'&&n.props['data-curve']).map(n=>n.props.style.borderTop.split(' ')[1]))==='["solid","dashed"]','The samples beside the names match the lines');
+check(!/key: "(raw|after)"[^}]*dash:/.test(source)&&/key: "target"[^}]*dash:/.test(source),'Of the overlays, only the saved target is dashed');
 chartHost.render();chart=chartNode.type(chartProps);
 const primary=collect(chart,n=>n.type==='path'&&n.props.strokeWidth==='3').map(n=>n.props.d);
 collect(chart,n=>n.type==='input'&&n.props.type==='checkbox')[0].props.onChange({target:{checked:true}});
@@ -208,10 +209,18 @@ check(collect(chart,n=>n.type==='path'&&n.props.stroke==='#d6e0e7').length===1,'
 // The bold line is what plays. While that is something else, the listener's own curve is a thin line beside it.
 const line=(tree,name)=>collect(tree,n=>n.type==='path'&&n.props.className===name).map(n=>n.props.d), legend=tree=>JSON.stringify(collect(tree,n=>n.props?.className==='pt-legend')[0].props.children);
 const tuned={...chartProps,settings:{...chartNode.props.settings,bass:6}}, drawn=props=>{chartHost.render();return chartNode.type(props);};
-const mine=drawn(tuned), atStart=drawn({...tuned,playingLabel:'Original',playingSettings:null});
-check(line(mine,'pt-curve-line').length===1&&!line(mine,'pt-curve-own').length&&!legend(mine).includes('not playing'),'Hearing your own adjustments draws one bold line');
-check(line(atStart,'pt-curve-own')[0]===line(mine,'pt-curve-line')[0]&&line(atStart,'pt-curve-line')[0]!==line(mine,'pt-curve-line')[0],'Hearing the starting sound draws that sound in bold and keeps your curve as the thin line');
-check(legend(atStart).includes('Original')&&legend(atStart).includes('not playing'),'The legend names what plays');
+const [mine,atStart]=[{},{playingLabel:'Original',playingSettings:null}].map(playing=>drawn({...tuned,...playing,baselineLabel:'No EQ · 0 dB Change',overlays:[]}));
+check(line(mine,'pt-curve-line').length===1&&!line(mine,'pt-curve-own').length&&legend(mine).includes('Your EQ')&&!legend(mine).includes('Not Playing'),'Without a measurement the listener’s EQ is one bold line');
+check(line(atStart,'pt-curve-own')[0]===line(mine,'pt-curve-line')[0]&&line(atStart,'pt-curve-line')[0]!==line(mine,'pt-curve-line')[0],'Hearing the starting sound draws that sound in bold and keeps the listener’s EQ as the thin line');
+check(legend(atStart).includes('Original')&&legend(atStart).includes('Not Playing'),'The legend names what plays');
+// With a measurement the colors belong to the prediction, which follows what plays. The target is dashed and never colored.
+const [measuredMine,measuredStart]=[{},{playingLabel:'Original',playingSettings:null}].map(playing=>drawn({...tuned,...playing,baselineLabel:undefined,measured:true})), aim=collect(measuredMine,n=>n.props?.className==='pt-curve-target')[0];
+check(aim.props.strokeDasharray==='9 8'&&!/curve-colors/.test(aim.props.stroke)&&!line(measuredMine,'pt-curve-line').length&&line(measuredStart,'pt-curve-target')[0]===aim.props.d,'Your Target is a dashed line that stays while another sound plays');
+check(legend(measuredMine).includes('Your Target')&&legend(measuredStart).includes('Predicted EQ')&&legend(measuredStart).includes('Original')&&collect(measuredMine,n=>n.type==='input'&&n.props.type==='checkbox').length===2,'The prediction is always shown, and its name says what plays');
+const [stock,stockStart]=[{},{playingLabel:'Original',playingSettings:null}].map(playing=>drawn({...tuned,...playing,baselineLabel:'Your Headphones',measured:true}));
+check(![stock,stockStart].some(tree=>line(tree,'pt-curve-target').length||legend(tree).includes('Your Target'))&&!line(stock,'pt-curve-own').length&&line(stockStart,'pt-curve-own').length===1&&legend(stockStart).includes('Your EQ (Not Playing)'),'From stock headphones there is no target, only the headphones and the prediction');
+const fresh=drawn({...chartProps,baselineLabel:undefined,measured:true}), moved=drawn({...tuned,baselineLabel:undefined,measured:true}), starting=tree=>collect(tree,n=>n.type==='path'&&n.props.strokeWidth==='2'&&n.props.strokeLinecap==='round')[0].props.d;
+check(starting(fresh)===''&&starting(moved).startsWith('M')&&!legend(fresh).includes('Starting Target')&&legend(moved).includes('Starting Target'),'The starting target shows only where the listener’s own target has left it');
 
 const rawPath=collect(chart,n=>n.type==='path'&&n.props.stroke==='#d6e0e7')[0].props.d;
 check((rawPath.match(/[ML]/g)||[]).length===plot.raw.length,'Every detailed raw response vertex reaches the rendered overlay without sparse resampling');
@@ -606,6 +615,9 @@ check(!downloads.at(-1)[1].includes('Convolution:') && Math.abs(matchedPreamp-do
 draft.unmount();
 // The wheel: every position gives its gains and every set of gains its position, and a marked target is really reached.
 const map=load('site/lib/tone-map.ts');
+// The wheel's middle word stands alone. Between two directions, both are named.
+const wordsAt=(degrees,reach=.6)=>map.toneWords(map.toneGainsAt({x:Math.sin(degrees*Math.PI/180)*reach,y:-Math.cos(degrees*Math.PI/180)*reach},0),0);
+check(['Vocal','Crisp','Airy','Fun','Deep','Warm'].every((word,index)=>wordsAt(index*60)===word)&&wordsAt(85)==='Crisp and airy'&&wordsAt(95)==='Airy and crisp'&&wordsAt(-25)==='Vocal and warm'&&wordsAt(330)===wordsAt(-30)&&wordsAt(90,.2).startsWith('A little '),'Between two directions the wheel names both, the nearer one first');
 for(let x=-1;x<=1;x+=.1)for(let y=-1;y<=1;y+=.1){
   if(Math.hypot(x,y)>1)continue;
   const back=map.toneSpot(map.toneGainsAt({x,y},0));

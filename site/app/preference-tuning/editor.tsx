@@ -64,6 +64,7 @@ import { CHANNEL_MATCH_DELAY_FRAMES } from "@/lib/channel-balance";
 import { Cover } from "@/components/music-cover";
 import TuningMusicList from "./tuning-music-list";
 import QuickAutoEq, { rankQuickFits } from "./quick-autoeq";
+import type { AxisView } from "./graph-panels";
 import { BANDS, MAX_VIEW_HZ, SHORT_REGION, bandColor, groundInMono, inkInMono } from "./regions";
 import PlaybackEdgeToggle from "@/components/playback-edge-toggle";
 import PlayButton from "@/components/play-button";
@@ -131,6 +132,7 @@ type FocusedFilter = Pick<PresetFilter, "hz" | "gain" | "q"> & { type?: FilterTy
 type DragPreview = { delta: number } & ({ filter: FocusedFilter } | { bandIndex: number });
 type Settings = Record<GainKey | `${GainKey}Q`, number> & Record<`${GainKey}Type`, FilterType> & Record<`${GainKey}Hz`, number> & { removed: number; focused: FocusedFilter[] };
 const SHELF_MAX_Q = Math.SQRT1_2;
+const defaultAxis: AxisView = { freqMin: 20, freqMax: 20000, dbMin: 55, dbMax: 90, autoDb: true, width: 100, height: 0, alignPrediction: true };
 const FOCUSED_Q = 4;
 const BAND_LIMIT = 30;
 const defaults: Settings = {
@@ -142,8 +144,6 @@ const defaults: Settings = {
 };
 const CURVE_VIEW = { min: 55, max: 90, anchor: 75 } as const;
 const EXPANDED_GAIN_LIMIT = 20;
-type AxisView = { dragBands?: boolean; freqMin: number; freqMax: number; dbMin: number; dbMax: number; autoDb: boolean; width: number; height: number; alignPrediction: boolean };
-const defaultAxis: AxisView = { freqMin: 20, freqMax: 20000, dbMin: 55, dbMax: 90, autoDb: true, width: 100, height: 0, alignPrediction: true };
 const formatHz = (hz: number) => hz >= 1000 ? `${hz / 1000}k` : String(hz);
 const formatHzWithUnit = (hz: number) => hz >= 1000 ? `${hz / 1000} kHz` : `${hz} Hz`;
 const formatGraphGain = (gain: number) => `${gain > 0 ? "+" : ""}${gain.toFixed(2)} dB`;
@@ -277,35 +277,15 @@ function SecondsField({ label, value, min, max, onCommit }: { label: string; val
     onKeyDown={event => { if (event.key === "Enter" || event.key === "Escape") { event.preventDefault(); event.stopPropagation(); event.currentTarget.blur(); } }}
     onBlur={() => setText(null)}/></label>;
 }
-/** One number of the graph's scale or size. Typing applies on Enter or on leaving the field, so an unfinished number is never corrected. Steps apply at once. */
-function AxisField({ label, unit, value, precision = 2, onCommit, ...range }: { label: string; unit: string; value: number; precision?: number; min: number; max: number; step: number; disabled?: boolean; onCommit: (value: number) => void }) {
-  const field = useRef<HTMLInputElement>(null);
-  const shown = String(Number(value.toFixed(precision)));
-  useEffect(() => { if (field.current) field.current.value = shown; }, [shown]);
-  function commit(input: HTMLInputElement) {
-    const typed = input.valueAsNumber;
-    input.value = shown;
-    if (Number.isFinite(typed) && typed !== Number(shown)) onCommit(typed);
-  }
-  return <label>{label} <span>{unit}</span><input ref={field} type="number" defaultValue={shown} {...range}
-    onChange={event => {
-      // A step has no input type, or in Firefox this one.
-      if ([undefined, "", "insertReplacementText"].includes((event.nativeEvent as InputEvent).inputType)) commit(event.currentTarget);
-    }}
-    onKeyDown={event => {
-      const input = event.currentTarget;
-      if (event.key === "Enter") { event.preventDefault(); commit(input); input.select(); }
-      // Escape first drops what was typed, then closes the panel.
-      else if (event.key === "Escape" && input.value !== shown) { event.preventDefault(); event.stopPropagation(); input.value = shown; input.select(); }
-    }}
-    onBlur={event => commit(event.currentTarget)}/></label>;
-}
+const loadGraphDisplay = () => import("./graph-panels").then(parts => ({ default: parts.GraphDisplay })), loadBandPanel = () => import("./graph-panels").then(parts => ({ default: parts.BandPanel })),
+  loadMatchDownload = () => import("./graph-panels").then(parts => ({ default: parts.MatchDownload })),
+  loadShapeHelp = () => import("./graph-panels").then(parts => ({ default: parts.ShapeHelp }));
 /** The six faders and Filters edit the same settings. The drawing identifies the filter shape. */
 function BandButton({ name, filter, disabled, onSelect, onShape, onFrequency, onQ, onReset }: {
   name: string; filter: PresetFilter; disabled: boolean; onSelect: () => void; onShape: (type: FilterType) => void;
   onFrequency: (value: number) => void; onQ: (value: number) => void; onReset: () => void;
 }) {
-  const { hz, type, q } = filter;
+  const { hz, type } = filter;
   const shape = FILTER_SHAPE[type];
   const description = shape + " · " + FILTER_RELATION[type].toLowerCase() + " " + formatHzWithUnit(hz);
   const path = { PK: "M1 11C9 11 8 2 14 2S19 11 27 11", LSC: "M1 2H9C15 2 13 11 20 11H27", HSC: "M1 11H9C15 11 13 2 20 2H27" }[type];
@@ -321,13 +301,7 @@ function BandButton({ name, filter, disabled, onSelect, onShape, onFrequency, on
           <Popover.Title>{name}</Popover.Title>
           <Popover.Description>{type === "PK" ? "A peak changes the sound around its center. Higher Q makes it narrower." :
             type === "LSC" ? "A low shelf changes the bass below its transition." : "A high shelf changes the treble above its transition."}</Popover.Description>
-          <label>Shape<select value={type} disabled={disabled} onChange={event => onShape(event.target.value as FilterType)}>
-            {Object.entries(FILTER_SHAPE).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-          </select></label>
-          <div className="pt-axis-fields">
-            <AxisField label={type === "PK" ? "Center" : "Transition"} unit="Hz" value={hz} min={20} max={20000} step={1} disabled={disabled} onCommit={value => onFrequency(Math.min(20000, Math.max(20, value)))}/>
-            <AxisField label="Q" unit="" precision={4} value={q} min={.1} max={maxQ(type)} step={.05} disabled={disabled} onCommit={value => onQ(boundedQ(value, type))}/>
-          </div>
+          <LoadPart name="These filter settings" load={loadBandPanel} loading={<p role="status">Loading…</p>} props={{ filter, shapes: FILTER_SHAPE, maxQ: maxQ(type), disabled, onShape, onFrequency, onQ }}/>
           <div className="pt-axis-actions"><button type="button" disabled={disabled} onClick={onReset}>Reset filter settings</button><Popover.Close>Done</Popover.Close></div>
         </Popover.Popup>
       </Popover.Positioner>
@@ -462,9 +436,12 @@ function bandCurve(frequencies: number[], filter: PresetFilter, sampleRate: numb
   return curve;
 }
 type CurveOverlay = { key: "raw" | "after" | "target"; label: string; points?: Point[]; color: string; dash?: string };
-function CurveChart({ mode, points, playingLabel, playingSettings, baselineLabel, relativeDb = false, curveBase, overlays = [], saved = false, editable = true, idleNote, settings, expanded, axis, sampleRate = 48000, analyser, playing, fitterControls, onBandSelect, selectedGraphBand, selectedFocusHz, onFocusSelection, onGraphBandChange, onWheelQ, onFocusedChange, onDragStart, onDrag, onDragEnd }: { mode: EditorView; points: Point[]; /** What plays when it is not the curve being edited. */ playingLabel?: string; /** Its settings, or null when it has none of the listener’s. Without them there is no line for it. */ playingSettings?: Settings | null; baselineLabel?: string; relativeDb?: boolean; curveBase?: Point[]; overlays?: CurveOverlay[]; saved?: boolean; editable?: boolean; idleNote?: string; settings: Settings; expanded: boolean; axis: AxisView; sampleRate?: number; analyser: AnalyserNode | null; playing: boolean; fitterControls?: import("react").ReactNode; onBandSelect: (index: number) => void; selectedGraphBand: GainKey | null; selectedFocusHz: number | null; onFocusSelection: (hz: number | null) => void; onGraphBandChange: (key: GainKey | null) => void; onWheelQ: (key: GainKey, delta: number) => void; onFocusedChange: (filter: FocusedFilter, previousHz: number) => void; onDragStart: () => void; onDrag: (key: keyof Settings, value: number) => void; onDragEnd: () => void }) {
+const TARGET_DASH = "9 8";
+/** The headphones before EQ, wherever this page draws them. */
+const HEADPHONE_LINE = `var(--yy-mono-line, ${graphColor("#93a1ad", "#6b7a86")})`;
+function CurveChart({ mode, points, playingLabel, playingSettings, baselineLabel, measured = false, relativeDb = false, curveBase, overlays = [], saved = false, editable = true, idleNote, settings, expanded, axis, sampleRate = 48000, analyser, playing, fitterControls, onBandSelect, selectedGraphBand, selectedFocusHz, onFocusSelection, onGraphBandChange, onWheelQ, onFocusedChange, onDragStart, onDrag, onDragEnd }: { mode: EditorView; points: Point[]; /** What plays when it is not the curve being edited. */ playingLabel?: string; /** Its settings, or null when it has none of the listener’s. Without them there is no line for it. */ playingSettings?: Settings | null; baselineLabel?: string; /** The headphones have a measurement, so the graph can predict what the EQ does to them. */ measured?: boolean; relativeDb?: boolean; curveBase?: Point[]; overlays?: CurveOverlay[]; saved?: boolean; editable?: boolean; idleNote?: string; settings: Settings; expanded: boolean; axis: AxisView; sampleRate?: number; analyser: AnalyserNode | null; playing: boolean; fitterControls?: import("react").ReactNode; onBandSelect: (index: number) => void; selectedGraphBand: GainKey | null; selectedFocusHz: number | null; onFocusSelection: (hz: number | null) => void; onGraphBandChange: (key: GainKey | null) => void; onWheelQ: (key: GainKey, delta: number) => void; onFocusedChange: (filter: FocusedFilter, previousHz: number) => void; onDragStart: () => void; onDrag: (key: keyof Settings, value: number) => void; onDragEnd: () => void }) {
   const surface = useRef<HTMLDivElement>(null);
-  const [comparison, setComparison] = useState({ raw: true, after: true, target: true });
+  const [comparison, setComparison] = useState({ raw: true, target: true });
   const [size, setSize] = useState({ width: 800, height: 230 });
   const selectedRegionIndex = editable && selectedGraphBand ? GAIN_CONTROLS.findIndex(control => control.key === selectedGraphBand) : -1;
   const selectedRegion = selectedRegionIndex < 0 ? null : BANDS[selectedRegionIndex];
@@ -513,8 +490,9 @@ function CurveChart({ mode, points, playingLabel, playingSettings, baselineLabel
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  // Only a target is dotted. Stock headphones, no EQ and a saved EQ are solid.
-  const fromTarget = !saved && !baselineLabel;
+  // Only a target is dashed, and only a start from a target has one. From headphones or a saved EQ the listener's own curve is the prediction
+  // itself. The region colors belong to the EQ: to the prediction, or without a measurement to the changes around 0 dB.
+  const fromTarget = !saved && !baselineLabel, ownIsEq = !fromTarget && !measured;
   const filters = useMemo(() => filtersFor(settings), [settings]);
   // As text, because dragging a narrow correction up or down moves none of these.
   const focusedKnots = settings.focused.flatMap(filter => [filter.hz, ...peakingHalfGainEdges(Math.min(filter.hz, sampleRate * .49), filter.q, sampleRate)]).join();
@@ -525,17 +503,17 @@ function CurveChart({ mode, points, playingLabel, playingSettings, baselineLabel
   ])].filter(hz => hz >= 20 && hz <= MAX_VIEW_HZ).sort((a, b) => a - b), [curveBase, points, focusedKnots]);
   const baseAt = useCallback((hz: number) => curveBase ? at(curveBase, hz) : at(points, hz) - at(points, 1000) + CURVE_VIEW.anchor, [curveBase, points]);
   const base = useMemo(() => frequencies.map(baseAt), [frequencies, baseAt]);
-  const visibleOverlays = useMemo(() => overlays.filter(row => comparison[row.key] && row.points?.length), [overlays, comparison]);
+  const visibleOverlays = useMemo(() => overlays.filter(row => (row.key === "after" || comparison[row.key]) && row.points?.length), [overlays, comparison]);
   const adjusted = useMemo(() => {
     const curves = filters.map(filter => bandCurve(frequencies, filter, sampleRate));
     return base.map((db, i) => db + curves.reduce((sum, curve) => sum + curve[i], 0));
   }, [base, filters, frequencies, sampleRate]);
   // The bold line is what plays. While that is another sound, the listener's own curve stays in view as a thin one.
   const played = useMemo(() => {
-    if (!playingLabel || playingSettings === undefined) return undefined;
+    if (!ownIsEq || !playingLabel || playingSettings === undefined) return undefined;
     const curves = (playingSettings ? filtersFor(playingSettings) : []).map(filter => bandCurve(frequencies, filter, sampleRate));
     return base.map((db, i) => db + curves.reduce((sum, curve) => sum + curve[i], 0));
-  }, [playingLabel, playingSettings, base, frequencies, sampleRate]);
+  }, [ownIsEq, playingLabel, playingSettings, base, frequencies, sampleRate]);
   const [lowest, highest] = useMemo(() => {
     let low = Infinity, high = -Infinity;
     function include(value: number) {
@@ -574,22 +552,18 @@ function CurveChart({ mode, points, playingLabel, playingSettings, baselineLabel
   const rawPoints = pointsOf("raw"), afterPoints = pointsOf("after"), targetPoints = pointsOf("target");
   const rawLine = useMemo(() => lineOf(rawPoints), [lineOf, rawPoints]), afterLine = useMemo(() => lineOf(afterPoints), [lineOf, afterPoints]), targetLine = useMemo(() => lineOf(targetPoints), [lineOf, targetPoints]);
   const overlayLines = { raw: rawLine, after: afterLine, target: targetLine };
-  const overlayPaths = visibleOverlays.map(row => <path key={row.key} d={overlayLines[row.key]} clipPath="url(#pt-plot-clip)" fill="none" stroke={row.color} className={`pt-overlay pt-overlay-${row.key}`} strokeWidth={row.key === "after" ? "3" : "1.8"} strokeDasharray={row.dash} strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>);
-  // Dots that mark the predicted EQ in Mono, where its color cannot (style.css).
-  const predictedDots = useMemo(() => {
-    let last = -Infinity, dots = "";
-    for (const [hz, db] of afterPoints ?? []) if (x(hz) - last >= 36) { last = x(hz); dots += `M${last.toFixed(1)} ${y(db).toFixed(1)}h0`; }
-    return dots;
-  }, [afterPoints, x, y]);
+  const overlayPaths = visibleOverlays.map(row => <path key={row.key} d={overlayLines[row.key]} clipPath="url(#pt-plot-clip)" fill="none" stroke={row.color} className={`pt-overlay pt-overlay-${row.key}`} strokeWidth={row.key === "after" ? "4" : "1.8"} strokeDasharray={row.dash} strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>);
   const tickStep = viewMax - viewMin > 55 ? 10 : 5;
   const ticks = Array.from({ length: Math.floor((viewMax - viewMin) / tickStep) + 1 }, (_, i) => viewMin + i * tickStep);
   const standardTicks = (size.width < 650 ? [20, 100, 500, 2000, 10000, 20000] : [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000]).filter(hz => hz > axis.freqMin && hz < axis.freqMax);
   const frequencyTicks = [axis.freqMin, ...standardTicks.filter(hz => x(hz) - plot.left > 32 && plot.right - x(hz) > 32), axis.freqMax];
   const path = useCallback((dbs: number[]) => dbs.map((db, i) => `${i ? "L" : "M"}${x(frequencies[i]).toFixed(2)} ${y(db).toFixed(2)}`).join(" "), [frequencies, x, y]);
   const paths = useMemo(() => {
-    const own = path(adjusted), line = playingLabel ? played && path(played) : own, back = frequencies.map((hz, i) => `L${x(hz).toFixed(2)} ${y(base[i]).toFixed(2)}`).reverse().join(" ");
-    return { base: path(base), own: playingLabel ? own : undefined, playing: line, change: line && `${line} ${back} Z` };
-  }, [path, base, adjusted, played, playingLabel, frequencies, x, y]);
+    const own = path(adjusted), other = !fromTarget && playingLabel, line = other && ownIsEq ? played && path(played) : own, back = frequencies.map((hz, i) => `L${x(hz).toFixed(2)} ${y(base[i]).toFixed(2)}`).reverse().join(" ");
+    // Two dashed lines on the same spot look like a mistake, so the starting target shows only where the listener's own has left it.
+    const start = fromTarget ? base.map((db, i) => Math.abs(adjusted[i] - db) < .1 ? "" : `${i && Math.abs(adjusted[i - 1] - base[i - 1]) >= .1 ? "L" : "M"}${x(frequencies[i]).toFixed(2)} ${y(db).toFixed(2)}`).join("") : path(base);
+    return { base: start, own: other ? own : undefined, playing: line, change: line && `${line} ${back} Z` };
+  }, [path, base, adjusted, played, playingLabel, ownIsEq, fromTarget, frequencies, x, y]);
   const adjustedAt = (hz: number) => baseAt(hz) + filters.reduce((sum, filter) => sum + presetFilterResponse(hz, filter, sampleRate), 0);
   const placementMarkers = [
     { key: "bassHz" as const, min: 20, max: 20000, step: 5, name: placementName("bassHz", settings), tag: "Bass", hz: settings.bassHz, color: bandColor(BANDS[1]) },
@@ -635,7 +609,7 @@ function CurveChart({ mode, points, playingLabel, playingSettings, baselineLabel
   const formatRange = (edges: [number, number]) => edges.map(hz => formatHzWithUnit(Number(hz.toPrecision(3)))).join("–");
   const hoverHz = hover || dragPreview ? focusPreview?.hz ?? hover?.hz : undefined;
   const focusFull = focusPreview && settings.focused.length >= FOCUSED_FILTER_LIMIT && !settings.focused.some(filter => filter.hz === focusPreview.hz);
-  return <div className="pt-chart-wrap"><div className="pt-chart-surface" id="pt-response-graph" ref={surface} onPointerLeave={() => setHover(null)} style={{ width: `${axis.width}%`, height: axis.height || undefined }}><svg viewBox={`0 0 ${size.width} ${size.height}`} role="group" aria-label={`${baselineLabel ?? (saved ? "Saved EQ settings" : "Starting target")} in gray and region colored adjusted curve with ${visibleOverlays.map(row => row.label).join(", ") || "no additional curves"}, plotted from ${axis.freqMin} to ${axis.freqMax} hertz and ${viewMin - unitOffset} to ${viewMax - unitOffset} dB`}>
+  return <div className="pt-chart-wrap"><div className="pt-chart-surface" id="pt-response-graph" ref={surface} onPointerLeave={() => setHover(null)} style={{ width: `${axis.width}%`, height: axis.height || undefined }}><svg viewBox={`0 0 ${size.width} ${size.height}`} role="group" aria-label={`${baselineLabel ?? (saved ? "Saved EQ settings" : "Starting Target")} in gray${ownIsEq ? " and Your EQ in region colors" : fromTarget ? " and Your Target dashed" : ""} with ${visibleOverlays.map(row => row.label).join(", ") || "no additional curves"}, plotted from ${axis.freqMin} to ${axis.freqMax} hertz and ${viewMin - unitOffset} to ${viewMax - unitOffset} dB`}>
     <defs><clipPath id="pt-plot-clip"><rect x={plot.left} y={plot.top} width={plotWidth} height={plotHeight} /></clipPath>
       <linearGradient id="pt-curve-colors" gradientUnits="userSpaceOnUse" x1={plot.left} x2={plot.right} y1="0" y2="0">{visibleBands.map(b => <stop key={b.name} offset={Math.max(0, Math.min(1, (x(Math.sqrt(b.low * b.high)) - plot.left) / plotWidth))} stopColor={bandColor(b)}/>)}</linearGradient>
     </defs>
@@ -653,21 +627,21 @@ function CurveChart({ mode, points, playingLabel, playingSettings, baselineLabel
     />}
     {ticks.map(db => <g key={db}><line className="pt-grid-line" x1={plot.left} x2={plot.right} y1={y(db)} y2={y(db)} stroke={db === CURVE_VIEW.anchor ? "rgba(160,185,190,.30)" : db % 10 === 0 ? "rgba(130,160,175,.16)" : "rgba(130,160,175,.10)"} strokeWidth={db === CURVE_VIEW.anchor ? .8 : db % 10 === 0 ? .7 : .6} vectorEffect="non-scaling-stroke" /><text x={plot.left - 9} y={y(db) + 3.5} textAnchor="end" fill={graphColor("#a8afbd", "#4a5262")} fontSize="12">{db - unitOffset}</text></g>)}
     {BANDS.slice(1).filter(b => b.low > axis.freqMin && b.low < axis.freqMax).map(b => <line className="pt-region-grid-line" key={b.name} x1={x(b.low)} x2={x(b.low)} y1={plot.top} y2={plot.bottom} stroke="rgba(130,160,175,.14)" strokeWidth=".65" vectorEffect="non-scaling-stroke"/>)}
-    {/* Under the line being edited, so its colors stay in view where the two agree. */}
+    <path className={fromTarget ? undefined : "pt-saved-line"} d={paths.base} clipPath="url(#pt-plot-clip)" fill="none" stroke={measured && !saved && !fromTarget ? HEADPHONE_LINE : inkInMono(graphColor("#8a999c", "#56656d"))} strokeWidth="2" strokeDasharray={fromTarget ? TARGET_DASH : undefined} strokeLinecap="round" />
+    <path className="pt-curve-change" d={paths.change} clipPath="url(#pt-plot-clip)" fill="url(#pt-curve-colors)" fillOpacity={ownIsEq ? ".24" : ".14"}/>
+    {/* Under the dashed target, so both can be followed where they meet. */}
     {overlayPaths}
-    <path className="pt-overlay-dots" d={predictedDots} clipPath="url(#pt-plot-clip)" aria-hidden="true"/>
-    <path className={fromTarget ? undefined : "pt-saved-line"} d={paths.base} clipPath="url(#pt-plot-clip)" fill="none" stroke={inkInMono(graphColor("#8a999c", "#56656d"))} strokeWidth="2" strokeDasharray={fromTarget ? "1 5" : undefined} strokeLinecap="round" />
     {visibleBands.map((b, index) => <g key={b.name}><text className="pt-region-label" x={regionLabels[index].x} y={16 + regionLabels[index].row * 16} textAnchor="middle" fill={bandColor(b)} fontSize="12.5" fontWeight="650">{regionName(b.name)}</text></g>)}
     {paths.own && <path className="pt-curve-own" d={paths.own} clipPath="url(#pt-plot-clip)" fill="none" stroke="url(#pt-curve-colors)" strokeWidth="1.5" strokeOpacity=".55" strokeLinejoin="round"/>}
-    <path className="pt-curve-change" d={paths.change} clipPath="url(#pt-plot-clip)" fill="url(#pt-curve-colors)" fillOpacity=".24"/>
-    <path className="pt-curve-line" d={paths.playing} clipPath="url(#pt-plot-clip)" fill="none" stroke="url(#pt-curve-colors)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/>
+    {ownIsEq ? <path className="pt-curve-line" d={paths.playing} clipPath="url(#pt-plot-clip)" fill="none" stroke="url(#pt-curve-colors)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/>
+      : fromTarget && <path className="pt-curve-target" d={paths.playing} clipPath="url(#pt-plot-clip)" fill="none" stroke={inkInMono(graphColor("#fff", "#10161b"))} strokeWidth="2.5" strokeDasharray={TARGET_DASH} strokeLinejoin="round" strokeLinecap="round"/>}
     {frequencyTicks.map(hz => <text key={hz} x={x(hz)} y={plot.bottom + 16} textAnchor="middle" fill={graphColor("#a8afbd", "#4a5262")} fontSize="12">{formatHz(hz)}</text>)}
     <text x={plot.right} y={size.height - 5} textAnchor="end" fill={graphColor("#a8afbd", "#4a5262")} fontSize="12">Frequency (Hz) · {relativeDb ? "change (dB)" : "level (dB)"}</text>
     <g clipPath="url(#pt-plot-clip)" pointerEvents="none" aria-hidden="true">
       {settings.focused.map(filter => <circle key={filter.hz} cx={x(filter.hz)} cy={y(adjustedAt(filter.hz))} r="5" fill={inkInMono("#fff")} stroke={groundInMono("#061116")} strokeWidth="2"/>)}
       {effectEdges && <rect className={focusPreview ? "pt-focus-range" : "pt-region-preview"}
         x={x(effectEdges[0])} y={plot.top} width={x(effectEdges[1]) - x(effectEdges[0])} height={plotHeight}
-        fill={inkInMono(graphColor("#fff", "#314d5d"))} fillOpacity=".035" stroke={inkInMono(graphColor("#fff", "#314d5d"))} strokeOpacity=".36" strokeWidth="1" strokeDasharray="2 5" vectorEffect="non-scaling-stroke"/>}
+        fill={inkInMono(graphColor("#fff", "#314d5d"))} fillOpacity=".045"/>}
       {hoverHz !== undefined && (mode === "filters" || focusPreview) && <line className="pt-hover-line" x1={x(hoverHz)} x2={x(hoverHz)} y1={plot.top} y2={plot.bottom} stroke={inkInMono(graphColor("#fff", "#314d5d"))} strokeWidth="1" vectorEffect="non-scaling-stroke"/>}
     </g>
     {hoverHz !== undefined && <text pointerEvents="none" x={Math.max(plot.left + 3, Math.min(plot.right - 3, x(hoverHz)))} y={plot.top + 12} textAnchor={x(hoverHz) > (plot.left + plot.right) / 2 ? "end" : "start"} fill={graphColor("#fff", "#061116")} stroke={groundInMono(graphColor("#061116", "#fff"))} strokeWidth="3" paintOrder="stroke" fontSize="11">{Math.round(hoverHz)} Hz</text>}
@@ -787,8 +761,8 @@ function CurveChart({ mode, points, playingLabel, playingSettings, baselineLabel
     </output>
       {mode === "filters" && selectedRegion && selectedGraphBand && <span className="pt-wheel-band" role="status"> · Scroll adjusts {BANDS[selectedRegionIndex].name} Q · {Number(settings[`${selectedGraphBand}Q`].toFixed(4))}</span>}
     </p>
-    {editable && <p className="pt-visually-hidden" id="pt-curve-drag-help">Drag to {axis.dragBands ? "move a whole band" : "add or move a point"}. Hold Shift to {axis.dragBands ? "move a point instead" : "move the whole band"}. Graph display changes the default. Named dots move slider bands. The dashed area shows changes of at least 0.1 dB.</p>}
-    <div className="pt-graph-keys"><div className="pt-legend"><span><i className={fromTarget ? "baseline" : "baseline saved"}/>{baselineLabel ?? (saved ? "Saved EQ" : "Starting target")}</span>{playingLabel && paths.playing && <span><i className="adjusted"/>Playing: {playingLabel}</span>}<span><i className={playingLabel ? "own" : "adjusted"}/>Your curve{playingLabel && " (not playing)"}</span></div>{overlays.some(row => row.points?.length) && <div className="pt-response-overlays" role="group" aria-label="Response curves">{overlays.filter(row => row.points?.length).map(row => <label key={row.key}><input type="checkbox" checked={comparison[row.key]} disabled={!row.points?.length} onChange={event => setComparison(state => ({ ...state, [row.key]: event.target.checked }))}/><i aria-hidden="true" data-curve={row.key} style={{ borderTop: `3px ${row.key === "target" ? "dotted" : "solid"} ${row.color}` }}/>{row.label}</label>)}</div>}</div>
+    {editable && <p className="pt-visually-hidden" id="pt-curve-drag-help">Drag to {axis.dragBands ? "move a whole band" : "add or move a point"}. Hold Shift to {axis.dragBands ? "move a point instead" : "move the whole band"}. Graph display changes the default. Named dots move slider bands. The shaded area shows changes of at least 0.1 dB.</p>}
+    <div className="pt-graph-keys"><div className="pt-legend">{paths.base && <span><i className={fromTarget ? "baseline" : "baseline saved"}/>{baselineLabel ?? (saved ? "Saved EQ" : "Starting Target")}</span>}{ownIsEq ? <>{playingLabel && paths.playing && <span><i className="adjusted"/>Playing: {playingLabel}</span>}<span><i className={playingLabel ? "own" : "adjusted"}/>Your EQ{playingLabel && " (Not Playing)"}</span></> : fromTarget ? <span><i className="target"/>Your Target</span> : playingLabel && <span><i className="own"/>Your EQ (Not Playing)</span>}{overlays.some(row => row.key === "after" && row.points?.length) && <span><i className="adjusted"/>Predicted EQ{playingLabel && ` (${playingLabel})`}</span>}</div>{overlays.some(row => row.key !== "after" && row.points?.length) && <div className="pt-response-overlays" role="group" aria-label="Response curves">{overlays.map(row => row.key !== "after" && !!row.points?.length && <label key={row.key}><input type="checkbox" checked={comparison[row.key]} onChange={event => setComparison(state => ({ ...state, [row.key]: event.target.checked }))}/><i aria-hidden="true" data-curve={row.key} style={{ borderTop: `3px ${row.key === "target" ? "dashed" : "solid"} ${row.color}` }}/>{row.label}</label>)}</div>}</div>
     {fitterControls}
   </div></div>;
 }
@@ -1529,11 +1503,15 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
         preampDb: basePreamp + 20 * Math.log10(previewGain(added, previewRate)),
       });
   }, [showGraph, responseRaw, measurement, normalized, savedEq, fit, heardFilters, previewRate, soundMode, eqOn, toneOn, playbackMatch, axis.alignPrediction, basePreamp, dragging]);
+  // The start moves with the prediction, so the markers stay on its line.
+  const startShift = responsePlot?.baseShift ?? 0, startLine = responsePlot?.base;
+  const startCurve = useMemo(() => startShift ? startLine?.map(([hz, db]): Point => [hz, db + startShift]) : startLine, [startLine, startShift]);
   const responseReady = !preparingEq && (soundMode === "stock" || (soundMode === "saved" ? !!savedEq : !!fit));
   const responseOverlays = useMemo<CurveOverlay[]>(() => responsePlot ? [
-    { key: "raw", label: "Raw measurement", points: responsePlot.raw, color: `var(--yy-mono-line, ${graphColor("#d6e0e7", "#7c8994")})` },
-    { key: "after", label: "Predicted EQ", points: responseReady ? responsePlot.after : undefined, color: inkInMono(graphColor("#a4ffe4", "#086751")) },
-    ...(soundMode === "saved" ? [{ key: "target" as const, label: "Saved target", points: responsePlot.target, color: inkInMono(graphColor("#aeb7be", "#68727a")), dash: "1 5" }] : []),
+    // From stock headphones the starting line already is the measurement.
+    ...(soundMode === "stock" ? [] : [{ key: "raw" as const, label: "Your Headphones", points: responsePlot.raw, color: HEADPHONE_LINE }]),
+    { key: "after", label: "Predicted EQ", points: responseReady ? responsePlot.after : undefined, color: "url(#pt-curve-colors)" },
+    ...(soundMode === "saved" ? [{ key: "target" as const, label: "Saved Target", points: responsePlot.target, color: inkInMono(graphColor("#aeb7be", "#68727a")), dash: TARGET_DASH }] : []),
   ] : [], [responsePlot, responseReady, soundMode]);
   const preferenceCurve = useMemo<Point[]>(() => {
     const frequencies = [...new Set([
@@ -2862,37 +2840,8 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
                   <Popover.Positioner className="pt-axis-positioner" align="end" sideOffset={8} collisionPadding={12}>
                     <Popover.Popup className="pt-axis-panel">
                       <Popover.Title className="pt-visually-hidden">Graph display</Popover.Title>
-                      <div className="pt-axis-fields">
-                        <AxisField label="Frequency start" unit="Hz" value={axis.freqMin} min={20} max={10000} step={10} onCommit={hz => setAxis(current => ({ ...current, freqMin: Math.min(current.freqMax / 1.25, Math.max(20, hz)) }))}/>
-                        <AxisField label="Frequency end" unit="Hz" value={axis.freqMax} min={40} max={MAX_VIEW_HZ} step={10} onCommit={hz => setAxis(current => ({ ...current, freqMax: Math.max(current.freqMin * 1.25, Math.min(MAX_VIEW_HZ, hz)) }))}/>
-                        <AxisField label="Bottom" unit="dB" value={axis.dbMin - unitOffset} min={-20 - unitOffset} max={110 - unitOffset} step={1} disabled={axis.autoDb} onCommit={db => setAxis(current => ({ ...current, dbMin: Math.min(current.dbMax - 5, Math.max(-20, db + unitOffset)) }))}/>
-                        <AxisField label="Top" unit="dB" value={axis.dbMax - unitOffset} min={-unitOffset} max={120 - unitOffset} step={1} disabled={axis.autoDb} onCommit={db => setAxis(current => ({ ...current, dbMax: Math.max(current.dbMin + 5, Math.min(120, db + unitOffset)) }))}/>
-                        <AxisField label="Width" unit="%" value={axis.width} min={65} max={100} step={1} onCommit={width => setAxis(current => ({ ...current, width: Math.max(65, Math.min(100, width)) }))}/>
-                        <AxisField label="Height · 0 = auto" unit="px" value={axis.height} min={0} max={520} step={10} onCommit={height => setAxis(current => ({ ...current, height: Math.max(0, Math.min(520, height)) }))}/>
-                      </div>
-                      <div className="pt-axis-actions">
-                        <label><input type="checkbox" checked={axis.autoDb} onChange={e => setAxis(current => ({ ...current, autoDb: e.target.checked }))}/>Auto-fit dB to curve</label>
-                        <label><input type="checkbox" checked={!!axis.dragBands} onChange={e => setAxis(current => ({ ...current, dragBands: e.target.checked }))}/>Drag whole bands</label>
-                        <label className="pt-align-toggle">
-                          <input type="checkbox" checked={axis.alignPrediction} onChange={event => setAlignPrediction(event.target.checked)}
-                            disabled={!measurement || soundMode === "saved" && !savedEq?.target?.points.length}/>
-                          Align prediction to target
-                        </label>
-                        <button type="button" onClick={() => setAxis(current => ({ ...defaultAxis, alignPrediction: current.alignPrediction }))}>Reset view</button>
-                      </div>
-          <details className="pt-help-details pt-curve-help"><summary>About the curves on this graph</summary>
-          <div className="pt-response-note">
-            {!measurement ? <p>{soundMode === "saved" ? "Choose a saved EQ with a linked headphone measurement to see the headphone curves." : "Choose a headphone measurement to see the headphone curves."}</p> : <>
-              <p><strong>Raw measurement</strong> shows the measurement before EQ.</p>
-              <p><strong>Predicted EQ</strong> {preparingEq ? "will appear when the filters are ready." : "estimates the result on your headphones and follows the EQ switch."}</p>
-              {matchEnabled && activeMatch && <p>The prediction includes channel matching. Paired measurements show the left and right average.</p>}
-              <p>Alignment shifts the prediction to the target’s midrange level on the graph. Turn it off to show the EQ gain relative to the raw headphones.</p>
-            </>}
-            <p><strong>Your curve</strong> shows your tuning settings.{measurement && " The graph excludes playback volume and loudness matching."}</p>
-            <p>The gray line is where you started. Your changes add to it, and <strong>{startLabel}</strong> at the top plays it without them.</p>
-            {soundMode === "saved" && savedEq && !savedEq.target && <p>This saved EQ has no stored target curve.</p>}
-          </div>
-          </details>
+                      <LoadPart name="Graph display" load={loadGraphDisplay} loading={<p role="status">Loading…</p>} props={{ axis, setAxis, maxHz: MAX_VIEW_HZ, onReset: () => setAxis(current => ({ ...defaultAxis, alignPrediction: current.alignPrediction })), unitOffset, canAlign: !!measurement && (soundMode !== "saved" || !!savedEq?.target?.points.length),
+                        measured: !!measurement, preparing: preparingEq, matched: matchEnabled && !!activeMatch, savedStart: soundMode === "saved", noTarget: soundMode === "saved" && !!savedEq && !savedEq.target, startLabel }}/>
                     </Popover.Popup>
                   </Popover.Positioner>
                 </Popover.Portal>
@@ -2901,7 +2850,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
             </div>
           <div className="pt-chart-column" hidden={shown !== "graph"}>
           {preparingEq && <div className="pt-generating" role="status"><span>Generating AutoEQ for {target.name}…</span><i aria-hidden="true"/></div>}
-          <CurveChart mode={view} points={normalized} playingLabel={!eqOn ? eqAvailable && tweaksChanged ? "EQ off" : undefined : comparing && tweaksChanged ? startLabel : auditionSlot ? heardLabel : undefined} playingSettings={eqOn ? auditionSlot?.settings ?? null : soundMode === "stock" ? null : undefined} curveBase={soundMode === "target" ? undefined : responsePlot?.base} overlays={responseOverlays} saved={soundMode === "saved"} editable={!controlsDisabled} idleNote={editLocked ? `Editing is paused while ${heardLabel} plays` : undefined} settings={settings} expanded={expanded} axis={axis} sampleRate={previewRate} relativeDb={!!unitOffset} baselineLabel={soundMode === "stock" ? (measurement ? "Stock headphones" : "No EQ · 0 dB change") : undefined} analyser={analyser} playing={playing && advancedVisible && shown === "graph"} onBandSelect={setActiveBand} selectedGraphBand={selectedGraphBand} selectedFocusHz={selectedFocusHz} onFocusSelection={selectFocusedFilter} onGraphBandChange={setSelectedGraphBand} onWheelQ={adjustQFromWheel} onFocusedChange={(filter, previousHz) => changeFocusedFilter(filter, false, previousHz)} onDragStart={beginGesture} onDrag={(key,value) => { set(key,value); const index = GAIN_CONTROLS.findIndex(control => control.key === key); if (index >= 0) setActiveBand(index); }} onDragEnd={endGesture}/>
+          <CurveChart mode={view} points={normalized} playingLabel={!eqOn ? eqAvailable && (tweaksChanged || soundMode !== "stock") ? "EQ Off" : undefined : comparing && tweaksChanged ? startLabel : auditionSlot ? heardLabel : undefined} playingSettings={eqOn ? auditionSlot?.settings ?? null : soundMode === "stock" ? null : undefined} curveBase={soundMode === "target" ? undefined : startCurve} overlays={responseOverlays} saved={soundMode === "saved"} editable={!controlsDisabled} idleNote={editLocked ? `Editing is paused while ${heardLabel} plays` : undefined} settings={settings} expanded={expanded} axis={axis} sampleRate={previewRate} relativeDb={!!unitOffset} measured={!!responsePlot?.raw} baselineLabel={soundMode === "stock" ? (measurement ? "Your Headphones" : "No EQ · 0 dB Change") : undefined} analyser={analyser} playing={playing && advancedVisible && shown === "graph"} onBandSelect={setActiveBand} selectedGraphBand={selectedGraphBand} selectedFocusHz={selectedFocusHz} onFocusSelection={selectFocusedFilter} onGraphBandChange={setSelectedGraphBand} onWheelQ={adjustQFromWheel} onFocusedChange={(filter, previousHz) => changeFocusedFilter(filter, false, previousHz)} onDragStart={beginGesture} onDrag={(key,value) => { set(key,value); const index = GAIN_CONTROLS.findIndex(control => control.key === key); if (index >= 0) setActiveBand(index); }} onDragEnd={endGesture}/>
           </div>
           <section className="pt-playback-tools pt-unified-player" id="tuning-playback-tools" role="group" aria-label="Music and listening options" hidden={shown !== "music"} tabIndex={-1}>
             <div className="pt-player-row">
@@ -3013,16 +2962,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
           <div className="pt-keep">
           <details className="pt-match-download" id="tuning-channel-match">
             <summary>Channel Match<span>{activeMatch ? `${matchEnabled ? "On" : "Off"} · ${channelMatchSource(activeMatch)}` : "Needs left and right measurements"}</span></summary>
-            {activeMatch ? <>
-              <p>Turn it on or off at the top of Advanced Tuning. For its editable filters, pick an app or device format above and set What to include to Channel Match only.</p>
-              <div className="pt-match-formats">
-                <button type="button" onClick={downloadMatch} aria-describedby="pt-match-wav-help">Download WAV (FIR)</button>
-                <p id="pt-match-wav-help">Load this {sampleRateLabel(sampleRate)} stereo impulse into a convolver to apply the full match to your music. It adds about {Math.round(CHANNEL_MATCH_DELAY_FRAMES / sampleRate * 1000)} ms of delay.</p>
-              </div>
-            </> : <div className="pt-match-heading">
-              <span>Evens out the left and right sides. It needs separate left and right measurements, or a match preset.</span>
-              <button type="button" className="pt-link-button" onClick={() => openSetup(true)}>Choose headphones</button>
-            </div>}
+            <LoadPart name="Channel Match" load={loadMatchDownload} loading={<p role="status">Loading…</p>} props={{ matched: !!activeMatch, rate: sampleRateLabel(sampleRate), delay: Math.round(CHANNEL_MATCH_DELAY_FRAMES / sampleRate * 1000), onDownload: downloadMatch, onChoose: () => openSetup(true) }}/>
             {activeMatch?.channelMatchMode !== "custom" && activeMatch?.leftPoints && activeMatch.rightPoints && deviceLimits.channelBands > 0 &&
               <ChannelMatchOptions match={activeMatch} bands={deviceLimits.channelBands} sampleRate={sampleRate} priority={matchPriority} onChange={setMatchPriority}/>}
             <Link href="/shootout?tab=eqs#channel-matches" prefetch={false} className="pt-nav-link">Saved channel matches</Link>
@@ -3213,7 +3153,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
                   </div>;
                 })}
               </div>
-              <details className="pt-help-details"><summary>Shape and Q help</summary><p>Peak adjusts around a frequency. Low shelf changes the sound below it and High shelf above it. Q controls width or slope, up to 20 for peaks and 0.707 for shelves. Changing a removed slider brings its band back.</p></details>
+              <details className="pt-help-details"><summary>Shape and Q help</summary><LoadPart name="This help" load={loadShapeHelp} loading={<p role="status">Loading…</p>} props={{}}/></details>
             </fieldset>}
 
             </section>

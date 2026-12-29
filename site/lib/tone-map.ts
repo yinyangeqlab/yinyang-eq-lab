@@ -67,7 +67,11 @@ export const nearestPin = (gains: ToneGains, pins: readonly TonePin[]) => pins.r
 /** The same sound in plain words, such as "A little warm, energetic". */
 export function toneWords(gains: ToneGains, mood = toneLift(gains), rim = RIM_DB) {
   const { x, y } = toneSpot(gains, rim), reach = Math.hypot(x, y), parts: string[] = [];
-  if (reach >= .05) parts.push(`${reach < .3 ? "a little " : reach < .7 ? "" : "very "}${TONE_WORDS[(Math.round(Math.atan2(x, -y) / (Math.PI / 3)) + 6) % 6].toLowerCase()}`);
+  if (reach >= .05) {
+    // Each word has a sixth of the wheel. In the middle half of it the word stands alone; nearer to a neighbor, both are named.
+    const turn = Math.atan2(x, -y) / (Math.PI / 3), near = Math.round(turn), off = turn - near, word = (index: number) => TONE_WORDS[(index + 6) % 6].toLowerCase();
+    parts.push(`${reach < .3 ? "a little " : reach < .7 ? "" : "very "}${word(near)}${Math.abs(off) > .25 ? ` and ${word(near + Math.sign(off))}` : ""}`);
+  }
   if (Math.abs(mood) >= .3) parts.push(mood > 0 ? "energetic" : "relaxed");
   const text = parts.join(", ");
   return text ? text[0].toUpperCase() + text.slice(1) : "No changes yet";

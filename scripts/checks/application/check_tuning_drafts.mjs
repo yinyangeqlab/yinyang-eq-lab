@@ -110,7 +110,10 @@ const press = (page, key, target = new Field("range"), more = {}) => {
 // 5. The graph's numbers wait for the whole number: Enter or leaving the field applies it, Escape drops it, a step applies at once.
 {
   const { local, open } = browser(), page = await open(store());
-  const input = label => all(page.find(node => node.type?.name === "AxisField" && node.props.label === label), node => node.type === "input")[0].props, axis = () => JSON.parse(local.getItem("preference-tuning-axis-v1"));
+  // The panel loads when it is opened, so it is drawn here with what the page gives it.
+  const shownPanel = () => page.find(node => node.type === "@/components/load-part" && node.props.name === "Graph display").props.props;
+  const given = { ...shownPanel() }, panel = mount("site/app/preference-tuning/graph-panels.tsx", { name: "GraphDisplay", props: given, open: ["AxisField"] });
+  const input = label => { Object.assign(given, shownPanel()); panel.render(); return all(panel.find(node => node.type?.name === "AxisField" && node.props.label === label), node => node.type === "input")[0].props; }, axis = () => JSON.parse(local.getItem("preference-tuning-axis-v1"));
   const field = label => { const node = { type: "number", value: String(input(label).defaultValue), get valueAsNumber() { return this.value === "" ? NaN : Number(this.value); }, select() {} }; return node; };
   const type = (label, digits) => { const node = field(label); node.value = ""; for (const digit of digits) { node.value += digit; input(label).onChange({ currentTarget: node, target: node, nativeEvent: { inputType: "insertText" } }); page.render(); } return node; };
   const key = (label, node, name) => { let kept = true; input(label).onKeyDown({ key: name, currentTarget: node, preventDefault() {}, stopPropagation() { kept = false; } }); page.render(); return kept; };

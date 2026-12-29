@@ -20,7 +20,6 @@ import { replaceEqStage, safeGain, type EqStage } from "@/lib/eq-playback";
 import { useSearchParams } from "next/navigation";
 
 import { MessageSquarePlus, SlidersHorizontal } from "lucide-react";
-import LibraryEqPanel from "@/components/library-eq-panel";
 import type { LibraryEq } from "@/lib/music-library-eq";
 
 import { clearOldPersonalCovers } from "@/lib/browser-data";
@@ -28,6 +27,7 @@ import { licenseName, RecordingCoverDetails, RecordingCredit } from "@/component
 import "./style.css";
 
 const loadSuggestions = () => import("@/components/song-suggestions");
+const loadEqPanel = () => import("@/components/library-eq-panel");
 
 const families = new Map<string, Track[]>();
 tracks.forEach(track => {
@@ -69,7 +69,7 @@ export default function MusicLibraryPage() {
     setOwnNotice(added.notice ?? "");
     return added;
   },[add]);
-  const [eqOpen, setEqOpen] = useState(false);
+  const [eqOpen, setEqOpen] = useState(false), [eqOpened, setEqOpened] = useState(false);
   const [adding, setAdding] = useState(false);
   const [filter, setFilter] = useState<"all" | "unrated" | "keep" | "pass" | "review">("all");
   const [reveal,setReveal] = useState<{url:string;turn:number;version?:boolean}>();
@@ -143,7 +143,8 @@ export default function MusicLibraryPage() {
     {(libraryView==="jukebox" || jukeboxKept) && <div className="library-jukebox" hidden={libraryView!=="jukebox"}>
     <Jukebox selectedTurn={reveal?.turn} selectedUrl={reveal?.url} songVotes={voting} files={own} addFiles={addOwn}
       playerPanel={<section id="listening-eq" className="library-listening-eq" aria-label="Listening EQ" hidden={!eqOpen}>
-        <LibraryEqPanel onChange={setEq}/>
+        {/* It loads the first time it is opened, then stays, because its EQ keeps playing while it is closed. */}
+        {eqOpened && <LoadPart name="Listening EQ" load={loadEqPanel} loading={<p role="status">Loading Listening EQ…</p>} props={{ onChange: setEq }}/>}
         <div className="library-loudness">
           <label>
             <input
@@ -158,7 +159,7 @@ export default function MusicLibraryPage() {
           </small>
         </div>
       </section>}
-      playerTools={<button type="button" className="library-eq-button" aria-expanded={eqOpen} aria-controls="listening-eq" onClick={()=>setEqOpen(open=>!open)}><SlidersHorizontal/>Listening EQ <span>{eq?.filters.length ? "On" : eq?.channelMatch ? "Channel match on" : "Off"}</span></button>}
+      playerTools={<button type="button" className="library-eq-button" aria-expanded={eqOpen} aria-controls="listening-eq" onClick={()=>{ setEqOpened(true); setEqOpen(open=>!open); }}><SlidersHorizontal/>Listening EQ <span>{eq?.filters.length ? "On" : eq?.channelMatch ? "Channel match on" : "Off"}</span></button>}
       filterTools={<><select
         className="jb-filter"
         aria-label="Filter recordings"

@@ -13,7 +13,7 @@ const PAGE_SCRIPTS = {
   'app/glossary/iem-measurement/page.tsx': 221,
   'app/glossary/methodology/page.tsx': 221,
   'app/graph-viewer/page.tsx': 307,
-  'app/music-library/page.tsx': 414,
+  'app/music-library/page.tsx': 352,
   'app/preference-tuning/guided/page.tsx': 490,
   'app/preference-tuning/page.tsx': 574,
   'app/preference-tuning/quick/page.tsx': 574,

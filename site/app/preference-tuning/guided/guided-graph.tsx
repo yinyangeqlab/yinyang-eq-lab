@@ -6,7 +6,7 @@ import type { Point } from "@/lib/curves";
 import { tuningResponsePlot } from "@/lib/eq-response";
 import { frequencyGrid, guidedFilters, responseAt, type Bands, type Baseline } from "@/lib/guided-tuning";
 
-const GUIDED_LABELS = { after: "With your tuning", change: "What your tuning turns up and down", changeShort: "What your tuning changes" };
+const GUIDED_LABELS = { after: "With Your Tuning", change: "What your tuning turns up and down", changeShort: "What your tuning changes" };
 /** Beside the control there is room for the whole preview. Above it there is only room for what the tuning changes. The width matches guided.css. */
 const BESIDE = "(min-width: 52rem)";
 const watchRoom = (listener: () => void) => { const query = matchMedia(BESIDE); query.addEventListener("change", listener); return () => query.removeEventListener("change", listener); };
@@ -50,5 +50,5 @@ export default function GuidedGraph({ baseline, bands, slim }: { baseline: Basel
   const change = start.raw.map(([hz]): Point => [hz, responseAt(hz, filters, sampleRate)]);
   if (slim && !room) return <ChangeStrip change={change}/>;
   const curves: EqPreviewCurves = { raw: start.raw, target: start.target, after: start.raw.map(([hz, db], i): Point => [hz, db + change[i][1]]), change };
-  return <EqCurvePreview relative={!predicted} curves={curves} labels={{ ...GUIDED_LABELS, raw: predicted ? "Starting sound" : "Starting sound (0 dB)" }}/>;
+  return <EqCurvePreview relative={!predicted} curves={curves} labels={{ ...GUIDED_LABELS, raw: predicted ? "Starting Sound" : "Starting Sound (0 dB)" }}/>;
 }

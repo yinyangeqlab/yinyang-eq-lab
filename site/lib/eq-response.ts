@@ -169,14 +169,13 @@ export function tuningResponsePlot(raw: Point[] | undefined, target: Point[] | u
   }
   const rows = responseRows(raw, target, base, added, sampleRate, reference, options), curves = curvesWithoutEdits(rows, anchor), edits = filterResponse(added, sampleRate);
   let predictionGain = enabled ? options.preampDb ?? 0 : 0;
-  if (enabled && options.alignPrediction && curves.target) {
-    const predictedStart = rows.map((row): Point => [row.hz, row.raw + curves.offset + row.gain + row.match]);
-    predictionGain = autoEqReferenceOffset(predictedStart, curves.target);
-  }
+  // Without a target the prediction lines up with the sound it starts from, so only its volume is left out.
+  const baseShift = options.alignPrediction && curves.target ? autoEqReferenceOffset(rows.map((row): Point => [row.hz, row.raw + curves.offset + row.gain + row.match]), curves.target) : 0;
+  if (enabled && options.alignPrediction) predictionGain = baseShift;
   return {
     raw: curves.raw,
     after: rows.map((row): Point => [row.hz, row.raw + (enabled ? row.gain + edits(row.hz) : 0) + row.match + curves.offset + predictionGain]),
     target: curves.target,
-    base: curves.base,
+    base: curves.base, baseShift,
   };
 }

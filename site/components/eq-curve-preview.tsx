@@ -23,11 +23,11 @@ export function eqPreviewCurves(raw: Point[], target?: Point[], filters?: PeqFil
   };
 }
 
-// AutoEQ is a wide colored line and the target a thin dotted one drawn over it, so both can be followed even where they meet.
+// AutoEQ is a wide colored line and the target a thin dashed one drawn over it, so both can be followed even where they meet.
 const CURVES = {
   raw: { color: graphColor("#93a1ad", "#6b7a86"), width: 2, dash: undefined },
   after: { color: "", width: 6, dash: undefined },
-  target: { color: graphColor("#ffffff", "#10161b"), width: 2, dash: "1 6" },
+  target: { color: graphColor("#ffffff", "#10161b"), width: 2, dash: "9 8" },
 } as const;
 const ORDER = ["raw", "after", "target"] as const;
 const TICKS: readonly [number, string][] = [
@@ -43,7 +43,7 @@ const inRange = (points: Point[]) => points.filter(([hz]) => hz >= 20 && hz <= 2
 
 export type EqPreviewLabels = { raw: string; after: string; target: string; change: string; changeShort: string; empty: string };
 const QUICK_LABELS: EqPreviewLabels = {
-  raw: "Your headphones now",
+  raw: "Your Headphones Now",
   after: "With AutoEQ",
   target: "Target",
   change: "What AutoEQ turns up and down",
