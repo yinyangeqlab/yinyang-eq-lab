@@ -850,6 +850,12 @@ const update277Changes = [
 ] as const;
 
 export const candidateChanges = [
+  "Headphones and EQs are solid lines on the graphs in every listening and EQ tool. Only targets are dashed or dotted.",
+  "Where a graph shows both ears, the right one has a darker shade. In A/B EQs it is also thinner, and in Mono it is gray.",
+  "In Mono, the EQ results tell several EQs apart by shade and number instead of dashes.",
+] as const;
+
+const update289Changes = [
   "Advanced Tuning now has the Well too. Choose Well or Wheel beside it.",
   "Guided Personal EQ reaches as far as Advanced Tuning: up to 12 dB for bass and treble, and 10 dB for ear gain.",
   "Bigger boosts need more room, so some songs start about 2 dB quieter in Guided. Turn up the volume there if you need to.",
@@ -990,10 +996,17 @@ const update278Changes = [
 
 export const releaseHistory: readonly ReleaseNotes[] = [
   {
+    update: 290,
+    date: "2026-12-29",
+    title: "Solid graph lines, and dashes only for targets",
+    changes: candidateChanges
+  },
+  {
     update: 289,
     date: "2026-12-28",
     title: "The Well in Advanced Tuning, and more range in Guided",
-    changes: candidateChanges
+    changes: update289Changes,
+    github: { commit: "9d42024fdb9bd333b78b394921a4003bca26f989", releaseTag: "update289" }
   },
   {
     update: 288,

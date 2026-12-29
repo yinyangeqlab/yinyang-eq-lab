@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "59478aba19af8e9ff419cb70a7892013b3abc54d",
+  "baselineCommit": "34564ca43c97ff59ac8d1d764b3cb4bbc6880fdc",
   "cpuLimitMs": 2500,
   "documentationFiles": [
     {
@@ -15,20 +15,20 @@
       "sha256": "f5bad268f049158768a11a7d53f8037803d37189f28105d0220b1371859b07a6"
     }
   ],
-  "evidence": "docs/releases/update288-verification.json",
+  "evidence": "docs/releases/update289-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "work/combined-288",
+    "branch": "work/combined-289",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "34564ca43c97ff59ac8d1d764b3cb4bbc6880fdc",
+    "implementationCommit": "9d42024fdb9bd333b78b394921a4003bca26f989",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update288-publication.json",
+    "publicationEvidence": "docs/releases/update289-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publicationTag": "update288",
-    "publishedSourceCommit": "34564ca43c97ff59ac8d1d764b3cb4bbc6880fdc",
+    "publicationTag": "update289",
+    "publishedSourceCommit": "9d42024fdb9bd333b78b394921a4003bca26f989",
     "pushed": true,
-    "releaseTag": "update288",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update288",
+    "releaseTag": "update289",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update289",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -65,24 +65,24 @@
     "metadataValidationPassed": true,
     "newDataExport": false,
     "nextScheduledRunMayRefuseBaselineMismatch": false,
-    "previousSchemaUpdate": 287,
+    "previousSchemaUpdate": 288,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 288,
-    "sourceBaselineVerifiedAt": "2026-12-28T10:56:59Z",
+    "sourceBaselineUpdate": 289,
+    "sourceBaselineVerifiedAt": "2026-12-28T21:16:47Z",
     "sourceOnlyHandoverPending": false,
-    "update288SourceOnlyHandover": {
+    "update289SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update288-recovery-verification.json",
+      "evidence": "docs/releases/update289-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "The download button names your app or device, and the site remembers the format you chose last. Downloading from Quick AutoEQ no longer adds a copy to My Collection; you can keep one if you want to. With the Recommended fit, a left/right difference in the highest treble no longer makes the whole EQ much quieter. Every EQ file is named the same way, and the homepage background no longer goes blank while it loads.",
+  "scope": "Advanced Tuning now has the Well too, with a choice between Well and Wheel. Guided Personal EQ reaches as far as Advanced Tuning: up to 12 dB for bass and treble, and 10 dB for ear gain. Bigger boosts need more room, so some songs start about 2 dB quieter in Guided. If a browser cannot draw the Well, the page says so and shows the Wheel, and choosing Well tries again.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "work/combined-288",
-  "sourceCommit": "34564ca43c97ff59ac8d1d764b3cb4bbc6880fdc",
-  "update": 288,
-  "verifiedAt": "2026-12-28T10:44:56.084353Z",
+  "sourceBranch": "work/combined-289",
+  "sourceCommit": "9d42024fdb9bd333b78b394921a4003bca26f989",
+  "update": 289,
+  "verifiedAt": "2026-12-28T21:01:31.212839Z",
   "version": "0.2.0-beta.1"
 }
