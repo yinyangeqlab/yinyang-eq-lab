@@ -850,6 +850,13 @@ const update277Changes = [
 ] as const;
 
 export const candidateChanges = [
+  "The homepage has new art. A red mountain and a blue wave meet under a yin-yang sun, and its reflection moves with the music while the sample plays.",
+  "The art has its own colors in Dark, Light and Mono, and it stays still when you pause motion. The About page and the wallpapers keep the night mountains.",
+  "Links you share show new preview pictures, drawn from the site’s own graphs, wheels and players.",
+  "Ten previews move, for Compare, Shootout, A/B EQs, the Peak & Dip Finder and the EQ tools. Their curves are real headphones, targets and EQs, before and after tuning. Discord plays them, and other apps show a still picture.",
+] as const;
+
+const update291Changes = [
   "Guided Personal EQ starts from PEQdB Diamond. You can pick another target or No EQ, and start before choosing headphones. \"Why this default?\" explains the choice.",
   "Guided's review and result graphs also show Harman and our own target, so you can see where yours lands.",
   "The players in Quick, Advanced, Guided and the Peak & Dip Finder have Back, Next, volume and song votes. Next skips songs you voted down.",
@@ -1009,10 +1016,17 @@ const update278Changes = [
 
 export const releaseHistory: readonly ReleaseNotes[] = [
   {
+    update: 292,
+    date: "2026-12-29",
+    title: "New homepage art and link previews",
+    changes: candidateChanges
+  },
+  {
     update: 291,
     date: "2026-12-29",
     title: "Guided starts from PEQdB Diamond, and better players",
-    changes: candidateChanges
+    changes: update291Changes,
+    github: { commit: "83fe459bf220f0d407d2b197f812b4e949424088", releaseTag: "update291" }
   },
   {
     update: 290,

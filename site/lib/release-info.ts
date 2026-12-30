@@ -7,13 +7,13 @@ export const releaseInfo = {
     label: "update103",
     commit: "e5399cb869d1b7626f2abf779083d3b1f8c9a50a",
   },
-  build: { update: 291, preview: 0, basedOn: 290, date: "2026-12-29" },
+  build: { update: 292, preview: 0, basedOn: 291, date: "2026-12-29" },
 } as const;
 
 export const updateLabel = `update${releaseInfo.build.update}`;
 export const buildLabel = releaseInfo.build.preview ? `${updateLabel}-preview.${releaseInfo.build.preview}` : updateLabel;
 
-export const currentPublishedSourceCommit: string | undefined = "d80896faa307310e3b995057fe933374e562ccb7";
+export const currentPublishedSourceCommit: string | undefined = "83fe459bf220f0d407d2b197f812b4e949424088";
 
 export const repositoryUrl = "https://github.com/yinyangeqlab/yinyang-eq-lab";
 const bugReportBody = `Version: ${buildLabel} (${releaseInfo.version})
