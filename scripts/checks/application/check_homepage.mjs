@@ -1,5 +1,6 @@
 // Homepage facts that live in two files and must agree, and the owner's choices of 2026-12-15. Source-level; no browser.
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { existsSync, readFileSync } from "node:fs";
@@ -35,8 +36,28 @@ for (const name of ["mountain-ink", "wave-ink", "mountain-ink-phone", "wave-ink-
 assert.match(page, /rel="preload" as="image"[^\n]*crossOrigin="anonymous"/); assert.match(inkCss, /@media \(width < 45em\) \{\s*\.ink-mountain::before/);
 // Only the side that plays keeps its color, and only while it plays. The other side's rule names the button that is on.
 for (const [on, dimmed] of [["B", "a"], ["A", "b"]]) assert.match(inkCss, new RegExp(`:has\\(#transport\\[data-playing\\]\\):has\\(\\[data-side="${on}"\\]\\[data-sounding\\]\\) > \\.ink-scene \\{\\s*--${dimmed}-now:`));
-// Nothing moves at rest: the reflection's loop ends with the sound, and Pause Motion or reduced motion never starts it.
-assert.match(ink, /if \(!moving \|\| !button \|\| !rows\) return;/); assert.match(ink, /frame = button\.hasAttribute\("data-playing"\) \|\| lit \? requestAnimationFrame\(draw\) : 0;/); assert.doesNotMatch(inkCss, /animation/);
+// Nothing moves at rest: the loop ends with the sound, and Pause Motion or reduced motion never starts it. The sun stands upright, like the logo.
+assert.match(ink, /if \(!moving \|\| !button \|\| !box\) return;/); assert.match(ink, /frame = button\.hasAttribute\("data-playing"\) \|\| lit \? requestAnimationFrame\(draw\) : 0;/); assert.doesNotMatch(inkCss, /animation/);
+assert.doesNotMatch(ink, /rotate/); assert.match(inkCss, /\.ink-beat \{[^}]*visibility: hidden/); assert.match(inkCss, /\.ink-scene\[data-moving\] > \.ink-land \{ visibility: hidden/);
+// While a sound plays, its side rises on the hits and sinks between them. The bass moves the peak, and even the loudest moment fits in the canvas.
+const { buildSync } = createRequire(new URL("../../../package.json", import.meta.url))("esbuild");
+const beatSource = read("components/ink-beat.ts"), beatCode = buildSync({ stdin: { contents: beatSource, loader: "ts" }, format: "esm", write: false }).outputFiles[0].text;
+const { swell, createWater } = await import(`data:text/javascript;base64,${Buffer.from(beatCode).toString("base64")}`), bands = level => new Uint8Array(64).map((_, i) => level(i)), peakOf = (levels, kick = 0) => swell(levels, kick, 1, 101)[66];
+const silence = bands(() => 0), loud = bands(() => 255), bass = bands(i => i < 12 ? 255 : 80), treble = bands(i => i > 40 ? 255 : 80);
+assert.ok(swell(loud, 1, 0, 101).every(tall => tall === 1), "a side that does not play stays at rest"); assert.ok(peakOf(silence) < .95 && peakOf(bass) > 1.1 && peakOf(treble) < .95, "the bass moves the peak"); assert.ok(peakOf(silence, 1) > peakOf(silence) + .08, "a kick lifts it");
+assert.ok(swell(treble, 0, 1, 101)[10] > swell(bass, 0, 1, 101)[10] + .1, "high notes move the low hills");
+const headroom = Number(beatSource.match(/HEADROOM = (\d+)/)[1]); assert.ok(inkCss.includes(`top: calc(-${headroom} * var(--u))`) && inkCss.includes(`height: calc(${322 + headroom} * var(--u))`), "the canvas and its style agree");
+assert.ok(Math.max(...swell(loud, 1, 1, 101).slice(55)) * 190 < 221 + headroom, "the highest peak, 190 units tall, is not cut off");
+// The wave rolls: a beat lifts the crest first and the small waves by the sun after it, the ends of the picture stay in place, and it rests with its sound.
+{
+  const water = createWater(101), run = (levels, kick, level, steps) => { for (let i = 0; i < steps; i++) water.step(levels, kick, level, 1 / 60); };
+  run(loud, 1, 0, 30); assert.ok(water.tall.every(tall => tall === 1) && water.drift.every(drift => Math.abs(drift) === 0), "a wave that does not play stays at rest");
+  const beat = createWater(101), quiet = createWater(101), lift = i => beat.tall[i] - quiet.tall[i], seen = [];
+  for (let i = 0; i < 60; i++) { beat.step(silence, i < 6 ? 1 : 0, 1, 1 / 60); quiet.step(silence, 0, 1, 1 / 60); seen.push([lift(66), lift(20)]); }
+  const top = at => seen.findIndex(row => row[at] === Math.max(...seen.map(each => each[at]))); assert.ok(seen[5][0] > .05 && Math.abs(seen[5][1]) < .02 && top(1) > top(0) + 15, "the swell runs from the crest to the sun");
+  let highest = 0; for (let i = 0; i < 600; i++) { water.step(loud, 1, 1, 1 / 60); highest = Math.max(highest, ...water.tall.slice(55)); assert.ok(Math.abs(water.drift[0]) < 1e-6 && Math.abs(water.drift[100]) < 1e-6); }
+  assert.ok(highest * 190 < 221 + headroom, "the highest crest is not cut off");
+}
 
 // The About page still shows the mountains by night.
 const scene = read("components/night-scene.tsx"), engine = read("lib/night-scene.ts"), levels = read("components/first-listen/live-levels.js");

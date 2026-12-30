@@ -40,13 +40,19 @@
   .ink-wave::before { mask-image: url("./ink/wave-body-phone.webp"); }
   .ink-wave::after { mask-image: url("./ink/wave-ink-phone.webp"); }
 }
+/* The moving print (ink-beat.ts): the same size and place, with 40 units above it for the peaks to rise into. */
+.ink-beat { position: absolute; top: calc(-40 * var(--u)); left: 0; width: 100%; height: calc(362 * var(--u)); visibility: hidden; }
+.ink-scene[data-moving] > .ink-beat { visibility: visible; }
+.ink-scene[data-moving] > .ink-land { visibility: hidden; }
 .ink-sun, .ink-ripples { position: absolute; left: calc(50% - 80 * var(--u)); width: calc(160 * var(--u)); overflow: visible; }
 /* Where the sides move together, the sun rises clear of the wave. */
 .ink-sun { top: calc(41 * var(--u) - var(--rise)); height: calc(160 * var(--u)); }
 .ink-ripples { top: calc(221 * var(--u)); height: calc(82 * var(--u)); }
 .ink-a { fill: var(--a); }
 .ink-b { fill: var(--b); }
-.ink-rim { fill: none; }
+.ink-rim, .ink-ring { fill: none; }
+.ink-ring { stroke: var(--a); stroke-width: 2.5; }
+:has([data-side="B"][data-sounding]) > .ink-scene .ink-ring { stroke: var(--b); }
 /* In black and white one half is ink and the other paper, with a rim around both. */
 [data-site-theme="mono"] .ink-sun .ink-b { fill: var(--yy-mono-ground); }
 [data-site-theme="mono"] .ink-rim { stroke: var(--yy-mono-ink); stroke-width: 2; }

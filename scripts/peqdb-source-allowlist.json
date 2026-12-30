@@ -484,6 +484,7 @@
   "site/lib/song-steps.ts",
   "site/lib/use-song-steps.ts",
   "scripts/checks/application/check_song_steps.mjs",
+  "site/components/ink-beat.ts",
   "site/components/ink-scene.css",
   "site/components/ink-scene.tsx",
   "site/components/ink/mountain-body-phone.webp",

@@ -14,7 +14,7 @@ export const SHARE_IMAGE_SIZE = { width: 2400, height: 1260 };
 export const SHARE_MOTION_SIZE = { width: 1920, height: 1008 };
 export const SHARE_MOTION_FPS = 30;
 // Bump when the generated artwork changes so unfurlers fetch the new images.
-const SHARE_ART_REVISION = "20261229-print";
+const SHARE_ART_REVISION = "20261230-upright";
 // The homepage print on the cards. The preview check compares it, so a new homepage picture cannot ship with old cards.
 export const SHARE_SCENE_SHA256 = "f14d6c75dbe01670e516b5057c1a6d3f54222f33a7390a118976d7038b1472a3";
 

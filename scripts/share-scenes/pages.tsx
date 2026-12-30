@@ -128,7 +128,7 @@ function Benchmark() {
   </Card>;
 }
 
-const print = <InkScene levels={{ left: 0, right: 0, kick: 0 }} moving={false}/>;
+const print = <InkScene levels={{ left: 0, right: 0, kick: 0, spectrum: new Uint8Array(64) }} moving={false}/>;
 function Music({ suggest }: { suggest?: boolean }) {
   return <Card kind="music" title={suggest ? "Song Suggestions" : "Music Library"} facts={suggest ? "Which song brings out the difference?" : "Browse by cover, loop a passage, listen with your EQ"}>
     <div className="covers">{suggest ? print : <><img src={palace} alt=""/>{[355, 40, 150, 215].map((hue, i) => <span key={hue} className="yy-cover yy-cover-blank" style={{ "--gt-hue": hue } as React.CSSProperties}>{"YYEQ"[i]}</span>)}</>}</div>
