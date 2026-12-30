@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "83fe459bf220f0d407d2b197f812b4e949424088",
+  "baselineCommit": "bc93c95e0a90833a01b6a3a832f6fcc06a39aaa7",
   "cpuLimitMs": 2500,
   "documentationFiles": [
     {
@@ -15,20 +15,20 @@
       "sha256": "f5bad268f049158768a11a7d53f8037803d37189f28105d0220b1371859b07a6"
     }
   ],
-  "evidence": "docs/releases/update292-verification.json",
+  "evidence": "docs/releases/update293-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "work/combined-292",
+    "branch": "work/combined-293",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "bc93c95e0a90833a01b6a3a832f6fcc06a39aaa7",
+    "implementationCommit": "34d456dcd88aef4610a641377c2d32b11561dae4",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update292-publication.json",
+    "publicationEvidence": "docs/releases/update293-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publicationTag": "update292",
-    "publishedSourceCommit": "bc93c95e0a90833a01b6a3a832f6fcc06a39aaa7",
+    "publicationTag": "update293",
+    "publishedSourceCommit": "34d456dcd88aef4610a641377c2d32b11561dae4",
     "pushed": true,
-    "releaseTag": "update292",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update292",
+    "releaseTag": "update293",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update293",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -65,24 +65,24 @@
     "metadataValidationPassed": true,
     "newDataExport": false,
     "nextScheduledRunMayRefuseBaselineMismatch": false,
-    "previousSchemaUpdate": 291,
+    "previousSchemaUpdate": 292,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 292,
-    "sourceBaselineVerifiedAt": "2026-12-30T00:30:12Z",
+    "sourceBaselineUpdate": 293,
+    "sourceBaselineVerifiedAt": "2026-12-30T02:44:47Z",
     "sourceOnlyHandoverPending": false,
-    "update292SourceOnlyHandover": {
+    "update293SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update292-recovery-verification.json",
+      "evidence": "docs/releases/update293-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "- The homepage has new art. A red mountain and a blue wave meet under a yin-yang sun, and its reflection moves with the music while the sample plays.\n- The art has its own colors in Dark, Light and Mono, and it stays still when you pause motion. The About page and the wallpapers keep the night mountains.\n- Links you share show new preview pictures, drawn from the site\u2019s own graphs, wheels and players.\n- Ten previews move, for Compare, Shootout, A/B EQs, the Peak & Dip Finder and the EQ tools. Their curves are real headphones, targets and EQs, before and after tuning. Discord plays them, and other apps show a still picture.",
+  "scope": "- Wearing your headphones the other way around? Headphone Sides can swap left and right. The music changes sides, and each earpiece keeps its own EQ.\n- It can also invert the polarity of the left side, the right side or both, for an earpiece that is wired backwards. Find it in the players that use an EQ and in Settings.\n- Equalizer APO files include both settings, and PhoneEQ files include the swap. Listening results you share include them too.\n- Graph Viewer has a new layout, levels beside your pointer, and buttons for Bass, Mids and Treble. It starts empty, so you only see curves you add.\n- On the homepage, the mountain and the wave move with the music, and the yin-yang sun stands upright.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "work/combined-292",
-  "sourceCommit": "bc93c95e0a90833a01b6a3a832f6fcc06a39aaa7",
-  "update": 292,
-  "verifiedAt": "2026-12-30T00:16:27.634550Z",
+  "sourceBranch": "work/combined-293",
+  "sourceCommit": "34d456dcd88aef4610a641377c2d32b11561dae4",
+  "update": 293,
+  "verifiedAt": "2026-12-30T02:30:05.753466Z",
   "version": "0.2.0-beta.1"
 }

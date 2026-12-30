@@ -850,6 +850,11 @@ const update277Changes = [
 ] as const;
 
 export const candidateChanges = [
+  "The Android page shows the new app themes, with Rain, Forest and Neo Green screenshots and the same theme names and order as YYEQ 5K.",
+  "It lists the current versions: YYEQ 5K 0.20.0 and PhoneEQ 0.6.0.",
+] as const;
+
+const update293Changes = [
   "Wearing your headphones the other way around? Headphone Sides can swap left and right. The music changes sides, and each earpiece keeps its own EQ.",
   "It can also invert the polarity of the left side, the right side or both, for an earpiece that is wired backwards. Find it in the players that use an EQ and in Settings.",
   "Equalizer APO files include both settings, and PhoneEQ files include the swap. Listening results you share include them too.",
@@ -1024,10 +1029,17 @@ const update278Changes = [
 
 export const releaseHistory: readonly ReleaseNotes[] = [
   {
+    update: 294,
+    date: "2026-12-29",
+    title: "New app themes on the Android page",
+    changes: candidateChanges
+  },
+  {
     update: 293,
     date: "2026-12-29",
     title: "Headphone sides, and a new Graph Viewer",
-    changes: candidateChanges
+    changes: update293Changes,
+    github: { commit: "34d456dcd88aef4610a641377c2d32b11561dae4", releaseTag: "update293" }
   },
   {
     update: 292,

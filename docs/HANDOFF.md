@@ -1,7 +1,7 @@
 # Development handoff
 
 <!-- release-state:start -->
-Recorded deployment: **update292**, source `bc93c95e0a90833a01b6a3a832f6fcc06a39aaa7`.
+Recorded deployment: **update293**, source `34d456dcd88aef4610a641377c2d32b11561dae4`.
 Current maintenance, publication and recovery status: [LIVE_STATE.md](deployment/LIVE_STATE.md).
 <!-- release-state:end -->
 
