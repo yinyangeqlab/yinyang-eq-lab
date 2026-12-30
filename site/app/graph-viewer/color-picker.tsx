@@ -5,7 +5,7 @@ import { Button } from "@/components/kit";
 import { colorName, contrast, drawnColor, GRAPH_COLORS, hexFor, hexToHsv, hsvToHex, parseHex, type CurveColor, type Hsv } from "@/lib/graph-color";
 import { useSiteTheme } from "@/lib/graph-theme";
 
-const PAPER = { dark: "#090b10", light: "#f3f5f8" };
+const PAPER = { dark: "#13151a", light: "#f3f5f8" };
 const hold = (value: number) => Math.min(1, Math.max(0, value));
 
 export default function ColorPicker({ name, color, onChange, onClose }: { name: string; color: CurveColor; onChange: (color: CurveColor) => void; /** `refocus` when the popup was closed from inside it. */ onClose: (refocus: boolean) => void }) {

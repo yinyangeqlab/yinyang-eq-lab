@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "bc93c95e0a90833a01b6a3a832f6fcc06a39aaa7",
+  "baseRevision": "a2db8273fdf82f01042e7dee0e7f7926da2f780f",
   "recordedLiveUpdate": 291,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
@@ -4387,7 +4387,7 @@
     },
     {
       "path": "public/share/graph-viewer.jpg",
-      "sha256": "7a5d7e5c0a7b22e8c813b06cfaf759545742032cc16b167fedd136abd0b987fe",
+      "sha256": "d3b5f358994e79e2ac7ed44e7f71bca57758603721f8e20e5a7ca569d094962e",
       "executable": false
     },
     {
@@ -5282,7 +5282,7 @@
     },
     {
       "path": "scripts/checks/application/check_graph_viewer_page.mjs",
-      "sha256": "4e1d8bc50dcfa7c437da180487ba0f6754356ba285273bc7368b70f6665fb0a2",
+      "sha256": "b26a8b211f84249abba55f1776195b3efedebd9e02a9213f75f933635d1ef09f",
       "executable": false
     },
     {
@@ -7397,7 +7397,7 @@
     },
     {
       "path": "site/app/graph-viewer/color-picker.tsx",
-      "sha256": "ed15878f59838a6eccd5bc102a13939cf0cb7070f5cf967201f73ef077df3f80",
+      "sha256": "26a47b2ce7561fd9aedbd1ad3c4473712cfd5976cd93fa009862dcd868098b12",
       "executable": false
     },
     {
@@ -7407,17 +7407,17 @@
     },
     {
       "path": "site/app/graph-viewer/fit-eq.tsx",
-      "sha256": "c787c62dab0edaf766f3fd217e83fb491dca795dab118ab908cace0a62ca2a2f",
+      "sha256": "73a7eeafdaf2fbef1f630f02e3aea186bcc6bb4c2f1738fb9a64a31f17f08025",
       "executable": false
     },
     {
       "path": "site/app/graph-viewer/graph-plot.tsx",
-      "sha256": "2c8408d666371330392f56e96e4e3f336f68aafa95226c1890c309b60385b6dc",
+      "sha256": "74cb4bc942a6de437b8716a7d9e1e6ab4d00d3e6645677761ede792509ae18e8",
       "executable": false
     },
     {
       "path": "site/app/graph-viewer/graph-viewer.css",
-      "sha256": "682f03d567e49fdcd9eeb4d9c662aea1c04490c3429c14e590f09f69dcce5bc5",
+      "sha256": "08114326b504e0b0f2c3125a556b50e9fffb5d323880d34f6c6480926e9233ca",
       "executable": false
     },
     {
@@ -7427,7 +7427,7 @@
     },
     {
       "path": "site/app/graph-viewer/page.tsx",
-      "sha256": "08e13ceb11fdb7bc356413cea163e32cfde23463cb2ca2974256158fbe468544",
+      "sha256": "68ace21fbbd98c621760e894cc88921ee5b8bb3b118fe5b0927bdeae9609a8c3",
       "executable": false
     },
     {
@@ -11447,7 +11447,7 @@
     },
     {
       "path": "site/lib/site-help-guide.ts",
-      "sha256": "4c7d458177b0d1dae48b263aa9b1e3a3b9027f98e47fd1b35b6cecb67a8e3cf4",
+      "sha256": "4e4a7272a76722a3002052abcedc739b6e7340e6fc3714bd3ebd9ac72bbdaf45",
       "executable": false
     },
     {

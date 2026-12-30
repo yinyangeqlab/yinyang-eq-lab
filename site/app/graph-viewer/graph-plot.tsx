@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 import { FADED, isHollow, lineTags, markPlaces, markShape } from "@/lib/graph-image";
 import type { Side } from "@/lib/graph-list";
-import { frequencyTicks, graphHzAt, graphX, readerHz, readerSpan, readerStep, readOut, type GraphView, type PlacedCurve, type Span } from "@/lib/graph-view";
+import { frequencyTicks, graphHzAt, graphX, levelAt, levelText, readerHz, readerSpan, readerStep, readOut, type GraphView, type PlacedCurve, type Span } from "@/lib/graph-view";
 
 export type PlotCurve = PlacedCurve & { id: string; /** The row it belongs to. A headphone can draw its left and right sides. */ row: string; /** The row's number, drawn at the end of its line. */ rank?: number; side: Side; name: string; color: string; line: { dash?: string; weight: number; mark?: number }; /** Kept in view as a reference. */ faded?: boolean };
 const tickLabel = (hz: number) => hz < 1000 ? String(hz) : `${hz / 1000}k`;
@@ -26,7 +26,7 @@ type Layout = ReturnType<typeof layOut>;
 const TAG = { width: 20, height: 17, gap: 6 }, MARK = 5.5;
 /** Every position in the drawing. None of it depends on the frequency being read. */
 function layOut(curves: PlotCurve[], view: GraphView, range: Span, width: number, height: number) {
-  const numbered = curves.some(curve => curve.rank !== undefined), left = 44, right = width - (numbered ? TAG.gap + TAG.width + 2 : 14), top = 26, bottom = height - 26;
+  const numbered = curves.some(curve => curve.rank !== undefined), left = 40, right = width - (numbered ? TAG.gap + TAG.width + 2 : 14), top = 26, bottom = height - 26;
   const x = (hz: number) => left + (right - left) * graphX(hz, range);
   const y = (db: number) => top + (bottom - top) * (view.high - db) / (view.high - view.low);
   const join = (spots: readonly (readonly [number, number])[]) => spots.map(([px, py], i) => `${i ? "L" : "M"}${px.toFixed(1)} ${py.toFixed(1)}`).join("");
@@ -37,9 +37,17 @@ function layOut(curves: PlotCurve[], view: GraphView, range: Span, width: number
   return { left, right, top, bottom, x, y, lines, tags: lineTags(curves, range, { x, y, top, bottom }, TAG) };
 }
 
-function Inspect({ reading, layout: { left, right, top, bottom, x }, unit }: { reading: Reading; layout: Layout; unit: string }) {
-  const hz = useReading(reading);
-  return <><line className="graph-inspect" x1={x(hz)} x2={x(hz)} y1={top} y2={bottom}/>
+const ROW = 19;
+/** The reading line: a dot where it meets each curve and, while pointing, the levels there from the highest down, in the order the curves cross it. */
+function Inspect({ reading, curves, layout: { left, right, top, bottom, x, y }, unit, relative }: { reading: Reading; curves: PlotCurve[]; layout: Layout; unit: string; relative: boolean }) {
+  const hz = useReading(reading), pointing = useSyncExternalStore(reading.pointed.follow, () => reading.pointed.get() !== null, () => false);
+  const met = curves.flatMap(curve => { const level = levelText(curve.points, hz, relative), db = level === null ? 0 : levelAt(curve.points, hz); return level === null || y(db) < top - 1 || y(db) > bottom + 1 ? [] : [{ curve, level, db }]; });
+  const wide = met.some(({ curve }) => curve.side !== "average") ? 98 : 84, tall = met.length * ROW + 10, beside = x(hz) + 14 + wide > right ? x(hz) - 14 - wide : x(hz) + 14;
+  return <>{met.map(({ curve, db }) => <circle key={curve.id} className="graph-dot" cx={x(hz)} cy={y(db)} r={4} fill={curve.color} opacity={curve.faded ? FADED : 1}/>)}
+    {pointing && met.length > 0 && tall < bottom - top && <g className="graph-readout"><rect x={beside} y={top + 8} width={wide} height={tall} rx={8}/>
+      {[...met].sort((a, b) => b.db - a.db).map(({ curve, level }, i) => { const middle = top + 8 + 5 + ROW * (i + .5); return <g key={curve.id}><line x1={beside + 10} x2={beside + 24} y1={middle} y2={middle} stroke={curve.color} strokeWidth={3} strokeDasharray={curve.line.dash && "5 4"}/>
+        <text x={beside + 31} y={middle + 4.5}>{curve.rank}{curve.side === "average" ? "" : curve.side === "left" ? " L" : " R"}</text><text className="graph-reading" x={beside + wide - 10} y={middle + 4.5} textAnchor="end">{level}</text></g>; })}</g>}
+    <line className="graph-inspect" x1={x(hz)} x2={x(hz)} y1={top} y2={bottom}/>
     <text className="graph-reading" x={Math.min(right - 60, Math.max(left + (unit.length > 2 ? 135 : 60), x(hz)))} y={top - 10} textAnchor="middle">{hzLabel(hz)}</text></>;
 }
 /** The arrow keys move the reading, and a screen reader hears the levels there. */
@@ -75,19 +83,18 @@ export default function GraphPlot({ curves, view, range, active, reading, onHold
       <defs><clipPath id={clip}><rect x={left} y={top} width={Math.max(0, right - left)} height={Math.max(0, bottom - top)}/></clipPath></defs>
       {alignRight >= alignLeft && <rect className="graph-align" x={alignLeft - 1} width={Math.max(2, alignRight - alignLeft)} y={top} height={Math.max(0, bottom - top)}/>}
       {view.ticks.map(db => <g key={db}><line className="graph-grid" x1={left} x2={right} y1={y(db)} y2={y(db)}/><text x={left - 7} y={y(db) + 4} textAnchor="end">{db < 0 ? `−${-db}` : db}</text></g>)}
-      {frequencyTicks(range, right - left).map(({ hz, label: named }) => <g key={hz}><line className="graph-grid" x1={x(hz)} x2={x(hz)} y1={top} y2={bottom}/>
+      {frequencyTicks(range, right - left).map(({ hz, label: named }) => <g key={hz}><line className="graph-grid" data-main={hz === 100 || hz === 1000 || hz === 10000 || undefined} x1={x(hz)} x2={x(hz)} y1={top} y2={bottom}/>
         {named && <text x={x(hz)} y={bottom + 18} textAnchor={x(hz) > right - 12 ? "end" : x(hz) < left + 12 ? "start" : "middle"}>{tickLabel(hz)}</text>}</g>)}
-      <rect className="graph-grid" fill="none" x={left} y={top} width={Math.max(0, right - left)} height={Math.max(0, bottom - top)}/>
       <text x={left} y={top - 10}>{unit}</text><text x={right} y={top - 10} textAnchor="end">Hz</text>
       <g clipPath={`url(#${clip})`}>
-        {drawn.map(({ curve, d }) => <path key={curve.id} d={d} fill="none" stroke={curve.color} strokeDasharray={curve.line.dash} strokeWidth={curve.line.weight + (curve.row === active ? 1.75 : 0)} opacity={strength(curve)} strokeLinejoin="round"/>)}
+        {drawn.map(({ curve, d }) => <path key={curve.id} d={d} fill="none" stroke={curve.color} strokeDasharray={curve.line.dash} strokeWidth={curve.line.weight + (curve.row === active ? 1.75 : 0)} opacity={strength(curve)} strokeLinejoin="round" strokeLinecap={curve.line.dash ? undefined : "round"}/>)}
         {drawn.map(({ curve, marks }) => marks && <path key={curve.id} className="graph-mark" color={curve.color} data-hollow={isHollow(curve.line.mark!) || undefined} d={marks} opacity={strength(curve)}/>)}
       </g>
-      <Inspect reading={reading} layout={layout} unit={unit}/>
+      <Inspect reading={reading} curves={curves} layout={layout} unit={unit} relative={relative}/>
       {layout.tags.map(({ rank, x: at, y: middle, end }) => { const curve = curves.find(row => row.rank === rank)!; return <g key={rank} className="graph-tag" stroke={curve.color} strokeOpacity={strength(curve)}>
         <line x1={end[0]} y1={end[1]} x2={at} y2={middle}/><rect x={at} y={middle - TAG.height / 2 + 1} width={TAG.width} height={TAG.height - 2} rx={3}/><text x={at + TAG.width / 2} y={middle + 4.5} textAnchor="middle">{rank}</text></g>; })}
     </svg>
     <Reader reading={reading} curves={curves} relative={relative} onHold={onHold}/>
-    {!curves.length && <p className="graph-empty"><span>Add a headphone, target or EQ to see its curve.</span></p>}
+    {!curves.length && <p className="graph-empty"><span>Search for a headphone or target, or drop TXT or CSV files here.</span></p>}
   </div>;
 }

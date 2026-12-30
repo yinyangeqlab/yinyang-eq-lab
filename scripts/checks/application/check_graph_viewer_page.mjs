@@ -63,7 +63,7 @@ for (const theme of [undefined, "light", "mono"]) {
   const table = page.find(node => node.type === "table"); assert.equal(all(table, node => node.type === "th" && node.props.scope === "col").length, 3); assert.equal(all(table, node => node.type === "th" && node.props.scope === "row").length, 10); assert.equal(all(table, node => node.type === "td").length, 20);
   // Pointing reads other levels, and works out no line again.
   const before = drawings, plot = page.find(node => node.type === "svg" && node.props.role === "img");
-  plot.props.onPointerMove({ buttons: 0, pointerType: "mouse", clientX: 44, currentTarget: { getBoundingClientRect: () => ({ left: 0 }) } });
+  plot.props.onPointerMove({ buttons: 0, pointerType: "mouse", clientX: 40, currentTarget: { getBoundingClientRect: () => ({ left: 0 }) } });
   page.render();
   assert.match(page.reader()["aria-valuetext"], /^20 Hz\. /); assert.equal(drawings, before); page.unmount();
 }
@@ -136,6 +136,16 @@ for (const [theme, control] of [[undefined, "color"], ["mono", "adjust"]]) {
   page.press("Remove Phone 1"); page.render(); delete first["Phone 1"]; assert.deepEqual(shapes(), first); page.unmount();
 }
 
+// The numbers follow the pointer: the highest curve first, and only while pointing. Bass, Mids and Treble show their part of the range.
+{
+  const page = await open([phone(1), phone(2)]), plot = () => page.find(node => node.type === "svg" && node.props.role === "img").props, box = () => all(page.tree, node => node.props?.className === "graph-readout");
+  const point = clientX => { plot().onPointerMove({ buttons: 0, pointerType: "mouse", clientX, currentTarget: { getBoundingClientRect: () => ({ left: 0 }) } }); page.render(); }, dots = () => all(page.tree, node => node.props?.className === "graph-dot").length;
+  assert.deepEqual([box().length, dots()], [0, 2]); point(700); assert.equal(text(box()[0]).replace(/[^12]*$/, "").match(/^2/)?.[0], "2", "the higher curve is first"); point(60); assert.match(text(box()[0]), /^1/); plot().onPointerLeave(); page.render(); assert.equal(box().length, 0);
+  const parts = () => page.find(node => node.type === "Segmented" && node.props.label === "Frequencies shown").props, shown = () => ["Lowest", "Highest"].map(end => page.field(`${end} frequency shown`).value), top = page.field("Highest level shown").value;
+  parts().onChange("bass"); page.render(); assert.deepEqual([parts().value, ...shown()], ["bass", 20, 250]); assert.ok(page.field("Highest level shown").value < top, "with the levels the curves need there");
+  page.field("Lowest frequency shown").onChange(40); page.render(); assert.equal(parts().value, "", "a typed range is none of them"); page.press("Reset view"); assert.deepEqual([parts().value, ...shown(), page.field("Highest level shown").value], ["full", 20, 20000, top]); page.unmount();
+}
+
 // 9. A headphone that is there already is said to be there, and chosen for EQs. Undo stays on offer.
 {
   const row = (name, by, extra) => ({ id: name, name, device: name, type: "ie", rig: "711", fit: "", notes: "", source: `${name}.txt`, origin: "upload", createdAt: 0, points: Array.from({ length: 50 }, (_, i) => [20 * 1000 ** (i / 49), by * Math.sin(i)]), ...extra }), saved = [row("One", 1), row("Two", 2)];
@@ -153,4 +163,4 @@ for (const [theme, control] of [[undefined, "color"], ["mono", "adjust"]]) {
   assert.equal(all(page.tree, node => node.props?.className === "graph-eq").length, 0); assert.doesNotMatch(page.notes(), /[Ll]oudness/); await page.add([target]);
   let kept = true; page.rows()[0].props.onPointerDown({ target: { closest: () => null }, button: 0, pointerId: 1, pointerType: "mouse", currentTarget: { parentElement: { children: [{}, {}] } }, preventDefault() { kept = false; } }); assert.ok(kept); page.unmount();
 }
-console.log("PASS Graph Viewer page: numbers and shapes on the lines, levels read out and in the table, a moved baseline, Fit EQ for one and both sides, the focus after Undo, what Undo leaves alone, comparisons that lose a curve, shapes that stay, and headphones added twice");
+console.log("PASS Graph Viewer page: numbers and shapes on the lines, levels read out and in the table, a moved baseline, Fit EQ for one and both sides, the focus after Undo, what Undo leaves alone, comparisons that lose a curve, numbers beside the pointer, parts of the range, shapes that stay, and headphones added twice");

@@ -1,68 +1,186 @@
-/* Graph Viewer: the graph with its controls and lists of curves; searching and Fit EQ beside them, or below on narrow screens. */
-.graph-page { --yy-control: 36px; --graph-height: clamp(16rem, calc(100dvh - 25rem), 60rem); --graph-bar: var(--site-header-block-size, 56px); display: flex; flex-direction: column; gap: var(--yy-space-3); padding: var(--yy-space-4) clamp(var(--yy-space-3), 3vw, var(--yy-space-8)) var(--yy-space-6); color: var(--yy-text); font: 400 var(--yy-text-md) / 1.4 var(--yy-font); background: var(--yy-bg); }
-.graph-page :is(h1, h2, p, ul) { margin: 0; }
+/* Graph Viewer: the graph and its controls in one panel that stays in view; adding curves, the list and Fit EQ beside it, or below on narrow screens. */
+.graph-page { --yy-control: 36px; --graph-ground: color-mix(in srgb, var(--yy-bg) 96%, var(--yy-mono-ground, #fff)); --graph-height: clamp(18rem, calc(100dvh - 16.5rem), 46rem); --graph-bar: var(--site-header-block-size, 56px); display: flex; flex-direction: column; gap: var(--yy-space-3); padding: var(--yy-space-4) clamp(var(--yy-space-3), 2vw, var(--yy-space-6)) var(--yy-space-8); color: var(--yy-text); font: 400 var(--yy-text-md) / 1.4 var(--yy-font); background: var(--yy-bg); }
+[data-site-theme="light"] .graph-page { --graph-ground: #fff; }
+[data-site-theme="mono"] .graph-page { --graph-ground: var(--yy-bg); }
+.graph-page :is(h1, h2, h3, p, ul) { margin: 0; }
 .graph-page h1 { font: 700 1.5rem / 1.15 var(--yy-font); letter-spacing: 0; }
-.graph-page h2 { font: 650 1.0625rem / 1.25 var(--yy-font); }
-.graph-columns h2 { font-size: var(--yy-text-sm); color: var(--yy-text-dim); }
-.graph-page header { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--yy-space-1) var(--yy-space-6); }
+.graph-page h2 { font: 650 1.125rem / 1.25 var(--yy-font); }
+.graph-page h3 { color: var(--yy-text-dim); font: 600 var(--yy-text-sm) / 1.25 var(--yy-font); }
+.graph-page header { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--yy-space-1) var(--yy-space-4); }
 .graph-page header a { display: none; margin-inline-start: auto; }
 .graph-page header p, .graph-note { color: var(--yy-text-dim); }
 .graph-note, .graph-error { font-size: var(--yy-text-sm); }
+.graph-note b { color: var(--yy-text); font-weight: 600; font-variant-numeric: tabular-nums; }
 .graph-error { color: var(--yy-danger); overflow-wrap: anywhere; }
 .graph-error > span { white-space: pre-line; }
-.graph-drop { position: relative; }
+
+/* The two columns and their panels. */
+.graph-body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(20rem, 27vw, 25rem); gap: var(--yy-space-4); align-items: start; }
+.graph-main { position: sticky; top: calc(var(--graph-bar) + var(--yy-space-3)); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--yy-space-2); min-width: 0; }
+.graph-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--yy-space-4); min-width: 0; }
+.graph-panel, .graph-side > section { box-sizing: border-box; min-width: 0; border: 1px solid var(--yy-line); border-radius: var(--yy-radius-md); background: var(--graph-ground); }
+.graph-side > section { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--yy-space-2); padding: var(--yy-space-3) var(--yy-space-4) var(--yy-space-4); }
+.graph-side > section > h2, .graph-curves-head { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
+.graph-messages { display: grid; gap: var(--yy-space-2); }
+.graph-warnings { display: flex; flex-wrap: wrap; gap: var(--yy-space-2) var(--yy-space-6); }
+.graph-warnings:empty { display: none; }
+.graph-more { display: grid; gap: var(--yy-space-2); max-width: 70rem; }
+
+/* Controls above and below the graph. */
+.graph-controls, .graph-pair { display: flex; flex-wrap: wrap; align-items: start; gap: var(--yy-space-2); }
+.graph-controls { padding: var(--yy-space-3) var(--yy-space-3) 0; }
+.graph-controls > .yy-select { margin-inline-start: auto; }
+.graph-view { padding-block: 0 var(--yy-space-3); }
+.graph-exact { column-gap: var(--yy-space-6); padding-block: var(--yy-space-3); border-top: 1px solid var(--yy-line); }
+.graph-exact[hidden] { display: none; }
+.graph-pair > span:not([class]) { color: var(--yy-text-dim); font-size: var(--yy-text-sm); line-height: var(--yy-control); }
+.graph-page .yy-select { min-width: 0; max-width: 14rem; padding: 0 1.75rem 0 var(--yy-space-3); border-radius: var(--yy-radius-sm); background-position: right 10px center; font-size: var(--yy-text-sm); text-overflow: ellipsis; }
+.graph-page .yy-button { padding-inline: var(--yy-space-3); font-size: var(--yy-text-sm); }
+.graph-page .graph-controls .yy-button { border-color: transparent; background: transparent; color: var(--yy-text-dim); }
+.graph-page .graph-controls .yy-button:is(:hover, [aria-expanded=true]):not([aria-disabled=true]) { background: var(--yy-glass-strong); color: var(--yy-text); }
+.graph-page .graph-controls .graph-save { margin-inline-start: auto; border-color: var(--yy-line-strong); color: var(--yy-text); }
+.graph-page .graph-controls .yy-button[aria-disabled=true] { border-color: transparent; background: transparent; color: var(--yy-text-faint); opacity: .7; }
+[data-site-theme="mono"] .graph-page .graph-controls .yy-button[aria-disabled=true] { opacity: 1; }
+.graph-controls .yy-segmented button { min-height: 28px; padding-inline: var(--yy-space-3); font-size: var(--yy-text-sm); }
+
+/* A number and its unit share one field. */
+.graph-number-field { display: inline-grid; justify-items: start; gap: var(--yy-space-1); }
+.graph-number-field > span { box-sizing: border-box; display: inline-flex; align-items: center; min-height: var(--yy-control); padding-inline: var(--yy-space-3); border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-sm); background: var(--yy-menu); color: var(--yy-text-dim); font-size: var(--yy-text-sm); white-space: pre; cursor: text; }
+.graph-page .graph-number-field input { appearance: textfield; box-sizing: border-box; width: 2.75rem; min-height: calc(var(--yy-control) - 2px); padding: 0; border: 0; border-radius: 0; background: none; color: var(--yy-text); font: 600 var(--yy-text-sm) / 1 var(--yy-font); font-variant-numeric: tabular-nums; }
+.graph-number-field input::-webkit-inner-spin-button { display: none; } /* it covers the last digit; the arrow keys still step */
+.graph-number-field > span:has(input:focus) { border-color: var(--yy-text-dim); }
+.graph-number-field > span:has(input:focus-visible) { outline: 2px solid transparent; outline-offset: 2px; box-shadow: var(--yy-focus); }
+.graph-page .graph-number-field input:focus { outline: none; box-shadow: none; }
+.graph-number-field > span:has(input[aria-invalid]) { border-color: var(--yy-danger); }
+.graph-number-field small { max-width: 9rem; margin-inline-end: -4rem; /* a warning never widens its field */ color: var(--yy-danger); font-size: var(--yy-text-sm); line-height: 1.3; }
+
+/* Windows high contrast has no shadows, but shows the outline. */
+.graph-page :is(.graph-icon, .graph-text-button, .graph-presets button, .graph-wheel, .graph-color-fields input, .graph-check input):focus-visible, .graph-front:has(input:focus-visible) { outline: 2px solid transparent; outline-offset: 2px; box-shadow: var(--yy-focus); }
+/* Quiet outlined buttons: a thin line, no fill and no underline. */
+.graph-page .graph-text-button { min-height: 30px; padding: 0 var(--yy-space-2); border: 1px solid var(--yy-line-strong); border-radius: 8px; background: transparent; color: var(--yy-text); font: 600 var(--yy-text-sm) / 1.3 var(--yy-font); text-decoration: none; cursor: pointer; }
+.graph-page .graph-text-button:hover { border-color: var(--yy-text-dim); background: var(--yy-glass); }
+.graph-page .graph-text-button[aria-pressed=true] { border-color: transparent; background: var(--yy-accent); color: var(--yy-accent-ink); }
+
+/* The graph. */
+.graph-drop { position: relative; background: var(--graph-ground); }
 .graph-drop[data-dragging] { outline: 2px dashed var(--yy-accent); outline-offset: 2px; border-radius: var(--yy-radius-sm); }
-.graph-drop > p { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--yy-bg) 80%, transparent); font-weight: 650; pointer-events: none; }
+.graph-drop > p { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--graph-ground) 85%, transparent); font-weight: 650; pointer-events: none; }
+.graph-plot { position: relative; height: var(--graph-height); }
+.graph-plot > svg { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.graph-plot text { fill: var(--yy-text-dim); font: 500 13px var(--yy-font); font-variant-numeric: tabular-nums; }
+.graph-grid { stroke: var(--yy-grid, var(--yy-line)); stroke-width: 1; }
+.graph-grid[data-main] { stroke: var(--yy-line); stroke-width: 1.5; }
+/* The shapes that tell lines apart in Mono, each with an edge that keeps it clear of the lines behind it. */
+.graph-mark { fill: currentColor; stroke: var(--graph-ground, var(--yy-bg)); stroke-width: 2.5; stroke-linejoin: round; paint-order: stroke; }
+.graph-mark[data-hollow] { fill: var(--graph-ground, var(--yy-bg)); stroke: currentColor; stroke-width: 1.75; paint-order: normal; }
+/* A row's number at the end of its line. */
+.graph-tag :is(line, rect) { fill: var(--graph-ground, var(--yy-bg)); stroke-width: 1.5; }
+.graph-plot .graph-tag text { fill: var(--yy-text); stroke: none; font-weight: 650; }
+.graph-align { fill: var(--yy-text); opacity: .06; }
+.graph-plot .graph-reading { fill: var(--yy-text); font-weight: 650; }
+/* Where the reading line meets each curve, and the levels there while pointing. */
+.graph-dot { stroke: var(--graph-ground, var(--yy-bg)); stroke-width: 2; }
+.graph-readout rect { fill: var(--yy-menu); stroke: var(--yy-line-strong); }
+.graph-readout { pointer-events: none; }
+/* The arrow keys move the reading; the graph shows the focus. */
+.graph-reader { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.graph-plot:has(.graph-reader:focus-visible) { outline: 2px solid transparent; outline-offset: -2px; border-radius: var(--yy-radius-sm); box-shadow: inset 0 0 0 2px var(--yy-accent); }
+.graph-inspect { stroke: var(--yy-text-dim); stroke-width: 1; stroke-dasharray: 3 4; }
+.graph-empty { position: absolute; inset: 0; display: grid; place-items: center; padding-inline: 3rem; color: var(--yy-text-dim); text-align: center; pointer-events: none; }
+/* The words cover the lines of the graph. */
+.graph-empty span { padding: .35rem .75rem; background: var(--graph-ground, var(--yy-bg)); text-wrap: balance; }
+
+/* Adding curves. The type choice sits on the heading's line. */
 .graph-page .graph-side .shootout-content { padding: 0; }
 .graph-side .measurement-picker { display: flex; flex-wrap: wrap; gap: var(--yy-space-2); margin: 0; }
 .graph-side .measurement-picker .headphone-mark { display: none; }
 .graph-side .measurement-picker .headphone-search { position: relative; flex: 1 0 100%; min-width: 0; }
-.graph-side .measurement-picker .headphone-search > input { box-sizing: border-box; width: 100%; min-height: var(--yy-control); border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-sm); background: var(--yy-menu); }
-.graph-controls, .graph-pair { display: flex; flex-wrap: wrap; align-items: start; gap: var(--yy-space-2); }
-.graph-controls { column-gap: var(--yy-space-3); }
-.graph-pair > :is(span:not([class]), b) { line-height: var(--yy-control); }
-.graph-field { display: inline-flex; align-items: center; gap: var(--yy-space-2); min-width: 0; font-weight: 600; white-space: nowrap; }
-.graph-page .yy-select { min-width: 0; max-width: 13rem; padding: 0 1.75rem 0 var(--yy-space-2); border-radius: var(--yy-radius-sm); background-position: right 10px center; font-size: var(--yy-text-sm); text-overflow: ellipsis; }
-.graph-page .yy-button { padding-inline: var(--yy-space-3); font-size: var(--yy-text-sm); }
-.graph-controls .yy-segmented button { min-height: 28px; padding-inline: var(--yy-space-3); }
-.graph-page .graph-side .graph-field .yy-select { flex: 1; max-width: none; }
-.graph-number-field { display: inline-grid; justify-items: start; gap: var(--yy-space-1); }
-.graph-number-field > span { display: inline-flex; align-items: center; gap: var(--yy-space-1); white-space: nowrap; }
-.graph-number-field small { max-width: 9rem; margin-inline-end: -4rem; /* a warning never widens its field */ color: var(--yy-danger); font-size: var(--yy-text-sm); line-height: 1.3; }
-.graph-page .graph-number-field input[aria-invalid] { border-color: var(--yy-danger); }
-.graph-number-field input { appearance: textfield; box-sizing: border-box; width: 5rem; min-height: var(--yy-control); padding: 0 var(--yy-space-2); border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-sm); background: var(--yy-menu); color: var(--yy-text); font: inherit; }
-.graph-number-field input::-webkit-inner-spin-button { display: none; } /* it covers the last digit; the arrow keys still step */
-.graph-page :is(.graph-number-field input, .graph-icon, .graph-text-button, .graph-presets button, .graph-wheel, .graph-color-fields input, .graph-front input, .graph-check input):focus-visible { outline: 2px solid transparent; outline-offset: 2px; box-shadow: var(--yy-focus); } /* Windows high contrast has no shadows, but shows the outline */
-.graph-plot { position: relative; height: var(--graph-height); border-radius: var(--yy-radius-sm); }
-.graph-plot > svg { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-.graph-plot text { fill: var(--yy-text-dim); font: 500 13px var(--yy-font); }
-.graph-grid { stroke: var(--yy-grid, var(--yy-line)); stroke-width: 1; }
-/* The shapes that tell lines apart in Mono, each with an edge that keeps it clear of the lines behind it. */
-.graph-mark { fill: currentColor; stroke: var(--yy-bg); stroke-width: 2.5; stroke-linejoin: round; paint-order: stroke; }
-.graph-mark[data-hollow] { fill: var(--yy-bg); stroke: currentColor; stroke-width: 1.75; paint-order: normal; }
-/* A row's number at the end of its line. */
-.graph-tag :is(line, rect) { fill: var(--yy-bg); stroke-width: 1.5; }
-.graph-plot .graph-tag text { fill: var(--yy-text); stroke: none; font-weight: 650; }
-.graph-align { fill: var(--yy-text); opacity: .06; }
-.graph-plot .graph-reading { fill: var(--yy-text); font-weight: 650; }
-/* The arrow keys move the reading; the graph shows the focus. */
-.graph-reader { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
-.graph-plot:has(.graph-reader:focus-visible) { outline: 2px solid transparent; outline-offset: 2px; box-shadow: var(--yy-focus); }
-.graph-inspect { stroke: var(--yy-text-dim); stroke-width: 1; stroke-dasharray: 3 4; }
-.graph-empty { position: absolute; inset: 0; display: grid; place-items: center; padding-inline: 3rem; color: var(--yy-text-dim); text-align: center; pointer-events: none; }
-/* The words cover the lines of the graph. */
-.graph-empty span { padding: .35rem .75rem; background: var(--yy-bg); text-wrap: balance; }
-.graph-add { display: flex; gap: var(--yy-space-2); }
-.graph-page .graph-add .yy-select { flex: 1 1 0; max-width: none; }
-.graph-add .yy-button { flex: none; }
-.graph-files { align-items: center; }
-.graph-page .graph-fit-eq .graph-field > span { flex: none; width: 5.25rem; font-size: var(--yy-text-sm); }
+.graph-side .measurement-picker .headphone-search > input { box-sizing: border-box; width: 100%; min-height: 40px; border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-sm); background: var(--yy-menu); }
+.graph-side .headphone-search-results > strong:not(:first-child) { margin-top: var(--yy-space-2); border-top: 1px solid var(--yy-line); }
+.graph-page .graph-side .measurement-picker .headphone-type-switch { position: absolute; top: var(--yy-space-3); right: var(--yy-space-4); display: grid; grid-template-columns: auto auto; flex: none; width: max-content; max-width: none; height: 32px; min-height: 0; margin: 0; }
+.graph-page .graph-side .measurement-picker .headphone-type-switch button { min-width: 0; height: auto; min-height: 26px; padding: 0 var(--yy-space-3); font-size: 0.8125rem; font-weight: 600; }
+.graph-files { display: flex; align-items: center; gap: var(--yy-space-3); }
+.graph-files .yy-button { flex: none; }
+.graph-files .graph-note { font-size: 0.8125rem; line-height: 1.35; }
+
+/* The curves. */
+.graph-bulk { display: flex; flex-wrap: wrap; gap: 6px; }
+.graph-page .graph-bulk button { white-space: nowrap; }
+.graph-bulk > :last-child { margin-inline-start: auto; }
+.graph-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: var(--yy-space-3) var(--yy-space-8); align-items: start; }
+.graph-column-head { display: flex; align-items: center; min-height: 32px; }
+.graph-column-empty { padding-block: var(--yy-space-2); }
+.graph-list { padding: 0; list-style: none; }
+.graph-list li { position: relative; padding-block: 4px; border-top: 1px solid var(--yy-line); }
+/* The whole row can be dragged; the controls in it keep their own cursor. */
+.graph-list li[data-movable] { cursor: move; }
+.graph-list li[data-movable] :is(.graph-row, .graph-actions, .graph-eq) { user-select: none; -webkit-user-select: none; }
+.graph-list li :is(.graph-tools, .graph-colors) { cursor: auto; }
+.graph-list li[data-dragged] { background: var(--yy-glass-strong); }
+.graph-page[data-moving], .graph-page[data-moving] * { cursor: move !important; }
+.graph-list li[data-hidden] :is(.graph-name, [data-color-button], .graph-sample, .graph-rank) { opacity: .55; }
+.graph-row { display: flex; align-items: center; min-height: 30px; font-size: var(--yy-text-sm); }
+/* A row's number looks like the one at the end of its line. */
+.graph-rank { box-sizing: border-box; flex: none; min-width: 20px; height: 18px; border: 1.5px solid; border-radius: 4px; font: 650 0.8125rem / 15px var(--yy-font); font-variant-numeric: tabular-nums; text-align: center; }
+.graph-name { flex: 1; box-sizing: border-box; min-width: 0; text-wrap: balance; padding: 2px var(--yy-space-1); font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.graph-level { flex: none; display: grid; justify-items: end; padding-inline-start: var(--yy-space-1); font-weight: 600; font-variant-numeric: tabular-nums; }
+.graph-side-level { display: inline-flex; align-items: center; gap: var(--yy-space-1); }
+.graph-actions { display: flex; align-items: center; gap: 2px; min-height: 28px; }
+.graph-actions > :first-child { margin-inline-end: auto; }
+.graph-detail { min-width: 0; padding-inline: 2px var(--yy-space-1); overflow: hidden; color: var(--yy-text-dim); font-size: var(--yy-text-sm); text-overflow: ellipsis; white-space: nowrap; }
+.graph-page .graph-actions .graph-text-button { min-height: 26px; margin-inline-end: var(--yy-space-1); }
+.graph-page .graph-sides { padding: 2px; }
+.graph-page .graph-sides button { min-height: 24px; min-width: 0; padding-inline: 10px; font-size: 0.8125rem; }
+.graph-page .graph-icon { flex: none; display: grid; place-items: center; min-width: 30px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--yy-text-dim); cursor: pointer; }
+.graph-page .graph-icon:is(:hover, [aria-expanded=true]) { background: var(--yy-glass-strong); color: var(--yy-text); }
+.graph-page .graph-icon[data-color-button] { min-width: 38px; }
+.graph-sample { flex: none; display: grid; place-items: center; min-width: 38px; }
+.graph-page .graph-grip { min-width: 24px; margin-inline-start: -6px; cursor: move; touch-action: none; }
+/* Checkboxes for averaging and downloading several curves. The whole label can be pressed. */
+.graph-check { flex: none; display: grid; place-items: center; width: 28px; height: 30px; margin-inline-start: -4px; cursor: pointer; }
+.graph-page .graph-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--yy-accent); cursor: inherit; }
+.graph-page .graph-check + .graph-grip { margin-inline-start: 0; }
+/* Which group is drawn over the other, chosen in its heading. */
+.graph-front { position: relative; display: inline-flex; align-items: center; min-height: 26px; margin-inline-start: auto; padding-inline: 10px; border: 1px solid var(--yy-line); border-radius: var(--yy-radius-pill); color: var(--yy-text-dim); font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+.graph-front:has(:checked) { border-color: transparent; background: var(--yy-glass-strong); color: var(--yy-text); }
+[data-site-theme="mono"] .graph-front:has(:checked) { background: var(--yy-accent); color: var(--yy-accent-ink); }
+.graph-front:hover { color: var(--yy-text); border-color: var(--yy-line-strong); }
+[data-site-theme="mono"] .graph-front:has(:checked):hover { color: var(--yy-accent-ink); }
+.graph-front input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+/* The EQ, its levels and its buttons share a line when they fit, and wrap in that order. */
+.graph-eq { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--yy-space-4); min-height: 32px; margin-block: 4px; padding: 4px var(--yy-space-1) 4px var(--yy-space-3); border-radius: var(--yy-radius-sm); background: var(--yy-glass); font-size: var(--yy-text-sm); }
+.graph-eq-name { flex: 1 1 15rem; display: flex; align-items: center; gap: var(--yy-space-2); min-width: 0; min-height: 30px; }
+.graph-eq-name > b { font-weight: 600; }
+.graph-eq .graph-name { padding: 0; color: var(--yy-text-dim); font-weight: 500; }
+.graph-eq-actions { flex: none; display: flex; align-items: center; margin-inline-start: auto; }
+.graph-page .graph-eq .yy-select { flex: 1; min-height: 28px; max-width: none; }
+.graph-page .graph-eq .yy-switch { width: 36px; height: 20px; }
+.graph-page .graph-eq .yy-switch::before { inset: -12px -4px; }
+.graph-page .graph-eq .yy-switch::after { top: 2px; left: 2px; width: 14px; height: 14px; }
+.graph-page .graph-eq .yy-switch[aria-checked="true"]::after { transform: translateX(16px); }
+.graph-eq-figures { flex: 1 1 17rem; display: flex; align-items: center; min-width: 0; }
+.graph-eq-levels { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 0 var(--yy-space-4); padding-block: 3px; color: var(--yy-text-dim); font-size: var(--yy-text-sm); font-variant-numeric: tabular-nums; }
+.graph-eq-levels b { color: var(--yy-text); font-weight: 600; }
+.graph-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-2) var(--yy-space-3); margin-block: 4px; padding: var(--yy-space-2) var(--yy-space-3); border-radius: var(--yy-radius-sm); background: var(--yy-glass); font-size: var(--yy-text-sm); }
+[data-site-theme="mono"] :is(.graph-tools, .graph-eq) { border: 1px solid var(--yy-line); }
+.graph-tools > label { display: flex; align-items: center; gap: var(--yy-space-2); }
+.graph-page .graph-tools .graph-number-field > span { min-height: 30px; }
+.graph-page .graph-tools .graph-number-field input { width: 2.25rem; min-height: 28px; }
+.graph-page .graph-tools .yy-select { min-height: 30px; }
+
+/* Fit an EQ. */
+.graph-field { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: center; gap: var(--yy-space-2); min-width: 0; font-weight: 600; white-space: nowrap; }
+.graph-field > span { color: var(--yy-text-dim); font-size: var(--yy-text-sm); }
+.graph-page .graph-side .graph-field .yy-select { width: 100%; max-width: none; }
+.graph-fit-eq > .yy-button { margin-top: var(--yy-space-1); min-height: 40px; }
 /* A button that keeps the focus while it has nothing to do. */
 .graph-page .graph-fit-eq .yy-button[aria-disabled=true] { border-color: var(--yy-line); background: transparent; color: var(--yy-text-faint); filter: none; transform: none; cursor: not-allowed; }
 [data-site-theme="mono"] .graph-fit-eq .yy-button[aria-disabled=true] { border-style: dashed; }
 .graph-fit-result { display: grid; justify-items: start; gap: var(--yy-space-2); }
 .graph-fit-result:empty { display: none; }
 .graph-fit-result b { color: var(--yy-text); font-weight: 600; }
+
+/* A curve's color. */
 .graph-colors { position: absolute; z-index: 30; top: 2.5rem; left: 0; box-sizing: border-box; display: grid; gap: var(--yy-space-3); width: min(100%, 21rem); padding: var(--yy-space-3); border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-sm); background: var(--yy-menu); box-shadow: var(--yy-mono-none, 0 12px 32px rgb(0 0 0 / .4)); scroll-margin-block: calc(var(--site-header-block-size, 56px) + var(--yy-space-3)) calc(var(--yy-tabbar) + var(--yy-space-3)); }
 .graph-colors:focus { outline: none; }
 .graph-presets { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--yy-space-1); }
@@ -78,83 +196,13 @@
 .graph-page .graph-color-fields input[type=text] { min-height: var(--yy-control); padding: 0 var(--yy-space-2); border: 1px solid var(--yy-line-strong); border-radius: var(--yy-radius-sm); background: var(--yy-bg); color: var(--yy-text); font: inherit; }
 .graph-page .graph-color-fields input[aria-invalid] { border-color: var(--yy-danger); }
 .graph-color-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--yy-space-2); font-size: var(--yy-text-sm); }
-.graph-page .graph-tools .graph-number-field input { width: 4.25rem; min-height: 30px; }
-.graph-page .graph-tools .yy-select { min-height: 30px; }
-/* Quiet outlined buttons: a thin line, no fill and no underline. */
-.graph-page .graph-text-button { min-height: 32px; padding: 0 var(--yy-space-2); border: 1px solid var(--yy-line-strong); border-radius: 6px; background: transparent; color: var(--yy-text); font: 600 var(--yy-text-sm) / 1.3 var(--yy-font); text-decoration: none; cursor: pointer; }
-.graph-page .graph-text-button:hover { border-color: var(--yy-text-dim); }
-.graph-body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(18rem, 24vw, 22rem); gap: var(--yy-space-8); align-items: start; }
-.graph-main, .graph-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--yy-space-2); min-width: 0; }
-.graph-side { gap: var(--yy-space-6); }
-/* The type choice sits on the heading's line. */
-.graph-side > section { position: relative; }
-.graph-side > section > h2 { display: flex; align-items: center; min-height: 32px; }
-.graph-page .graph-side .measurement-picker .headphone-type-switch { position: absolute; top: 0; right: 0; display: grid; grid-template-columns: auto auto; flex: none; width: max-content; max-width: none; height: 32px; min-height: 0; margin: 0; }
-.graph-page .graph-side .measurement-picker .headphone-type-switch button { min-width: 0; height: auto; min-height: 26px; padding: 0 var(--yy-space-3); font-size: 0.8125rem; font-weight: 600; }
-.graph-side > section { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--yy-space-2); min-width: 0; }
-.graph-warnings:empty { display: none; }
-.graph-note b { color: var(--yy-text); font-weight: 600; font-variant-numeric: tabular-nums; }
-/* The curves, under the graph in a column for each kind. */
-.graph-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: var(--yy-space-3) var(--yy-space-8); align-items: start; }
-.graph-list { padding: 0; list-style: none; }
-.graph-list li { position: relative; border-bottom: 1px solid var(--yy-line); }
-/* The whole row can be dragged; the controls in it keep their own cursor. */
-.graph-list li[data-movable] { cursor: move; }
-.graph-list li[data-movable] :is(.graph-row, .graph-eq) { user-select: none; -webkit-user-select: none; }
-.graph-list li :is(.graph-tools, .graph-colors) { cursor: auto; }
-.graph-list li[data-dragged] { background: var(--yy-glass-strong); }
-.graph-page[data-moving], .graph-page[data-moving] * { cursor: move !important; }
-/* The EQ, its levels and its buttons share a line when they fit, and wrap in that order. */
-.graph-eq { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--yy-space-4); min-height: 32px; padding-inline-start: 36px; font-size: var(--yy-text-sm); }
-.graph-eq-name { flex: 1 1 15rem; display: flex; align-items: center; gap: var(--yy-space-2); min-width: 0; min-height: 30px; }
-.graph-eq-name > b { font-weight: 600; }
-.graph-eq .graph-name { padding: 0; color: var(--yy-text-dim); font-weight: 500; }
-.graph-page .graph-eq .yy-select { flex: 1; min-height: 28px; max-width: none; }
-.graph-page .graph-eq .yy-switch { width: 36px; height: 20px; }
-.graph-page .graph-eq .yy-switch::before { inset: -12px -4px; }
-.graph-page .graph-eq .yy-switch::after { top: 2px; left: 2px; width: 14px; height: 14px; }
-.graph-page .graph-eq .yy-switch[aria-checked="true"]::after { transform: translateX(16px); }
-.graph-list li[data-hidden] :is(.graph-row .graph-name, [data-color-button], .graph-sample) { opacity: .55; }
-/* Checkboxes for averaging and downloading several curves. The whole label can be pressed. */
-.graph-check { flex: none; display: grid; place-items: center; width: 28px; height: 30px; cursor: pointer; }
-.graph-page .graph-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--yy-accent); cursor: inherit; }
-.graph-bulk { display: inline-flex; flex-wrap: wrap; align-items: center; min-height: var(--yy-control); gap: var(--yy-space-1) var(--yy-space-2); margin-inline-start: auto; }
-.graph-page .graph-bulk button { white-space: nowrap; }
-/* A row is one line when everything fits; otherwise the buttons go under the name, at the right edge. */
-.graph-row { display: flex; flex-wrap: wrap; align-items: center; min-height: 32px; font-size: var(--yy-text-sm); }
-.graph-rank { flex: none; min-width: .875rem; color: var(--yy-text-dim); font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; }
-.graph-label { flex: 1 1 10rem; display: flex; flex-wrap: wrap; align-items: center; min-width: 0; }
-.graph-name { flex: 1 1 7rem; box-sizing: border-box; min-width: 0; max-width: 100%; text-wrap: balance; padding: 2px var(--yy-space-1); font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
-.graph-actions { flex: none; display: flex; align-items: center; margin-inline-start: auto; padding-inline-start: var(--yy-space-1); }
-.graph-page .graph-actions .yy-select { min-height: 28px; max-width: 9rem; margin-inline-end: var(--yy-space-1); }
-/* The key of a stacked layout: one short entry per curve, front to back. */
-.graph-key { display: none; flex-wrap: wrap; gap: 2px var(--yy-space-4); min-width: 0; margin: 0; padding: 0; list-style: none; font-size: var(--yy-text-sm); line-height: 1.5; }
-.graph-key li { display: flex; align-items: center; gap: var(--yy-space-2); min-width: 0; max-width: 100%; }
-.graph-key li > span:not(.graph-side-level) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.graph-key b { color: var(--yy-text-dim); font-weight: 600; }
-.graph-key svg { flex: none; }
-.graph-key li > .graph-side-level { flex: none; margin: 0; }
-.graph-side-level { display: inline-flex; align-items: center; gap: var(--yy-space-1); }
-.graph-side-level + .graph-side-level { margin-inline-start: var(--yy-space-3); }
-.graph-level { flex: none; margin-inline: var(--yy-space-1); color: var(--yy-text-dim); font-variant-numeric: tabular-nums; }
-.graph-page .graph-icon { flex: none; display: grid; place-items: center; min-width: 28px; height: 30px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--yy-text-dim); cursor: pointer; }
-.graph-page .graph-icon:is(:hover, [aria-expanded=true]) { background: var(--yy-glass-strong); color: var(--yy-text); }
-.graph-page .graph-icon[data-color-button] { min-width: 36px; }
-.graph-sample { flex: none; display: grid; place-items: center; min-width: 36px; }
-.graph-page .graph-grip { min-width: 24px; cursor: move; touch-action: none; }
-.graph-column-head { display: flex; align-items: center; min-height: 32px; border-bottom: 1px solid var(--yy-line); }
-.graph-column-empty { padding-block: var(--yy-space-2); }
-.graph-eq-figures { flex: 1 1 17rem; display: flex; align-items: center; min-width: 0; }
-.graph-eq-levels { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 0 var(--yy-space-4); padding-block: 3px; color: var(--yy-text-dim); font-size: var(--yy-text-sm); font-variant-numeric: tabular-nums; }
-.graph-eq-levels b { color: var(--yy-text); font-weight: 600; }
-/* Which column is drawn over the other, chosen in its heading. */
-.graph-front { display: inline-flex; align-items: center; gap: var(--yy-space-2); min-height: inherit; margin-inline-start: auto; padding-inline: var(--yy-space-2); font-size: var(--yy-text-sm); cursor: pointer; }
-.graph-page .graph-front input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--yy-accent); cursor: inherit; }
-.graph-front:not(:has(:checked)) { color: var(--yy-text-dim); }
-.graph-front:hover { color: var(--yy-text); }
-.graph-side .headphone-search-results > strong:not(:first-child) { margin-top: var(--yy-space-2); border-top: 1px solid var(--yy-line); }
+
+/* The key of a stacked layout: one short entry per curve, front to back, with its level. */
+.graph-key { display: none; gap: 2px var(--yy-space-4); min-width: 0; margin: 0; padding: 0; list-style: none; font-size: var(--yy-text-sm); line-height: 1.5; }
+.graph-key li { display: flex; align-items: center; gap: var(--yy-space-2); min-width: 0; }
+.graph-key-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.graph-key-level { flex: none; display: flex; gap: var(--yy-space-3); margin-inline-start: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
 .graph-spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.graph-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yy-space-1) var(--yy-space-3); padding: var(--yy-space-1) 0 var(--yy-space-2) 36px; font-size: var(--yy-text-sm); }
 .graph-values summary { display: flex; align-items: center; gap: var(--yy-space-2); width: max-content; min-height: 32px; font-size: var(--yy-text-sm); font-weight: 600; list-style: none; cursor: pointer; }
 .graph-values summary::-webkit-details-marker { display: none; }
 .graph-values summary::before { content: "+"; width: .75rem; text-align: center; }
@@ -167,97 +215,72 @@
 .graph-values thead th { min-width: 4rem; max-width: 9rem; font-weight: 600; white-space: normal; overflow-wrap: break-word; vertical-align: bottom; }
 .graph-values th:first-child { font-weight: 600; text-align: start; }
 .graph-values thead b { color: var(--yy-text-dim); font-weight: 600; }
-/* The graph stays in view while its lists scroll, where the window is tall enough to leave them room. */
-@media (min-height: 40rem) {
-  .graph-drop { position: sticky; top: var(--graph-bar); z-index: 5; background: var(--yy-bg); }
-  :is(.graph-columns :is(button, select, input), .graph-values summary) { scroll-margin-block: calc(var(--graph-bar) + var(--graph-height) + var(--yy-space-4)) calc(var(--yy-tabbar) + var(--yy-space-4)); }
-}
-/* The name has the first line, and the level joins the buttons under it. Left and right levels need the longer first line. */
-@media (max-width: 85rem) {
-  .graph-label { display: contents; }
-  .graph-label .graph-name { flex: 1 1 calc(100% - 8.25rem); }
-  .graph-row:has(.graph-side-level) .graph-name { flex-basis: 5rem; }
-  .graph-row:not(:has(.graph-side-level)) .graph-level { margin-inline-start: 6.75rem; }
-}
-/* Tighter fields and buttons leave room for the actions on the same line. */
-@media (max-width: 90rem) {
-  .graph-body { column-gap: var(--yy-space-6); }
-  .graph-bulk { column-gap: var(--yy-space-1); }
-  .graph-page .graph-bulk button { padding-inline: var(--yy-space-1); }
-  .graph-controls { column-gap: var(--yy-space-2); }
-  .graph-page .graph-number-field input { width: 4rem; }
-  .graph-page [data-axis] .graph-number-field:first-child input, .graph-page [data-axis=db] .graph-number-field input { width: 3.375rem; }
+
+/* Narrower windows: smaller fields and buttons, so the controls keep to one line. */
+@media (max-width: 80rem) {
+  .graph-body { grid-template-columns: minmax(0, 1fr) 20rem; gap: var(--yy-space-3); }
+  .graph-side { gap: var(--yy-space-3); }
+  .graph-side > section { padding-inline: var(--yy-space-3); }
+  .graph-page .graph-side .measurement-picker .headphone-type-switch { right: var(--yy-space-3); }
+  .graph-controls { column-gap: 6px; }
+  .graph-controls > .yy-select { width: 8rem; }
+  .graph-page .graph-bulk { gap: 4px; }
+  .graph-page .graph-bulk button { padding-inline: 6px; }
   .graph-controls .yy-segmented button, .graph-page .graph-controls .yy-button { padding-inline: var(--yy-space-2); }
 }
-@media (max-width: 84rem) {
-  .graph-body { grid-template-columns: minmax(0, 1fr) 18rem; }
-  .graph-pair { gap: 6px; }
-}
-@media (max-width: 75rem) {
-  .graph-page { --graph-height: clamp(16rem, calc(100dvh - 26rem), 60rem); }
-  .graph-body { column-gap: var(--yy-space-6); }
-  .graph-columns { column-gap: var(--yy-space-6); }
-  /* Under the checkbox, so the level and the buttons share a line. */
-  .graph-row:not(:has(.graph-side-level)) .graph-level { margin-inline-start: 2.25rem; }
-  .graph-controls .yy-select { width: 7.5rem; }
-  .graph-eq { column-gap: var(--yy-space-2); padding-inline-start: var(--yy-space-4); }
-}
-/* One column: the search and Fit EQ go under the lists, with a link to them at the top. */
+/* One column, without panels. The graph stays in view over the curves and Fit EQ, and scrolls away while a search is open. */
 @media (max-width: 60rem) {
-  .graph-page { --graph-height: clamp(15rem, 46dvh, 30rem); }
+  .graph-page { --graph-ground: var(--yy-bg); --graph-height: clamp(15rem, 42dvh, 30rem); }
+  [data-site-theme] .graph-page { --graph-ground: var(--yy-bg); }
   .graph-page header p { display: none; }
   .graph-page header a { display: inline-flex; align-items: center; margin-block: calc(-1 * var(--yy-space-2)); }
   .graph-page header { flex-wrap: nowrap; align-items: center; }
+  .graph-body { display: flex; flex-direction: column; align-items: stretch; gap: var(--yy-space-3); }
+  .graph-main, .graph-panel, .graph-side { display: contents; }
+  .graph-controls { padding: 0; }
+  .graph-exact { padding-top: var(--yy-space-3); }
+  .graph-messages:not(:has(p:not(.graph-spoken))) { display: contents; }
+  .graph-key { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+  .graph-side > section { padding: var(--yy-space-4) 0 0; border-width: 1px 0 0; border-radius: 0; background: none; }
+  .graph-page .graph-side .measurement-picker .headphone-type-switch { top: var(--yy-space-4); right: 0; }
   #graph-add { scroll-margin-top: calc(var(--graph-bar) + var(--yy-space-3)); }
-  .graph-body { grid-template-columns: minmax(0, 1fr); gap: var(--yy-space-6); }
-  .graph-side { grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: var(--yy-space-6) var(--yy-space-8); }
+}
+@media (max-width: 60rem) and (min-height: 40rem) {
+  .graph-drop { position: sticky; top: var(--graph-bar); z-index: 5; }
+  .graph-body:has(#graph-add :focus) .graph-drop { position: relative; top: 0; }
+  :is(.graph-curves, .graph-fit-eq) :is(button, select, input) { scroll-margin-block: calc(var(--graph-bar) + var(--graph-height) + var(--yy-space-4)) calc(var(--yy-tabbar) + var(--yy-space-4)); }
 }
 @media (max-width: 40rem) {
-  .graph-page { --graph-height: clamp(15rem, 42dvh, 30rem); }
-  .graph-controls { column-gap: var(--yy-space-2); }
-  .graph-controls .yy-select { flex: 1 1 8rem; width: auto; }
-  .graph-page .graph-controls .yy-button { min-height: 44px; padding-inline: var(--yy-space-2); }
-  .graph-controls .yy-segmented { width: 100%; }
-  .graph-controls .yy-segmented button { min-height: 44px; padding-inline: var(--yy-space-1); font-size: var(--yy-text-sm); white-space: nowrap; }
+  .graph-controls { gap: var(--yy-space-2); }
+  .graph-controls > .yy-select { flex: 1 1 8rem; width: auto; margin: 0; }
+  .graph-page .graph-controls .yy-button { min-height: 44px; }
+  .graph-page .graph-view .yy-button { flex: 1 1 40%; border-color: var(--yy-line); padding-inline: var(--yy-space-2); }
+  .graph-controls > .yy-segmented { width: 100%; }
+  .graph-controls .yy-segmented button { padding-inline: var(--yy-space-1); white-space: nowrap; }
   .graph-page .graph-text-button { min-height: 44px; }
-  .graph-eq { padding-inline-start: 0; }
-  .graph-key { display: flex; }
-  .graph-bulk { flex: 1 0 100%; justify-content: space-between; }
+  .graph-bulk > button { flex: 1 1 auto; }
 }
-/* The four graph actions stay on one line on the narrowest phones. */
-@media (max-width: 22rem) { .graph-page .graph-bulk button { padding-inline: 1px; } }
 /* Fingers need more room than the thin rows give a mouse. */
 @media (pointer: coarse), (max-width: 40rem) {
-  .graph-row { min-height: 44px; padding-block: 2px; }
   .graph-page { --yy-control: 44px; }
-  .graph-page .graph-icon { min-width: 38px; height: 44px; }
-  .graph-page .graph-grip { min-width: 28px; }
-  .graph-check { width: 32px; height: 44px; }
+  .graph-row, .graph-actions { min-height: 44px; }
+  .graph-controls > .yy-segmented button { min-height: 36px; }
+  .graph-page .graph-icon { min-width: 42px; height: 44px; }
+  .graph-page .graph-grip { min-width: 30px; }
+  .graph-check { width: 34px; height: 44px; }
   .graph-page .graph-check input { width: 20px; height: 20px; }
+  .graph-page .graph-actions .graph-text-button { min-height: 40px; }
+  .graph-page .graph-sides button { min-height: 38px; min-width: 40px; }
   .graph-eq { min-height: 44px; }
-  .graph-page .graph-tools :is(.graph-number-field input, .yy-select) { min-height: 40px; }
-  .graph-page .graph-eq .yy-select { min-height: 40px; }
-  .graph-page .graph-actions .yy-select { min-height: 40px; }
-  .graph-column-head { min-height: 44px; }
-  .graph-page .graph-front input { width: 20px; height: 20px; }
+  .graph-page .graph-tools :is(.graph-number-field > span, .yy-select) { min-height: 44px; }
+  .graph-page .graph-eq .yy-select { min-height: 44px; }
+  .graph-column-head, .graph-front { min-height: 44px; }
+  .graph-column-head { padding-block: 4px; }
   .graph-colors { top: 3rem; }
-  .graph-side > section > h2 { min-height: 44px; }
-  .graph-values summary { min-height: 44px; }
+  .graph-side > section > h2, .graph-values summary { min-height: 44px; }
+  .graph-page .graph-side .measurement-picker .headphone-search > input { min-height: 44px; }
   .graph-page .graph-side .measurement-picker .headphone-type-switch { height: 44px; }
   .graph-page .graph-side .measurement-picker .headphone-type-switch button { min-height: 36px; }
 }
-/* Phones with room for it: Fit both and Reset sit at the end of the two range lines. */
-@media (min-width: 22.5rem) and (max-width: 40rem) {
-  .graph-controls .graph-fit { display: contents; }
-  .graph-controls .graph-fit > :first-child { order: 1; }
-  .graph-controls [data-axis=hz] { order: 2; }
-  .graph-controls .graph-fit > :last-child { order: 3; }
-  .graph-bulk { order: 4; }
-}
-/* No room for a level to line up under its name. */
-@media (max-width: 22.4rem) {
-  .graph-row:not(:has(.graph-side-level)) .graph-level { margin-inline-start: var(--yy-space-1); }
-}
-
 /* Very large text on a phone: the choices stand under each other instead of widening the page */
 @media (max-width: 18em) { .graph-controls .yy-segmented { grid-auto-flow: row; border-radius: 24px; } }

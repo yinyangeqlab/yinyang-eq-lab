@@ -24,7 +24,7 @@ import { loadLibraryEqs, type LibraryEq } from "@/lib/music-library-eq";
 import { importCatalogEntry } from "@/lib/public-measurements";
 import { targetCurveFile, type TargetCurve } from "@/lib/target-curve-file";
 import { targetDisplayName } from "@/lib/target-labels";
-import { loadTuningTargets, recommendedTuningTargets, tuningTargetOptions, type TuningTargetOption } from "@/lib/tuning-target-options";
+import { loadTuningTargets, tuningTargetOptions, type TuningTargetOption } from "@/lib/tuning-target-options";
 import { useAutoEqSourceCurves } from "@/lib/use-autoeq-source-curves";
 import ColorPicker from "./color-picker";
 import CurveSearch from "./curve-search";
@@ -43,7 +43,9 @@ const COLUMNS: { value: CurveColumn; label: string; empty: string }[] = [
   { value: "target", label: "Targets", empty: "Add a target to compare it with a headphone." },
 ];
 const SEEN: Record<Visibility, { name: string; Icon: typeof Eye }> = { full: { name: "shown", Icon: Eye }, faded: { name: "faded", Icon: EyeDashed }, hidden: { name: "hidden", Icon: EyeOff } };
-const CHANNELS: { value: Channel; label: string }[] = [{ value: "both", label: "Left & right" }, { value: "average", label: "Average" }, { value: "left", label: "Left" }, { value: "right", label: "Right" }];
+const CHANNELS = ([["both", "L+R", "Left and right"], ["average", "Avg", "Average"], ["left", "L", "Left"], ["right", "R", "Right"]] as const).map(([value, short, name]) => ({ value: value as Channel, label: <><span aria-hidden="true">{short}</span><span className="sr-only">{name}</span></> }));
+/** Parts of the frequency range to look at closely. */
+const PARTS: { value: string; label: string; range: GraphFrequencies }[] = [{ value: "full", label: "Full", range: "full" }, { value: "bass", label: "Bass", range: [20, 250] }, { value: "mids", label: "Mids", range: [250, 4000] }, { value: "treble", label: "Treble", range: [4000, 20000] }];
 /** The frequencies in the table of levels. */
 const TABLE_HZ = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000];
 /** A curve as listed: its color on the page, the one for its right side beside its left, and in Mono its shape. */
@@ -87,6 +89,12 @@ function pictureDetails(entry: GraphEntry) {
   const by = entry.by ? `Measured by ${entry.by}` : entry.target && targetCreator(entry.target) ? `By ${targetCreator(entry.target)}` : entry.averageOf?.join(", ");
   const eq = entry.kind === "eq" ? entry.eqs[0] : entry.kind === "headphone" ? eqInUse(entry) : undefined, level = (ears: EarLoudness) => eqLevel(ears, shownChannel(entry));
   return [by, eq && entry.kind === "headphone" && `EQ: ${eq.name}`, eq && `Preamp ${level(eq.preamp)}${eq.loudness ? `, loudness change about ${level(eq.loudness)}` : ""}`].filter((text): text is string => !!text);
+}
+/** Under a curve's name: who measured or made it, or where it came from. */
+function rowDetail(entry: GraphEntry) {
+  if (entry.averageOf) return `Average of ${entry.averageOf.length}`;
+  if (entry.by) return `Measured by ${entry.by}`;
+  return entry.target && targetCreator(entry.target) || (entry.opened ? "Your file" : entry.kind === "eq" ? "EQ" : "");
 }
 /** The checkbox in a column's heading. It is half checked while only some of its rows are. */
 function CheckAll({ label, rows, checked, onCheck }: { label: string; rows: string[]; checked: string[]; onCheck: (ids: string[], on: boolean) => void }) {
@@ -155,10 +163,10 @@ export default function GraphViewer() {
   const [coloring, setColoring] = useState(""), [adjusting, setAdjusting] = useState("");
   const [message, setMessage] = useState(""), [dragging, setDragging] = useState(false);
   // Checked rows. With none checked, Average and Download take every curve that isn’t hidden.
-  const [checked, setChecked] = useState<string[]>([]);
+  const [checked, setChecked] = useState<string[]>([]), [selecting, setSelecting] = useState(false), [exact, setExact] = useState(false);
   // `ready` once a graph kept from earlier in this tab is back, or there was none. `kept` is false when the browser can't hold it.
   const [ready, setReady] = useState(false), [kept, setKept] = useState(true), [cleared, setCleared] = useState(false), [removed, setRemoved] = useState<Removed | null>(null);
-  const fileInput = useRef<HTMLInputElement>(null), started = useRef(false), undo = useRef<HTMLButtonElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null), undo = useRef<HTMLButtonElement>(null);
   const theme = useSiteTheme(), mono = theme === "mono";
   const downloads = useAutoEqSourceCurves([waiting]);
 
@@ -210,8 +218,7 @@ export default function GraphViewer() {
     const rest = entries.filter(entry => !ids.includes(entry.id)), alone = !!baselineId && !canCompare(rest, baselineId);
     setRemoved({ text, entries, checked: checked.filter(id => ids.includes(id)), ...(alone && { baselineId }), ...((alone || !rest.length) && { levels }), ...(!rest.length && { frequencies }) });
     setEntries(current => current.filter(entry => !ids.includes(entry.id))); setChecked(current => current.filter(id => !ids.includes(id)));
-    // A graph cleared before the starting targets arrive stays clear.
-    if (!rest.length) { started.current = true; setCleared(true); setLevels(START.levels); setFrequencies(START.frequencies); }
+    if (!rest.length) { setCleared(true); setLevels(START.levels); setFrequencies(START.frequencies); }
     // Emptied, so that taking the same curve back twice is read out twice.
     setActive(null); setMessage(""); setNote(""); setSpoken("");
   }
@@ -227,11 +234,6 @@ export default function GraphViewer() {
     // Undo leaves the page with its message, so the first curve that is back takes the focus.
     requestAnimationFrame(() => (document.getElementById(`color-${back[0]?.id}`) ?? document.getElementById(`adjust-${back[0]?.id}`))?.focus());
   }
-  /** The graph as it was on the first visit: the two starting targets and the original settings. */
-  function startOver() {
-    setAlign(START.align); setLevel(GRAPH_LEVEL_DB); setLevels(START.levels); setFrequencies(START.frequencies); setBaselineId(""); setHeld(1000); setFront("target"); setChecked([]); setRemoved(null); setGoalId("");
-    started.current = false; setCleared(false); setAttempt(value => value + 1);
-  }
 
   useEffect(() => {
     let stop: (() => void) | undefined;
@@ -244,11 +246,10 @@ export default function GraphViewer() {
     window.addEventListener("dragover", block); window.addEventListener("drop", block);
     return () => { window.removeEventListener("dragover", block); window.removeEventListener("drop", block); };
   }, []);
-  // Bring back the graph from earlier in this tab, even one that was cleared. The starting targets are only for a first visit.
+  // Bring back the graph from earlier in this tab, even one that was cleared. A first visit starts with an empty graph.
   useEffect(() => {
     const graph = loadGraph();
     let live = true;
-    if (graph) started.current = true;
     // Not on the next frame, which a page in the background doesn't get.
     queueMicrotask(() => {
       if (!live) return;
@@ -261,8 +262,8 @@ export default function GraphViewer() {
       }
       if (placed) {
         setEntries(placed.entries); setEqOn(placed.headphoneId ?? graph?.eqOn ?? "");
-        if (placed.targetId) { started.current = true; setGoalId(placed.targetId); }
-        else if (chosen.target) { started.current = true; setWaiting(chosen.target.id); }
+        if (placed.targetId) setGoalId(placed.targetId);
+        else if (chosen.target) setWaiting(chosen.target.id);
         const news = [placed.added.length > 0 && `Added ${placed.added.join(" and ")}, chosen in ${chosen.from}.`, placed.left.length > 0 && `Couldn’t add ${placed.left.join(" and ")}: the graph is full.`].filter(Boolean).join(" ");
         if (news) setNote(news);
       }
@@ -285,17 +286,11 @@ export default function GraphViewer() {
       try { storage = localStorage; } catch { /* Public targets remain available. */ }
       const rows = tuningTargetOptions(approved, storage).map(row => ({ ...row, name: targetDisplayName(row.id, row.name) }));
       setTargets(rows);
-      return rows;
     };
     loadTuningTargets().then(approved => {
       if (!live) return;
-      const rows = show(approved);
+      show(approved);
       setTargetError(false);
-      if (started.current) return;
-      started.current = true;
-      // Start with two familiar targets, so the graph shows what it does before anything is added.
-      const familiar = recommendedTuningTargets("ie").slice(0, 2).flatMap(({ id }) => rows.filter(row => row.id === id && row.points.length > 1));
-      setEntries(current => addCurves(current, familiar.map(row => ({ kind: "target", name: row.name, points: row.points, source: `target:${row.id}`, target: row }))));
     }).catch(() => { if (live) { show([]); setTargetError(true); } });
     return () => { live = false; };
   }, [attempt]);
@@ -458,6 +453,11 @@ export default function GraphViewer() {
 
   const fitLevels = () => setLevels("fit"), fitFrequencies = () => setFrequencies("fit");
   const moved = levels !== "auto" || frequencies !== "full";
+  /** A part of the range gets the levels its curves need there. Levels that were typed stay. */
+  function showPart(next: string) {
+    setFrequencies(PARTS.find(({ value }) => value === next)!.range);
+    if (typeof levels === "string") setLevels(next === "full" ? "auto" : "fit");
+  }
   const whole = (value: number) => Math.round(value * 10) / 10;
 
   const ranks = new Map(drawn.map((entry, index) => [entry.id, index + 1])), bothColumns = COLUMNS.every(({ value }) => entries.some(entry => columnOf(entry.kind) === value));
@@ -469,6 +469,7 @@ export default function GraphViewer() {
   }
 
   const picked = shown.filter(entry => checked.includes(entry.id)), chosen = picked.length ? picked : drawn, count = picked.length || "all";
+  const choosing = selecting || picked.length > 0, part = PARTS.find(({ range: own }) => String(own) === String(frequencies))?.value ?? "";
   const check = (ids: string[], on: boolean) => setChecked(current => [...current.filter(id => !ids.includes(id)), ...(on ? ids : [])]);
   function averageChosen() {
     // Averages are left out of "all", so pressing it twice doesn’t average an average.
@@ -513,26 +514,27 @@ export default function GraphViewer() {
     const otherEqs = entry.kind === "headphone" ? knownEqs.filter(other => !entry.eqs.some(row => row.source === other.source)) : [];
     return <li key={entry.id} data-curve={entry.id} data-hidden={entry.visibility === "hidden" || undefined} data-dragged={dragged === entry.id || undefined} data-movable={column.length > 1 || undefined} onPointerDown={event => drag(event, entry.id)} onPointerEnter={() => { if (!dragged) setActive(entry.id); }} onPointerLeave={() => { if (!dragged) setActive(null); }} onFocus={() => setActive(entry.id)} onBlur={() => setActive(null)} onKeyDown={event => { if (event.key === "Escape" && coloring === entry.id) closeColors(entry.id, true); }}>
       <div className="graph-row">
-        <label className="graph-check" title="Select"><input type="checkbox" checked={checked.includes(entry.id)} onChange={event => check([entry.id], event.target.checked)}/><span className="sr-only">Select {entry.title}</span></label>
+        {choosing && <label className="graph-check" title="Select"><input type="checkbox" checked={checked.includes(entry.id)} onChange={event => check([entry.id], event.target.checked)}/><span className="sr-only">Select {entry.title}</span></label>}
         {column.length > 1 && <button type="button" id={`order-${entry.id}`} className="graph-icon graph-grip" title="Drag up to bring this curve forward" aria-label={`Reorder ${entry.title}, ${index + 1} of ${column.length}. Use the up and down arrow keys.`}
           onKeyDown={event => { const by = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0; if (by) { event.preventDefault(); step(entry, index + by, column.length); } }}><GripVertical size={16}/></button>}
-        {drawn.length > 1 && <span className="graph-rank" aria-hidden="true">{ranks.get(entry.id)}</span>}
+        {drawn.length > 1 && <span className="graph-rank" aria-hidden="true" style={{ borderColor: entry.ink }}>{ranks.get(entry.id)}</span>}
         {mono ? <span className="graph-sample"><Sample entry={entry}/></span> : <button type="button" id={`color-${entry.id}`} data-color-button="" className="graph-icon" title="Change color" aria-label={`Color of ${entry.label}: ${colorName(entry.color)}`} aria-haspopup="dialog" aria-expanded={coloring === entry.id} onClick={() => setColoring(coloring === entry.id ? "" : entry.id)}>
           <Sample entry={entry}/></button>}
-        <span className="graph-label"><span className="graph-name">{entry.title}{ranks.has(entry.id) && drawn.length > 1 && <span className="sr-only">, number {ranks.get(entry.id)} from the front</span>}</span>
-          {entry.visibility !== "hidden" && <span className="graph-level"><RowLevel entry={entry} lines={curves.filter(curve => curve.row === entry.id)} reading={reading} relative={!!baseline}/></span>}</span>
-        <span className="graph-actions">
-          {hasSides(entry) && <Select aria-label={`Sides shown for ${entry.title}`} value={channel} onChange={event => change(entry.id, { channel: event.target.value as Channel })}>{CHANNELS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</Select>}
-          {entry.kind === "target" && entry.target && <button type="button" className="graph-text-button" aria-label={`Download ${entry.title}`} title="Downloads the target curve as a TXT file" onClick={() => saveTarget(entry.target!)}>Download</button>}
-          <button type="button" id={`adjust-${entry.id}`} className="graph-icon" aria-label={`Adjust ${entry.label}`} title="Adjust" aria-expanded={open} onClick={() => setAdjusting(open ? "" : entry.id)}><SlidersHorizontal size={16}/></button>
-          <button type="button" className="graph-icon" aria-label={`${sight.action} ${entry.label}`} title={sight.action} onClick={() => { change(entry.id, { visibility: sight.to }); setSpoken(`${entry.label}: ${SEEN[sight.to].name}`); }}><Seen size={16}/></button>
-          <button type="button" className="graph-icon" aria-label={`Remove ${entry.label}`} title="Remove" onClick={() => remove([entry.id], `Removed ${entry.title}.`)}><X size={16}/></button></span>
+        <span className="graph-name">{entry.title}{ranks.has(entry.id) && drawn.length > 1 && <span className="sr-only">, number {ranks.get(entry.id)} from the front</span>}</span>
+        {entry.visibility !== "hidden" && <span className="graph-level"><RowLevel entry={entry} lines={curves.filter(curve => curve.row === entry.id)} reading={reading} relative={!!baseline}/></span>}
+      </div>
+      <div className="graph-actions">
+        {hasSides(entry) ? <Segmented className="graph-sides" label={`Sides shown for ${entry.title}`} value={channel} options={CHANNELS} onChange={next => change(entry.id, { channel: next })}/> : <span className="graph-detail">{rowDetail(entry)}</span>}
+        {entry.kind === "target" && entry.target && <button type="button" className="graph-text-button" aria-label={`Download ${entry.title}`} title="Downloads the target curve as a TXT file" onClick={() => saveTarget(entry.target!)}>Download</button>}
+        <button type="button" id={`adjust-${entry.id}`} className="graph-icon" aria-label={`Adjust ${entry.label}`} title="Adjust" aria-expanded={open} onClick={() => setAdjusting(open ? "" : entry.id)}><SlidersHorizontal size={16}/></button>
+        <button type="button" className="graph-icon" aria-label={`${sight.action} ${entry.label}`} title={sight.action} onClick={() => { change(entry.id, { visibility: sight.to }); setSpoken(`${entry.label}: ${SEEN[sight.to].name}`); }}><Seen size={16}/></button>
+        <button type="button" className="graph-icon" aria-label={`Remove ${entry.label}`} title="Remove" onClick={() => remove([entry.id], `Removed ${entry.title}.`)}><X size={16}/></button>
       </div>
       {chosenEq && <div className="graph-eq">
         {eq && <span className="graph-eq-name"><Switch label={`EQ on ${entry.title}`} checked={entry.eqOn} onChange={on => change(entry.id, { eqOn: on })}/><b>EQ</b>
           {entry.eqs.length > 1 ? <Select aria-label={`EQ for ${entry.title}`} value={eq.id} onChange={event => change(entry.id, { eqId: event.target.value, eqOn: true })}>{entry.eqs.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}</Select> : <span className="graph-name">{eq.name}</span>}</span>}
         <div className="graph-eq-figures"><EqLevels eq={chosenEq} channel={channel}/>
-          {eq && <span className="graph-actions">{eq.fit && <button type="button" className="graph-text-button" aria-label={`Download EQ for ${entry.title}`} onClick={() => downloadFit(eq.fit!)}>Download</button>}
+          {eq && <span className="graph-eq-actions">{eq.fit && <button type="button" className="graph-text-button" aria-label={`Download EQ for ${entry.title}`} onClick={() => downloadFit(eq.fit!)}>Download</button>}
             <button type="button" className="graph-icon" aria-label={`Remove EQ ${eq.name} from ${entry.title}`} title="Remove EQ" onClick={() => setEntries(current => current.map(row => row.id === entry.id ? removeEq(row, eq.id) : row))}><X size={16}/></button></span>}</div>
       </div>}
       {coloring === entry.id && !mono && <ColorPicker name={entry.label} color={entry.color} onChange={next => change(entry.id, { color: next })} onClose={refocus => closeColors(entry.id, refocus)}/>}
@@ -552,67 +554,55 @@ export default function GraphViewer() {
     <header><h1>Graph Viewer</h1><p>Overlay headphones, targets and EQs, line them up anywhere, and fit an EQ.</p><a className="graph-text-button" href="#graph-add">Add a curve</a></header>
     <div className="graph-body">
       <section className="graph-main" aria-label="Graph">
-        <div className="graph-controls" role="group" aria-label="Alignment">
-          <Segmented label="Align curves" value={align.kind} options={[{ value: "hz", label: "Align at" }, { value: "range", label: "Average" }, { value: "auto", label: "Auto-align" }]}
-            onChange={kind => { setAlign(kind === "hz" ? { kind, hz: 1000 } : kind === "range" ? { kind, from: 250, to: 2500 } : { kind }); if (kind === "auto" && typeof levels !== "string") setLevels("auto"); }}/>
-          {align.kind === "hz" && <NumberField label="Align at" value={Math.round(align.hz)} min={GRAPH_LOW_HZ} max={GRAPH_HIGH_HZ} step={10} unit="Hz" onChange={hz => setAlign({ kind: "hz", hz })}/>}
-          {align.kind === "range" && <span className="graph-pair"><NumberField label="Average from" value={Math.round(align.from)} min={GRAPH_LOW_HZ} max={GRAPH_HIGH_HZ} step={10} unit="Hz" first onChange={from => setAlign({ ...align, from })}/><span>to</span><NumberField label="Average to" value={Math.round(align.to)} min={GRAPH_LOW_HZ} max={GRAPH_HIGH_HZ} step={10} unit="Hz" onChange={to => setAlign({ ...align, to })}/></span>}
-          {!baseline && <span className="graph-pair"><span>{align.kind === "hz" ? "to" : "at"}</span><NumberField label="Level the curves meet at" value={level} min={GRAPH_LEVEL_MIN_DB} max={GRAPH_LEVEL_MAX_DB} step={1} unit="dB" onChange={setLevel}/></span>}
-          {entries.length > 1 && <Select aria-label="Levels, or differences from one curve" value={baselineId} onChange={event => chooseBaseline(event.target.value)}>
-            <option value="">Show levels</option><optgroup label="Show differences">{shown.map(entry => <option key={entry.id} value={entry.id}>Relative to {entry.label}</option>)}</optgroup></Select>}
+        <div className="graph-panel">
+          <div className="graph-controls" role="group" aria-label="Alignment">
+            <Segmented label="Align curves" value={align.kind} options={[{ value: "hz", label: "Align at" }, { value: "range", label: "Align over" }, { value: "auto", label: "Auto-align" }]}
+              onChange={kind => { setAlign(kind === "hz" ? { kind, hz: 1000 } : kind === "range" ? { kind, from: 250, to: 2500 } : { kind }); if (kind === "auto" && typeof levels !== "string") setLevels("auto"); }}/>
+            {align.kind === "hz" && <NumberField label="Align at" value={Math.round(align.hz)} min={GRAPH_LOW_HZ} max={GRAPH_HIGH_HZ} step={10} unit="Hz" onChange={hz => setAlign({ kind: "hz", hz })}/>}
+            {align.kind === "range" && <span className="graph-pair"><NumberField label="Average from" value={Math.round(align.from)} min={GRAPH_LOW_HZ} max={GRAPH_HIGH_HZ} step={10} unit="Hz" first onChange={from => setAlign({ ...align, from })}/><span>to</span><NumberField label="Average to" value={Math.round(align.to)} min={GRAPH_LOW_HZ} max={GRAPH_HIGH_HZ} step={10} unit="Hz" onChange={to => setAlign({ ...align, to })}/></span>}
+            {!baseline && <span className="graph-pair"><span>{align.kind === "hz" ? "to" : "at"}</span><NumberField label="Level the curves meet at" value={level} min={GRAPH_LEVEL_MIN_DB} max={GRAPH_LEVEL_MAX_DB} step={1} unit="dB" onChange={setLevel}/></span>}
+            {entries.length > 1 && <Select aria-label="Levels, or differences from one curve" value={baselineId} onChange={event => chooseBaseline(event.target.value)}>
+              <option value="">Show levels</option><optgroup label="Show differences">{shown.map(entry => <option key={entry.id} value={entry.id}>Relative to {entry.label}</option>)}</optgroup></Select>}
+          </div>
+          <div className="graph-drop" data-dragging={dragging || undefined}
+            onDragOver={event => { if (event.dataTransfer.types.includes("Files")) { event.preventDefault(); setDragging(true); } }}
+            onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }}
+            onDrop={event => { event.preventDefault(); setDragging(false); if (event.dataTransfer.files.length) void openFiles([...event.dataTransfer.files]); }}>
+            <GraphPlot curves={curves} view={view} range={range} active={active} reading={reading} onHold={hz => { pointed.set(null); setHeld(hz); }} alignX={alignX} relative={!!baseline}
+              label={`${curves.length ? curves.map(curve => curve.name).join("; ") : "Empty graph"}. Level in decibels from ${hzLabel(range[0])} to ${hzLabel(range[1])}, showing ${view.low} to ${view.high} dB. Curves are aligned ${alignText} to ${meet}.`}/>
+            {dragging && <p>Drop TXT or CSV files</p>}
+          </div>
+          {/* On a phone the lists are too far below the graph to serve as its key. */}
+          {drawn.length > 1 && <ol className="graph-key" aria-label="Curves from front to back">{drawn.map((entry, index) => <li key={entry.id}><b className="graph-rank" style={{ borderColor: entry.ink }}>{index + 1}</b><span className="graph-key-name">{entry.lines.length > 1 ? entry.title : entry.label}</span>
+            <span className="graph-key-level"><RowLevel entry={entry} lines={curves.filter(curve => curve.row === entry.id)} reading={reading} relative={!!baseline}/></span></li>)}</ol>}
+          <div className="graph-controls graph-view" role="group" aria-label="Part of the graph shown">
+            <Segmented label="Frequencies shown" value={part} options={PARTS} onChange={showPart}/>
+            <Button onClick={() => { fitLevels(); fitFrequencies(); }} title="Fits both axes to the curves">Zoom to fit</Button>
+            <Button aria-expanded={exact} aria-controls="graph-exact" onClick={() => setExact(!exact)}>Exact range</Button>
+            <Button aria-disabled={!moved || undefined} title="Shows 20 Hz to 20 kHz with every curve in view. The curves stay." onClick={() => { setLevels(START.levels); setFrequencies(START.frequencies); }}>Reset view</Button>
+            {drawn.length > 0 && <Button className="graph-save" title="Saves the graph as a PNG with a legend" onClick={() => void saveImage()}>Save image</Button>}
+          </div>
+          <div id="graph-exact" className="graph-controls graph-exact" role="group" aria-label="Exact range" hidden={!exact}>
+            <span className="graph-pair" data-axis="db"><NumberField label="Lowest level shown" value={whole(view.low)} min={GRAPH_VIEW_LOW_DB} max={whole(view.high - GRAPH_CLOSE_SPAN_DB)} step={1} unit="dB" first onChange={low => setLevels([low, view.high])}/><span>to</span>
+              <NumberField label="Highest level shown" value={whole(view.high)} min={whole(view.low + GRAPH_CLOSE_SPAN_DB)} max={GRAPH_VIEW_HIGH_DB} step={1} unit="dB" onChange={high => setLevels([view.low, high])}/>
+              <Button onClick={fitLevels} title="Fits the levels to the curves (Y axis)">Fit dB</Button></span>
+            <span className="graph-pair" data-axis="hz"><NumberField label="Lowest frequency shown" value={Math.round(range[0])} min={GRAPH_LOW_HZ} max={Math.floor(range[1] / GRAPH_MIN_RATIO)} step={10} unit="Hz" first onChange={low => setFrequencies([low, range[1]])}/><span>to</span>
+              <NumberField label="Highest frequency shown" value={Math.round(range[1])} min={Math.ceil(range[0] * GRAPH_MIN_RATIO)} max={GRAPH_HIGH_HZ} step={10} unit="Hz" onChange={high => setFrequencies([range[0], high])}/>
+              <Button onClick={fitFrequencies} title="Fits the frequencies to the curves (X axis)">Fit Hz</Button></span>
+          </div>
         </div>
-        <div className="graph-drop" data-dragging={dragging || undefined}
-          onDragOver={event => { if (event.dataTransfer.types.includes("Files")) { event.preventDefault(); setDragging(true); } }}
-          onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }}
-          onDrop={event => { event.preventDefault(); setDragging(false); if (event.dataTransfer.files.length) void openFiles([...event.dataTransfer.files]); }}>
-          <GraphPlot curves={curves} view={view} range={range} active={active} reading={reading} onHold={hz => { pointed.set(null); setHeld(hz); }} alignX={alignX} relative={!!baseline}
-            label={`${curves.length ? curves.map(curve => curve.name).join("; ") : "Empty graph"}. Level in decibels from ${hzLabel(range[0])} to ${hzLabel(range[1])}, showing ${view.low} to ${view.high} dB. Curves are aligned ${alignText} to ${meet}.`}/>
-          {dragging && <p>Drop TXT or CSV files</p>}
+        <div className="graph-messages">
+          {message && <p className="graph-error" role="alert"><span>{message}</span> <button type="button" className="graph-text-button" onClick={() => setMessage("")}>Dismiss</button></p>}
+          <div role="status" className="graph-warnings">
+            {removed && <p className="graph-note">{removed.text} <button ref={undo} type="button" className="graph-text-button" onClick={undoRemove}>Undo</button></p>}
+            {!kept && <p className="graph-note">This browser has no room to keep the graph, so it will be gone when you leave this page.</p>}
+            {outside.length > 0 && <p className="graph-note">{several(outside, "goes", "go")} outside this view. <button type="button" className="graph-text-button" onClick={() => setLevels("auto")}>Bring into view</button></p>}
+            {limited.length > 0 && <p className="graph-note">{several(limited, "passes", "pass")} the ±{GRAPH_LIMIT_DB} dB limit and {limited.length === 1 ? "is" : "are"} drawn flat there.</p>}
+            {short && <p className="graph-note">A curve that doesn’t reach the alignment range is aligned by its nearest measured level.</p>}
+          </div>
+          {/* It stays on an empty graph too: words that arrive together with their live region are often not read. */}
+          <p className="graph-spoken" aria-live="polite">{spoken}</p>
         </div>
-        {/* On a phone the lists are too far below the graph to serve as its key. */}
-        {drawn.length > 1 && <ol className="graph-key" aria-label="Curves from front to back">{drawn.map((entry, index) => <li key={entry.id}><b>{index + 1}</b>
-          {entry.lines.length > 1 ? <><span>{entry.title}</span>{entry.lines.map(line => <span key={line.side} className="graph-side-level"><Sample entry={entry} side={line.side} apart short/>{line.side === "left" ? "L" : "R"}</span>)}</>
-            : <><Sample entry={entry}/><span>{entry.label}</span></>}</li>)}</ol>}
-        <div className="graph-controls" role="group" aria-label="Part of the graph shown">
-          <span className="graph-pair" data-axis="db"><NumberField label="Lowest level shown" value={whole(view.low)} min={GRAPH_VIEW_LOW_DB} max={whole(view.high - GRAPH_CLOSE_SPAN_DB)} step={1} unit="dB" first onChange={low => setLevels([low, view.high])}/><span>to</span>
-            <NumberField label="Highest level shown" value={whole(view.high)} min={whole(view.low + GRAPH_CLOSE_SPAN_DB)} max={GRAPH_VIEW_HIGH_DB} step={1} unit="dB" onChange={high => setLevels([view.low, high])}/>
-            <Button onClick={fitLevels} title="Fits the levels to the curves (Y axis)">Fit dB</Button></span>
-          <span className="graph-pair" data-axis="hz"><NumberField label="Lowest frequency shown" value={Math.round(range[0])} min={GRAPH_LOW_HZ} max={Math.floor(range[1] / GRAPH_MIN_RATIO)} step={10} unit="Hz" first onChange={low => setFrequencies([low, range[1]])}/><span>to</span>
-            <NumberField label="Highest frequency shown" value={Math.round(range[1])} min={Math.ceil(range[0] * GRAPH_MIN_RATIO)} max={GRAPH_HIGH_HZ} step={10} unit="Hz" onChange={high => setFrequencies([range[0], high])}/>
-            <Button onClick={fitFrequencies} title="Fits the frequencies to the curves (X axis)">Fit Hz</Button></span>
-          <span className="graph-pair graph-fit">
-            <Button onClick={() => { fitLevels(); fitFrequencies(); }} title="Fits both axes to the curves">Fit both</Button>
-            <Button weight="quiet" aria-disabled={!moved || undefined} title="Shows 20 Hz to 20 kHz with every curve in view. The curves stay." onClick={() => { setLevels(START.levels); setFrequencies(START.frequencies); }}>Reset view</Button>
-          </span>
-          {entries.length > 0 && <span className="graph-bulk" role="group" aria-label="Curves on the graph">
-            {chosen.length > 0 && <><button type="button" className="graph-text-button" title={picked.length ? "Averages the selected curves" : "Averages the headphones, and the targets, that aren’t hidden"} onClick={averageChosen}>Average {count}</button>
-            <button type="button" className="graph-text-button" title={picked.length ? "Downloads the selected curves" : "Downloads every curve that isn’t hidden"} onClick={downloadChosen}>Download {count}</button></>}
-            {drawn.length > 0 && <button type="button" className="graph-text-button" title="Saves the graph as a PNG with a legend" onClick={() => void saveImage()}>Save image</button>}
-            {picked.length ? <button type="button" className="graph-text-button" title="Takes the selected curves off the graph" onClick={() => remove(picked.map(entry => entry.id), picked.length === 1 ? `Removed ${picked[0].title}.` : `Removed ${picked.length} curves.`)}>Remove {count}</button>
-              : <button type="button" className="graph-text-button" title="Takes every curve off the graph" onClick={() => remove(entries.map(entry => entry.id), "Cleared the graph.")}>Clear<span className="sr-only"> graph</span></button>}
-          </span>}
-        </div>
-        {message && <p className="graph-error" role="alert"><span>{message}</span> <button type="button" className="graph-text-button" onClick={() => setMessage("")}>Dismiss</button></p>}
-        <div role="status" className="graph-warnings">
-          {removed && <p className="graph-note">{removed.text} <button ref={undo} type="button" className="graph-text-button" onClick={undoRemove}>Undo</button></p>}
-          {cleared && !entries.length && <p className="graph-note">Add a curve, or go back to the two starting targets. <button type="button" className="graph-text-button" onClick={startOver}>Start over</button></p>}
-          {!kept && <p className="graph-note">This browser has no room to keep the graph, so it will be gone when you leave this page.</p>}
-          {outside.length > 0 && <p className="graph-note">{several(outside, "goes", "go")} outside this view. <button type="button" className="graph-text-button" onClick={() => setLevels("auto")}>Bring into view</button></p>}
-          {limited.length > 0 && <p className="graph-note">{several(limited, "passes", "pass")} the ±{GRAPH_LIMIT_DB} dB limit and {limited.length === 1 ? "is" : "are"} drawn flat there.</p>}
-          {short && <p className="graph-note">A curve that doesn’t reach the alignment range is aligned by its nearest measured level.</p>}
-        </div>
-        {entries.length > 0 && <>
-          <div className="graph-columns">
-            {columns.map(({ value, label, empty }) => { const rows = shown.filter(entry => columnOf(entry.kind) === value); return <section key={value} aria-label={label}>
-              <div className="graph-column-head">{rows.length > 0 && <CheckAll label={`Select all ${label === "EQs" ? label : label.toLowerCase()}`} rows={rows.map(entry => entry.id)} checked={checked} onCheck={check}/>}<h2>{label}</h2>
-                {bothColumns && <label className="graph-front" title={`Draws the ${label === "EQs" ? label : label.toLowerCase()} over the other column`}><input type="radio" name="graph-front" checked={front === value} onChange={() => { setFront(value); setSpoken(`${label} in front`); }}/><span className="sr-only">{label} </span>In front</label>}</div>
-              {rows.length ? <ul className="graph-list">{rows.map(row)}</ul> : <p className="graph-note graph-column-empty">{empty}</p>}</section>; })}</div>
-          <p className="graph-note">Levels at <b><ReadHz reading={reading}/></b>. Point at or tap the graph to read another frequency.{entries.length > 1 && " Curves are numbered from the front. Drag one higher in its list to bring it forward."}{align.kind === "auto" && ` Curves are aligned ${alignText}.`}</p>
-          {curves.length > 0 && <Values curves={curves} baseline={baseline?.label}/>}
-          {shown.some(entry => entry.kind !== "target" && entry.eqs.some(eq => eq.loudness)) && <p className="graph-note">{LOUDNESS_NOTE}</p>}
-        </>}
-        {/* It stays on an empty graph too: words that arrive together with their live region are often not read. */}
-        <p className="graph-spoken" aria-live="polite">{spoken}</p>
       </section>
       <div className="graph-side">
         <section id="graph-add" aria-labelledby="graph-add-title">
@@ -622,12 +612,32 @@ export default function GraphViewer() {
           <div role="status" className="graph-warnings">{waiting ? downloads.error ? <p className="graph-note">Couldn’t load this target. <button type="button" className="graph-text-button" onClick={downloads.retry}>Try again</button></p> : <p className="graph-note">Loading target…</p> : note && <p className="graph-note">{note}</p>}</div>
           {targetError && <p className="graph-note" role="status">Couldn’t load the shared targets. <button type="button" className="graph-text-button" onClick={() => setAttempt(value => value + 1)}>Try again</button></p>}
           <div className="graph-add graph-files"><Button disabled={full && !eqTarget} onClick={() => fileInput.current?.click()}>Open files</Button>
-            <p className="graph-note">Or drop TXT or CSV curves and parametric EQs on the graph. They stay in this browser tab until you close it, and the EQ tools can use them there too.</p>
+            <p className="graph-note">Or drop TXT or CSV curves and parametric EQs on the graph. They stay in this tab until you close it. The EQ tools can use them too.</p>
             <input ref={fileInput} type="file" hidden multiple accept={GRAPH_FILE_TYPES} onChange={event => { void openFiles([...event.target.files ?? []]); event.target.value = ""; }}/></div>
           {full && <p className="graph-note" role="status">The graph holds {MAX_CURVES} curves. Remove one to add another.</p>}
         </section>
+        {entries.length > 0 && <section className="graph-curves" aria-labelledby="graph-curves-title">
+          <div className="graph-curves-head"><h2 id="graph-curves-title">Curves</h2><p className="graph-note">Levels at <b><ReadHz reading={reading}/></b></p></div>
+          <div className="graph-bulk" role="group" aria-label="Curves on the graph">
+            <button type="button" className="graph-text-button" aria-pressed={choosing} onClick={() => { if (choosing) setChecked([]); setSelecting(!choosing); }}>Select</button>
+            {chosen.length > 0 && <><button type="button" className="graph-text-button" title={picked.length ? "Averages the selected curves" : "Averages the headphones, and the targets, that aren’t hidden"} onClick={averageChosen}>Average {count}</button>
+            <button type="button" className="graph-text-button" title={picked.length ? "Downloads the selected curves" : "Downloads every curve that isn’t hidden"} onClick={downloadChosen}>Download {count}</button></>}
+            {picked.length ? <button type="button" className="graph-text-button" title="Takes the selected curves off the graph" onClick={() => remove(picked.map(entry => entry.id), picked.length === 1 ? `Removed ${picked[0].title}.` : `Removed ${picked.length} curves.`)}>Remove {count}</button>
+              : <button type="button" className="graph-text-button" title="Takes every curve off the graph" onClick={() => remove(entries.map(entry => entry.id), "Cleared the graph.")}>Clear<span className="sr-only"> graph</span></button>}
+          </div>
+          <div className="graph-columns">
+            {columns.map(({ value, label, empty }) => { const rows = shown.filter(entry => columnOf(entry.kind) === value); return <section key={value} aria-label={label}>
+              <div className="graph-column-head">{choosing && rows.length > 0 && <CheckAll label={`Select all ${label === "EQs" ? label : label.toLowerCase()}`} rows={rows.map(entry => entry.id)} checked={checked} onCheck={check}/>}<h3>{label}</h3>
+                {bothColumns && <label className="graph-front" title={`Draws the ${label === "EQs" ? label : label.toLowerCase()} over the other curves`}><input type="radio" name="graph-front" checked={front === value} onChange={() => { setFront(value); setSpoken(`${label} in front`); }}/><span className="sr-only">{label}: </span>{front === value ? "In front" : "Bring to front"}</label>}</div>
+              {rows.length ? <ul className="graph-list">{rows.map(row)}</ul> : <p className="graph-note graph-column-empty">{empty}</p>}</section>; })}</div>
+        </section>}
         <FitEq headphones={fitHeadphones} goals={fitGoals} chosen={eqTarget?.id ?? ""} onChoose={setEqOn} goalId={goalId} onGoal={id => { const entry = entries.find(row => row.id === id); if (entry) chooseGoal(entry); }} fitted={fittedEq} onFit={(id, source, fit: GraphFit) => putEq(id, fitEq(fit, source))}/>
       </div>
     </div>
+    {entries.length > 0 && <div className="graph-more">
+      <p className="graph-note">Point at or tap the graph to read another frequency.{entries.length > 1 && " Curves are numbered from the front. Drag one higher in its list to bring it forward."}{align.kind === "auto" && ` Curves are aligned ${alignText}.`}</p>
+      {shown.some(entry => entry.kind !== "target" && entry.eqs.some(eq => eq.loudness)) && <p className="graph-note">{LOUDNESS_NOTE}</p>}
+      {curves.length > 0 && <Values curves={curves} baseline={baseline?.label}/>}
+    </div>}
   </main>;
 }
