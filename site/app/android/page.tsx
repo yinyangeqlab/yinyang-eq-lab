@@ -11,7 +11,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Android
   return shareMetadata("/android", tour === "phone-eq" || tour === "qudelix" ? new URLSearchParams({ tour }).toString() : "");
 }
 const repository = "https://github.com/yinyangeqlab/yinyang-android";
-const releaseTag = "android-20261229-0200-manager-180";
+const releaseTag = "android-20261229-0200-manager-181";
 
 export default async function AndroidPage({ searchParams }: { searchParams: AndroidQuery }) {
   const { download, tour } = await searchParams;
@@ -109,7 +109,7 @@ export default async function AndroidPage({ searchParams }: { searchParams: Andr
               App Manager requires Android 9 or newer. Use it to install and update YYEQ 5K and YYEQ PhoneEQ.
             </p>
             <dl className="companion-app-versions" aria-label="Android app versions">
-              <div><dt>YYEQ App Manager</dt><dd>1.8.0 (Build 35)</dd></div>
+              <div><dt>YYEQ App Manager</dt><dd>1.8.1 (Build 36)</dd></div>
               <div><dt>YYEQ 5K</dt><dd>0.20.0 (Build 95)</dd></div>
               <div><dt>YYEQ PhoneEQ</dt><dd>0.6.0 (Build 28)</dd></div>
             </dl>

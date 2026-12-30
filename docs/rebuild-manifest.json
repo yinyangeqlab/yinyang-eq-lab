@@ -1,18 +1,14 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "36ba3679a27edeb08bdae2acb585f53697f35740",
+  "baseRevision": "9f936ca7f8fd2373b839907d5bdff426a6a768b6",
   "recordedLiveUpdate": 294,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
     "node": "26.12.0",
     "npm": "npm@12.2.1"
   },
-  "reviewedUntrackedFiles": [
-    "docs/releases/update294-publication.json",
-    "docs/releases/update294-recovery-verification.json",
-    "docs/releases/update294-verification.json"
-  ],
+  "reviewedUntrackedFiles": [],
   "files": [
     {
       "path": ".github/workflows/checks.yml",
@@ -886,7 +882,7 @@
     },
     {
       "path": "public/android/screens/manager.webp",
-      "sha256": "c23b5c2b00bc8e6d988a7e8c0a49f82cfcb1991c7f1276bb98354dfd0969657d",
+      "sha256": "bc15775cedbf401acf8ee04b222b13e58343d8e32e54c93d71571271db32e3f5",
       "executable": false
     },
     {
@@ -6806,7 +6802,7 @@
     },
     {
       "path": "site/app/android/page.tsx",
-      "sha256": "394f942d9d27a55a4906d9bad9e51d8842b484a8009a5c6e2a2cb78696c8b8b6",
+      "sha256": "d6891a96caff7c28c0c98f3c29c7cacea8f81bcbd84d805161ef8d57cbbc818c",
       "executable": false
     },
     {
