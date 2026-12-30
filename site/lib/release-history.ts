@@ -850,6 +850,11 @@ const update277Changes = [
 ] as const;
 
 export const candidateChanges = [
+  "The Android page lists App Manager 1.8.1, with a new screenshot and a link to its release notes.",
+  "App Manager 1.8.1 explains Shizuku only when Shizuku isn't installed. If it is installed, only Shizuku asks for access.",
+] as const;
+
+const update295Changes = [
   "The Android page lists App Manager 1.8.0, with a new screenshot and a link to its release notes.",
 ] as const;
 
@@ -1033,10 +1038,17 @@ const update278Changes = [
 
 export const releaseHistory: readonly ReleaseNotes[] = [
   {
+    update: 296,
+    date: "2026-12-29",
+    title: "App Manager 1.8.1 on the Android page",
+    changes: candidateChanges
+  },
+  {
     update: 295,
     date: "2026-12-29",
     title: "App Manager 1.8.0 on the Android page",
-    changes: candidateChanges
+    changes: update295Changes,
+    github: { commit: "9f936ca7f8fd2373b839907d5bdff426a6a768b6", releaseTag: "update295" }
   },
   {
     update: 294,

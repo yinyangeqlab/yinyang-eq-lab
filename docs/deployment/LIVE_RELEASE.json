@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "34d456dcd88aef4610a641377c2d32b11561dae4",
+  "baselineCommit": "9d08e72f9f68c1b0544e93cbe229532a40b0d796",
   "cpuLimitMs": 2500,
   "documentationFiles": [
     {
@@ -15,20 +15,20 @@
       "sha256": "f5bad268f049158768a11a7d53f8037803d37189f28105d0220b1371859b07a6"
     }
   ],
-  "evidence": "docs/releases/update294-verification.json",
+  "evidence": "docs/releases/update295-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "work/combined-294",
+    "branch": "work/combined-295",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "9d08e72f9f68c1b0544e93cbe229532a40b0d796",
+    "implementationCommit": "9f936ca7f8fd2373b839907d5bdff426a6a768b6",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update294-publication.json",
+    "publicationEvidence": "docs/releases/update295-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publicationTag": "update294",
-    "publishedSourceCommit": "9d08e72f9f68c1b0544e93cbe229532a40b0d796",
+    "publicationTag": "update295",
+    "publishedSourceCommit": "9f936ca7f8fd2373b839907d5bdff426a6a768b6",
     "pushed": true,
-    "releaseTag": "update294",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update294",
+    "releaseTag": "update295",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update295",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -65,24 +65,24 @@
     "metadataValidationPassed": true,
     "newDataExport": false,
     "nextScheduledRunMayRefuseBaselineMismatch": false,
-    "previousSchemaUpdate": 293,
+    "previousSchemaUpdate": 294,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 294,
-    "sourceBaselineVerifiedAt": "2026-12-30T03:50:28Z",
+    "sourceBaselineUpdate": 295,
+    "sourceBaselineVerifiedAt": "2026-12-30T04:54:31Z",
     "sourceOnlyHandoverPending": false,
-    "update294SourceOnlyHandover": {
+    "update295SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update294-recovery-verification.json",
+      "evidence": "docs/releases/update295-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "- The Android page shows the new app themes, with Rain, Forest and Neo Green screenshots and the same theme names and order as YYEQ 5K.\n- It lists the current versions: YYEQ 5K 0.20.0 and PhoneEQ 0.6.0.",
+  "scope": "- The Android page lists App Manager 1.8.0, with a new screenshot and a link to its release notes.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "work/combined-294",
-  "sourceCommit": "9d08e72f9f68c1b0544e93cbe229532a40b0d796",
-  "update": 294,
-  "verifiedAt": "2026-12-30T03:36:29.530572Z",
+  "sourceBranch": "work/combined-295",
+  "sourceCommit": "9f936ca7f8fd2373b839907d5bdff426a6a768b6",
+  "update": 295,
+  "verifiedAt": "2026-12-30T04:31:46.070909Z",
   "version": "0.2.0-beta.1"
 }
