@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "bc93c95e0a90833a01b6a3a832f6fcc06a39aaa7",
+  "baselineCommit": "34d456dcd88aef4610a641377c2d32b11561dae4",
   "cpuLimitMs": 2500,
   "documentationFiles": [
     {
@@ -15,20 +15,20 @@
       "sha256": "f5bad268f049158768a11a7d53f8037803d37189f28105d0220b1371859b07a6"
     }
   ],
-  "evidence": "docs/releases/update293-verification.json",
+  "evidence": "docs/releases/update294-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "work/combined-293",
+    "branch": "work/combined-294",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "34d456dcd88aef4610a641377c2d32b11561dae4",
+    "implementationCommit": "9d08e72f9f68c1b0544e93cbe229532a40b0d796",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update293-publication.json",
+    "publicationEvidence": "docs/releases/update294-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publicationTag": "update293",
-    "publishedSourceCommit": "34d456dcd88aef4610a641377c2d32b11561dae4",
+    "publicationTag": "update294",
+    "publishedSourceCommit": "9d08e72f9f68c1b0544e93cbe229532a40b0d796",
     "pushed": true,
-    "releaseTag": "update293",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update293",
+    "releaseTag": "update294",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update294",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -65,24 +65,24 @@
     "metadataValidationPassed": true,
     "newDataExport": false,
     "nextScheduledRunMayRefuseBaselineMismatch": false,
-    "previousSchemaUpdate": 292,
+    "previousSchemaUpdate": 293,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 293,
-    "sourceBaselineVerifiedAt": "2026-12-30T02:44:47Z",
+    "sourceBaselineUpdate": 294,
+    "sourceBaselineVerifiedAt": "2026-12-30T03:50:28Z",
     "sourceOnlyHandoverPending": false,
-    "update293SourceOnlyHandover": {
+    "update294SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update293-recovery-verification.json",
+      "evidence": "docs/releases/update294-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "- Wearing your headphones the other way around? Headphone Sides can swap left and right. The music changes sides, and each earpiece keeps its own EQ.\n- It can also invert the polarity of the left side, the right side or both, for an earpiece that is wired backwards. Find it in the players that use an EQ and in Settings.\n- Equalizer APO files include both settings, and PhoneEQ files include the swap. Listening results you share include them too.\n- Graph Viewer has a new layout, levels beside your pointer, and buttons for Bass, Mids and Treble. It starts empty, so you only see curves you add.\n- On the homepage, the mountain and the wave move with the music, and the yin-yang sun stands upright.",
+  "scope": "- The Android page shows the new app themes, with Rain, Forest and Neo Green screenshots and the same theme names and order as YYEQ 5K.\n- It lists the current versions: YYEQ 5K 0.20.0 and PhoneEQ 0.6.0.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "work/combined-293",
-  "sourceCommit": "34d456dcd88aef4610a641377c2d32b11561dae4",
-  "update": 293,
-  "verifiedAt": "2026-12-30T02:30:05.753466Z",
+  "sourceBranch": "work/combined-294",
+  "sourceCommit": "9d08e72f9f68c1b0544e93cbe229532a40b0d796",
+  "update": 294,
+  "verifiedAt": "2026-12-30T03:36:29.530572Z",
   "version": "0.2.0-beta.1"
 }
