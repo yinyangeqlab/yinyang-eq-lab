@@ -11,7 +11,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Android
   return shareMetadata("/android", tour === "phone-eq" || tour === "qudelix" ? new URLSearchParams({ tour }).toString() : "");
 }
 const repository = "https://github.com/yinyangeqlab/yinyang-android";
-const releaseTag = "android-20261228-0191";
+const releaseTag = "android-20261229-0200";
 
 export default async function AndroidPage({ searchParams }: { searchParams: AndroidQuery }) {
   const { download, tour } = await searchParams;
@@ -77,7 +77,7 @@ export default async function AndroidPage({ searchParams }: { searchParams: Andr
               </a>
             ))}
           </div>
-          <p>These screens show version 0.5.1 (build 27).</p>
+          <p>These screens show version 0.6.0 (build 28).</p>
         </div>
       </section>
   );
@@ -110,8 +110,8 @@ export default async function AndroidPage({ searchParams }: { searchParams: Andr
             </p>
             <dl className="companion-app-versions" aria-label="Android app versions">
               <div><dt>YYEQ App Manager</dt><dd>1.7.0 (Build 34)</dd></div>
-              <div><dt>YYEQ 5K</dt><dd>0.19.1 (Build 94)</dd></div>
-              <div><dt>YYEQ PhoneEQ</dt><dd>0.5.1 (Build 27)</dd></div>
+              <div><dt>YYEQ 5K</dt><dd>0.20.0 (Build 95)</dd></div>
+              <div><dt>YYEQ PhoneEQ</dt><dd>0.6.0 (Build 28)</dd></div>
             </dl>
             <div className="companion-release-links">
               <a className="companion-release-link" href={repository + "/releases/tag/" + releaseTag}>Release notes on GitHub</a>

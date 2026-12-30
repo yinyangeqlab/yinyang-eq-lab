@@ -1,18 +1,14 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "c7d847358baf353697f3000d1e55dcd7916e8ea6",
+  "baseRevision": "34d456dcd88aef4610a641377c2d32b11561dae4",
   "recordedLiveUpdate": 292,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
     "node": "26.12.0",
     "npm": "npm@12.2.1"
   },
-  "reviewedUntrackedFiles": [
-    "docs/releases/update292-publication.json",
-    "docs/releases/update292-recovery-verification.json",
-    "docs/releases/update292-verification.json"
-  ],
+  "reviewedUntrackedFiles": [],
   "files": [
     {
       "path": ".github/workflows/checks.yml",
@@ -856,7 +852,7 @@
     },
     {
       "path": "public/android/screens/manager.webp",
-      "sha256": "62cd770f3b62af98008c8c446e925e3a17cf3ea30d8e2e15d63b15db1062abae",
+      "sha256": "852ed5571a89acd0822089af3593f64f5fe2ba0cd26260cc075d9cd08df73953",
       "executable": false
     },
     {
@@ -1116,7 +1112,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/amoled/themes.webp",
-      "sha256": "443c08dceaaa214e625b6fcc263af53f7d8beb0c66ddd47d308dc4cc5ff112a7",
+      "sha256": "dcae072807795ca1fbda71e5ad2cab7e121a8c228d625414c3c0293cfed349a2",
       "executable": false
     },
     {
@@ -1126,7 +1122,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/blue/audio-meters.webp",
-      "sha256": "627e190022dff1a91f7c85777bac66e65042713215e53fef04a242ecaa2667ad",
+      "sha256": "2482c9636fa17afd2f28eedd6cab1de41ae2288be64e6f671a835a5ac5905784",
       "executable": false
     },
     {
@@ -1136,7 +1132,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/blue/audio-output.webp",
-      "sha256": "939b8a48a09a6bce0600d298714efd4b68dc635828c31f4d5e6524620f3979db",
+      "sha256": "09befcd0e2cbad2fa2339df764faf870168d3961c401328fb31fb18a06f39db4",
       "executable": false
     },
     {
@@ -1146,7 +1142,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/blue/audio.webp",
-      "sha256": "fd262a0ef6af0014f8f0c9261f212233c67c4088c93eac6bb959aa88afeddaa0",
+      "sha256": "b0b6dc68fc1dc5bf2aac8eaaea108d3182d8a87a325e9da8c8595efb1ac766f5",
       "executable": false
     },
     {
@@ -1156,7 +1152,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/blue/auto-eq.webp",
-      "sha256": "2d6201d7b9e4b096ec32278d7c5991293cb11f5a4a992e485cfc8a7bbfd465c0",
+      "sha256": "7bb5e0f070583eeb0deafe6a3763603965cdb36f0a9e171af80b7593227a216b",
       "executable": false
     },
     {
@@ -1166,7 +1162,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/blue/blind-compare.webp",
-      "sha256": "7ed6f4fda4446063deeb614ef6c36c87b4b428b2738af2366942fd2ea39a6c6f",
+      "sha256": "29a6adf048dc1ce9703854721b8dded9da2a640e230a88ddfed6c6128ee65eb2",
       "executable": false
     },
     {
@@ -1176,7 +1172,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/blue/channel-50.webp",
-      "sha256": "dba354029a947c31d6d395dfab8bf0081eefd652ceff639c22bf9995fa17745c",
+      "sha256": "5f31073c2092e0e156c168053293b3aa7a722d3ace12edaf24ad013e68d2261c",
       "executable": false
     },
     {
@@ -1186,7 +1182,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/blue/channel-match.webp",
-      "sha256": "3634a5a1757944c4ba49f3e38688800e2445b13b6c67a79bd19d0292ea5ca44b",
+      "sha256": "d46912f8f134a11f42b790cdab167ee0e547529bf97ce2c0dea44843c581aa37",
       "executable": false
     },
     {
@@ -1196,7 +1192,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/blue/channel-swap.webp",
-      "sha256": "7c054ff5ffc6977fb14a3c0a4d43155f5b4af949acb353293369aaa5e4339b55",
+      "sha256": "96746c42b617b720ff762d29a60ac8fae3c3396a905b4e1340a5b1079dc71056",
       "executable": false
     },
     {
@@ -1206,7 +1202,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/blue/debug.webp",
-      "sha256": "bb276d97e6e080aa96db8efcf6c7c2ae101e151f1a1845057f35ccfd49f40e11",
+      "sha256": "7c1a76016c8d14ee7974d9ac22a0f43aba3cc93f4011ed087df3a5852f41bb82",
       "executable": false
     },
     {
@@ -1216,7 +1212,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/blue/device.webp",
-      "sha256": "b843916c38f6a953e7a395c8a007ac8123ee35ed2cb27ec89bfa979fbedeff66",
+      "sha256": "6e45fd5966240fc5183008d14adf88d7360811da310e7d75d9cd5683ac7e05ec",
       "executable": false
     },
     {
@@ -1226,7 +1222,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/blue/fit-detail.webp",
-      "sha256": "4c545394f9f54425d33a37d402d30f1d4a6f347225992ba0d2698a4ce99ff83b",
+      "sha256": "31524e5d49d4b38426307c6a5eddfcaacf8c346fdda549d8cfdf6ed72084e0a5",
       "executable": false
     },
     {
@@ -1236,7 +1232,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/blue/fit-input.webp",
-      "sha256": "7edc016d4a846f7d44480646a2e63267086caefa1bbd332d08d17bf1c33c0238",
+      "sha256": "1abcd363a50387cab1ae2cb846819e54046f1472a7c0dc32bf1ae9d32fe9dfff",
       "executable": false
     },
     {
@@ -1246,7 +1242,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/blue/fit-rankings.webp",
-      "sha256": "d5d8467e08909740e9f9d9a095c0b333db3a1597a84275f80b411ff6e6df27dc",
+      "sha256": "243c9fdcd16a24850ac8e8de7e1d00eae8a51260d1cd07e9a908ebb52a0efd42",
       "executable": false
     },
     {
@@ -1256,7 +1252,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/blue/fit-results.webp",
-      "sha256": "c7fa6c6fad104edb9660fd417c8ebce135a7da689fddb3af4c32711052639286",
+      "sha256": "bdb7f351af8f0b6578694eb6204996ad365232a25fd5fdb844e3ce4af64e4f3a",
       "executable": false
     },
     {
@@ -1266,7 +1262,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/blue/main-30.webp",
-      "sha256": "d005f86373f5bb9e01f92d51ab7670bb69ab20ceff9b905bacc785652730a25f",
+      "sha256": "90ce90b81926f111f472601a0cdfcd2326095270aa33c48e21ec564313e0b40f",
       "executable": false
     },
     {
@@ -1276,7 +1272,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/blue/main-eq.webp",
-      "sha256": "5bd4ac1eec055748a319d10bd41d3046ba3d6b3e86ed06129a5431d6b2ab7682",
+      "sha256": "4531fbbffe36b99eca47e6c0f2b4693aa4b7f74e3240c917ade03a2d04d831c9",
       "executable": false
     },
     {
@@ -1286,7 +1282,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/blue/main-grid.webp",
-      "sha256": "59c8f423c246289d598668c28b018f34f5dcff6d73b337c26ac558ca1b50fdc5",
+      "sha256": "690dcab5f779c411a8afb6a1fef72bba750792d444781f8c77094db046259f2c",
       "executable": false
     },
     {
@@ -1296,7 +1292,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/blue/original-mic.webp",
-      "sha256": "68a121901ba1db6dc19c47ab631cc1d6425ea4bb8826668f3623e17487d63852",
+      "sha256": "38ee1df951b432536081d2f114f9c6d9352c88b6629200932e1a1c38721425ed",
       "executable": false
     },
     {
@@ -1306,7 +1302,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/blue/original-usb.webp",
-      "sha256": "d7447a0772c27d159e9ef224ad99568f2d842398da508537054d15cef513b7e2",
+      "sha256": "ee74465249ad92a92a95532a708ec707ae995f8236890cfbfe99d581e45a4c09",
       "executable": false
     },
     {
@@ -1316,7 +1312,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/blue/presets.webp",
-      "sha256": "beba1fb1f9acc8aecdb4105d57953681880185d5f346bd389f75861b2aa4732a",
+      "sha256": "c1cc1dc1f84b01e2bf5ee97dd0f1d03453c3f61d00363b83ad16b7d679b70688",
       "executable": false
     },
     {
@@ -1326,7 +1322,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/blue/sync-backup.webp",
-      "sha256": "938c19b28e758ff4eed23c4bd8c66e210e9066bde056ef2555ea755a3a861425",
+      "sha256": "1c5d8a06abd77f85f3ea70b9c0113954edb7f70ee8d80f30b9a7cad3c9fd1aac",
       "executable": false
     },
     {
@@ -1336,7 +1332,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/blue/sync-history.webp",
-      "sha256": "a0fe19b3946db8b9a8807e5cb0ff9c82be39660fcd027404e261794967845c9a",
+      "sha256": "fd350d18898f47eae4d7c42c99db37327cd5260e411e5bb9e8e9f77a200f80b2",
       "executable": false
     },
     {
@@ -1346,7 +1342,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/blue/sync-library.webp",
-      "sha256": "1deb0b8c6bde6aea35021247cd33622efe6fdd0c0e4181a790118d34a69b850b",
+      "sha256": "71eef56904abf9e01ee014b1d03c758e3af1bcbf0cb29c27ef606f649cdc8cfc",
       "executable": false
     },
     {
@@ -1356,7 +1352,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/blue/sync.webp",
-      "sha256": "e77760518fddbc16c7891dc5732fadbe74ef93fb2660dda1cdf60bce2ac204d2",
+      "sha256": "c91340d5f85941c0a6acb8077091c27611d71474de7c0514de065cfaca53e266",
       "executable": false
     },
     {
@@ -1366,7 +1362,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/blue/themes.webp",
-      "sha256": "41d02dff3c96cb8c00547511ce204624ef3516399b44767a506b7fae58331681",
+      "sha256": "e95cd6d9694e3f23bce83ffb1fb2c27d857eb5ba17642f985802f21151481470",
       "executable": false
     },
     {
@@ -1491,7 +1487,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/dark/themes.webp",
-      "sha256": "17c09efcd4dd746b74c39220f5bdd387a94dd191d2124a3db7230c40f8dff642",
+      "sha256": "e637f72631b896b9c54d40cddd0ca3dd01c84e1c41bf9b61f2dac89d10a940ad",
       "executable": false
     },
     {
@@ -1741,7 +1737,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/green/themes.webp",
-      "sha256": "46210c2c573be174b428f15e8c9b10e2d4bfe66782a2eeaaca1f3ac22457ddd5",
+      "sha256": "6cb5d0dbd9e5e98d82e082beb7b6d0a0dad4042bf1c4d705420d013f7be68d83",
       "executable": false
     },
     {
@@ -1991,7 +1987,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/light/themes.webp",
-      "sha256": "8a271baa6b68126a0ad1516ca7a7478cb0471b5e5152c9dda2b4276ca81ac7ee",
+      "sha256": "ace198191034f69e8d97b6c7bea211731f25fb739190004dfaea730ac989c5db",
       "executable": false
     },
     {
@@ -2116,7 +2112,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/mono-white/themes.webp",
-      "sha256": "047cb2ec4c56e3b04ac435a39da9cbab1fbdb0ab6b77576aae54165b22f43463",
+      "sha256": "7474a9461045027074168d33a9b1d500e983283b2dbc3684e9e1ba59a9569dda",
       "executable": false
     },
     {
@@ -2241,7 +2237,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/mono/themes.webp",
-      "sha256": "a863a5b3051b6a0bb6edb5de8a312309a839665994176edcd0df0f8b9b5ca4f2",
+      "sha256": "29b1a34a09a1ba60a444f8558117de010b15b87b36f260ecb8a8a0b264ba4bb4",
       "executable": false
     },
     {
@@ -2366,7 +2362,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/soft-light/themes.webp",
-      "sha256": "c8eef57543923a5a762143c862663f5561434dc5229f98a1d033ce4fe8000ba4",
+      "sha256": "a8e1e1703d3eeb7821f7e8e17da4081ba4102ed1673ed9fcf53cc05db5a13661",
       "executable": false
     },
     {
@@ -2376,7 +2372,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/yinyangeq/audio-meters.webp",
-      "sha256": "892db28c39a0a10daad939e65d7634d187e70eb67cfb722e468597d1777cdbaf",
+      "sha256": "b0a2b9415a8c5c06049c537df60e346fe0cc689eed43f13cf6f69167af0e013a",
       "executable": false
     },
     {
@@ -2386,7 +2382,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/yinyangeq/audio-output.webp",
-      "sha256": "052c704ec027b6784400c9b8028c97dae9cd82e8a51e0380c1a506a6c2dedc02",
+      "sha256": "047181bd5a77915a91e8e016e4e51ab5f3dc47a20ee7d72b4c5625c34b8bd928",
       "executable": false
     },
     {
@@ -2396,7 +2392,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/yinyangeq/audio.webp",
-      "sha256": "048da957880d447b6dc73d427f95a9afca49d8a3583c1e01b092d2effc9489a8",
+      "sha256": "dc369dcbce6d695adb871be988e991392503269a37b8e8603439376008d89e51",
       "executable": false
     },
     {
@@ -2406,7 +2402,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/yinyangeq/auto-eq.webp",
-      "sha256": "ed265a07376fd3ed4c202840fc640c71e49950b1fe505c461a2e64fb17544c18",
+      "sha256": "45679737314bb7941e36bc8febd63e589033e1c6943ec267e3ebef5653dd3e85",
       "executable": false
     },
     {
@@ -2416,7 +2412,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/yinyangeq/blind-compare.webp",
-      "sha256": "e1beb466cd21e8275b56901e425c9fb30e6a9fb10dbe69403f9b638d1ddf2fc1",
+      "sha256": "8fd2b46a57a5cc76fe11569a11a8b1f6b2d140248557eb9def5f258bb482328f",
       "executable": false
     },
     {
@@ -2426,7 +2422,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/yinyangeq/channel-50.webp",
-      "sha256": "17d43edb7a6ee737e9b137f6906b87b8c3ed348d3447629d9dbd629fcd532375",
+      "sha256": "a9a1b80ce8c70e7f1d37d5ed4fa722f42413bd61b6efbdcb79e6b20e92e845bb",
       "executable": false
     },
     {
@@ -2436,7 +2432,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/yinyangeq/channel-match.webp",
-      "sha256": "b8021135bcd84155b5b8c0c0211d9149b03bb39619c36d4d99a7c1a754819992",
+      "sha256": "74d5e43b750a4d361a422970b6a61957b157fdbd542424b15aa68ea4dc865c24",
       "executable": false
     },
     {
@@ -2446,7 +2442,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/yinyangeq/channel-swap.webp",
-      "sha256": "5e17165fbc61546543455ea8a7ecbc1f36cc7f70831caf3b9f59e480bc619533",
+      "sha256": "25ae37e9a85e8429fd4b7ac2d500cf67dabc4c79fd00b2fab91b5e4793c2e349",
       "executable": false
     },
     {
@@ -2456,7 +2452,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/yinyangeq/debug.webp",
-      "sha256": "d822371850a81b3e451730396163e73950a17c4d8cbb27a4bb82ada934ab9678",
+      "sha256": "7637b7c00f12ed3e4cc16ec7073da9a05b6b7103c8d3ec02c1c01b6a4a6262e2",
       "executable": false
     },
     {
@@ -2466,7 +2462,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/yinyangeq/device.webp",
-      "sha256": "3887dea8b3925b4b59ba7f28571a945dc803efa7fe23a0a972495837540cd1a6",
+      "sha256": "6fd5f037905e0b763ef60dba7a902769359676f147f99d8de422750d373b2eb0",
       "executable": false
     },
     {
@@ -2476,7 +2472,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/yinyangeq/fit-detail.webp",
-      "sha256": "f79517cafdc52d666e1b9b10ed20a1f974cfe6727d0e3886abc46563c3701eb8",
+      "sha256": "2873466343df41857f49f27c385741d1620ce72d85bcb030fa93c978a01007c9",
       "executable": false
     },
     {
@@ -2486,7 +2482,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/yinyangeq/fit-input.webp",
-      "sha256": "74733f8e048d263e6833fb4db3f159cbf739cc4d2515090208b371178f11e1bf",
+      "sha256": "44115862be1cd6cbaa855f9ef5d2f279cbeb8c8aac004f0e6505fad0f8de8c01",
       "executable": false
     },
     {
@@ -2496,7 +2492,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/yinyangeq/fit-rankings.webp",
-      "sha256": "18479b2e56a3c8ee679ee3ee05f5ce65987335306d01d37db3eee02b20e0ed2d",
+      "sha256": "ff2097d17dc15b1d95c8e424610abaa2bc446dee51c2d7fda84b9ef7fe3bba67",
       "executable": false
     },
     {
@@ -2506,7 +2502,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/yinyangeq/fit-results.webp",
-      "sha256": "30c65f258ba369367d0c087a74d8e3cbb7431c0c5a82a5b45d25cd738d4bb77a",
+      "sha256": "ababa07a76f1428ca64fb5fdc1e9136ba00a5371ea6e1ce140bc1736998cce44",
       "executable": false
     },
     {
@@ -2516,7 +2512,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/yinyangeq/main-30.webp",
-      "sha256": "3c5a631361ed62a554fc157b25206c4b407a694169005b8f2664f7c4b5b997f5",
+      "sha256": "3f9e82a15652d4a62b754e9682bdf153ced74ffb9c5263ab64cd5e59ff7662e4",
       "executable": false
     },
     {
@@ -2526,7 +2522,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/yinyangeq/main-eq.webp",
-      "sha256": "5f960f9a20d231011c77e3e073b31540c985cbc040b18f22fdf8d1046e5644bf",
+      "sha256": "fabebb7f0b90ee51699db5396b4df4466c87f53ef161b74697e0b7b88de9a588",
       "executable": false
     },
     {
@@ -2536,7 +2532,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/yinyangeq/main-grid.webp",
-      "sha256": "7a121012945e913826f5438f323b17bbcca9f24d27aa5cb20ba3e5ed00f0b9d1",
+      "sha256": "31afbb5bf90e06e875d7cf92c6626c62075df94b7c9fad294d7574bf61e19ef2",
       "executable": false
     },
     {
@@ -2546,7 +2542,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/yinyangeq/original-mic.webp",
-      "sha256": "25a6d542fae7855579f6886a5cdeb51ae4e55de4a04ed9500202b6ce4485db20",
+      "sha256": "104ec8b5d3d65aeb161f56ff63fb83634aa6237449d35ffaf7bf1dd92ef36e56",
       "executable": false
     },
     {
@@ -2556,7 +2552,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/yinyangeq/original-usb.webp",
-      "sha256": "0548d1f01bd09dc8b848cf5a5b42a5b427ce9a8550f0e7e2823fffcbb75b421e",
+      "sha256": "852d62e6cf1e97e04f1623651c08cfe991d78fcefea2faa91874c0402a03ae82",
       "executable": false
     },
     {
@@ -2566,7 +2562,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/yinyangeq/presets.webp",
-      "sha256": "0874b7a52baeb6496a0d9a8b1f716a852b9d868b88214ebc68807157f70a54a8",
+      "sha256": "bdca1baece7ce18078416bb03ee24005a599fb0cdbfbab4ac7b8f7ef87b9772e",
       "executable": false
     },
     {
@@ -2576,7 +2572,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/yinyangeq/sync-backup.webp",
-      "sha256": "d8227a8789a8491a6a5fc9e276b87792dd2d3e81775f34e2e490f687af05afb5",
+      "sha256": "7702d5551da070b2f9e7a2f624c93de7a10f6745a9509f22bd6ff4e1a3573a1d",
       "executable": false
     },
     {
@@ -2586,7 +2582,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/yinyangeq/sync-history.webp",
-      "sha256": "fd79812beb26ae53b712e895ed035352b3793be37b1589905544e191fc1a4e74",
+      "sha256": "509f8897aeaf15d584eb1503b2792baaa1bb195ab32f0615608aec9c6f21bc29",
       "executable": false
     },
     {
@@ -2596,7 +2592,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/yinyangeq/sync-library.webp",
-      "sha256": "a6955a3dcb2b27a47c81bd47db58d8c634eefbdb7455fd77826255862d53063d",
+      "sha256": "8b7e64cd008eab7935808abbfbe33bc59ebb41616e1f3373d591d3af464447cc",
       "executable": false
     },
     {
@@ -2606,7 +2602,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/yinyangeq/sync.webp",
-      "sha256": "deeee90f44bfeeb613b50006e5cc5afea9c976b5bc68b3a53a72dd9a36843d4e",
+      "sha256": "58ac3542fbf64d92eaa1b35c68c69e2846a0424fae85814ee7f8f4ac0e77abd3",
       "executable": false
     },
     {
@@ -2616,7 +2612,7 @@
     },
     {
       "path": "public/android/screens/theme-tour/yinyangeq/themes.webp",
-      "sha256": "54e11349aa26f4124e4f214ebd27fc3586bbd4765e8cf59f2cd106b639c8a3bc",
+      "sha256": "3ca33506923a3b3a0f33ceead8819e6697a246442b5f1778b93478bea45bd9c2",
       "executable": false
     },
     {
@@ -5026,7 +5022,7 @@
     },
     {
       "path": "scripts/checks/access-and-data/check_open_access_identity.mjs",
-      "sha256": "c9ce05d340bc737a45a234eaebbaa16ae591e6f8e97671735a437631cb0470bc",
+      "sha256": "d659297a44ea013c93ae496a3eb1b590098244eb7f7681810c158635ef5e794a",
       "executable": false
     },
     {
@@ -6771,12 +6767,12 @@
     },
     {
       "path": "site/app/android/gallery.tsx",
-      "sha256": "49f88af2c6004c229e8d875f3d027e855eedbd2870b3bca2270d779482b5c3f5",
+      "sha256": "d82ceb5003ff64a0051059e1e9a6cfa774cbb083df25dca1e992e1c362d02d14",
       "executable": false
     },
     {
       "path": "site/app/android/page.tsx",
-      "sha256": "34e1af716727eb9ab25320624eaa171448c016dbc6370082757760ed1159f7b2",
+      "sha256": "70857de9b5c042c0ab8b6d578255664ce77c0704a1f4486f215559608fb5ef95",
       "executable": false
     },
     {

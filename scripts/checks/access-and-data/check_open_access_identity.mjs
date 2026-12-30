@@ -101,7 +101,7 @@ assert.deepEqual(await (await unchanged('my-data without navigation', () => send
 const tourRoot = 'public/android/screens/theme-tour';
 const baselineScreens = readdirSync(tourRoot + '/yinyangeq').filter(file => file.endsWith('.webp')).sort();
 assert.equal(baselineScreens.length, 25, 'all 25 Companion panels are available');
-const tourThemes = ['dark', 'light', 'mono', 'mono-white', 'yinyangeq', 'blue', 'amoled', 'soft-light', 'green'];
+const tourThemes = ['dark', 'blue', 'green', 'yinyangeq', 'amoled', 'soft-light', 'light', 'mono', 'mono-white'];
 const gallery = readFileSync('site/app/android/gallery.tsx', 'utf8');
 assert.deepEqual([...gallery.matchAll(/\{ id: "([a-z-]+)", name:/g)].map(match => match[1]), tourThemes);
 assert.deepEqual([...gallery.matchAll(/group: "[^"]+", id: "([a-z0-9-]+)"/g)].map(match => match[1] + '.webp').sort(), baselineScreens);

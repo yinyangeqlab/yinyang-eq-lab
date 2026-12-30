@@ -4,16 +4,17 @@ import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const defaultTheme = { id: "dark", name: "Dark", color: "#161a21" } as const;
+/** In the app's own order. Three folders keep the names their pictures were first published under. */
 const themes = [
+  { id: "blue", name: "Rain", color: "#6eaaff" },
+  { id: "green", name: "Forest", color: "#efd189" },
+  { id: "yinyangeq", name: "Neo Green", color: "#00e640" },
+  { id: "amoled", name: "AMOLED Black", color: "#000" },
+  { id: "soft-light", name: "Soft Light", color: "#eee9df" },
   defaultTheme,
   { id: "light", name: "Light", color: "#f3f4f6" },
   { id: "mono", name: "Mono", color: "#000" },
   { id: "mono-white", name: "Mono on White", color: "#fff" },
-  { id: "yinyangeq", name: "YinYangEQ", color: "#58d8c9" },
-  { id: "blue", name: "Blue", color: "#9fdfc5" },
-  { id: "amoled", name: "AMOLED Black", color: "#000" },
-  { id: "soft-light", name: "Soft Light", color: "#eee9df" },
-  { id: "green", name: "Green", color: "#efd189" },
 ] as const;
 
 const tour = [
@@ -67,8 +68,8 @@ const tour = [
     detail: "Recall the current or an earlier version, including its paired correction. Each revision can load Main EQ, Channel Match or the whole pair. Organize or delete saved versions on the website.", alt: "Current and previous versions of a paired preset with separate Main EQ, Channel Match and pair load actions" },
   { group: "Tools", id: "debug", name: "Debug", title: "Check a connection or export a diagnostic log",
     detail: "Use the device tests in Debug to check the connection and active EQ banks. You can export a log when you need to troubleshoot.", alt: "Debug tools and connection checks" },
-  { group: "Tools", id: "themes", name: "Theme picker", title: "Choose the same look across the app",
-    detail: "Open Settings, then Theme. System follows Android. Choose Dark, Light, Mono or Mono on White, or open More Themes for the five earlier palettes.", alt: "Theme picker with System, Dark, Light, Mono, Mono on White and More Themes" },
+  { group: "Tools", id: "themes", name: "Theme picker", title: "See each theme before you choose",
+    detail: "Open Settings, then Theme. Every theme has a small preview. Tap one to see the whole page in it, then choose Use to keep it. System follows Android. YYEQ PhoneEQ has the same themes.", alt: "Theme page with a large preview and a small preview of every theme" },
 ] as const;
 const groups = [...new Set(tour.map(screen => screen.group))];
 
@@ -84,7 +85,7 @@ export function CompanionGallery() {
   return (
     <section id="companion-gallery" className="companion-gallery" aria-labelledby="companion-gallery-title">
       <h2 id="companion-gallery-title">Tour the Companion</h2>
-      <p className="tour-intro">YYEQ 5K 0.19.1 (build 94) with sample measurements, presets and library history. Playback and device readings are simulated.</p>
+      <p className="tour-intro">YYEQ 5K 0.20.0 (build 95) with sample measurements, presets and library history. Playback and device readings are simulated.</p>
       <fieldset id="themes" className="gallery-themes">
         <legend>Screenshot theme</legend>
         <select aria-label="Screenshot theme" value={theme.id}
