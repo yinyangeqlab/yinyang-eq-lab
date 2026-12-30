@@ -850,6 +850,14 @@ const update277Changes = [
 ] as const;
 
 export const candidateChanges = [
+  "Wearing your headphones the other way around? Headphone Sides can swap left and right. The music changes sides, and each earpiece keeps its own EQ.",
+  "It can also invert the polarity of the left side, the right side or both, for an earpiece that is wired backwards. Find it in the players that use an EQ and in Settings.",
+  "Equalizer APO files include both settings, and PhoneEQ files include the swap. Listening results you share include them too.",
+  "Graph Viewer has a new layout, levels beside your pointer, and buttons for Bass, Mids and Treble. It starts empty, so you only see curves you add.",
+  "On the homepage, the mountain and the wave move with the music, and the yin-yang sun stands upright.",
+] as const;
+
+const update292Changes = [
   "The homepage has new art. A red mountain and a blue wave meet under a yin-yang sun, and its reflection moves with the music while the sample plays.",
   "The art has its own colors in Dark, Light and Mono, and it stays still when you pause motion. The About page and the wallpapers keep the night mountains.",
   "Links you share show new preview pictures, drawn from the site’s own graphs, wheels and players.",
@@ -1016,10 +1024,17 @@ const update278Changes = [
 
 export const releaseHistory: readonly ReleaseNotes[] = [
   {
+    update: 293,
+    date: "2026-12-29",
+    title: "Headphone sides, and a new Graph Viewer",
+    changes: candidateChanges
+  },
+  {
     update: 292,
     date: "2026-12-29",
     title: "New homepage art and link previews",
-    changes: candidateChanges
+    changes: update292Changes,
+    github: { commit: "bc93c95e0a90833a01b6a3a832f6fcc06a39aaa7", releaseTag: "update292" }
   },
   {
     update: 291,

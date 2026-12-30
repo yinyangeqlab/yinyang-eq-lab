@@ -1,14 +1,18 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "17e396313f6bf780e1575bdda89e4fd12ae2a877",
-  "recordedLiveUpdate": 291,
+  "baseRevision": "c7d847358baf353697f3000d1e55dcd7916e8ea6",
+  "recordedLiveUpdate": 292,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
     "node": "26.12.0",
     "npm": "npm@12.2.1"
   },
-  "reviewedUntrackedFiles": [],
+  "reviewedUntrackedFiles": [
+    "docs/releases/update292-publication.json",
+    "docs/releases/update292-recovery-verification.json",
+    "docs/releases/update292-verification.json"
+  ],
   "files": [
     {
       "path": ".github/workflows/checks.yml",
@@ -87,7 +91,7 @@
     },
     {
       "path": "docs/HANDOFF.md",
-      "sha256": "596637bf9a90a7c7b754eaf07830a91c3ed17447222ba5dd017e07cb0b32c48c",
+      "sha256": "3aebef38ba9457a6078116e39ca112483154e4a92b81042b9915dbbabafec83b",
       "executable": false
     },
     {
@@ -112,27 +116,27 @@
     },
     {
       "path": "docs/REBUILD.md",
-      "sha256": "32cf70fd54df9ddcaf1ceef4f2a6456193e37f78ad14497c0ec3f36df0bc94ae",
+      "sha256": "f5437929e83fb77f6a52f4b558e68cf019084484aff428845d4c087a5c2a4a02",
       "executable": false
     },
     {
       "path": "docs/RECOVERY.md",
-      "sha256": "fb67e7b7d40f9551b0501c4cb1c4bea683697a70fe5f292d9bdabdaa66eb0ab0",
+      "sha256": "e131b7be45473bb33f1502612cb1767cbe380d12dd83395121ddec16ae9dc8ee",
       "executable": false
     },
     {
       "path": "docs/deployment/HOSTING_HANDOFF.md",
-      "sha256": "4fa94dfa725a9fa8fe8ae5a846f2b554263fa2cdc54f0ba900006ad1870ac703",
+      "sha256": "9d19e80587fb01c843e275221ed6adb366c81b9f11461e1696cf2411dce4cb0f",
       "executable": false
     },
     {
       "path": "docs/deployment/LIVE_RELEASE.json",
-      "sha256": "4fd7dc64123dae6d73698aefd27b3ac7b3c4b178e2670bb5e4900f5821479e18",
+      "sha256": "b084e4428b571f0bdf757737d5781ec7d775b9c655780fd0e53e935ea3b7783c",
       "executable": false
     },
     {
       "path": "docs/deployment/LIVE_STATE.md",
-      "sha256": "92284d2d44318da094a4d39d708e3a90a813342a83a806323b27b2c14d2e3620",
+      "sha256": "e7bd0bd42c326b906d8364bf49a09cce3f1d935439ead4f14c1760708bcb2b46",
       "executable": false
     },
     {
@@ -423,6 +427,21 @@
     {
       "path": "docs/releases/update291-verification.json",
       "sha256": "80737976fddcbfa26db9a893a5d84653555080b19b385d71a9b269770062c2e4",
+      "executable": false
+    },
+    {
+      "path": "docs/releases/update292-publication.json",
+      "sha256": "435bd1fa57d26cbf29713c91cdff22533a538b1420785c46939fbb08d7380cb6",
+      "executable": false
+    },
+    {
+      "path": "docs/releases/update292-recovery-verification.json",
+      "sha256": "2b0dbe1c5a290e50222c9b26b6bd1e2f714eb3fc075a23be32914962259a4b68",
+      "executable": false
+    },
+    {
+      "path": "docs/releases/update292-verification.json",
+      "sha256": "dda9d183dc08635ffbbd1f15b25f002edb45767e37cec8f8f112ebfd259e5080",
       "executable": false
     },
     {
@@ -11352,12 +11371,12 @@
     },
     {
       "path": "site/lib/release-history.ts",
-      "sha256": "039b3ac88e7e73d295bbd395b67988094e5ab81d619d1b44aea4bbc083ffd5cf",
+      "sha256": "eacca3f37a0bf77e2bfe321434b9571c24ee674afb381bd918e62a81a2eb6a7f",
       "executable": false
     },
     {
       "path": "site/lib/release-info.ts",
-      "sha256": "70208e8c5c6f160c4df7a3ebde89842ab67dc2402a777e0f0dc6e9c44bd6a461",
+      "sha256": "f24ae9a30678bbd92f61e38b821d4bb73d8943e5b1774eb49dde6e503c4b1a68",
       "executable": false
     },
     {

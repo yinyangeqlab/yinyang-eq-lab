@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "d80896faa307310e3b995057fe933374e562ccb7",
+  "baselineCommit": "83fe459bf220f0d407d2b197f812b4e949424088",
   "cpuLimitMs": 2500,
   "documentationFiles": [
     {
@@ -15,20 +15,20 @@
       "sha256": "f5bad268f049158768a11a7d53f8037803d37189f28105d0220b1371859b07a6"
     }
   ],
-  "evidence": "docs/releases/update291-verification.json",
+  "evidence": "docs/releases/update292-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "work/combined-291-all",
+    "branch": "work/combined-292",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "83fe459bf220f0d407d2b197f812b4e949424088",
+    "implementationCommit": "bc93c95e0a90833a01b6a3a832f6fcc06a39aaa7",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update291-publication.json",
+    "publicationEvidence": "docs/releases/update292-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publicationTag": "update291",
-    "publishedSourceCommit": "83fe459bf220f0d407d2b197f812b4e949424088",
+    "publicationTag": "update292",
+    "publishedSourceCommit": "bc93c95e0a90833a01b6a3a832f6fcc06a39aaa7",
     "pushed": true,
-    "releaseTag": "update291",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update291",
+    "releaseTag": "update292",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update292",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -65,24 +65,24 @@
     "metadataValidationPassed": true,
     "newDataExport": false,
     "nextScheduledRunMayRefuseBaselineMismatch": false,
-    "previousSchemaUpdate": 290,
+    "previousSchemaUpdate": 291,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 291,
-    "sourceBaselineVerifiedAt": "2026-12-29T22:05:16Z",
+    "sourceBaselineUpdate": 292,
+    "sourceBaselineVerifiedAt": "2026-12-30T00:30:12Z",
     "sourceOnlyHandoverPending": false,
-    "update291SourceOnlyHandover": {
+    "update292SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update291-recovery-verification.json",
+      "evidence": "docs/releases/update292-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "- Guided Personal EQ starts from PEQdB Diamond. You can pick another target or No EQ, and start before choosing headphones. \"Why this default?\" explains the choice.\n- Guided's review and result graphs also show Harman and our own target, so you can see where yours lands.\n- The players in Quick, Advanced, Guided and the Peak & Dip Finder have Back, Next, volume and song votes. Next skips songs you voted down.\n- In Advanced Tuning the bold line is what you are hearing. Drag anywhere on the graph to add or move a point, on a phone too, and drag the divider for a larger graph or wheel.\n- Previewing a song no longer swaps it in by accident. When you close the music list, choose Use song or Discard preview.\n- The wheel in Advanced Tuning now says YinYang II instead of YY Target 2.\n- In Listen, Open mode can raise the volume sooner when you choose Loudest. It checks the music ahead for both EQs and turns the level back down if it needs more room for peaks.\n- Compatible phone apps can download the website\u2019s All-Band Fit and headroom calculations. Older apps can still download the original version.\n- The Android page shows the current apps, with 25 screens of YYEQ 5K in nine themes.\n- In Mono, buttons you cannot use right now show a clear outline when you reach them with the keyboard.",
+  "scope": "- The homepage has new art. A red mountain and a blue wave meet under a yin-yang sun, and its reflection moves with the music while the sample plays.\n- The art has its own colors in Dark, Light and Mono, and it stays still when you pause motion. The About page and the wallpapers keep the night mountains.\n- Links you share show new preview pictures, drawn from the site\u2019s own graphs, wheels and players.\n- Ten previews move, for Compare, Shootout, A/B EQs, the Peak & Dip Finder and the EQ tools. Their curves are real headphones, targets and EQs, before and after tuning. Discord plays them, and other apps show a still picture.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "work/combined-291-all",
-  "sourceCommit": "83fe459bf220f0d407d2b197f812b4e949424088",
-  "update": 291,
-  "verifiedAt": "2026-12-29T21:50:38.078654Z",
+  "sourceBranch": "work/combined-292",
+  "sourceCommit": "bc93c95e0a90833a01b6a3a832f6fcc06a39aaa7",
+  "update": 292,
+  "verifiedAt": "2026-12-30T00:16:27.634550Z",
   "version": "0.2.0-beta.1"
 }
