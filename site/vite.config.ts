@@ -58,12 +58,12 @@ const sharedClientChunks: Plugin = {
     environments: { client: { build: { rolldownOptions: { output: { codeSplitting: {
       groups: [
         { name: "icons", test: /[\\/]node_modules[\\/]lucide-react[\\/]/, minShareCount: 2 },
-        // The players share four small control modules. Keep their dependencies in the existing shared chunks.
+        // The players share these small control modules, with the headphone sides. Keep their dependencies in the existing shared chunks.
         // The icon on Generate AutoEQ is here too: only that page uses it, and its own script is the largest of the site.
         {
           name: "playback-controls",
           minSize: 0, // vinext normally leaves groups smaller than 10 KB split apart.
-          test: /[\\/]site[\\/](?:lib[\\/](?:playback-shortcuts|use-playback-shortcut-context|tuning-playback-owner)\.ts|components[\\/]play-button\.tsx)$|[\\/]lucide-react[\\/].*[\\/]sparkles\.[a-z]+$/,
+          test: /[\\/]site[\\/](?:lib[\\/](?:playback-shortcuts|use-playback-shortcut-context|tuning-playback-owner|ear-setup|use-ear-setup|ear-setup-audio)\.ts|components[\\/](?:play-button|ear-setup)\.tsx)$|[\\/]lucide-react[\\/].*[\\/]sparkles\.[a-z]+$/,
           includeDependenciesRecursively: false,
         },
       ],

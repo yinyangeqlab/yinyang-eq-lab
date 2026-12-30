@@ -127,6 +127,26 @@ for (const contents of ["main", "match", "both"]) {
 
 assert.deepEqual(match, parseChannelMatchPreset(channelMatchIirText(custom, 10)));
 assert.throws(() => channelMatchIirPreset(custom, 1), /exceeds/);
+// Headphone sides: Equalizer APO files swap the music before the EQ and invert after it. Nothing else in a file changes.
+{
+  const { earSetupExportNote } = load("site/lib/platform-eq-export.ts"), wanted = { original: "", left: "L=-1*L", right: "R=-1*R", both: "L=-1*L R=-1*R" };
+  for (const contents of ["main", "match", "both"]) for (const swap of [false, true]) for (const [polarity, copy] of Object.entries(wanted)) {
+    const setup = { swap, polarity }, plain = build("equalizerapo", contents).files[0].text, lines = build("equalizerapo", contents, { setup }).files[0].text.split("\n"), rest = plain.split("\n");
+    const start = lines.indexOf("Copy: L=R R=L"), end = copy ? lines.lastIndexOf("Copy: " + copy) : -1;
+    assert.equal(start >= 0, swap); assert.equal(end >= 0, !!copy);
+    if (swap) { assert.equal(lines[start - 1], "Channel: all"); assert.ok(lines.findIndex(line => /^(?:Preamp|Filter)/.test(line)) > start, "the swap comes before every filter"); }
+    if (copy) { assert.equal(lines[end - 1], "Channel: all"); assert.ok(lines.findLastIndex(line => /^(?:Preamp|Filter)/.test(line)) < end, "polarity comes after every filter"); }
+    const left = lines.filter((line, i) => ![start, start - 1, end, end - 1].includes(i) || (i === start - 1 && !swap) || (i === end - 1 && !copy)).filter(Boolean);
+    assert.deepEqual(left, rest.filter(Boolean), "the EQ itself is the same");
+    const phone = build("phone-eq", contents, { setup }).files[0].text, phonePlain = build("phone-eq", contents).files[0].text;
+    assert.equal(phone, (swap ? "# Quve-ChannelSwap: true\n# Quve-SwapPosition: BEFORE_INDEPENDENT_EQ\n" : "") + phonePlain);
+    for (const other of ["peace", "apomac", "easy-effects-json"]) assert.deepEqual(build(other, contents, { setup }).files, build(other, contents).files);
+    for (const destination of ["equalizerapo", "phone-eq", "qudelix", "exact"]) assert.equal(!!earSetupExportNote(destination, setup), swap || !!copy, `${destination} says what it does with the setting`);
+  }
+  assert.match(earSetupExportNote("equalizerapo", { swap: true, polarity: "left" }), /^This file includes /);
+  assert.match(earSetupExportNote("phone-eq", { swap: true, polarity: "left" }), /includes the left and right swap\. Set Polarity in PhoneEQ/);
+  assert.match(earSetupExportNote("qudelix", { swap: true, polarity: "left" }), /does not include .* Set them on your device/);
+}
 assert.throws(() => build("equalizerapo", "both", { match: undefined }), /Add paired/);
 assert.throws(() => build("soundsource", "both"), /Main EQ only/);
 assert.throws(() => build("easyeffects", "match"), /Main EQ only/);

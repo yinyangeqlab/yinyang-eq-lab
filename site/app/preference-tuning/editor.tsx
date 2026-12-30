@@ -44,9 +44,10 @@ import { useFitterSettings } from "@/lib/use-fitter-settings";
 import { FIT_BANDS, WEB_FIT_METHODS, JOINT_FITTER, WEB_FIT_CANDIDATE_COUNT, fitSampleRate, fitterLabel, fitterNames, isLouderFit, sampleRateLabel, sampleRateNote, type EqSampleRate, type FitterSettings } from "@/lib/fitter-settings";
 import type { AutoEqFit } from "@/lib/autoeq-fit";
 import { replaceEqStage, safeGain, watchAudioInterruptions, type EqStage } from "@/lib/eq-playback";
+import { earSetupCode, readEarSetup } from "@/lib/ear-setup";
+import { earStage } from "@/lib/ear-setup-audio";
 import { peakBoost, type FinalizedVariant } from "@/lib/preference-finalize";
 import { candidateKey } from "@/lib/eq-recommendation";
-import ChannelMatchOptions from "@/components/channel-match-options";
 import type { ChannelMatchPriority } from "@/lib/channel-match-ranking";
 import EqExportControls, { channelMatchSource } from "@/components/eq-export-controls";
 import type { HeadphoneMeasurement } from "@/lib/measurement";
@@ -78,9 +79,8 @@ import { ceilingGuard, loudestGainDb } from "@/lib/play-level";
 import { attachPauseFade } from "@/lib/pause-fade";
 import { START_VOLUME, type SongPeaks } from "@/lib/song-peaks";
 import { blindEqHref } from "@/lib/blind-eq";
-import { EQ_COMPARISON_PLAY_EVENT } from "@/lib/blind-eq-audio";
+import { claimTuningPlayback, EQ_COMPARISON_PLAY_EVENT, TUNING_PLAYBACK_EVENT } from "@/lib/tuning-playback-owner";
 import { listeningPool as curatedMusic } from "@/lib/music-catalog";
-import { claimTuningPlayback, TUNING_PLAYBACK_EVENT } from "@/lib/tuning-playback-owner";
 import { loadTuningTargets, tuningTargetOptions } from "@/lib/tuning-target-options";
 import LoadPart from "@/components/load-part";
 import { GAIN_LIMITS } from "@/lib/tone-limits";
@@ -97,6 +97,7 @@ import "./style.css";
 import { SongTransport, SongVote } from "@/components/song-controls";
 import { useSongSteps } from "@/lib/use-song-steps";
 import { randomSong } from "@/lib/song-steps";
+import EarSetup from "@/components/ear-setup";
 import "./tuning-dock.css";
 
 // The wheel and the Well come with their own drawing code. Quick AutoEQ opens this file too and never shows them.
@@ -279,6 +280,7 @@ function SecondsField({ label, value, min, max, onCommit }: { label: string; val
 }
 const loadGraphDisplay = () => import("./graph-panels").then(parts => ({ default: parts.GraphDisplay })), loadBandPanel = () => import("./graph-panels").then(parts => ({ default: parts.BandPanel })),
   loadMatchDownload = () => import("./graph-panels").then(parts => ({ default: parts.MatchDownload })),
+  loadMatchOptions = () => import("@/components/channel-match-options"),
   loadShapeHelp = () => import("./graph-panels").then(parts => ({ default: parts.ShapeHelp }));
 /** The six faders and Filters edit the same settings. The drawing identifies the filter shape. */
 function BandButton({ name, filter, disabled, onSelect, onShape, onFrequency, onQ, onReset }: {
@@ -892,7 +894,7 @@ function writeSnapshots(scope: string, rows: TuningSnapshot[]) {
 }
 type LoudnessInfo = { state: "pending" | "ready" | "unavailable"; cut: number };
 type LoudnessEstimate = { rate: number; bands: LoudnessBands; mean: Float64Array; frame: Float64Array; frames: number; quiet: number };
-type AudioGraph = { context: AudioContext; input: GainNode; level: GainNode; levelValue: number; levelKey: string; taps?: AnalyserNode[]; toneInput: GainNode; toneOutput: GainNode; tone: EqStage; toneKey: string; toneFilters: PresetFilter[]; outputDb: number; song?: SongPeaks; toneChangedAt: number; fit: EqStage; balance: EqStage; fitKey?: string; fitAbort?: AbortController; fitPromise?: Promise<AutoEqFit[]>; prepared?: AutoEqFit; appliedFitKey?: string; fitReady?: boolean; output: GainNode; spectrum: AnalyserNode; media?: MediaElementAudioSourceNode; dynamics?: AudioWorkletNode; dynamicsLoading?: boolean; playbackInitialized?: boolean; stopInterruptions?: () => void; volumeGain: GainNode; fade?: ReturnType<typeof attachPauseFade> };
+type AudioGraph = { context: AudioContext; input: GainNode; /** The song after the left and right swap, before any EQ. */ music: GainNode; level: GainNode; levelValue: number; levelKey: string; taps?: AnalyserNode[]; toneInput: GainNode; toneOutput: GainNode; tone: EqStage; toneKey: string; toneFilters: PresetFilter[]; outputDb: number; song?: SongPeaks; toneChangedAt: number; fit: EqStage; balance: EqStage; fitKey?: string; fitAbort?: AbortController; fitPromise?: Promise<AutoEqFit[]>; prepared?: AutoEqFit; appliedFitKey?: string; fitReady?: boolean; output: GainNode; spectrum: AnalyserNode; media?: MediaElementAudioSourceNode; dynamics?: AudioWorkletNode; dynamicsLoading?: boolean; playbackInitialized?: boolean; stopInterruptions?: () => void; volumeGain: GainNode; fade?: ReturnType<typeof attachPauseFade> };
 /** Stops and starts without a click. */
 function addPauseFade(current: AudioGraph, audio: HTMLMediaElement) {
   current.fade = attachPauseFade(audio, current.context);
@@ -1596,7 +1598,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     const catalog = soundMode !== "saved" && measurement?.origin === "imported" && /^Imported from ./.test(measurement.notes ?? "");
     return { from: quick ? "quick" : "advanced", start: base?.id ? { mode: "target", targetId: base.id } : { mode: "stock" },
       headphone: catalog ? measurement.device || measurement.name : null, fitter: fit ? { method: fit.method, bands: fit.bands, engineVersion: fit.engineVersion ?? "" } : null,
-      filters, preamp: eq.preamp, sampleRate: eq.sampleRate ?? null, settings: { ...settings },
+      filters, preamp: eq.preamp, sampleRate: eq.sampleRate ?? null, settings: { ...settings, earSetup: earSetupCode(readEarSetup()) },
       curve: base ? base.points : frequencyGrid(61).map(hz => [+hz.toFixed(1), +responseAt(hz, filters, eq.sampleRate ?? 48000).toFixed(2)]) };
   }
   /** The EQ in `rows` that already is this fit, for these headphones and with this Channel Match. */
@@ -1655,7 +1657,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
       if(!adminTestOnly && record){
       const response = await fetch("/api/preference-exports", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
         targetId: target.id, targetName: target.name, targetCreator: target.creator, measurementName: variant ? measurement?.name : null,
-        exportKind, format, filename, contents, settings: variant ? { ...settings, sampleRate: fitSampleRate(variant) } : settings, curve: exportKind === "original-target" ? normalized : preferenceCurve, variant,
+        exportKind, format, filename, contents, settings: variant ? { ...settings, sampleRate: fitSampleRate(variant), earSetup: earSetupCode(readEarSetup()) } : settings, curve: exportKind === "original-target" ? normalized : preferenceCurve, variant,
       }) });
       if (!response.ok) throw new Error(`Status ${response.status}`);
       }
@@ -1756,12 +1758,12 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
       context = new AudioContext({ sampleRate: 48000 });
     }
     setPreviewRate(context.sampleRate);
-    const input = context.createGain();
+    const music = context.createGain(), input = earStage(context, "swap", music).input;
     const toneInput = context.createGain(), toneOutput = context.createGain();
     const activeFilters = audibleToneFilters(heardFilters, toneOn, context.sampleRate);
     const output = context.createGain();
     output.gain.value = 0;
-    const fitStage = replaceEqStage(context, input, toneInput, []);
+    const fitStage = replaceEqStage(context, music, toneInput, []);
     const tone = replaceEqStage(context, toneInput, toneOutput, activeFilters);
     const balance = replaceEqStage(context, toneOutput, output, [], undefined, playbackMatch);
     const spectrum = context.createAnalyser(); spectrum.fftSize = 8192; spectrum.smoothingTimeConstant = .78;
@@ -1771,7 +1773,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     // A narrow boost on a note of the song can pass the peak the song was expected to reach. The guard acts after the volume,
     // so it touches only what would clip, and the gain behind it takes back the level the guard adds.
     const guard = ceilingGuard(context), guardLevel = context.createGain(); guardLevel.gain.value = 10 ** (-guard.addsDb / 20);
-    output.connect(spectrum); spectrum.connect(level); level.connect(volumeGain); volumeGain.connect(guard.node).connect(guardLevel).connect(context.destination);
+    output.connect(spectrum); spectrum.connect(level); level.connect(volumeGain); volumeGain.connect(guard.node).connect(guardLevel).connect(earStage(context, "polarity", context.destination).input);
     let taps: AnalyserNode[] | undefined;
     try {
       // One analyser per stereo channel on the starting sound, ending in a silent sink so every browser keeps them running.
@@ -1789,7 +1791,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     });
     const source = media.current ? context.createMediaElementSource(media.current) : undefined;
     source?.connect(input);
-    graph.current = { context, input, level, levelValue: 1, levelKey: "", taps, toneInput, toneOutput, tone, toneKey: JSON.stringify(activeFilters), toneFilters: activeFilters, outputDb: -Infinity, toneChangedAt: 0, fit: fitStage, balance, output, spectrum, stopInterruptions, volumeGain, media: source };
+    graph.current = { context, input, music, level, levelValue: 1, levelKey: "", taps, toneInput, toneOutput, tone, toneKey: JSON.stringify(activeFilters), toneFilters: activeFilters, outputDb: -Infinity, toneChangedAt: 0, fit: fitStage, balance, output, spectrum, stopInterruptions, volumeGain, media: source };
     if (media.current) addPauseFade(graph.current, media.current);
     setAnalyser(spectrum);
     return graph.current;
@@ -1805,7 +1807,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     const apply = (baseFilters: AutoEqFit["filters"], preamp: number) => {
       const appliedKey = JSON.stringify([key, eqOn]);
       if (current.appliedFitKey !== appliedKey) {
-        current.fit = replaceEqStage(current.context, current.input, current.toneInput, eqOn ? baseFilters : [], current.fit);
+        current.fit = replaceEqStage(current.context, current.music, current.toneInput, eqOn ? baseFilters : [], current.fit);
         current.appliedFitKey = appliedKey;
       }
       applyOutput(current, eqOn ? { filters: baseFilters, preamp } : null);
@@ -2753,6 +2755,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
   const playerBar = <div className="pt-dock" data-compact-seek={!quick}>
     {message && <p className="pt-message" role="status">{message}<button type="button" aria-label="Dismiss this message" onClick={() => setMessage("")}><X size={16} aria-hidden="true"/></button></p>}
     {transport}
+    {quick && <EarSetup/>}
   </div>;
   const exportDisclosure = localAutoEq ? "Downloads from this local AutoEq curve stay on this device. Saved EQs store filters without the source curve, and are not recorded for research." : "For participating listener accounts, curve downloads and Main EQ downloads in EQ TXT, Equalizer APO TXT and Easy Effects APO TXT for a public target are recorded for administrator-only research, and so are EQs saved to My Collection for one. Nothing is recorded for a private or imported target, or one still in review. These records include the selected target, adjusted curve, settings, exported file and, for EQ, the measurement name. Saved EQs name the headphones only if they came from the catalog. Other app presets and Channel Match downloads stay on this device. Admin and hidden test accounts save local tests. If you have not agreed to data sharing, downloads and saved EQs stay on this device and nothing is recorded. Music and raw headphone measurements stay on this device.";
   const savedNoteFor = (key: string) => savedKey === key && savedName ? <p className="pt-saved-note" role="status"><Check size={18} aria-hidden="true"/><span>{savedEarlier ? `Already in ${PERSONAL_AREA_TITLE} as` : `Kept in ${PERSONAL_AREA_TITLE} as`} <strong>{savedName}</strong>. <Link href="/shootout?tab=eqs" prefetch={false}>Open {PERSONAL_AREA_TITLE}</Link></span></p> : null;
@@ -2790,6 +2793,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
     {audioUrl && <div className="pt-wave-clock"><PlaybackTime position={position} duration={duration}/></div>}
     {volumeSlider}
     <button type="button" className="pt-chip-toggle pt-loudness-toggle" aria-pressed={matchLoudness} onClick={() => setMatchLoudness(value => !value)} title="Turns the louder sounds down so they play at about the same level. Nothing is made louder, and your tuning and exports are not changed."><Scale size={14} aria-hidden="true"/>Match loudness</button>
+    <EarSetup/>
     <div className="pt-wave-dynamics" role="group" aria-label="Dynamics">
       <button type="button" className="pt-chip-toggle" aria-label="Dynamics: show or hide the adjustment slider" aria-pressed={dynamicSliderEnabled} aria-describedby={dynamicsNeedsPlay ? "pt-dynamics-play" : undefined} disabled={!dynamicsReady || !duration} onClick={() => {
         setDynamicSliderEnabled(value => !value);
@@ -2964,7 +2968,7 @@ export default function TuningEditor({ visible = true, quick = false }: { visibl
             <summary>Channel Match<span>{activeMatch ? `${matchEnabled ? "On" : "Off"} · ${channelMatchSource(activeMatch)}` : "Needs left and right measurements"}</span></summary>
             <LoadPart name="Channel Match" load={loadMatchDownload} loading={<p role="status">Loading…</p>} props={{ matched: !!activeMatch, rate: sampleRateLabel(sampleRate), delay: Math.round(CHANNEL_MATCH_DELAY_FRAMES / sampleRate * 1000), onDownload: downloadMatch, onChoose: () => openSetup(true) }}/>
             {activeMatch?.channelMatchMode !== "custom" && activeMatch?.leftPoints && activeMatch.rightPoints && deviceLimits.channelBands > 0 &&
-              <ChannelMatchOptions match={activeMatch} bands={deviceLimits.channelBands} sampleRate={sampleRate} priority={matchPriority} onChange={setMatchPriority}/>}
+              <LoadPart name="The Channel Match fits" load={loadMatchOptions} loading={<p role="status">Loading…</p>} props={{ match: activeMatch, bands: deviceLimits.channelBands, sampleRate, priority: matchPriority, onChange: setMatchPriority }}/>}
             <Link href="/shootout?tab=eqs#channel-matches" prefetch={false} className="pt-nav-link">Saved channel matches</Link>
           </details>
             {soundMode === "target" && <div className="pt-curve-downloads">

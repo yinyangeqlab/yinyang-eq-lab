@@ -1,4 +1,5 @@
 import { cleanFitMetadata } from "@/lib/fitter-settings";
+import { isEarSetupCode } from "@/lib/ear-setup";
 import { matchedListeningProgress } from "@/lib/matched-listening";
 import { targetContextVersion } from "@/lib/target-context-version";
 import { requireParticipantSubject } from "@/lib/admin-contributions";
@@ -139,6 +140,7 @@ export async function POST(request: Request) {
               JSON.stringify(intervals),
               JSON.stringify({
                 eqFits,
+                ...(isEarSetupCode(data.earSetup) ? { earSetup: data.earSetup } : {}),
                 targetVersions: await Promise.all([a, b].map(id => targetContextVersion(byId.get(id)!))),
                 candidateIds: ids,
                 excludedIds: excluded,

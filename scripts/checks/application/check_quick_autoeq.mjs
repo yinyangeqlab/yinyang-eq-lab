@@ -168,7 +168,7 @@ assert.match(text(quick(missing).page.tree), sorry); assert.doesNotMatch(text(qu
 // 5. Without a left and a right measurement there is no Channel Match, and the page says what to do.
 {
   const { page } = quick(); assert.ok(!enabled(page, "Download Channel Match")); assert.match(text(page.tree), /Channel Match needs a left and a right measurement/);
-  assert.equal(all(page.tree, node => /channel-match-options/.test(String(node.type))).length, 0, "Quick AutoEQ stays automatic and has no Advanced ranking picker");
+  assert.equal(all(page.tree, node => /channel-match-options/.test(String(node.type)) || node.props?.name === "The Channel Match fits").length, 0, "Quick AutoEQ stays automatic and has no Advanced ranking picker");
 }
 
 // 6. Louder keeps its place while it is being made, so the buttons below stay still.
@@ -229,7 +229,7 @@ const editor = async props => {
   switches()[0].props.onClick(); page.render(); assert.equal(switches()[0].props["aria-checked"], true);
 }
 {
-  const page = await editor({ quick: false, visible: true }), options = () => page.find(node => node.type === "@/components/channel-match-options").props, controls = () => page.find(node => node.type === "export-controls").props;
+  const page = await editor({ quick: false, visible: true }), options = () => page.find(node => node.props?.name === "The Channel Match fits").props.props, controls = () => page.find(node => node.type === "export-controls").props;
   const eq = page.find(node => node.props?.role === "switch" && node.props["aria-label"] === "EQ"); eq.props.onClick(); page.render(); assert.match(text(page.tree), /EQ is off\. Channel match is on\./);
   page.find(node => node.props?.["data-tab"] === "export").props.onClick(); page.render(); assert.equal(options().priority, "recommended");
   options().onChange("lowestPeak"); page.render(); assert.deepEqual([options().priority, controls().matchPriority], ["lowestPeak", "lowestPeak"], "The chosen Channel Match fit is the one that is downloaded");

@@ -1,4 +1,5 @@
 import { cleanFitMetadata } from "@/lib/fitter-settings";
+import { isEarSetupCode } from "@/lib/ear-setup";
 import { requireParticipantSubject } from "@/lib/admin-contributions";
 import { env } from "cloudflare:workers";
 import { dataIdentity } from "@/lib/submission-ownership";
@@ -116,6 +117,7 @@ export async function POST(request:Request){try{
       JSON.stringify(intervals),
       JSON.stringify({
         eqFits,
+        ...(isEarSetupCode(data.earSetup)?{earSetup:data.earSetup}:{}),
         candidateIds:ids,
         excludedIds:excluded,
         matchedPassageRequired:data.matchedPassageRequired!==false,

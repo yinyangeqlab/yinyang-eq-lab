@@ -25,7 +25,7 @@ function load(file,deps={}){
     if(name in shared)return shared[name];
     if(name==='react/jsx-runtime')return jsxRuntime;
     if(name.startsWith('.'))return load(path.resolve(path.dirname(file),name)+'.ts');
-    if(['@/lib/guided-research','@/lib/guided-research-notice','@/lib/guided-tuning','@/lib/request-json','@/lib/owner-access','@/lib/autoeq','@/lib/preference-finalize','@/lib/curves','@/lib/eq-loudness'].includes(name))return load(path.resolve('site',name.slice(2))+'.ts',name==='@/lib/owner-access'?{'cloudflare:workers':env}:{});
+    if(['@/lib/ear-setup','@/lib/guided-research','@/lib/guided-research-notice','@/lib/guided-tuning','@/lib/request-json','@/lib/owner-access','@/lib/autoeq','@/lib/preference-finalize','@/lib/curves','@/lib/eq-loudness'].includes(name))return load(path.resolve('site',name.slice(2))+'.ts',name==='@/lib/owner-access'?{'cloudflare:workers':env}:{});
     throw Error('Unmocked dependency '+name+' in '+file);
   }});
   return mod.exports;
@@ -97,7 +97,7 @@ await check('The panel shows blind choices as counts, names passages and lists e
   assert.equal(panel.passageLabel({kind:'own-audio'},titles),"Listener's own audio (not sent)");assert.equal(panel.passageLabel({kind:'track',trackKey:'gone.flac'},titles),'Library track gone.flac');
   assert.equal(panel.stepsLabel(a),'Bass 72 Hz +4.0 dB · Ear gain 1650 Hz -2.5 dB · Treble 10200 Hz +3.0 dB · Mids 300 Hz -1.2 dB');
   // A record from the first version keeps its answers and first pass.
-  const old={...a,protocol:'guided-research-1',pass:2,headphoneType:undefined,songChanged:undefined,tries:undefined,steps:a.steps.slice(0,3).map((step,i)=>({...step,answer:['kept','skipped','unjudged'][i],...(i?{}:{firstPass:other[0]})}))};
+  const old={...a,protocol:'guided-research-1',pass:2,earSetup:undefined,headphoneType:undefined,songChanged:undefined,tries:undefined,steps:a.steps.slice(0,3).map((step,i)=>({...step,answer:['kept','skipped','unjudged'][i],...(i?{}:{firstPass:other[0]})}))};
   assert.equal(panel.stepsLabel(old),'Bass 72 Hz +4.0 dB kept (first pass 105 Hz +2.0 dB) · Ear gain 1650 Hz -2.5 dB skipped · Treble 10200 Hz +3.0 dB not judged');
   assert.equal(panel.headphoneLabel(a),'Not stated');assert.equal(panel.headphoneLabel({...a,headphoneType:'ie',headphones:{kind:'catalog',name:'Catalog Phones'}}),'Catalog Phones · In-ear');assert.equal(panel.headphoneLabel({...a,headphones:{kind:'own'}}),'Their own measurement · Not stated');
   assert.deepEqual([...panel.walkLines(a)],['Overall: Bass 105 Hz +2.0 dB · Ear gain 2200 Hz 0.0 dB · Treble 7000 Hz +1.5 dB · Mids 320 Hz +0.6 dB','Bass: 72 Hz +4.0 dB','Bass, hidden: 105 Hz +2.0 dB','Final choice: Bass 72 Hz +4.0 dB · Ear gain 1650 Hz -2.5 dB · Treble 10200 Hz +3.0 dB · Mids 300 Hz -1.2 dB']);

@@ -38,6 +38,7 @@ import { useEarPlaybackKeys } from "./playback-keys";
 import RankedPractice from "./ranked-practice";
 import { gainLimit, type Adjustment, type AdjustmentEditor } from "./adjustment-handles";
 import AdjustmentWidth, { AdjustmentNumber } from "./adjustment-width";
+import EarSetup from "@/components/ear-setup";
 import "./style.css";
 
 type MarkKind = "peak" | "dip";
@@ -639,6 +640,7 @@ export default function EarTuningPage() {
             if (playing) engine.current?.volume(value);
           }}/>
         </label>
+        <EarSetup/>
       </div>
       {!canAudition && <p>{mode === "saved" ? "Choose a saved EQ under Reference sound to start listening." : "Prepare a reference EQ under Reference sound to start listening."}</p>}
       <p className="ear-help">Volume starts at 10% each visit. With this player focused, Space plays or stops the sound and the arrow keys change frequency.</p>

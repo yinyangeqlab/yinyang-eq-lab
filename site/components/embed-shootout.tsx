@@ -14,6 +14,7 @@ import {
 } from "@/components/embed-common";
 import CurvePlot from "@/components/embed-curve-plot";
 import PlayButton from "@/components/play-button";
+import EarSetup from "./ear-setup";
 import "./embed-shootout.css";
 
 type Phase = "loading" | "error" | "intro" | "listen" | "sending" | "done";
@@ -401,6 +402,7 @@ export default function EmbedShootout({ id, embed = false }: { id: string; embed
         <div className="es-controls">
           <PlayButton size="sm" playing={playing} onClick={() => void togglePlay()}/>
           <label className="es-volume">Volume<input type="range" min="0" max="1" step="0.01" value={volume} onChange={event => { const v = Number(event.target.value); setVolume(v); audition.current?.setVolume(v); }} aria-label="Volume" aria-valuetext={`${Math.round(volume * 100)}%`} /></label>
+          <EarSetup/>
           <span className="es-hint">Space or S switches sounds here. Use Pause to stop playback.</span>
         </div>
         <ShootoutBallot aria-describedby="embed-vote-status">

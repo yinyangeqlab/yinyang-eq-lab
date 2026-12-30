@@ -852,7 +852,7 @@ near(loudestGainDb(peaks[1], [], rate, 0), PLAY_CEILING_DB - db(.3), 'a quiet so
   near(guard.addsDb, .6 * -(threshold.value + (0 - threshold.value) / ratio.value), 'its own gain is left out of the level');
   // A narrow boost on a note of the song passes the expected peak, so Advanced Tuning plays through the guard as well.
   const tuning = text('site/app/preference-tuning/editor.tsx');
-  assert.match(tuning, /volumeGain\.connect\(guard\.node\)\.connect\(guardLevel\)\.connect\(context\.destination\)/, 'nothing in Advanced Tuning reaches the speakers past the guard');
+  assert.match(tuning, /volumeGain\.connect\(guard\.node\)\.connect\(guardLevel\)\.connect\(earStage\(context, "polarity", context\.destination\)\.input\)/, 'nothing in Advanced Tuning reaches the speakers past the guard');
   assert.match(tuning, /guardLevel\.gain\.value = 10 \*\* \(-guard\.addsDb \/ 20\)/, 'a sound that fits keeps its level');
 }
 

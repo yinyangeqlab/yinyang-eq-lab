@@ -18,6 +18,7 @@ import { listenComparisonScreen } from "@/lib/activity-contract";
 import { Button, Chip, Row, Segmented, Select, Sheet, Switch } from "@/components/kit";
 import ListenDeck from "./listen-deck";
 import { Ballot, CommunityInvite, focusLost, HiddenPairStatus, ListenFrame, SoundTiles, StageNote } from "./listen-parts";
+import EarSetupRows from "@/components/ear-setup-rows";
 
 const choices = ["a", "b", "tie"] as const;
 
@@ -262,6 +263,7 @@ export default function BlindOpenListen() {
         <option value="auto">Auto</option><option value="custom" disabled={!selectedMeasurement.channelMatchPreset}>My preset</option>
       </Select>
     </Row>}
+    <EarSetupRows/>
     <Row
       label="Same Passage on Both"
       hint={<>

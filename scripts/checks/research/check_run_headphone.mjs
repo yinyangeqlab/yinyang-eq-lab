@@ -5,7 +5,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { contributedMeasurementIndex, runHeadphone, savedRunHeadphone } from "../../../site/lib/run-headphone.ts";
+import { registerHooks } from "node:module";
+registerHooks({ resolve(specifier, context, next) { return next(/^\.\.?\//.test(specifier) && !/\.[a-z]+$/.test(specifier) ? `${specifier}.ts` : specifier, context); } });
+const { isEarSetupCode } = await import("../../../site/lib/ear-setup.ts");
+const { contributedMeasurementIndex, runEarSetup, runHeadphone, savedRunHeadphone } = await import("../../../site/lib/run-headphone.ts");
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 
 const browserA = "11111111-1111-4111-8111-111111111111", browserB = "22222222-2222-4222-8222-222222222222";
@@ -27,6 +30,13 @@ assert.equal(runHeadphone({ voterId: browserA }, index), "Not recorded");
 const page = readFileSync(path.join(root, "site/app/owner-research/page.tsx"), "utf8");
 assert.match(page, /\{ key: "headphoneUsed", label: "Headphone used", value: row => runHeadphone\(row, measurementIndex\) \}/);
 assert.match(page, /contributedMeasurementIndex\(data\?\.researchMeasurements \?\? \[\]\)/);
+
+// Headphone sides (owner, 2026-12-29): the admin sees who swapped left and right or inverted polarity.
+for (const [code, label] of [["normal/original", "Original"], ["swapped/original", "Swapped"], ["normal/right", "Invert right"], ["swapped/both", "Swapped · Invert both"], ["changed", "Changed while listening"]]) {
+  assert.ok(isEarSetupCode(code)); assert.equal(runEarSetup(JSON.stringify({ earSetup: code })), label);
+}
+for (const bad of [undefined, null, "", "not json", "null", "[]", "{}", JSON.stringify({ earSetup: "swapped" }), JSON.stringify({ earSetup: "swapped/left<script>" }), JSON.stringify({ earSetup: { swap: true } })]) assert.equal(runEarSetup(bad), "Not recorded");
+assert.equal(page.match(/label: "Headphone sides"/g)?.length, 2, "completed runs and personal choices both show it");
 
 // Trials saved with the name carry it themselves; it wins over a contributed measurement.
 const context = fields => JSON.stringify({ protocolVersion: "fixture", ...fields });

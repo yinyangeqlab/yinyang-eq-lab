@@ -24,6 +24,7 @@ import { retainedSongFor } from "@/lib/personal-start-status";
 import { Button, Chip, Row, Select, Sheet, Switch } from "@/components/kit";
 import ListenDeck from "./listen-deck";
 import { Ballot, CommunityInvite, focusLost, HiddenPairStatus, ListenFrame, SheetGroup, SoundTiles, StageNote } from "./listen-parts";
+import EarSetupRows from "@/components/ear-setup-rows";
 
 export default function PersonalListen() {
   const {
@@ -294,6 +295,7 @@ export default function PersonalListen() {
         <option value="auto">Auto</option><option value="uploaded">Uploaded</option><option value="off">Off</option>
       </Select>
     </Row>
+    <EarSetupRows/>
   </>;
   const poolName = poolChoice.mode === "custom"
     ? `${poolChoice.starter ? "Quick starter" : "Your own"} · ${pool.length}`
@@ -400,6 +402,7 @@ export default function PersonalListen() {
         }}
       />
     </Row>
+    <EarSetupRows/>
     </>}
     <dl className="yy-facts">
       <div><dt>Loudness</dt><dd>{loudnessTargetText(playback.loudnessTarget)}</dd></div>

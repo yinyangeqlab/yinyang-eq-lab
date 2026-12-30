@@ -310,7 +310,7 @@ export default function ComparisonDataSettings(props: Props) {
    own private Sync if you turn it on.
  </p>
  <p>
-   For submitted comparisons we store your choices, targets, headphone type, playback segments and times, test version,
+   For submitted comparisons we store your choices, targets, headphone type, swapped sides or inverted polarity, playback segments and times, test version,
    measurement reference and rig, EQ-fit and normalization summaries, target-curve fingerprints, browser ID and sign-in
    ownership. The five-second requirement controls when you can vote, not collection: completed consented comparisons
    are collected with actual timing in either state. Eligible Rapid Blind choices and ties can affect the Free Listening

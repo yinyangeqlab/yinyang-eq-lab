@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore, type Ref } from "react";
+import { useEffect, useRef, useSyncExternalStore, type Ref, useState } from "react";
 import { Contrast, Database, Keyboard, Laptop, Megaphone, Monitor, Moon, Settings, ShieldCheck, Sun } from "lucide-react";
 import { displayPreferencesSnapshot, parseDisplayPreferences, subscribeDisplayPreferences, writeDisplayPreferences } from "@/lib/display-preferences";
 import { markUpdateSeen, startUpdateNotice, subscribeUpdateNotice, updateIsNew } from "@/lib/update-notice";
+import LoadPart from "@/components/load-part";
 import "./welcome-data-menu.css";
 
 // The update242 settings button, grouped, with the coloured icon tiles of the earlier data menu.
@@ -23,6 +24,8 @@ const groups = [
   ] },
 ] as const;
 
+const loadSides = () => import("./ear-setup-fields");
+
 const themes = [
   { value: "light", label: "Light", Icon: Sun },
   { value: "dark", label: "Dark", Icon: Moon },
@@ -40,7 +43,7 @@ export default function SiteDataMenu({ pathname, syncSlot }: {
   /** Where the shell shows the account sync state (sync-status-icon.tsx). */
   syncSlot?: Ref<HTMLSpanElement>;
 }) {
-  const menu = useRef<HTMLDetailsElement>(null);
+  const menu = useRef<HTMLDetailsElement>(null), [opened, setOpened] = useState(false);
   const shownOn = useRef(pathname);
   const saved = useSyncExternalStore(subscribeDisplayPreferences, displayPreferencesSnapshot, () => null);
   const preferences = parseDisplayPreferences(saved ?? "{}");
@@ -74,7 +77,7 @@ export default function SiteDataMenu({ pathname, syncSlot }: {
 
   // Closing the menu counts as having seen the update it announced.
   // While data-early-settings is there, public/theme-init.js keeps the choices.
-  return <details ref={menu} className="site-settings-menu" data-early-settings={saved === null ? "" : undefined} onToggle={event => { if (!event.currentTarget.open) markUpdateSeen(); }}>
+  return <details ref={menu} className="site-settings-menu" data-early-settings={saved === null ? "" : undefined} onToggle={event => { if (event.currentTarget.open) setOpened(true); else markUpdateSeen(); }}>
     <summary aria-label={fresh ? "Settings, new update" : "Settings"} title="Settings" aria-controls="site-settings-panel"><Settings aria-hidden="true" />{fresh && <span className="site-settings-dot" aria-hidden="true" />}</summary>
     <div id="site-settings-panel" className="site-settings-panel">
       {/* Per-browser, like the other display preferences; not part of account Sync. */}
@@ -102,6 +105,10 @@ export default function SiteDataMenu({ pathname, syncSlot }: {
         {/* The system's reduced-motion setting always applies, whatever is chosen here. */}
         <label className="site-motion-option"><input type="checkbox" name="pause-motion" checked={preferences.motion === "reduced"}
           onChange={event => writeDisplayPreferences({ motion: event.target.checked ? "reduced" : "auto" })} />Pause Motion</label>
+      </section>
+      <section aria-label="Headphone Sides">
+        <p className="site-settings-group" aria-hidden="true">Headphone Sides</p>
+        {opened && <LoadPart name="Headphone Sides" load={loadSides} loading={<p role="status">Loading…</p>} props={{}}/>}
       </section>
       {groups.map(({ heading, links }) => <section key={heading} aria-label={heading}>
         <p className="site-settings-group" aria-hidden="true">{heading}</p>

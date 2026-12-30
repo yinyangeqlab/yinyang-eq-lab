@@ -52,8 +52,8 @@ check('Sample-rate validation covers both presets/channels and the exact Nyquist
  assert.throws(()=>eq.eqCoefficients(preset(23000).channels[1].filters[0],44100),e=>!e.message.includes('23000')&&/Return to setup/.test(e.message));
 });
 await check('Per-round cleanup disconnects nodes but never closes the shared validated context',async()=>{
- let closed=0,disconnected=0;const context={state:'suspended',destination:{},createGain:()=>({gain:{value:0},connect(){},disconnect(){disconnected++;}}),async close(){closed++;this.state='closed';}};
- const dsp=load('site/lib/blind-eq-audio.ts');const player=new dsp.BlindEqPlayer(context);await player.close();assert.equal(closed,0);assert.equal(disconnected,1);
+ let closed=0;const made=[],gone=new Set();const context={state:'suspended',destination:{},createGain:()=>{const node={gain:{value:0},connect(){},disconnect(){gone.add(node);}};made.push(node);return node;},async close(){closed++;this.state='closed';}};
+ const dsp=load('site/lib/blind-eq-audio.ts');const player=new dsp.BlindEqPlayer(context);await player.close();assert.equal(closed,0);assert.ok(made.length);assert.equal(gone.size,made.length,'every node of the round is gone');
 });
 
 

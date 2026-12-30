@@ -1,10 +1,13 @@
-import { eq, isNotNull } from "drizzle-orm";
+import { eq, isNotNull, sql } from "drizzle-orm";
+import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import { env } from "cloudflare:workers";
 import { ownerAccessResponse } from "@/lib/owner-access";
 import { getDb } from "@/db";
 import { singleAccountBrowsers } from "@/lib/browser-nickname";
 import { communityPersonalChoices, communityReferenceAssignments, communityReferenceBlocks, comparisonChoices, deletionDailyTotals, feedbackSubmissions, listeningRuns, moderationEvents, musicVotes, personalResearchChoices, preferenceExports, researchMeasurements, suggestions, targets, votes } from "@/db/schema";
 
+/** The one setting shown from a choice's saved options. */
+const savedEarSetup = (options: SQLiteColumn) => sql<string | null>`CASE WHEN json_valid(${options}) THEN json_extract(${options}, '$.earSetup') END`;
 const headers = { "Cache-Control": "private, no-store", Vary: "Cookie" };
 
 function shootoutFailuresQueryUrl(value: string | undefined) {
@@ -37,8 +40,8 @@ export async function GET(request: Request) {
       db.select().from(moderationEvents),
       db.select().from(deletionDailyTotals),
       db.select().from(suggestions),
-      db.select({ id: personalResearchChoices.id, targetAId: personalResearchChoices.targetAId, targetBId: personalResearchChoices.targetBId, result: personalResearchChoices.result, phase: personalResearchChoices.phase, recordingId: personalResearchChoices.recordingId, createdAt: personalResearchChoices.createdAt }).from(personalResearchChoices),
-      db.select({ id: communityPersonalChoices.id, targetAId: communityPersonalChoices.targetAId, targetBId: communityPersonalChoices.targetBId, result: communityPersonalChoices.result, phase: communityPersonalChoices.phase, recordingId: communityPersonalChoices.recordingId, createdAt: communityPersonalChoices.createdAt }).from(communityPersonalChoices),
+      db.select({ id: personalResearchChoices.id, targetAId: personalResearchChoices.targetAId, targetBId: personalResearchChoices.targetBId, result: personalResearchChoices.result, phase: personalResearchChoices.phase, recordingId: personalResearchChoices.recordingId, createdAt: personalResearchChoices.createdAt, earSetup: savedEarSetup(personalResearchChoices.selectionJson) }).from(personalResearchChoices),
+      db.select({ id: communityPersonalChoices.id, targetAId: communityPersonalChoices.targetAId, targetBId: communityPersonalChoices.targetBId, result: communityPersonalChoices.result, phase: communityPersonalChoices.phase, recordingId: communityPersonalChoices.recordingId, createdAt: communityPersonalChoices.createdAt, earSetup: savedEarSetup(communityPersonalChoices.selectionJson) }).from(communityPersonalChoices),
       db.select({
         id: communityReferenceAssignments.id, accountId: communityReferenceBlocks.subjectId,
         targetAId: communityReferenceAssignments.targetAId, targetBId: communityReferenceAssignments.targetBId,

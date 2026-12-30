@@ -5,6 +5,7 @@ import type { GuidedResearchRecord } from "@/lib/guided-research";
 import { PLAN, REGIONS, bandGap, type Band } from "@/lib/guided-tuning";
 import { listeningPool } from "@/lib/music-catalog";
 import { savedEqLoudness, signedDb } from "@/lib/eq-loudness";
+import { earSetupLabel } from "@/lib/ear-setup";
 
 type Session = SubmissionIdentity & {
   id: string; protocol: string; noticeVersion: string; startLabel: string; createdAt: number; updatedAt: number;
@@ -131,6 +132,7 @@ export default function GuidedSessionsAdmin() {
         adminDate<Session>("Saved", row => row.updatedAt), ...identityColumns<Session>(),
         { key: "start", label: "Starting sound", value: row => row.startLabel, search: row => row.record?.start.mode === "target" ? row.record.start.targetId : null },
         { key: "headphones", label: "Headphones", value: row => row.record ? headphoneLabel(row.record) : null },
+        { key: "earSetup", label: "Headphone sides", value: row => row.record?.protocol === "guided-research-2" ? earSetupLabel(row.record.earSetup) : null },
         { key: "passage", label: "Passage", value: row => row.record ? passageLabel(row.record.passage, titles) : null },
         { key: "steps", label: "Bands", value: row => row.record ? stepsLabel(row.record) : null },
         { key: "tries", label: "Two tries", value: row => row.record ? triesLabel(row.record) : null },

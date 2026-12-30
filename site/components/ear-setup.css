@@ -1,0 +1,17 @@
+/* Left and right swap and polarity: one small panel for every player, and the same two fields in Settings. */
+.headphone-sides { flex: 0 1 auto; min-width: 0; color: inherit; font-size: .9375rem; text-align: start; }
+.headphone-sides[open] { flex: 1 1 100%; }
+.headphone-sides.headphone-sides > summary { width: fit-content; max-width: 100%; display: inline-flex; align-items: center; gap: .5rem; min-height: 2.5rem; padding: .3rem .8rem; border: 1px solid var(--yy-line-strong, color-mix(in srgb, currentColor 35%, transparent)); border-radius: 10px; font-weight: 600; line-height: 1.2; cursor: pointer; list-style: none; }
+.headphone-sides > summary::-webkit-details-marker { display: none; }
+.headphone-sides > summary svg { flex: none; width: 1rem; height: 1rem; }
+.headphone-sides > summary:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.headphone-sides > summary small { font-size: .875rem; font-weight: 500; opacity: .85; }
+.headphone-sides-fields { display: grid; gap: .75rem; max-width: 32rem; padding-block: .75rem .25rem; }
+.headphone-sides-fields.headphone-sides-fields label { display: flex; flex-flow: row wrap; align-items: center; gap: .35rem .65rem; min-height: 1.75rem; margin: 0; font-size: .9375rem; font-weight: 600; line-height: 1.3; }
+.headphone-sides-fields.headphone-sides-fields input { flex: none; width: 1.25rem; height: 1.25rem; min-width: 0; margin: 0; accent-color: var(--yy-accent, currentColor); }
+.headphone-sides-fields.headphone-sides-fields select { flex: 0 1 auto; width: auto; min-width: 9rem; max-width: 100%; min-height: 2.5rem; padding: .3rem .6rem; border: 1px solid var(--yy-line-strong, currentColor); border-radius: 10px; background-color: var(--yy-menu, Field); color: var(--yy-text, FieldText); color-scheme: inherit; font: inherit; }
+.headphone-sides-fields.headphone-sides-fields option { background-color: var(--yy-menu, Field); color: var(--yy-text, FieldText); }
+.headphone-sides-fields.headphone-sides-fields p { margin: .15rem 0 0; font-size: .875rem; font-weight: 400; line-height: 1.4; opacity: .85; }
+.headphone-sides :is(summary, input, select):focus-visible, .headphone-sides-fields :is(input, select):focus-visible { outline: 3px solid var(--yy-accent, currentColor); outline-offset: 2px; }
+@media (pointer: coarse) { .headphone-sides > summary, .headphone-sides-fields :is(label, select) { min-height: 44px; } }
+.site-settings-panel .headphone-sides-fields { padding: .25rem .5rem .5rem; }

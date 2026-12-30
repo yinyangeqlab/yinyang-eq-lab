@@ -18,7 +18,7 @@ import { listeningPool } from "@/lib/music-catalog";
 import { parseMeasurement } from "@/lib/measurement";
 import { measurementChannelMatch, loadLibraryEqs, type LibraryEq } from "@/lib/music-library-eq";
 import { savedEqToBlindPreset, type EqPreset } from "@/lib/blind-eq";
-import { EQ_COMPARISON_PLAY_EVENT } from "@/lib/blind-eq-audio";
+import { EQ_COMPARISON_PLAY_EVENT } from "@/lib/tuning-playback-owner";
 import { eqCurveSpan, eqCurveText } from "@/lib/eq-curve";
 import EqCurve from "./eq-curve";
 import ComparePicker, { type Device, type Loaded, type Picker } from "./picker";
@@ -30,6 +30,8 @@ import { ComparisonAudio, original, type Side, type Song } from "./audio";
 import { Button, Row, Select, Sheet, Switch } from "@/components/kit";
 import { Ballot, ChoicesGroup, ListenFrame } from "@/components/listen/listen-parts";
 import PlayerFrame from "@/components/listen/player-frame";
+import EarSetupRows from "@/components/ear-setup-rows";
+import { useEarSetup } from "@/lib/use-ear-setup";
 import "@/components/listen/listen.css";
 import "./quick-compare.css";
 
@@ -206,6 +208,9 @@ export default function EqCompare() {
       requests.current++; audio.current?.close(); audio.current = null;
     };
   }, []);
+  // Both EQs were matched with the sides as they were.
+  const { swap } = useEarSetup(), matchedSwap = useRef(swap);
+  useEffect(() => { if (matchedSwap.current !== swap) { matchedSwap.current = swap; invalidate(); } }, [swap]);
   function invalidate() {
     playRequest.current++; audio.current?.invalidate(); setLufs(null);
     setPlaying(null); setPending(null); setError("");
@@ -352,6 +357,7 @@ export default function EqCompare() {
     {device?.match && <Row label="Channel Balance" hint={active ? "Locked during a blind session" : "Your headphone’s left and right correction, on both EQs"}>
       <Switch label="Apply headphone channel correction to both EQs" disabled={active} checked={useCorrection} onChange={value => { invalidate(); setUseCorrection(value); }}/>
     </Row>}
+    <EarSetupRows disabled={active}/>
   </>;
 
   const panel = session && active ? <>

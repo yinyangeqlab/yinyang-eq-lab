@@ -51,7 +51,7 @@ function fixture({ own = false, resume = () => Promise.resolve(), server = false
   const loops = load(playbackLoop, id => { throw Error('Unexpected dependency: ' + id); });
   const nothing = () => {}, imports = {
     react, 'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'fragment' }, 'lucide-react': part, './jukebox-button': part, './jukebox-icons': { shelfIcons: {}, viewIcons: {} }, './music-cover': part, './jukebox.css': {},
-    './loop-toggle': { __esModule: true, default: 'loop' }, './track-waveform': { __esModule: true, default: 'waveform' }, './use-song-votes': { useSongVotes: () => ({ byTrack: {}, mine: {}, ready: true }) },
+    './loop-toggle': { __esModule: true, default: 'loop' }, './ear-setup': { __esModule: true, default: 'ear-setup' }, '@/lib/ear-setup-audio': { earStage: (_, __, to) => ({ input: to, dispose: nothing }) }, './track-waveform': { __esModule: true, default: 'waveform' }, './use-song-votes': { useSongVotes: () => ({ byTrack: {}, mine: {}, ready: true }) },
     '@/lib/music-catalog': { listeningPool: [LIBRARY] }, '@/lib/music-preferences': { rankMusic: () => [], musicPlaces: () => [] }, '@/lib/search': { byTitle: (a, b) => a.localeCompare(b) }, '@/lib/music-display': { isAiMusic: () => false, musicDisplayTitle: title => title },
     '@/lib/tuning-playback-owner': {}, '@/lib/blind-eq-audio': {}, '@/lib/use-own-music': { useOwnMusic: () => ({ own: [], add: nothing }) }, '@/lib/song-peaks': { START_VOLUME: .5 }, '@/lib/close-dynamics': { closeWithDynamics: nothing },
     '@/lib/pause-fade': { attachPauseFade: song => ({ node: node(), output: node(), end: nothing, dispose: nothing, async pause() { song.pause(); } }) },

@@ -26,6 +26,9 @@ import { PASSAGE_LEVEL_MATCH_METHOD, type PassageLevelMatch } from "@/lib/listen
 import type { AutoEqFit } from "@/lib/autoeq-fit";
 import { replaceEqStage, safeGain, watchAudioInterruptions, type EqStage } from "@/lib/eq-playback";
 import { channelBalance } from "@/lib/channel-balance";
+import { earSetupCode, readEarSetup } from "@/lib/ear-setup";
+import { earStage } from "@/lib/ear-setup-audio";
+import { useEarSetup } from "@/lib/use-ear-setup";
 import type { HeadphoneMeasurement } from "@/lib/measurement";
 import type { TrackAnalysis } from "@/lib/loudness";
 import { SONG_TOO_LONG, analyzeTrack, songFitsMemory } from "@/lib/own-song";
@@ -69,7 +72,7 @@ export type MusicContext = {
   songArtist: string;
   songAlbum: string;
   recordingId: string; ownDownvoteSkips?: number;
-  songChoice?: "picked" | "random"; sha256: string | null; audioFormat: string | null; sampleRate: number | null; bitrate: number | null; duration: number | null;
+  songChoice?: "picked" | "random"; /** How the headphones were worn and wired; see ear-setup.ts. */ earSetup?: string; sha256: string | null; audioFormat: string | null; sampleRate: number | null; bitrate: number | null; duration: number | null;
   intervals: Interval[];
   heardA: number;
   heardB: number;
@@ -357,6 +360,9 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
     balanceCustomAllowed?: boolean;
     balanceBoostDb: number;
     balanceImpulses?: [Float32Array, Float32Array];
+    /** The impulses by the side of the song that plays through them. The same pair as long as nothing changes. */
+    songImpulses?: [Float32Array, Float32Array];
+    songSwapped?: boolean;
     headroom: ReturnType<typeof listenHeadroomPlayer>;
     sideTrims: GainNode[];
     decodedSource?: { file: File; decoded: Promise<AudioBuffer> };
@@ -893,6 +899,14 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
     activeRef.current = null;
     heardRef.current = heardNow(); onHeardRef.current(heardRef.current);
   }
+  const earSetup = useEarSetup();
+  /** The setting while these sounds were heard, or "changed". Empty until something was heard. */
+  const heardSetup = useRef("");
+  function noteSetup() {
+    const now = earSetupCode(readEarSetup());
+    heardSetup.current = !heardSetup.current || heardSetup.current === now ? now : "changed";
+  }
+  useEffect(() => { if (activeRef.current) noteSetup(); }, [earSetup]);
   function startInterval() {
     const matched = matchedPlayback.current;
     const run = passageRunRef.current;
@@ -914,6 +928,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
     const start = run?.pendingStart ? run.range.start : fromPassageStart ? passage.start : audio.currentTime;
     if (run) run.pendingStart = false;
     activeRef.current = { side: sideRef.current, start, rate: audio.playbackRate };
+    noteSetup();
   }
   startIntervalRef.current = startInterval;
   useEffect(() => {
@@ -1012,6 +1027,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
     return { intervals: shortenIntervals(rows, personalOnly || fixedReferenceProtocol ? MAX_INTERVALS_SMALL : MAX_INTERVALS), ...intervalStats(rows) };
   }
   function resetHeard() {
+    heardSetup.current = "";
     cancelPassage();
     setPassageDone(false);
     closeInterval();
@@ -1076,6 +1092,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
         passageLevelMatch: matchingEvidence,
         normalizationStatus:levelMatchPassage ? (matchingEvidence ? "per-side-passage-lufs" : "pending") : loudnessStatus,
         loudnessTarget:requestedLoudness,
+        earSetup: heardSetup.current || earSetupCode(earSetup),
         ...heardSummary(),
         consent: sourceKindRef.current === "curated" || consent
       }),
@@ -1089,6 +1106,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
       passageLevelMatch: matchingEvidence,
       normalizationStatus:levelMatchPassage ? (matchingEvidence ? "per-side-passage-lufs" : "pending") : loudnessStatus,
       loudnessTarget:requestedLoudness,
+      earSetup: heardSetup.current || earSetupCode(earSetup),
       ...heard,
       consent: sourceKindRef.current === "curated" || consent
     };
@@ -1274,7 +1292,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
       current.headroom.clear(applyingSource);
       current.fitAbort?.abort(); current.fitAbort = new AbortController();
       closeInterval(); current.fitReady = false;
-      intervalsRef.current = []; heardRef.current = [0,0]; onHeardRef.current([0,0]);
+      intervalsRef.current = []; heardSetup.current = ""; heardRef.current = [0,0]; onHeardRef.current([0,0]);
       if (!current.fits?.length) {
         current.preamp.gain.cancelScheduledValues(current.context.currentTime);
         current.preamp.gain.setValueAtTime(0, current.context.currentTime);
@@ -1333,6 +1351,11 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
         current.balanceKey = measurement;
         current.balanceCustomAllowed = customAllowed;
       }
+      const swapped = readEarSetup().swap, impulses = current.balanceImpulses;
+      if (balanceChanged || current.songSwapped !== swapped) {
+        current.songSwapped = swapped;
+        current.songImpulses = impulses && swapped ? [impulses[1], impulses[0]] : impulses;
+      }
       const currentTrack = curatedMusic.find(track => track.url === candidateUrlRef.current);
       const family = currentTrack
         ? curatedMusic.filter(track => (track.songFamily || track.url) === (currentTrack.songFamily || currentTrack.url))
@@ -1378,7 +1401,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
               seconds: currentTrack.duration, frames48: songPeaks.frames48 }
           : undefined;
         const sharedDb = monitor ? current.headroom.configure({
-          source, chains: fits.map(fit => fit.filters), impulses: current.balanceImpulses, trims,
+          source, chains: fits.map(fit => fit.filters), impulses: current.songImpulses, trims,
           estimatedDb, fallbackDb: headroom - 1 - current.balanceBoostDb,
           measuredSong: !!songPeaks?.peak, canRecover: (sourceKindRef.current === "uploaded" || !!library) && !loopSection,
           library, settledAt: current.fitReadyAt,
@@ -1444,7 +1467,8 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
       levelMatchPassage,
       songPeaks,
       loopSection,
-      dynamicsAdjusted
+      dynamicsAdjusted,
+      earSetup.swap
     ]
   );
   useEffect(() => {
@@ -1486,7 +1510,7 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
     });
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- Matching is tied to the fitted graph, source file and passage bounds.
-  }, [levelMatchPassage, fitInputs, fitStatus, file, measurement, passage?.start, passage?.end]);
+  }, [levelMatchPassage, fitInputs, fitStatus, file, measurement, passage?.start, passage?.end, earSetup.swap]);
   useEffect(
     () => {
       return () => {
@@ -1667,9 +1691,9 @@ export function useMusicEngine(props: MusicPanelProps, ref: ForwardedRef<MusicPa
       const fade = attachPauseFade(audioRef.current, context);
       transitionGain.connect(fade.node);
       fade.output.connect(volumeGain);
-      volumeGain.connect(context.destination);
+      volumeGain.connect(earStage(context, "polarity", context.destination).input);
     const splitter = context.createChannelSplitter(2), merger = context.createChannelMerger(2);
-    dynamicInput.connect(splitter);
+    dynamicInput.connect(earStage(context, "swap", splitter).input);
     for (let channel = 0; channel < 2; channel++) {
       const convolver = context.createConvolver(); convolver.normalize = false;
       const unity = context.createBuffer(1, 1, context.sampleRate); unity.getChannelData(0)[0] = 1; convolver.buffer = unity;

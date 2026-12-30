@@ -89,12 +89,14 @@ class AudioContext {
   async resume() {} async close() { this.state = 'closed'; }
   addEventListener() {} removeEventListener() {}
 }
+// The listener's headphone sides: a stored setting and the event that says it changed.
+const stored = new Map(), localStorage = { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) }, window = new EventTarget();
 const cache = new Map();
 function load(file) {
   if (cache.has(file)) return cache.get(file);
   const mod = { exports: {} }; cache.set(file, mod.exports);
   const { outputText } = ts.transpileModule(fs.readFileSync(file, 'utf8').replaceAll('import.meta.url', '"file:///site/"'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } });
-  vm.runInNewContext(outputText, { module: mod, exports: mod.exports, AudioContext, Float32Array, Float64Array, Uint8Array, Map, WeakMap, Error, Math, Number, setTimeout: run => run(), clearTimeout() {}, console,
+  vm.runInNewContext(outputText, { module: mod, exports: mod.exports, AudioContext, Float32Array, Float64Array, Uint8Array, Map, WeakMap, Error, Math, Number, localStorage, window, Event, setTimeout: run => run(), clearTimeout() {}, console,
     require(name) { const at = name.startsWith('@/') ? path.join('site', name.slice(2)) : path.join(path.dirname(file), name); return at.endsWith('.json') ? { default: JSON.parse(fs.readFileSync(at, 'utf8')) } : load(at + '.ts'); } });
   return mod.exports;
 }
@@ -205,4 +207,41 @@ for (const mono of [false, true]) {
     for (const [name, value] of rows) assert.ok(Math.abs(Math.atan2(value[1], value[0]) - Math.atan2(...turn(900, 4096).reverse())) < .01, `${name}: the sound without the EQ waits as long as the one with it`);
   }
 }
-console.log('PASS played sound: each ear gets its own EQ, match and level in Tuning, A/B EQs, prepared passages, Guided and the Peak & Dip Finder');
+// Headphones worn the other way around, or wired backwards: the music changes ears and the EQ of each earpiece stays on it.
+{
+  const { writeEarSetup } = load('site/lib/ear-setup.ts'), { earStage } = load('site/lib/ear-setup-audio.ts'), SIGNS = { original: [1, 1], left: [-1, 1], right: [1, -1], both: [-1, -1] };
+  const settings = [false, true].flatMap(swap => Object.keys(SIGNS).map(polarity => ({ swap, polarity })));
+  /** Which way each ear moves, where the sound itself has no turn of its own. */
+  const signs = (label, end, polarity) => assert.deepEqual([...end.at(0, 1000)].map(value => Math.sign(value[0])), SIGNS[polarity], `${label}: polarity ${polarity}`);
+  for (const channels of [2, 1]) {
+    const mono = channels === 1, context = new AudioContext(), out = earStage(context, 'polarity', context.destination), swapped = context.createGain(), input = earStage(context, 'swap', swapped);
+    play(context, channels).connect(input.input); replaceEqStage(context, swapped, out.input, []);
+    // Every change is made while the sound plays, so each one also proves that the previous path is gone.
+    for (const set of [...settings, ...settings.toReversed()]) {
+      writeEarSetup(set); const label = `Stages, ${channels} channels, ${JSON.stringify(set)}`;
+      if (mono && !set.swap && set.polarity === 'original') { assert.equal(context.destination.at(0, 1000).length, 1, `${label}: an unchanged sound passes as it is`); continue; }
+      heard(label, context.destination, () => 0, { mono, input: set.swap && !mono ? INPUT_DB.toReversed() : INPUT_DB }); signs(label, context.destination, set.polarity);
+    }
+    out.dispose(); input.dispose(); writeEarSetup(settings[0]); assert.equal(context.destination.at(0, 1000).length, 0, 'A removed stage stays silent when the setting changes');
+  }
+  // A/B EQs: two EQs with a different left and right.
+  {
+    const context = new AudioContext(), player = new BlindEqPlayer(context), song = context.createBuffer(2, RATE * 8, RATE), gains = [.5, .8]; player.setVolume(1); player.playTrack(song, presets, gains, 0);
+    for (const set of settings) for (const index of [0, 1]) {
+      writeEarSetup(set); player.switch(index);
+      heard(`${'AB'[index]}, ${JSON.stringify(set)}`, context.destination, (ear, hz) => presetDb(presets[index], ear, hz) + 20 * Math.log10(gains[index]), { input: set.swap ? INPUT_DB.toReversed() : INPUT_DB });
+    }
+    writeEarSetup(settings[0]); player.switch(0);
+    const upright = HZ.map(hz => context.destination.at(0, hz)); writeEarSetup({ polarity: 'left' });
+    HZ.forEach((hz, i) => { const [left, right] = context.destination.at(0, hz); assert.ok(Math.abs(left[0] + upright[i][0][0]) < 1e-9 && Math.abs(left[1] + upright[i][0][1]) < 1e-9, 'Only the left ear is inverted'); assert.deepEqual([...right], [...upright[i][1]]); });
+  }
+  // Guided uses one EQ for both ears.
+  {
+    writeEarSetup({ swap: true, polarity: 'right' });
+    const tuner = new GuidedTuner(1, RATE), song = tuner.context.createBuffer(2, RATE * 6, RATE); song.data.forEach(row => row.fill(.1)); tuner.load(song); tuner.setBase(eq, -6); assert.ok(await tuner.play());
+    const [left, right] = tuner.context.destination.at(0, 1000); assert.ok(Math.abs(db(left) - db(right) - (INPUT_DB[1] - INPUT_DB[0])) < .001, 'Guided: the sides are swapped');
+    assert.ok(Math.abs(Math.atan2(left[1], left[0]) - Math.atan2(-right[1], -right[0])) < 1e-9, 'Guided: the right side is inverted'); tuner.pause();
+  }
+  writeEarSetup({ swap: false, polarity: 'original' });
+}
+console.log('PASS played sound: each ear gets its own EQ, match and level in Tuning, A/B EQs, prepared passages, Guided and the Peak & Dip Finder, also with the sides swapped or inverted');

@@ -1,4 +1,5 @@
-import { BlindEqPlayer, EQ_COMPARISON_PLAY_EVENT } from "@/lib/blind-eq-audio";
+import { BlindEqPlayer } from "@/lib/blind-eq-audio";
+import { EQ_COMPARISON_PLAY_EVENT } from "@/lib/tuning-playback-owner";
 import { validateEqSampleRate, type EqPreset } from "@/lib/blind-eq";
 import type { ChannelMatch } from "@/lib/channel-balance";
 import { measureSourceWaveform, type TrackAnalysis } from "@/lib/loudness";

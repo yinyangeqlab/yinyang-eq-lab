@@ -1,4 +1,5 @@
 import type { Point } from "./curves";
+import type { EarSetup, Polarity } from "./ear-setup";
 import type { ChannelMatch } from "./channel-balance";
 import { filterResponse, interpolate } from "./eq-response";
 import { channelMatchIirPreset, channelMatchIirRankings, safeChannelMatch } from "./channel-match-export";
@@ -42,6 +43,8 @@ type ExportSelection = {
   fit?: FinalizedVariant | Pick<FinalizedVariant, "filters" | "preamp" | "sampleRate">;
   match?: ChannelMatchPreset;
   mainLimit: number;
+  /** How the headphones are worn and wired, for the formats that can hold it. */
+  setup?: EarSetup;
   /** The rate Channel Match was fitted for when there is no Main EQ. Otherwise the Main EQ's own rate applies. */
   sampleRate?: number;
 };
@@ -165,6 +168,22 @@ function apoText(main?: Stage, ears?: Stereo) {
     }
   }
   return lines.join("\n") + "\n";
+}
+
+const INVERTED: Record<Polarity, string> = { original: "", left: "L=-1*L", right: "R=-1*R", both: "L=-1*L R=-1*R" };
+/** The sides are swapped before the EQ and inverted after it, as this site plays them. */
+function withEarSetup(text: string, destination: ExportDestination, setup?: EarSetup) {
+  if (destination === "phone-eq") return setup?.swap ? "# Quve-ChannelSwap: true\n# Quve-SwapPosition: BEFORE_INDEPENDENT_EQ\n" + text : text;
+  const inverted = INVERTED[setup?.polarity ?? "original"];
+  return (setup?.swap ? "Channel: all\nCopy: L=R R=L\n" : "") + text + (inverted ? "\nChannel: all\nCopy: " + inverted + "\n" : "");
+}
+/** What a download does with the listener's setting. Undefined while nothing is changed. */
+export function earSetupExportNote(destination: ExportDestination | "exact", { swap, polarity }: EarSetup) {
+  const wanted = [swap && "the left and right swap", polarity !== "original" && "the inverted polarity"].filter(value => !!value) as string[];
+  if (!wanted.length) return;
+  if (destination === "equalizerapo") return `This file includes ${wanted.join(" and ")}.`;
+  if (destination === "phone-eq") return [swap && "This file includes the left and right swap.", polarity !== "original" && "Set Polarity in PhoneEQ. This file can’t hold it."].filter(Boolean).join(" ");
+  return `This file does not include ${wanted.join(" or ")}. Set ${wanted.length > 1 ? "them" : "it"} on your device.`;
 }
 
 function easyEffectsSharedGain(left: Stage, right: Stage) {
@@ -365,12 +384,14 @@ export function buildPlatformEq(selection: ExportSelection, basename: string) {
       break;
     }
     case "equalizerapo":
+      files = [file("-equalizerapo.txt", sampleRateNote(rate) + withEarSetup(apoText(main, ears), destination, selection.setup))];
+      break;
     case "peace":
     case "apomac":
       files = [file("-equalizerapo.txt", sampleRateNote(rate) + apoText(main, ears))];
       break;
     case "phone-eq":
-      files = [file("-phone-eq.txt", apoText(main, ears))];
+      files = [file("-phone-eq.txt", withEarSetup(apoText(main, ears), destination, selection.setup))];
       break;
     case "soundsource":
       files = [file("-soundsource.txt", [

@@ -3,6 +3,7 @@
 // Once linked, YYEQ 5K reads saved EQs in Sync and PhoneEQ reads them in its Library. Neither app can be opened from another device.
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { phoneEqText, type SharedEq } from "@/lib/phone-eq-text";
+import { readEarSetup } from "@/lib/ear-setup";
 import type { LinkedPhone, LinkedPhoneList } from "./linked-phones";
 import { PERSONAL_AREA_TITLE } from "@/lib/personal-area";
 
@@ -16,7 +17,7 @@ export function OpenInPhoneEq({ eq, className, onShared }: { eq: SharedEq; class
   if (!useAndroidShare()) return null;
   async function share() {
     setError("");
-    try { await navigator.share({ title: eq.name, text: phoneEqText(eq) }); onShared?.(); }
+    try { await navigator.share({ title: eq.name, text: phoneEqText(eq, readEarSetup()) }); onShared?.(); }
     catch (reason) { if (!(reason instanceof Error && reason.name === "AbortError")) setError("Your phone could not open the share list. Download the file and import it in PhoneEQ."); }
   }
   return <><button type="button" className={className} onClick={() => void share()}>Open in PhoneEQ</button>{error && <p role="status">{error}</p>}</>;

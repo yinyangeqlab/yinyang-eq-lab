@@ -1297,7 +1297,7 @@ export function useBlindOpenSession(initial?: { tab: Tab; rankingsView: Rankings
           intervals: context?.intervals ?? [],
             matchedPassageRequired:passageRequired,
             rankFreeListening:!passageRequired && testMode!=="open",
-          researchContext:{targetVersions:await Promise.all(selected.map(t=>t?curveVersion(t.points):null)),rig:selectedMeasurement?.rig,measurementType:selectedMeasurement?.type,measurementName:selectedMeasurement?.name,measurementDevice:selectedMeasurement?.device,eqFits,passageLevelMatch:context?.passageLevelMatch,normalizationStatus:context?.normalizationStatus,loudnessTarget:context?.loudnessTarget,recordingId:context?.recordingId,ownDownvoteSkips:context?.ownDownvoteSkips,songChoice:context?.songChoice,
+          researchContext:{targetVersions:await Promise.all(selected.map(t=>t?curveVersion(t.points):null)),rig:selectedMeasurement?.rig,measurementType:selectedMeasurement?.type,measurementName:selectedMeasurement?.name,measurementDevice:selectedMeasurement?.device,eqFits,passageLevelMatch:context?.passageLevelMatch,normalizationStatus:context?.normalizationStatus,loudnessTarget:context?.loudnessTarget,recordingId:context?.recordingId,ownDownvoteSkips:context?.ownDownvoteSkips,songChoice:context?.songChoice,earSetup:context?.earSetup,
             sha256:context?.sha256,
             audioFormat:context?.audioFormat,
             sampleRate:context?.sampleRate,

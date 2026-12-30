@@ -4,8 +4,9 @@ import { bufferTruePeak } from "./listen-headroom";
 import { channelBalance, type ChannelMatch } from "./channel-balance";
 import { filterResponse } from "./eq-response";
 import { PLAY_CEILING_DB, peakLimitDb, type SongPeaks } from "./song-peaks";
+import { readEarSetup } from "./ear-setup";
+import { earStage } from "./ear-setup-audio";
 
-export const EQ_COMPARISON_PLAY_EVENT = "yinyang:eq-comparison-play";
 
 export type PreparedComparison = { buffers: [AudioBuffer, AudioBuffer]; seconds: number; gains?: [number, number] };
 
@@ -27,13 +28,14 @@ async function loudnessStats(buffers: readonly [AudioBuffer, AudioBuffer]): Prom
 /** The highest peak a whole song can reach through a preset. The headphone correction never adds level, so it is left out. */
 const presetPeak = (song: SongPeaks, preset: EqPreset, rate: number) => Math.max(...preset.channels.map(({ preampDb, filters }) => 10 ** ((preampDb + peakLimitDb(song, filterResponse(filters, rate), { filters, rate })) / 20)));
 
-export function connectPreset(context: BaseAudioContext, input: AudioNode, channels: number, preset: EqPreset, balance: ReturnType<typeof channelBalance>) {
+/** `swapped` plays the other side of the song through each side of the preset, as an earStage before it does. */
+export function connectPreset(context: BaseAudioContext, input: AudioNode, channels: number, preset: EqPreset, balance: ReturnType<typeof channelBalance>, swapped = false) {
   const splitter = context.createChannelSplitter(2), merger = context.createChannelMerger(2);
   input.connect(splitter);
   for (let channel = 0; channel < 2; channel++) {
     const gain = context.createGain(); gain.gain.value = 10 ** (preset.channels[channel].preampDb / 20);
     // Duplicate mono into both headphone channels; never lose the Right preset.
-    splitter.connect(gain, channels === 1 ? 0 : channel);
+    splitter.connect(gain, channels === 1 ? 0 : swapped ? 1 - channel : channel);
     let previous: AudioNode = gain;
     for (const filter of preset.channels[channel].filters) {
       const { feedforward, feedback } = eqCoefficients(filter, context.sampleRate);
@@ -58,13 +60,13 @@ async function renderComparison(source: AudioBuffer, presets: [EqPreset, EqPrese
   // Include half a second of prior audio so IIR filters settle before the passage.
   const lead = Math.min(start, .5), rate = source.sampleRate;
   const frames = Math.floor(seconds * rate), warmup = Math.floor(lead * rate);
-  const buffers: AudioBuffer[] = [];
+  const buffers: AudioBuffer[] = [], swapped = readEarSetup().swap;
   // Render sequentially to keep memory bounded on narrow/mobile devices.
   for (const preset of presets) {
     checkActive();
     const offline = new OfflineAudioContext(2, frames + warmup, rate);
     const input = offline.createBufferSource(); input.buffer = source;
-    connectPreset(offline, input, source.numberOfChannels, preset, balance).connect(offline.destination);
+    connectPreset(offline, input, source.numberOfChannels, preset, balance, swapped).connect(offline.destination);
     input.start(0, start - lead, seconds + lead);
     const rendered = await offline.startRendering(); checkActive();
     const trimmed = new AudioBuffer({ numberOfChannels: 2, length: frames, sampleRate: rate });
@@ -124,6 +126,8 @@ export class BlindEqPlayer {
   private sources: AudioBufferSourceNode[] = [];
   private branches: GainNode[] = [];
   private master: GainNode;
+  private out: ReturnType<typeof earStage>;
+  private swap?: ReturnType<typeof earStage>;
   private ownsContext: boolean;
   private began = 0;
   private offset = 0;
@@ -132,7 +136,7 @@ export class BlindEqPlayer {
   private running = false;
   private trackPlayback = false;
   private loopRange?: { start: number; end: number };
-  constructor(context?: AudioContext) { this.context = context ?? new AudioContext(); this.ownsContext = !context; this.master = this.context.createGain(); this.master.gain.value = .25; this.master.connect(this.context.destination); }
+  constructor(context?: AudioContext) { this.context = context ?? new AudioContext(); this.ownsContext = !context; this.master = this.context.createGain(); this.master.gain.value = .25; this.out = earStage(this.context, "polarity", this.context.destination); this.master.connect(this.out.input); }
   get playing() { return this.running && this.context.state === "running"; }
   get time() {
     if (!this.running) return this.offset;
@@ -172,10 +176,13 @@ export class BlindEqPlayer {
       if (this.offset < loop.start || this.offset >= loop.end) this.offset = loop.start;
     } else if (this.offset >= this.length) this.offset = 0;
     const balance = sharedMatch ? channelBalance(sharedMatch, this.context.sampleRate) : null;
+    const song = this.context.createGain();
+    this.swap = earStage(this.context, "swap", song);
+    input.connect(this.swap.input);
     this.branches = presets.map((preset, index) => {
       const level = this.context.createGain();
       level.gain.value = gains[index];
-      connectPreset(this.context, input, source.numberOfChannels, preset, balance).connect(level);
+      connectPreset(this.context, song, source.numberOfChannels, preset, balance).connect(level);
       const gate = this.context.createGain();
       gate.gain.value = index === side ? 1 : 0;
       level.connect(gate);
@@ -207,14 +214,14 @@ export class BlindEqPlayer {
   }
   pause() {
     if (this.running) this.offset = Math.max(0, this.time);
-    const now = this.context.currentTime, sources = this.sources, branches = this.branches, heard = this.playing && now >= this.began;
-    const disconnect = () => { for (const node of [...sources, ...branches]) node.disconnect(); };
+    const now = this.context.currentTime, sources = this.sources, branches = this.branches, swap = this.swap, heard = this.playing && now >= this.began;
+    const disconnect = () => { for (const node of [...sources, ...branches]) node.disconnect(); swap?.dispose(); };
     // Cutting a sound off in mid-wave clicks, so it fades within 10 ms. The volume stays as it is: the next sound uses it at once.
     if (heard) for (const { gain } of branches) { gain.cancelScheduledValues(now); gain.setTargetAtTime(0, now, .002); }
     sources.forEach((source, index) => { source.onended = heard && !index ? disconnect : null; source.stop(heard ? now + .01 : 0); });
     if (!heard) disconnect();
-    this.sources = []; this.branches = []; this.running = false;
+    this.sources = []; this.branches = []; this.swap = undefined; this.running = false;
   }
   restart() { this.pause(); this.offset = 0; }
-  async close() { this.pause(); this.master.disconnect(); if (this.ownsContext && this.context.state !== "closed") await this.context.close(); }
+  async close() { this.pause(); this.master.disconnect(); this.out.dispose(); if (this.ownsContext && this.context.state !== "closed") await this.context.close(); }
 }

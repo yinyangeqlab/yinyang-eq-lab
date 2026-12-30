@@ -6,11 +6,14 @@ import LoopToggle from "./loop-toggle";
 import TrackWaveform from "./track-waveform";
 import { insideLoop, LONGEST_MATCH_SECONDS, loopAt, type LoopRange } from "@/lib/playback-loop";
 import { measureSourceWaveform, type TrackAnalysis } from "@/lib/loudness";
-import { BlindEqPlayer, EQ_COMPARISON_PLAY_EVENT, prepareComparison, type PreparedComparison } from "@/lib/blind-eq-audio";
+import { BlindEqPlayer, prepareComparison, type PreparedComparison } from "@/lib/blind-eq-audio";
+import { EQ_COMPARISON_PLAY_EVENT } from "@/lib/tuning-playback-owner";
 import type { EqPreset } from "@/lib/blind-eq";
 import type { ChannelMatch } from "@/lib/channel-balance";
 import { measureFilePeaks } from "@/lib/file-song-peaks";
 import { START_VOLUME } from "@/lib/song-peaks";
+import EarSetup from "./ear-setup";
+import { useEarSetup } from "@/lib/use-ear-setup";
 
 export type EqSong = { id: string; title: string; artist: string; url?: string; catalogUrl?: string; file?: File };
 export type ListeningEvidence = { heard: [number, number]; start: number; seconds: number };
@@ -206,6 +209,14 @@ export default function BlindEqListener({
     }
     finally { if (token === generation.current) setBusy(false); }
   }
+  // A headphone correction, or an EQ with its own left and right, sounds different after a swap, so it is matched again.
+  const { swap } = useEarSetup(), matchedSwap = useRef(swap);
+  useEffect(() => {
+    if (matchedSwap.current === swap) return;
+    matchedSwap.current = swap;
+    if (source.current) void (loopRef.current ? changeLoop(loopRef.current) : changePassage());
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Only a changed swap needs a new match.
+  }, [swap]);
   async function changePassage() {
     if (!source.current || busy) return;
     const decoded = source.current, token = ++generation.current;
@@ -323,6 +334,7 @@ export default function BlindEqListener({
         />
         <span>{Math.round(volume * 100)}%</span>
       </label>
+      <EarSetup/>
       <div className="eq-heard" role="group" aria-label="Listening progress">
         {heard.map((value, index) => <span key={index}>
           {sideLabels?.[index] ?? (index === 0 ? "A" : "B")}

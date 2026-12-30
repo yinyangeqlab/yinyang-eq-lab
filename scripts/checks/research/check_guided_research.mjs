@@ -52,8 +52,8 @@ const draft={protocol:g.GUIDED_PROTOCOL,runId:crypto.randomUUID(),walk,baseline,
 const record=r.guidedResearchRecord(draft);
 
 await check('The record holds exactly the requested fields and nothing personal',()=>{
-  assert.deepEqual(Object.keys(record).sort(),['blind','chosen','curve','eq','headphoneType','headphones','passage','protocol','songChanged','start','steps','tries','tuningProtocol','walk']);
-  assert.equal(record.protocol,'guided-research-2');assert.equal(record.headphoneType,'unstated');assert.equal(record.songChanged,false);assert.deepEqual(copy(record.tries),{state:'done',...tries});
+  assert.deepEqual(Object.keys(record).sort(),['blind','chosen','curve','earSetup','eq','headphoneType','headphones','passage','protocol','songChanged','start','steps','tries','tuningProtocol','walk']);
+  assert.equal(record.protocol,'guided-research-2');assert.equal(record.headphoneType,'unstated');assert.equal(record.songChanged,false);assert.equal(record.earSetup,'normal/original');assert.deepEqual(copy(record.tries),{state:'done',...tries});
   assert.deepEqual(copy(record.start),{mode:'target',targetId:publicId,targetName:'Public fixture'});
   assert.deepEqual(copy(record.passage),{kind:'own-audio'});
   assert.deepEqual(copy(record.steps),[{band:'bass',hz:72,gain:4},{band:'presence',hz:1650,gain:-2.5},{band:'treble',hz:10200,gain:3},{band:'mids',hz:300,gain:-1.2}]);
@@ -84,7 +84,7 @@ await check('Private targets, stock starts, noise and library passages are descr
   assert.ok(!JSON.stringify(stock).includes('Song title'));assert.ok(r.parseGuidedResearchRecord(copy(stock)));
 });
 // What the first version sent: three bands with an answer each, and the first pass when there were two.
-const earlier=(({headphoneType,songChanged,tries,walk,headphones,eq,...rest})=>({...rest,protocol:'guided-research-1',tuningProtocol:g.GUIDED_WHEEL_PROTOCOL,pass:2,
+const earlier=(({earSetup,headphoneType,songChanged,tries,walk,headphones,eq,...rest})=>({...rest,protocol:'guided-research-1',tuningProtocol:g.GUIDED_WHEEL_PROTOCOL,pass:2,
   steps:rest.steps.slice(0,3).map((step,i)=>({...step,answer:i===1?'skipped':'kept',firstPass:otherTry[i]}))}))(copy(record));
 await check('Both tries, a changed song and the headphone type are recorded, and the tries must agree with the bands that were kept',()=>{
   const again=r.guidedResearchRecord({...draft,bands:otherTry,tries:{...tries,kept:'again'},headphoneType:'ie',songChanged:true});
@@ -95,7 +95,7 @@ await check('Both tries, a changed song and the headphone type are recorded, and
   const old=r.guidedResearchRecord({...draft,protocol:g.GUIDED_WHEEL_PROTOCOL,tries:undefined});
   assert.deepEqual(copy(old.tries),{state:'none'});assert.ok(r.parseGuidedResearchRecord(copy(old)));
   const done=copy(record.tries);
-  for(const patch of [{headphoneType:'earbud'},{headphoneType:undefined},{songChanged:undefined},{songChanged:'yes'},{tries:undefined},{tries:{state:'none'}},{tuningProtocol:g.GUIDED_WHEEL_PROTOCOL},{pass:2},
+  for(const patch of [{headphoneType:'earbud'},{headphoneType:undefined},{songChanged:undefined},{songChanged:'yes'},{earSetup:'swapped'},{earSetup:null},{tries:undefined},{tries:{state:'none'}},{tuningProtocol:g.GUIDED_WHEEL_PROTOCOL},{pass:2},
     {tries:{...done,kept:'again'}},{tries:{...done,kept:'average'}},{tries:{...done,how:'close'}},{tries:{...done,note:'x'}},{tries:{...done,again:otherTry.slice(1)}},{tries:{...done,again:otherTry.with(0,{hz:105,gain:13})}},{tries:{...done,first:otherTry}},{tries:{...done,method:'other'}}])
     assert.equal(r.parseGuidedResearchRecord({...copy(record),...patch}),null,JSON.stringify(patch));
 });

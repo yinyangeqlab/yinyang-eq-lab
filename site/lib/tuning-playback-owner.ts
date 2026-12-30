@@ -5,3 +5,5 @@ export type TuningPlayer = "personal" | "guided" | "blind";
 export function claimTuningPlayback(owner: TuningPlayer) {
   window.dispatchEvent(new CustomEvent<TuningPlayer>(TUNING_PLAYBACK_EVENT, { detail: owner }));
 }
+
+export const EQ_COMPARISON_PLAY_EVENT = "yinyang:eq-comparison-play";

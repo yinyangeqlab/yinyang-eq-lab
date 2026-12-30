@@ -1,5 +1,7 @@
 "use client";
 import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import EarSetup from "./ear-setup";
+import { earStage } from "@/lib/ear-setup-audio";
 import { Check, ChevronLeft, ChevronRight, Dices, Info, Minus, Pause, Play, Plus, Shuffle, SkipBack, SkipForward, SlidersHorizontal, Star, ThumbsDown, ThumbsUp, Volume2, X } from "lucide-react";
 import { JukeboxIcon, RandomSongButton } from "./jukebox-button";
 import { shelfIcons, viewIcons } from "./jukebox-icons";
@@ -7,7 +9,7 @@ import { listeningPool, type MusicCandidate } from "@/lib/music-catalog";
 import { musicPlaces, musicVoteOrder, musicVoteLabel, rankMusic } from "@/lib/music-preferences";
 import { byTitle } from "@/lib/search";
 import { aiMusicNote, isAiMusic, musicDisplayTitle } from "@/lib/music-display";
-import { TUNING_PLAYBACK_EVENT } from "@/lib/tuning-playback-owner";
+import { EQ_COMPARISON_PLAY_EVENT, TUNING_PLAYBACK_EVENT } from "@/lib/tuning-playback-owner";
 import { useOwnMusic } from "@/lib/use-own-music";
 import { loadCuratedWaveform } from "@/lib/load-curated-waveform";
 import songStrokes from "@/data/song-strokes.json";
@@ -17,7 +19,6 @@ import { canAnalyzePreview, localPreviewWaveform } from "@/lib/local-preview-wav
 import { START_VOLUME, type SongPeaks } from "@/lib/song-peaks";
 import { closeWithDynamics } from "@/lib/close-dynamics";
 import { attachPauseFade } from "@/lib/pause-fade";
-import { EQ_COMPARISON_PLAY_EVENT } from "@/lib/blind-eq-audio";
 import { insideLoop, loopAt, type LoopRange } from "@/lib/playback-loop";
 import LoopToggle from "./loop-toggle";
 import { AiMark, Cover } from "./music-cover";
@@ -1076,7 +1077,7 @@ function Transport({
         gain.gain.value=volume;el.volume=1;level.current=gain;
         fade.current=attachPauseFade(el,context);
         gain.connect(fade.current.node);
-        fade.current.output.connect(output?.(context,song.index>=0?listeningPool[song.index]:undefined)??context.destination);
+        fade.current.output.connect(output?.(context,song.index>=0?listeningPool[song.index]:undefined)??earStage(context,"both",context.destination).input);
         source.connect(gain);
         if(!context.audioWorklet)setNoDynamics(true);
         void context.audioWorklet?.addModule("/dynamic-range-worklet.js").then(()=>{
@@ -1292,6 +1293,7 @@ function Transport({
         <DynamicsStep up disabled={!ready} end={amount>=1} step={()=>adjust(amount+.1)}/>
       </div>
       {tools}
+      <EarSetup/>
     </div>
     {order!=="sequential"
       &&<small>{order==="shuffle"?"Shuffle plays the queue without repeats.":"Random picks from the entire library."}</small>}

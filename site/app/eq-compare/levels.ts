@@ -5,6 +5,7 @@ import { channelBalance, type ChannelMatch } from "@/lib/channel-balance";
 import { connectLoudnessWeighting, integratedLoudness } from "@/lib/loudness";
 import type { LoopRange } from "@/lib/playback-loop";
 import { PLAY_CEILING_DB } from "@/lib/song-peaks";
+import { readEarSetup } from "@/lib/ear-setup";
 
 /** Both EQs equally loud: as loud as the song allows, or at a level the listener chose. "off" keeps their own difference. */
 export type LoudnessTarget = "max" | -14 | -16 | -18 | "off";
@@ -46,10 +47,10 @@ export async function measureLoop(source: AudioBuffer, loop: LoopRange, song: [M
 
 export async function measureComparison(source: AudioBuffer, presets: [EqPreset, EqPreset], match: ChannelMatch | undefined, signal: AbortSignal) {
   const rate = source.sampleRate, hop = Math.round(rate * .1);
-  const balance = match ? channelBalance(match, rate) : null;
+  const balance = match ? channelBalance(match, rate) : null, swapped = readEarSetup().swap;
   // Keep the native convolution graph for channel correction and as a worker fallback.
   if (!balance && typeof Worker !== "undefined") {
-    try { return await analyzePair(source, presets, signal); }
+    try { return await analyzePair(source, presets, signal, swapped); }
     catch { signal.throwIfAborted(); }
   }
   async function measure(preset: EqPreset): Promise<Measured> {
@@ -63,7 +64,7 @@ export async function measureComparison(source: AudioBuffer, presets: [EqPreset,
       const lead = Math.min(at, rate);
       const offline = new OfflineAudioContext(4, lead + frames, rate);
       const input = offline.createBufferSource(); input.buffer = source;
-      const output = connectPreset(offline, input, source.numberOfChannels, preset, balance);
+      const output = connectPreset(offline, input, source.numberOfChannels, preset, balance, swapped);
       const raw = offline.createChannelSplitter(2), weighted = offline.createChannelSplitter(2);
       const channels = offline.createChannelMerger(4);
       output.connect(raw); connectLoudnessWeighting(offline, output).connect(weighted);

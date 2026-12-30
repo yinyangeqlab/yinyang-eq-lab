@@ -17,11 +17,11 @@ import { listeningPool } from "@/lib/music-catalog";
 import { insideLoop, loopAt, type LoopRange } from "@/lib/playback-loop";
 import { musicDisplayTitle } from "@/lib/music-display";
 import { LIBRARY_EQ_KEY, libraryEqPreamp, loadLibraryEqs, saveLibraryEq } from "@/lib/music-library-eq";
-import { BlindEqPlayer, EQ_COMPARISON_PLAY_EVENT, preparePassageLevelMatch } from "@/lib/blind-eq-audio";
+import { BlindEqPlayer, preparePassageLevelMatch } from "@/lib/blind-eq-audio";
+import { claimTuningPlayback, EQ_COMPARISON_PLAY_EVENT, TUNING_PLAYBACK_EVENT } from "@/lib/tuning-playback-owner";
 import { measureFilePeaks } from "@/lib/file-song-peaks";
 import { START_VOLUME, type SongPeaks } from "@/lib/song-peaks";
 import type { EqPreset } from "@/lib/blind-eq";
-import { TUNING_PLAYBACK_EVENT, claimTuningPlayback } from "@/lib/tuning-playback-owner";
 import { BLIND_ROUNDS, DRAFT_KEY, GUIDED_PROTOCOL, GUIDED_HEADROOM_DB, LEGACY_DRAFT_KEY, REGIONS, bandGap, blindTally, curveAt, curveText, exactEqText, exactFilters, finishedPreamp, frequencyGrid, freshBands, guidedFilters, legacyGains, parseDraft, portableFilters, responseAt, resultCurves, type Baseline, type BlindOutcome, type BlindRound, type GuidedDraft, type Sound } from "@/lib/guided-tuning";
 import ExportNameEditor from "@/components/export-name-editor";
 import { eqLoudness, signedDb } from "@/lib/eq-loudness";
@@ -40,6 +40,7 @@ import { useGuidedAgreement } from "./guided-agreement";
 import { useRecordedRun } from "./use-recorded-run";
 import GuidedTune from "./guided-tune";
 import { prepareWell } from "./use-pad-choice";
+import EarSetup from "@/components/ear-setup";
 
 const stages = ["Setup", "Tune", "Review", "Save"] as const;
 function GuidedSteps({ current }: { current: typeof stages[number] }) {
@@ -537,6 +538,7 @@ export default function GuidedTuning() {
     {plays && listeningPool.length > 1 && <button type="button" className="gt-change-button" disabled={busy}
       onClick={() => void changeMusic(randomSource(source), null)}><Shuffle size={18} aria-hidden="true"/>Random song</button>}
     {plays && <label className="gt-volume"><span className="gt-label"><Volume2 size={18} aria-hidden="true"/>Volume</span><input type="range" min={0} max={1} step={.01} value={volume} aria-valuetext={volumeText(volume)} onChange={e=>changeVolume(Number(e.target.value))}/></label>}
+    {plays && <EarSetup/>}
     {plays && <GuidedSongPlayer engine={engine} playing={playing} getTime={() => engine?.time ?? 0} seek={seconds => engine?.seek(seconds)}/>}
     {busy && <p className="gt-quiet" role="status">Loading the song…</p>}{messageLine}{changePanel(note)}</section>;
   if (draft.stage==="tune") return <GuidedTune draft={draft} engine={engine} playing={playing} busy={busy} volume={volume} heading={heading} status={storageStatus}
@@ -694,6 +696,7 @@ function Compare({ music, engine, draft, volume, onVolume, startName, heading, o
           <PlayButton playing={playing} onClick={() => void toggle()}/>
           <GuidedSongPlayer engine={engine} playing={playing} getTime={() => player.current?.time ?? 0} seek={jump} fixedLoop/>
           <label className="gt-volume"><span>Volume</span><input type="range" min={0} max={1} step={.01} value={volume} aria-valuetext={volumeText(volume)} onChange={event => { const value = Number(event.target.value); onVolume(value); player.current?.setVolume(value); if (!value || !volume) listenTo(side,playing && value>0); }}/></label>
+          <EarSetup/>
         </div>
       </>
       <p className="gt-quiet" id="gt-both" role="status">{both ? `Round ${round + 1} of ${BLIND_ROUNDS}: choose when you are ready.` : `Round ${round + 1} of ${BLIND_ROUNDS}: listen to A and to B for a couple of seconds each to unlock the choice.`}</p>

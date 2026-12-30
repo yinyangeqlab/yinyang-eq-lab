@@ -9,16 +9,17 @@ import { pageSource } from '../page-source.mjs';
 
 // Execute the player's real timing handlers with controlled media time. No wall
 // clock or checkbox state is needed to measure selected source coverage.
+const {earSetupCode,readEarSetup}=await import('../../../site/lib/ear-setup.ts');
 const source=pageSource('site/components/music-panel.tsx');
 const ast=ts.createSourceFile('panel.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX),handlers=new Map();
 function visit(node){if(ts.isFunctionDeclaration(node)&&node.name)handlers.set(node.name.text,node.getText(ast));ts.forEachChild(node,visit);}visit(ast);
-const names=['closeInterval','startInterval','snapshotIntervals','heardNow','resetHeard'];
+const names=['closeInterval','startInterval','snapshotIntervals','heardNow','resetHeard','noteSetup'];
 const code=ts.transpileModule(names.map(name=>handlers.get(name)).join('\n'),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
 function harness(required,freeListening=false){
   const state={required,freeListening,levelMatchPassage:false,matchedPlayback:{current:{enabled:false,volume:1}},volume:1,document:{visibilityState:'visible'},intervalStats,selectedPassageIntervals,selectedPassageProgress,engine:{current:{context:{state:'running'}}},
     audioRef:{current:{paused:false,seeking:false,currentTime:0,playbackRate:1}},
     intervalsRef:{current:[]},activeRef:{current:null},sideRef:{current:0},heardRef:{current:[0,0]},
-    lastPlaybackPosition:{current:0},passageRunRef:{current:null},passageRef:{current:{start:10,end:15}},
+    lastPlaybackPosition:{current:0},passageRunRef:{current:null},heardSetup:{current:''},earSetupCode,readEarSetup,passageRef:{current:{start:10,end:15}},
     onHeardRef:{current:value=>state.display=[...value]},cancelPassage(){},setPassageDone(){}};
   const context=vm.createContext(state);
   vm.runInContext(code,context);

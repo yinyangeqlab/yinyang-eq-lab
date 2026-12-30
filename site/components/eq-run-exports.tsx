@@ -4,6 +4,7 @@ import {isSourceAutoEqTarget} from "@/lib/autoeq-target-sources";
 import {useEffect,useMemo,useRef,useState} from "react";
 import type {Point} from "@/lib/curves";
 import type {HeadphoneMeasurement} from "@/lib/measurement";
+import {earSetupCode,readEarSetup} from "@/lib/ear-setup";
 import {WEB_FIT_CANDIDATE_COUNT,fitSampleRate,sampleRateLabel} from "@/lib/fitter-settings";
 import {generateEqCandidates} from "@/lib/eq-candidates";
 import type {FinalizedVariant} from "@/lib/preference-finalize";
@@ -86,7 +87,7 @@ export default function EqRunExports({measurement,target,onCompare,scope="shooto
        format,
        filename,
        contents,
-       settings:{source:"shootout-results",sampleRate:fitSampleRate(variant)},
+       settings:{source:"shootout-results",sampleRate:fitSampleRate(variant),earSetup:earSetupCode(readEarSetup())},
        curve:target.points,
        variant
      })

@@ -2,6 +2,7 @@ import { type PeqFilter } from "./autoeq";
 import { CHANNEL_MATCH_DELAY_FRAMES, channelBalance, type ChannelMatch } from "./channel-balance";
 import { channelMatchGain } from "./eq-loudness";
 import { replaceEqStage, safeGain, type EqStage } from "./eq-playback";
+import { earStage } from "./ear-setup-audio";
 import { filterResponse } from "./eq-response";
 import { loudestGainDb } from "./play-level";
 import { PLAY_CEILING_DB, peakLimitDb, type SongPeaks } from "./song-peaks";
@@ -176,7 +177,8 @@ export class EarTuningAudio {
     const context = this.context;
     this.gate.gain.value = 0;
     this.mediaLevel.gain.value = 0;
-    context.createMediaElementSource(media).connect(this.mediaIn).connect(this.direct[0]).connect(this.mediaLevel).connect(this.gate);
+    context.createMediaElementSource(media).connect(earStage(context, "swap", this.mediaIn).input);
+    this.mediaIn.connect(this.direct[0]).connect(this.mediaLevel).connect(this.gate);
     this.tones.connect(this.direct[1]).connect(this.toneLevel).connect(this.gate);
     this.gate.connect(this.headroom);
     this.focusFilter.type = "bandpass";
@@ -193,7 +195,7 @@ export class EarTuningAudio {
     this.output.fftSize = this.samples.length;
     end.connect(this.full).connect(this.output);
     end.connect(this.focusFilter).connect(this.focused).connect(this.output);
-    this.output.connect(context.destination);
+    this.output.connect(earStage(context, "polarity", context.destination).input);
     this.media.addEventListener("ended", this.onMediaEnded);
     context.addEventListener("statechange", this.onState);
   }

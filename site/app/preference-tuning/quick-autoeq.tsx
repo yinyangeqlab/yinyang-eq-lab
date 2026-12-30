@@ -28,7 +28,7 @@ import { candidateKey, fitsWithinBandLimit } from "@/lib/eq-recommendation";
 import { FIT_BANDS, JOINT_FITTER, WEB_FIT_CANDIDATE_COUNT, fitSampleRate, fitterLabel, fitterName, isLouderFit, isPeqdbMethod, sampleRateLabel, type EqSampleRate, type FitterSettings } from "@/lib/fitter-settings";
 import type { HeadphoneMeasurement } from "@/lib/measurement";
 import { PERSONAL_AREA_TITLE } from "@/lib/personal-area";
-import { buildPlatformEq, easedHighsNote, EXPORT_DESTINATIONS, MAX_STACKED_EXTRA_ATTENUATION_DB, supportsContents, type EqExportFile, type ExportDestination, type QudelixModel } from "@/lib/platform-eq-export";
+import { buildPlatformEq, earSetupExportNote, easedHighsNote, EXPORT_DESTINATIONS, MAX_STACKED_EXTRA_ATTENUATION_DB, supportsContents, type EqExportFile, type ExportDestination, type QudelixModel } from "@/lib/platform-eq-export";
 import { levelMatchedExportFit, type FinalizedVariant } from "@/lib/preference-finalize";
 import { useQudelixChoice, type QudelixChoice } from "@/lib/qudelix-choice";
 import { FIRST_TARGET_ID } from "@/lib/tuning-target-options";
@@ -92,6 +92,7 @@ function QuickSave({ fit, qudelix, device, onDevice, result, busy: fitting, samp
   const easy = destination === "easy-effects-json" || destination === "easyeffects";
   const combined = useEqExport({ basename: MAIN_NAME, fit, match: easy ? match : undefined, limits, about,
     start: { contents: "both", destination: "easy-effects-json" } });
+  const setupNote = earSetupExportNote(destination, eq.setup);
   const phone = destination === "phone-eq" || destination === "qudelix";
   // The Qudelix files hold whichever EQ fits the device best, so they wait for all of them and for the choice.
   const choosing = destination === "qudelix" && !qudelix, busy = fitting || choosing;
@@ -142,6 +143,7 @@ function QuickSave({ fit, qudelix, device, onDevice, result, busy: fitting, samp
       {qudelix?.fit && qudelix.fit !== fit && <p className="qa-note">This export uses the best compatible {qudelix.fit.filters.length}-band fit for the selected model{qudelix.matchFile ? " with room for Channel Match" : ""}.</p>}
     </>}
     {levels?.loudness && levels.mainPreampDb !== undefined && <p className="qa-note" title={LOUDNESS_NOTE}>Preamp <b>{signedDb(levels.mainPreampDb)}</b> · Loudness change <b>{loudnessText(levels.loudness)}</b>{qudelix?.matchFile && ", both files together"}{easy && match && ", EQ alone"}</p>}
+    {setupNote && <p className="qa-note" role="status">{setupNote}</p>}
     {choosing && <p className="qa-note" role="status">Choosing the best EQ for your Qudelix…</p>}
     {qudelix?.capGainRecoveredDb !== undefined && <p className="qa-note" role="status">{MAX_STACKED_EXTRA_ATTENUATION_DB} dB cap applied. Recovered {qudelix.capGainRecoveredDb.toFixed(2)} dB of gain in the combined export.</p>}
     {!!qudelix?.easedHighsDb && <p className="qa-note" role="status">{easedHighsNote(qudelix.easedHighsDb)}</p>}

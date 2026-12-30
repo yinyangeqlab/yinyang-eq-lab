@@ -564,7 +564,8 @@ export function usePersonalSession() {
           musicMode:music.mode,
           loudnessTarget:playback.loudnessTarget,
           channelMode:playback.channelMode,
-          eqFits:snapshot?.eqFits
+          eqFits:snapshot?.eqFits,
+          earSetup:snapshot?.earSetup
         };
         const report=(change:(outcome:SubmissionOutcome|null)=>SubmissionOutcome|null)=>setSubmission(current=>{
           const shown=current?.outcome??null,outcome=change(shown);

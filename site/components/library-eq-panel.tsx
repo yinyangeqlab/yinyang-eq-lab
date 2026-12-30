@@ -20,6 +20,7 @@ import { fitterLabel } from "@/lib/fitter-settings";
 import { blindEqHref } from "@/lib/blind-eq";
 import { currentSetup, forgetHeadphone, sameHeadphone, shareSetup } from "@/lib/shared-setup";
 import { measurementChannelMatch, removeLibraryEq, loadLibraryEqs, readLibraryEqs, saveLibraryEq, type LibraryEq } from "@/lib/music-library-eq";
+import EarSetup from "./ear-setup";
 
 type Target = { id: string; name: string; creator: string; points: Point[] };
 const flat: Target = { id: "flat", name: "Flat reference", creator: "Reference", points: [[20, 0], [20000, 0]] };
@@ -147,6 +148,7 @@ export default function LibraryEqPanel({ onChange }: { onChange: (eq: LibraryEq 
     >
       {soundMode === "saved" && selected && !headphone && <p>{selected.measurementId ? "The linked measurement is unavailable here. The saved filters and channel correction still work." : "This EQ has no linked headphone measurement. It plays the saved filters directly."}</p>}
       <div className="sound-playback-options"><label><input type="checkbox" aria-label="Enable EQ" checked={enabled && !!selected} disabled={!selected} onChange={event => setEnabled(event.target.checked)}/>EQ {enabled && selected ? "on" : "off"}</label><label><input type="checkbox" aria-label="Enable channel match" checked={matchEnabled && !!selected?.channelMatch} disabled={!selected?.channelMatch} onChange={event => setMatchEnabled(event.target.checked)}/>Channel match {matchEnabled && selected?.channelMatch ? "on" : "off"}</label><span className="sound-state">{enabled && selected ? `EQ: ${selected.name}` : "EQ off · original sound"}{matchEnabled && selected?.channelMatch ? " · channel match on" : ""}</span></div>
+      <EarSetup/>
       <p>{selected?.channelMatch ? "Channel match uses the Left/Right correction saved with this EQ." : "Channel matching needs paired headphone responses or a saved two-channel correction."} Turn off other EQ on your device before listening.</p>
       {selected && soundMode === "saved" && <p>Stored base EQ: {selected.fitter ? fitterLabel(selected.fitter) : "fitter unrecorded"} · {selected.filters.length} stored filters</p>}
       <p><a className="library-eq-compare" href={blindEqHref(...(soundMode === "saved" && selected ? [selected.id] : []))}>A/B EQs</a></p>

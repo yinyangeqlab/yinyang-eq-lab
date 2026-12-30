@@ -5,6 +5,7 @@
 // so switching A/B is instant, sample-aligned and click-free.
 
 import { safeGain } from "@/lib/eq-playback";
+import { earStage } from "./ear-setup-audio";
 import { BAND_HZ, type EmbedSignal } from "@/lib/embed-shootout";
 import { measureFilePeaks } from "@/lib/file-song-peaks";
 import { songFitsMemory } from "@/lib/own-song";
@@ -146,7 +147,7 @@ export class Audition {
     this.analyser.fftSize = 4096; this.analyser.smoothingTimeConstant = 0.8; this.analyser.minDecibels = -96; this.analyser.maxDecibels = -18;
     this.sourceAnalyser = this.ctx.createAnalyser();
     this.sourceAnalyser.fftSize = 4096; this.sourceAnalyser.smoothingTimeConstant = 0.8;
-    this.master.connect(this.guard.node).connect(this.analyser).connect(this.ctx.destination);
+    this.master.connect(this.guard.node).connect(this.analyser).connect(earStage(this.ctx, "both", this.ctx.destination).input);
   }
 
   private get level() { return this.full * this.volume ** 1.6; }

@@ -1,4 +1,5 @@
 import { sharedAutoEqTarget } from "@/lib/autoeq-target-sources";
+import { isEarSetupCode } from "@/lib/ear-setup";
 import { cleanFitMetadata, isJointFitPair } from "@/lib/fitter-settings";
 import { publicTargetPredicate } from "@/lib/public-targets";
 import { curveVersion } from "@/lib/curve-version";
@@ -89,6 +90,8 @@ export async function POST(request: Request) {
     if (Number.isInteger(context.ownDownvoteSkips) && Number(context.ownDownvoteSkips) >= 0 && Number(context.ownDownvoteSkips) <= 10000) cleanContext.ownDownvoteSkips = context.ownDownvoteSkips;
     // Whether the listener picked this song or it was chosen at random. Says nothing about which song, so it is kept without song details.
     if (context.songChoice === "picked" || context.songChoice === "random") cleanContext.songChoice = context.songChoice;
+    // Swapped sides or inverted polarity while listening. A headphone setting, so it is kept without song details too.
+    if (isEarSetupCode(context.earSetup)) cleanContext.earSetup = context.earSetup;
     if (!shareSong) for (const key of ["recordingId","sha256","audioFormat","sampleRate","bitrate","duration"]) delete cleanContext[key];
     const fitRecords = (() => { try { return cleanFitMetadata(context.eqFits); } catch { return null; } })();
     if (!fitRecords) return reject("invalid_fitter_provenance", 400, "Both sides need valid matching EQ fitter provenance.");

@@ -1,6 +1,7 @@
 import { sampleWaveform } from './sample-waveform.js';
 import { LIVE_BANDS, liveLevels } from './live-levels.js';
 import { LOOP_BOUNDS, insideLoop } from '../../lib/playback-loop';
+import { earStage } from '../../lib/ear-setup-audio';
 import { adjustResizablePassage, draggedPassage } from '../../lib/comparison-passage';
 
 // The choice unlocks when the music first starts, so nobody picks a sound before hearing one. A sound is only
@@ -264,7 +265,7 @@ export function mountSample(root) {
       if (!output) {
         output = context.createGain();
         output.gain.value = .48;
-        output.connect(context.destination);
+        output.connect(earStage(context, 'both', context.destination).input);
         analyser = context.createAnalyser();
         analyser.fftSize = 2048;
         analyser.smoothingTimeConstant = .12;

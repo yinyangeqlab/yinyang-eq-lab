@@ -14,6 +14,7 @@ import { useOwnMusic } from "@/lib/use-own-music";
 import { curatedSongPeaks } from "@/lib/curated-song-peaks";
 import { eqLoudness } from "@/lib/eq-loudness";
 import { ceilingGuard, librarySongGainDb } from "@/lib/play-level";
+import { earStage } from "@/lib/ear-setup-audio";
 import type { SongPeaks } from "@/lib/song-peaks";
 import { replaceEqStage, safeGain, type EqStage } from "@/lib/eq-playback";
 
@@ -249,10 +250,10 @@ for (let index = 0; index < ceilingCurve.length; index++) {
 }
 
 function createOutput(context:AudioContext,track?:Track) {
-  const input=context.createGain(), versions=track?families.get(track.songFamily||track.url)??[track]:[];
+  const song=context.createGain(), input=earStage(context,"swap",song).input, output=earStage(context,"polarity",context.destination).input, versions=track?families.get(track.songFamily||track.url)??[track]:[];
   const safety=ceilingGuard(context), ceiling=context.createWaveShaper();
   ceiling.curve=ceilingCurve;ceiling.oversample="4x";
-  safety.node.connect(ceiling).connect(context.destination);
+  safety.node.connect(ceiling).connect(output);
   let stage:EqStage|undefined;
   let previous:LibraryEq|null|undefined;
   let peaks:SongPeaks|undefined;
@@ -260,9 +261,9 @@ function createOutput(context:AudioContext,track?:Track) {
     const filters=eq?.filters??[], rate=context.sampleRate;
     // Changed dynamics move the peaks, so then the level that fits any song is used.
     const recording=(row?:Track)=>({lufs:row?.integrated_lufs,peaks:sound.changed?undefined:row?curatedSongPeaks(row.fileUrl):sound.peaks});
-    const processing=!!eq&&(eq.filters.length>0||!!eq.channelMatch), song=recording(track);
+    const processing=!!eq&&(eq.filters.length>0||!!eq.channelMatch), recorded=recording(track);
     const level=10**((librarySongGainDb({
-      song,
+      song:recorded,
       versions:versions.map(recording),
       filters,
       rate,
@@ -271,10 +272,10 @@ function createOutput(context:AudioContext,track?:Track) {
       match
     })-(processing?safety.addsDb:0))/20);
     // A listener's own file is measured while it plays, so it gets louder gently.
-    if(stage)safeGain(input,level,context.currentTime,true,!track&&peaks!==song.peaks?.4:.03);else input.gain.value=level;
-    peaks=song.peaks;
+    if(stage)safeGain(song,level,context.currentTime,true,!track&&peaks!==recorded.peaks?.4:.03);else song.gain.value=level;
+    peaks=recorded.peaks;
     if(previous===eq)return;
-    stage=replaceEqStage(context,input,processing?safety.node:context.destination,eq?.filters??[],stage,eq?.channelMatch);
+    stage=replaceEqStage(context,song,processing?safety.node:output,eq?.filters??[],stage,eq?.channelMatch);
     previous=eq;
   }};
 }

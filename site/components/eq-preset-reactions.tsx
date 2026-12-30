@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import JukeboxButton from "./jukebox-button";
 import MusicPreview from "./music-preview";
 import { ThumbsDown, ThumbsUp } from "lucide-react";
-import { EQ_COMPARISON_PLAY_EVENT } from "@/lib/blind-eq-audio";
+import { EQ_COMPARISON_PLAY_EVENT } from "@/lib/tuning-playback-owner";
 import { replaceEqStage, watchAudioInterruptions } from "@/lib/eq-playback";
+import { earStage } from "@/lib/ear-setup-audio";
 import type { PublishedPreset } from "@/lib/eq-rankings";
 import { parseLibraryEq, type LibraryEq } from "@/lib/music-library-eq";
 import { listeningPool } from "@/lib/music-catalog";
@@ -100,7 +101,7 @@ function ReactionPreview({ modelId, modelName, presetId, name, preview }: { mode
         const stage = replaceEqStage(context, source, output, eq.filters);
         // There is no volume control here, so it plays where the others start.
         output.gain.value = START_VOLUME * 10 ** (loudestGainDb(curatedSongPeaks(previewTrack?.fileUrl), eq.filters, context.sampleRate, eq.preamp) / 20);
-        output.connect(context.destination);
+        output.connect(earStage(context, "both", context.destination).input);
         const stopWatching = watchAudioInterruptions(context, () => element, () => setPlaying(false));
         graph.current = { context, dispose() { stopWatching(); stage.dispose(); output.disconnect(); void context.close(); } };
       }

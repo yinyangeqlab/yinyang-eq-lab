@@ -24,7 +24,8 @@ import { moderationIndex, type ModerationEvent } from "@/lib/moderation";
 import NameFilterLab from "@/components/name-filter-lab";
 import { TesterInvites } from "@/components/tester-invites";
 import { listeningPool, musicCandidates as musicTracks } from "@/lib/music-catalog";
-import { contributedMeasurementIndex, runHeadphone } from "@/lib/run-headphone";
+import { contributedMeasurementIndex, runEarSetup, runHeadphone } from "@/lib/run-headphone";
+import { earSetupLabel } from "@/lib/ear-setup";
 
 type Target = SubmissionIdentity & {
   id: string;
@@ -125,7 +126,7 @@ type PreferenceExport = SubmissionIdentity & {
 type MusicVote = SubmissionIdentity & { userId: string; userName: string; trackUrl: string; choice: string; updatedAt: number };
 type SongSuggestion = SubmissionIdentity & { id: string; title: string; artist: string; album: string; note: string; createdAt: number };
 type ResearchChoice = SubmissionIdentity & {
-  id: string; targetAId: string; targetBId: string; result: string | null; phase: string; recordingId: string; createdAt: number | null;
+  id: string; targetAId: string; targetBId: string; result: string | null; phase: string; recordingId: string; createdAt: number | null; earSetup?: string | null;
 };
 type Data = {
   shootoutFailuresQueryUrl: string | null;
@@ -431,6 +432,7 @@ export default function OwnerResearch() {
           { key: "mode", label: "Mode", value: row => row.testMode },
           { key: "headphone", label: "Headphone type", value: row => row.headphoneType },
           { key: "headphoneUsed", label: "Headphone used", value: row => runHeadphone(row, measurementIndex) },
+          { key: "earSetup", label: "Headphone sides", value: row => runEarSetup(row.researchContext) },
           { key: "a", label: "Sample A", value: row => targetDisplayName(row.targetAId,row.targetAName) },
           { key: "b", label: "Sample B", value: row => targetDisplayName(row.targetBId,row.targetBName) },
           { key: "result", label: "Choice", value: row => row.result.toUpperCase() },
@@ -572,7 +574,8 @@ export default function OwnerResearch() {
             { key: "a", label: "Sample A", value: row => target(row.targetAId), search: row => row.targetAId },
             { key: "b", label: "Sample B", value: row => target(row.targetBId), search: row => row.targetBId },
             { key: "result", label: "Choice", value: row => row.result?.toUpperCase() },
-            { key: "phase", label: "Phase", value: row => row.phase }, recordColumn,
+            { key: "phase", label: "Phase", value: row => row.phase },
+            { key: "earSetup", label: "Headphone sides", value: row => earSetupLabel(row.earSetup) }, recordColumn,
           ]} />
         </section>)}
       </details>

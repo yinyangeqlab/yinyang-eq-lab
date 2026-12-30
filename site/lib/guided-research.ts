@@ -7,6 +7,7 @@
  * full EQ of a run that started from a private target, because its filters follow that target.
  */
 import type { PresetFilter } from "./peq-preset";
+import { earSetupCode, isEarSetupCode, readEarSetup } from "./ear-setup";
 import { BLIND_ROUNDS, REGIONS, TRIES_METHOD, finishedPreamp, frequencyGrid, guidedFilters, isStepsRun, portableFilters, responseAt, sameBands, triesAreClose, validBand, validWalk, type Answer, type Band, type Bands, type BlindRound, type GuidedDraft, type Tries } from "./guided-tuning";
 import type { HeadphoneType } from "./target-type";
 
@@ -34,6 +35,8 @@ export type GuidedResearchRecord1 = CommonRecord & {
 /** Four bands, each tried twice. The second try hides and shuffles its directions. */
 export type GuidedResearchRecord2 = CommonRecord & {
   protocol: typeof GUIDED_RESEARCH_PROTOCOL; headphoneType: HeadphoneType | "unstated"; songChanged: boolean;
+  /** Swapped sides or inverted polarity, on records made since that could be set. */
+  earSetup?: string;
   steps: { band: string; hz: number; gain: number }[];
   /** Runs saved by an earlier method have no tries. */
   tries: { state: "none" } | ({ state: "done" } & Tries);
@@ -58,7 +61,7 @@ export function guidedResearchRecord(draft: GuidedDraft): GuidedResearchRecord2 
     : sound.kind === "track" && sound.trackKey ? { kind: "track", trackKey: sound.trackKey } : { kind: "own-audio" };
   const filters = guidedFilters(bands), finished = portableFilters(baseline, bands, draft.chosen ?? "tuned");
   return {
-    protocol: GUIDED_RESEARCH_PROTOCOL, tuningProtocol: draft.protocol, start, passage, songChanged: !!draft.songChanged, headphoneType: draft.headphoneType ?? "unstated",
+    protocol: GUIDED_RESEARCH_PROTOCOL, tuningProtocol: draft.protocol, start, passage, songChanged: !!draft.songChanged, earSetup: earSetupCode(readEarSetup()), headphoneType: draft.headphoneType ?? "unstated",
     steps: REGIONS.map((region, i) => ({ band: region.key, hz: bands[i].hz, gain: bands[i].gain })),
     tries: tries ? { state: "done", method: tries.method, first: plain(tries.first), again: plain(tries.again), kept: tries.kept, how: tries.how } : { state: "none" },
     walk: (draft.walk ?? []).map(({ step, bands: after }) => ({ step, bands: plain(after) })),
@@ -109,11 +112,11 @@ const validAnswers = (walk: unknown) => Array.isArray(walk) && walk.every(answer
 export function parseGuidedResearchRecord(value: unknown): GuidedResearchRecord | null {
   if (!isObject(value)) return null;
   const earlier = value.protocol === GUIDED_RESEARCH_PROTOCOL_1;
-  if (!onlyKeys(value, ["protocol", "tuningProtocol", "start", "passage", "steps", "chosen", "curve", "blind", ...(earlier ? ["pass"] : ["headphoneType", "songChanged", "tries", "walk", "headphones", "eq"])])) return null;
+  if (!onlyKeys(value, ["protocol", "tuningProtocol", "start", "passage", "steps", "chosen", "curve", "blind", ...(earlier ? ["pass"] : ["headphoneType", "songChanged", ...(value.earSetup === undefined ? [] : ["earSetup"]), "tries", "walk", "headphones", "eq"])])) return null;
   const { start, passage, steps, curve, blind } = value;
   if (!text(value.tuningProtocol, 60) || (value.chosen !== "tuned" && value.chosen !== "start")) return null;
   if (earlier ? !validSteps1(steps, value.pass)
-    : value.protocol !== GUIDED_RESEARCH_PROTOCOL || !["ie", "oe", "unstated"].includes(String(value.headphoneType)) || typeof value.songChanged !== "boolean" || !validSteps2(steps, value.tries, value.tuningProtocol) ||
+    : value.protocol !== GUIDED_RESEARCH_PROTOCOL || !["ie", "oe", "unstated"].includes(String(value.headphoneType)) || typeof value.songChanged !== "boolean" || value.earSetup !== undefined && !isEarSetupCode(value.earSetup) || !validSteps2(steps, value.tries, value.tuningProtocol) ||
       !validAnswers(value.walk) || !validHeadphones(value.headphones, start) || !validEq(value.eq, start)) return null;
   if (!isObject(start) || !(start.mode === "stock" && onlyKeys(start, ["mode"]) || start.mode === "private-target" && onlyKeys(start, ["mode"]) ||
     start.mode === "target" && onlyKeys(start, ["mode", "targetId", "targetName"]) && text(start.targetId, 120) && text(start.targetName, 120) && !String(start.targetId).startsWith("tuning-file-"))) return null;

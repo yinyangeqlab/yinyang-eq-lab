@@ -102,7 +102,8 @@ export default async function PrivacyPage() {
         Completed comparisons include their test-protocol version, playback intervals, headphone category,
         the selected measurement’s local ID, name, device and rig label, EQ-fit summaries and normalization status.
         When your own song downvotes take Listening Pool songs out of your song list, the comparison records how many were taken out, not which ones.
-        It also records whether you picked the song or it was chosen at random. Target-curve fingerprints record which
+        It also records whether you picked the song or it was chosen at random, and whether left and right were swapped
+        or a side’s polarity was inverted under Headphone Sides. Target-curve fingerprints record which
         versions were compared. These records are linked for deletion. The five-second requirement can be switched off
         without disabling comparison-data collection. We retain actual playback intervals and whether matching was
         required and completed. Eligible new Rapid Blind comparisons count toward the separate Free Listening ranking,
@@ -282,8 +283,8 @@ export default async function PrivacyPage() {
         contain target IDs, preference or tie, headphone category, setup fingerprint, site recording ID or a random
         reference for uploaded music, playback intervals, tournament phase, round number and candidate-pool context,
         linked to verified sign-in ownership. No raw measurement, uploaded audio, uploaded-song filename or
-        uploaded-file fingerprint is sent through this personal research option. Personal playback also saves loudness
-        and channel-matching settings. Uploaded files must be reselected after reloading; content fingerprints
+        uploaded-file fingerprint is sent through this personal research option. Personal playback also saves loudness,
+        channel-matching and Headphone Sides settings. Uploaded files must be reselected after reloading; content fingerprints
         distinguish files and stay in browser storage unless you separately opt into private account sync, and cannot
         establish that different versions are different songs. This adaptive dataset is analyzed separately from ranked
         comparisons and excluded from permanent statistical releases. Turning sharing off stops future submissions
@@ -321,7 +322,7 @@ export default async function PrivacyPage() {
           point (a public target’s ID and name, “headphones as they are”, or only the fact that you used a target kept
           in your browser); your headphone model if you chose it from our catalog, or only the fact that you used your
           own measurement; whether your headphones are in-ear or over-ear, taken from the measurement you chose, or that
-          this is not known; whether you tuned with pink noise, which Listening Pool recording you used, or only the
+          this is not known; whether left and right were swapped or a side’s polarity was inverted; whether you tuned with pink noise, which Listening Pool recording you used, or only the
           fact that it was your own audio, and whether you changed the song partway; the frequency and gain of
           every band after each setting you confirmed, in order, including steps you repeated;
           both of your tries at each band, which try you kept, and whether you chose it blind or the two agreed; which
@@ -358,8 +359,8 @@ export default async function PrivacyPage() {
         <p>
           The copy holds the filters and preamp; the public target’s ID, name and creator, or that you started from your
           headphones as they are; your adjustments and the curve they make; the fitter, its version and the sample rate;
-          your headphone model if you chose it from our catalog; and whether you saved it in Quick AutoEQ or Advanced
-          tuning. It does not include the EQ’s name, your headphone measurement, Channel Match or music. EQs made for a
+          your headphone model if you chose it from our catalog; whether left and right were swapped or a side’s
+          polarity was inverted; and whether you saved it in Quick AutoEQ or Advanced tuning. It does not include the EQ’s name, your headphone measurement, Channel Match or music. EQs made for a
           target kept in your browser or a local AutoEq curve are not copied, and neither are edits of a saved EQ whose
           public target we don’t know, uploaded EQs, or saves from admin and test accounts.
         </p>

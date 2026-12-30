@@ -3,6 +3,8 @@
 // their research context. Older trials store only the browser's own ID for the measurement (and often
 // the rig label); a name exists for those only when the same browser also contributed that measurement
 // for research, which stores the same ID as localId.
+import { earSetupLabel } from "./ear-setup";
+
 export type RunHeadphoneSource = { voterId: string; measurementId?: string | null; researchContext?: string | null };
 export type ContributedMeasurement = { contributorId: string; localId?: string | null; name: string; device: string; rig: string; createdAt: number };
 
@@ -32,6 +34,11 @@ export function savedRunHeadphone(researchContext: string | null | undefined): {
     }
   } catch {}
   return { name: "", device: "", rig: "" };
+}
+
+/** How the listener had set their headphone sides, for the runs that say so. */
+export function runEarSetup(researchContext: string | null | undefined) {
+  try { return earSetupLabel((JSON.parse(researchContext || "null") as { earSetup?: unknown } | null)?.earSetup); } catch { return earSetupLabel(null); }
 }
 
 /** What the page can say about a trial's headphone: its saved or contributed name, an unnamed measurement, or nothing. */

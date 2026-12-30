@@ -3,6 +3,7 @@ import { measureSourceWaveform, type TrackAnalysis } from "./loudness";
 import { GUIDED_CEILING_DB, GUIDED_ROOM_DB, REGIONS, freshBands, guidedFilters, responseAt, type Bands } from "./guided-tuning";
 import { loudnessChange, passageEnergy, type PassageEnergy } from "./passage-loudness";
 import { loudestGainDb } from "./play-level";
+import { earStage } from "./ear-setup-audio";
 import { insideLoop } from "./playback-loop";
 import { START_VOLUME, type SongPeaks } from "./song-peaks";
 
@@ -108,7 +109,7 @@ export class GuidedTuner {
     this.context = new AudioContext(sampleRate ? { sampleRate } : undefined);
     this.volume = this.context.createGain();
     this.volume.gain.value = volume;
-    this.volume.connect(this.context.destination);
+    this.volume.connect(earStage(this.context, "both", this.context.destination).input);
   }
   get playing() { return !!this.source && this.context.state === "running"; }
   get track() { return this.buffer; }

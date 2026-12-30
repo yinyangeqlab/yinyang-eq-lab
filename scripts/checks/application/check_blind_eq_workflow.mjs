@@ -12,6 +12,8 @@ const flat = name => ({ name, channels: [{ preampDb: 0, filters: [] }, { preampD
 const compile = path => ts.transpileModule(readFileSync(new URL('../../../' + path, import.meta.url), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
 const baseGlobals = { Error, URL, URLSearchParams, Blob, AbortController, structuredClone, crypto, console };
 function load(path, require, globals = {}) { const mod = { exports: {} }; vm.runInNewContext(compile(path), { ...baseGlobals, ...globals, require, module: mod, exports: mod.exports }); return mod.exports; }
+/** Changed by a check to swap the sides while a comparison is open. */
+let earSetup = { swap: false, polarity: 'original' };
 const songPeaks = load('site/lib/song-peaks.ts', id => { if (id === './passage-loudness') return load('site/lib/passage-loudness.ts', other => { throw Error(other); }); throw Error(id); });
 const model = load('site/lib/blind-eq.ts', id => {
   if (id === './peq-preset') return presetLimits;
@@ -54,7 +56,8 @@ function mount(path, imports, globals, props) {
   const playbackEvents = new EventTarget();
   const { ComparisonAudio } = load('site/app/eq-compare/audio.ts', id => {
     if (id === '@/lib/blind-eq') return model;
-    if (id === '@/lib/blind-eq-audio') return { BlindEqPlayer: Player, EQ_COMPARISON_PLAY_EVENT: "comparison-play" };
+    if (id === '@/lib/blind-eq-audio') return { BlindEqPlayer: Player };
+    if (id === '@/lib/tuning-playback-owner') return { EQ_COMPARISON_PLAY_EVENT: "comparison-play" };
     if (id === '@/lib/loudness') return load('site/lib/loudness.ts', () => ({}));
     if (id === '@/lib/playback-loop') return load('site/lib/playback-loop.ts', () => ({}));
     if (id === './levels') return {
@@ -126,7 +129,7 @@ function listenerFixture(options = {}) {
   }
   async function prepare(buffer, presets, at, seconds, match, signal, sharedMatch, freeListening, song) { renders.push({ at, signal, seconds, song }); if (options.hold) await options.hold.promise; if (options.failFrom !== undefined && at >= options.failFrom) throw Error('This passage is silent or too quiet to compare. Choose another passage.'); if (options.silent && at === 9) throw Error('This passage is silent or too quiet to compare. Choose another passage.'); return { buffers: [], seconds, gains: [1, 1] }; }
   const fetch = async (url, config) => { requests.push(config); if (options.fetch) return await options.fetch.promise; return { ok: !options.maintenance, status: options.maintenance ? 503 : 200, headers: { get: n => options.maintenance && n === 'X-YinYang-Service' ? 'owner-only-maintenance' : null }, arrayBuffer: async () => new ArrayBuffer(10) }; };
-  const h = mount('site/components/blind-eq-listener.tsx', { './music-preview': { RecordingTitle: 'title' }, './loop-toggle': { default: 'loop-toggle' }, '@/lib/playback-loop': loopRules, './track-waveform': { default: 'waveform' }, '@/lib/loudness': { measureSourceWaveform: () => ({}) }, '@/lib/blind-eq-audio': { BlindEqPlayer: Player, prepareComparison: prepare }, '@/lib/file-song-peaks': { measureFilePeaks: async () => ({ measured: 'here' }) }, '@/lib/curated-song-peaks': { curatedSongPeaks: () => undefined }, '@/lib/song-peaks': songPeaks }, { document, window, fetch, Event }, { song: options.song || { id: 'synthetic', title: 'Synthetic', artist: 'Fixture', url: '/tone.wav' }, presets: [flat('one'), flat('two')], match: true, sourceCache:options.sourceCache, initialVolume: .07, onVolumeChange: v => volumes.push(v), onEvidence: value => evidence.push(value) });
+  const h = mount('site/components/blind-eq-listener.tsx', { '@/lib/tuning-playback-owner': { EQ_COMPARISON_PLAY_EVENT: 'comparison-play' }, './ear-setup': { default: 'ear-setup' }, '@/lib/use-ear-setup': { useEarSetup: () => earSetup }, './music-preview': { RecordingTitle: 'title' }, './loop-toggle': { default: 'loop-toggle' }, '@/lib/playback-loop': loopRules, './track-waveform': { default: 'waveform' }, '@/lib/loudness': { measureSourceWaveform: () => ({}) }, '@/lib/blind-eq-audio': { BlindEqPlayer: Player, prepareComparison: prepare }, '@/lib/file-song-peaks': { measureFilePeaks: async () => ({ measured: 'here' }) }, '@/lib/curated-song-peaks': { curatedSongPeaks: () => undefined }, '@/lib/song-peaks': songPeaks }, { document, window, fetch, Event }, { song: options.song || { id: 'synthetic', title: 'Synthetic', artist: 'Fixture', url: '/tone.wav' }, presets: [flat('one'), flat('two')], match: true, sourceCache:options.sourceCache, initialVolume: .07, onVolumeChange: v => volumes.push(v), onEvidence: value => evidence.push(value) });
   return Object.assign(h, { players, requests, evidence, volumes, renders, async prepare() { h.button('Get this song ready').props.onClick(); await flush(); h.render(); }, hide() { document.visibilityState = 'hidden'; events.get('visibilitychange')?.(); }, show() { document.visibilityState = 'visible'; }, tick(seconds = .2) { players[0].elapsed += seconds; for (const fn of intervals) fn(); h.render(); } });
 }
 {
@@ -141,6 +144,12 @@ function listenerFixture(options = {}) {
   volume().onChange({ target: { value: '0' } }); h.tick();
   check(h.evidence.at(-1).heard[0] === heard && h.volumes.at(-1) === 0, 'Muting earns no listening time and reports the new session volume');
   h.hide(); h.tick(); check(!h.players[0].playing && h.evidence.at(-1).heard[0] === heard, 'Hidden tabs pause and earn no listening time'); h.unmount();
+}
+{
+  const h = listenerFixture(); await h.prepare(); const before = h.renders.length;
+  earSetup = { swap: false, polarity: 'both' }; h.render(); await flush(); check(h.renders.length === before, 'Polarity does not change how loud a sound is, so nothing is matched again');
+  earSetup = { swap: true, polarity: 'both' }; h.render(); await flush(); h.render(); check(h.renders.length === before + 1 && h.renders.at(-1).at === h.renders.at(-2).at, 'Swapped sides are matched again on the same passage');
+  h.unmount(); earSetup = { swap: false, polarity: 'original' };
 }
 for (const stage of ['resume', 'fetch', 'file', 'decode']) {
   const pending = deferred(); let bytesRead = 0;
@@ -210,7 +219,7 @@ for (const action of ['hide', 'unmount', 'loop']) {
   const node = () => ({ gain: {}, connect() {}, start() {} });
   class Offline { constructor(channels, length, rate) { instances++; this.destination = {}; this.output = new Buffer({ numberOfChannels: channels, length, sampleRate: rate }); } createBufferSource() { return node(); } createChannelSplitter() { return node(); } createChannelMerger() { return node(); } createGain() { return node(); } async startRendering() { await firstRender.promise; return this.output; } }
   const headroom = load('site/lib/listen-headroom.ts', id => { if (id === './song-peaks') return songPeaks; throw Error(id); });
-  const dsp = load('site/lib/blind-eq-audio.ts', id => id === './blind-eq' ? model : id === './channel-balance' ? {channelBalance:()=>null} : id === './loudness' ? {estimateLufs:()=>assert.fail('A cancelled comparison is never measured')} : id === './song-peaks' ? songPeaks : id === './listen-headroom' ? headroom : id === './eq-response' ? {filterResponse:()=>()=>0} : (() => { throw Error(id); })(), { AudioBuffer: Buffer, OfflineAudioContext: Offline });
+  const dsp = load('site/lib/blind-eq-audio.ts', id => id === './blind-eq' ? model : id === './ear-setup' ? { readEarSetup: () => ({ swap: false, polarity: 'original' }) } : id === './ear-setup-audio' ? { earStage: (_, __, to) => ({ input: to, dispose() {} }) } : id === './channel-balance' ? {channelBalance:()=>null} : id === './loudness' ? {estimateLufs:()=>assert.fail('A cancelled comparison is never measured')} : id === './song-peaks' ? songPeaks : id === './listen-headroom' ? headroom : id === './eq-response' ? {filterResponse:()=>()=>0} : (() => { throw Error(id); })(), { AudioBuffer: Buffer, OfflineAudioContext: Offline });
   const buffer = new Buffer({ numberOfChannels: 2, length: 48_000 * 6, sampleRate: 48_000 }), controller = new AbortController();
   const render = dsp.prepareComparison(buffer, [flat('one'), flat('two')], 0, 5, true, controller.signal); controller.abort(); firstRender.resolve();
   await assert.rejects(render, /cancelled/); check(instances === 1, 'Cancellation after the first offline render prevents rendering the second preset');
