@@ -31,7 +31,9 @@ The optional semantic help matcher uses MinishLab's [Potion 2M model](https://hu
 
 The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the [Creative Commons 3.0 Attribution License](https://creativecommons.org/licenses/by/3.0/). [Android brand guidelines](https://developer.android.com/distribute/marketing-tools/brand-guidelines)
 
-The photograph of the original Qudelix 5K on the Companion page and its share card is by Qudelix, Inc. YinYang EQ Lab is independent of Qudelix. [Original product page](https://www.qudelix.com/products/qudelix-5k)
+## Qudelix device photos
+
+The [Android page](https://yinyangeq.com/android) uses product photographs by Qudelix, Inc. of the [original 5K](https://www.qudelix.com/products/qudelix-5k) and [5K Plus](https://www.qudelix.com/products/qudelix-5k-plus-bluetooth-dac-amp). The original 5K photo also appears on the Companion share card. Yin Yang EQ Lab is independent of Qudelix.
 
 ## Recording identification thumbnails
 

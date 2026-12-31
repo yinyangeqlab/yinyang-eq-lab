@@ -53,7 +53,7 @@ export default async function AndroidPage({ searchParams }: { searchParams: Andr
               .
             </li>
             <li>Start Shizuku using wireless debugging. <a href="https://shizuku.rikka.app/guide/setup/">Shizuku setup guide</a></li>
-            <li>Open PhoneEQ and allow Shizuku access. Select a preset and tap <strong>Start phone EQ</strong>.</li>
+            <li>Open PhoneEQ and allow Shizuku access. Select a preset, allow playback notifications and tap <strong>Start PhoneEQ</strong>.</li>
           </ol>
         </div>
         <div className="phone-eq-screens">
@@ -91,7 +91,7 @@ export default async function AndroidPage({ searchParams }: { searchParams: Andr
         <div className="companion-copy">
           <p className="companion-identity">
             <img src="/android/companion.svg" width="44" height="44" alt=""/>
-            YinYangEQ Qudelix 5K Companion
+            YYEQ 5K for Qudelix 5K and 5K Plus
           </p>
           <h1 id="companion-title">Build and Manage EQs on Android.</h1>
           <p className="companion-intro">
@@ -191,7 +191,7 @@ export default async function AndroidPage({ searchParams }: { searchParams: Andr
           <div>
             <dt>Qudelix 5K</dt>
             <dd>
-              Control it over Bluetooth. Use 10 Main EQ bands plus 10 Channel Match bands per ear. The companion can
+              Control firmware 3.2.9 over Bluetooth. Use 10 Main EQ bands plus 10 Channel Match bands per ear. The companion can
               swap the audio outputs and carry the CH0 and CH1 corrections with them.
             </dd>
           </div>
@@ -200,7 +200,8 @@ export default async function AndroidPage({ searchParams }: { searchParams: Andr
             <dd>
               Control it over USB or Bluetooth. Share band slots between Main EQ and the two ears, or use the full
               30-band Main EQ bank. Channel Swap moves the left and right corrections with the outputs on firmware
-              1.0.3 and 1.0.4. On firmware 1.0.3, the companion can turn off automatic pairing at the DAC and close
+              1.0.3 and 1.0.4. Input meters, USB input selection and automatic phone media handoff require 1.0.3.
+              On that firmware, YYEQ 5K can also turn off automatic pairing at the DAC and close
               an open pairing window. Previously paired devices can reconnect, and you can start a new pairing manually
               on the 5K Plus. <a href="https://support-qudelix.github.io/Qudelix-5K_Plus_User_Manual_EN.pdf">
                 5K Plus manual

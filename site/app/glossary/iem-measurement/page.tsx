@@ -76,7 +76,7 @@ export default function IemMeasurementGuidePage() {
                 <li><a href="#isolate-a-measurement-difference">Trace a measurement problem</a></li>
                 <li><a href="#iem-polarity">Check left and right polarity in REW</a></li>
                 <li><a href="#correct-polarity">Correct a reversal during playback</a></li>
-                <li><a href="#android-polarity">Use polarity controls on Android</a></li>
+                <li><a href="#android-polarity">Check polarity support on Android</a></li>
                 <li><a href="#common-measurement-mistakes">Common measurement mistakes</a></li>
               </ul>
             </div>
@@ -853,38 +853,21 @@ export default function IemMeasurementGuidePage() {
             DAC bypasses a correction running on your phone.
           </li>
         </ol>
-        <h3 id="android-polarity">Set polarity in the YinYang Android apps</h3>
+        <h3 id="android-polarity">Polarity on the website and Android</h3>
         <p>
-          These controls are in <strong>preview builds</strong>
-          . If they’re missing from your version, you can still check polarity in REW. Both apps process audio on the
-          phone. Start <a href="https://shizuku.rikka.app/guide/setup/">Shizuku</a> and grant access to the app you
-          choose. Run only one at a time.
-        </p>
-        <ul>
-          <li>
-            <strong>PhoneEQ.</strong> Select your preset and tap <strong>Polarity · Normal</strong> (or the current
-            mode). Choose <strong>Invert left</strong> or <strong>Invert right</strong>
-            , then tap <strong>Start phone EQ</strong> or <strong>Apply playback changes</strong>
-            . If you switched presets during playback, tap <strong>Apply selected preset</strong>
-            . PhoneEQ saves polarity per preset. To undo it, select <strong>Normal</strong> and apply the change.
-          </li>
-          <li>
-            <strong>YYEQ 5K companion.</strong> On Android 13 or later, stop PhoneEQ and connect the Qudelix 5K or 5K
-            Plus over Bluetooth. Open <strong>Audio → Phone polarity</strong> and choose the side. Allow notifications
-            when prompted. Tap <strong>Start polarity</strong> if it appears. The setting can resume when that device
-            reconnects. Select <strong>Normal</strong> or tap <strong>Turn off</strong> in the notification to stop it.
-          </li>
-        </ul>
-        <p>
-          The companion changes captured phone audio before it reaches the Qudelix. It leaves the DAC settings and USB
-          playback unchanged. If you later fix the cable, return the app to <strong>Normal</strong> so you don’t reverse
-          the channel a second time.
+          On the website, open <strong>Headphone Sides</strong> in a player or in Settings. Under <strong>Polarity</strong>,
+          choose <strong>Invert left</strong> or <strong>Invert right</strong> for the reversed side. This setting stays in
+          this browser. Choose <strong>Original</strong> to turn it off.
         </p>
         <p>
-          <strong>To check the phone output</strong>
-          , use <a href="#rew-file-playback">REW file playback</a>
-          . Compare the same earpiece with the setting on Normal and then inverted. Keep the preset and fit unchanged.
-          The signed impulse should flip on the selected side only.
+          The <a href="/android">Android apps</a> in this release (PhoneEQ 0.6.0 and YYEQ 5K 0.20.0) have no
+          polarity control. The phone controls shown in earlier instructions were for preview builds.
+          <strong> Channel Swap</strong> on a Qudelix exchanges left and right. It leaves polarity unchanged.
+        </p>
+        <p>
+          An <strong>Equalizer APO</strong> export from the website can include polarity inversion. PhoneEQ and
+          Qudelix files leave it out. To check another playback path, use <a href="#rew-file-playback">REW file playback</a>
+          {' '}and compare the same earpiece before and after correction. Keep the fit and EQ unchanged.
         </p>
         <p>
           <a href="https://www.roomeqwizard.com/help/help_en-GB/html/graph_impulse.html">
@@ -1777,8 +1760,8 @@ export default function IemMeasurementGuidePage() {
             <span>Check the cable, then correct one side if needed.</span>
           </li>
           <li>
-            <a href="#android-polarity">Where are the Android polarity controls?</a>
-            <span>Find the PhoneEQ and YYEQ 5K preview settings.</span>
+            <a href="#android-polarity">Can I invert polarity on Android?</a>
+            <span>Check which settings carry over from the website.</span>
           </li>
           <li>
             <a href="#no-rew-input">{"Why does REW show no input?"}</a>

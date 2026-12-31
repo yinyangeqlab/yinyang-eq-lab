@@ -17,20 +17,20 @@ The listener can undo the last choice, practice without saving, set a target asi
 
 - **While some curves are unheard,** a new one meets the strongest curve so far. Every third round compares leading curves with each other instead.
 - **Once every curve has been heard,** three rounds of four compare the leader with a strong curve it has met least often. The fourth goes to a curve that has been heard least.
-- **Curves that keep losing** appear rarely: at least five rounds, four more losses than wins, losses to three different curves, and a score below 35%. Every eighth round can give one of them another chance.
-- **Curves that lose nearly always** leave the rotation: at least eight losses, in at least 80% of their rounds, to three different curves. Two curves always stay, and the listener can bring any curve back.
+- **Curves that keep losing** appear rarely: at least five rounds, four more losses than wins, losses to three different curves (or every other curve in a smaller pool), and a win rate below 35% counting ties as half wins. Every eighth round can give one of them another chance.
+- **Curves that lose nearly always** leave the rotation: at least eight losses in at least 80% of answered rounds, against three different curves or all other curves in a smaller pool. Two curves always stay, and the listener can bring any curve back.
 
 The order comes from a regularized Bradley–Terry model, which takes the strength of the opponents into account. A tie counts as half a win for each side. Skipped rounds count for nothing.
 
 ## Finalists and a favorite
 
-Finalist checks open when every curve has been heard, and each leading curve has at least three rounds against more than one opponent. Up to three finalists then meet each other on at least two different recordings per pair.
+Finalist checks open after every curve in rotation has been heard and each leader has at least three rounds against at least two opponents (one in a two-curve pool). A tie for the last finalist spot needs more rounds. Up to three finalists then meet each other on at least two different recordings per pair.
 
 The page names a favorite only if the leader also won more often than it lost in its direct rounds against each other finalist. If the choices go in a circle, there is no clear favorite, and the page says so.
 
 ## Loudness and passages
 
-A and B play equally loud. The default, **Loudest**, also plays them as loud as the song allows without clipping. Other choices are −14, −16 or −18 LUFS, or the song's own level; they align A and B between 250 and 2500 Hz. Saved runs keep the setting they started with.
+The default, **Loudest**, matches the estimated loudness of A and B for the song and limits their shared level using available headroom. The other choices (−14, −16 or −18 LUFS, or **Off**) keep the earlier 250–2500 Hz reference for comparing the two EQs. Off leaves the recording’s loudness unnormalized. Two sounds can still differ in perceived loudness. Saved runs keep the setting they started with.
 
 A listener can also require the same five seconds on both sides before a choice counts.
 

@@ -7,7 +7,7 @@ Current maintenance, publication and recovery status: [LIVE_STATE.md](LIVE_STATE
 
 Earlier releases are listed on the [version page](https://yinyangeq.com/version). Receipts for recent ones are in the [release records](../releases/).
 
-Use the [release versioning skill](../skills/yinyangeq-release-versioning/SKILL.md) for candidate build IDs and changelog entries. This generated release block records the last verified live update.
+Use the [release versioning skill](../skills/yinyangeq-release-versioning/SKILL.md) for candidate build IDs and changelog entries. The generated block above records the deployment verified when this checkout was prepared. See the [live version page](https://yinyangeq.com/version) for the build currently served.
 
 
 Deployment, GitHub publication and recovery registration are separate actions. Follow [the engineering process](../ENGINEERING.md) and [rebuild guide](../REBUILD.md). Preserve private admission/media, CPU2500ms (update282 onward, override the legacy 5000 ms offline setup template before provisioning), six abuse bindings, disabled public Worker URLs, edge burst protection and the independent cost guard. Keep stack configuration/state, secrets and private receipts outside Git.

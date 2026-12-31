@@ -1,7 +1,8 @@
 # Owner-only site maintenance
 
-Status: deployed and production verified as update118 on October 24, 2026. The site remains closed until explicit owner authorization to reopen. This change starts from
-public main `787bf67d4dfa286202cd7694a87449f4e6085c08` and excludes the separate blind EQ feature.
+This guide describes the optional maintenance lock. The [recorded state](LIVE_STATE.md) shows whether it was enabled at the deployment captured by this checkout. Verify the current owner record before any change. Enabling or disabling the lock requires owner approval.
+
+The lock was first verified in production in update118 on October 24, 2026, based on public main `787bf67d4dfa286202cd7694a87449f4e6085c08`. That release excluded the separate blind EQ feature.
 
 ## Behavior
 
@@ -35,16 +36,13 @@ so authenticated admin testing is not blocked by the older all-mutations switch.
 
 Use the existing authenticated staging stack, never a replacement. Set
 `ownerOnlyMaintenance=true` and optionally `ownerOnlyMaintenanceMessage` (1–500
-characters). Preserve CPU5000ms, the six abuse bindings, D1/media controls,
+characters). Preserve the [configured CPU limit](HOSTING_HANDOFF.md), all six abuse bindings, D1/media controls,
 disabled public Worker URLs, independent cost guard and edge rules. A plan must
 update exactly the existing app Worker; reject creation, replacement or deletion.
 Expected changes are the gate/modules/assets, new plain-text lock binding and
 worker-first asset routing. Preserve all previous versioned browser assets.
 
-No schema/media/recovery-code change or fresh data export is required. Retain the
-verified update117 encrypted recovery point and normal daily coverage. Perform
-source-only recovery registration only after exact deployment verification; it
-is not a new data snapshot. Do not relabel the existing recovery point.
+Follow the [guarded rollout](HOSTING_HANDOFF.md) and [recovery procedure](../RECOVERY.md) for the actual release. Update118 retained the update117 data recovery point. A source-only handover registers the verified source and build without exporting new data.
 
 Before declaring the site closed, independently verify:
 
@@ -61,7 +59,7 @@ Before declaring the site closed, independently verify:
 The public source defaults the new lock off. Merging source alone does not close
 production. Never report closure until the enabled live deployment is verified.
 
-## Checks and current access limitation
+## Update118 verification history
 
 672 route/method/identity denial cases exercise the real gate with actual signed
 HMAC fixture cookies, including forged, expired and future cookies; zero DB/app

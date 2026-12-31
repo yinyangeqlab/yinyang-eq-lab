@@ -26,7 +26,7 @@ Use `--slug=<slug>` to draw one card. Every card is a scene in `scripts/share-sc
 - `YYEQ_SHARE_BENCHMARK_FIXTURES`: the reviewed benchmark's `fixtures.json`, with the measured curves. Keep it outside Git. Without it nothing is drawn, because the cards never show invented curves.
 - `BROWSER_CHECK_PLAYWRIGHT`: the path of Playwright's `index.mjs`.
 
-The players show the homepage song (`public/sample-assets/a.flac`): its waveform, and its spectrum as the site's player reads it. To add a card, add a scene to `pages.tsx`, its slug to `SCENE_REST` in `render.mjs` and its page to `share-pages.mjs`.
+The renderer also needs an authorized local copy of the homepage song at `public/sample-assets/a.flac` for its waveform and spectrum. This recording is excluded from Git. To add a card, add a scene to `pages.tsx`, its slug to `SCENE_REST` in `render.mjs` and its page to `share-pages.mjs`.
 
 The homepage print on the cards is the page's own `InkScene`. Its source is `scripts/share-artwork/ink-print.webp`; `scripts/generate-ink-scene.py` turns it into the masks in `site/components/ink/`. After changing it, draw the cards again and update `SHARE_SCENE_SHA256` in `share-pages.mjs`. `mountain-lake.webp` is the picture on the Wallpapers card: a capture of the night scene that the wallpapers and the About page show. Bump the artwork revision when publishing changed cards.
 

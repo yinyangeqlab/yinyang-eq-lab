@@ -8,7 +8,7 @@ YinYang EQ is a free, noncommercial website for finding the headphone sound you 
 
 ## How the design evolved
 
-The [interactive design history](https://yinyangeqlab.github.io/) follows the homepage from an invitation to a playable A/B comparison. It also shows how a screen full of sliders became a tuning wheel, with the exact filters still available. The December 29 [desktop and phone redesigns](https://yinyangeqlab.github.io/#concept) are concept sketches.
+The [interactive design history](https://yinyangeqlab.github.io/) follows the homepage from an invitation to a playable A/B comparison. It also shows how a screen full of sliders became a tuning wheel, with the exact filters still available. Compare the December 29 [desktop and phone sketches](https://yinyangeqlab.github.io/#concept) with the [homepage](https://yinyangeq.com). The red mountain, blue wave and Sound A and Sound B buttons made it into the player.
 
 | Design question | Implementation | How to check it |
 | --- | --- | --- |
@@ -38,14 +38,18 @@ A *target* is the overall sound balance an EQ aims for. YinYang EQ fits each tar
 
 **Use it on Android**
 
-**YYEQ PhoneEQ** applies EQ to media on your phone, and **YYEQ 5K** controls the Qudelix 5K and 5K Plus. [Downloads and setup](https://yinyangeq.com/android) · [Android source](https://github.com/yinyangeqlab/yinyang-android)
+- **[YYEQ 5K](https://github.com/yinyangeqlab/yinyang-android/blob/main/FEATURES.md)** controls the original Qudelix 5K over Bluetooth and the 5K Plus over Bluetooth or USB. If a paired export gives you USR and SPK files, load both. On the Plus, SPK can also hold Main EQ bands above ten.
+- **[YYEQ PhoneEQ](https://yinyangeq.com/android?tour=phone-eq)** applies EQ to media and games on Android 13 or later. You can create and save presets without a DAC. Playback requires Shizuku.
+- **[YYEQ App Manager](https://yinyangeq.com/android#install)** installs and updates both apps on compatible phones. Shizuku is optional for installation.
+
+The three apps share a [separate Android repository](https://github.com/yinyangeqlab/yinyang-android). With Sync enabled, approve each EQ app separately. PhoneEQ can read your saved EQs. YYEQ 5K can also load measurements and save presets with your permission.
 
 ## Your privacy
 
 - Music files you choose for listening stay on your device.
-- The listening tests ask you to agree to take part in research. Blind votes can affect public rankings, and Open results with approved targets are saved for private research.
-- Tuning downloads can be recorded for private research, including the exported file, curve and settings.
-- If you agreed to take part, EQs you save to My Collection from Quick AutoEQ or Advanced Tuning can also be copied for private research.
+- Research participation is optional. The listening and EQ tools work either way. If you agree, eligible Blind votes can affect rankings, and Open results with approved targets can be saved for private research.
+- Recorded tuning downloads include the exported file, curve and settings. Only exports for public targets or the flat reference are eligible.
+- Completed Guided sessions and EQs saved from Quick AutoEQ or Advanced Tuning can be copied for private research when your agreement covers them. If you agreed before those uses were added, the site asks separately.
 - Sharing Personal results, activity monitoring, extra song details and Sync have separate controls. "Enable all" switches on the options shown in the agreement. You can switch off any you don't want, and nothing is saved until you press Confirm.
 - [My Data](https://yinyangeq.com/my-data) lets you review your choices, stop taking part and delete earlier submissions.
 - Participant data isn't sold or used for advertising.
@@ -56,16 +60,16 @@ The [privacy notice](https://yinyangeq.com/privacy) covers what is stored, for h
 
 Blind tests hide the target names and randomize which one is A or B. In standard tests, voting unlocks after you've heard at least five seconds of the same passage on both sides. Each listener's repeat votes are averaged so that frequent voters don't dominate.
 
-The [rankings](https://yinyangeq.com/shootout?tab=rankings) are exploratory. They describe the preferences of people who chose to take part, on different headphones and in different conditions. EQ can also change how loud a track seems, even with matched playback gain. [Research protocol](docs/research/RESEARCH_PROTOCOL.md) · [Research questions and analysis plans](docs/research/README.md) · [Participant protections](docs/research/PARTICIPANT_PROTECTIONS.md)
+The [rankings](https://yinyangeq.com/shootout?tab=rankings) are exploratory. Places apply only within groups of targets connected by comparisons. They describe the preferences of people who chose to take part, on different headphones and in different conditions. EQ can also change how loud a track seems, even with matched playback gain. [Research protocol](docs/research/RESEARCH_PROTOCOL.md) · [Research questions and analysis plans](docs/research/README.md) · [Participant protections](docs/research/PARTICIPANT_PROTECTIONS.md)
 
 ## How it's built
 
 - **App:** TypeScript, React 19 and Next.js 16, built with Vite through vinext. It runs on Cloudflare Workers.
-- **Audio:** playback and EQ run in the browser with the Web Audio API. Curve fitting runs in Web Workers with the site's own fitter, All-Band Fit, written in TypeScript. PEQdB Standard and PEQdB Precise, PEQdB's open-source fitter compiled to WebAssembly, are alternatives. [Fitter benchmark](https://yinyangeq.com/glossary/eq-fitting)
+- **Audio:** playback and EQ run in the browser with the Web Audio API. Curve fitting runs in Web Workers. The site offers All-Band Fit and its louder variant in TypeScript, plus PEQdB Standard and PEQdB Precise in WebAssembly. [Fitter benchmark](https://yinyangeq.com/glossary/eq-fitting)
 - **Data:** Cloudflare D1 (SQLite), with a Drizzle schema and versioned SQL migrations.
 - **Rankings:** a regularized Bradley–Terry model that balances votes by participant.
 - **Infrastructure:** Pulumi defines the Workers, database and storage. Rate limits protect the site, and a separate Worker can block traffic if usage passes a set limit.
-- **Testing:** `npm run verify` runs more than 150 regression suites covering audio, consent, access, sync and rankings. GitHub Actions runs them on pull requests and on every push to `main`. [Engineering guide](docs/ENGINEERING.md)
+- **Testing:** `npm run verify` runs the public regression suites covering audio, consent, access, sync and rankings. GitHub Actions runs them on pull requests and on every push to `main`. [Engineering guide](docs/ENGINEERING.md)
 - **Releases:** published updates are tagged, with notes on [GitHub Releases](https://github.com/yinyangeqlab/yinyang-eq-lab/releases).
 
 [Architecture](docs/ARCHITECTURE.md) explains how these parts work together.
@@ -83,11 +87,12 @@ Use the Node and npm versions pinned in `.nvmrc` and `package.json`.
 
 ```sh
 npm ci
+node scripts/prepare-vote-font.mjs --download
 npm run setup:local
 npm run dev
 ```
 
-Open the URL printed by the dev server, usually `http://localhost:5173`. Setup creates a new local database.
+The font command verifies the Public Sans files used by the dev server. Run `setup:local` only once for a fresh database. On later visits, run `npm run dev` and open the URL it prints, usually `http://localhost:5173`.
 
 The repository doesn't include the hosted music files or target data, so listening comparisons need your own authorized copies. [Local setup](docs/LOCAL_SETUP.md)
 

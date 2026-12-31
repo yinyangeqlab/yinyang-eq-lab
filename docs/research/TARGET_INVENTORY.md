@@ -1,3 +1,5 @@
+# Target sources and historical inventory
+
 ## AutoEq target source library
 
 [Targets & credits](https://yinyangeq.com/curve-credits#autoeq-library) indexes all 61 CSV files at
@@ -16,9 +18,9 @@ Two rig conversions remain reference entries. User-supplied local copies still w
 The oratory1990 in-ear label includes “aka USOUND1v1 approximation”.
 [USound’s original reference](https://usound.com/how-headphones-should-sound/)
 
-# Live target inventory — October 17, 2026
+## Approved targets on October 17, 2026
 
-The live listening pool contains **41 approved target names** at this checkpoint. This file documents the names and category rules only. No sampled response points, target TXT/CSV files, presets, seeds, or target database exports are included in this source release. A listed name does not grant redistribution rights to its numerical curve.
+The listening pool had **41 approved target names** at this checkpoint. See [Targets & credits](https://yinyangeq.com/curve-credits) for the current list. This file documents the names and category rules only. No sampled response points, target TXT/CSV files, presets, seeds, or target database exports are included in this source release. A listed name does not grant redistribution rights to its numerical curve.
 
 Curves are normalized to 0 dB at 1 kHz by the working application. IE means in-ear; OE means over-ear. “Both” records the app's pool eligibility, not a claim that a curve works with every measurement rig.
 

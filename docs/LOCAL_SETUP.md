@@ -6,11 +6,16 @@ Use Node.js 26.12.0, the version pinned in `.nvmrc`, and the npm version pinned 
 
 ```sh
 npm ci
+node scripts/prepare-vote-font.mjs --download
 npm run setup:local
 npm run dev
 ```
 
-Open the URL printed by the server, normally `http://localhost:5173`. The setup command uses Wrangler's local D1 emulator with the same placeholder database ID and `.wrangler/state` directory as the Vite preview. It reads every checked-in SQL file in filename order, including both historical `0012` migrations, then installs `site/db/service-status.sql`. For an existing local database that lacks the service status table, apply that SQL file with the same local Wrangler configuration shown below. It creates ignored `.dev.vars` values for `ABUSE_RATE_SECRET` and `OWNER_ANALYTICS_TOKEN` using local random bytes. It does not contact or seed a production database. An existing `.dev.vars` is preserved; both values must be at least 32 characters long.
+The dev server and the build both check the Public Sans font and its license on startup. To use previously downloaded inputs, replace the download step with `node scripts/prepare-vote-font.mjs --inputs /path/to/font-folder`. The directory must contain `public-sans-700-latin.woff2` and `public-sans-OFL.txt` matching [the pinned hashes](../scripts/vote-font-assets.mjs).
+
+Open the URL printed by the server, normally `http://localhost:5173`. On subsequent starts, use `npm run dev` alone.
+
+The database setup command uses Wrangler's local D1 emulator with the same placeholder database ID and `.wrangler/state` directory as the Vite preview. It reads every checked-in SQL file in filename order, including both historical `0012` migrations, then installs `site/db/service-status.sql`. For an existing local database that lacks the service status table, apply that SQL file with the same local Wrangler configuration shown below. It creates ignored `.dev.vars` values for `ABUSE_RATE_SECRET` and `OWNER_ANALYTICS_TOKEN` using local random bytes. It does not contact or seed a production database. An existing `.dev.vars` is preserved; both values must be at least 32 characters long.
 
 Setup refuses a database that already contains application tables. It is an initializer, not a migration-history detector. If initialization fails partway through, inspect the local schema before retrying; preserve any data you need. The SQL files in `site/drizzle/` are the source of the schema. Newer ones are written by hand, and the Drizzle journal stops at `0037`, so `npm run db:generate` would write a wrong migration. Neither says which migrations a database you already use has received.
 

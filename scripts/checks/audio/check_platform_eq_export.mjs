@@ -144,8 +144,11 @@ assert.throws(() => channelMatchIirPreset(custom, 1), /exceeds/);
     for (const destination of ["equalizerapo", "phone-eq", "qudelix", "exact"]) assert.equal(!!earSetupExportNote(destination, setup), swap || !!copy, `${destination} says what it does with the setting`);
   }
   assert.match(earSetupExportNote("equalizerapo", { swap: true, polarity: "left" }), /^This file includes /);
-  assert.match(earSetupExportNote("phone-eq", { swap: true, polarity: "left" }), /includes the left and right swap\. Set Polarity in PhoneEQ/);
-  assert.match(earSetupExportNote("qudelix", { swap: true, polarity: "left" }), /does not include .* Set them on your device/);
+  assert.match(earSetupExportNote("phone-eq", { swap: true, polarity: "left" }), /includes the left and right swap\. PhoneEQ files omit polarity inversion/);
+  assert.equal(earSetupExportNote("phone-eq", { swap: false, polarity: "right" }), "PhoneEQ files omit polarity inversion.");
+  assert.equal(earSetupExportNote("phone-eq", { swap: true, polarity: "original" }), "This file includes the left and right swap.");
+  assert.match(earSetupExportNote("qudelix", { swap: true, polarity: "left" }), /does not include the left and right swap or the inverted polarity/);
+  assert.doesNotMatch(earSetupExportNote("qudelix", { swap: false, polarity: "left" }), /Set it on your device/);
 }
 assert.throws(() => build("equalizerapo", "both", { match: undefined }), /Add paired/);
 assert.throws(() => build("soundsource", "both"), /Main EQ only/);

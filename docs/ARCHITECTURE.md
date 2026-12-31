@@ -49,17 +49,23 @@ Recordings are stored in pieces. The Worker streams them after the access check 
 2. A Web Worker, a background thread in the browser, fits filters to that correction, so the page stays responsive. The main fitter is All-Band Fit, in [`joint-fit.ts`](../site/lib/joint-fit.ts).
 3. All-Band Fit builds several starting layouts by repeatedly adding the filter shape that removes the most error. It then adjusts the frequency, gain and width of all filters together with damped least squares, and keeps the best result. The overall level is left free, because it can be set separately.
 4. A louder version gives up a little accuracy so that the preset needs less volume reduction. PEQdB Standard and PEQdB Precise, an open-source C fitter compiled to WebAssembly, are offered as alternatives. [How PEQdB is integrated](PEQDB_AUTOEQ.md)
-5. The preamp is set from the highest boost, so the EQ itself does not cause clipping.
+5. The preamp accounts for the highest predicted boost. The player also checks song peaks and reserves headroom. These estimates cannot guarantee that every signal or playback chain stays below clipping.
 6. For listening, the same filters become Web Audio nodes with explicit coefficients. Presets are exported as text or as files for specific apps and devices.
 
 The [fitter benchmark](https://yinyangeq.com/glossary/eq-fitting) compares the methods on public measurements.
+
+## How the Android apps connect
+
+[YYEQ 5K, YYEQ PhoneEQ and App Manager](https://github.com/yinyangeqlab/yinyang-android) are built and released separately from the website. Both EQ apps can fit local files offline. When online, they can fetch a compatible [fitter update](PEQDB_AUTOEQ.md) and refresh their catalogs.
+
+The browser approves each app separately through [Linked Phones](https://yinyangeq.com/companion-link). PhoneEQ can read saved EQs and their channel matches. YYEQ 5K can also read measurements, request Personal ranks and save selected items with permission. Disconnecting ends account access. Local presets stay on the phone. [App permissions and retention](https://yinyangeq.com/privacy#privacy-linked-android-apps)
 
 ## How a blind vote is counted
 
 1. The server picks two approved targets, randomizes which one is A, and stores the trial under the visitor's session. Now and then both sides are the same target, as a check.
 2. The browser fits both targets with the same method and plays them at a matched level. In a ranked test, voting unlocks after five seconds of the same passage on each side.
 3. The server accepts a vote only if it matches its own trial and a completed listening record from the same visitor. Each trial can be used once.
-4. Rankings are calculated from the stored votes with a regularized Bradley–Terry model. Each participant has the same total weight, however often they vote. [Research protocol](research/RESEARCH_PROTOCOL.md)
+4. Rankings are calculated from the stored votes with a regularized Bradley–Terry model. Each participant group has the same total weight. Places are assigned within connected groups of targets. [Research protocol](research/RESEARCH_PROTOCOL.md)
 
 ## Where privacy is enforced
 

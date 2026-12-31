@@ -1,7 +1,7 @@
 # Media credits
 
-- **Site music and album covers:** each recording's artist, source and license are listed on the [Credits page](https://yinyangeq.com/curve-credits). Third-party material in this repository is listed in [THIRD_PARTY.md](../../THIRD_PARTY.md).
-- **Screenshots:** the images in this repository show the YinYang EQ site and are original to the project.
+- **Site music and album covers:** each recording's artist, source and license are listed on the [Credits page](https://yinyangeq.com/curve-credits?view=music). Third-party material in this repository is listed in [THIRD_PARTY.md](../../THIRD_PARTY.md).
+- **Screenshots:** the project screenshots show the website and Android apps. The [Android gallery](https://yinyangeq.com/android#companion-gallery) includes simulated device states. [Qudelix product photo credits](../../THIRD_PARTY.md#qudelix-device-photos).
 
 ## Soundtracks of the retired demo videos
 

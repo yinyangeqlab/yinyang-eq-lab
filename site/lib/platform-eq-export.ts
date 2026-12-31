@@ -182,8 +182,8 @@ export function earSetupExportNote(destination: ExportDestination | "exact", { s
   const wanted = [swap && "the left and right swap", polarity !== "original" && "the inverted polarity"].filter(value => !!value) as string[];
   if (!wanted.length) return;
   if (destination === "equalizerapo") return `This file includes ${wanted.join(" and ")}.`;
-  if (destination === "phone-eq") return [swap && "This file includes the left and right swap.", polarity !== "original" && "Set Polarity in PhoneEQ. This file can’t hold it."].filter(Boolean).join(" ");
-  return `This file does not include ${wanted.join(" or ")}. Set ${wanted.length > 1 ? "them" : "it"} on your device.`;
+  if (destination === "phone-eq") return [swap && "This file includes the left and right swap.", polarity !== "original" && "PhoneEQ files omit polarity inversion."].filter(Boolean).join(" ");
+  return `This file does not include ${wanted.join(" or ")}. Check which settings your device supports.`;
 }
 
 function easyEffectsSharedGain(left: Stage, right: Stage) {

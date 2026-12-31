@@ -1,6 +1,6 @@
 # Local PEQdB AutoEQ experiment
 
-The subsequent app integration is documented in [PEQDB_AUTOEQ.md](../../../docs/PEQDB_AUTOEQ.md). This original lab retains its free-gain benchmark configuration; the app uses its explicit existing level reference.
+The subsequent app integration is documented in [PEQDB_AUTOEQ.md](../../../docs/PEQDB_AUTOEQ.md). The October experiment uses a free overall gain. The website now offers both free-level and fixed-reference methods. References to “current” below describe the software at the date of each experiment.
 
 Local prototype prepared October 27, 2026. No deployment, publication, participant-data access, migration or change to the production fitter. The experiment has a separate Vite entry point; ordinary application pages do not import it.
 
