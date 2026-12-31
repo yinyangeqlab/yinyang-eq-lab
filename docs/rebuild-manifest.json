@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "fec9ebaa9c2115ff46ea81badd1ad6eaba605374",
+  "baseRevision": "7b8a2d3601c31b26ce4d47612f114f3a67126722",
   "recordedLiveUpdate": 296,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
@@ -6507,7 +6507,7 @@
     },
     {
       "path": "scripts/recovery/prepare-environment.mjs",
-      "sha256": "25c05fe94691297d32378fd87aaafd9c93acfe8384de09f8e823f82b2b982608",
+      "sha256": "fc1c670a31ac1b60395e3ca5ccf6234f51141c566ab6bdb3fdbee6ed378c1cbb",
       "executable": false
     },
     {
@@ -6527,7 +6527,7 @@
     },
     {
       "path": "scripts/recovery/test-recovery.mjs",
-      "sha256": "a415ba7a3f3690ee7212189ff13d608602eadede6b4185b429029fbe894e5464",
+      "sha256": "36b87d4274d7e062baeb60d241ecebdcfa42ecf7874482805374591e70af8d85",
       "executable": false
     },
     {

@@ -20,7 +20,7 @@ try{
    const app=JSON.parse(readFileSync(resolve(out,'app-profile.json'),'utf8'));
    const guard=JSON.parse(readFileSync(resolve(out,'guard-wrangler.json'),'utf8'));
    assert.equal(app.cpuMs,2500);
-   assert.equal(guard.limits.cpu_ms,1000);
+   assert.equal(guard.limits.cpu_ms,250);
  });
  const input=resolve(dir,'input.sqlite'),db=new DatabaseSync(input);
  for(const n of readdirSync(resolve(root,'site/drizzle')).filter(n=>n.endsWith('.sql')).sort())db.exec(readFileSync(resolve(root,'site/drizzle',n),'utf8'));
