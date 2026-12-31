@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "9d08e72f9f68c1b0544e93cbe229532a40b0d796",
+  "baselineCommit": "9f936ca7f8fd2373b839907d5bdff426a6a768b6",
   "cpuLimitMs": 2500,
   "documentationFiles": [
     {
@@ -15,20 +15,20 @@
       "sha256": "f5bad268f049158768a11a7d53f8037803d37189f28105d0220b1371859b07a6"
     }
   ],
-  "evidence": "docs/releases/update295-verification.json",
+  "evidence": "docs/releases/update296-verification.json",
   "gitSource": {
     "authorAndCommitterVerified": true,
-    "branch": "work/combined-295",
+    "branch": "work/combined-296",
     "githubLogin": "yinyangeqlab",
-    "implementationCommit": "9f936ca7f8fd2373b839907d5bdff426a6a768b6",
+    "implementationCommit": "8362198ad135e032552ffc30d776b0c74093a391",
     "publicationAuthorized": true,
-    "publicationEvidence": "docs/releases/update295-publication.json",
+    "publicationEvidence": "docs/releases/update296-publication.json",
     "publicationSeparateFromDeployment": true,
-    "publicationTag": "update295",
-    "publishedSourceCommit": "9f936ca7f8fd2373b839907d5bdff426a6a768b6",
+    "publicationTag": "update296",
+    "publishedSourceCommit": "8362198ad135e032552ffc30d776b0c74093a391",
     "pushed": true,
-    "releaseTag": "update295",
-    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update295",
+    "releaseTag": "update296",
+    "releaseUrl": "https://github.com/yinyangeqlab/yinyang-eq-lab/releases/tag/update296",
     "repository": "yinyangeqlab/yinyang-eq-lab"
   },
   "maintenanceFreeze": {
@@ -65,24 +65,24 @@
     "metadataValidationPassed": true,
     "newDataExport": false,
     "nextScheduledRunMayRefuseBaselineMismatch": false,
-    "previousSchemaUpdate": 294,
+    "previousSchemaUpdate": 295,
     "schemaRecoveryDeferred": false,
-    "sourceBaselineUpdate": 295,
-    "sourceBaselineVerifiedAt": "2026-12-30T04:54:31Z",
+    "sourceBaselineUpdate": 296,
+    "sourceBaselineVerifiedAt": "2026-12-30T05:54:34Z",
     "sourceOnlyHandoverPending": false,
-    "update295SourceOnlyHandover": {
+    "update296SourceOnlyHandover": {
       "databaseExport": false,
-      "evidence": "docs/releases/update295-recovery-verification.json",
+      "evidence": "docs/releases/update296-recovery-verification.json",
       "metadataOnly": true,
       "newDataSnapshots": 0,
       "registrationPending": false
     }
   },
-  "scope": "- The Android page lists App Manager 1.8.0, with a new screenshot and a link to its release notes.",
+  "scope": "- The Android page lists App Manager 1.8.1, with a new screenshot and a link to its release notes.\n- App Manager 1.8.1 explains Shizuku only when Shizuku isn't installed. If it is installed, only Shizuku asks for access.",
   "site": "https://yinyangeq.com",
-  "sourceBranch": "work/combined-295",
-  "sourceCommit": "9f936ca7f8fd2373b839907d5bdff426a6a768b6",
-  "update": 295,
-  "verifiedAt": "2026-12-30T04:31:46.070909Z",
+  "sourceBranch": "work/combined-296",
+  "sourceCommit": "8362198ad135e032552ffc30d776b0c74093a391",
+  "update": 296,
+  "verifiedAt": "2026-12-30T05:40:39.004434Z",
   "version": "0.2.0-beta.1"
 }

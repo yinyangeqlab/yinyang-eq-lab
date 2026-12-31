@@ -850,6 +850,12 @@ const update277Changes = [
 ] as const;
 
 export const candidateChanges = [
+  "The Android page explains which Qudelix 5K and 5K Plus firmware versions support Channel Swap, input meters and other controls.",
+  "The IEM guide shows how to invert one side in Headphone Sides. PhoneEQ export messages now explain that the file leaves out polarity inversion.",
+  "PhoneEQ setup now includes the playback notification permission and the Start PhoneEQ button.",
+] as const;
+
+const update296Changes = [
   "The Android page lists App Manager 1.8.1, with a new screenshot and a link to its release notes.",
   "App Manager 1.8.1 explains Shizuku only when Shizuku isn't installed. If it is installed, only Shizuku asks for access.",
 ] as const;
@@ -1038,10 +1044,17 @@ const update278Changes = [
 
 export const releaseHistory: readonly ReleaseNotes[] = [
   {
+    update: 297,
+    date: "2026-12-31",
+    title: "Qudelix firmware and PhoneEQ export guidance",
+    changes: candidateChanges
+  },
+  {
     update: 296,
     date: "2026-12-29",
     title: "App Manager 1.8.1 on the Android page",
-    changes: candidateChanges
+    changes: update296Changes,
+    github: { commit: "8362198ad135e032552ffc30d776b0c74093a391", releaseTag: "update296" }
   },
   {
     update: 295,
