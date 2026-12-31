@@ -27,7 +27,7 @@ After an intentional source change, review the diff and run `npm run source:refr
 ## Protections to preserve
 
 - Consent, withdrawal, deletion and private-data boundaries
-- Private access and media controls, rate limits and the Worker CPU limit
+- Private access and media controls, rate limits and the website Worker CPU limit
 - Disabled public Worker URLs, edge burst protection and the independent cost guard
 - Blinding, randomization and eligibility rules in listening tests
 
@@ -39,6 +39,7 @@ Reuse the existing components and styles. Check desktop and narrow layouts, keyb
 
 ## Releases and recovery
 
+- Check the [website Worker CPU limit and maintenance settings](docs/deployment/PULUMI_DEPLOYMENT.md#website-worker-cpu-and-maintenance) against the latest verified owner record. Preserve the CPU limit, owner-only lock and separate feature freeze unless the owner explicitly approves a change.
 - Follow the [release versioning guide](docs/skills/yinyangeq-release-versioning/SKILL.md) for version labels and changelog entries.
 - Read the [recorded live state](docs/deployment/LIVE_STATE.md) before choosing a baseline, and deploy only through the [guarded release command](docs/deployment/HOSTING_HANDOFF.md).
 - Finish the current release's verification and recovery registration before deploying the next one.

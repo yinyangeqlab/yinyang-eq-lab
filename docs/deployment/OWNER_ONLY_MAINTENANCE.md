@@ -1,6 +1,6 @@
 # Owner-only site maintenance
 
-This guide describes the optional maintenance lock. The [recorded state](LIVE_STATE.md) shows whether it was enabled at the deployment captured by this checkout. Verify the current owner record before any change. Enabling or disabling the lock requires owner approval.
+The owner-only lock closes the whole site to visitors. A feature freeze can pause individual features while the rest of the site stays open. Check [both settings](PULUMI_DEPLOYMENT.md#website-worker-cpu-and-maintenance) in the latest verified owner record. The [recorded state](LIVE_STATE.md) describes the deployment captured by this checkout.
 
 The lock was first verified in production in update118 on October 24, 2026, based on public main `787bf67d4dfa286202cd7694a87449f4e6085c08`. That release excluded the separate blind EQ feature.
 
@@ -34,13 +34,16 @@ so authenticated admin testing is not blocked by the older all-mutations switch.
 
 ## Deployment and verification
 
-Use the existing authenticated staging stack, never a replacement. Set
-`ownerOnlyMaintenance=true` and optionally `ownerOnlyMaintenanceMessage` (1–500
-characters). Preserve the [configured CPU limit](HOSTING_HANDOFF.md), all six abuse bindings, D1/media controls,
+Keep the verified lock state during routine releases. Enabling or disabling
+the lock requires explicit owner approval. Use the existing staging stack.
+
+- For an approved closure, set `ownerOnlyMaintenance=true` and optionally set `ownerOnlyMaintenanceMessage` (1–500 characters).
+- For an approved reopening, set `ownerOnlyMaintenance=false`. After deployment, verify normal public routing and continued protection of private media.
+
+Preserve the [verified CPU limit](PULUMI_DEPLOYMENT.md#website-worker-cpu-and-maintenance), all six abuse bindings, D1/media controls,
 disabled public Worker URLs, independent cost guard and edge rules. A plan must
 update exactly the existing app Worker; reject creation, replacement or deletion.
-Expected changes are the gate/modules/assets, new plain-text lock binding and
-worker-first asset routing. Preserve all previous versioned browser assets.
+Review the lock binding and asset routing for the approved state. Preserve all previous versioned browser assets.
 
 Follow the [guarded rollout](HOSTING_HANDOFF.md) and [recovery procedure](../RECOVERY.md) for the actual release. Update118 retained the update117 data recovery point. A source-only handover registers the verified source and build without exporting new data.
 
@@ -56,8 +59,8 @@ Before declaring the site closed, independently verify:
 - Update docs/deployment/LIVE_RELEASE.json, docs/deployment/LIVE_STATE.md, docs/HANDOFF.md and docs/deployment/HOSTING_HANDOFF.md together only after verification. Record any dashboard
   changes as configuration drift until reconciled with the existing stack.
 
-The public source defaults the new lock off. Merging source alone does not close
-production. Never report closure until the enabled live deployment is verified.
+The public source defaults the lock off. Merging source alone does not change
+production. Verify the live deployment before reporting a closure or reopening.
 
 ## Update118 verification history
 

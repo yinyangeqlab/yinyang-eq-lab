@@ -1,18 +1,14 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "bd67bbbda97e02e77eb85c533d45278622bee099",
+  "baseRevision": "6a758d8958b3230d78430ce2f1f84a72163ea6d0",
   "recordedLiveUpdate": 296,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
     "node": "26.12.0",
     "npm": "npm@12.2.1"
   },
-  "reviewedUntrackedFiles": [
-    "docs/releases/update296-publication.json",
-    "docs/releases/update296-recovery-verification.json",
-    "docs/releases/update296-verification.json"
-  ],
+  "reviewedUntrackedFiles": [],
   "files": [
     {
       "path": ".github/workflows/checks.yml",
@@ -41,7 +37,7 @@
     },
     {
       "path": "AGENTS.md",
-      "sha256": "695096bc6153176205b452e9f29f08b13e87c0ebe7b7049e7e79b14bcd7fe179",
+      "sha256": "c333678ebe486f5a219757ac5ce0f5fd18bb4ae37e6bf5a120b72214348bac9d",
       "executable": false
     },
     {
@@ -116,17 +112,17 @@
     },
     {
       "path": "docs/REBUILD.md",
-      "sha256": "eabf2c449edf0381ee3ed68bc5cfd090349f6bc9ecd54c14fbc326514ad1ef88",
+      "sha256": "56e4088d629ded05742be018e090a0f36e0382efa696c5317ac6a1fa78567edc",
       "executable": false
     },
     {
       "path": "docs/RECOVERY.md",
-      "sha256": "3660002f7af24976d3d3e4b07aab20fe50e210cc16ac111eeaa20fa36216df50",
+      "sha256": "6ad4badde930f80eec677c5d1005b3061b6a3fadd831c1019efef1e39a055626",
       "executable": false
     },
     {
       "path": "docs/deployment/HOSTING_HANDOFF.md",
-      "sha256": "1a536aa87d3afe946cc49affca550e2b19937d07c6b7f5913547da7d680be0ff",
+      "sha256": "577e6d90b9babef6845696e0616b1366ee6a5de3c4128953f91ffdc32b492b94",
       "executable": false
     },
     {
@@ -141,12 +137,12 @@
     },
     {
       "path": "docs/deployment/OWNER_ONLY_MAINTENANCE.md",
-      "sha256": "95ccc31e1558e5eba0cc2e276d1f2dfbfc08af3114170d0ce70c13cf86563a4f",
+      "sha256": "2e2d5760466ce95da4b6e938f2327e7697673e474f808efeec6c62d4f9326df6",
       "executable": false
     },
     {
       "path": "docs/deployment/PULUMI_DEPLOYMENT.md",
-      "sha256": "eda8811fb71fe2a29f7e03e48545092fda24a3bcf256e9b3e0458c7920b0a161",
+      "sha256": "120ecc06e8657683e9cc38291687c283c1e869bcff7b7d29be1c4e459349e1b8",
       "executable": false
     },
     {
