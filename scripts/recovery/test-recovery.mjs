@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,readdirSync,symlinkSync,copyFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {resolve} from 'node:path';
@@ -8,6 +9,19 @@ import {assertRule,EXPRESSION,DESCRIPTION} from '../../infra/cost-guard/worker.m
 const root=resolve(import.meta.dirname,'../..'),dir=mkdtempSync(resolve(tmpdir(),'eq-recovery-test-'));let passed=0;
 function test(name,fn){fn();passed++;console.log('PASS '+name)}
 try{
+ test('offline plan keeps the website and cost guard CPU limits separate',()=>{
+   const profile=resolve(dir,'environment.json'),out=resolve(dir,'plan');
+   writeFileSync(profile,JSON.stringify({
+     canonicalOrigin:'https://recovery.invalid',scriptName:'test-site',guardName:'test-guard',
+     accountId:'a'.repeat(32),zoneId:'b'.repeat(32),rulesetId:'c'.repeat(32),budgetRuleId:'d'.repeat(32),
+     databaseId:'00000000-0000-4000-8000-000000000001'
+   }));
+   execFileSync(process.execPath,[resolve(import.meta.dirname,'prepare-environment.mjs'),'--profile',profile,'--out',out]);
+   const app=JSON.parse(readFileSync(resolve(out,'app-profile.json'),'utf8'));
+   const guard=JSON.parse(readFileSync(resolve(out,'guard-wrangler.json'),'utf8'));
+   assert.equal(app.cpuMs,2500);
+   assert.equal(guard.limits.cpu_ms,1000);
+ });
  const input=resolve(dir,'input.sqlite'),db=new DatabaseSync(input);
  for(const n of readdirSync(resolve(root,'site/drizzle')).filter(n=>n.endsWith('.sql')).sort())db.exec(readFileSync(resolve(root,'site/drizzle',n),'utf8'));
  db.prepare('INSERT INTO '+ 'private_tester_invites (id,label,code_hash,created_at,code_expires_at) VALUES (?,?,?,?,?)').run('fixture','Fixture', 'old-credential-hash',0,9999999999);

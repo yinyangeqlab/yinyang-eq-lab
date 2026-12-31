@@ -16,7 +16,7 @@ Before a rollout, compare the latest owner release record and deployment receipt
 | `ownerOnlyMaintenance.enabled` | Off | Check the [site lock](OWNER_ONLY_MAINTENANCE.md) and asset routing. |
 | `maintenanceFreeze.active` | Off | Check the feature freeze separately. A feature pause does not close the whole site. |
 
-Preserve all three verified settings unless the owner explicitly approves a change. This includes both closing and reopening the site. Older checkouts and the [offline recovery template](../../scripts/recovery/prepare-environment.mjs) can specify 5,000 ms. Resolve any discrepancy against the latest verified deployment before applying a plan.
+Preserve all three verified settings unless the owner explicitly approves a change. This includes both closing and reopening the site. The [offline recovery template](../../scripts/recovery/prepare-environment.mjs) sets the website Worker limit to 2,500 ms. Plans generated with older templates may still specify 5,000 ms. Resolve any discrepancy against the latest verified deployment before applying a plan.
 
 ## Owner deployment
 

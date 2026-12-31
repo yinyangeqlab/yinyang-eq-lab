@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "candidate-source",
-  "baseRevision": "6a758d8958b3230d78430ce2f1f84a72163ea6d0",
+  "baseRevision": "fec9ebaa9c2115ff46ea81badd1ad6eaba605374",
   "recordedLiveUpdate": 296,
   "scope": "Tracked and nonignored untracked regular source files, except this manifest. Hash refresh is not test, build, deployment, or recovery verification.",
   "environment": {
@@ -117,7 +117,7 @@
     },
     {
       "path": "docs/RECOVERY.md",
-      "sha256": "6ad4badde930f80eec677c5d1005b3061b6a3fadd831c1019efef1e39a055626",
+      "sha256": "b3110a49abc52914842ff2044590d536d7c532f8195516e4ffd8764463ec03e9",
       "executable": false
     },
     {
@@ -142,7 +142,7 @@
     },
     {
       "path": "docs/deployment/PULUMI_DEPLOYMENT.md",
-      "sha256": "120ecc06e8657683e9cc38291687c283c1e869bcff7b7d29be1c4e459349e1b8",
+      "sha256": "bdfe710cd49eb180419cd383feacd46a593dce8cd15ad0300e74542f9924a004",
       "executable": false
     },
     {
@@ -6507,7 +6507,7 @@
     },
     {
       "path": "scripts/recovery/prepare-environment.mjs",
-      "sha256": "415c1e5b80beed05aaa6691ecb7bc6c3cc1b52117eade985e8f3c0c116131baa",
+      "sha256": "25c05fe94691297d32378fd87aaafd9c93acfe8384de09f8e823f82b2b982608",
       "executable": false
     },
     {
@@ -6527,7 +6527,7 @@
     },
     {
       "path": "scripts/recovery/test-recovery.mjs",
-      "sha256": "489dd8c893270b002d3a959bc67fc839b074011bac40ce01ac66291a059bdd79",
+      "sha256": "a415ba7a3f3690ee7212189ff13d608602eadede6b4185b429029fbe894e5464",
       "executable": false
     },
     {
